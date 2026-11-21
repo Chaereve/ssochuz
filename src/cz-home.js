@@ -141,8 +141,6 @@
       .sort(function (a, b) {
         return String(b.updated || '').localeCompare(String(a.updated || '')) || (b.chapters - a.chapters);
       }).slice(0, 8);
-    var sub = $('#newSub');
-    if (sub) sub.textContent = pick.length ? pick.length + ' bộ · 1 nêu bật' : '';
     if (!pick.length) { box.innerHTML = ''; return; }
 
     function metaHTML(n) {

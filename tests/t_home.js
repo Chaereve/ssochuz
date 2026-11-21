@@ -129,12 +129,13 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
     title: (($('#newRail .nf-tt') || {}).textContent || ''),
     chap: (($('#newRail .nchap') || {}).textContent || ''),
     flag: (($('#newRail .nflag') || {}).textContent || ''),
-    sub: (($('#newSub') || {}).textContent || '')
+    note: ($('#newSub') ? 'còn nhãn đếm' : 'không còn nhãn đếm')
   };
   if (out.newRail.feat !== 1) errors.push('Mới cập nhật phải có đúng 1 thẻ nêu bật');
   if (out.newRail.rows !== 7) errors.push('Mới cập nhật phải có đúng 7 dòng gọn');
   if (!/^Chương \d+$/.test(out.newRail.chap)) errors.push('Mới cập nhật: thiếu nhãn “Chương N”');
   if (out.newRail.flag !== 'Mới') errors.push('Mới cập nhật: thiếu cờ “MỚI”');
+  if ($('#newSub')) errors.push('Mới cập nhật: phải bỏ nhãn đếm “N bộ · 1 nêu bật”');
 
   /* My Space is now a separate page; its history/shelves are covered in t_space.js. */
   out.spaceSeparate = !$('#ban-doc') && !!doc.querySelector('a[href="/my-space"]');
