@@ -3313,11 +3313,27 @@ function vnDay(ms) {
    giữ nguyên) và chỉ ghi khi đổi để khỏi đụng registry vô ích. */
 function bumpUpdated(n, ms) {
   if (!n) return false;
-  const day = vnDay(ms);
+  const nowMs = Number(ms) || Date.now();
+  const day = vnDay(nowMs);
+  let changed = false;
+  /* `updated` = NGÀY (YYYY-MM-DD giờ VN) — in trên web, chỉ tiến. */
   const cur = String(n.updated || '').slice(0, 10);
-  if (cur && cur >= day) return false;
-  n.updated = day;
-  return true;
+  if (!cur || cur < day) { n.updated = day; changed = true; }
+  /* `updatedAt` = GIỜ PHÚT chương lên sóng (ISO UTC), cũng chỉ tiến.
+     Vì sao phải có thêm mốc GIỜ: `updated` chỉ là ngày nên hai bộ cùng ngày
+     không biết bộ nào vừa lên sóng sau — mục “Mới cập nhật” từng nhảy theo
+     SỐ CHƯƠNG thay vì thời điểm thật, người viết bấm Xuất bản mà mục chưa
+     lên đầu. Có ISO giờ thì sắp xếp đúng “vừa xuất bản là lên liền”, và web
+     in được “vừa xong / N giờ trước” thay vì “hôm nay” mơ hồ.
+     · mốc mới hơn → ghi đúng mốc đó;
+     · cùng mili-giây (hai lần lưu sát nhau) → đẩy thêm 1ms để mốc vẫn TIẾN
+       nghiêm ngặt — thứ tự “ai lên sóng sau” không bao giờ hoà;
+     · mốc CŨ hơn (heal lấy bằng chứng chương cũ) → giữ nguyên, không lùi
+       nhưng cũng không được bịa “vừa xong”. */
+  const prev = Date.parse(String(n.updatedAt || '')) || 0;
+  const t = nowMs > prev ? nowMs : (nowMs === prev && prev > 0 ? prev + 1 : prev);
+  if (t > prev) { n.updatedAt = new Date(t).toISOString(); changed = true; }
+  return changed;
 }
 function cleanSlug(s) {
   s = String(s || '').trim().toLowerCase();

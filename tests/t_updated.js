@@ -235,6 +235,78 @@ const text = (doc, sel) => { const e = doc.querySelector(sel); return e ? e.text
     out.adminGhi = { nextA: next.lib[0].updated, nhan: next.lib[0].countLabel, nextB: next.lib[1].updated, luiKhiKVCu: older.lib[0].updated };
   }
 
+  /* ---------- 8. GIỜ LÊN SÓNG (updatedAt): vừa Xuất bản là lên ĐẦU, giờ in đúng ----
+     Người dùng báo: “t muốn vừa xuất bản chương mới là nó lên liền lun, ko lỗi
+     ngày này kia”. `updated` chỉ là NGÀY nên hai bộ cùng ngày từng bị sắp theo
+     SỐ CHƯƠNG — bấm Xuất bản mà mục chưa lên đầu. Worker nay ghi thêm
+     `updatedAt` (ISO, giờ-phút thật lúc lên sóng — xem bumpUpdated), web sắp theo
+     mốc đó và in “vừa xong / N giờ trước”. */
+  {
+    const iso = (msAgo) => new Date(Date.now() - msAgo).toISOString();
+    const reg = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/registry.json'), 'utf8'));
+    const set = (slug, fields) => Object.assign(reg.lib.find((x) => x.slug === slug), fields);
+    /* 3 bộ cùng xuất bản: pls-love VỪA XUẤT BẢN (5 phút), third-person 2,5 giờ
+       trước (cùng ngày, NHIỀU chương hơn — luật cũ sẽ để nó lên đầu), và
+       buy-my-boss hôm qua (không có updatedAt — dữ liệu cũ).
+       `updated` PHẢI là ngày VN của chính mốc updatedAt (đúng thứ Worker ghi —
+       xem bumpUpdated), nếu gán bừa “hôm nay” thì mốc rơi qua nửa đêm sẽ tự
+       mâu thuẫn với updatedAt. */
+    const t3 = iso(2.5 * 3600e3), t5 = iso(5 * 60e3);
+    set('third-person', { updated: vnToday(Date.parse(t3)), updatedAt: t3 });
+    set('pls-love', { updated: vnToday(Date.parse(t5)), updatedAt: t5 });
+    set('buy-my-boss', { updated: vnDayAgo(1) });
+    const p = page('index.html', {
+      config: { CZ_API: 'https://cms.test' },
+      fetch: dataFetch({ apiBase: 'https://cms.test', api: (m) => (m.startsWith('/api/registry')
+        ? Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(reg), text: () => Promise.resolve('x') })
+        : undefined) }),
+    });
+    await wait(1400);
+    const CZ = p.win.CZ;
+
+    /* --- thứ tự trên “Mới cập nhật”: mới LÊN SÓNG trước, không theo số chương */
+    const links = [...p.doc.querySelectorAll('#newRail a')];
+    const at = (slug) => links.findIndex((a) => (a.getAttribute('href') || '').indexOf('/' + slug + '/') >= 0);
+    const featHref = (p.doc.querySelector('#newRail a.nf') || {}).getAttribute
+      ? p.doc.querySelector('#newRail a.nf').getAttribute('href') : '';
+    out.gioLenSong = {
+      feat: featHref, viTri: { pls: at('pls-love'), third: at('third-person'), boss: at('buy-my-boss') },
+      dong3: (links[at('third-person')] || {}).textContent, dongBoss: (links[at('buy-my-boss')] || {}).textContent,
+    };
+    ok(/pls-love/.test(featHref || ''), 'lên sóng: bộ VỪA XUẤT BẢN (kể cả ít chương) phải là tấm NÊU BẬT đầu mục', featHref);
+    ok(at('pls-love') < at('third-person') && at('third-person') < at('buy-my-boss'),
+      'lên sóng: thứ tự phải là 5 phút trước → 2,5 giờ trước → hôm qua (KHÔNG nhảy theo số chương)',
+      'pls=' + at('pls-love') + ' third=' + at('third-person') + ' boss=' + at('buy-my-boss'));
+
+    /* --- giờ in ra đúng mốc “vừa xong / N giờ trước / hôm qua” */
+    const rowText = (slug) => ((links[at(slug)] || {}).textContent || '').replace(/\s+/g, ' ').trim();
+    ok(/vừa xong/.test(rowText('pls-love')), 'lên sóng: vừa xuất bản 5 phút phải hiện “vừa xong”', rowText('pls-love').slice(0, 60));
+    ok(/2 giờ trước/.test(rowText('third-person')), 'lên sóng: 2,5 giờ trước phải hiện “2 giờ trước” (không phải “hôm nay” mơ hồ)', rowText('third-person').slice(0, 60));
+    ok(/hôm qua/.test(rowText('buy-my-boss')), 'lên sóng: dữ liệu cũ (chỉ có ngày) vẫn hiện “hôm qua”', rowText('buy-my-boss').slice(0, 60));
+
+    /* --- đơn vị: upMs / upAt / byRecent / timeAgo(giờ) */
+    ok(CZ.upMs({ updatedAt: iso(60e3) }) > CZ.upMs({ updated: vnDayAgo(3) }),
+      'upMs: updatedAt phải thắng ngày `updated` cũ (mốc giờ thật)', CZ.upMs({ updatedAt: iso(60e3) }));
+    ok(CZ.upMs({ updated: '2099-12-31' }) > CZ.upMs({ updatedAt: new Date().toISOString(), updated: vnToday() }),
+      'upMs: bản ghi `updated` tương lai (nhập tay) vẫn đứng trước, không bị kéo lùi');
+    ok(CZ.upAt({ updatedAt: iso(60e3), updated: vnDayAgo(3) }).indexOf('T') > 0, 'upAt: có updatedAt thì đưa mốc GIỜ vào timeAgo');
+    ok(CZ.upAt({ updated: vnDayAgo(3) }) === vnDayAgo(3), 'upAt: thiếu updatedAt thì dùng ngày `updated`');
+    ok(CZ.byRecent({ chapters: 1, updatedAt: iso(60e3) }, { chapters: 99, updatedAt: iso(2 * 3600e3) }) < 0,
+      'byRecent: cùng ngày, ít chương nhưng lên sóng SAU vẫn xếp TRƯỚC');
+    ok(CZ.timeAgo(iso(30 * 60e3)) === 'vừa xong', 'timeAgo(giờ): dưới 1 giờ phải là “vừa xong”', CZ.timeAgo(iso(30 * 60e3)));
+    ok(CZ.timeAgo(iso(2.5 * 3600e3)) === '2 giờ trước', 'timeAgo(giờ): 2,5 giờ trước phải là “2 giờ trước”', CZ.timeAgo(iso(2.5 * 3600e3)));
+    ok(CZ.timeAgo(vnDayAgo(3) + 'T12:00:00.000Z') === '3 ngày trước', 'timeAgo(giờ): mốc có giờ quá 1 ngày vẫn đếm theo ngày LỊCH VN', CZ.timeAgo(vnDayAgo(3) + 'T12:00:00.000Z'));
+
+    /* --- máy còn registry cũ: reconcileCount cũng phải đẩy MỐC GIỜ */
+    CZ.reconcileCount('pls-love', 72);
+    const pl = CZ.findLib('pls-love');
+    ok(/^\d{4}-\d{2}-\d{2}T/.test(String((pl || {}).updatedAt || '')), 'reconcile: đối chiếu số chương tăng phải ghi thêm updatedAt (ISO)', (pl || {}).updatedAt);
+
+    out.errors3 = p.errors.slice(0, 5);
+    ok(p.errors.length === 0, 'trang chủ (giờ lên sóng) chạy không lỗi JS', p.errors.slice(0, 2).join(' | '));
+    p.win.close();
+  }
+
   out.errors2 = bad;
   console.log(JSON.stringify(out, null, 1));
   process.exit(bad.length ? 1 : 0);

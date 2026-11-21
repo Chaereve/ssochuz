@@ -911,7 +911,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       var c = n ? newChapters(n) : 0;
       if (n && c > 0) out.push({ n: n, c: c });
     });
-    out.sort(function (a, b) { return String(b.n.updated || '').localeCompare(String(a.n.updated || '')); });
+    out.sort(function (a, b) { return byRecent(a.n, b.n); });
     return out;
   }
   function paintNotif() {
@@ -1316,20 +1316,43 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     if (!t) return '—';
     /* ngày lịch (không kèm giờ): so theo NGÀY Việt Nam, không theo mili-giây.
        Hôm nay → “hôm nay”, hôm qua → “hôm qua”, cũ hơn → “N ngày trước”. */
-    if (String(s).trim().length <= 10) {
-      var dayNow = vnToday();
-      var dayWas = String(s).trim();
-      if (dayWas === dayNow) return 'hôm nay';
-      var back = Math.round((dayMs(dayNow) - dayMs(dayWas)) / 864e5);
-      if (back === 1) return 'hôm qua';
-      if (back > 1 && back < 30) return back + ' ngày trước';
-      return dateShort(s);
+    if (String(s).trim().length > 10) {
+      /* có GIỜ trong chuỗi (updatedAt ISO của Worker): dưới 1 giờ → “vừa xong”,
+         trong ngày → “N giờ trước” — đúng cảm giác “vừa xuất bản là lên liền” */
+      var diff = Date.now() - t;
+      if (diff < 3600e3) return 'vừa xong';
+      if (diff < 864e5) return Math.floor(diff / 3600e3) + ' giờ trước';
     }
-    var diff = Date.now() - t, day = 864e5;
-    if (diff < 3600e3) return 'vừa xong';
-    if (diff < day) return Math.floor(diff / 3600e3) + ' giờ trước';
-    if (diff < 30 * day) return Math.floor(diff / day) + ' ngày trước';
+    /* từ 1 ngày trở lên: quy về ngày LỊCH Việt Nam cho CẢ hai dạng — trước đây
+       chuỗi có giờ dùng mili-giây nên “hôm qua” hiện “1 ngày trước”, hai dòng
+       cạnh nhau cùng một mốc mà hai nhãn khác nhau. */
+    var back = Math.round((dayMs(vnToday()) - dayMs(vnToday(t))) / 864e5);
+    if (back === 0) return 'hôm nay';
+    if (back === 1) return 'hôm qua';
+    if (back > 1 && back < 30) return back + ' ngày trước';
     return dateShort(s);
+  }
+  /* Mốc “vừa cập nhật” của một bộ, tính bằng MILI-GIÂY để so TỨC THỜI:
+     · `updatedAt` (ISO UTC) = GIỜ PHÚT chương mới lên sóng — Worker ghi từ bản
+       này (xem bumpUpdated): hai bộ cùng ngày vẫn biết bộ nào lên sóng sau,
+       mục “Mới cập nhật” hết cảnh nhảy theo số chương.
+     · thiếu thì lấy `updated` (ngày VN) — dữ liệu cũ.
+     Lấy MỐC LỚN NHẤT để bản ghi `updated` tương lai (nhập tay) vẫn đứng
+     đúng chỗ “tương lai”, không bị updatedAt mới ghi kéo lùi. */
+  function upMs(n) {
+    if (!n) return 0;
+    var tIso = Date.parse(String(n.updatedAt || '')) || 0;
+    return Math.max(tIso, dayMs(n.updated));
+  }
+  /* chuỗi ngày-giờ “mới nhất đang có” của bộ — đưa vào timeAgo() */
+  function upAt(n) {
+    if (!n) return '';
+    var tIso = Date.parse(String(n.updatedAt || '')) || 0;
+    return tIso >= dayMs(n.updated) ? String(n.updatedAt || n.updated || '') : String(n.updated || n.updatedAt || '');
+  }
+  /* so “mới trước”: mốc thời gian thật, cùng mốc thì nhiều chương trước */
+  function byRecent(a, b) {
+    return (upMs(b) - upMs(a)) || ((Number(b && b.chapters) || 0) - (Number(a && a.chapters) || 0));
   }
   function statusCls(s) {
     return /hoàn thành|full/i.test(s || '') ? 'done' : /sắp|chưa|tạm dừng/i.test(s || '') ? 'soon' : 'run';
@@ -1432,6 +1455,10 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         if (real > was) {
           var today = vnToday();
           if (String(x.updated || '').slice(0, 10) < today) x.updated = today;
+          /* mốc GIỜ luôn đẩy theo để sắp xếp “Mới cập nhật” nhận ra ngay cả khi
+             registry trong máy còn cũ (chỉ tiến, không lùi) */
+          var iso = new Date().toISOString();
+          if (String(x.updatedAt || '') < iso) x.updatedAt = iso;
         }
         if (was !== real) {
           x.chapters = real;
@@ -3206,6 +3233,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     realCount: realCount, reconcileCount: reconcileCount, onStatsChange: onStatsChange, notifyStats: notifyStats,
     rdGet: rdGet, rdSet: rdSet, themeInit: themeInit, themeToggle: themeToggle, themeMeta: themeMeta,
     icon: icon, esc: esc, num: num, dateVN: dateVN, dateShort: dateShort, timeAgo: timeAgo, teaser: teaser,
+    upMs: upMs, upAt: upAt, byRecent: byRecent,
     vnToday: vnToday, vnNow: vnNow, dayMs: dayMs,
     statusCls: statusCls, statusLabel: statusLabel, statusIcon: statusIcon, words: words, norm: norm, couplesOf: couplesOf, countText: countText,
     /* bóc tên chương dùng chung (src/shared/chapters.js): trang truyện, mục

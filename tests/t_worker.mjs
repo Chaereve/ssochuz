@@ -1154,6 +1154,25 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
     const pubReg = await call('GET', '/api/registry');
     eq('ngày/ /api/registry (thứ trang chủ đọc) đã có ngày mới',
       ((pubReg.body.lib || []).find((x) => x.slug === 'ngay-cap-nhat') || {}).updated, vnToday());
+    /* GIỜ PHÚT lên sóng (updatedAt ISO) — mốc SẮP XẾP “Mới cập nhật” */
+    ck('ngày/ updatedAt là ISO có giờ-phút', /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(String(regN.updatedAt || '')), regN.updatedAt);
+    ck('ngày/ updatedAt vừa ghi ≤ 2 phút trước', Math.abs(Date.now() - Date.parse(regN.updatedAt)) < 120000, regN.updatedAt);
+
+    /* (a2) CÙNG NGÀY, thêm chương tiếp → updatedAt phải TIẾN để mục “Mới cập
+       nhật” biết bộ nào vừa lên sóng sau (trước đây `updated` chỉ là ngày nên
+       hai bộ cùng ngày nhảy theo số chương — bấm Xuất bản mà mục chưa lên đầu) */
+    const u1 = regN.updatedAt;
+    await call('PUT', '/api/book/ngay-cap-nhat/chapter', {
+      headers: ADMH, body: { index: 3, chapter: { t: 'Chương 4', html: '<p>bốn</p>', status: 'published' } },
+    });
+    regN = (await kv.get('registry', { type: 'json' })).lib[0];
+    ck('ngày/ cùng ngày, chương mới tiếp → updatedAt TIẾN (lên đầu “Mới cập nhật”)',
+      String(regN.updatedAt) > String(u1), regN.updatedAt, '> ' + u1);
+    eq('ngày/ cùng ngày, chương mới tiếp → updated (ngày) giữ nguyên hôm nay', regN.updated, vnToday());
+    /* trả sách về 3 chương để các ca (b), (c)… bên dưới chạy đúng số chương */
+    await kv.put('book:ngay-cap-nhat', JSON.stringify(mkBook([
+      { t: 'Chương 1', html: '<p>một</p>' }, { t: 'Chương 2', html: '<p>hai</p>' }, { t: 'Chương 3', html: '<p>ba</p>' },
+    ])));
 
     /* (b) SỬA CHỮ một chương cũ → KHÔNG được đổi ngày */
     await kv.put('registry', JSON.stringify({
@@ -1165,6 +1184,7 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
     });
     regN = (await kv.get('registry', { type: 'json' })).lib[0];
     eq('ngày/ sửa chữ chương cũ KHÔNG đổi ngày', regN.updated, OLD);
+    ck('ngày/ sửa chữ chương cũ KHÔNG ghi updatedAt (không bịa “vừa xong”)', !regN.updatedAt, regN.updatedAt);
 
     /* (c) lưu NHÁP → chưa ai đọc được ⇒ không phải “vừa cập nhật” */
     await call('PUT', '/api/book/ngay-cap-nhat/chapter', {

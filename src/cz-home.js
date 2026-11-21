@@ -131,6 +131,11 @@
      (Kakao Webtoon/Asura/NovelUpdates): “Chương N” là link màu nhấn, cạnh bên
      là cờ “MỚI” hộp viền mảnh 3px (kiểu 2c-i), chấm ngăn cách, ngày mờ.
      Chỉ lấy bộ ĐÃ CÓ CHƯƠNG (mục tên là “vừa lên chương”), mới nhất trước.
+     SẮP XẾP THEO GIỜ LÊN SÓNG THẬT (CZ.byRecent → upMs = updatedAt của Worker,
+     thiếu thì lấy ngày `updated`): vừa bấm Xuất bản là mục nhảy lên ĐẦU ngay,
+     cùng ngày không còn cảnh nhảy theo số chương; giờ in ra cũng là “vừa xong /
+     N giờ trước / hôm nay” đúng mốc (CZ.timeAgo(CZ.upAt(n))), không còn “ngày
+     này kia”.
      Căn chỉnh: mọi cột đều min-width:0 + cắt “…” để KHÔNG tràn/đè; bìa giữ
      đúng tỷ lệ 2:3 (aspect-ratio + object-fit:cover) nên không méo; dòng meta
      là flex canh giữa một đường cơ sở duy nhất nên cờ không bị lệch. */
@@ -138,15 +143,13 @@
     var box = $('#newRail');
     if (!box) return;
     var pick = CZ.lib().filter(function (n) { return parseInt(n.chapters, 10) > 0; })
-      .sort(function (a, b) {
-        return String(b.updated || '').localeCompare(String(a.updated || '')) || (b.chapters - a.chapters);
-      }).slice(0, 8);
+      .sort(CZ.byRecent).slice(0, 8);
     if (!pick.length) { box.innerHTML = ''; return; }
 
     function metaHTML(n) {
       return '<span class="nmeta"><b class="nchap">Chương ' + parseInt(n.chapters, 10) + '</b>' +
         '<i class="nflag">Mới</i><span class="nsep"></span>' +
-        '<span class="ntm">' + esc(CZ.timeAgo(n.updated)) + '</span></span>';
+        '<span class="ntm">' + esc(CZ.timeAgo(CZ.upAt(n))) + '</span></span>';
     }
     function cvHTML(n) {
       var src = CZ.coverSrc(n);
@@ -219,7 +222,7 @@
     var longest = done.slice().sort(function (a, b) { return b.chapters - a.chapters; })[0];
     var shortest = done.slice().sort(function (a, b) { return a.chapters - b.chapters; })[0];
     var freshest = lib.filter(function (n) { return n.chapters > 0; })
-      .sort(function (a, b) { return String(b.updated || '').localeCompare(String(a.updated || '')); })[0];
+      .sort(CZ.byRecent)[0];
     var picks = [
       { n: longest, k: 'Đọc trọn một mạch' },
       { n: shortest, k: 'Ngắn, đọc một tối' },
@@ -809,7 +812,7 @@
         var sa = CZ.statsOf(a) || {}, sb = CZ.statsOf(b) || {};
         return ((sb.views || 0) - (sa.views || 0)) || (b.chapters - a.chapters);
       }
-      return String(b.updated || '').localeCompare(String(a.updated || '')) || (b.chapters - a.chapters);
+      return CZ.byRecent(a, b);
     });
     return lib;
   }
