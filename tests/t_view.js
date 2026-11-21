@@ -48,8 +48,11 @@ function api(p, opt) {
   a.win.location.hash = '#chuong-2'; await wait(600);
   const posts = log.filter(u => u.startsWith('POST ' + BASE + '/api/view'));
   ok(posts.length === 1, 'A: 2 chuong cung truyen chi 1 POST /api/view (thay ' + posts.length + ')');
-  const d = new Date();
-  const ymd = d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2);
+  /* khoá chống đếm trùng tính theo NGÀY VIỆT NAM (vnToday trong cz-app.js) —
+     máy chạy test ở UTC thì sau 17h UTC ngày máy lệch ngày VN nên phải cộng
+     +07:00 rồi lấy ymd, nếu không test flake theo khung giờ chạy. */
+  const d = new Date(Date.now() + 7 * 3600e3);
+  const ymd = d.toISOString().slice(0, 10).replace(/-/g, '');
   ok(a.win.localStorage.getItem('ssochuz-viewsent-' + SLUG + '-' + ymd) === '1',
     'A: phai ghi khoa ssochuz-viewsent-' + SLUG + '-' + ymd);
   ok(!log.some(u => u.includes('/api/registry?')), 'A: /api/registry khong duoc co query pha cache (de trung cache bien)');

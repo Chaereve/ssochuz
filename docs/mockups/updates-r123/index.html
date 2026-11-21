@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store">
+<title>Mới cập nhật — 3 bố cục (mockup vòng 123)</title>
+<style>
+  :root {
+    --bg: #14110e; --bg2: #1a1612; --surf: #221d18; --surf2: #272119;
+    --bd: #3a322a; --txt: #f2ebe0; --mut: #a89d8d; --dim: #8a8174;
+    --acc: #e0859b; --ok: #74c69b;
+    --font-head: "Iowan Old Style", Georgia, serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--txt);
+    font: 15px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
+  .page { max-width: 1140px; margin: 0 auto; padding: 40px 20px 90px; }
+  .kick { font: 700 11px/1 ui-monospace, monospace; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--acc); }
+  h1 { margin: 14px 0 12px; font-size: 34px; line-height: 1.12; letter-spacing: -.015em;
+    font-family: var(--font-head); }
+  .lede { margin: 0 0 10px; max-width: 74ch; color: var(--mut); font-size: 15px; }
+  .lede b { color: var(--txt); }
+
+  h2 { margin: 46px 0 6px; font-size: 12.5px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--dim); font-weight: 700; }
+  .h2sub { margin: 0 0 16px; color: var(--mut); font-size: 14px; max-width: 76ch; }
+
+  .dev { border: 1px solid var(--bd); border-radius: 12px; background: var(--bg2); overflow: hidden; }
+  .dev .cap { display: flex; align-items: center; gap: 8px; padding: 7px 12px;
+    border-bottom: 1px solid var(--bd); font: 700 10.5px/1 ui-monospace, monospace;
+    letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+  .dev .cap .w { margin-left: auto; font-weight: 600; }
+  .dev .stage2 { padding: 6px; }
+  .dev.mob { width: 402px; max-width: 100%; flex: none; }
+  .row { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+  .row .dev:not(.mob) { flex: 1 1 520px; min-width: 0; }
+  @media (max-width: 720px) { .dev.dsk { display: none; } }
+
+  .opt { margin: 0 0 44px; }
+  .opt-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .opt-h .tag { font: 700 11px/1 ui-monospace, monospace; letter-spacing: .12em;
+    text-transform: uppercase; padding: 4px 8px; border: 1px solid var(--acc);
+    border-radius: 4px; color: var(--acc); }
+  .opt-h h3 { margin: 0; font-size: 20px; font-family: var(--font-head); letter-spacing: -.01em; }
+  .opt-h .pick { margin-left: auto; font-size: 12px; color: var(--dim); }
+  .opt .say { margin: 0 0 14px; color: var(--mut); font-size: 14px; max-width: 78ch; }
+  .opt .say b { color: var(--txt); }
+
+  .k { display: grid; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 760px) { .k { grid-template-columns: 1fr; } }
+  .k li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 9px;
+    padding: 10px 12px; background: var(--surf); border: 1px solid var(--bd); border-radius: 9px; }
+  .k .n { font: 700 10.5px/1.6 ui-monospace, monospace; color: var(--acc); }
+  .k > li > span > b { display: block; font-size: 13px; color: var(--txt); margin-bottom: 2px; }
+  .k span.t { font-size: 12.5px; color: var(--mut); line-height: 1.55; }
+  .k span.t b { color: var(--txt); font-weight: 600; }
+
+  footer { margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--bd);
+    color: var(--dim); font-size: 13px; }
+  code { font-family: var(--font-mono); font-size: .92em; color: var(--txt);
+    background: var(--surf2); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <p class="kick">Mockup vòng 123 · bản 2 (123.2) · bố cục C đã chọn · đang chốt badge</p>
+  <h1>“Mới cập nhật”: ba bố cục để chọn</h1>
+  <p class="lede">Bạn đã chốt phần thông tin: mỗi mục hiện <b>“vừa lên Chương N”</b> thay vì “Ch. N”,
+    và chọn <b>bố cục C · kiểu tạp chí</b>. Riêng cái badge chưa ưng — mục dưới cùng trang có
+    <b>3 kiểu badge</b> để chọn tiếp. Khung nào cũng dùng
+    <b>dữ liệu thật, bìa thật, font và màu thật của site</b> — chốt xong mình ghép vào
+    <code>renderNew()</code> là xong.</p>
+
+  <h2>Đang chạy</h2>
+  <p class="h2sub">Bảng gọn 3 cột hiện tại để đối chiếu — bìa nhỏ 38×57, tên 1 dòng, cột phải “Ch. N”.</p>
+  <div class="dev dsk"><div class="cap">Hiện tại · bảng 3 cột <span class="w">1180px</span></div>
+    <div class="stage2"><div class="pv" data-src="frame.html?o=now" data-w="1180" data-t="Hiện tại"></div></div></div>
+
+  <h2>Ba phương án</h2>
+  <p class="h2sub">Mỗi khung là <b>iframe thật</b> rộng đúng bề ngang thiết bị rồi thu nhỏ cho vừa
+    khung — chữ, bìa, đường kẻ đều là bản thật. Cả ba đều <b>chỉ lấy bộ đã có chương</b> và dùng chung
+    chip <b>“vừa lên Chương N”</b>.</p>
+
+  <!-- ================= A ================= -->
+  <section class="opt">
+    <div class="opt-h"><span class="tag">A</span><h3>Lưới thẻ bài (cards)</h3>
+      <span class="pick">không chọn</span></div>
+    <p class="say">Bìa 2/3 thành <b>chủ thể</b> của mục — 6 cột desktop, 3 cột mobile. Tên truyện
+      tối đa 2 dòng nên <b>không bị cắt “…”</b>; dưới mỗi thẻ là chip
+      <b>“vừa lên Chương 12”</b> + ngày. Trông giống các app đọc truyện hiện đại, mắt nghỉ nhiều
+      hơn giữa các mục.</p>
+    <div class="dev dsk"><div class="cap">Desktop · 6 cột <span class="w">1180px</span></div>
+      <div class="stage2"><div class="pv" data-src="frame.html?o=a" data-w="1180" data-t="Phương án A ở 1180px"></div></div></div>
+    <div class="row" style="margin-top:14px">
+      <div class="dev mob"><div class="cap">Mobile · 3 cột <span class="w">390px</span></div>
+        <div class="stage2"><div class="pv" data-src="frame.html?o=a" data-w="390" data-t="Phương án A ở 390px"></div></div></div>
+      <div style="flex:1 1 320px"><ul class="k" style="grid-template-columns:1fr;margin-top:0">
+        <li><span class="n">01</span><span><b>Bìa to hơn ~3 lần</b><span class="t">Nhận diện truyện bằng bìa thay vì đọc tên — nhanh hơn khi lướt.</span></span></li>
+        <li><span class="n">02</span><span><b>Tên không bị cắt</b><span class="t">2 dòng cho mọi thẻ, kể cả “Vượt Khỏi Đường Chân Trời - endless bl…”.</span></span></li>
+        <li><span class="n">03</span><span><b>Đánh đổi</b><span class="t">Cao hơn bảng hiện tại (~2 hàng bìa), và 12 bộ chia 6 cột nên mỗi thẻ hơi hẹp ở desktop.</span></span></li>
+      </ul></div>
+    </div>
+  </section>
+
+  <!-- ================= B ================= -->
+  <section class="opt">
+    <div class="opt-h"><span class="tag">B</span><h3>Danh sách hàng to</h3>
+      <span class="pick">không chọn</span></div>
+    <p class="say">Vẫn là danh sách nhưng mỗi hàng <b>to gấp đôi</b>: bìa 56×84, tên 2 dòng, dòng meta
+      gom <b>chip “vừa lên Chương 12” · ngày</b> cùng một hàng — không cột phải, không bốn cỡ chữ so
+      le như bản cũ. 2 cột desktop, 1 cột mobile.</p>
+    <div class="dev dsk"><div class="cap">Desktop · 2 cột <span class="w">1180px</span></div>
+      <div class="stage2"><div class="pv" data-src="frame.html?o=b" data-w="1180" data-t="Phương án B ở 1180px"></div></div></div>
+    <div class="row" style="margin-top:14px">
+      <div class="dev mob"><div class="cap">Mobile · 1 cột <span class="w">390px</span></div>
+        <div class="stage2"><div class="pv" data-src="frame.html?o=b" data-w="390" data-t="Phương án B ở 390px"></div></div></div>
+      <div style="flex:1 1 320px"><ul class="k" style="grid-template-columns:1fr;margin-top:0">
+        <li><span class="n">01</span><span><b>Đủ chỗ cho mọi thứ</b><span class="t">Bìa lớn + tên 2 dòng + chương mới + ngày — không phải hy sinh mục nào.</span></span></li>
+        <li><span class="n">02</span><span><b>Nhịp đọc quen thuộc</b><span class="t">Vẫn là danh sách dọc như đang chạy, chỉ “nới” từng hàng ra.</span></span></li>
+        <li><span class="n">03</span><span><b>Đánh đổi</b><span class="t">12 hàng to ⇒ khối cao nhất trong ba phương án; ít mục hiện cùng lúc hơn trên mobile.</span></span></li>
+      </ul></div>
+    </div>
+  </section>
+
+  <!-- ================= C ================= -->
+  <section class="opt">
+    <div class="opt-h"><span class="tag">C</span><h3>Kiểu tạp chí</h3>
+      <span class="pick" style="color:var(--ok)">✓ đã chọn</span></div>
+    <p class="say">Bộ <b>vừa cập nhật nhất</b> được “nêu bật”: bìa lớn, tên cỡ tiêu đề, một hai dòng
+      tóm tắt, chip <b>“vừa lên Chương N”</b>. Bảy bộ còn lại gom thành danh sách gọn bên phải —
+      mắt có một điểm dừng rõ ràng thay vì 12 mục cùng một mức.</p>
+    <div class="dev dsk"><div class="cap">Desktop · nêu bật + danh sách <span class="w">1180px</span></div>
+      <div class="stage2"><div class="pv" data-src="frame.html?o=c" data-w="1180" data-t="Phương án C ở 1180px"></div></div></div>
+    <div class="row" style="margin-top:14px">
+      <div class="dev mob"><div class="cap">Mobile · xếp dọc <span class="w">390px</span></div>
+        <div class="stage2"><div class="pv" data-src="frame.html?o=c" data-w="390" data-t="Phương án C ở 390px"></div></div></div>
+      <div style="flex:1 1 320px"><ul class="k" style="grid-template-columns:1fr;margin-top:0">
+        <li><span class="n">01</span><span><b>Một điểm dừng cho mắt</b><span class="t">Bộ mới nhất luôn “to” hơn — đúng tinh thần “vừa cập nhật”.</span></span></li>
+        <li><span class="n">02</span><span><b>Có chỗ cho tóm tắt</b><span class="t">Hai dòng giới thiệu giúp người mới chọn truyện không cần bấm vào từng bộ.</span></span></li>
+        <li><span class="n">03</span><span><b>Đánh đổi</b><span class="t">Chỉ 8 bộ thấy ngay (1 + 7); “bộ nêu bật” chiếm nhiều diện tích dù bạn có thể không quan tâm nó.</span></span></li>
+      </ul></div>
+    </div>
+  </section>
+
+  <h2>Riêng cái badge — 3 kiểu</h2>
+  <p class="h2sub">Cùng bố cục C, cùng dữ liệu — chỉ khác cách gắn <b>“vừa lên Chương N”</b>.
+    Kiểu cũ (viền pill hồng) bỏ rồi; ba kiểu dưới đây nền nã hơn, hợp tông trầm của site.
+    <b>Khung desktop bị ẩn dưới 720px</b> — nếu preview hẹp thì xem khung mobile 390px.</p>
+
+  <!-- ============ ĐỐI CHIẾU ============ -->
+  <section class="opt">
+    <div class="opt-h"><span class="tag">≠</span><h3>Đối chiếu nhanh</h3>
+      <span class="pick">3 kiểu · cùng 1 bộ · khác nhau thấy ngay</span></div>
+    <p class="say">Ba khối dưới là <b>cùng một bộ truyện</b>, mỗi khối gắn một kiểu badge — có cả mẫu
+      nêu bật lẫn dòng gọn để xem badge ở hai kích cỡ.</p>
+    <div class="dev dsk"><div class="cap">Đối chiếu <span class="w">1180px</span></div>
+      <div class="stage2"><div class="pv" data-src="frame.html?o=cmp" data-w="1180" data-t="Đối chiếu 3 kiểu badge"></div></div></div>
+    <div class="row" style="margin-top:14px">
+      <div class="dev mob"><div class="cap">Đối chiếu <span class="w">390px</span></div>
+        <div class="stage2"><div class="pv" data-src="frame.html?o=cmp" data-w="390" data-t="Đối chiếu 3 kiểu badge mobile"></div></div></div>
+      <div style="flex:1 1 320px"><ul class="k" style="grid-template-columns:1fr;margin-top:0">
+        <li><span class="n">1</span><span><b>Nhãn + số</b><span class="t">“vừa lên Chương” chữ nghiêng + số đậm màu son — không nền, không viền.</span></span></li>
+        <li><span class="n">2</span><span><b>Chữ nhẹ</b><span class="t">Gom vào dòng ngày mờ, chỉ con số lên màu son.</span></span></li>
+        <li><span class="n">3</span><span><b>Tem trên bìa</b><span class="t">Tem “Chương N” dán góc bìa, dòng meta chỉ còn ngày.</span></span></li>
+      </ul></div>
+    </div>
+  </section>
+
+  <!-- ============ BADGE 1 ============ -->
+  <section class="opt">
+    <div class="opt-h"><span class="tag">1</span><h3>Nhãn + số</h3>
+      <span class="pick" style="color:var(--acc)">đề xuất</span></div>
+    <p class="say">“vừa lên Chương” là <b>chữ nghiêng nhỏ kiểu sách</b>, con số đứng sau
+      <b>đậm màu son</b> — không nền, không viền. Đọc như một dòng chú thích biên tập, hợp nhất
+      với tông “nhà sách” của trang.</p>
+    <div class="dev dsk"><div class="cap">C + badge 1 <span class="w">1180px</span></div>
+      <div class="stage2"><div class="pv" data-src="frame.html?o=c&amp;b=1" data-w="1180" data-t="Badge kiểu 1"></div></div></div>
+    <div class="row" style="margin-top:14px">
+      <div class="dev mob"><div class="cap">C + badge 1 <span class="w">390px</span></div>
+        <div class="stage2"><div class="pv" data-src="frame.html?o=c&amp;b=1" data-w="390" data-t="Badge kiểu 1 mobile"></div></div></div>
+      <div style="flex:1 1 320px"><ul class="k" style="grid-template-columns:1fr;margin-top:0">
+        <li><span class="n">01</span><span><b>Hợp tông nhà sách</b><span class="t">Chữ nghiêng kiểu sách + con số son đỏ — đúng chất thư phòng của trang.</span></span></li>
+        <li><span class="n">02</span><span><b>Đánh đổi</b><span class="t">Nhỏ nhắn, kín đáo — không “bắt mắt” kiểu tem.</span></span></li>
+      </ul></div>
+    </div>
+  </section>
+
+  <!-- ============ BADGE 2 ============ -->
+  <section class="opt">
+    <div class="opt-h"><span class="tag">2</span><h3>Chữ nhẹ</h3>
+      <span class="pick">thanh nhất</span></div>
+    <p class="say">Không có badge tách rời — gom thẳng vào <b>dòng ngày mờ</b>:
+      “vừa lên Chương 12 · 2 giờ trước”, chỉ con số lên màu son. Ít điểm nhấn nhất, mắt chỉ thấy
+      mỗi con số nhô lên.</p>
+    <div class="dev dsk"><div class="cap">C + badge 2 <span class="w">1180px</span></div>
+      <div class="stage2"><div class="pv" data-src="frame.html?o=c&amp;b=2" data-w="1180" data-t="Badge kiểu 2"></div></div></div>
+    <div class="row" style="margin-top:14px">
+      <div class="dev mob"><div class="cap">C + badge 2 <span class="w">390px</span></div>
+        <div class="stage2"><div class="pv" data-src="frame.html?o=c&amp;b=2" data-w="390" data-t="Badge kiểu 2"></div></div></div>
+      <div style="flex:1 1 320px"><ul class="k" style="grid-template-columns:1fr;margin-top:0">
+        <li><span class="n">01</span><span><b>Ít chữ nhất</b><span class="t">Chỉ một dòng meta — trang thoáng tối đa.</span></span></li>
+        <li><span class="n">02</span><span><b>Đánh đổi</b><span class="t">Gần như không có “badge” — ai lướt nhanh dễ bỏ qua con số.</span></span></li>
+      </ul></div>
+    </div>
+  </section>
+
+  <!-- ============ BADGE 3 ============ -->
+  <section class="opt">
+    <div class="opt-h"><span class="tag">3</span><h3>Tem trên bìa</h3>
+      <span class="pick">rõ ràng nhất khi lướt</span></div>
+    <p class="say">Số chương dán <b>góc dưới bìa</b> như con tem nền tối mờ, dòng meta chỉ còn
+      ngày. Bìa to thì tem to, bìa nhỏ thì tem nhỏ — nhìn bìa là biết vừa lên chương mấy.</p>
+    <div class="dev dsk"><div class="cap">C + badge 3 <span class="w">1180px</span></div>
+      <div class="stage2"><div class="pv" data-src="frame.html?o=c&amp;b=3" data-w="1180" data-t="Badge kiểu 3"></div></div></div>
+    <div class="row" style="margin-top:14px">
+      <div class="dev mob"><div class="cap">C + badge 3 <span class="w">390px</span></div>
+        <div class="stage2"><div class="pv" data-src="frame.html?o=c&amp;b=3" data-w="390" data-t="Badge kiểu 3"></div></div></div>
+      <div style="flex:1 1 320px"><ul class="k" style="grid-template-columns:1fr;margin-top:0">
+        <li><span class="n">01</span><span><b>Thấy ngay khi lướt</b><span class="t">Con tem nằm trên bìa — mắt bìa là thấy chương mới.</span></span></li>
+        <li><span class="n">02</span><span><b>Đánh đổi</b><span class="t">Che một góc nhỏ của bìa; bìa nhỏ thì tem cũng phải nhỏ.</span></span></li>
+      </ul></div>
+    </div>
+  </section>
+
+  <h2>Phần chung · cả ba phương án</h2>
+  <ul class="k">
+    <li><span class="n">A</span><span><b>Chip “vừa lên Chương N”</b><span class="t">Thay cho “Ch. N” — bạn đã chốt ở câu hỏi trước.</span></span></li>
+    <li><span class="n">B</span><span><b>Chỉ lấy bộ đã có chương</b><span class="t">Bộ chưa ra chương nào đã có chỗ riêng ở khối “Sắp ra mắt”.</span></span></li>
+    <li><span class="n">C</span><span><b>Dữ liệu thật trong khung</b><span class="t">12 bộ mới cập nhật nhất của registry, bìa sao lưu thật, đúng thứ tự sắp xếp của site.</span></span></li>
+    <li><span class="n">D</span><span><b>Mobile cùng một cấu trúc</b><span class="t">A → 3 cột, B → 1 cột, C → xếp dọc; không tràn ngang ở 390px.</span></span></li>
+    <li><span class="n">E</span><span><b>Không thêm màu mới</b><span class="t">Chip dùng đúng màu nhấn son đỏ của site; vẫn chỉ chữ, bìa và đường kẻ tóc.</span></span></li>
+  </ul>
+
+  <footer>
+    Đã chốt <b>C · kiểu tạp chí</b>. Chốt nốt badge <b>1 / 2 / 3</b> (hoặc trộn — ví dụ
+    “nhãn + số nhưng đứng sau ngày”) thì mình ghép vào <code>renderNew()</code> trong
+    <code>src/cz-home.js</code> + CSS trong <code>src/cz.css</code>, chạy test trang chủ rồi build.
+    Site thật chưa sửa gì ở vòng này.
+  </footer>
+</div>
+
+<script>
+  /* iframe giữ đúng bề ngang thiết bị, cao theo nội dung, rồi thu nhỏ cho vừa khung */
+  function mount(pv) {
+    const w = +pv.dataset.w;
+    const f = document.createElement('iframe');
+    /* chống cache: mỗi lần mở trang là nạp khung mới hẳn */
+    f.src = pv.dataset.src + (pv.dataset.src.indexOf('?') >= 0 ? '&' : '?') + 'cb=' + Date.now();
+    f.title = pv.dataset.t || '';
+    f.style.width = w + 'px';
+    f.style.border = '0';
+    f.loading = 'lazy';
+    pv.appendChild(f);
+    const fit = () => {
+      const h = +pv.dataset.h || 320;
+      const avail = (pv.parentElement.clientWidth || w) - 12;
+      const k = Math.min(1, avail / w);
+      f.style.height = h + 'px';
+      f.style.transform = 'scale(' + k + ')';
+      f.style.transformOrigin = 'top left';
+      pv.style.width = Math.round(w * k) + 'px';
+      pv.style.height = Math.round(h * k) + 'px';
+      pv.style.margin = '0 auto';
+      pv.style.overflow = 'hidden';
+    };
+    const measure = () => {
+      try {
+        const d = f.contentDocument;
+        if (!d) return;
+        const sec = d.querySelector('#moi-cap-nhat');
+        const h = Math.ceil((sec ? sec.getBoundingClientRect().bottom : d.documentElement.scrollHeight)
+          + (sec ? sec.getBoundingClientRect().top : 0)) + 12;
+        if (h > 60) { pv.dataset.h = h; fit(); }
+      } catch (e) {}
+    };
+    f.addEventListener('load', () => { measure(); setTimeout(measure, 400); setTimeout(measure, 1400); });
+    fit();
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(pv.parentElement);
+  }
+  document.querySelectorAll('.pv').forEach(mount);
+</script>
+</body>
+</html>
