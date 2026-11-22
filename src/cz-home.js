@@ -125,27 +125,52 @@
   }
 
   /* ======================= MỚI CẬP NHẬT ================================ */
-  /* Mới cập nhật: bảng gọn ba cột. Mỗi dòng là bìa nhỏ · tên một dòng · tác giả;
-     cột phải rộng CỐ ĐỊNH 56px — số chương (to, đậm, chữ số canh cột) ở trên,
-     ngày (nhỏ, mờ) ở dưới. Cột không co giãn theo nội dung nên mọi tiêu đề cắt ở
-     cùng một mốc (trước đây cột phải rộng ra khi gặp nhãn “Đang cập nhật” nên
-     mỗi hàng cắt một kiểu). Chỉ lấy bộ ĐÃ CÓ CHƯƠNG: mục tên là “vừa lên chương”
-     nên bộ chưa ra chương nào không thuộc đây — nhãn “Sắp ra mắt” của nó cũng là
-     thứ duy nhất từng chen chữ dài vào cột số. */
+  /* Vòng 19 (21/11/2026): đổi sang bố cục TẠP CHÍ (đã duyệt qua mockup
+     r124–r128): một thẻ NÊU BẬT (bìa 2:3 lớn · tóm tắt 2 dòng) + danh sách
+     gọn 7 dòng bên phải. Thông tin mỗi mục theo chuẩn các nền tảng đọc truyện
+     (Kakao Webtoon/Asura/NovelUpdates): “Chương N” là link màu nhấn, cạnh bên
+     là cờ “MỚI” hộp viền mảnh 3px (kiểu 2c-i), chấm ngăn cách, ngày mờ.
+     Chỉ lấy bộ ĐÃ CÓ CHƯƠNG (mục tên là “vừa lên chương”), mới nhất trước.
+     SẮP XẾP THEO GIỜ LÊN SÓNG THẬT (CZ.byRecent → upMs = updatedAt của Worker,
+     thiếu thì lấy ngày `updated`): vừa bấm Xuất bản là mục nhảy lên ĐẦU ngay,
+     cùng ngày không còn cảnh nhảy theo số chương; giờ in ra cũng là “vừa xong /
+     N giờ trước / hôm nay” đúng mốc (CZ.timeAgo(CZ.upAt(n))), không còn “ngày
+     này kia”.
+     Căn chỉnh: mọi cột đều min-width:0 + cắt “…” để KHÔNG tràn/đè; bìa giữ
+     đúng tỷ lệ 2:3 (aspect-ratio + object-fit:cover) nên không méo; dòng meta
+     là flex canh giữa một đường cơ sở duy nhất nên cờ không bị lệch. */
   function renderNew() {
     var box = $('#newRail');
     if (!box) return;
     var pick = CZ.lib().filter(function (n) { return parseInt(n.chapters, 10) > 0; })
-      .sort(function (a, b) {
-        return String(b.updated || '').localeCompare(String(a.updated || '')) || (b.chapters - a.chapters);
-      }).slice(0, 12);
-    box.innerHTML = pick.map(function (n) {
-      var src = CZ.coverSrc(n), ch = parseInt(n.chapters, 10);
-      return '<a class="mrow" href="' + esc(CZ.storyURL(n.slug)) + '">' +
-        (src ? '<img src="' + esc(src) + '"' + CZ.coverFB(n, src) + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '<span class="mrow-ph" aria-hidden="true"></span>') +
-        '<span class="mt"><b>' + esc(n.title) + '</b><span>' + esc(n.author || n.couple || '') + '</span></span>' +
-        '<span class="mn"><b><i>Ch.</i>' + ch + '</b><span class="tm">' + esc(CZ.timeAgo(n.updated)) + '</span></span></a>';
+      .sort(CZ.byRecent).slice(0, 8);
+    if (!pick.length) { box.innerHTML = ''; return; }
+
+    function metaHTML(n) {
+      return '<span class="nmeta"><b class="nchap">Chương ' + parseInt(n.chapters, 10) + '</b>' +
+        '<i class="nflag">Mới</i><span class="nsep"></span>' +
+        '<span class="ntm">' + esc(CZ.timeAgo(CZ.upAt(n))) + '</span></span>';
+    }
+    function cvHTML(n) {
+      var src = CZ.coverSrc(n);
+      return src
+        ? '<span class="ncv"><img src="' + esc(src) + '"' + CZ.coverFB(n, src) + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>'
+        : '<span class="ncv" aria-hidden="true"></span>';
+    }
+    var f = pick[0];
+    var feat = '<a class="nf" href="' + esc(CZ.storyURL(f.slug)) + '">' + cvHTML(f) +
+      '<span class="ntx"><span class="nf-tag">Vừa cập nhật</span>' +
+      '<b class="nf-tt">' + esc(f.title) + '</b>' +
+      '<span class="nwho">' + esc(f.author || f.couple || '') + '</span>' +
+      (f.syn ? '<span class="nsyn">' + esc(f.syn) + '</span>' : '') +
+      metaHTML(f) + '</span></a>';
+    var rows = pick.slice(1).map(function (n) {
+      return '<a class="nr" href="' + esc(CZ.storyURL(n.slug)) + '">' + cvHTML(n) +
+        '<span class="ntx"><b class="nr-tt">' + esc(n.title) + '</b>' +
+        '<span class="nwho">' + esc(n.author || n.couple || '') + '</span>' +
+        metaHTML(n) + '</span></a>';
     }).join('');
+    box.innerHTML = '<div class="nmag">' + feat + '<div class="nside">' + rows + '</div></div>';
   }
 
   /* ===================== KHÔNG GIAN CÁ NHÂN ============================ */
@@ -197,7 +222,7 @@
     var longest = done.slice().sort(function (a, b) { return b.chapters - a.chapters; })[0];
     var shortest = done.slice().sort(function (a, b) { return a.chapters - b.chapters; })[0];
     var freshest = lib.filter(function (n) { return n.chapters > 0; })
-      .sort(function (a, b) { return String(b.updated || '').localeCompare(String(a.updated || '')); })[0];
+      .sort(CZ.byRecent)[0];
     var picks = [
       { n: longest, k: 'Đọc trọn một mạch' },
       { n: shortest, k: 'Ngắn, đọc một tối' },
@@ -787,7 +812,7 @@
         var sa = CZ.statsOf(a) || {}, sb = CZ.statsOf(b) || {};
         return ((sb.views || 0) - (sa.views || 0)) || (b.chapters - a.chapters);
       }
-      return String(b.updated || '').localeCompare(String(a.updated || '')) || (b.chapters - a.chapters);
+      return CZ.byRecent(a, b);
     });
     return lib;
   }

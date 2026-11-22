@@ -1,0 +1,164 @@
+/* ============================================================================
+   “Mới cập nhật” — 4 khung (vòng 123): hiện tại · A (thẻ bài) · B (hàng to)
+   · C (tạp chí). Chỉ ĐỊNH NGHĨA LẠI danh sách; khung đầu mục, chữ, màu lấy
+   nguyên từ /cz.css để bản xem đúng bằng bản thật.
+   Thông tin mỗi mục (chốt với chủ trang): “vừa lên Chương N” thay vì “Ch. N”.
+   ========================================================================== */
+
+body { background: var(--bg); }
+.fsec { margin: 26px 0 0; }
+
+/* nhãn nhỏ dùng chung */
+.mu { color: var(--dim); font-weight: 600; }
+
+/* badge “vừa lên Chương N” — 3 kiểu (b=1|2|3), dùng chung cả ba bố cục.
+   Kiểu 1 · NHÃN + SỐ: chữ nghiêng nhỏ + số đậm màu son — không nền, không viền.
+   Kiểu 2 · CHỮ NHẸ: gom vào dòng meta mờ, chỉ con số lên màu son.
+   Kiểu 3 · TEM TRÊN BÌA: dán góc dưới bìa, dòng meta chỉ còn ngày. */
+.b-ns { display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap; min-width: 0; }
+.b-ns i { font-family: var(--font-head); font-style: italic; font-size: 11.5px;
+  color: var(--mut); }
+.b-ns b { font-size: 13px; font-weight: 700; color: var(--acc);
+  font-variant-numeric: tabular-nums; }
+
+.b-plain { color: var(--dim); font-size: 11.5px; white-space: nowrap; min-width: 0; }
+.b-plain b { color: var(--acc); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.b-cv { position: absolute; left: 6px; bottom: 6px; display: inline-flex;
+  padding: 3px 7px; border-radius: 5px; background: rgba(16, 13, 10, .82);
+  backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+  color: #fff; font-size: 9.5px; font-weight: 700; letter-spacing: .02em;
+  font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.mtime { color: var(--dim); font-size: 10.5px; font-variant-numeric: tabular-nums;
+  white-space: nowrap; }
+/* chấm ngăn cách giữa badge và ngày */
+.meta .mtime:not(:first-child)::before { content: "· "; color: var(--bd); }
+
+/* bìa thiếu ảnh: khối nền để khỏi vỡ khung */
+.mph, .mc .cv, .mrow2 .cv, .mag .cv { background: var(--surf2); }
+img.miss { visibility: hidden; }
+
+/* ==========================================================================
+   HIỆN TẠI — giữ nguyên .mrow / .mt / .mn của site (để đối chiếu)
+   ========================================================================== */
+.vNow .mlist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 32px; }
+
+/* ==========================================================================
+   A · LƯỚI THẺ BÀI (cards)
+   Bìa 2/3 thành chủ thể; dưới bìa: tên 2 dòng · tác giả · chip “vừa lên
+   Chương N” + ngày. 6 cột desktop → 3 cột mobile, không cắt chữ.
+   ========================================================================== */
+.vA .cgrid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px 14px; }
+.mc { min-width: 0; text-decoration: none; color: inherit; display: block; }
+.mc .cv { position: relative; aspect-ratio: 2 / 3; border-radius: 8px; overflow: hidden;
+  border: 1px solid var(--bd); }
+.mc .cv img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  transition: transform .35s var(--ease); }
+.mc:hover .cv img { transform: scale(1.05); }
+.mc b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; margin-top: 8px; font-size: 13px; font-weight: 650; line-height: 1.35;
+  transition: color var(--t-fast) var(--ease); }
+.mc:hover b { color: var(--acc); }
+.mc .who { display: block; margin-top: 2px; font-size: 11px; color: var(--dim);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc .meta { display: flex; align-items: center; gap: 8px; margin-top: 7px; min-width: 0; }
+.mc .meta .mtime { overflow: hidden; text-overflow: ellipsis; }
+
+/* ==========================================================================
+   B · DANH SÁCH HÀNG TO (rich rows)
+   2 cột desktop · 1 cột mobile. Bìa 56×84, tên 2 dòng, dòng meta gom
+   “vừa lên Chương N · 2 giờ trước” — không cột phải, không bốn cỡ chữ.
+   ========================================================================== */
+.vB .rgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 32px; }
+.mrow2 { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px;
+  align-items: center; min-width: 0; padding: 12px 6px 12px 0;
+  border-bottom: 1px solid var(--bd-soft); border-radius: 8px; text-decoration: none;
+  color: inherit; transition: background-color var(--t-fast) var(--ease); }
+.mrow2:hover { background: color-mix(in srgb, var(--surf2) 60%, transparent); }
+.mrow2 .cv { width: 56px; height: 84px; border-radius: 6px; overflow: hidden;
+  border: 1px solid var(--bd); flex: none; }
+.mrow2 .cv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mrow2 b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; font-size: 14px; font-weight: 650; line-height: 1.4;
+  transition: color var(--t-fast) var(--ease); }
+.mrow2:hover b { color: var(--acc); }
+.mrow2 .who { display: block; margin-top: 3px; font-size: 11.5px; color: var(--dim);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mrow2 .meta { display: flex; align-items: center; gap: 9px; margin-top: 8px; min-width: 0; }
+.mrow2 .b-cv { left: 4px; bottom: 4px; padding: 2px 5px; font-size: 8.5px; border-radius: 4px; }
+
+/* ==========================================================================
+   C · KIỂU TẠP CHÍ (magazine)
+   Một bộ nêu bật (bìa lớn + chip) bên trái, danh sách gọn 7 bộ bên phải.
+   ========================================================================== */
+.vC .mag { display: grid; grid-template-columns: 1.05fr 1fr; gap: 12px 36px; align-items: start; }
+.feat { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 18px;
+  text-decoration: none; color: inherit; padding: 4px 0; }
+.feat .cv { position: relative; width: 168px; aspect-ratio: 2 / 3; border-radius: 10px;
+  overflow: hidden; border: 1px solid var(--bd); }
+.feat .cv img { width: 100%; height: 100%; object-fit: cover; display: block;
+  transition: transform .4s var(--ease); }
+.feat:hover .cv img { transform: scale(1.04); }
+.feat h3 { margin: 2px 0 0; font-family: var(--font-head); font-size: 21px;
+  line-height: 1.25; letter-spacing: -.01em; font-weight: 700;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  transition: color var(--t-fast) var(--ease); }
+.feat:hover h3 { color: var(--acc); }
+.feat .who { display: block; margin-top: 6px; font-size: 12px; color: var(--mut); }
+.feat .syn { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--dim); }
+.feat .meta { display: flex; align-items: center; gap: 9px; margin-top: 12px; min-width: 0; }
+.feat .b-cv { left: 10px; bottom: 10px; padding: 5px 10px; font-size: 11px; border-radius: 6px; }
+.feat .tag { display: inline-block; margin-bottom: 8px; padding: 2px 8px;
+  border: 1px solid var(--acc); border-radius: 4px; color: var(--acc);
+  font: 700 9.5px/1.5 ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; }
+
+.mag .side { display: grid; }
+.mag .side .mrow2 { grid-template-columns: 38px minmax(0, 1fr); gap: 12px; padding: 9px 4px 9px 0; }
+.mag .side .mrow2 .cv { width: 38px; height: 57px; border-radius: 5px; }
+.mag .side .mrow2 b { font-size: 13px; -webkit-line-clamp: 1; }
+.mag .side .mrow2 .who { margin-top: 1px; }
+.mag .side .mrow2 .meta { margin-top: 5px; }
+.mag .side .mrow2 .b-ns i { font-size: 10px; }
+.mag .side .mrow2 .b-ns b { font-size: 11px; }
+.mag .side .mrow2 .b-cv { left: 3px; bottom: 3px; padding: 2px 5px; font-size: 8px; border-radius: 4px; }
+
+/* ==========================================================================
+   ĐỐI CHIẾU BADGE (?o=cmp) — 3 khối dọc, mỗi khối 1 mẫu nêu bật + 1 dòng gọn,
+   cùng một bộ truyện để so đúng phần badge.
+   ========================================================================== */
+.cmp { display: grid; gap: 18px; }
+.cmp .blk { border: 1px solid var(--bd); border-radius: 12px; padding: 16px 18px; }
+.cmp .lab { display: flex; align-items: baseline; gap: 8px; margin: 0 0 12px;
+  font: 700 10.5px/1 ui-monospace, monospace; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--acc); }
+.cmp .lab span { color: var(--dim); font-weight: 600; letter-spacing: .05em; }
+.cmp .row2 { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--bd); }
+.cmp .mrow2 { grid-template-columns: 38px minmax(0, 1fr); gap: 12px; padding: 6px 0;
+  border-bottom: 0; }
+.cmp .mrow2 .cv { width: 38px; height: 57px; border-radius: 5px; }
+.cmp .mrow2 b { font-size: 13px; -webkit-line-clamp: 1; }
+.cmp .mrow2 .who { margin-top: 1px; }
+.cmp .mrow2 .meta { margin-top: 5px; }
+.cmp .mrow2 .b-cv { left: 3px; bottom: 3px; padding: 2px 5px; font-size: 8px; border-radius: 4px; }
+.cmp .mrow2 .b-ns i { font-size: 10px; }
+.cmp .mrow2 .b-ns b { font-size: 11px; }
+
+/* --- thu nhỏ theo bề ngang: đúng mốc của site ------------------------- */
+@media (max-width: 880px) {
+  .vNow .mlist, .vB .rgrid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .vA .cgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .vC .mag { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+}
+@media (max-width: 430px) {
+  .vA .cgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
+  .vA .mc b { font-size: 12px; }
+  .vA .mc .meta { flex-wrap: wrap; gap: 5px; }
+  .mrow2 { grid-template-columns: 48px minmax(0, 1fr); gap: 12px; padding: 10px 2px 10px 0; }
+  .mrow2 .cv { width: 48px; height: 72px; }
+  .feat { grid-template-columns: 120px minmax(0, 1fr); gap: 14px; }
+  .feat .cv { width: 120px; }
+  .feat h3 { font-size: 17px; }
+  .feat .syn { display: none; }
+}

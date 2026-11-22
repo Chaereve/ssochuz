@@ -26,11 +26,15 @@ const resp = (x, st = 200) => ({ ok: st < 400, status: st, headers: { get: () =>
 /* ---------- PHẦN A · TRANG CHỦ THẬT (cz-home.js) ---------- */
 const { page, dataFetch } = require('./mk');
 const S = reg.lib.slice(0, 4).map(b => b.slug);
+/* “Hôm nay” của app là NGÀY VIỆT NAM (vnNow/vnToday trong cz-app.js cộng +07:00).
+   Máy chạy test có thể ở UTC — sau 17h UTC thì ngày/thứ máy LỆCH ngày/thứ VN,
+   nên test cũng phải tính theo giờ VN để không flake theo khung giờ chạy. */
+const vnNow = () => new Date(Date.now() + 7 * 3600e3);
 /* “Hôm nay” là thứ mấy thì dựng lịch quanh đúng thứ đó để kiểm được ca 2 bộ. */
 const WD = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
-const today = WD[(new Date().getDay() + 6) % 7];
-const nextDay = WD[((new Date().getDay() + 6) % 7 + 1) % 7];
-const day2 = WD[((new Date().getDay() + 6) % 7 + 2) % 7];
+const today = WD[(vnNow().getDay() + 6) % 7];
+const nextDay = WD[((vnNow().getDay() + 6) % 7 + 1) % 7];
+const day2 = WD[((vnNow().getDay() + 6) % 7 + 2) % 7];
 const ITEMS = [
   { slug: S[0], days: today, detail: 'Ra chương 19' },        /* 2 bộ cùng hôm nay */
   { slug: S[1], days: today, detail: 'Ra chương 7' },
@@ -87,7 +91,7 @@ const ok = (c, m) => { checks++; if (!c) bad.push(m); };
   /* L3 — nhóm “còn lại” phải sắp theo NGÀY trong tuần, không theo thứ tự KV */
   const order = rows.map(r => (r.querySelector('.w3d') || {}).textContent || '');
   const rank = t => ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].indexOf(t);
-  const todayRank = (new Date().getDay() + 6) % 7;
+  const todayRank = (vnNow().getDay() + 6) % 7;
   /* lịch chạy vòng quanh hôm nay: T4 → T5 → T6 → T7 → CN → T2 (không phải 0..6) */
   const seq = order.map(rank).filter(n => n >= 0).map(n => (n - todayRank + 7) % 7);
   ok(seq.every((n, i) => i === 0 || seq[i - 1] <= n),
@@ -134,7 +138,7 @@ const ok = (c, m) => { checks++; if (!c) bad.push(m); };
      Tuần bắt đầu từ Thứ 2, nên khi hôm nay là Thứ 3 thì “Thứ 2” trong danh sách
      là của TUẦN SAU. Bản trước in thẳng monday + i ⇒ hiện “Thứ 2 · 16/11”
      (hôm qua) trong khi đúng phải là 23/11. */
-  const today0 = new Date();
+  const today0 = vnNow();
   const dd0 = new Date(today0.getFullYear(), today0.getMonth(), today0.getDate());
   const past = [];
   [...sched.querySelectorAll('.w3r .w3t span')].forEach(el => {

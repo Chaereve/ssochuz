@@ -3867,30 +3867,59 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 .rankbox .rank .v { font-size: 11px; color: var(--dim); }
 .rankbox .rank .v b { font-weight: 700; color: var(--mut); }
 .rankbox .rank:hover { transform: none; }
-/* ============ MỚI CẬP NHẬT · bảng gọn ba cột (1B) ================== */
-/* Vòng 17: bảng gọn hơn — bìa lớn hơn một chút (38×57, đúng 2:3), cột số rộng
-   64px để ngày "18 ngày trước" không tràn, nhịp dọc 10px và kẻ tóc rõ ràng. */
-.mlist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 32px; }
-.mrow { display: grid; grid-template-columns: 38px minmax(0, 1fr) 64px; gap: 12px;
-  align-items: center; min-width: 0; padding: 10px 6px 10px 0; border-radius: 6px;
-  border-bottom: 1px solid var(--bd-soft);
-  transition: background-color var(--t-fast) var(--ease); }
-.mrow:hover { background: color-mix(in srgb, var(--surf2) 60%, transparent); }
-.mrow img, .mrow-ph { width: 38px; height: 57px; border-radius: 5px; background: var(--surf2); }
-.mrow img { object-fit: cover; }
-.mt { min-width: 0; }
-.mt b { display: block; font-size: 13.5px; font-weight: 650; line-height: 1.35; white-space: nowrap;
-  overflow: hidden; text-overflow: ellipsis; transition: color var(--t-fast) var(--ease); }
-.mrow:hover .mt b { color: var(--acc); }
-.mt span { display: block; margin-top: 2px; font-size: 11.5px; color: var(--dim);
+/* ============ MỚI CẬP NHẬT · kiểu tạp chí + cờ MỚI (2c-i) ============== */
+/* 1 thẻ nêu bật (bìa 2:3 · tóm tắt) + danh sách gọn. Badge “MỚI” là hộp
+   viền mảnh bo 3px — phẳng, không gradient/glow/nền nhuộm (chốt 2c-i).
+   Chống lệch/đè: mọi cột min-width:0 + cắt “…”; bìa aspect-ratio 2:3 +
+   object-fit:cover (không méo); dòng meta flex canh giữa một đường duy nhất. */
+.nmag { display: grid; grid-template-columns: 1.05fr 1fr; gap: 16px 36px; align-items: start; }
+.ncv { position: relative; aspect-ratio: 2 / 3; border-radius: 8px; overflow: hidden;
+  border: 1px solid var(--bd); background: var(--surf2); }
+.ncv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.nf { display: grid; grid-template-columns: 172px minmax(0, 1fr); gap: 18px;
+  align-items: start; min-width: 0; text-decoration: none; color: inherit; }
+.nf .ncv { width: 172px; }
+.nf .ncv img { transition: transform .4s var(--ease); }
+.nf:hover .ncv img { transform: scale(1.04); }
+.ntx { min-width: 0; }
+.nf-tag { display: inline-block; margin: 1px 0 8px; padding: 2px 8px; border: 1px solid var(--acc);
+  border-radius: 4px; color: var(--acc); font: 700 9px/1.6 var(--font-mono);
+  letter-spacing: .13em; text-transform: uppercase; }
+.nf-tt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+  overflow: hidden; font: 700 21px/1.25 var(--font-head); letter-spacing: -.012em;
+  transition: color var(--t-fast) var(--ease); }
+.nf:hover .nf-tt { color: var(--acc); }
+.nwho { display: block; margin-top: 6px; font-size: 12px; color: var(--mut);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mn { text-align: right; white-space: nowrap; }
-.mn b { display: block; font-size: 13px; font-weight: 700; color: var(--txt);
-  font-variant-numeric: tabular-nums; letter-spacing: .01em; }
-.mn b i { font-style: normal; margin-right: 3px; font-size: 9.5px; font-weight: 600;
-  letter-spacing: .02em; color: var(--dim); }
-.mn .tm { display: block; margin-top: 3px; font-size: 10.5px; color: var(--dim);
-  font-variant-numeric: tabular-nums; }
+.nsyn { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--dim); }
+.nmeta { display: flex; align-items: center; gap: 8px; margin-top: 12px; min-width: 0;
+  font-size: 13px; line-height: 1; }
+.nchap { color: var(--acc); font-weight: 650; letter-spacing: .005em; white-space: nowrap;
+  border-bottom: 1px solid transparent; transition: border-color var(--t-fast) var(--ease); }
+.nf:hover .nchap, .nr:hover .nchap {
+  border-bottom-color: color-mix(in srgb, var(--acc) 55%, transparent); }
+.nflag { display: inline-flex; align-items: center; height: 14px; padding: 0 6px; flex: none;
+  border: 1px solid var(--acc); border-radius: 3px; color: var(--acc); background: transparent;
+  font-size: 8.5px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase;
+  line-height: 1; white-space: nowrap; }
+.nsep { width: 3px; height: 3px; border-radius: 50%; background: var(--bd2); flex: none; }
+.ntm { font-size: 10.5px; color: var(--dim); font-variant-numeric: tabular-nums;
+  white-space: nowrap; }
+.nside { display: grid; min-width: 0; }
+.nr { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 13px;
+  align-items: center; min-width: 0; padding: 10px 6px 10px 2px;
+  border-bottom: 1px solid var(--bd-soft); border-radius: 8px;
+  text-decoration: none; color: inherit;
+  transition: background-color var(--t-fast) var(--ease); }
+.nr:hover { background: color-mix(in srgb, var(--surf2) 60%, transparent); }
+.nr .ncv { width: 40px; border-radius: 5px; }
+.nr-tt { display: block; font-size: 13px; font-weight: 650; line-height: 1.35;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: color var(--t-fast) var(--ease); }
+.nr:hover .nr-tt { color: var(--acc); }
+.nr .nwho { margin-top: 1px; font-size: 11px; }
+.nr .nmeta { margin-top: 4px; font-size: 12px; }
 /* ========= CHUYỂN THỂ SERIES · băng ngang 16:10 (2C) ================ */
 .wcards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .wcard { position: relative; display: block; aspect-ratio: 16/10; border-radius: 8px;
@@ -4035,7 +4064,7 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 /* --- thu nhỏ theo bề ngang (giữ nguyên cấu trúc, đổi số cột) --------- */
 
 @media (max-width: 880px) {
-  .mlist { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 26px; }
+  .nmag { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .wcards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #sched .w3grid { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   #sched .w3feat { min-height: 196px; } }
@@ -4046,8 +4075,10 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 .rankbox .rank .tt { grid-column: 3; grid-row: 1; }
 .rankbox .rank .v { grid-column: 3; grid-row: 2; }
 #bxh .tilehead .right { width: 100%; justify-content: flex-start; }
-.mlist { grid-template-columns: minmax(0, 1fr); }
-.mrow { grid-template-columns: 38px minmax(0, 1fr) 64px; gap: 10px; }
+.nf { grid-template-columns: 122px minmax(0, 1fr); gap: 14px; }
+.nf .ncv { width: 122px; }
+.nf-tt { font-size: 17px; }
+.nsyn { display: none; }
 .wcards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 #sched .w3feat { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; }
 #sched .w3poster { width: 92px; }

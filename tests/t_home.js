@@ -122,8 +122,20 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
   click(rc[rc.length - 1]); await wait(120);
   out.rankChap = txt('#rank .rank');
   out.sched = { rows: $$('#sched .sched').length, src: txt('#schedSrc') };
-  /* 30/10/2026: “Mới cập nhật” là bảng gọn ba cột (phương án 1B) → 12 dòng .mrow. */
-  out.newRail = { n: $$('#newRail .mrow').length, row: (($('#newRail .mrow .mt b')||{}).textContent||'') };
+  /* 21/11/2026: “Mới cập nhật” đổi sang bố cục tạp chí (C) + cờ MỚI 2c-i →
+     1 thẻ nêu bật .nf + 7 dòng gọn .nr; mỗi mục có “Chương N” + cờ “MỚI”. */
+  out.newRail = {
+    feat: $$('#newRail .nf').length, rows: $$('#newRail .nr').length,
+    title: (($('#newRail .nf-tt') || {}).textContent || ''),
+    chap: (($('#newRail .nchap') || {}).textContent || ''),
+    flag: (($('#newRail .nflag') || {}).textContent || ''),
+    note: ($('#newSub') ? 'còn nhãn đếm' : 'không còn nhãn đếm')
+  };
+  if (out.newRail.feat !== 1) errors.push('Mới cập nhật phải có đúng 1 thẻ nêu bật');
+  if (out.newRail.rows !== 7) errors.push('Mới cập nhật phải có đúng 7 dòng gọn');
+  if (!/^Chương \d+$/.test(out.newRail.chap)) errors.push('Mới cập nhật: thiếu nhãn “Chương N”');
+  if (out.newRail.flag !== 'Mới') errors.push('Mới cập nhật: thiếu cờ “MỚI”');
+  if ($('#newSub')) errors.push('Mới cập nhật: phải bỏ nhãn đếm “N bộ · 1 nêu bật”');
 
   /* My Space is now a separate page; its history/shelves are covered in t_space.js. */
   out.spaceSeparate = !$('#ban-doc') && !!doc.querySelector('a[href="/my-space"]');
