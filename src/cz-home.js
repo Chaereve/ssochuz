@@ -139,6 +139,24 @@
      Căn chỉnh: mọi cột đều min-width:0 + cắt “…” để KHÔNG tràn/đè; bìa giữ
      đúng tỷ lệ 2:3 (aspect-ratio + object-fit:cover) nên không méo; dòng meta
      là flex canh giữa một đường cơ sở duy nhất nên cờ không bị lệch. */
+  /* Nhãn chương trong mục “Mới cập nhật” phải là chương MỚI NHẤT ĐANG HIỆN,
+     không phải tổng số chương. Vì sao: mục này trả lời “vừa lên chương nào?” —
+     bộ “Mở đầu + Chương 1” có 2 chương đang hiện, in “Chương 2” là sai, và
+     đúng lúc người viết vừa tạo chương 2 NHÁP thì câu đó đọc thành “nháp đã
+     lọt ra Mới cập nhật” (trang truyện vẫn chỉ có 2 chương để đọc — lỗi chủ
+     trang báo 23/11). Worker ghi `lastChapter` (tên + số của chương đang hiện
+     mới nhất) vào registry mỗi lần lưu chương / đếm lại; dữ liệu cũ chưa có
+     trường này thì in “N chương” — một LƯỢNG, không phải một số chương, để
+     không bao giờ bị hiểu nhầm thành chương vừa ra. */
+  function railChapLabel(n) {
+    var last = n && n.lastChapter;
+    if (last && String(last.t || '').trim()) {
+      var info = CZ.chapInfo ? CZ.chapInfo(String(last.t)) : null;
+      return info && info.has ? ('Chương ' + info.no) : String(last.t).trim();
+    }
+    var c = parseInt((n && n.chapters) || 0, 10) || 0;
+    return c > 0 ? (c + ' chương') : '';
+  }
   function renderNew() {
     var box = $('#newRail');
     if (!box) return;
@@ -147,9 +165,13 @@
     if (!pick.length) { box.innerHTML = ''; return; }
 
     function metaHTML(n) {
-      return '<span class="nmeta"><b class="nchap">Chương ' + parseInt(n.chapters, 10) + '</b>' +
-        '<i class="nflag">Mới</i><span class="nsep"></span>' +
-        '<span class="ntm">' + esc(CZ.timeAgo(CZ.upAt(n))) + '</span></span>';
+      var lbl = railChapLabel(n);
+      var full = n && n.lastChapter && String(n.lastChapter.t || '').trim();
+      return '<span class="nmeta"><b class="nchap"'
+        + (full ? ' title="' + esc('Chương mới nhất: ' + full) + '"' : '') + '>'
+        + esc(lbl) + '</b>'
+        + '<i class="nflag">Mới</i><span class="nsep"></span>'
+        + '<span class="ntm">' + esc(CZ.timeAgo(CZ.upAt(n))) + '</span></span>';
     }
     function cvHTML(n) {
       var src = CZ.coverSrc(n);
@@ -530,21 +552,27 @@
           (meta ? ' · ' + esc(meta) : '') + '</span></span></a>';
     };
 
-    /* Vòng 19b · NHIỀU BỘ CÙNG MỘT NGÀY THÌ HIỆN NGAY TRONG KHỐI TIÊU ĐIỂM.
+    /* Vòng 19b · NHIỀU BỘ CÙNG MỘT NGÀY NẰM NGAY TRONG KHỐI TIÊU ĐIỂM.
        Bản 19a để tấm tiêu điểm 1 bộ rồi nhét bộ thứ hai xuống danh sách ⇒ chủ
        trang nhìn ảnh thấy “vẫn chỉ 1 bộ to”. Nay khi hôm nay có ≥2 bộ, khối
-       tiêu điểm giữ nguyên nền bìa mờ + veil nhưng chứa 2 tấm bìa cạnh nhau,
+       tiêu điểm giữ nguyên nền bìa mờ + veil nhưng chứa các tấm bìa xếp dọc,
        mỗi tấm là một liên kết riêng (bấm bộ nào sang bộ đó). Hai kiểu trình bày
        (đổi bằng window.__CZ_SCHED_HERO__ = 'b'):
-         a) hai thẻ đứng cạnh nhau, mỗi thẻ bìa trái + chữ phải (mặc định)
-         b) hai hàng xếp dọc, bìa nhỏ bên trái, kẻ tóc ngăn cách
-       Chỉ 1 bộ thì giữ nguyên hình thức cũ (một tấm lớn). */
-    /* ĐÃ CHỐT kiểu B (2 bộ xếp dọc, kẻ tóc) — xem ảnh chủ trang chọn ngày
-       17/11. Kiểu A vẫn để lại sau một biến toàn cục để đối chiếu nhanh khi
-       cần, nhưng KHÔNG phải bản phát hành: bỏ biến là về B. */
+         a) hai thẻ đứng cạnh nhau, mỗi thẻ bìa trái + chữ phải
+         b) các hàng xếp dọc, bìa nhỏ bên trái, kẻ tóc ngăn cách (mặc định)
+       Chỉ 1 bộ thì giữ nguyên hình thức cũ (một tấm lớn).
+
+       24/11/2026 · Ô LỚN PHẢI ĐỦ SỐ BỘ CỦA NGÀY. Bản trước cắt `slice(0, 2)`:
+       hôm nay ra 3 bộ thì khối tiêu điểm chỉ đựng 2, bộ thứ ba bị đẩy xuống cột
+       phải dưới nhãn “1 bộ nữa · tổng 3” — chủ trang nhìn khối lớn thấy thiếu
+       bộ (ảnh chụp 24/11). Nay khối tiêu điểm nhận TOÀN BỘ bộ của hôm nay;
+       cột phải chỉ còn các thứ sau. */
+    /* ĐÃ CHỐT kiểu B (xếp dọc, kẻ tóc) — xem ảnh chủ trang chọn ngày 17/11.
+       Kiểu A vẫn để lại sau một biến toàn cục để đối chiếu nhanh khi cần, nhưng
+       KHÔNG phải bản phát hành: bỏ biến là về B. */
     var heroStyle = (window.__CZ_SCHED_HERO__ === 'a') ? 'a' : 'b';
     el.setAttribute('data-hero-style', heroStyle);
-    var heroPairs = (todays.length >= 2) ? todays.slice(0, 2) : (hero ? [hero] : []);
+    var heroPairs = todays.slice();
     var heroHTML = '';
     if (heroPairs.length) {
       var kicker = heroPairs.length > 1
@@ -611,14 +639,7 @@
        ngày ở nhãn trái. Bản trước tách mỗi ngày một đầu mục nên lịch bình
        thường (6 ngày × 1 bộ) thành 6 tiêu đề cho 6 dòng — rối mà không thêm
        thông tin gì. */
-    var todayRest = todays.slice(heroPairs.length);
     var listHTML = '';
-    if (todayRest.length) {
-      /* chỉ còn khi hôm nay có >2 bộ: 2 bộ đầu đã nằm trong khối tiêu điểm */
-      listHTML += '<div class="w3lh w3lh-first"><span>Hôm nay · ' + esc(WDL[todayIdx]) + '</span><em>' +
-        todayRest.length + ' bộ nữa · tổng ' + todays.length + '</em></div>' +
-        todayRest.map(function (x) { return row(x, todayIdx); }).join('');
-    }
     if (!todays.length) {
       listHTML += '<div class="w3lh w3lh-first"><span>Hôm nay · ' + esc(WDL[todayIdx]) + '</span><em>không có bộ</em></div>';
     }
@@ -1108,6 +1129,21 @@
       window.addEventListener('cz:count', function () {
         try { CZ._setLib(); } catch (e) {}
         renderNew(); renderPersonalBlocks(); renderRank(); render();
+      });
+      /* 24/11/2026 · dữ liệu đổi ở tab khác (admin vừa đăng/xuất bản chương):
+         service worker báo về ⇒ đọc lại registry rồi vẽ lại các khối ăn theo
+         registry (Mới cập nhật, xếp hạng, thư viện, lịch). Chủ trang không còn
+         phải refresh tay mới thấy bộ mới lên đầu “Mới cập nhật”. */
+      CZ.onDataChanged(function () {
+        try {
+          CZ.purgeRegistry().then(function () { return CZ.registry(true); }).then(function (r) {
+            if (!r || !r.reg) return;
+            CZ._setLib();
+            renderAnnouncement(r.reg);
+            renderNew(); renderPersonalBlocks(); renderRank(); render();
+            CZ.schedule().then(renderSched).catch(function () { renderSched(null); });
+          }).catch(function () {});
+        } catch (e) {}
       });
     } catch (e) { fail('lỗi dựng trang chủ', e); }
   }

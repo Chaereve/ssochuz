@@ -14,6 +14,10 @@
      t_mobile.js       MÁY NHỎ: menu mở được cả khi máy bật “giảm chuyển động”, công tắc
                        sáng/tối đổi đúng một nhịp, bộ icon Tabler được chuẩn hoá
      t_home.js         trang chủ: hero, thư viện, lọc/tìm, kệ đọc tiếp, tủ truyện
+     t_new_rail.js     “Mới cập nhật” in ĐÚNG chương mới nhất đang hiện (registry
+                       lastChapter), không in tổng số chương — bộ “Mở đầu +
+                       Chương 1” không được hiện “Chương 2” như chương nháp vừa
+                       tạo; dữ liệu cũ chưa có lastChapter thì in “N chương”
      t_hero.js         hero banner dùng chung (cz-hero.js): ảnh nền full-bleed +
                        gradient, thumbnail/dot, bàn phím ← →, live region “Mục x/y”,
                        “Lưu vào tủ”, và fallback khi props rỗng / chỉ 1 mục
@@ -101,6 +105,11 @@
      check_secrets.js  không dán nhầm secret/email riêng vào tệp public
      check_headers.js  _headers áp theo THỨ TỰ trong tệp: /sw.js phải được gọi mạng
                        ra ngoài (tải hộ ảnh bìa host ngoài), trang vẫn giữ CSP nghiêm
+     t_sw_fresh.mjs    chạy THẬT sw.js trong hộp cát: mục lục/chương hết bị phục vụ
+                       bản cũ (bản lưu tươi → trả ngay; cũ → đợi mạng, chậm quá thì
+                       trả bản cũ; mất mạng → bản cũ); ghi xong thì báo các tab
+     t_fresh_toc.js    24/11 “cập nhật trễ”: mục lục xin bằng no-store + trang tự
+                       đọc lại khi admin vừa đăng chương (không cần refresh)
      t_sw_img.js       chạy THẬT sw.js trong phạm vi giả: tự đọc CSP của mình — CSP mở
                        thì tải hộ + cache ảnh bìa, CSP chặn thì để trình duyệt tải (không
                        request lỗi nào), bị chặn bất ngờ thì nhường 302 — không bao giờ
@@ -220,6 +229,8 @@
                        bộ của dòng phiếu chứ không lấy selectedBook ở tab Sửa bộ
                        (slug rỗng từng bị Worker hiểu là reset MỌI BỘ), thêm cột
                        “Phạm vi” (Cả bộ / Chương n) và ô chọn bộ để thao tác
+     t_sched_all_today.js    24/11: ô lớn “Lịch ra chương” đựng ĐỦ mọi bộ của hôm
+                              nay (3 bộ ⇒ 3 thẻ), cột phải chỉ còn các thứ sau
      t_schedule_two_books.js  Vòng 19: ĐĂNG 2 BỘ TRONG MỘT NGÀY — trang chủ gom
                        mọi bộ cùng ngày thành một nhóm có số bộ (trước: chỉ 1 tấm
                        tiêu điểm, bộ thứ hai bị đẩy xuống “còn lại trong tuần”),
@@ -239,10 +250,10 @@ const path = require('path'), { spawnSync } = require('child_process');
 const cands = (process.env.CZ_TEST_MODULES || '').split(path.delimiter).filter(Boolean)
   .concat([path.join(__dirname, 'node_modules'), path.join(__dirname, '..', 'node_modules')]);
 const env = Object.assign({}, process.env, { NODE_PATH: cands.join(path.delimiter) });
-const files = [path.join('..', 'tools', 'check_src.js'), path.join('..', 'tools', 'check_version.mjs'), path.join('..', 'tools', 'check_secrets.js'), path.join('..', 'tools', 'check_headers.js'), path.join('..', 'tools', 'check_chapter_html.mjs'), path.join('..', 'tools', 'check_chapter_routes.mjs'), path.join('..', 'tools', 'check_og.mjs'), path.join('..', 'tools', 'audit_a11y.mjs'), path.join('..', 'tools', 'check_homepage_css.mjs'), 't_worker.mjs', 't_community.mjs', 't_community_sql.mjs', 't_kv_quota.mjs', 't_sanitize.mjs', 't_schedule.mjs', 't_chapter_draft.js', 't_registry_guard.mjs', 't_data_audit.py', 't_private.mjs', 't_member_spaces.mjs', 't_space.js', 't_space_hero.js', 't_auth_flow.js', 't_rating_withdraw.js', 't_private_ui.js', 't_config.js', 't_deploy_config.mjs', 't_html.js', 't_follow.js', 't_personal.js', 't_updated.js', 't_comment_chapter.js', 't_comment_anchor.js', 't_comment_sticker.js', 't_feed.js', 't_push.js', 't_people.js', 't_people_data.js', 't_notif.js', 't_notification_refresh.js', 't_push_audience.mjs', 't_push_scope_ui.js', 't_follow_only.js', 't_pwa.js', 't_sw_img.js', 't_devserver.js', 't_preload.js', 't_chapter_light.mjs', 't_view.js', 't_chapter_url.js',
-  't_chapters.js', 't_home.js', 't_hero.js', 't_mobile.js', 't_stats.js', 't_ranking.js', 't_quiet_home.js', 't_ranking_worker.mjs', 't_synopsis.js', 't_story.js', 't_reader.js', 't_flows.js', 't_sweep.js', 't_mystats.js', 't_rating.js', 't_adult.js', 't_fallback.js', 't_registry_dirty.js', 't_lock.mjs', 't_lock_ui.js', 't_admin_core.js', 't_admin_online.js', 't_admin_writes.js', 't_admin_chapter.js', 't_admin_chapter_state.js', 't_admin_book_integrity.js', 't_admin_editor_lazy.js', 't_admin_editor_keyboard.js', 't_cover_mirror.mjs', 't_admin_upload.js', 't_admin_budget.js', 't_admin_features.js', 't_admin_docx.js', 't_docx_content.js', 't_admin_sidebar.js',
+const files = [path.join('..', 'tools', 'check_src.js'), path.join('..', 'tools', 'check_version.mjs'), path.join('..', 'tools', 'check_secrets.js'), path.join('..', 'tools', 'check_headers.js'), path.join('..', 'tools', 'check_chapter_html.mjs'), path.join('..', 'tools', 'check_chapter_routes.mjs'), path.join('..', 'tools', 'check_og.mjs'), path.join('..', 'tools', 'audit_a11y.mjs'), path.join('..', 'tools', 'check_homepage_css.mjs'), 't_worker.mjs', 't_community.mjs', 't_community_sql.mjs', 't_kv_quota.mjs', 't_sanitize.mjs', 't_schedule.mjs', 't_chapter_draft.js', 't_registry_guard.mjs', 't_data_audit.py', 't_private.mjs', 't_member_spaces.mjs', 't_space.js', 't_space_hero.js', 't_auth_flow.js', 't_rating_withdraw.js', 't_private_ui.js', 't_config.js', 't_deploy_config.mjs', 't_html.js', 't_follow.js', 't_personal.js', 't_updated.js', 't_comment_chapter.js', 't_comment_anchor.js', 't_comment_sticker.js', 't_feed.js', 't_push.js', 't_people.js', 't_people_data.js', 't_notif.js', 't_notification_refresh.js', 't_push_audience.mjs', 't_push_scope_ui.js', 't_follow_only.js', 't_pwa.js', 't_sw_img.js', 't_sw_fresh.mjs', 't_devserver.js', 't_preload.js', 't_chapter_light.mjs', 't_view.js', 't_chapter_url.js',
+  't_chapters.js', 't_home.js', 't_new_rail.js', 't_fresh_toc.js', 't_hero.js', 't_mobile.js', 't_stats.js', 't_ranking.js', 't_quiet_home.js', 't_ranking_worker.mjs', 't_synopsis.js', 't_story.js', 't_reader.js', 't_flows.js', 't_sweep.js', 't_mystats.js', 't_rating.js', 't_adult.js', 't_fallback.js', 't_registry_dirty.js', 't_lock.mjs', 't_lock_ui.js', 't_admin_core.js', 't_admin_online.js', 't_admin_writes.js', 't_admin_chapter.js', 't_admin_chapter_state.js', 't_admin_book_integrity.js', 't_admin_editor_lazy.js', 't_admin_editor_keyboard.js', 't_cover_mirror.mjs', 't_admin_upload.js', 't_admin_budget.js', 't_admin_features.js', 't_admin_docx.js', 't_docx_content.js', 't_admin_sidebar.js',
   't_admin_real.js', 't_admin_updated_guard.js', 't_admin_flow.mjs', 't_admin_dirty_registry.js', 't_admin_rail.js', 't_admin_no_demo.js', 't_admin_kv_chip.js',
-  't_admin_full_data.js', 't_admin_stats_fix.js', 't_admin_doctor_fix.js', 't_admin_settings.js', 't_admin_moderation.js', 't_schedule_two_books.js', 't_admin_series_page.js', 't_admin_homepage_ux.js', 't_admin_homepage_audit.js', 't_admin_chapter_editor.js', 't_v16.js', 't_react.js', 't_dice.js', 't_dice_state.js', 't_sw_precache.js'];
+  't_admin_full_data.js', 't_admin_stats_fix.js', 't_admin_doctor_fix.js', 't_admin_settings.js', 't_admin_moderation.js', 't_schedule_two_books.js', 't_sched_all_today.js', 't_admin_series_page.js', 't_admin_homepage_ux.js', 't_admin_homepage_audit.js', 't_admin_chapter_editor.js', 't_v16.js', 't_react.js', 't_dice.js', 't_dice_state.js', 't_sw_precache.js'];
 let bad = 0;
 for (const f of files) {
   const isPy = f.endsWith('.py');

@@ -935,6 +935,9 @@ async function publishDueChapters(env) {
       }
     }
     const meta = scheduleMetaOf(book);
+    /* Mốc hẹn giờ CỦA LẦN GHI TRƯỚC: còn nó nghĩa là bộ đang có chương chờ
+       tới giờ. Nó đã qua ⇒ chính cron này là lúc chương lên sóng. */
+    const wasNext = String(n.schedNext || '');
     if (meta.pending) { n.pending = meta.pending; if (meta.schedNext) n.schedNext = meta.schedNext; else delete n.schedNext; }
     else {
       if (n.pending || n.schedNext) stat.published++;
@@ -942,13 +945,21 @@ async function publishDueChapters(env) {
     }
     const live = countVisibleChapters(book.chapters, now);
     const labelNow = countLabelOf(n, live, meta.pending);
-    /* chương tới mốc = chương MỚI lên sóng ⇒ ngày cập nhật nhảy theo. Chỉ khi
-       số chương đọc được TĂNG: cron chạy mỗi phút, còn dọn dẹp (pending=0) thì
-       không được coi là “vừa có chương mới”. */
-    if (live > (Number(n.chapters) || 0)) bumpUpdated(n, now);
+    /* chương tới mốc = chương MỚI lên sóng ⇒ ngày cập nhật nhảy theo. Cần HAI
+       bằng chứng: (1) số chương đọc được tăng, và (2) trước đó bộ có mốc hẹn
+       giờ đã qua. Chỉ dùng (1) là không đủ: registry là bản chép tay nên
+       `chapters` có thể LỆCH — bộ có chương NHÁP (pending > 0) được cron soi
+       mỗi 10 phút, và nếu registry đang ghi 0 chương thì chính lần đối chiếu
+       đó bị coi là “vừa có chương mới”, kéo bộ lên đầu “Mới cập nhật” dù
+       độc giả không có gì mới để đọc (lỗi chủ trang báo 23/11). */
+    const dueMs = Date.parse(wasNext) || 0;
+    const wentLive = dueMs > 0 && dueMs <= now && live > (Number(n.chapters) || 0);
+    if (wentLive) bumpUpdated(n, now);
     if (Number(n.chapters) !== live || String(n.countLabel || '') !== labelNow) {
       n.chapters = live; n.countLabel = labelNow;
     }
+    /* chương đang hiện mới nhất — mục “Mới cập nhật” gọi đúng chương vừa lên sóng */
+    setLastChapter(n, book);
     writeReg = true;
   }
   if (writeReg) {
@@ -2172,6 +2183,9 @@ async function putKV(req, env, key, cors, label) {
         if (Number.isFinite(Number(kv.chapters)) && Number(m.chapters) !== Number(kv.chapters)) { m.chapters = Number(kv.chapters); kept++; }
         if (kv.countLabel && String(m.countLabel || '') !== String(kv.countLabel)) { m.countLabel = String(kv.countLabel); kept++; }
         if (Number.isFinite(Number(kv.pending)) && Number(m.pending) !== Number(kv.pending)) { m.pending = Number(kv.pending); kept++; }
+        /* chương mới nhất: bản RAM cũ (hoặc client chưa biết trường này) không
+           được xoá mất “Chương 1” của bộ — mục “Mới cập nhật” lại in “Chương 2”. */
+        if (kv.lastChapter && JSON.stringify(m.lastChapter || null) !== JSON.stringify(kv.lastChapter)) { m.lastChapter = kv.lastChapter; kept++; }
       });
       if (kept) parsed._healed = kept;
     }
@@ -2205,6 +2219,39 @@ function chapLen(book) {
   if (Array.isArray(book.chapters)) return countVisibleChapters(book.chapters);
   if (typeof book.chapters === 'number') return book.chapters; /* stub overflow */
   return null;
+}
+/* Chương ĐANG HIỆN mới nhất của bộ → ghi vào registry (`lastChapter`) để các
+   danh sách ngoài web — trước hết là mục “Mới cập nhật” — gọi đúng chương vừa
+   lên sóng. Trả null khi bộ chưa có chương nào đang hiện (chỉ toàn nháp/ẩn).
+   `no` là số bóc được từ tên (“Chương 12”, “Chap 3.5”, số La Mã); 0 khi tên
+   không mang số (“Mở đầu”, “Ngoại truyện: Tết”) — web sẽ in nguyên tên. */
+function lastVisibleChapterOf(book) {
+  const list = book && Array.isArray(book.chapters) ? book.chapters : null;
+  if (!list) return null;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const c = list[i];
+    if (!c || isChapterPending(c)) continue;
+    const info = parseChapterTitle(String(c.t || ''));
+    return { t: String(c.t || '').trim().slice(0, 300), no: info.has ? info.no : 0 };
+  }
+  return null;
+}
+/* Ghi chương mới nhất vào một dòng registry. Trả true khi có gì đổi (caller
+   dựa vào đó để biết có phải ghi registry không). KHÔNG xoá `lastChapter` khi
+   không đọc được mảng chương (bộ nằm ở kho overflow, bản KV chỉ còn số chương):
+   thiếu dữ liệu không có nghĩa là bộ hết chương — xoá oan là mục “Mới cập
+   nhật” lại in “Chương 2”. */
+function setLastChapter(n, book) {
+  if (!n || typeof n !== 'object') return false;
+  const readable = !!(book && Array.isArray(book.chapters));
+  const next = readable ? lastVisibleChapterOf(book) : null;
+  const was = JSON.stringify(n.lastChapter || null);
+  const now = JSON.stringify(next);
+  if (was === now) return false;
+  if (next) n.lastChapter = next;
+  else if (readable) delete n.lastChapter;
+  else return false;
+  return true;
 }
 /* Thông tin hàng đợi hẹn giờ của 1 bộ — ghi vào registry để tab Chương và
    danh sách bộ biết đang có chương chờ lên sóng mà KHÔNG phải tải full HTML. */
@@ -2360,12 +2407,27 @@ async function syncCountToRegistry(env, slug, book, opts) {
   /* SỐ CHƯƠNG ĐỌC ĐƯỢC vừa tăng = có chương mới lên sóng ⇒ ngày cập nhật hiện
      ngoài web phải nhảy (xem bumpUpdated). Sửa chữ trong chương cũ, đổi thứ tự
      hay lưu nháp thì KHÔNG đụng ngày — ngày cập nhật là “lần cuối có chương
-     mới”, không phải “lần cuối ai bấm Lưu”. */
+     mới”, không phải “lần cuối ai bấm Lưu”.
+     Vì sao phải so với số CŨ chứ không phải `was` trong registry: registry là
+     bản chép tay nên `chapters` dễ LỆCH (0 trong khi bộ đã có 2 chương). Nếu
+     cứ `real > was` là coi là chương mới thì MỌI lần lưu của bộ đang lệch —
+     kể cả lưu một chương NHÁP — đều thành “vừa có chương mới”: bộ nhảy lên đầu
+     mục “Mới cập nhật” dù độc giả không có gì mới để đọc (lỗi chủ trang báo
+     23/11: mới tạo chương 2 nháp mà “Mới cập nhật” đã hiện). Biết số cũ
+     (`liveBefore`, caller vừa đọc bản cũ trên KV) thì chỉ số cũ mới là bằng
+     chứng; `was` chỉ dùng khi không biết số cũ (ghi bộ lần đầu). */
   const before = opts && Number.isFinite(opts.liveBefore) ? opts.liveBefore : null;
   const wentLive = !!(opts && opts.wentLive);
-  const grew = real > was || (before != null && real > before) || wentLive;
+  const grew = before != null ? (real > before || wentLive) : (real > was || wentLive);
   const dated = grew ? bumpUpdated(n) : false;
-  const changed = grew || dated || was !== real || labelWas !== labelNow || wasPending !== schedMeta.pending || wasNext !== String(schedMeta.schedNext || '');
+  /* Chương ĐANG HIỆN mới nhất — để mục “Mới cập nhật” ngoài web gọi đúng tên
+     chương vừa lên sóng (“Chương 1”, “Mở đầu”…) thay vì “Chương <tổng số>”.
+     Bộ “Mở đầu + Chương 1” có 2 chương đang hiện; mục cũ in “Chương 2” nên
+     người viết vừa tạo chương 2 NHÁP tưởng nháp đã lọt ra ngoài web, trong khi
+     trang truyện chỉ có 2 chương để đọc. */
+  const lastChanged = setLastChapter(n, book);
+  const changed = grew || dated || was !== real || labelWas !== labelNow || lastChanged
+    || wasPending !== schedMeta.pending || wasNext !== String(schedMeta.schedNext || '');
   if (!changed) return { changed: false, was, now: real };
   n.chapters = real;
   n.countLabel = labelNow;   /* KHÔNG ghi lại `count`/`canRead`: web tự tính (CZ.norm),
@@ -2573,7 +2635,11 @@ async function applyRealCounts(env, reg) {
     const pendingChanged = wasPending !== schedMeta.pending || wasNext !== String(schedMeta.schedNext || '');
     /* số chương thật TĂNG so với registry ⇒ có chương mới mà chưa ghi ngày */
     const dated = real > was ? bumpUpdated(n) : false;
-    if (was !== real || labelWas !== labelNow || pendingChanged || dated) {
+    /* chương đang hiện mới nhất — để “Mới cập nhật” gọi đúng chương vừa lên
+       sóng (xem lastVisibleChapterOf). /api/recount là đường lấp lại cho dữ
+       liệu cũ nên cũng phải ghi. */
+    const lastChanged = setLastChapter(n, book);
+    if (was !== real || labelWas !== labelNow || pendingChanged || dated || lastChanged) {
       n.chapters = real; n.countLabel = labelNow;
       if (book) applyScheduleMeta(n, book);
       out.fixed.push({ slug, title: n.title || '', was, now: real, labelWas, labelNow, dated, updated: n.updated || '', pending: schedMeta.pending });

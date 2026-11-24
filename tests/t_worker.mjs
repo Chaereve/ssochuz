@@ -1296,6 +1296,96 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
       pubLine, 'ngày ' + vnToday() + ' (00:00 +07:00) = ' + new Date(vnToday() + 'T00:00:00+07:00').toUTCString());
   }
 
+  /* ---- 11e. LƯU CHƯƠNG NHÁP KHÔNG ĐƯỢC BIẾN THÀNH “VỪA CÓ CHƯƠNG MỚI”
+     Lỗi chủ trang báo (23/11): “t chỉ mới tạo chương 2 nháp thôi mà nó đã hiện
+     lên trong mục Mới cập nhật; trang truyện thì không có chương để bấm vào”.
+     Hai tầng, cả hai đều phải kín:
+       (a) `chapters` trong registry là bản chép tay nên dễ LỆCH (ghi 0 trong
+           khi bộ đã có 2 chương). `syncCountToRegistry` cũ coi `real > was` là
+           chương mới lên sóng ⇒ MỌI lần lưu của bộ đang lệch — kể cả lưu một
+           chương NHÁP — đều ghi `updated` + `updatedAt` mới, kéo bộ lên đầu
+           “Mới cập nhật” dù độc giả không có gì mới để đọc. Nay biết số cũ
+           (`liveBefore`) thì chỉ số chương ĐỌC ĐƯỢC thực sự tăng mới là chương mới.
+       (b) Mục đó in “Chương <tổng số chương>” nên bộ “Mở đầu + Chương 1” hiện
+           “Chương 2” — đúng số của chương nháp vừa tạo, người viết tưởng nháp
+           lọt ra ngoài web. Worker ghi `lastChapter` (chương ĐANG HIỆN mới
+           nhất) để web in đúng chương vừa lên sóng. */
+  {
+    const vnToday = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+    const OLD = '2026-11-01';
+    const OLD_ISO = '2026-11-01T10:00:00.000Z';
+    const SLUG = 'nhap-lech';
+    const seed = async (regChapters, chapters) => {
+      await kv.put('registry', JSON.stringify({
+        rev: 'nhap-t1',
+        lib: [{ title: 'Bộ Lệch', slug: SLUG, chapters: regChapters, countLabel: regChapters + '/—', updated: OLD, updatedAt: OLD_ISO }],
+      }));
+      await kv.put('book:' + SLUG, JSON.stringify({ title: 'Bộ Lệch', slug: SLUG, chapters }));
+    };
+    const entry = async () => (await kv.get('registry', { type: 'json' })).lib[0];
+    const twoPublished = [
+      { t: 'Mở đầu', html: '<p>mở đầu</p>', status: 'published' },
+      { t: 'Chương 1', html: '<p>một</p>', status: 'published' },
+    ];
+
+    /* (a) registry đang LỆCH 0 chương + lưu một chương NHÁP */
+    await seed(0, twoPublished);
+    const addDraft = await call('PUT', '/api/book/' + SLUG + '/chapter', {
+      headers: ADMH, body: { index: 2, chapter: { t: 'Chương 2', html: '<p>còn soạn dở</p>', status: 'draft' } },
+    });
+    eq('nháp/ lệch registry: lưu chương nháp → 200', addDraft.status, 200);
+    eq('nháp/ lệch registry: live vẫn 2', addDraft.body && addDraft.body.live, 2);
+    let n = await entry();
+    eq('nháp/ lệch registry: updated KHÔNG nhảy', n.updated, OLD);
+    eq('nháp/ lệch registry: updatedAt KHÔNG nhảy', n.updatedAt, OLD_ISO);
+    eq('nháp/ lệch registry: chapters vẫn tự sửa về số thật', n.chapters, 2);
+    eq('nháp/ lệch registry: pending = 1 chương nháp', n.pending, 1);
+    /* (b) lastChapter = chương ĐANG HIỆN mới nhất (bỏ qua chương nháp phía sau) */
+    eq('nháp/ lastChapter.t là chương đang hiện mới nhất', n.lastChapter && n.lastChapter.t, 'Chương 1');
+    eq('nháp/ lastChapter.no là số bóc từ tên chương', n.lastChapter && n.lastChapter.no, 1);
+
+    /* cron: bộ có chương nháp (pending) được soi mỗi 10 phút — registry lệch
+       0 chương KHÔNG được coi là “chương tới mốc” và nhảy ngày */
+    n.chapters = 0; n.countLabel = '0/—';
+    await kv.put('registry', JSON.stringify({ rev: 'nhap-t2', lib: [n] }));
+    await worker.scheduled({}, env, ctx);
+    await Promise.all(waits.splice(0));
+    n = await entry();
+    eq('nháp/ cron với registry lệch: updated KHÔNG nhảy', n.updated, OLD);
+    eq('nháp/ cron: chapters được sửa về 2', n.chapters, 2);
+
+    /* xuất bản chương nháp ⇒ LÚC NÀY mới có chương mới cho độc giả */
+    const pub = await call('PUT', '/api/book/' + SLUG + '/chapter', {
+      headers: ADMH, body: { index: 2, chapter: { t: 'Chương 2', html: '<p>viết xong</p>', status: 'published' } },
+    });
+    eq('nháp/ xuất bản chương nháp → 200', pub.status, 200);
+    n = await entry();
+    eq('nháp/ xuất bản → updated hôm nay', n.updated, vnToday());
+    ck('nháp/ xuất bản → updatedAt là giờ phút mới', String(n.updatedAt) > OLD_ISO, n.updatedAt);
+    eq('nháp/ xuất bản → chapters 3', n.chapters, 3);
+    eq('nháp/ xuất bản → lastChapter là chương vừa lên sóng', n.lastChapter && n.lastChapter.t, 'Chương 2');
+    eq('nháp/ xuất bản → lastChapter.no 2', n.lastChapter && n.lastChapter.no, 2);
+
+    /* chương không mang số (“Mở đầu”) → lastChapter.no = 0, web in nguyên tên */
+    await seed(1, [{ t: 'Mở đầu', html: '<p>chỉ mở đầu</p>', status: 'published' }]);
+    await call('PUT', '/api/book/' + SLUG + '/chapter', {
+      headers: ADMH, body: { index: 1, chapter: { t: 'Chương 1', html: '<p>còn soạn dở</p>', status: 'draft' } },
+    });
+    n = await entry();
+    eq('nháp/ lastChapter.no = 0 khi tên chương không có số', n.lastChapter && n.lastChapter.no, 0);
+    eq('nháp/ lastChapter.t giữ nguyên tên “Mở đầu”', n.lastChapter && n.lastChapter.t, 'Mở đầu');
+
+    /* /api/recount cũng lấp lastChapter cho dữ liệu cũ */
+    await kv.put('book:' + SLUG, JSON.stringify({ title: 'Bộ Lệch', slug: SLUG, chapters: twoPublished }));
+    await kv.put('registry', JSON.stringify({
+      rev: 'nhap-t3',
+      lib: [{ title: 'Bộ Lệch', slug: SLUG, chapters: 0, countLabel: '0/—', updated: OLD }],
+    }));
+    await call('POST', '/api/recount', { headers: ADMH });
+    n = await entry();
+    eq('nháp/ recount ghi lastChapter', n.lastChapter && n.lastChapter.t, 'Chương 1');
+  }
+
   /* ---------- 12. RSS FEED: /feed.xml + /feed.xml?slug= ---------- */
   {
     const realCaches = globalThis.caches;
