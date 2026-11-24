@@ -68,7 +68,7 @@ export function HomepageCMS({ registry, apiBase, onSave, writeBlocked = false, o
               const b = books[s.slug];
               return <div class="v2hp-card" key={s.slug}><BookCover book={b} apiBase={apiBase} /><b>{b ? b.title : s.slug}</b><LockedBadge book={b} /></div>;
             })}
-            {!slides.length ? <div class="empty sm">Chưa chọn slide — trang chủ sẽ lấy 5 bộ mới nhất.</div> : null}
+            {!slides.length ? <div class="empty sm">Chưa chọn slide — trang chủ sẽ lấy tối đa 8 bộ mới nhất.</div> : null}
           </div>
           <ul class="v2sort">
             {slides.map((s, i) => {
@@ -94,7 +94,7 @@ export function HomepageCMS({ registry, apiBase, onSave, writeBlocked = false, o
               <option value="">Thêm bộ vào hero…</option>
               {lib.filter((b) => !slides.some((s) => s.slug === b.slug)).map((b) => <option key={b.slug} value={b.slug}>{b.title}</option>)}
             </select>
-            <button class="btn" type="button" onClick={() => { if (addSlide) { setSlides(slides.concat([{ slug: addSlide, reason: '' }])); setAddSlide(''); } }}>Thêm slide</button>
+            <button class="btn" type="button" disabled={slides.length >= 8} onClick={() => { if (addSlide && slides.length < 8) { setSlides(slides.concat([{ slug: addSlide, reason: '' }])); setAddSlide(''); } }}>Thêm slide</button>
           </div>
         </section>
 

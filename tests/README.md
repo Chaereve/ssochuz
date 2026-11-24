@@ -2,10 +2,17 @@
 
 Bộ này chạy **trên máy**, không ảnh hưởng bản đang chạy thật.
 
+Từ thư mục gốc repository, cài dependency ở cả hai package một lần (CI cũng làm
+đúng hai bước này). `npm test` cần cả dependency gốc (ví dụ `esbuild`, `axe-core`)
+và dependency riêng của `tests/` (đặc biệt `jsdom` phiên bản đã khóa cho bộ test):
+
 ```bash
-cd tests && npm i          # cài jsdom (1 lần)
-node run.js                # chạy hết
+npm run test:setup
+npm test
 ```
+
+Nếu chỉ muốn chạy runner trực tiếp từ thư mục `tests/`, hãy cài cả hai package
+trước; chỉ chạy `npm install` trong `tests/` là chưa đủ.
 
 | Bài | Kiểm cái gì |
 |---|---|

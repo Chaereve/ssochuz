@@ -47,8 +47,14 @@ jobs:
         run: npm ci
         working-directory: tests
 
+      - name: Kiểm kiểu Worker
+        run: npm run check:worker
+
       - name: Build
         run: npm run build
+
+      - name: Kiểm bản build tái lập
+        run: git diff --exit-code
 
       - name: Chạy bộ kiểm thử
         run: npm test

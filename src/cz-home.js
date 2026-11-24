@@ -481,17 +481,20 @@
     }
     /* tuần bắt đầu từ thứ 2 theo LỊCH VIỆT NAM (CZ.vnNow đã cộng +07:00): máy
        người đọc ở múi giờ khác từng thấy “hôm nay” rơi sang tuần sau/chủ nhật */
-    var now = (CZ.vnNow ? CZ.vnNow() : new Date());
-    var monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
-    var todayIdx = (now.getDay() + 6) % 7;
+    var now = (CZ.vnNow ? CZ.vnNow() : new Date(Date.now() + 7 * 3600e3));
+    /* vnNow() cộng +07:00 để lịch Việt Nam nằm trong UTC-fields; dùng riêng
+       getUTC* ở đây để không cộng thêm múi giờ địa phương của trình duyệt. */
+    var nowDay = now.getUTCDay(), nowDate = now.getUTCDate();
+    var monday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), nowDate - ((nowDay + 6) % 7)));
+    var todayIdx = (nowDay + 6) % 7;
     /* Tuần đang xem bắt đầu từ THỨ 2, nên những thứ đứng TRƯỚC hôm nay trong
        tuần (vd hôm nay Thứ 3 mà xem Thứ 2) thực ra là của TUẦN SAU. Bản trước
        in thẳng monday + i ⇒ dòng cuối danh sách ghi “Thứ 2 · 16/11”, tức một
        ngày đã qua, trong khi đúng phải là 23/11. Lấy lần tới gần nhất. */
     var dayDate = function (i) {
-      var d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
-      if (i < todayIdx) d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7);
-      return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1);
+      var d = new Date(monday.getTime() + i * 864e5);
+      if (i < todayIdx) d = new Date(d.getTime() + 7 * 864e5);
+      return pad2(d.getUTCDate()) + '/' + pad2(d.getUTCMonth() + 1);
     };
     var dated = items.map(function (it) { return { it: it, days: parseDays(it.days) }; });
     var dayIdx = function (x) { return x.days.length ? WD.indexOf(x.days[0]) : -1; };
@@ -1111,7 +1114,7 @@
       renderAnnouncement(reg);
       var lib = CZ.lib();
       CZ.mountShell({ active: 'home' });       /* dựng lại để chân trang có rev mới */
-      mountHero(CZ.slides(reg).slice(0, 5));
+      mountHero(CZ.slides(reg).slice(0, 8));
       renderNew();
       renderPersonalBlocks();
       renderRank();
@@ -1149,7 +1152,7 @@
   }
   /* quay lại tab (hoặc bấm Back) → dựng lại bàn đọc cho khớp dữ liệu trong máy */
   /* quay lại tab/Back: dựng lại hero để nhãn “Đã lưu” khớp tủ trong máy */
-  window.addEventListener('pageshow', function () { if (CZ._memo.reg) mountHero(CZ.slides().slice(0, 5)); });
+  window.addEventListener('pageshow', function () { if (CZ._memo.reg) mountHero(CZ.slides().slice(0, 8)); });
   skeleton(12);
   CZ.registry().then(function (r) { boot(r.reg); })
     .catch(function (e) { fail('lỗi tải registry', e); });

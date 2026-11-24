@@ -37,11 +37,11 @@
 ### Script có sẵn
 
 ```bash
-npm install
+npm ci && npm ci --prefix tests  # cài dependency tái lập cho cả app và bộ test
 npm run build        # build_site (rút gọn cz-*) + build_admin (Preact/esbuild)
 npm run build:worker # gộp worker thành 1 tệp để dán lên dashboard
 npm run check:worker # tsc --checkJs cho worker/
-npm test             # 60 mục: 5 script kiểm tra + 55 bài jsdom/worker KV giả
+npm test             # chạy bộ kiểm tra + bài jsdom/worker KV giả
 npm run og           # sinh truyen/<slug>/index.html (OG/JSON-LD/canonical) — CHẠY TAY
 python3 tools/dev_server.py   # xem thử đúng luật Cloudflare Pages
 ```
