@@ -458,7 +458,41 @@
      Hôm nay không có bộ nào thì lấy bộ gần nhất sắp ra và đổi nhãn cho đúng thứ.
      Mỗi mục vẫn mang lớp .sched (chỉ để đếm, không còn tạo kiểu) nên bài kiểm cũ
      không phải sửa. */
+  var scheduleData = null, scheduleCountRefresh = 0;
+  function refreshScheduleCounts(sch) {
+    if (!CZ.toc || !CZ.forgetToc || !sch || !Array.isArray(sch.items)) return;
+    var id = ++scheduleCountRefresh, slugs = [];
+    sch.items.forEach(function (it) {
+      var n = schedFind(it), slug = n && n.slug;
+      if (!slug || n.locked || slugs.indexOf(slug) >= 0) return;
+      slugs.push(slug);
+    });
+    /* Chỉ hỏi các bộ thực sự có trong lịch; chạy theo lô để không bắn hàng chục
+       request cùng lúc. /toc đi thẳng mạng (cache:no-store) và được Worker purge
+       khi lưu chương, nên đây là số chương đang hiện thật chứ không registry cũ. */
+    var batches = [];
+    for (var i = 0; i < slugs.length; i += 6) batches.push(slugs.slice(i, i + 6));
+    return batches.reduce(function (chain, batch) {
+      return chain.then(function () {
+        return Promise.all(batch.map(function (slug) {
+          CZ.forgetToc(slug);
+          return CZ.toc(slug).then(function (toc) {
+            var count = toc && Array.isArray(toc.chapters)
+              ? (Number.isFinite(Number(toc.total)) ? Number(toc.total) : toc.chapters.length)
+              : null;
+            if (count != null && count >= 0) CZ.reconcileCount(slug, count);
+          }).catch(function () {});
+        })).then(function () {
+          if (id === scheduleCountRefresh) renderSched(sch);
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      if (id === scheduleCountRefresh) renderSched(sch);
+    });
+  }
   function renderSched(sch) {
+    if (sch) scheduleData = sch;
+    else if (scheduleData) sch = scheduleData;
     var el = $('#sched');
     if (!el) return;
     /* dòng lịch rác (null trong mảng) từng làm renderSched ném TypeError ngay
@@ -1119,7 +1153,7 @@
       renderPersonalBlocks();
       renderRank();
       renderEditorChoice();
-      CZ.schedule().then(renderSched).catch(function () { renderSched(null); });
+      CZ.schedule().then(function (sch) { renderSched(sch); refreshScheduleCounts(sch); }).catch(function () { renderSched(null); });
       buildFilters();
       render();
       CZ.reveal();
@@ -1132,6 +1166,7 @@
       window.addEventListener('cz:count', function () {
         try { CZ._setLib(); } catch (e) {}
         renderNew(); renderPersonalBlocks(); renderRank(); render();
+        if (scheduleData) renderSched(scheduleData);
       });
       /* 24/11/2026 · dữ liệu đổi ở tab khác (admin vừa đăng/xuất bản chương):
          service worker báo về ⇒ đọc lại registry rồi vẽ lại các khối ăn theo
@@ -1144,7 +1179,7 @@
             CZ._setLib();
             renderAnnouncement(r.reg);
             renderNew(); renderPersonalBlocks(); renderRank(); render();
-            CZ.schedule().then(renderSched).catch(function () { renderSched(null); });
+            CZ.schedule().then(function (sch) { renderSched(sch); refreshScheduleCounts(sch); }).catch(function () { renderSched(null); });
           }).catch(function () {});
         } catch (e) {}
       });

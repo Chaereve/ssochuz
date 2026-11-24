@@ -41,8 +41,12 @@ const ITEMS = [
   { slug: S[2], days: `${nextDay}, ${day2}`, detail: '' }     /* 1 bộ ra HAI thứ */
 ];
 const api = (m) => {
+  if (m === '/api/registry') return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(Object.assign({}, reg, { lib: reg.lib, schedule: { items: ITEMS, note: 'Lịch có thể đổi' } })), text: () => Promise.resolve('') });
   if (/^\/api\/schedule/.test(m)) {
     return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ ok: true, items: ITEMS, note: 'Lịch có thể đổi' }), text: () => Promise.resolve('') });
+  }
+  if (/\/api\/book\/[^/]+\/toc(?:\?|$)/.test(String(m))) {
+    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ ok: true, total: 20, chapters: Array.from({ length: 20 }, (_, i) => ({ t: 'Chương ' + (i + 1) })) }), text: () => Promise.resolve('') });
   }
   return undefined;
 };
@@ -65,13 +69,14 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
 const ok = (c, m) => { checks++; if (!c) bad.push(m); };
 
 (async () => {
-  const p = page('index.html', { fetch: fetcher });
+  const p = page('index.html', { fetch: fetcher, config: { CZ_API: 'https://cms.test' } });
   await new Promise(r => setTimeout(r, 1500));
   const w = p.win, doc = p.doc, $ = s => doc.querySelector(s);
   const sched = $('#sched');
   const text = () => (sched.textContent || '').replace(/\s+/g, ' ');
 
   ok(!!sched && sched.innerHTML.length > 50, 'A: khối lịch dựng được với 2 bộ cùng ngày');
+  ok(/20\s*chương/i.test(text()), 'A0: số chương ở lịch được đối chiếu từ mục lục mới nhất (không giữ số registry cũ): ' + text().slice(0, 240));
   const feats = [...sched.querySelectorAll('.w3feat')];
   const rows = [...sched.querySelectorAll('.w3r')];
   ok(feats.length === 1, 'A: đúng 1 tấm tiêu điểm');
