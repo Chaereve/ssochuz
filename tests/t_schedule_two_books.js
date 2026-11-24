@@ -32,9 +32,9 @@ const S = reg.lib.slice(0, 4).map(b => b.slug);
 const vnNow = () => new Date(Date.now() + 7 * 3600e3);
 /* “Hôm nay” là thứ mấy thì dựng lịch quanh đúng thứ đó để kiểm được ca 2 bộ. */
 const WD = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
-const today = WD[(vnNow().getDay() + 6) % 7];
-const nextDay = WD[((vnNow().getDay() + 6) % 7 + 1) % 7];
-const day2 = WD[((vnNow().getDay() + 6) % 7 + 2) % 7];
+const today = WD[(vnNow().getUTCDay() + 6) % 7];
+const nextDay = WD[((vnNow().getUTCDay() + 6) % 7 + 1) % 7];
+const day2 = WD[((vnNow().getUTCDay() + 6) % 7 + 2) % 7];
 const ITEMS = [
   { slug: S[0], days: today, detail: 'Ra chương 19' },        /* 2 bộ cùng hôm nay */
   { slug: S[1], days: today, detail: 'Ra chương 7' },
@@ -91,7 +91,7 @@ const ok = (c, m) => { checks++; if (!c) bad.push(m); };
   /* L3 — nhóm “còn lại” phải sắp theo NGÀY trong tuần, không theo thứ tự KV */
   const order = rows.map(r => (r.querySelector('.w3d') || {}).textContent || '');
   const rank = t => ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].indexOf(t);
-  const todayRank = (vnNow().getDay() + 6) % 7;
+  const todayRank = (vnNow().getUTCDay() + 6) % 7;
   /* lịch chạy vòng quanh hôm nay: T4 → T5 → T6 → T7 → CN → T2 (không phải 0..6) */
   const seq = order.map(rank).filter(n => n >= 0).map(n => (n - todayRank + 7) % 7);
   ok(seq.every((n, i) => i === 0 || seq[i - 1] <= n),
@@ -139,12 +139,16 @@ const ok = (c, m) => { checks++; if (!c) bad.push(m); };
      là của TUẦN SAU. Bản trước in thẳng monday + i ⇒ hiện “Thứ 2 · 16/11”
      (hôm qua) trong khi đúng phải là 23/11. */
   const today0 = vnNow();
-  const dd0 = new Date(today0.getFullYear(), today0.getMonth(), today0.getDate());
+  const dd0 = new Date(Date.UTC(today0.getUTCFullYear(), today0.getUTCMonth(), today0.getUTCDate()));
+  const todayIndex = (today0.getUTCDay() + 6) % 7;
+  const expectedToday = WD[todayIndex] + ', ' + String(today0.getUTCDate()).padStart(2, '0') + '/' + String(today0.getUTCMonth() + 1).padStart(2, '0');
+  ok((p.doc.querySelector('#lichToday') || {}).textContent === expectedToday,
+    'A2: nhãn hôm nay phải khớp thứ/ngày Việt Nam, không bị cộng múi giờ máy lần hai (' + ((p.doc.querySelector('#lichToday') || {}).textContent || '') + ' ≠ ' + expectedToday + ')');
   const past = [];
   [...sched.querySelectorAll('.w3r .w3t span')].forEach(el => {
     const m = /\u00b7\s*(\d{2})\/(\d{2})/.exec(el.textContent || '');
     if (!m) return;
-    const dt = new Date(today0.getFullYear(), Number(m[2]) - 1, Number(m[1]));
+    const dt = new Date(Date.UTC(today0.getUTCFullYear(), Number(m[2]) - 1, Number(m[1])));
     if (dt < dd0 && (dd0 - dt) > 864e5) return; /* cho phép lệch 1 ngày do múi giờ */
     if (dt < dd0) past.push(m[1] + '/' + m[2] + ' (' + el.textContent.replace(/\s+/g, ' ').trim() + ')');
   });

@@ -908,6 +908,11 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 .hero .fan [data-pos="2"] { --x: calc(var(--fan-unit) * 1.22); --y: 24px; --r: 11deg; --ry: -15deg; --s: .8; z-index: 1; }
 .hero .fan [data-pos="3"] { --x: calc(var(--fan-unit) * -1.22); --y: 24px; --r: -11deg; --ry: 15deg; --s: .8; z-index: 1; }
 .hero .fan [data-pos="4"] { --x: calc(var(--fan-unit) * -1); --y: 10px; --r: -7deg; --ry: 9deg; --s: .9; z-index: 2; }
+/* Cho phép đặt tối đa 8 bộ trên Sạp báo. Các bìa thứ 6–8 tiếp tục xoè ra
+   hai bên ở lớp sau, vẫn có thể bấm chọn và không chồng lên bìa trung tâm. */
+.hero .fan [data-pos="5"] { --x: calc(var(--fan-unit) * 1.52); --y: 34px; --r: 14deg; --ry: -20deg; --s: .68; z-index: 0; }
+.hero .fan [data-pos="6"] { --x: calc(var(--fan-unit) * -1.52); --y: 34px; --r: -14deg; --ry: 20deg; --s: .68; z-index: 0; }
+.hero .fan [data-pos="7"] { --x: calc(var(--fan-unit) * 1.78); --y: 52px; --r: 18deg; --ry: -25deg; --s: .58; z-index: 0; }
 /* nhãn dưới bìa đang chọn: “01 · tác giả”. Nằm ngoài <button> (nút có
    overflow:hidden) và luôn ở tâm vì bìa đang chọn luôn ở data-pos="0". */
 

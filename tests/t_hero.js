@@ -6,7 +6,7 @@
    Bài này khoá lại đúng những thứ dễ hỏng lặng lẽ (không có lỗi JS, chỉ là
    hành vi/aria/bố cục sai):
 
-     1. CẤU TRÚC: 5 slide chữ + 1 quạt 5 bìa; chỉ 1 slide hiện; bìa
+     1. CẤU TRÚC: 8 slide chữ + 1 quạt 8 bìa; chỉ 1 slide hiện; bìa
         đang chọn mang aria-current và nằm đúng tâm (data-pos="0"); các bìa khác
         xếp quanh nó theo khoảng cách 1..4; KHÔNG còn lớp ảnh nền full-bleed cũ.
      2. ĐỔI TRUYỆN: bấm bìa / nút sau đều đổi tiêu đề, aria-labelledby,
@@ -62,14 +62,14 @@ const ok = (cond, msg, extra) => { if (!cond) bad.push(msg + (extra ? ' → ' + 
     conTenTacGia: !!$('#hero .fanbar .who'),
     conAnhNenFullBleed: !!$('#hero .hb-media') || !!$('#hero .hb-scrim') || !!$('#hero .hb-bg')
   };
-  ok(out.cauTruc.slides === 5, 'hero phải có 5 slide chữ', out.cauTruc.slides);
+  ok(out.cauTruc.slides === 8, 'hero phải hiển thị đủ 8 slide đã cấu hình', out.cauTruc.slides);
   ok(out.cauTruc.dangHien === 1, 'chỉ đúng 1 slide hiện tại một lúc', out.cauTruc.dangHien);
-  ok(out.cauTruc.bia === 5, 'quạt phải có đủ 5 bìa', out.cauTruc.bia);
+  ok(out.cauTruc.bia === 8, 'quạt phải có đủ 8 bìa đã cấu hình', out.cauTruc.bia);
   ok(out.cauTruc.thanhGop, 'phải có thanh điều khiển gộp (.fanbar) dưới quạt');
   ok(!$('#hTicks') && !$('#hero .ticks'), 'không còn 5 vạch ticks rời (đã gộp vào .fanbar)');
   ok(out.cauTruc.nutTamDung, 'thiếu nút tạm dừng (⏸)');
   ok(out.cauTruc.khongNutMuiTen, 'không được dựng lại nút ‹ › ở mép quạt');
-  ok(/^01 \/ 05$/.test(out.cauTruc.dem || ''), 'số đếm phải là “01 / 05”', out.cauTruc.dem);
+  ok(/^01 \/ 08$/.test(out.cauTruc.dem || ''), 'số đếm phải là “01 / 08”', out.cauTruc.dem);
 
   ok(!out.cauTruc.conTicks, 'không được quay lại 5 vạch ticks');
   ok(!out.cauTruc.conTenTacGia, 'tên tác giả không lặp lại ở cụm điều khiển (đã có trong kệ nhãn)');
@@ -124,8 +124,8 @@ const ok = (cond, msg, extra) => { if (!cond) bad.push(msg + (extra ? ' → ' + 
   };
   ok(out.quat.dangChon === 1, 'đúng một bìa mang aria-current', out.quat.dangChon);
   ok(out.quat.tam === '0', 'bìa đang chọn phải ở tâm (data-pos="0")', out.quat.tam);
-  ok(new Set(out.quat.pos).size === 5 && out.quat.pos.every(v => /^[0-4]$/.test(v)),
-    '5 bìa phải nằm ở 5 vị trí khác nhau 0..4', out.quat.pos.join(','));
+  ok(new Set(out.quat.pos).size === 8 && out.quat.pos.every(v => /^[0-7]$/.test(v)),
+    '8 bìa phải có vị trí riêng từ 0..7', out.quat.pos.join(','));
   ok(out.quat.bamDuoc && out.quat.coNhan, 'mỗi bìa phải là <button> có nhãn “Xem: …”');
   ok(out.quat.altRong, 'ảnh bìa là ảnh trang trí (tên truyện đã ở nhãn nút) ⇒ alt phải rỗng');
 
@@ -161,12 +161,12 @@ const ok = (cond, msg, extra) => { if (!cond) bad.push(msg + (extra ? ' → ' + 
   };
   ok(out.doiSlide.on === 1 && out.doiSlide.tieuDe === sau && sau !== truoc, 'bấm “sau” phải đổi đúng slide');
   ok(out.doiSlide.labelledby === out.doiSlide.h1ActiveId, 'aria-labelledby phải trỏ tiêu đề slide đang hiện');
-  ok(/^Mục 2 \/ 5/.test(out.doiSlide.live), 'live region phải đọc “Mục 2 / 5 …”', out.doiSlide.live);
-  ok(out.doiSlide.ariaAnSlideKhac === 4, '4 slide không hiện phải aria-hidden');
+  ok(/^Mục 2 \/ 8/.test(out.doiSlide.live), 'live region phải đọc “Mục 2 / 8 …”', out.doiSlide.live);
+  ok(out.doiSlide.ariaAnSlideKhac === 7, '7 slide không hiện phải aria-hidden');
   ok(out.doiSlide.currentBia === 1, 'aria-current phải đúng một bìa');
-  ok(/^02 \/ 05$/.test(out.doiSlide.dem || ''), 'số đếm phải cập nhật “02 / 05”', out.doiSlide.dem);
+  ok(/^02 \/ 08$/.test(out.doiSlide.dem || ''), 'số đếm phải cập nhật “02 / 08”', out.doiSlide.dem);
   ok(out.doiSlide.tam === '0', 'sau khi đổi, bìa vừa chọn phải về tâm quạt', out.doiSlide.tam);
-  ok(/^02 \/ 05$/.test(out.doiSlide.thanhDem || ''), 'thanh gộp phải cập nhật số đếm “02 / 05”', out.doiSlide.thanhDem);
+  ok(/^02 \/ 08$/.test(out.doiSlide.thanhDem || ''), 'thanh gộp phải cập nhật số đếm “02 / 08”', out.doiSlide.thanhDem);
 
   /* bấm bìa thứ 3 (quạt) */
   click(covers[2]);
@@ -197,7 +197,7 @@ const ok = (cond, msg, extra) => { if (!cond) bad.push(msg + (extra ? ' → ' + 
   };
   ok(out.phim.doi, '← → phải đổi slide khi focus ở trong hero');
   ok(out.phim.focusGiuNguyen, 'không được dời focus của người dùng khi đổi slide');
-  ok(/^Mục \d+ \/ 5/.test(out.phim.live), 'live region phải cập nhật sau khi đổi bằng bàn phím', out.phim.live);
+  ok(/^Mục \d+ \/ 8/.test(out.phim.live), 'live region phải cập nhật sau khi đổi bằng bàn phím', out.phim.live);
 
   const q = $('#q');
   const beforeTyping = ($('#stage .slide.on h1') || {}).textContent.trim();
@@ -238,7 +238,7 @@ const ok = (cond, msg, extra) => { if (!cond) bad.push(msg + (extra ? ' → ' + 
     anhNgang: bgs.filter(b => !!b.querySelector('img.pic')).length,
     khongAnhNen: $$('#hero .hb-media').length
   };
-  ok(out.nen.soLop === 5, 'mỗi truyện phải có một lớp nền riêng', out.nen.soLop);
+  ok(out.nen.soLop === 8, 'mỗi truyện phải có một lớp nền riêng', out.nen.soLop);
   ok(out.nen.dangHien === 1, 'chỉ đúng một lớp nền hiện tại một lúc', out.nen.dangHien);
   ok(out.nen.coVeil && out.nen.coWash, 'lớp nền phải có .veil (nửa gradient) và .wash (màu bìa)');
   ok(!out.nen.khongAnhNen, 'không được quay lại lớp ảnh nền full-bleed cũ');
@@ -258,8 +258,8 @@ const ok = (cond, msg, extra) => { if (!cond) bad.push(msg + (extra ? ' → ' + 
   ok(out.dieuKhien.soNut === 1, 'cụm góc chỉ còn đúng nút ⏸', out.dieuKhien.soNut);
   ok(out.dieuKhien.trongQuat, 'cụm điều khiển phải nằm trong quạt');
   ok(!out.dieuKhien.cotChuSach, 'cột chữ không còn hàng điều khiển riêng');
-  ok(/<b>01<\/b>/.test(out.dieuKhien.soDemHtml || ''),
-    'số đếm phải tách phần đang xem (<b>01</b> / 05) để in đậm như các số khác', out.dieuKhien.soDemHtml);
+  ok(/<b>06<\/b>/.test(out.dieuKhien.soDemHtml || ''),
+    'số đếm phải tách phần đang xem (<b>06</b> / 08) để in đậm như các số khác', out.dieuKhien.soDemHtml);
 
   /* ---------- 5. COMPONENT NHẬN PROPS: fallback ------------------------- */
   const CZ = win.CZ;

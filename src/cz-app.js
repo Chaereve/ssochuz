@@ -1328,9 +1328,9 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     var d = new Date((Number(ms) || Date.now()) + 7 * 3600e3);
     return d.toISOString().slice(0, 10);
   }
-  /* Mốc Date ĐÃ CỘNG +07:00 — đọc getDate()/getDay()/getMonth() ra LỊCH VIỆT
-     NAM trên mọi máy. Dùng cho chỗ cần thứ/ngày (lịch ra chương, “hôm nay” của
-     trang bốc bài) thay vì getDate() của giờ máy. */
+  /* Mốc Date ĐÃ CỘNG +07:00 — đọc getUTCDate()/getUTCDay()/getUTCMonth() ra
+     LỊCH VIỆT NAM trên mọi máy. Tuyệt đối không dùng getDate()/getDay() vì ở
+     máy đặt múi giờ Asia/Ho_Chi_Minh sẽ cộng +07:00 lần thứ hai. */
   function vnNow(ms) {
     return new Date((Number(ms) || Date.now()) + 7 * 3600e3);
   }
@@ -3198,7 +3198,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     return rows.map(norm)
       .filter(function (n) { return n.canRead; })
       .sort(function (a, b) { return String(b.updated || '').localeCompare(String(a.updated || '')); })
-      .slice(0, 5);
+      .slice(0, 8);
   }
   function editorChoice(reg) {
     reg = reg || memo.reg || {};
