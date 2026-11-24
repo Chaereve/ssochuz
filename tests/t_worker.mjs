@@ -591,8 +591,8 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
     eq('stats/đọc lại số phiếu', ((s.body.items || {})['lunar-secret'] || {}).votes, 1);
     /* từ 1.9.5: stats lưu ở biên 60 giây (tiết kiệm lượt đọc KV), trình duyệt luôn
        hỏi lại (max-age=0) nên vẫn thấy số mới sau mỗi lần ghi nhờ purge */
-    ck('stats/header cache s-maxage=60 + max-age=0', String((s.headers || {}).get ? s.headers.get('cache-control') : '') === 'public, max-age=0, s-maxage=60',
-      (s.headers || {}).get ? s.headers.get('cache-control') : '', 'public, max-age=0, s-maxage=60');
+    ck('stats/header cache s-maxage=300 + max-age=0', String((s.headers || {}).get ? s.headers.get('cache-control') : '') === 'public, max-age=0, s-maxage=300',
+      (s.headers || {}).get ? s.headers.get('cache-control') : '', 'public, max-age=0, s-maxage=300');
     eq('vote/slug lạ → 400', (await call('POST', '/api/vote', { body: { vote: 1 } })).status, 400);
   }
   {
@@ -908,8 +908,10 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
       let r0 = rd();
       const g1 = await call('GET', '/api/registry');
       eq('cache/registry lần 1 MISS + đọc KV 1 lần', [g1.headers.get('x-cz-cache'), rd() - r0], ['MISS', 1]);
-      /* 1.16.0: registry để 300 giây (mọi lần ghi đều purge đúng URL) */
-      eq('cache/registry header s-maxage=300 (khớp EDGE_TTL.registry)', (g1.headers.get('cache-control') || '').includes('s-maxage=300'), true);
+      /* 24/11/2026 (thư Cloudflare 50% hạn mức KV): registry 600 giây — mọi lần
+         ghi đều purge đúng URL nên để dài là an toàn, mà bớt được một nửa số lần
+         dựng lại ở mỗi colo. */
+      eq('cache/registry header s-maxage=600 (khớp EDGE_TTL.registry)', (g1.headers.get('cache-control') || '').includes('s-maxage=600'), true);
       r0 = rd();
       const g2 = await call('GET', '/api/registry');
       eq('cache/registry lần 2 HIT + không đọc KV', [g2.headers.get('x-cz-cache'), rd() - r0, ((g2.body && g2.body.lib) || []).length], ['HIT', 0, 1]);
@@ -920,7 +922,7 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
       const gk = 'https://cms.test/api/registry';
       const stored = await fake.match(gk);
       const gh = new Headers(stored.headers);
-      gh.set('x-cz-cached-at', String(Date.now() - 400000));
+      gh.set('x-cz-cached-at', String(Date.now() - 700000));
       fake.store.set(gk, new Response(await stored.text(), { status: 200, headers: gh }));
       r0 = rd();
       const g4 = await call('GET', '/api/registry');
@@ -971,7 +973,9 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
       r0 = rd();
       const s1 = await call('GET', '/api/stats');
       eq('cache/stats lần 1 MISS + đọc KV', [s1.headers.get('x-cz-cache'), rd() - r0 >= 1], ['MISS', true]);
-      eq('cache/stats header s-maxage=60', (s1.headers.get('cache-control') || '').includes('s-maxage=60'), true);
+      /* 24/11/2026: stats 300 giây — trang chủ xin /api/stats ở mọi lượt mở trang,
+         mỗi lần dựng lại là 2 lượt đọc KV; để 60 giây là chỗ tốn hạn mức nhất. */
+      eq('cache/stats header s-maxage=300', (s1.headers.get('cache-control') || '').includes('s-maxage=300'), true);
       r0 = rd();
       const s2 = await call('GET', '/api/stats');
       eq('cache/stats lần 2 HIT + không đọc KV', [s2.headers.get('x-cz-cache'), rd() - r0], ['HIT', 0]);

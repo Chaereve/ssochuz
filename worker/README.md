@@ -128,6 +128,22 @@ Schema, data flow, response/error codes và quy trình setup nằm tại [`docs/
 | **Test** | `tests/t_worker.mjs` thêm 21 kiểm tra mục **16. MẤT BIẾN SUPABASE_URL** (tổng 394). Chạy trên code CHƯA vá thì 16 kiểm tra đỏ đúng như sự cố thật (`/toc` → 404, `/api/book` → `"(overflow?)"`), vá xong thì xanh hết |
 | **Chi tiết** | `BAO-CAO-SU-CO-DEPLOY-MAT-BIEN-SUPABASE.md` |
 
+## 24/11/2026 — thư Cloudflare “50% hạn mức KV ngày”: bớt tiêu hao khi web VẮNG
+
+Thư không nói loại thao tác nào chạm 50% (đọc 100k / ghi 1k / xoá 1k / LIST 1k mỗi ngày). Soi lại
+những gì Worker làm **khi không có ai đọc, không ai đăng** — tức phần tiêu hao cố định mỗi ngày:
+
+| | |
+|---|---|
+| **Con trỏ `heal:cursor`** | Cron 10 phút/lần đọc rồi **ghi lại** con trỏ quét của `healStaleUpdated` ⇒ 144 đọc + **144 ghi**/ngày chỉ để nhớ một con số (= 14% hạn mức ghi). Nay con trỏ tính từ **thời gian** (`slot × 6 bộ`), nhảy đúng 6 bộ mỗi lượt như cũ, tốn 0 lượt KV |
+| **`/api/health` LIST `book:`** | Mỗi lượt gọi health (monitor, admin) là **1 lượt LIST** để đếm số bộ. Nay lấy `reg.lib.length` từ registry vừa đọc — 0 LIST |
+| **`/api/schedule` không có cache biên** | Lịch là endpoint công khai duy nhất chưa qua `edgeCached` ⇒ mỗi lượt mở trang chủ là 1 lượt đọc registry 64 KB. Nay cache biên **300 giây** (mọi lượt ghi lịch đều purge) |
+| **`stats` 60 giây** | Trang chủ xin `/api/stats` ở **mọi** lượt mở trang; mỗi lần dựng lại = 2 lượt đọc (`stats` + `rateagg`) ⇒ riêng một colo 2.880 lượt/ngày. Nay **300 giây** (bình chọn/đánh giá vẫn purge ngay nên số phiếu tươi) |
+| **`registry` 300 → 600 giây**, **`feed` 600 → 900**, **bình luận 15 → 45** | Mọi lượt ghi đều purge đúng URL nên kéo dài chỉ bớt lượt đọc, không làm nội dung cũ |
+| **Đo được theo TỪNG KHOÁ** | `kvReadSnapshot()` nay có `byKey` (khoá đọc nhiều nhất), `listsToday`, `listBudget`; hiện ở `/api/health`, `/api/admin/kv` và toast “Audit KV” của admin. Là ước lượng trong isolate — số thật vẫn xem dashboard → Workers & Pages → KV → Metrics |
+| **Test** | `tests/t_kv_edge.mjs` (17 kiểm tra: 5 lần gọi `/api/schedule` chỉ 1 đọc; `/api/stats`, `/api/registry` tương tự; ghi registry thì purge; health 0 LIST; heal không còn khoá `heal:cursor`) |
+| **Quan trọng** | Nằm TRONG Worker → phải **`npx wrangler deploy`**. Tùy chọn thêm (cần chủ trang quyết): đổi cron `*/10` → `*/30` trong `wrangler.toml` bớt 2/3 nhịp cron, đổi lại chương hẹn giờ có thể lên sóng trễ tới 30 phút |
+
 ## Có gì mới ở bản 1.15.0 — tiết kiệm hạn mức KV (Cloudflare gửi thư 90% quota)
 
 | | |

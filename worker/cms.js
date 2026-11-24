@@ -7,7 +7,7 @@ export { PrivateBooks } from './private-books.js';
 import { dropOverflow, overflowStatusResolved, missingOverflowVars, persistBook, persistCover, persistChapterImage, persistImage, readBook, readBookChecked, readImage, materializeBookChecked, migrateOverflow, mirrorImages, sbPinUrl, sbPinReset as sbPinResetCache } from './overflow.js';
 import { parseChapterTitle, nextMainChapterNo, chapterTextOf, chapterHasMedia } from '../src/shared/chapters.js';
 import { isChapterPending, countVisibleChapters, countPendingChapters, nextScheduleMs, atMs, chapterAtMs, scheduleLabelOf } from '../src/shared/schedule.js';
-import { KV_FLUSH, statsBudget, forcedFlushMs, budgetCredits, flushOnTimer, noteKvRead, kvReadSnapshot } from '../src/shared/kv-budget.js';
+import { KV_FLUSH, statsBudget, forcedFlushMs, budgetCredits, flushOnTimer, noteKvRead, noteKvKey, noteKvList, kvReadSnapshot } from '../src/shared/kv-budget.js';
 import { cacheKeyOf, isJunkParam } from '../src/shared/cache-key.js';
 import { VERSION } from '../src/shared/version.js';
 /* Làm sạch HTML chương theo DANH SÁCH CHO PHÉP — bản dùng chung với bài kiểm
@@ -188,7 +188,14 @@ function meteredEnv(env) {
       if (prop === 'get' || prop === 'getWithMetadata') {
         return function () {
           noteKvRead();
+          noteKvKey(arguments[0]);      /* biết THỨ GÌ đang ăn hạn mức (RAM) */
           return target[prop].apply(target, arguments);
+        };
+      }
+      if (prop === 'list') {
+        return function () {
+          noteKvList();
+          return target.list.apply(target, arguments);
         };
       }
       const v = target[prop];
@@ -293,7 +300,12 @@ const handler = {
         if (authed(req, env)) return await getKV(env, 'registry', cors, 0, { admin: true });
         return await edgeCached(req, cors, EDGE_TTL.registry, () => getKV(env, 'registry', cors, EDGE_TTL.registry, { public: true }));
       }
-      if (p === '/api/schedule' && req.method === 'GET') return await getSchedule(env, ctx, cors);
+      /* 24/11/2026: lịch từng là endpoint đọc công khai DUY NHẤT không có cache
+         biên — mỗi lượt mở trang chủ là một lượt đọc NGUYÊN registry 64 KB.
+         Nay lưu ở biên như mọi đường khác (mọi lượt ghi lịch đều purge). */
+      if (p === '/api/schedule' && req.method === 'GET') {
+        return await edgeCached(req, cors, EDGE_TTL.schedule, () => getSchedule(env, ctx, cors));
+      }
       if (p === '/api/stats' && req.method === 'GET') return await edgeCached(req, cors, EDGE_TTL.stats, () => getStats(env, cors));
       if (p === '/feed.xml' && req.method === 'GET') return await edgeCached(req, cors, EDGE_TTL.feed, () => getFeed(req, env, cors), feedKeyOf);
 
@@ -1325,9 +1337,19 @@ const EDGE_TTL = {
      mọi đường ghi đều purge đúng URL nên để dài là an toàn (mỗi lần trượt
      cache là 1 lượt đọc KV + một lần JSON.parse cả bộ 334 KB trong Worker).
      Bộ CÒN chương hẹn giờ tự hạ xuống EDGE_TTL.pending cho chương lên sóng
-     đúng giờ (xem `ttlOf`). */
-  registry: 300, book: 1800, pending: 60, stats: 60, feed: 600,
-  toc: 1800, chapter: 86400, comments: 15,
+     đúng giờ (xem `ttlOf`).
+
+     24/11/2026 · TĂNG HẠN DÙNG SAU KHI CLOUDFLARE BÁO 50% HẠN MỨC KV NGÀY:
+     mỗi giá trị ở đây là số giây một điểm POP (colo) phải đọc lại KV cho đúng
+     URL đó. `stats` 60 giây là chỗ tốn nhất: trang chủ xin /api/stats ở MỌI
+     lượt mở trang, mà mỗi lần dựng lại là 2 lượt đọc (khoá `stats` + `rateagg`)
+     ⇒ 144 × 2 = 2.880 lượt/ngày cho RIÊNG một colo. Lượt xem trễ 5 phút không
+     ai nhận ra (bình chọn vẫn purge ngay nên số phiếu luôn tươi).
+     · registry 600: mọi lượt ghi registry đều purge nó nên để dài là an toàn.
+     · comments 45: POST bình luận purge ngay nên người vừa viết vẫn thấy ngay.
+     · schedule 300: lịch đổi theo đăng/chương, mỗi lượt ghi đều purge. */
+  registry: 600, book: 1800, pending: 60, stats: 300, feed: 900,
+  toc: 1800, chapter: 86400, comments: 45, schedule: 300,
 };
 /* Trần cho `s-maxage` gửi RA NGOÀI. Bản lưu trong Worker (Cache API) là thứ mình
    XOÁ ĐƯỢC mỗi lần ghi, nên để dài (x-cz-ttl tới 24 giờ). Còn `s-maxage` nói với
@@ -1396,7 +1418,15 @@ async function edgeCached(req, cors, secs, load, keyFn) {
 async function edgePurge(...urls) {
   const box = edgeCache();
   if (!box) return;
-  for (const u of urls) { try { await box.delete(u); } catch (e) {} }
+  for (const u of urls) {
+    try { await box.delete(u); } catch (e) {}
+    /* 24/11/2026: `/api/schedule` là bản chiếu của registry (`reg.schedule`) và
+       nay có cache biên riêng → mọi lượt xoá bản lưu registry phải xoá cả lịch,
+       nếu không admin sửa lịch xong trang chủ còn giữ bản cũ tới 5 phút. */
+    if (typeof u === 'string' && u.endsWith('/api/registry')) {
+      try { await box.delete(u.slice(0, -'/api/registry'.length) + '/api/schedule'); } catch (e) {}
+    }
+  }
 }
 /* xoá cả chùm /api/book/* (khi seed chạm nhiều bộ một lúc) */
 async function edgePurgePrefix(origin, prefix) {
@@ -2118,6 +2148,9 @@ async function kvAudit(req, env, cors) {
        trị hiện một dòng "đang dùng bao nhiêu" thay vì chỉ nhìn phần ghi. */
     readsToday: reads.readsToday, readBudget: reads.readBudget,
     readWarn: reads.readWarn, readCritical: reads.readCritical, readSource: reads.readSource,
+    /* 24/11/2026: breakdown THEO KHOÁ — biết thứ gì đang ăn hạn mức thay vì
+       chỉ biết tổng. Cùng nguồn với /api/health. */
+    byKey: reads.byKey, listsToday: reads.listsToday, listBudget: reads.listBudget,
   }, { cors });
 }
 
@@ -2319,7 +2352,7 @@ function countLabelOf(n, real, pending) {
    Lượt ghi bị chặn bởi ngân sách ghi KV (budgetCredits) — cron không được đốt
    quota của người đọc.
 ============================================================================ */
-const HEAL = { scan: 6, minLagMs: 20 * 3600 * 1000, tag: 'heal-updated-v1', key: 'heal:cursor' };
+const HEAL = { scan: 6, minLagMs: 20 * 3600 * 1000, tag: 'heal-updated-v1' };
 async function healStaleUpdated(env, opts) {
   if (!env.CZ_KV) return { ok: false, why: 'no-kv' };
   /* cron không được đốt hạn mức ghi của người đọc: chỉ chạy khi đệm thống kê
@@ -2332,9 +2365,15 @@ async function healStaleUpdated(env, opts) {
   if (!reg || !Array.isArray(reg.lib) || !reg.lib.length) return { ok: false, why: 'no-registry' };
   const lib = reg.lib.filter((n) => n && n.slug);
   /* con trỏ chạy vòng để mỗi lượt soi một khúc khác nhau, hết danh sách thì
-     quay lại đầu — 67 bộ / 6 bộ mỗi lượt / 10 phút ⇒ rà hết khoảng 2 giờ */
-  let start = 0;
-  try { start = parseInt(String(await env.CZ_KV.get(HEAL.key) || '0'), 10) || 0; } catch (e) { start = 0; }
+     quay lại đầu — 67 bộ / 6 bộ mỗi lượt / 10 phút ⇒ rà hết khoảng 2 giờ.
+
+     24/11/2026 · CON TRỏ NẰM TRONG KV LÀ LÃNG PHÍ: cron chạy 144 lượt/ngày,
+     mỗi lượt ghi lại con trỏ ⇒ 144 lượt GHI + 144 lượt ĐỌC chỉ để nhớ một con
+     số, tức 14% hạn mức ghi của cả ngày. Nay tính con trỏ từ THỜI GIAN
+     (`Math.floor(ms / 10 phút)`) nên mỗi lượt vẫn nhảy sang khúc kế tiếp, hết
+     vòng thì quay lại đầu — y hệt về hành vi, tốn 0 lượt KV. */
+  const slot = Math.floor(Date.now() / 600000);
+  let start = (slot * HEAL.scan) % Math.max(1, lib.length);   /* nhảy 6 bộ mỗi lượt như cũ */
   const all = !!(opts && opts.all);
   const take = all ? lib.length : Math.min(HEAL.scan, lib.length);
   const at = all ? 0 : start;
@@ -2380,7 +2419,6 @@ async function healStaleUpdated(env, opts) {
     if (String(n.updated) === was) continue;
     fixed.push({ slug: n.slug, was, now: n.updated, why: 'chuong-moi-hon' });
   }
-  if (!all) { try { await env.CZ_KV.put(HEAL.key, String((start + batch.length) % Math.max(1, lib.length))); } catch (e) {} }
   if (!fixed.length) return { ok: true, checked: checked.length, fixed: 0, cursor: start };
   reg.rev = new Date().toISOString().slice(0, 16).replace('T', ' ');
   await env.CZ_KV.put('registry', registryJSON(reg), { metadata: { saved: new Date().toISOString(), rev: reg.rev } });
@@ -3168,13 +3206,10 @@ async function health(env, cors) {
   const regMeta = await env.CZ_KV.getWithMetadata('registry', { type: 'json' }).catch(() => ({ value: null, metadata: null }));
   const last = (regMeta && regMeta.metadata && regMeta.metadata.saved) || '';
   const reg = regMeta && regMeta.value;
-  let books = 0;
-  let cursor;
-  do {
-    const l = await env.CZ_KV.list({ prefix: 'book:', limit: 1000, cursor });
-    books += l.keys.length;
-    cursor = l.list_complete ? null : l.cursor;
-  } while (cursor);
+  /* 24/11/2026: bỏ KV.list đếm `book:` — mỗi lượt gọi /api/health (monitor,
+     admin) tốn 1 lượt LIST, mà hạn mức LIST chỉ 1.000/ngày. Số bộ lấy thẳng
+     từ registry vừa đọc ở trên. */
+  const books = reg && Array.isArray(reg.lib) ? reg.lib.length : 0;
   const st = await readStats(env);
   const reads = kvReadSnapshot(env);
   let views = 0, votes = 0;
@@ -3195,6 +3230,11 @@ async function health(env, cors) {
       readsToday: reads.readsToday,
       readBudget: reads.readBudget,
       readWarn: reads.readWarn,
+      readCritical: reads.readCritical,
+      /* THỨ GÌ đang ăn hạn mức — xem kvKeyGroup() trong src/shared/kv-budget.js */
+      byKey: reads.byKey,
+      listsToday: reads.listsToday,
+      listBudget: reads.listBudget,
     },
     overflow: await overflowStatusResolved(env),
     /* để trang quản trị biết kênh đăng nhập đã sẵn sàng chưa, thiếu biến nào.
@@ -3216,11 +3256,11 @@ async function getSchedule(env, ctx, cors) {
   if (!env.CZ_KV) return noKV(cors);
   const reg = await env.CZ_KV.get('registry', { type: 'json' });
   const sch = (reg && reg.schedule) || null;
-  if (sch) return json({ ok: true, ...sch, source: (sch.source || (env.BLOG || 'https://chuseoz.blogspot.com') + '/p/lich-ra-chuong.html') }, { cors });
+  if (sch) return json({ ok: true, ...sch, source: (sch.source || (env.BLOG || 'https://chuseoz.blogspot.com') + '/p/lich-ra-chuong.html') }, { cors, headers: { 'cache-control': 'public, max-age=0, s-maxage=' + outerTTL(EDGE_TTL.schedule) } });
   const fresh = await readScheduleFromBlog(env);
-  if (fresh) { ctx.waitUntil(env.CZ_KV.put('schedule_cache', JSON.stringify(fresh), { expirationTtl: 21600 })); return json({ ok: true, ...fresh }, { cors }); }
+  if (fresh) { ctx.waitUntil(env.CZ_KV.put('schedule_cache', JSON.stringify(fresh), { expirationTtl: 21600 })); return json({ ok: true, ...fresh }, { cors, headers: { 'cache-control': 'public, max-age=0, s-maxage=' + outerTTL(EDGE_TTL.schedule) } }); }
   const cached = await env.CZ_KV.get('schedule_cache', { type: 'json' });
-  if (cached) return json({ ok: true, ...cached, stale: true }, { cors });
+  if (cached) return json({ ok: true, ...cached, stale: true }, { cors, headers: { 'cache-control': 'public, max-age=0, s-maxage=' + outerTTL(EDGE_TTL.schedule) } });
   return json({ ok: false, error: 'chưa có lịch ra chương' }, { status: 404, cors });
 }
 async function readScheduleFromBlog(env) {
@@ -3554,7 +3594,7 @@ async function getStats(env, cors) {
     items[slug] = publicStat(clone, today);
   }
   return json({ ok: true, source: 'kv', fetchedAt: new Date().toISOString(), updatedAt: st.updatedAt || '', items },
-    { cors, headers: { 'cache-control': 'public, max-age=0, s-maxage=60' } });
+    { cors, headers: { 'cache-control': 'public, max-age=0, s-maxage=' + outerTTL(EDGE_TTL.stats) } });
 }
 
 /* POST /api/view { slug, vid, ch } — 1 máy/1 bộ/1 ngày chỉ tính 1 lượt */

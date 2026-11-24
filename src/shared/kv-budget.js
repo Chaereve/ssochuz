@@ -93,20 +93,50 @@ export function utcDayKey(now) {
 
 let _readDay = '';
 let _readCount = 0;
+let _byKey = Object.create(null);   /* khoá (hoặc tiền tố khoá) → số lượt đọc */
+let _listCount = 0;
 
+/* Nhóm khoá để báo cáo: `book:<slug>` giữ nguyên slug (biết bộ nào đang nóng),
+   còn lại lấy phần trước dấu `:` (registry, stats, rate, rl, push…). */
+export function kvKeyGroup(key) {
+  const k = String(key == null ? '' : key).trim();
+  if (!k) return '(?)';
+  const i = k.indexOf(':');
+  if (i < 0) return k;
+  const head = k.slice(0, i);
+  return head === 'book' ? k : head;
+}
 /* Ghi nhận 1 lượt đọc KV. Tự sang ngày mới thì đếm lại từ 0. */
 export function noteKvRead(count = 1, now) {
   const d = utcDayKey(now);
-  if (_readDay !== d) { _readDay = d; _readCount = 0; }
+  if (_readDay !== d) { _readDay = d; _readCount = 0; _byKey = Object.create(null); _listCount = 0; }
   _readCount += Math.max(1, Math.round(Number(count) || 1));
   return _readCount;
+}
+/* Ghi nhận khoá vừa đọc — để biết THỨ GÌ đang ăn hạn mức (không tốn thêm lượt
+   đọc nào: chỉ là một phép cộng trong RAM). */
+export function noteKvKey(key) {
+  const g = kvKeyGroup(key);
+  _byKey[g] = (_byKey[g] || 0) + 1;
+  return _byKey[g];
+}
+/* KV.list cũng tính vào hạn mức (1.000 lượt/ngày) — đếm riêng để thấy ngay. */
+export function noteKvList(count = 1) {
+  _listCount += Math.max(1, Math.round(Number(count) || 1));
+  return _listCount;
 }
 
 /* Ảnh chụp bộ đếm để trả về /api/admin/kv + /api/health */
 export function kvReadSnapshot(env, now) {
   const d = utcDayKey(now);
-  const readsToday = _readDay === d ? _readCount : 0;
+  const today = _readDay === d;
+  const readsToday = today ? _readCount : 0;
   const budget = readBudget(env);
+  /* TOP khoá/ngành đang ăn lượt đọc — trả về mảng [{key, n}] giảm dần, gọn
+     để /api/health và tab Kiểm tra dữ liệu đọc được. */
+  const byKey = today
+    ? Object.keys(_byKey).map((k) => ({ key: k, n: _byKey[k] })).sort((a, b) => b.n - a.n).slice(0, 12)
+    : [];
   return {
     readsToday: readsToday,
     readBudget: budget,
@@ -114,6 +144,9 @@ export function kvReadSnapshot(env, now) {
     readCritical: readsToday >= budget * KV_READ.criticalRatio,
     readDay: d,
     readSource: 'worker-estimate',
+    byKey: byKey,
+    listsToday: today ? _listCount : 0,
+    listBudget: 1000,
   };
 }
 
@@ -121,4 +154,6 @@ export function kvReadSnapshot(env, now) {
 export function resetReadMeter() {
   _readDay = '';
   _readCount = 0;
+  _byKey = Object.create(null);
+  _listCount = 0;
 }

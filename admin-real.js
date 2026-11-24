@@ -2519,7 +2519,12 @@
       apiCall('/api/admin/kv').then(function (r) {
         KVINFO = r; WRITES = Number(r.writesToday || 0); READS = Number(r.readsToday || 0); setQuota();
         var g = r.groups || {};
-        say('Audit KV: ' + (r.keys || r.totalKeys || 0) + ' khoá · ' + (Array.isArray(g) ? g.length : Object.keys(g).length) + ' prefix · ' + (r.bytes || r.totalBytes || 0) + ' byte.');
+        /* 24/11/2026: nói rõ THỨ GÌ đang ăn hạn mức — trước đây chỉ có tổng số,
+           Cloudflare báo 50% hạn mức mà không biết đường nào để mà sửa. */
+        var top = (r.byKey || []).slice(0, 3).map(function (x) { return x.key + ' ' + x.n; }).join(' · ');
+        say('Audit KV: ' + (r.keys || r.totalKeys || 0) + ' khoá · ' + (Array.isArray(g) ? g.length : Object.keys(g).length)
+          + ' prefix · ' + (r.bytes || r.totalBytes || 0) + ' byte · đọc nhiều nhất: ' + (top || '—')
+          + (r.listsToday ? ' · list ' + r.listsToday : '') + '.');
         redraw();
       }).catch(fail);
     },
