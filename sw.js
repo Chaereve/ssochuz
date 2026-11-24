@@ -12,7 +12,7 @@
    ⚠ MỖI LẦN ĐỔI ?v= TĨNH (cz.css/cz-*.js): sửa cả PRECACHE dưới đây + tăng
    CZ_SW_VER → trình duyệt tự tải SW mới, hiện “Đã có bản cập nhật — tải lại”.
    ========================================================================== */
-var CZ_SW_VER = '20261121v19';
+var CZ_SW_VER = '20261124v20';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -113,13 +113,48 @@ self.addEventListener('message', function (e) {
   if (e && e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
-/* ghi dữ liệu xong (PUT/POST/DELETE /api/*) → xoá cache API để lần đọc sau mới */
-function invalidateApi() {
+/* Đường GHI làm đổi NỘI DUNG (bộ truyện, chương, registry, lịch, seed/import).
+   Phân biệt với đường ghi “tương tác” (/api/view, /api/vote, /api/rate,
+   /api/comments…) — chỉ đổi số liệu/bình luận, không đổi mục lục. */
+function isContentWrite(path) {
+  return path === '/api/registry' || path === '/api/schedule' || path === '/api/book' ||
+    path === '/api/seed' || path === '/api/sync' || path === '/api/import' ||
+    path === '/api/recount' ||
+    path.indexOf('/api/book/') === 0 || path.indexOf('/api/admin/') === 0;
+}
+/* ghi dữ liệu xong (PUT/POST/DELETE /api/*) → xoá cache API để lần đọc sau mới.
+   `path` là đường vừa ghi: nội dung đổi thì xoá sạch; tương tác thì chỉ xoá
+   đúng nhóm số liệu/bình luận. Vì sao phải discriminate: mỗi lượt ĐỌC một
+   chương là một POST /api/view — bản cũ xoá TOÀN BỘ kho api theo mỗi lượt đọc
+   nên mục lục vừa lưu bị mất ngay, lần mở trang sau lại đi mạng từ đầu (một
+   phần cảm giác “load lâu” mà chủ trang báo 24/11). */
+function invalidateApi(path) {
+  var content = isContentWrite(String(path || ''));
   caches.open(C_API).then(function (cache) {
     cache.keys().then(function (keys) {
-      keys.forEach(function (k) { cache.delete(k); });
+      keys.forEach(function (k) {
+        if (content) { cache.delete(k); return; }
+        var u = String((k && k.url) || k || '');
+        if (u.indexOf('/api/stats') >= 0 || u.indexOf('/api/comments') >= 0) cache.delete(k);
+      });
     });
   }).catch(function () {});
+}
+
+/* báo mọi tab của web (kể cả tab KHÔNG bị SW này điều khiển) rằng dữ liệu vừa
+   đổi. Trang nhận được thì tự dọn memo + đọc lại phần của mình — xem
+   CZ.onDataChanged() trong cz-app.js. Chỉ gọi sau khi Worker xác nhận ghi
+   thành công, để một lần lưu hỏng không làm các tab khác reload vô ích. */
+function notifyDataChanged(path) {
+  try {
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      .then(function (list) {
+        (list || []).forEach(function (c) {
+          try { c.postMessage({ type: 'CZ_DATA_CHANGED', path: String(path || '') }); }
+          catch (e) {}
+        });
+      }).catch(function () {});
+  } catch (e) {}
 }
 
 function netThenCache(req, cacheName, okOnly) {
@@ -155,6 +190,57 @@ function netFirst(req, cacheName) {
 /* Thứ trang chủ/trang truyện đọc để vẽ số chương + NGÀY CẬP NHẬT */
 function isTinyFresh(path) {
   return path === '/api/registry' || path === '/data/registry.json';
+}
+
+/* Mục lục / chương / lịch / số liệu: dữ liệu đổi NGAY khi chủ trang bấm Lưu.
+   `swr` (bên dưới) trả bản CŨ trước rồi mới đi lấy bản mới cho LẦN SAU ⇒ đăng
+   xong chương mà mở trang truyện vẫn thấy danh sách cũ, phải refresh lần nữa
+   (lỗi “cập nhật trễ” chủ trang báo 24/11). `netFirst` thì lần nào cũng đợi
+   mạng, kể cả khi bản trong kho vừa mới được ghi cách đây vài giây.
+
+   `freshFirst` ghép hai cái: bản trong kho còn “tươi” (dưới FRESH_MS) thì trả
+   NGAY cho nhanh; quá hạn thì đợi mạng nhưng chỉ tới NET_WAIT_MS — mạng chậm
+   quá vẫn trả bản cũ trước (coi như update nền) để trang không trắng. Mất mạng
+   thì dùng bản cũ, đọc offline vẫn như cũ. */
+var FRESH_MS = 60000;
+var NET_WAIT_MS = 3500;
+/* fetch rồi chép vào kho kèm mốc giờ `x-cz-cached-at` — freshFirst dựa vào mốc
+   đó để biết bản trong kho còn tươi không. Trả về phản hồi GỐC cho trang; bản
+   trong kho là bản sao nên body của phản hồi gốc chưa bị ai đọc. */
+function netAndStore(req, cacheName) {
+  return fetch(req).then(function (res) {
+    if (res && res.ok) {
+      try {
+        var copy = res.clone();
+        var h = new Headers(copy.headers);
+        h.set('x-cz-cached-at', String(Date.now()));
+        caches.open(cacheName).then(function (cache) {
+          cache.put(req, new Response(copy.body, {
+            status: copy.status, statusText: copy.statusText, headers: h
+          })).catch(function () {});
+        }).catch(function () {});
+      } catch (e) {}
+    }
+    return res;
+  });
+}
+function freshFirst(req, cacheName) {
+  return caches.open(cacheName).then(function (cache) {
+    return cache.match(req).then(function (hit) {
+      var cachedAt = 0;
+      try { cachedAt = parseInt((hit && hit.headers.get('x-cz-cached-at')) || '0', 10) || 0; } catch (e) {}
+      if (hit && cachedAt && Date.now() - cachedAt < FRESH_MS) return hit;
+      var net = netAndStore(req, cacheName).catch(function () { return null; });
+      if (!hit) return net.then(function (r) { return r || Response.error(); });
+      return Promise.race([net, new Promise(function (done) {
+        setTimeout(function () { done(null); }, NET_WAIT_MS);
+      })]).then(function (res) {
+        if (res) return res;
+        net.catch(function () {});      /* mạng cứ chạy nốt trong nền, kho tự mới */
+        return hit;
+      });
+    });
+  });
 }
 
 /* stale-while-revalidate: có cache thì trả ngay, đồng thời tải mới cho lần sau */
@@ -314,22 +400,42 @@ self.addEventListener('fetch', function (e) {
   /* ---- KHÔNG cache request ghi; ghi API xong thì xoá cache API ---- */
   if (req.method !== 'GET') {
     if (isApiWrite(url.pathname)) {
-      e.respondWith(fetch(req).then(function (res) { invalidateApi(); return res; }));
+      e.respondWith(fetch(req).then(function (res) {
+        invalidateApi(url.pathname);
+        /* Ghi NỘI DUNG xong ⇒ báo mọi tab đang mở của web (trang chủ, trang
+           truyện, trang đọc) tự đọc lại dữ liệu. Không có bước này thì chủ
+           trang đăng chương xong vẫn phải tự refresh tab kia mới thấy (lỗi
+           24/11). Riêng /api/view (đếm lượt đọc) không báo — mỗi lượt đọc một
+           lần là các tab refresh lia lịa. */
+        if (res && res.ok && isContentWrite(url.pathname)) notifyDataChanged(url.pathname);
+        return res;
+      }));
     }
     return;   /* POST/PUT khác: để trình duyệt tự xử, SW không động vào */
   }
 
-  // Explicit notification refresh must not be answered from stale/offline cache.
-  if (req.cache === 'no-store') { e.respondWith(fetch(req)); return; }
+  /* Trang chủ động đòi bản mới nhất (mục lục/chương vừa đăng). Vẫn đi thẳng
+     mạng, nhưng lưu lại kho để lần sau và offline có bản dùng được — bản cũ
+     của nhánh này chỉ fetch() rồi bỏ, nên kho không bao giờ được lấp.
+     ⚠ KHÔNG lưu khi request mang khoá quản trị: GET /api/registry của /admin
+     trả registry đầy đủ (kể cả trường riêng), cất vào kho chung là người đọc
+     sau đó trên cùng máy có thể nhận nhầm bản đó. */
+  if (req.cache === 'no-store') {
+    var keyed = !!(req.headers && (req.headers.has('authorization') || req.headers.has('x-admin-key')));
+    e.respondWith(isApiRead(url.pathname) && !keyed ? netAndStore(req, C_API) : fetch(req));
+    return;
+  }
 
   if (req.mode === 'navigate') { e.respondWith(navFallback(req)); return; }
   if (isApiRead(url.pathname)) {
     /* registry: bản mạng trước (xem netFirst) để ngày cập nhật không trễ một lượt */
-    e.respondWith(isTinyFresh(url.pathname) ? netFirst(req, C_API) : swr(req, C_API));
+    e.respondWith(isTinyFresh(url.pathname) ? netFirst(req, C_API)
+      : freshFirst(req, C_API));
     return;
   }
   if (url.origin === self.location.origin && url.pathname.indexOf('/data/') === 0) {
-    e.respondWith(isTinyFresh(url.pathname) ? netFirst(req, C_API) : swr(req, C_API));
+    e.respondWith(isTinyFresh(url.pathname) ? netFirst(req, C_API)
+      : freshFirst(req, C_API));
     return;
   }
   /* ảnh bìa có khi không gắn destination (trình duyệt cũ) → bắt thêm theo đuôi */

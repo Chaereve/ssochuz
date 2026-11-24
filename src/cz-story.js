@@ -107,6 +107,7 @@
   var PEND = 0;            /* số chương ĐANG HẸN GIỜ/ẨN của bộ (chặn bản lưu — A1) */
   var cur = 0;             /* chương đang đọc (1-based) */
   var reading = false;
+  var tocLoadedAt = 0;     /* lúc mục lục được đọc lần cuối — để biết khi nào cần làm mới */
   var storyScroll = 0;
   var progressSavedAt = 0, progressSavedPct = 0, progressSavedCh = 0;
   var chState = { q: '', sort: 'old', page: 1, per: 24 };
@@ -2235,6 +2236,7 @@
   /* Phần DÙNG CHUNG của cả 2 đường đọc: dựng N từ registry + đầu sách, vẽ trang
      truyện / danh sách chương / tab, rồi mở đúng chương trên URL. */
   function mountStory(meta, bk) {
+    tocLoadedAt = Date.now();
     {
       /* mở khóa xong (hoặc bộ thường): gỡ chốt mật mã khỏi phần chương */
       var secUn = $('#chapSec');
@@ -2312,6 +2314,43 @@
       route(chapterFromHash() ? 'hash' : 'path');
       CZ.onStats(function () { renderStory(); if (reading) renderCur(true); });
     }
+  }
+  /* Đọc lại MỤC LỤC khi dữ liệu vừa đổi ở tab khác (CZ.onDataChanged) hoặc khi
+     người đọc quay lại tab. Chỉ vẽ lại khi danh sách chương THẬT SỰ đổi — không
+     làm giật trang đang đọc; đang đọc thì giữ nguyên chương hiện tại và chỉ nạp
+     lại nội dung nếu chính chương đó bị thay. */
+  var tocBusy = false;
+  function refreshToc() {
+    if (!SLUG || tocBusy || window.czPrivateBook) return Promise.resolve(false);
+    var meta0 = CZ.findLib(SLUG);
+    if (meta0 && meta0.locked && !CZ.lockToken(SLUG)) return Promise.resolve(false);
+    tocBusy = true;
+    CZ.forgetToc(SLUG);
+    return CZ.toc(SLUG).then(function (head) {
+      tocBusy = false;
+      if (!head || !head.ok || !Array.isArray(head.chapters)) return false;
+      var names = head.chapters.map(function (c, i) {
+        return String((c && c.t) || '').trim() || ('Chương ' + (i + 1));
+      });
+      var same = names.length === CHS.length &&
+        names.every(function (t, i) { return CHS[i] && CHS[i].t === t; });
+      if (same) return false;
+      /* chương giữ nguyên vị trí + giữ nguyên tên thì giữ luôn chữ đã tải */
+      CHS = names.map(function (t, i) {
+        var prev = CHS[i];
+        return (prev && prev.t === t) ? prev : { t: t, html: null, loading: false, fail: false, waiters: [] };
+      });
+      if (cur > CHS.length) cur = Math.max(1, CHS.length);
+      return CZ.registry(true).catch(function () { return null; }).then(function () {
+        /* N là bản đã chuẩn hoá của mục registry — số chương/tình trạng có thể
+           đã đổi theo lần đăng vừa rồi, nên lấy lại trước khi vẽ. */
+        var fresh = CZ.findLib(SLUG);
+        if (fresh) N = fresh;
+        renderStory(); renderChapters();
+        if (reading) renderCur(true);
+        return true;
+      });
+    }).catch(function () { tocBusy = false; return false; });
   }
   function syncShelfButtons(isSaved) {
     var sh = $('#shelfBtn');
@@ -2498,6 +2537,24 @@
     progressSavedCh = cur; progressSavedPct = pos; progressSavedAt = Date.now();
   });
   if (window.CZ_AUTH) CZ_AUTH.onAuth(function () { loadMyRating(false); });
+  /* 24/11/2026 · dữ liệu đổi ở tab khác (admin vừa đăng/xuất bản chương) ⇒ đọc
+     lại mục lục luôn, khỏi bắt người đọc refresh (lỗi “cập nhật trễ”). Quay lại
+     tab cũng đọc lại nếu đã quá 45 giây — trường hợp service worker trên máy
+     còn là bản cũ, không báo được. */
+  CZ.onDataChanged(function () { refreshToc(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible' || tocBusy) return;
+    if (!CHS.length) return;
+    if (Date.now() - tocLoadedAt < 45000) return;
+    tocLoadedAt = Date.now();
+    refreshToc();
+  });
+  /* Mục lục không phụ thuộc registry ⇒ xin NGAY từ đầu, chạy song song với
+     registry thay vì đợi registry xong mới bắt đầu (trang truyện bớt một lượt
+     đi-về khi mở — một phần cảm giác “load lâu” mà chủ trang báo). CZ.toc nhớ
+     promise theo slug nên lần gọi trong loadBook() nhận lại đúng promise này,
+     không thành hai request. */
+  try { CZ.toc(SLUG); } catch (e) {}
   CZ.registry().then(function (r) {
     var ready = window.CZPersonal && window.CZPersonal.whenReady ? window.CZPersonal.whenReady(1200) : Promise.resolve();
     return ready.then(function () { boot(r.reg); });

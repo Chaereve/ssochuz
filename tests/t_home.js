@@ -123,7 +123,7 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
   out.rankChap = txt('#rank .rank');
   out.sched = { rows: $$('#sched .sched').length, src: txt('#schedSrc') };
   /* 21/11/2026: “Mới cập nhật” đổi sang bố cục tạp chí (C) + cờ MỚI 2c-i →
-     1 thẻ nêu bật .nf + 7 dòng gọn .nr; mỗi mục có “Chương N” + cờ “MỚI”. */
+     1 thẻ nêu bật .nf + 7 dòng gọn .nr; mỗi mục có nhãn chương + cờ “MỚI”. */
   out.newRail = {
     feat: $$('#newRail .nf').length, rows: $$('#newRail .nr').length,
     title: (($('#newRail .nf-tt') || {}).textContent || ''),
@@ -133,7 +133,13 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
   };
   if (out.newRail.feat !== 1) errors.push('Mới cập nhật phải có đúng 1 thẻ nêu bật');
   if (out.newRail.rows !== 7) errors.push('Mới cập nhật phải có đúng 7 dòng gọn');
-  if (!/^Chương \d+$/.test(out.newRail.chap)) errors.push('Mới cập nhật: thiếu nhãn “Chương N”');
+  /* 23/11/2026: nhãn chương là chương MỚI NHẤT ĐANG HIỆN (registry.lastChapter),
+     KHÔNG còn là tổng số chương — bộ “Mở đầu + Chương 1” từng hiện “Chương 2”,
+     đúng số của chương 2 đang là nháp, nên người viết tưởng nháp lọt ra ngoài
+     web. Dữ liệu cũ chưa có lastChapter thì in “N chương” (một LƯỢNG). Ca có
+     lastChapter nằm ở t_new_rail.js. */
+  if (!/^(Chương \d+|\d+ chương)$/.test(out.newRail.chap)) errors.push('Mới cập nhật: nhãn chương phải là “Chương N” hoặc “N chương”');
+  if (/^Chương \d+$/.test(out.newRail.chap) && !LIB.some((b) => b.lastChapter)) errors.push('Mới cập nhật: mẫu chưa có lastChapter thì phải in “N chương”, không được đoán “Chương N”');
   if (out.newRail.flag !== 'Mới') errors.push('Mới cập nhật: thiếu cờ “MỚI”');
   if ($('#newSub')) errors.push('Mới cập nhật: phải bỏ nhãn đếm “N bộ · 1 nêu bật”');
 

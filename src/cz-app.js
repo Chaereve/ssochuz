@@ -145,6 +145,29 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     } catch (e) {}
     return p.then(function () { memo.reg = null; libCache = null; return true; });
   }
+  /* -- dữ liệu vừa đổi ở MỘT TAB KHÁC (admin bấm Lưu / Xuất bản) -----------
+     Service worker sau khi ghi thành công sẽ báo mọi tab của web (xem
+     notifyDataChanged trong sw.js). Trang nhận được thì dọn memo + báo cho
+     phần đang vẽ tự đọc lại phần của mình. Thiếu bước này thì đăng xong
+     chương vẫn phải refresh tay tab kia mới thấy (lỗi “cập nhật trễ” 24/11). */
+  var dataChangedFns = [];
+  function onDataChanged(fn) { if (typeof fn === 'function') dataChangedFns.push(fn); return fn; }
+  function emitDataChanged(path) {
+    memo.reg = null; memo.sched = null;
+    memo.tocs = {}; lightChaps = {}; memo.books = {};
+    dataChangedFns.forEach(function (f) { try { f(path); } catch (e) {} });
+    try { w.dispatchEvent(new CustomEvent('cz:data-changed', { detail: { path: String(path || '') } })); }
+    catch (e) {}
+  }
+  function watchDataChanged() {
+    try {
+      if (!navigator.serviceWorker) return;
+      navigator.serviceWorker.addEventListener('message', function (e) {
+        var dd = e && e.data;
+        if (dd && dd.type === 'CZ_DATA_CHANGED') emitDataChanged(dd.path);
+      });
+    } catch (e) {}
+  }
   function registry(force) {
     /* force = “đọc lại từ đầu”: bỏ qua memo, bỏ qua cả localStorage (xem chú
        thích đầu tệp). Bản cũ vẫn trả memo khi memo có sách, nên nút “Thử lại”
@@ -250,8 +273,11 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
      trí đang hiện (thay vì tải cả bộ như `book(slug)`). Worker cũ hoặc mất mạng
      thì hai hàm trả null/`ok:false` → tự rớt về đường cũ. Không thử lại ở đây,
      không nhớ kết quả vào localStorage (chương sửa xong phải thấy ngay). */
-  function lightFetch(url, ms) {
+  function lightFetch(url, ms, fresh) {
     var opt = {}, ctl = null, to = null;
+    /* fresh: bỏ qua cache trình duyệt; service worker cũng nhường request
+       `no-store` đi thẳng mạng (xem sw.js) ⇒ luôn là bản mới nhất trên KV. */
+    if (fresh) opt.cache = 'no-store';
     if (w.AbortController && ms !== -1) { ctl = new w.AbortController(); opt.signal = ctl.signal; to = setTimeout(function () { ctl.abort(); }, ms || 12000); }
     return fetch(url, opt).then(function (r) {
       if (to) clearTimeout(to);
@@ -271,13 +297,27 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     if (!slug || slug.indexOf('private-') === 0 || !useApi()) return Promise.resolve(null);
     var m = memo.tocs || (memo.tocs = {});
     if (m[slug]) return m[slug];
-    var p = lightFetch(lightURL(slug, '/toc')).then(function (r) {
-      if (!r || !r.body || !r.body.ok || !Array.isArray(r.body.chapters)) { delete m[slug]; return null; }
-      return r.body;
-    });
+    var url = lightURL(slug, '/toc');
+    /* Lần đầu hỏi MẠNG, không dùng bản lưu: mục lục là thứ đổi ngay khi chủ
+       trang vừa đăng chương, mà bản lưu (trình duyệt + service worker) trả về
+       bản cũ trước rồi mới đi lấy bản mới cho LẦN SAU ⇒ đăng xong mở trang vẫn
+       thấy danh sách cũ, phải refresh lần nữa (lỗi “cập nhật trễ” 24/11).
+       `cache:'no-store'` còn là tín hiệu cho service worker nhường request đi
+       thẳng mạng — nên bản sửa này có hiệu lực cả với sw.js cũ trên máy người
+       đọc. Lấy không được (mất mạng) thì mới dùng đường thường để trúng bản
+       lưu offline. */
+    var p = lightFetch(url, 5000, true).then(function (r) {
+        return r ? r : lightFetch(url, 10000);
+      }).then(function (r) {
+        if (!r || !r.body || !r.body.ok || !Array.isArray(r.body.chapters)) { delete m[slug]; return null; }
+        return r.body;
+      });
     m[slug] = p;
     return p;
   }
+  /* bỏ nhớ mục lục của một bộ — gọi trước khi cần đọc lại cho chắc (quay lại
+     tab, hoặc dữ liệu vừa đổi ở tab khác). */
+  function forgetToc(slug) { try { if (memo.tocs) delete memo.tocs[String(slug || '')]; } catch (e) {} }
   function chapter(slug, n) {
     slug = String(slug || '');
     n = parseInt(n, 10) || 0;
@@ -2370,7 +2410,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     } catch (e) {}
   }
   function pwaInit() {
-    netBars(); paintOffline(); paintInstall();
+    netBars(); paintOffline(); paintInstall(); watchDataChanged();
     w.addEventListener('online', paintOffline);
     w.addEventListener('offline', paintOffline);
     if (!('serviceWorker' in navigator)) return;
@@ -3218,7 +3258,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
 
   w.CZ = {
     API: API, COMMUNITY_API: normalizeApi(w.CZ_COMMUNITY_API) || API, normalizeApi: normalizeApi,
-    registry: registry, purgeRegistry: purgeRegistry, book: book, forgetBook: forgetBook, toc: toc, chapter: chapter, forgetChapter: forgetChapter, stats: stats, refreshStats: refreshStats, schedule: schedule,
+    registry: registry, purgeRegistry: purgeRegistry, book: book, forgetBook: forgetBook, toc: toc, forgetToc: forgetToc, chapter: chapter, forgetChapter: forgetChapter, stats: stats, refreshStats: refreshStats, schedule: schedule,
     lockToken: lockToken, setLockToken: setLockToken, clearLockToken: clearLockToken,
     vid: vid, reportView: reportView, sendReport: sendReport, uploadReportImage: uploadReportImage, vote: vote, rate: rate, myRating: function (slug) { return jpost('/api/rate/me', { slug: slug, vid: vid() }, authToken()); },
     lib: libList, slides: slides, editorChoice: editorChoice, donationCfg: donationCfg, reportCfg: reportCfg, findLib: findLib, statsOf: statsOf, onStats: onStats,
@@ -3231,6 +3271,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     marks: marks, toggleMark: toggleMark, chaptersRead: chaptersRead,
     myReadAdd: myReadAdd, myReadSummary: myReadSummary,
     realCount: realCount, reconcileCount: reconcileCount, onStatsChange: onStatsChange, notifyStats: notifyStats,
+    onDataChanged: onDataChanged, emitDataChanged: emitDataChanged,
     rdGet: rdGet, rdSet: rdSet, themeInit: themeInit, themeToggle: themeToggle, themeMeta: themeMeta,
     icon: icon, esc: esc, num: num, dateVN: dateVN, dateShort: dateShort, timeAgo: timeAgo, teaser: teaser,
     upMs: upMs, upAt: upAt, byRecent: byRecent,

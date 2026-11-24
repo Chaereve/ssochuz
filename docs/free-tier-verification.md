@@ -24,12 +24,12 @@ Ngày kiểm: **2026-09-30**. Nguồn: tài liệu pricing chính thức (bên d
 | Dung lượng bản tĩnh | 27 MB (63 tệp, TB 439 KB, lớn nhất 1,87 MB) | `data/book/` | KV 1 GB: bản KV là bản gốc; overflow đã có đường Supabase/R2 |
 | Ảnh bìa | 63 bộ, chủ yếu **hotlink host ngoài** (mebmarket 37, mydramalist 11, twimg 7, amazon 4, justwatch 1, tmdb 1, Worker/Supabase 2) | `data/registry.json` | Supabase Storage 1 GB free: dư sức chứa nếu mirror; hiện phụ thuộc host ngoài |
 | Ghi KV mỗi ngày | Có ngân sách cứng trong code: `STATS_WRITE_BUDGET` mặc định 240 lượt ghi `stats`/ngày, chia theo giờ UTC; đệm 25 thay đổi hoặc 30 giây | `src/shared/kv-budget.js`, `worker/README.md` | An toàn: << 1.000 lượt ghi/ngày |
-| Đọc KV | **Không có ngân sách/cảnh báo trong code** | `src/admin/quota.js` chỉ theo dõi `writesToday` | Rủi ro chính — xem §3 |
+| Đọc KV | Có bộ đếm ước lượng theo isolate (RAM, reset theo ngày UTC) + **phân tích theo từng khoá** (`byKey`) và **số lượt LIST** (`listsToday`) — hiện ở `/api/health`, `/api/admin/kv`, chip KV của admin. Là ước lượng trong isolate, số thật vẫn phải xem dashboard. | `src/shared/kv-budget.js`, `src/admin/quota.js` | Rủi ro chính — xem §3. Ngày 24/11/2026 Cloudflare báo 50% hạn mức KV → đã tăng hạn dùng cache biên (stats 60→300 s, registry 300→600 s, `/api/schedule` từ không cache → 300 s), bỏ ghi con trỏ `heal:cursor` mỗi cron (−288 lượt/ngày), bỏ LIST trong `/api/health` |
 | Request Worker | Không đo được trong repo (cần dashboard Analytics) | `worker/wrangler.toml` bật `[observability]` | Cần owner xem dashboard định kỳ |
 
 ## 3. Rủi ro quota đã xác minh là **thật**
 
-1. **Đọc KV 100k/ngày** là trần dễ chạm nhất khi web đông: mỗi lượt mở chương ≈ 1 đọc `/chapter/<n>` (+1 cho `/toc` khi mở trang truyện), cộng `/api/registry`, `/api/stats`, `/api/feed`. Cache biên đã giảm mạnh (theo `worker/README.md`: 100 lượt mở chương giảm từ 360 MB xuống 2,19 MB qua cache `/chapter/<n>`), nhưng **không có cơ chế chặn mềm hay hiển thị mức dùng đọc**.
+1. **Đọc KV 100k/ngày** là trần dễ chạm nhất khi web đông: mỗi lượt mở chương ≈ 1 đọc `/chapter/<n>` (+1 cho `/toc` khi mở trang truyện), cộng `/api/registry`, `/api/stats`, `/api/feed`. Cache biên đã giảm mạnh (theo `worker/README.md`: 100 lượt mở chương giảm từ 360 MB xuống 2,19 MB qua cache `/chapter/<n>`). Từ 24/11/2026 `/api/health` và `/api/admin/kv` trả `readsToday` (ước lượng theo isolate) + `byKey` (khoá nào đọc nhiều nhất) + `listsToday`; **vẫn chưa có cơ chế chặn mềm** khi đọc chạm trần.
 2. Khi chạm trần, KV trả lỗi và **đường đọc nhẹ không có phương án dự phòng tĩnh** ⇒ người đọc thấy "Không tải được… Thử lại" liên tục dù repo có sẵn `/data/book/<slug>.json`. Đây là mục A1 của roadmap.
 3. **Supabase pause sau 1 tuần vắng** chỉ ảnh hưởng overflow/ảnh/đăng nhập; truyện vẫn đọc được từ KV và bản tĩnh → chấp nhận được, nhưng cần ghi rõ trong trạng thái lỗi của admin (đã có `overflow.missing`, `urlVia` trong `/api/health`).
 

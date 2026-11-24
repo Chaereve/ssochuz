@@ -61,9 +61,24 @@ const pngSize = f => {
      thấy số liệu/NGÀY CẬP NHẬT của lần trước (lỗi “đăng hôm nay mà vẫn hiện
      ngày cũ”), và chỉ tự khỏi khi người đọc F5 lần nữa. */
   ok(/function netFirst\(/.test(sw), 'sw.js thieu netFirst() cho registry (ngày cập nhật không được trễ một lượt tải)');
-  ok(/function isTinyFresh\(/.test(sw) && /isTinyFresh\(url\.pathname\) \? netFirst\(req, C_API\) : swr\(req, C_API\)/.test(sw),
-    'sw.js phai tra registry bằng netFirst (bản mạng trước), các API khác vẫn swr');
+  ok(/function isTinyFresh\(/.test(sw) && /isTinyFresh\(url\.pathname\) \? netFirst\(req, C_API\)\s*: freshFirst\(req, C_API\)/.test(sw),
+    'sw.js phai tra registry bằng netFirst (bản mạng trước), các API khác dùng freshFirst');
   ok(/isTinyFresh[\s\S]{0,200}\/api\/registry/.test(sw), 'isTinyFresh phai bao gồm /api/registry và /data/registry.json');
+  /* 24/11/2026 · mục lục/chương/lịch không còn stale-while-revalidate: SWR trả
+     bản CŨ trước rồi mới cập nhật cho LẦN SAU ⇒ đăng xong chương mà mở trang
+     truyện vẫn thấy danh sách cũ, phải refresh lần nữa (lỗi “cập nhật trễ”).
+     freshFirst: bản trong kho còn tươi thì trả ngay, quá hạn thì đợi mạng một
+     lúc rồi mới rơi về bản cũ (đỡ chậm) — và KHÔNG đợi nếu mất mạng. */
+  ok(/function freshFirst\(/.test(sw), 'sw.js thieu freshFirst() cho muc luc/chuong/lich');
+  ok(/function netAndStore\(/.test(sw), 'sw.js phai chép ban moi vao kho kem mốc giờ (netAndStore)');
+  ok(/x-cz-cached-at/.test(sw), 'sw.js phai ghi mốc giờ vao ban luu de biet con tuoi khong');
+  ok(/isTinyFresh\(url\.pathname\) \? netFirst/.test(sw), 'registry van phai la netFirst');
+  /* ghi xong (admin Lưu/Xuất bản) phải báo các tab khác đọc lại — nếu không,
+     tab trang chủ/truyện đang mở vẫn giữ nguyên dữ liệu cũ. */
+  ok(/function notifyDataChanged\(/.test(sw) && /CZ_DATA_CHANGED/.test(sw),
+    'sw.js phai bao cac tab khac khi du lieu vua doi (CZ_DATA_CHANGED)');
+  ok(/req\.cache === 'no-store'[\s\S]{0,200}netAndStore\(req, C_API\)/.test(sw),
+    'sw.js phai luu lai ban tra cho request no-store (de offline co ban dung)');
   /* precache phai khop ?v= trong HTML (chong lech version) */
   const htmlVs = {};
   PAGES.forEach(f => {
