@@ -21,7 +21,7 @@ Bản đồ các bề mặt **thật sự có trong repo** (không kê các tran
 | Soạn chương | tab Sửa → khung Chương | Quản trị | Viết/sửa chương dài | TipTap, nháp tự lưu, hẹn giờ, nhập .txt/.docx nhiều chương | KV `book:<slug>`, `PUT /api/book/<slug>/chapter` | Hoàn chỉnh; DOCX đọc trong Web Worker | `src/admin/components/ChapterEditor.jsx`, `tests/t_admin_docx.js`, `tests/t_docx_content.js` |
 | Kiểm duyệt | tab Bình luận / Báo lỗi | Quản trị, kiểm duyệt viên | Xử lý phản hồi | Đánh dấu spam/đã xử lý | KV `comments:*`, `report`, log | Hoàn chỉnh | `src/admin/components/OperationalPanels.jsx`, `tests/t_admin_features.js` |
 | Sao lưu / khôi phục | tab Cài đặt | Quản trị | Khôi phục dữ liệu | Nhập JSON backup | `/api/registry`, `/api/book/<slug>` | Hoàn chỉnh, có chặn ghi đè rỗng | `tests/t_registry_guard.mjs`, `tests/t_admin_features.js` |
-| Đồng bộ KV → repo | GitHub Actions (chạy tay) | Quản trị | Sao lưu repo | Chạy workflow | `tools/pull_from_kv.py` + `ADMIN_KEY` secret | Có, chạy tay (schedule bị comment) | `.github/workflows/sync-kv-to-repo.yml` |
+| Đồng bộ KV → repo | GitHub Actions (chạy tay) | Quản trị | Sao lưu repo | Chạy workflow | `tools/pull_from_kv.py` + API công khai (không cần secret) | Có, chạy tay (schedule bị comment) | `.github/workflows/sync-kv-to-repo.yml` |
 | RSS | `<worker>/feed.xml` (+ `?slug=`) | Độc giả, bot | Theo dõi chương mới | Đọc feed | registry + book | Có | `worker/cms.js` (`feed`), `truyen.html` `<link rel=alternate>` |
 | 404 | `404.html` | Mọi vai trò | Tìm đường | Quay về thư viện | tĩnh | Có | `404.html` |
 | **Thanh toán** | — | — | — | — | — | **Not present** (không có cổng thanh toán; chỉ có cấu hình ủng hộ ở `settings.donation`) | `data/registry.json` → `settings.donation` |
