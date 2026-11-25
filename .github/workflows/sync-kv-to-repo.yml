@@ -5,8 +5,8 @@
 # chạy tools/pull_from_kv.py để kéo bản KV về repo rồi TỰ COMMIT. Reader không
 # bị ảnh hưởng dù chưa chạy — KV là bản gốc, repo chỉ là bản sao lưu.
 #
-# DÙNG: tab Actions → "Đồng bộ KV → repo" → Run workflow. Cần Secret ADMIN_KEY
-# (Settings → Secrets and variables → Actions). URL Worker tự lấy từ cz-config.js
+# DÙNG: tab Actions → "Đồng bộ KV → repo" → Run workflow. Chỉ đọc API công khai;
+# không cần secret. URL Worker tự lấy từ cz-config.js
 # (window.CZ_API) nên đổi Worker chỉ cần sửa cz-config.js.
 #
 # Muốn tự chạy mỗi đêm (múi giờ VN) thì bỏ comment 2 dòng `schedule` dưới đây:
@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: 'Chỉ kéo 1 bộ (slug) — để trống = kéo registry + tất cả các bộ'
+        description: 'Chỉ thêm 1 bộ (slug), vẫn rà bản cũ — để trống = đồng bộ tất cả'
         required: false
         default: ''
   # schedule:
@@ -39,28 +39,16 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Verify ADMIN_KEY is present
-        env:
-          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
-        run: |
-          set -euo pipefail
-          : "${ADMIN_KEY:?Thiếu secret ADMIN_KEY — vào Settings > Secrets and variables > Actions > New repository secret, tên ADMIN_KEY, giá trị = Secret ADMIN_KEY của Worker (Cloudflare > Worker > Settings > Variables and Secrets), không phải SESSION_SECRET}"
-          echo "ADMIN_KEY is present (${#ADMIN_KEY} characters)"
-
       - name: Kéo KV về repo + sinh lại sitemap/OG
         env:
-          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+          ONLY_SLUG: ${{ inputs.only }}
         run: |
           set -euo pipefail
-
           ARGS=(--derived)
-          if [ -n "${{ inputs.only }}" ]; then
-            ARGS+=(--only "${{ inputs.only }}")
+          if [ -n "$ONLY_SLUG" ]; then
+            ARGS+=("--only=$ONLY_SLUG")
           fi
-
-          python3 tools/pull_from_kv.py \
-            "${ARGS[@]}" \
-            --key "$ADMIN_KEY"
+          python3 tools/pull_from_kv.py "${ARGS[@]}"
 
       - name: Commit nếu có thay đổi
         run: |

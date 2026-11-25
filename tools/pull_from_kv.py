@@ -1,46 +1,34 @@
 # -*- coding: utf-8 -*-
 """Kéo dữ liệu từ Cloudflare KV về repo — chiều ngược của tools/push_to_kv.py.
 
-KV là bản GỐC (mọi đăng/sửa trong /admin ghi thẳng lên KV), repo chỉ là bản sao
-lưu phục vụ deploy/đường dự phòng. Đăng chương xong chạy script này để file
-data/book/<slug>.json + data/registry.json theo kịp KV rồi commit.
+KV là bản gốc. Repo chỉ giữ ảnh chụp CÔNG KHAI cho Pages, không phải
+bản sao khôi phục đầy đủ. Không dùng ADMIN_KEY: lấy đúng dữ liệu mà khách đọc
+được, không kéo chương nháp/ẩn/hẹn giờ chưa tới hoặc nội dung khóa.
 
-  export ADMIN_KEY='<Secret ADMIN_KEY của Worker>'
   python3 tools/pull_from_kv.py                       # kéo registry + mọi bộ
   python3 tools/pull_from_kv.py --dry                 # chỉ xem, không ghi
-  python3 tools/pull_from_kv.py --only beside-dragon  # chỉ 1 bộ (registry vẫn khớp KV)
-  python3 tools/pull_from_kv.py --derived             # kéo xong sinh lại sitemap/robots + thẻ OG
+  python3 tools/pull_from_kv.py --only beside-dragon  # chỉ thêm bộ này;
+                                                     # vẫn rà mọi bản sao cũ
+  python3 tools/pull_from_kv.py --derived             # sinh sitemap/robots + OG
 
---derived phải chạy SAU khi kéo: sitemap đếm số chương từ file trong repo, nên
-chạy trước khi kéo là sinh từ số liệu cũ.
-
-Ba chốt an toàn (đừng bỏ):
-  1. Đọc bằng ADMIN_KEY — truyện đang khóa mật mã mà đọc kiểu khách thì Worker
-     chỉ trả "vỏ rỗng" (locked:true, chapters:[]), ghi vỏ đó xuống repo là mất
-     chương lúc nào không biết. Script kiểm khoá qua /api/whoami TRƯỚC khi kéo.
-  2. KHÔNG BAO GIỜ ghi trường `lock` (salt + băm mật mã) vào repo công khai —
-     bản đọc/admin có kèm nó, script gỡ ra trước khi ghi file.
-  3. Bỏ qua bộ mà KV ÍT chương hơn repo (chiều lệch ngược — chữa bằng
-     push_to_kv.py, không phải script này).
-  4. (F-001/F-002) KHÔNG xuất bản sao tĩnh cho bộ ĐANG KHÓA mật mã hoặc riêng
-     tư/bản nháp — nếu file tĩnh cũ còn thì XOÁ đi: Pages phục vụ /data không
-     có lớp xác thực, bản sao là đường vòng đọc nội dung khóa/riêng tư.
+Chương không còn công khai phải biến mất khỏi bản tĩnh, kể cả khi số chương
+giảm. Không dùng bản mirror này để phục hồi dữ liệu riêng hoặc bản nháp.
 
 Khuôn file giữ đúng y hệt hiện trạng repo nên bộ nào không đổi thì không sinh
 diff: data/book/<slug>.json = JSON nén 1 dòng, KHÔNG xuống dòng cuối;
 data/registry.json = thụt 2 khoảng, có xuống dòng cuối.
 """
-import argparse, datetime, json, os, re, subprocess, sys, urllib.request, urllib.error
+import argparse, json, os, re, subprocess, sys, tempfile, urllib.request, urllib.error, uuid
+from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SLUG_RE = re.compile(r'[a-z0-9][a-z0-9._-]{0,79}')
 
 
-def call(api, path, key=None, timeout=120):
+def call(api, path, timeout=120):
     url = api.rstrip('/') + path
     req = urllib.request.Request(url, method='GET')
     req.add_header('User-Agent', 'Mozilla/5.0 (compatible; ssochuz-sync/1.0; +https://github.com/Chaereve/ssochuz)')
-    if key:
-        req.add_header('x-admin-key', key)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status, json.loads(r.read().decode() or '{}')
@@ -84,28 +72,10 @@ def registry_text(reg):
     return json.dumps(reg, ensure_ascii=False, indent=2) + '\n'
 
 
-def publicly_listed(n):
-    """Đúng luật isPubliclyListed của Worker (worker/cms.js): riêng tư / bản
-    nháp / chưa tới giờ ra KHÔNG được xuất ra bản sao tĩnh (F-002)."""
-    if not isinstance(n, dict):
-        return False
-    vis = str(n.get('visibility') or 'public').lower()
-    if vis == 'private':
-        return False
-    pub = str(n.get('pubStatus') or 'published').lower()
-    if pub in ('draft', 'pending_review', 'pending', 'rejected', 'archived'):
-        return False
-    if pub == 'scheduled':
-        at = str(n.get('publishedAt') or n.get('published_at') or '')
-        if not at or at > datetime.date.today().isoformat():
-            return False
-    return True
-
-
 def drop_stale_book(path, dry, why):
     """Xoá bản sao tĩnh không còn được phép công khai (bộ khóa / riêng tư).
     Trả True nếu có file bị (sẽ bị) xoá — đường vòng đọc nội dung bị đóng."""
-    if not os.path.exists(path):
+    if not os.path.lexists(path):
         return False
     if dry:
         print('  (nháp) sẽ xoá %s — %s' % (os.path.basename(path), why))
@@ -129,13 +99,11 @@ def write_if_changed(path, text, dry):
     return True
 
 
-def fetch_bytes(api, path, key=None, timeout=120):
+def fetch_bytes(api, path, timeout=120):
     """Tải NHỊ PHÂN (ảnh) — theo redirect 302 nên ảnh đang nằm trên Supabase
     Storage cũng tải được y như ảnh còn trong KV."""
     req = urllib.request.Request(api.rstrip('/') + path, method='GET')
     req.add_header('User-Agent', 'Mozilla/5.0 (compatible; ssochuz-sync/1.0)')
-    if key:
-        req.add_header('x-admin-key', key)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status, r.read(), (r.headers.get('Content-Type') or '')
@@ -190,7 +158,7 @@ def collect_img_ids(reg, books):
     return ids
 
 
-def backup_images(api, key, ids, out_dir, dry):
+def backup_images(api, ids, out_dir, dry):
     """Tải từng ảnh về máy (mặc định _backup/img/). Có sẵn và ĐÚNG BẰNG byte thì
     bỏ qua — chạy lại mỗi ngày không ghi lại cả kho."""
     if not ids:
@@ -200,7 +168,7 @@ def backup_images(api, key, ids, out_dir, dry):
         os.makedirs(out_dir, exist_ok=True)
     n_new = n_same = n_err = 0
     for i, img_id in enumerate(ids, 1):
-        st, data, ctype = fetch_bytes(api, '/api/img/' + img_id, key)
+        st, data, ctype = fetch_bytes(api, '/api/img/' + img_id)
         if st != 200 or not data:
             print('  ✗ %s HTTP %s %s' % (img_id, st, ctype[:60])); n_err += 1; continue
         ext = sniff_ext(data, ctype)
@@ -225,147 +193,104 @@ def backup_images(api, key, ids, out_dir, dry):
     return n_new, n_same, n_err
 
 
+def public_snapshot(api, registry, books, only=None, dry=False):
+    # Tham số không phải tracking -> bỏ qua Cache API của Worker. Dùng giá trị
+    # riêng mỗi lần chạy để không lấy lại bản cũ từ cache trung gian.
+    query = '?mirror=' + uuid.uuid4().hex
+    st, reg = call(api, '/api/registry' + query)
+    if st != 200 or not isinstance(reg, dict) or not isinstance(reg.get('lib'), list):
+        sys.exit('Không đọc được registry công khai (HTTP %s).' % st)
+    entries = {}
+    for entry in reg['lib']:
+        slug = entry.get('slug') if isinstance(entry, dict) else None
+        if not isinstance(slug, str) or not SLUG_RE.fullmatch(slug) or slug in entries:
+            sys.exit('Registry công khai chứa slug lỗi hoặc trùng — dừng đồng bộ.')
+        entries[slug] = entry
+    existing = {p.stem: p for p in books.glob('*.json') if p.is_file() or p.is_symlink()}
+    if only and only not in entries and only not in existing:
+        sys.exit('Registry công khai không có slug ' + only + ' — chạy lại không có --only để rà toàn bộ.')
+    selected = set(entries) if not only else ({only} | set(existing)) & entries.keys()
+    stale = set(existing) - entries.keys()
+    n_write = n_remove = 0
+    # Kiểm tra mọi phản hồi trước khi sửa mirror; không để một lỗi giữa chừng
+    # sinh registry mới cùng các bản book cũ, cũng không giữ cả kho trong RAM.
+    with tempfile.TemporaryDirectory(prefix='cz-public-mirror-') as tmp:
+        staged = Path(tmp)
+        for slug in sorted(selected):
+            if entries[slug].get('lock'):
+                stale.add(slug)
+                continue
+            st, book = call(api, '/api/book/' + urllib.request.quote(slug, safe='') + query)
+            # Worker có thể chưa xoá entry registry dù book đã bị xoá. Chỉ
+            # coi 404 đúng dạng của Worker là xác nhận không còn bản công khai.
+            if st == 404 and isinstance(book, dict) and book.get('error') == 'chưa có dữ liệu cho khoá book:' + slug:
+                stale.add(slug)
+                continue
+            if st != 200 or not isinstance(book, dict) or not isinstance(book.get('chapters'), list):
+                sys.exit('Không đọc được sách công khai %s (HTTP %s) — chưa ghi gì.' % (slug, st))
+            if book.get('locked') or book.get('lock'):
+                stale.add(slug)
+                continue
+            if any(not isinstance(c, dict) or str(c.get('status', '')).strip().lower() in ('draft', 'hidden')
+                   for c in book['chapters']):
+                sys.exit('Sách công khai %s chứa chương lỗi/không công khai — chưa ghi gì.' % slug)
+            for field in ('lock', 'lockUntil'):
+                book.pop(field, None)
+            (staged / (slug + '.json')).write_text(book_text(book), encoding='utf-8')
+
+        if not dry:
+            books.mkdir(parents=True, exist_ok=True)
+        for slug in sorted(stale & existing.keys()):
+            n_remove += drop_stale_book(existing[slug], dry, 'không còn công khai hoặc đang khóa')
+        for src in sorted(staged.iterdir()):
+            if write_if_changed(books / src.name, src.read_text(encoding='utf-8'), dry):
+                n_write += 1
+                print('  ✓ %s' % src.name)
+        reg_changed = write_if_changed(registry, registry_text(reg), dry)
+    print('%s %d bộ cập nhật · %d bản cũ bị xoá · registry %s' %
+          ('NHÁP:' if dry else 'Xong:', n_write, n_remove, 'đổi' if reg_changed else 'không đổi'))
+    return reg
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--api', default=api_from_config(),
-                    help='URL Worker (mặc định: đọc window.CZ_API trong cz-config.js)')
-    ap.add_argument('--key', default=os.environ.get('ADMIN_KEY', ''), help='ADMIN_KEY (hoặc biến môi trường)')
-    ap.add_argument('--registry', default=os.path.join(ROOT, 'data', 'registry.json'))
-    ap.add_argument('--books', default=os.path.join(ROOT, 'data', 'book'))
-    ap.add_argument('--only', help='chỉ kéo 1 slug (registry vẫn được khớp theo KV)')
+    ap.add_argument('--api', default=api_from_config(), help='URL Worker (mặc định: CZ_API)')
+    ap.add_argument('--registry', type=Path, default=Path(ROOT) / 'data/registry.json')
+    ap.add_argument('--books', type=Path, default=Path(ROOT) / 'data/book')
+    ap.add_argument('--only', help='chỉ thêm 1 slug; vẫn làm mới và rà mọi bản cũ')
     ap.add_argument('--dry', action='store_true', help='chỉ in ra, không ghi file')
-    ap.add_argument('--images', action='store_true',
-                    help='sao lưu MỌI ảnh /api/img/<id> mà web đang dùng về máy (mặc định _backup/img/)')
-    ap.add_argument('--images-into', default=os.path.join(ROOT, '_backup', 'img'),
-                    help='thư mục chứa bản sao lưu ảnh (mặc định _backup/img — không commit)')
-    ap.add_argument('--images-only', action='store_true',
-                    help='chỉ sao lưu ảnh, không kéo registry/book (nhanh, chạy hằng ngày)')
-    ap.add_argument('--derived', action='store_true',
-                    help='kéo xong sinh lại sitemap.xml/robots.txt + thẻ OG (truyen/*/, _redirects)')
+    ap.add_argument('--images', action='store_true', help='sao lưu ảnh công khai về máy')
+    ap.add_argument('--images-into', default=os.path.join(ROOT, '_backup', 'img'))
+    ap.add_argument('--images-only', action='store_true', help='chỉ tải ảnh từ mirror trên đĩa, không sửa mirror')
+    ap.add_argument('--derived', action='store_true', help='sinh lại sitemap/robots + OG sau khi đồng bộ')
     a = ap.parse_args()
     if not a.api:
-        sys.exit('Thiếu --api (và không đọc được window.CZ_API trong cz-config.js)')
-    if not a.key:
-        sys.exit('Thiếu --key (ADMIN_KEY của Worker) — BẮT BUỘC, xem chốt an toàn 1 trong ghi chú đầu file.')
-
-    # Chuẩn hoá khoá: gỡ khoảng trắng đầu/cuối, nháy bao quanh, ký tự zero-width
-    # (tránh lỗi 401/403 khi copy-paste secret trên GitHub Actions hoặc terminal)
-    a.key = re.sub(r'[\u200B-\u200D\uFEFF]', '', a.key).strip().strip('\'"')
-    if not a.key:
-        sys.exit('ADMIN_KEY bị rỗng sau khi chuẩn hoá (chỉ toàn khoảng trắng hoặc nháy rỗng).')
-
-    # Chốt 1: xác nhận khoá đúng TRƯỚC khi kéo. Khoá sai thì Worker trả bản khách
-    # — bộ đang khóa mật mã sẽ về "vỏ rỗng" và ghi đè xuống repo là mất chương.
-    st, me = call(a.api, '/api/whoami', a.key)
-    if st != 200 or not me.get('ok'):
-        err = me.get('error') or me.get('message') or ''
-        hint = (' (%s)' % err) if err else ''
-        sys.exit('ADMIN_KEY không đúng (HTTP %s%s) — dừng, không kéo/ ghi gì cả.' % (st, hint))
-
-    st, reg = call(a.api, '/api/registry', a.key)
-    if st != 200 or not isinstance(reg.get('lib'), list):
-        sys.exit('Không đọc được /api/registry (HTTP %s).' % st)
-    lib = [n for n in reg['lib'] if n and n.get('slug')]
-    if a.only:
-        lib = [n for n in lib if n['slug'] == a.only]
-        if not lib:
-            sys.exit('registry trên KV không có slug ' + a.only)
-
-    # (F-002) bản static KHÔNG được mang entry riêng tư/bản nháp — đúng như
-    # /api/registry công khai đã lọc; entry quản trị vẫn còn nguyên trên KV.
-    lib_all = reg.get('lib') if isinstance(reg.get('lib'), list) else []
-    reg_pub = dict(reg)
-    reg_pub['lib'] = [n for n in lib_all if n and n.get('slug') and publicly_listed(n)]
-    hidden_n = len(lib_all) - len(reg_pub['lib'])
-    reg_changed = write_if_changed(a.registry, registry_text(reg_pub), a.dry)
-    print('registry: %s (rev %s, %d bộ%s)' % ('ĐỔI — ghi lại' if reg_changed else 'không đổi', reg.get('rev'), len(reg_pub['lib']),
-          ', ẩn %d entry riêng tư/bản nháp' % hidden_n if hidden_n else ''))
-
-    n_write = n_same = n_skip = n_err = 0
-    skips = []
-    # --images-only: bỏ qua bước kéo book (chỉ muốn sao lưu ảnh cho nhanh) —
-    # danh sách ảnh sẽ lấy từ data/book/*.json đang có sẵn trên đĩa.
-    for i, n in enumerate([] if a.images_only else lib, 1):
-        slug = n['slug']
-        path = os.path.join(a.books, slug + '.json')
-        # (F-002) riêng tư/bản nháp: không kéo nội dung, xoá bản sao tĩnh cũ nếu có
-        if not publicly_listed(n):
-            if drop_stale_book(path, a.dry, 'bộ riêng tư/bản nháp — không xuất bản sao tĩnh'):
-                n_skip += 1
-            continue
-        st, book = call(a.api, '/api/book/' + urllib.request.quote(slug, safe=''), a.key)
-        if st != 200 or not isinstance(book.get('chapters'), list):
-            print('  ✗ %-40s HTTP %s — bỏ qua, file repo giữ nguyên' % (slug, st)); n_err += 1; continue
-        if book.get('locked') and not book['chapters']:
-            # Vỏ rỗng của bộ khóa — khoá đã qua whoami nên gần như không thể gặp;
-            # gặp thì tuyệt đối không ghi đè.
-            print('  ✗ %-40s KV trả vỏ RỖNG kiểu khách (locked) — bỏ qua, KHÔNG ghi' % slug); n_err += 1; continue
-        # (F-001) bộ ĐANG khóa mật mã: không ghi chương ra repo — và xoá file tĩnh
-        # cũ nếu có, kẻo Pages vẫn phục vụ bản sao qua /data (đường vòng khóa).
-        if book.get('lock') or n.get('lock'):
-            if drop_stale_book(path, a.dry, 'đang khóa mật mã — không xuất chương ra repo'):
-                n_skip += 1
-            continue
-        kv_ch = len(book['chapters'])
-        try:
-            with open(path, encoding='utf-8') as f:
-                repo_ch = len(json.load(f).get('chapters', []))
-        except (OSError, ValueError):
-            repo_ch = 0
-        # Chốt 3: KV ít chương hơn repo → chiều lệch NGƯỢC, kéo về là xoá chương
-        # thật trong bản sao lưu. Báo tên để chữa bằng push_to_kv.py.
-        if kv_ch < repo_ch:
-            skips.append('%s (KV %d < repo %d)' % (slug, kv_ch, repo_ch)); n_skip += 1; continue
-        # Chốt 2: gỡ bí mật khóa mật mã trước khi ghi vào repo CÔNG KHAI. Trạng
-        # khóa trên KV không đổi — web vẫn hỏi mật mã y hệt, lần nạp ngược sau
-        # này (PUT thiếu `lock`) Worker cũng tự giữ khóa cũ.
-        for secret_key in ('lock', 'lockUntil'):
-            book.pop(secret_key, None)
-        if write_if_changed(path, book_text(book), a.dry):
-            print('  ✓ %-40s %s chương — ghi data/book/%s.json' % (slug, kv_ch, slug)); n_write += 1
-        else:
-            n_same += 1
-        if i % 20 == 0:
-            print('  … %d/%d bộ' % (i, len(lib)))
+        ap.error('Thiếu --api (và không đọc được window.CZ_API trong cz-config.js)')
+    if a.only is not None and not SLUG_RE.fullmatch(a.only):
+        ap.error('--only phải là slug hợp lệ (1–80 ký tự a-z, 0-9, dấu chấm/gạch)')
+    if a.derived and (a.registry.resolve() != Path(ROOT) / 'data/registry.json' or a.books.resolve() != Path(ROOT) / 'data/book'):
+        ap.error('--derived chỉ dùng với đường dẫn mirror mặc định')
 
     if a.images_only:
-        print('--images-only: bỏ qua kéo book, dùng data/book/*.json đang có trên đĩa.')
+        reg = json.loads(a.registry.read_text(encoding='utf-8'))
     else:
-        print('xong: %s%d ghi · %d không đổi · %d bỏ qua · %d lỗi' %
-              ('(NHÁP) ' if a.dry else '', n_write, n_same, n_skip, n_err))
-    if skips and not a.images_only:
-        print('bỏ qua vì KV ÍT chương hơn repo (chữa bằng: python3 tools/push_to_kv.py --api %s --key … --only <slug>):' % a.api)
-        for s in skips:
-            print('  - ' + s)
-    if n_err and not a.images_only:
-        sys.exit(1)
+        reg = public_snapshot(a.api, a.registry, a.books, a.only, a.dry)
+        if a.derived and not a.dry:
+            subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'build_sitemap.py')], check=True, cwd=ROOT)
+            subprocess.run(['node', os.path.join(ROOT, 'tools', 'build_og.mjs')], check=True, cwd=ROOT)
 
-    if a.images:
-        # Đọc lại book TỪ FILE VỪA KÉO (không gọi Worker lần nữa) để gom danh
-        # sách ảnh; --images-only thì đọc bản đang có sẵn trên đĩa.
+    if a.images or a.images_only:
+        entries = [n for n in reg['lib'] if n and SLUG_RE.fullmatch(str(n.get('slug') or ''))
+                   and not n.get('lock') and (not a.only or n['slug'] == a.only)]
         books_for_imgs = []
-        for n in lib:
+        for n in entries:
+            path = a.books / (n['slug'] + '.json')
             try:
-                with open(os.path.join(a.books, n['slug'] + '.json'), encoding='utf-8') as f:
-                    books_for_imgs.append(json.load(f))
+                books_for_imgs.append(json.loads(path.read_text(encoding='utf-8')))
             except (OSError, ValueError):
                 pass
-        ids = collect_img_ids(reg, books_for_imgs)
-        print('sao lưu ảnh: thấy %d ảnh /api/img/<id> đang được dùng' % len(ids))
-        backup_images(a.api, a.key, ids, a.images_into, a.dry)
-
-    if a.derived and (reg_changed or n_write):
-        if a.dry:
-            print('--dry: bỏ qua --derived (sitemap/OG sẽ sinh từ dữ liệu chưa ghi).')
-        else:
-            print('sinh lại sitemap.xml/robots.txt (đếm chương từ file repo vừa kéo)…')
-            subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'build_sitemap.py')], check=True, cwd=ROOT)
-            print('sinh lại thẻ OG tĩnh cho từng truyện (truyen/*/index.html + _redirects)…')
-            subprocess.run(['node', os.path.join(ROOT, 'tools', 'build_og.mjs')], check=True, cwd=ROOT)
-    elif a.derived:
-        print('--derived: dữ liệu không đổi nên không cần sinh lại sitemap/OG.')
-    if reg_changed or n_write:
-        print('giờ commit: git add data sitemap.xml robots.txt _redirects truyen && git commit -m "đồng bộ KV → repo" && git push')
+        ids = collect_img_ids({'lib': entries}, books_for_imgs)
+        backup_images(a.api, ids, a.images_into, a.dry)
 
 
 if __name__ == '__main__':

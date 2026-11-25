@@ -21,7 +21,7 @@
    "Redirects are always followed, regardless of whether or not an asset
    matches"). Luật chung vẫn giữ lại làm lưới an toàn cho bộ mới chỉ có trên KV.
    ========================================================================== */
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmdirSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -50,8 +50,8 @@ function absImg(u) {
 }
 
 const reg = JSON.parse(readFileSync(path.join(ROOT, 'data', 'registry.json'), 'utf8'));
-const lib = (reg && reg.lib) || [];
-if (!lib.length) throw new Error('data/registry.json không có bộ nào');
+if (!reg || !Array.isArray(reg.lib)) throw new Error('data/registry.json thiếu lib hợp lệ');
+const lib = reg.lib;
 
 const shell = readFileSync(path.join(ROOT, 'truyen.html'), 'utf8');
 const TITLE_OLD = '<title>Đang tải… · ssochuz library</title>';
@@ -127,6 +127,24 @@ if (rd.includes(BEG) && rd.includes(END)) {
   rd = rd.replace(anchor, () => block + '\n' + anchor);
 }
 writeFileSync(rdPath, rd);
+
+/* Registry có thể bỏ một bộ khi xoá/ẩn. Chỉ dọn index do script sinh;
+   giữ nguyên file khác (kể cả trong thư mục chứa index cũ). */
+const storyDir = path.join(ROOT, 'truyen');
+const current = new Set(slugs);
+if (existsSync(storyDir)) {
+  for (const entry of readdirSync(storyDir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || current.has(entry.name)) continue;
+    const dir = path.join(storyDir, entry.name);
+    const index = path.join(dir, 'index.html');
+    if (!existsSync(index)) continue;
+    const html = readFileSync(index, 'utf8');
+    if (!html.includes('<meta property="og:type" content="book">') ||
+        !html.includes('<link rel="canonical" href="' + esc(SITE + '/truyen/' + entry.name + '/') + '">')) continue;
+    unlinkSync(index);
+    if (!readdirSync(dir).length) rmdirSync(dir);
+  }
+}
 
 console.log('OG tĩnh: đã sinh ' + made + ' file truyen/<slug>/index.html + ' + (slugs.length * 2) + ' luật tĩnh trong _redirects.');
 console.log('Luật chương (splat) KHÔNG sinh theo từng bộ nữa — xem luật chung /truyen/* ở cuối _redirects.');
