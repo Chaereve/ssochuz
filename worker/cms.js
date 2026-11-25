@@ -3295,6 +3295,15 @@ async function seed(req, env, cors) {
       /* giữ khóa mật mã đang có — nạp lại dữ liệu KHÔNG được tự mở khóa */
       const oldB = await env.CZ_KV.get('book:' + slug, { type: 'json' }).catch(() => null);
       if (oldB && oldB.lock && !books[slug].lock) books[slug].lock = oldB.lock;
+      const b = books[slug];
+      if (b && typeof b === 'object' && Array.isArray(b.chapters)) {
+        /* seed là đường KHÔI PHỤC từ bản sao lưu (tools/pull_from_kv.py →
+           push_to_kv.py → /api/seed). Bản sao lưu lấy từ KV — vốn đã được
+           sanitize lúc ghi — nhưng tệp có thể bị sửa tay hoặc sinh từ nguồn
+           ngoài, nên đường này phải sanitize như putBook/putChapter, không
+           được ghi HTML thô vào KV. */
+        b.chapters.forEach((c) => { if (c) { c.html = sanitizeChapterHtml(c.html); c.status = normChapterStatus(c.status, 'published'); } });
+      }
       await env.CZ_KV.put('book:' + slug, JSON.stringify(books[slug])); out.books++;
     }
     catch (e) { out.failed.push(slug); }
@@ -4307,8 +4316,20 @@ async function verifySupabaseToken(tok, env) {
   if (!ok) throw new Error('chữ ký token Supabase không hợp lệ');
   const now = Math.floor(Date.now() / 1000);
   if (payload.exp && payload.exp < now) throw new Error('phiên đăng nhập đã hết hạn — đăng nhập lại');
+  /* CHỈ chấp nhận phiên người dùng thật: aud lẫn role đều phải là
+     `authenticated` và token phải có `sub`. Bản cũ chấp nhận aud `anon` — đó là
+     khoá API công khai của project, không phải người dùng đăng nhập: ai có mã
+     nguồn web cũng đọc được anon key, uid (sub) thì GoTrue không cấp cho khoá
+     đó ⇒ mọi uid rỗng dùng chung một bucket chống bầu / một chủ sở hữu bình
+     luận. Bài học giống hệt bản vá community-worker. */
   const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
-  if (!aud.some((a) => a === 'authenticated' || a === 'anon')) throw new Error('token sai audience: ' + aud.join(','));
+  if (!aud.some((a) => a === 'authenticated')) throw new Error('token sai audience: ' + aud.join(',') + ' — chỉ chấp nhận aud "authenticated" (phiên người dùng thật), không chấp nhận khoá anon');
+  const role = String(payload.role || '').toLowerCase();
+  if (role !== 'authenticated') throw new Error('token sai role: ' + (role || '(trống)') + ' — chỉ chấp nhận role "authenticated"');
+  if (!String(payload.sub || '').trim()) throw new Error('token thiếu claim sub — không xác định được người dùng');
+  if (base && !payload.iss) {
+    throw new Error('token thiếu issuer (iss) — Worker đang ghim project "' + base + '" nhưng token không nêu ai cấp');
+  }
   if (base && payload.iss && !supabaseIssuerOk(payload.iss, base)) {
     throw new Error('token sai issuer — token do "' + payload.iss + '" cấp nhưng Worker đang ghim project "' + base + '" (đặt SUPABASE_URL trên Worker đúng project Supabase của web, hoặc sửa lại Project URL ở /admin)');
   }

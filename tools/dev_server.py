@@ -434,7 +434,8 @@ def main():
     make_output_safe()
     ap = argparse.ArgumentParser(description='ssochuz · xem thử trên máy (giống Cloudflare Pages)')
     ap.add_argument('--port', type=int, default=8080)
-    ap.add_argument('--host', default='0.0.0.0')
+    ap.add_argument('--host', default='127.0.0.1',
+                    help='mặc định chỉ nghe trên máy này; đặt 0.0.0.0 nếu cần xem thử từ máy khác trong mạng LAN')
     ap.add_argument('--api', nargs='?', const='__CFG__', default=None,
                     help="dùng Worker thật để lấy dữ liệu KV (mặc định: tắt, dùng /data)")
     ap.add_argument('--quiet', action='store_true')

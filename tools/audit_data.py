@@ -7,7 +7,7 @@ Cách dùng:
 
 Kiểm tra:
   1. registry.json  ↔  data/book/*.json      (số chương khai báo vs số chương thật)
-  2. registry.json  ↔  thẻ truyện Blogger    (nếu có _work/cards_full.json hoặc _inbox/*)
+  2. registry.json  ↔  thẻ truyện Blogger    (nếu có _work/cards_full.json hoặc .local-scratch/_inbox/*)
   3. tình trạng "Sắp ra mắt" phải đi kèm 0 chương (khoá đọc)
   4. không được có khoá số liệu tự đặt (views/votes/reads/trending…) trong dữ liệu
   5. countLabel phải khớp với số chương thật
@@ -22,7 +22,7 @@ import argparse, html as html_mod, io, json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CARD_CANDIDATES = [
     os.path.join(ROOT, '_work/cards_full.json'),
-    os.path.join(ROOT, '_inbox/cards_full.json'),
+    os.path.join(ROOT, '.local-scratch/_inbox/cards_full.json'),
 ]
 FAKE_KEYS = ('views', 'votes', 'reads', 'viewCount', 'voteCount', 'trendingScore', 'hot', 'rank', 'fakeViews')
 

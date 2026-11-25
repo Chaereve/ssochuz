@@ -9,7 +9,8 @@
 # không cần secret. URL Worker tự lấy từ cz-config.js
 # (window.CZ_API) nên đổi Worker chỉ cần sửa cz-config.js.
 #
-# Muốn tự chạy mỗi đêm (múi giờ VN) thì bỏ comment 2 dòng `schedule` dưới đây:
+# Tự chạy mỗi đêm (00:17 giờ VN) để sitemap/robots/OG không bị "trôi" so với KV.
+# Lưu ý: job tự commit + push nên branch mặc định phải cho phép push từ github-actions[bot].
 name: Đồng bộ KV → repo
 
 on:
@@ -19,8 +20,8 @@ on:
         description: 'Chỉ thêm 1 bộ (slug), vẫn rà bản cũ — để trống = đồng bộ tất cả'
         required: false
         default: ''
-  # schedule:
-  #   - cron: '17 17 * * *'   # 17:17 UTC = 00:17 giờ VN mỗi đêm
+  schedule:
+    - cron: '17 17 * * *'   # 17:17 UTC = 00:17 giờ VN mỗi đêm
 
 permissions:
   contents: write
@@ -29,13 +30,13 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.x'
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
 

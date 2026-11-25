@@ -1,12 +1,19 @@
 # Kiểm thử tự động (G9a) — chạy mỗi lần push/PR vào main.
 #
 # Làm đúng các bước như trên máy: npm ci (gốc + tests/) → npm run build → npm test.
-# Cài cả tests/ vì tests/run.js ưu tiên tests/node_modules (jsdom 24) trước
-# node_modules gốc (jsdom 30) — chỉ cài gốc thì CI chạy trên bản jsdom khác máy.
-# 3 bài playwright (t_*_browser.js) KHÔNG nằm trong tests/run.js nên không cần
-# tải trình duyệt. t_devserver cần python3 — runner ubuntu có sẵn.
+# Cài cả tests/ vì jsdom chỉ nằm ở tests/node_modules (bản ^24, ghim theo
+# ngữ nghĩa Selection/focus mà hai bài kiểm admin phụ thuộc — xem tests/run.js).
+# Gốc KHÔNG có jsdom. 3 bài playwright (t_*_browser.js) KHÔNG nằm trong tests/run.js —
+# chúng chạy ở job `browser` riêng (cài Chromium, continue-on-error cho tới khi xanh ổn định).
+# t_devserver cần python3 — runner ubuntu có sẵn.
 #
 # Chi phí: repo public ⇒ GitHub Actions miễn phí. Không dùng secret nào.
+#
+# QUYỀN: chỉ `contents: read`. Bước dọn "tmp-*" workflow runs (vốn cần
+# `actions: write`) đã gỡ: repo không còn workflow tmp-* nào nên bước đó chỉ là
+# no-op, lại che lỗi bằng continue-on-error. Cần dọn lịch sử thì xoá runs ngay
+# trên tab Actions; muốn dựng lại guard thì để ở job riêng với permissions riêng.
+# Các action được ghim theo SHA (dependabot github-actions tự nâng).
 name: Kiểm thử
 
 on:
@@ -17,7 +24,6 @@ on:
 
 permissions:
   contents: read
-  actions: write
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -30,9 +36,9 @@ jobs:
     env:
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
           cache: npm
@@ -59,14 +65,50 @@ jobs:
       - name: Chạy bộ kiểm thử
         run: npm test
 
-      - name: Dọn các lượt chạy workflow tmp-* cũ trên Actions
-        if: always()
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  # 3 bài kiểm trình duyệt thật (layout / My Space / DOCX) — CẦN Chromium.
+  # TẠM THỜI continue-on-error: chúng chưa từng chạy trong CI nên có thể đỏ vì
+  # lý do môi trường; KHÔNG chặn deploy cho tới khi xanh ổn định vài lần (bỏ
+  # dòng continue-on-error lúc đó). Chạy độc lập với job `test`.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.x'
+
+      - name: Cài phụ thuộc (tests/)
+        run: npm ci
+        working-directory: tests
+
+      - name: Cache Chromium của Playwright
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('tests/package-lock.json') }}
+
+      - name: Cài Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: tests
+
+      - name: Khởi động dev_server (cổng 8000) và chờ sẵn sàng
         run: |
-          for wf in $(gh api "repos/${{ github.repository }}/actions/workflows" --jq '.workflows[] | select(.path | test("^\\.github/workflows/tmp-")) | .id'); do
-            for run_id in $(gh api "repos/${{ github.repository }}/actions/workflows/$wf/runs?per_page=100" --jq '.workflow_runs[].id'); do
-              gh api -X DELETE "repos/${{ github.repository }}/actions/runs/$run_id" || true
-            done
+          nohup python3 tools/dev_server.py --port 8000 > /tmp/dev_server.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://127.0.0.1:8000/; then echo "dev_server sẵn sàng"; exit 0; fi
+            sleep 1
           done
+          echo "dev_server KHÔNG lên — log:"; cat /tmp/dev_server.log; exit 1
+
+      - name: Chạy 3 bài browser (DOCX, layout, My Space)
+        run: |
+          node tests/t_docx_browser.js
+          node tests/t_layout_browser.js
+          node tests/t_space_browser.js

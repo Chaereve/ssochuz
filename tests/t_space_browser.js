@@ -5,8 +5,8 @@
    chủ trang ("bị lệch"): tâm vòng tròn có trùng tâm ảnh không, nút đóng có đúng
    mép phải không, mép trái tiêu đề / ô nhập / nút có cùng một đường không.
 
-   Chạy (cần server.py ở cổng 8000 và một binary Chromium):
-     python3 server.py &
+   Chạy (cần tools/dev_server.py ở cổng 8000 và một binary Chromium):
+     python3 tools/dev_server.py --port 8000 &
      CHROMIUM_EXECUTABLE=/path/to/chromium node tests/t_space_browser.js
      LAYOUT_SCREENSHOTS=/tmp/shot CHROMIUM_EXECUTABLE=… node tests/t_space_browser.js
 
@@ -377,7 +377,7 @@ const MEASURE = () => {
   } finally { await browser.close(); }
 })().catch((e) => { console.error(e); process.exit(1); });
 
-/* ---- dịch vụ giả: chỉ phục vụ /api/*, trang và /data vẫn lấy từ server.py ---- */
+/* ---- dịch vụ giả: chỉ phục vụ /api/*, trang và /data vẫn lấy từ dev_server.py ---- */
 async function wireMocks(ctx, p, { shelves }) {
   const user = { uid: 'alice', name: 'Alice', email: 'private@example.test', exp: Math.floor(Date.now() / 1000) + 3600 };
   const st = {

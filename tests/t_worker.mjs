@@ -5,7 +5,8 @@
    rồi gọi từng endpoint y như trình duyệt/trang quản trị gọi:
      · health / whoami / registry / book / seed           (kênh đăng KV)
      · preflight CORS (x-admin-key, x-import-mode)        (admin.js có gửi header này)
-     · sync từ Blogger — dùng ĐÚNG file _inbox/live2/list-novel.html thật
+     · sync từ Blogger — dùng ĐÚNG file tests/fixtures/blogger-list-novel.html thật
+       (trước đây đọc _inbox/live2/list-novel.html; _inbox đã chuyển ra .local-scratch/)
      · import 1 bài viết thành chương (bỏ quảng cáo/bình luận)
      · đăng nhập Google: ký 1 idToken RS256 bằng khoá tạo lúc chạy thử,
        JWKS giả có cả dạng x5c và dạng n/e  →  worker phải verify được
@@ -144,7 +145,7 @@ const ck = (name, ok, got, want) => checks.push({ name, ok: !!ok, got, want });
 const eq = (name, got, want) => ck(name, JSON.stringify(got) === JSON.stringify(want), got, want);
 
 /* trang danh sách Blogger THẬT (để kiểm tra parseCards đúng thẻ div.truyen-card) */
-const LIST_HTML = fs.readFileSync(path.join(ROOT, '_inbox/live2/list-novel.html'), 'utf8');
+const LIST_HTML = fs.readFileSync(path.join(ROOT, 'tests/fixtures/blogger-list-novel.html'), 'utf8');
 const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title></head><body>
   <div class="post-body entry-content">
     <p>Đoạn mở đầu của chương mới, đủ dài để worker chấp nhận là nội dung đọc được.</p>
@@ -361,7 +362,7 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
     const sbTok = (over) => {
       const now = Math.floor(Date.now() / 1000);
       const p = Object.assign({
-        iss: 'https://sb.test/auth/v1', aud: 'authenticated', sub: 'sb-user-1',
+        iss: 'https://sb.test/auth/v1', aud: 'authenticated', role: 'authenticated', sub: 'sb-user-1',
         email: 'docgia@gmail.com', email_verified: true, iat: now, exp: now + 3600,
       }, over);
       const h = { alg: 'RS256', kid: 'kid-test', typ: 'JWT' };
@@ -392,6 +393,24 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
       eq('supabase/issuer nhét URL vào query → 401', q.status, 401);
       const slash = await call('POST', '/api/auth/supabase', { e: envSB, body: { accessToken: sbTok({ iss: 'https://sb.test/auth/v1/' }) } });
       ck('supabase/issuer có / cuối vẫn nhận', !!(slash.body && slash.body.ok === true), slash.body && slash.body.error, 'ok');
+    }
+    /* khoá anon (aud/role anon) — kể cả KÝ ĐÚNG khoá — KHÔNG phải phiên người dùng:
+       trước bản vá aud "anon" lọt qua ⇒ uid rỗng dùng chung bucket chống bầu / chủ bình luận */
+    {
+      const anonKey = sbTok({ aud: 'anon', role: 'anon' });
+      const r = await call('POST', '/api/auth/supabase', { e: envSB, body: { accessToken: anonKey } });
+      eq('supabase/khoá anon → 401', r.status, 401);
+      const raw = await call('POST', '/api/comments/lunar-secret', { e: envSB, headers: { authorization: 'Bearer ' + anonKey }, body: { text: 'thử bình luận khoá anon', vid: 'may-test' } });
+      eq('comments/khoá anon → 401', raw.status, 401);
+    }
+    /* aud đúng nhưng role sai/thiếu, hoặc thiếu sub → 401 */
+    {
+      const badRole = await call('POST', '/api/auth/supabase', { e: envSB, body: { accessToken: sbTok({ role: 'anon' }) } });
+      eq('supabase/role sai → 401', badRole.status, 401);
+      const noRole = await call('POST', '/api/auth/supabase', { e: envSB, body: { accessToken: sbTok({ role: undefined }) } });
+      eq('supabase/thiếu role → 401', noRole.status, 401);
+      const noSub = await call('POST', '/api/auth/supabase', { e: envSB, body: { accessToken: sbTok({ sub: undefined }) } });
+      eq('supabase/thiếu sub → 401', noSub.status, 401);
     }
     /* token rác → 401 kèm lý do (không được trả lỗi chung chung) */
     {
@@ -430,7 +449,7 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
     const esTok = (over = {}, issBase = 'https://sbpin.supabase.co') => {
       const now = Math.floor(Date.now() / 1000);
       const p = Object.assign({
-        iss: issBase + '/auth/v1', aud: 'authenticated', sub: 'sb-es-user',
+        iss: issBase + '/auth/v1', aud: 'authenticated', role: 'authenticated', sub: 'sb-es-user',
         email: 'docgia.es@gmail.com', email_verified: true, iat: now, exp: now + 3600,
       }, over);
       const h = { alg: 'ES256', kid: 'ec-kid', typ: 'JWT' };
@@ -1752,7 +1771,7 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
     // Authenticated registration + cron: source of truth is Supabase, not topics sent by the device.
     const accountEnv = {...envPush, SUPABASE_URL: 'https://pushscope.supabase.co', SUPABASE_JWT_SECRET: 'test-only-signing-key', SUPABASE_SERVICE_ROLE: 'test-only-service-key'};
     const jwtHead = b64u(JSON.stringify({alg: 'HS256', typ: 'JWT'}));
-    const jwtBody = b64u(JSON.stringify({sub: 'account-push', aud: 'authenticated', iss: accountEnv.SUPABASE_URL + '/auth/v1', exp: Math.floor(Date.now()/1000)+3600}));
+    const jwtBody = b64u(JSON.stringify({sub: 'account-push', aud: 'authenticated', role: 'authenticated', iss: accountEnv.SUPABASE_URL + '/auth/v1', exp: Math.floor(Date.now()/1000)+3600}));
     const signing = jwtHead + '.' + jwtBody;
     const token = signing + '.' + crypto.createHmac('sha256', accountEnv.SUPABASE_JWT_SECRET).update(signing).digest('base64url');
     const registered = await call('POST', '/api/push-sub', {e: accountEnv, headers: {authorization: 'Bearer ' + token}, body: {...subBody('https://push.test/account'), account: true, topics: ['wrong-snapshot']} });
