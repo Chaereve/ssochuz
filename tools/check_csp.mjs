@@ -9,9 +9,10 @@
 
      1. Quét mọi *.html được track trong git, BỎ QUA các đường _redirects 301
         (không bao giờ được phục vụ nên script của chúng không chạy):
-        _inbox/, docs/, blogger-theme/ — đồng thời khẳng định chúng vẫn còn
-        301 trong _redirects (nếu ai gỡ luật chặn thì bài này đỏ, bắt phải
-        tính hash cho chúng).
+        _inbox/, docs/, blogger-theme/, tests/ (bản chụp Blogger dùng làm fixture
+        cho test — Pages 301 /tests/* nên fixture không bao giờ được phục vụ) —
+        đồng thời khẳng định chúng vẫn còn 301 trong _redirects (nếu ai gỡ luật
+        chặn thì bài này đỏ, bắt phải tính hash cho chúng).
      2. Mỗi <script> nội tuyến (không src, type JS hoặc importmap) ⇒ hash.
      3. CSP ở khối `/*` của `_headers` phải chứa ĐỦ các hash đó và KHÔNG còn
         'unsafe-inline'; connect-src KHÔNG còn *.e2b.app (chỉ cho preview dev).
@@ -29,7 +30,7 @@ const errors = [];
 const ok = (cond, msg) => { if (!cond) errors.push(msg); };
 
 /* ---------- 1. đường _redirects 301 ⇒ bỏ qua khi quét inline script ---------- */
-const EXCLUDED_PREFIX = ['_inbox/', 'docs/', 'blogger-theme/'];
+const EXCLUDED_PREFIX = ['_inbox/', 'docs/', 'blogger-theme/', 'tests/'];
 const redirects = readFileSync(path.join(ROOT, '_redirects'), 'utf8');
 for (const prefix of EXCLUDED_PREFIX) {
   const pat = new RegExp('^/' + prefix.replace(/\/$/, '') + '/\\*\\s+/\\s+301\\b', 'm');
