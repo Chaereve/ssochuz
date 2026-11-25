@@ -43,4 +43,4 @@ Giao diện theo hành vi mẫu Rating editable/showValue: sao đặc có thể 
 - `node tests/t_space.js`: tạo/sửa tủ, hồ sơ, escape HTML, logout, dữ liệu thiết bị.
 - `node tests/t_rating_withdraw.js`: lựa chọn cá nhân, rút sao, bàn phím, lỗi ghi giữ giá trị cũ.
 - `node tests/run.js`: toàn bộ bộ kiểm thử.
-- `CHROMIUM_EXECUTABLE=... node tests/t_space_browser.js` (cần chạy server.py): Chromium thật với dịch vụ giả, kiểm tra upload/resize avatar, lưu lỗi, private/public, trang hồ sơ, rút sao ở 1440/390/320px. Không ghi production.
+- `CHROMIUM_EXECUTABLE=... node tests/t_space_browser.js` (cần chạy tools/dev_server.py --port 8000): Chromium thật với dịch vụ giả, kiểm tra upload/resize avatar, lưu lỗi, private/public, trang hồ sơ, rút sao ở 1440/390/320px. Không ghi production.

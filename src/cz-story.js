@@ -155,11 +155,44 @@
   function cleanHTML(html) {
     var tmp = document.createElement('div');
     tmp.innerHTML = String(html || '');
-    $$('script,style,iframe,form,object,embed,link,meta,input,button,.pagination-container', tmp).forEach(function (el) { el.remove(); });
+    /* allowlist như src/shared/sanitize.js của Worker: svg/math bị bỏ cả cụm
+       (mọi biến thể xlink:href javascript: đều chết theo), và các phần còn lại
+       qua lưới thuộc tính bên dưới. cleanHTML chỉ là LỚP THỨ HAI — dữ liệu thật
+       đã được Worker sanitize lúc ghi (putBook/putChapter/seed). */
+    $$('script,style,iframe,form,object,embed,link,meta,input,button,svg,math,.pagination-container', tmp).forEach(function (el) { el.remove(); });
     $$('*', tmp).forEach(function (el) {
       Array.prototype.slice.call(el.attributes || []).forEach(function (a) {
         var n = String(a.name || '').toLowerCase(), v = String(a.value || '');
-        if (n.indexOf('on') === 0 || ((n === 'href' || n === 'src') && /^\s*(javascript|data):/i.test(v))) el.removeAttribute(a.name);
+        if (n.indexOf('on') === 0) { el.removeAttribute(a.name); return; }
+        if (n.indexOf('xlink:') === 0) { el.removeAttribute(a.name); return; }
+        if (n === 'href' || n === 'src' || n === 'formaction' || n === 'poster' || n === 'cite' || n === 'xlink:href') {
+          if (/^\s*(javascript|data|vbscript):/i.test(v)) el.removeAttribute(a.name);
+          return;
+        }
+        if (n === 'srcset') {
+          /* giữ từng mục "url 2x" có URL hợp lệ; URL javascript:/data: thì bỏ mục đó */
+          var keep = [];
+          String(v).split(',').forEach(function (piece) {
+            var m = String(piece).trim().match(/^(\S+)(\s+[\d.]+[wx])?$/);
+            if (!m) return;
+            var u = m[1].replace(/[\u0000-\u001F\s]+/g, '');
+            /* chỉ cho http(s), //, nội bộ (#, ?, /, ./) — y hệt safeUrlValue của Worker */
+            if (/^(https?:|mailto:|tel:|\/\/|[#/?]|\.{0,2}\/)/i.test(u)) keep.push(u + (m[2] || ''));
+          });
+          var nv = keep.join(', ');
+          if (nv) el.setAttribute('srcset', nv); else el.removeAttribute('srcset');
+          return;
+        }
+        if (n === 'style') {
+          var st = String(v);
+          if (/expression\s*\(|javascript:|vbscript:|-moz-binding|behaviou?r\s*:|@import|@charset/i.test(st)) { el.removeAttribute('style'); return; }
+          st = st.replace(/url\(\s*(['"]?)([^)'"]*)\1\s*\)/gi, function (all, q, u) {
+            return /^\s*(javascript|data|vbscript):/i.test(u) ? '' : all;
+          });
+          st = st.replace(/\bposition\s*:\s*fixed/gi, 'position:static');
+          el.setAttribute('style', st.replace(/\s+/g, ' ').trim());
+          return;
+        }
       });
       if (el.tagName === 'A') { el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener nofollow'); }
       if (el.tagName === 'IMG') {

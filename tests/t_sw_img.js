@@ -37,7 +37,7 @@ const wait = (ms = 0) => new Promise(r => setTimeout(r, ms));
 process.on('unhandledRejection', (e) => { bad.push('SW tra promise loi (bia se hong): ' + ((e && e.message) || e)); });
 
 /* CSP y như bản deploy: trang thì nghiêm, tệp sw.js (sau khi sửa _headers) thì mở */
-const CSP_PAGE = "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
+const CSP_PAGE = "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; " +
   "img-src 'self' data: blob: https:; connect-src 'self' https://*.workers.dev https://*.supabase.co; frame-ancestors 'self'";
 const CSP_SW = "default-src 'self'; script-src 'self'; connect-src *; img-src *; style-src 'unsafe-inline'";
 

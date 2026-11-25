@@ -16,7 +16,7 @@ trước; chỉ chạy `npm install` trong `tests/` là chưa đủ.
 
 | Bài | Kiểm cái gì |
 |---|---|
-| `t_worker.mjs` | **Chạy thật `worker/cms.js`** (KV giả trong RAM, không cần mạng): health khi chưa bind KV **+ hồi quy: health PHẢI kèm header CORS**, khoá quản trị, preflight CORS (`x-admin-key`, `x-import-mode`), registry/book/seed, **sync Blogger bằng đúng file `_inbox/live2/list-novel.html`**, import 1 bài viết thành chương (bỏ quảng cáo/bình luận), **đăng nhập Google với idToken RS256 ký thật** (JWKS dạng `x5c` và dạng `n/e`, sai aud/exp/chữ ký phải chặn), **đăng nhập Supabase với JWT ký thật** (đúng token đổi được session, sai issuer → 401 nêu cả 2 URL, token rác → 401 kèm lý do, **verify lặp lại nhiều lần với cùng kid không được vỡ cache**), bình luận (đăng/đọc/xoá/chặn spam, **Bearer rác → 401 kèm lý do thật**), **đếm lượt đọc + bình chọn trên KV** và `/api/stats`. 100 kiểm tra |
+| `t_worker.mjs` | **Chạy thật `worker/cms.js`** (KV giả trong RAM, không cần mạng): health khi chưa bind KV **+ hồi quy: health PHẢI kèm header CORS**, khoá quản trị, preflight CORS (`x-admin-key`, `x-import-mode`), registry/book/seed, **sync Blogger bằng đúng file `tests/fixtures/blogger-list-novel.html`**, import 1 bài viết thành chương (bỏ quảng cáo/bình luận), **đăng nhập Google với idToken RS256 ký thật** (JWKS dạng `x5c` và dạng `n/e`, sai aud/exp/chữ ký phải chặn), **đăng nhập Supabase với JWT ký thật** (đúng token đổi được session, sai issuer → 401 nêu cả 2 URL, token rác → 401 kèm lý do, **verify lặp lại nhiều lần với cùng kid không được vỡ cache**), bình luận (đăng/đọc/xoá/chặn spam, **Bearer rác → 401 kèm lý do thật**), **đếm lượt đọc + bình chọn trên KV** và `/api/stats`. 100 kiểm tra |
 | `check_src.js` | Bản phát hành ở thư mục gốc (đã rút gọn) có **khớp** `src/` không — sửa thẳng tệp ở gốc hoặc quên `npm run build` là bài này báo lỗi |
 | `check_secrets.js` | Quét các tệp gửi xuống trình duyệt/Blogger: chặn private key, Supabase `sb_secret_`/`service_role`, secret gán cứng, source map, email thật và danh sách `adminEmails` công khai |
 | `check_headers.js` | Soi `_headers` bằng **đúng cách Cloudflare áp luật**: duyệt theo thứ tự trong tệp, `! Tên` xoá header, header trùng tên bị **nối bằng dấu phẩy** (nhiều CSP nối nhau = phải thoả cả hai). Nhờ đó bắt được bẫy: CSP nghiêm của khối `/*` dính vào response của `/sw.js` ⇒ service worker không tải hộ được ảnh bìa ở host ngoài ⇒ **mất bìa khi F5**. Đồng thời kiểm trang vẫn giữ CSP nghiêm, manifest đúng MIME |
@@ -61,8 +61,10 @@ chứ không để trình duyệt treo "redirected you too many times" như bả
 
 Kiểm tra bố cục bằng Chromium thật (không nằm trong runner jsdom):
 
-1. Chạy `python3 server.py`.
+1. Chạy `python3 tools/dev_server.py --port 8000`.
 2. Cài browser Playwright nếu chưa có: `npx playwright install chromium` từ thư mục tests.
+   Trên GitHub CI, 3 bài này chạy trong job `browser` (ci.yml) — xanh/đỏ hiển thị trên PR,
+   tạm thời `continue-on-error`, không chặn deploy.
 3. Chạy `node tests/t_layout_browser.js` từ gốc repo; có thể đặt `CHROMIUM_EXECUTABLE` để dùng binary riêng.
 
 Bài này dùng dữ liệu giả, không ghi production; kiểm tra 1440/768/390/320 px, 6 lựa chọn Ranking, sao, chiều cao mở/đóng tóm tắt và tràn ngang các trang. Biến `LAYOUT_SCREENSHOTS` tùy chọn chỉ tới thư mục ảnh ngoài repo.
@@ -86,7 +88,7 @@ phải có ở `:root` vì hộp chọn tủ nằm trên trang truyện; kèm ch
 `CZ_AUTH._verify`; My Space gặp 401 từ `/api/me/space` thì hiện nút "Thử lại" và
 "Đăng xuất & đăng nhập lại" kèm đúng lý do máy chủ trả.
 
-Bài Chromium riêng: `python3 server.py &` rồi `CHROMIUM_EXECUTABLE=/path/to/chromium node tests/t_space_browser.js`
+Bài Chromium riêng: `python3 tools/dev_server.py --port 8000 &` rồi `CHROMIUM_EXECUTABLE=/path/to/chromium node tests/t_space_browser.js`
 (cổng 8000). Dùng mock dịch vụ, không ghi production. Có thể dùng `LAYOUT_SCREENSHOTS` trỏ thư mục ngoài repo để chụp bố cục.
 
 **Đã chạy thật lần đầu 17/09/2026** (Chromium 153 headless): 11/11 cỡ đạt + hai vòng luồng đạt, lặp 3 lần kết quả như nhau.

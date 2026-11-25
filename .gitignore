@@ -16,3 +16,6 @@ docs/mockups/assets
 docs/mockups/*/site
 docs/mockups/site
 docs/mockups/data
+
+# scratch dữ liệu cào về máy (Blogger/FB/screenshot) — không thuộc repo
+.local-scratch/

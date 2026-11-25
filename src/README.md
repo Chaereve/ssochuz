@@ -61,7 +61,7 @@ Làm được:
 
 - Bản phát hành đã rút gọn, không kèm source map, không còn chú thích nội bộ.
 - `_redirects` chặn `/src/`, `/worker/`, `/tests/`, `/tools/`, `/_inbox/`,
-  `/blogger-theme/`, các tệp `.md` và `server.py` → gõ thẳng đường dẫn cũng không lấy được.
+  `/blogger-theme/` và các tệp `.md` → gõ thẳng đường dẫn cũng không lấy được.
 - Toàn bộ khoá bí mật (ADMIN_KEY, SESSION_SECRET, SUPABASE_JWT_SECRET,
   RESEND_API_KEY…) và danh sách email quản trị chỉ nằm trên Worker.
 - `tools/check_secrets.js` quét bản phát hành để chặn dán nhầm secret/email riêng;

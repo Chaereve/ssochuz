@@ -3,6 +3,18 @@
 - Ngày đo: 2026-09-30 (UTC)
 - Nhánh: `arena/01a0f122-ssochuz` (từ `main` @ `22f8eae`, cập nhật cuối 2026-09-27)
 - Trạng thái workspace lúc đo: sạch (không có thay đổi chưa commit). Mọi lệnh dưới đây chạy trên checkout này.
+- **Cập nhật 2026-11-25 (rà soát chuỗi cung ứng + vá bảo mật):**
+  - CI (`ci.yml`) **có** bước `git diff --exit-code` sau `npm run build`; các action ghim theo SHA;
+    `permissions: contents: read` (không còn `actions: write`). `deploy-worker.yml` ghim `wrangler@4.168.0`.
+  - `jsdom` chỉ còn ở `tests/` (^24.0.0, ghim theo ngữ nghĩa Selection/focus mà 2 bài admin phụ thuộc);
+    bản root `jsdom@^30` đã gỡ. Gốc không có jsdom.
+  - `npm test` đạt **tất cả** (exit 0, ~12 phút, 2026-11-25). Version hiện tại: **1.21.1**
+    (`src/shared/version.js`), không còn 1.18.0.
+  - `npm audit`: **0 vulnerabilities** (root + tests).
+  - `python3 server.py` **đã xoá** — chỉ còn `python3 tools/dev_server.py` (mặc định `--host 127.0.0.1`).
+  - CSP production: `script-src` không còn `'unsafe-inline'` (6 hash SHA-256 cho inline script hợp lệ +
+    accounts.google.com); `connect-src` không còn `*.e2b.app`; supabase-js phục vụ từ `vendor/` (ghim 2.119.2).
+  - Workflow "Đồng bộ KV → repo" đã bật lịch mỗi đêm 00:17 VN; `tools/check_sitemap.mjs` canh sitemap trôi.
 
 ## 0. Kết luận nhanh
 
@@ -15,8 +27,8 @@
 | Test trong trình duyệt thật | **Chưa chạy** | 3 bài cần Chromium; `npx playwright install chromium` bị mạng chặn (`ECONNRESET` tới `cdn.playwright.dev`) |
 | Lint | **Không có** | Repo không cấu hình ESLint/Prettier cho frontend (`package.json` không có script) |
 | Lockfile | **Đã commit (G9b, 2026-09-30)** | `package-lock.json` + `tests/package-lock.json` (lockfileVersion 3); trước đó `.gitignore` bỏ qua |
-| CI | **2 workflow** | `sync-kv-to-repo.yml` (chạy tay, đồng bộ KV → repo) + `ci.yml` (G9a, 2026-09-30): push/PR vào `main` ⇒ `npm ci` (gốc + `tests/`) → `npm run build` → `npm test`, Node 22, trần 15 phút. Chưa có bước `git diff --exit-code` (owner chưa chọn) |
-| Chạy local | **Có script** | `python3 tools/dev_server.py` (cổng 8080, mô phỏng Cloudflare Pages) hoặc `python3 server.py` (cổng 8000) |
+| CI | **2 workflow** | `sync-kv-to-repo.yml` (đêm 00:17 VN + chạy tay, đồng bộ KV → repo) + `ci.yml` (G9a, 2026-09-30): push/PR vào `main` ⇒ `npm ci` (gốc + `tests/`) → `npm run check:worker` → `npm run build` → **`git diff --exit-code`** → `npm test`, Node 22, trần 15 phút. Action ghim SHA, `permissions: contents: read` |
+| Chạy local | **Có script** | `python3 tools/dev_server.py --port 8000` (mô phỏng Cloudflare Pages; mặc định `--host 127.0.0.1`). `server.py` đã xoá (trùng lặp, không có luật Pages) |
 
 ## 1. Workspace audit
 
@@ -57,7 +69,7 @@ python3 tools/dev_server.py   # xem thử đúng luật Cloudflare Pages
 | `npm run check:worker` | ĐẠT | tsc im lặng |
 | `npm test` | **60/60 ĐẠT** (sau Milestone A) | baseline trước khi sửa: 59/60 — chi tiết §3 |
 | `npm audit --json` | 25 moderate | §4 |
-| `tests: npm install` | ĐẠT (65 gói) | `jsdom` 30.x, `playwright` 1.63.0 |
+| `tests: npm install` | ĐẠT (65 gói) | `jsdom` **^24.0.0** (ghim — 2 bài admin phụ thuộc Selection/focus của jsdom 24), `playwright` 1.63.0 |
 | `npx playwright install chromium` | **THẤT BẠI** | `ECONNRESET` tới `cdn.playwright.dev` — môi trường sandbox chặn tải binary |
 
 ### 2.1 Build lại bundle admin — đã truy nguyên (Milestone A đo lại)
@@ -112,10 +124,10 @@ FAIL Soạn chương/danh sách chương có số từ     → "Chưa có chươ
 
 | Nguồn | Giá trị đồng bộ | Ghi chú |
 | --- | --- | --- |
-| `src/shared/version.js` | `VERSION = '1.18.0'` | Nguồn phiên bản duy nhất (single source of truth) |
-| `package.json` / `package-lock.json` | `1.18.0` | Đồng bộ tự động & kiểm tra bằng `tools/check_version.mjs` |
-| `worker/cms.js` | nhập `VERSION` từ `../src/shared/version.js` | trả về `/api/health` (`1.18.0`) |
-| `worker/README.md` | `1.18.0` | hướng dẫn deploy |
+| `src/shared/version.js` | `VERSION = '1.21.1'` | Nguồn phiên bản duy nhất (single source of truth) |
+| `package.json` / `package-lock.json` | `1.21.1` | Đồng bộ tự động & kiểm tra bằng `tools/check_version.mjs` |
+| `worker/cms.js` | nhập `VERSION` từ `../src/shared/version.js` | trả về `/api/health` |
+| `worker/README.md` | khớp VERSION | hướng dẫn deploy |
 
 Đã hoàn tất ở **G10**: `tools/check_version.mjs` chạy trong `npm test` đảm bảo mọi nguồn khớp đúng `src/shared/version.js` (tránh lặp lại sự cố kiểu `docs/reports/BAO-CAO-SU-CO-DEPLOY-MAT-BIEN-SUPABASE.md`).
 

@@ -1,4 +1,4 @@
-/* Optional real-browser regression. Start server.py, then:
+/* Optional real-browser regression. Start tools/dev_server.py --port 8000, then:
    CHROMIUM_EXECUTABLE=/path/to/chromium node tests/t_layout_browser.js
    Uses local fixtures only; never writes production data. */
 const {chromium}=require('playwright');

@@ -378,10 +378,12 @@
   function loadSDK() {
     if (w.supabase && w.supabase.createClient) return Promise.resolve(w.supabase);
     if (sbLoading) return sbLoading;
-    var urls = [
-      'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
-      'https://unpkg.com/@supabase/supabase-js@2'
-    ];
+    /* supabase-js 2.119.2 được PHÂN PHỐI CÙNG TRANG (vendor/), ghim đúng phiên
+       bản thay vì kéo từ CDN ngoài không SRI — CSP script-src chỉ còn 'self' +
+       accounts.google.com. Cập nhật phiên bản: `npm pack @supabase/supabase-js@<x.y.z>`,
+       chép dist/umd/supabase.js vào vendor/supabase-js-<x.y.z>.min.js rồi sửa
+       đường dẫn này + tests/t_vendor_supabase.mjs (hash + tên tệp). */
+    var urls = ['/vendor/supabase-js-2.119.2.min.js'];
     sbLoading = new Promise(function (resolve, reject) {
       var i = 0;
       (function next() {

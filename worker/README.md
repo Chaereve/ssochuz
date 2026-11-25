@@ -821,6 +821,22 @@ curl -H "x-admin-key: $ADMIN_KEY" "https://<worker>/api/admin/reports?q=chính t
 - Nên đặt `ALLOW_ORIGIN` = domain web của bạn để người khác không gọi API từ site lạ.
 - Chống spam bằng KV (khoá tự hết hạn): 3 bình luận/10 phút/người, 40 lần bầu/giờ, 30 lần đăng nhập/10 phút/IP.
 - Session bình luận là JWT HS256 ký bằng `SESSION_SECRET`, hạn 30 ngày; đổi secret là mọi phiên cũ hết hiệu lực.
+
+### Phiên đăng nhập 30 ngày — rủi ro đã chấp nhận (2026-11-25)
+
+Token HS256 stateless, sống 30 ngày, lưu ở `localStorage` (`ssochuz-auth-token`), **không có
+danh sách thu hồi** — logout chỉ xoá bản trong máy. Đánh cắp được token là dùng được 30 ngày;
+chặn duy nhất là đổi `SESSION_SECRET` (vô hiệu MỌI phiên, kể cả của người hợp lệ) hoặc `ADMIN_KEY`.
+
+Vì sao chấp nhận: đường đăng nhập chính hiện tại là **Supabase** (xác thực mỗi lần bằng
+JWKS + `aud`/`role`/`sub` = `authenticated`); session HS256 chỉ còn cho luồng Google GIS cũ
+và bình luận. Nếu đưa `SESSION_SECRET` về vài giờ thì mọi người dùng Google-GIS phải đăng
+nhập lại liên tục mà không có refresh tự động — UX tệ hơn lợi ích bảo mật trong ngữ cảnh này.
+
+**Cách vô hiệu khẩn cấp khi lộ token:** `npx wrangler secret put SESSION_SECRET` (giá trị
+mới ≥ 32 ký tự) → deploy. Mọi session HS256 cũ chết ngay; phiên Supabase không bị ảnh hưởng.
+Hướng nâng cấp (khi có thời gian): phiên HS256 sống vài giờ + refresh qua Supabase, hoặc
+chuyển hẳn sang chỉ-Supabase và bỏ `/api/auth/google`.
 - Muốn khoá đọc công khai? Đặt `READ_KEY` và thêm header khi gọi — hiện tại dữ liệu là nội dung công khai nên để mở.
 
 ## 7. Bình luận & đăng nhập Google (người dùng)

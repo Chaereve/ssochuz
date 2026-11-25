@@ -11,8 +11,11 @@
      2. Không còn placeholder id KV.
      3. Có workflow deploy tự động, và nó không chạy khi CI đỏ.
      4. SITE_BASE / ALLOW_ORIGIN vẫn là host thật (RSS + CORS dựa vào đó).
+     5. community-worker: placeholder D1 chỉ được để nguyên dạng đã tài liệu
+        hoá (hoặc thay bằng UUID hợp lệ), và KHÔNG workflow nào tự deploy nó
+        (migration D1 là việc production — phải chạy tay theo README).
    ========================================================================== */
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -75,6 +78,11 @@ if (!existsSync(wfPath)) {
   ok(/conclusion\s*==\s*'success'/.test(wf), 'deploy-worker.yml phải chặn khi CI đỏ (conclusion == success)');
   ok(/CLOUDFLARE_API_TOKEN/.test(wf), 'deploy-worker.yml thiếu CLOUDFLARE_API_TOKEN');
   ok(/wrangler@?\d*\s+deploy|wrangler.*deploy/.test(wf), 'deploy-worker.yml không chạy wrangler deploy');
+  /* wrangler phải GHIM CỨNG phiên bản (deploy production không được tự nhảy bản
+     mới): cả dry-run lẫn deploy thật đều phải trỏ đúng 1 phiên bản x.y.z */
+  const wranglerPins = [...wf.matchAll(/wrangler@(\d+\.\d+\.\d+)/g)].map((m) => m[1]);
+  ok(wranglerPins.length >= 2, 'deploy-worker.yml phải gọi wrangler@<x.y.z> ở cả dry-run lẫn deploy (đang thấy ' + wranglerPins.length + ' chỗ ghim)');
+  ok(new Set(wranglerPins).size === 1, 'deploy-worker.yml ghim wrangler KHÔNG đồng nhất: ' + wranglerPins.join(' vs '));
   ok(/--dry-run/.test(wf), 'deploy-worker.yml nên dry-run trước khi deploy thật (bắt lỗi cấu hình ngay trong CI)');
   ok(/head_sha/.test(wf), 'deploy-worker.yml phải checkout đúng head_sha mà CI đã kiểm');
 }
@@ -83,6 +91,39 @@ if (!existsSync(wfPath)) {
 const rd = readFileSync(path.join(ROOT, 'worker', 'README.md'), 'utf8');
 ok(/npx wrangler deploy/.test(rd), 'worker/README.md thiếu lệnh deploy');
 ok(/\/api\/health/.test(rd) && /version/.test(rd), 'worker/README.md nên chỉ cách kiểm đã deploy (xem "version" ở /api/health)');
+
+/* ---------- 4. community-worker/wrangler.toml (D1) ---------- */
+/* Contract deploy của community worker: placeholder CHỈ được để đúng một dạng
+   đã tài liệu hoá; nếu ai đó cấu hình dở (xoá id, id không đúng dạng UUID) thì
+   CI phải đỏ — deploy lên production lúc đó chỉ tổ lỗi khó hiểu. */
+const cwPath = path.join(ROOT, 'community-worker', 'wrangler.toml');
+if (!existsSync(cwPath)) {
+  errors0.push('thiếu community-worker/wrangler.toml');
+} else {
+  const cw = readFileSync(cwPath, 'utf8');
+  const cwCode = cw.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+  ok(/binding\s*=\s*"CZ_DB"/.test(cw), 'community-worker/wrangler.toml thiếu binding CZ_DB');
+  ok(/migrations_dir\s*=\s*"migrations"/.test(cw), 'community-worker/wrangler.toml thiếu migrations_dir');
+  const migDir = path.join(ROOT, 'community-worker', 'migrations');
+  ok(existsSync(migDir) && readdirSync(migDir).some((f) => f.endsWith('.sql')), 'community-worker/migrations thiếu tệp .sql');
+  ok(/\[\[services\]\]/.test(cw) && /service\s*=\s*"chuseoz-cms"/.test(cw), 'community-worker/wrangler.toml thiếu service binding CMS → chuseoz-cms');
+  ok(/ALLOW_ORIGIN\s*=\s*"[^"]*ssochuz\.pages\.dev/.test(cw), 'community-worker/wrangler.toml: ALLOW_ORIGIN thiếu ssochuz.pages.dev');
+  const dbId = (cwCode.match(/database_id\s*=\s*"([^"]*)"/) || [])[1];
+  const PLACEHOLDER = 'REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID';
+  ok(dbId !== undefined, 'community-worker/wrangler.toml thiếu database_id');
+  if (dbId !== undefined && dbId !== PLACEHOLDER) {
+    ok(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(dbId), 'community-worker/wrangler.toml: database_id không đúng dạng UUID (và không phải placeholder đã tài liệu hoá): ' + dbId);
+  }
+  /* Không workflow nào được deploy community worker tự động: placeholder chưa
+     thay mà CI deploy là production lỗi ngay. Muốn deploy phải làm tay theo README. */
+  const wfDir = path.join(ROOT, '.github', 'workflows');
+  const wfFiles = existsSync(wfDir) ? readdirSync(wfDir).filter((f) => /\.(yml|yaml)$/.test(f)) : [];
+  wfFiles.forEach((f) => {
+    const wf = readFileSync(path.join(wfDir, f), 'utf8');
+    ok(!(/ssochuz-community|community-worker/.test(wf) && /wrangler.*deploy/.test(wf)),
+       '.github/workflows/' + f + ' dường như deploy community worker — phải deploy tay theo community-worker/README.md cho tới khi thay database_id');
+  });
+}
 
 if (errors0.length) {
   console.error(JSON.stringify({ soLoi: errors0.length, errors0 }, null, 1));

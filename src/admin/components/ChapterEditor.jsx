@@ -1,6 +1,7 @@
 import { h } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fileToChapterHtml, htmlStats } from '../utils/chapterText.js';
+import { sanitizeChapterHtml } from '../../shared/sanitize.js';
 import { loadEditorLib } from '../utils/editorLoader.js';
 import { importChapterFile, importSizeLabel, jsonBytes, MAX_BOOK_BYTES } from '../utils/chapterImport.js';
 import { readTime } from '../utils/format.js';
@@ -161,6 +162,15 @@ export function ChapterEditor({ slug, book, loading, loadError, apiBase, onLoad,
   const [savedMs, setSavedMs] = useState(0);
   const [dragFrom, setDragFrom] = useState(-1);
   const [importPreview, setImportPreview] = useState(null);
+  /* Preview luôn đưa qua sanitizer chung: HTML chương đọc từ Worker/localStorage
+     là dữ liệu KHÔNG tin cậy (bản lưu cũ có thể có HTML thô, nháp trong
+     localStorage có thể bị sửa tay). dangerouslySetInnerHTML chỉ nhận bản đã lọc. */
+  const previewHtml = useMemo(() => sanitizeChapterHtml(html), [html]);
+  const importPreviewHtml = useMemo(() => {
+    if (!importPreview || !importPreview.parts || !importPreview.parts.length) return '';
+    const first = String(importPreview.parts[0].html || '');
+    return first.length <= 20000 ? sanitizeChapterHtml(first) : '<p>Chương dài — xem đầy đủ trong editor sau khi nhập.</p>';
+  }, [importPreview]);
   const [importing, setImporting] = useState(false);
   const [importSaving, setImportSaving] = useState(false);
   const importTask = useRef(0);
@@ -497,7 +507,9 @@ export function ChapterEditor({ slug, book, loading, loadError, apiBase, onLoad,
     if (!file || !editor) return;
     const reader = new FileReader();
     reader.onload = () => {
-      const imported = fileToChapterHtml(reader.result || '', file.name);
+      /* .html thô từ file có thể chứa thẻ lạ — luôn đưa qua sanitizer chung
+         trước khi vào editor (lớp TipTap là bình thường hoá, không phải hàng rào XSS) */
+      const imported = sanitizeChapterHtml(fileToChapterHtml(reader.result || '', file.name));
       editor.chain().focus().insertContent(imported).run();
       toast('Đã chèn vào editor. Bấm Lưu chương để ghi KV.', 'info');
     };
@@ -762,7 +774,7 @@ export function ChapterEditor({ slug, book, loading, loadError, apiBase, onLoad,
               <p class="hint">File gốc: {importSizeLabel(importPreview.inputBytes)} → Nội dung chương: {importSizeLabel(importPreview.contentBytes)}. Không tải nguyên file lên; cả bộ sau khi nhập tối đa 24 MB.</p>
               {importPreview.imagesSkipped ? <p class="hint">Đã bỏ {importPreview.imagesSkipped} ảnh trong Word để tránh lưu base64 nặng. Có thể thêm ảnh riêng bằng Upload ảnh.</p> : null}
               {importPreview.skippedEmpty ? <p class="hint">Bỏ qua {importPreview.skippedEmpty} tiêu đề không có nội dung. Hãy kiểm tra lại danh sách chương.</p> : null}
-              <details><summary>Xem thử nội dung chương đầu</summary><div class="rte" dangerouslySetInnerHTML={{ __html: importPreview.parts[0].html.length <= 20000 ? importPreview.parts[0].html : '<p>Chương dài — xem đầy đủ trong editor sau khi nhập.</p>' }} /></details>
+              <details><summary>Xem thử nội dung chương đầu</summary><div class="rte" dangerouslySetInnerHTML={{ __html: importPreviewHtml }} /></details>
               <ul>{importPreview.parts.slice(0, 12).map((p, i) => <li key={i}>{p.t}</li>)}</ul>
               {importPreview.parts.length > 12 ? <p class="hint">… và {importPreview.parts.length - 12} chương nữa</p> : null}
               <label class="fl">Cách nhập
@@ -798,7 +810,7 @@ export function ChapterEditor({ slug, book, loading, loadError, apiBase, onLoad,
             <span class="grow"></span>
             <button class="btn ghost sm danger" type="button" disabled={writeBlocked || !chapters.length} onClick={deleteChapter}>Xoá chương</button>
           </div>
-          {preview ? <div class="v2reader-preview"><div class="reading"><h2>{title}</h2><div class="rte" dangerouslySetInnerHTML={{ __html: html }} /></div></div> : null}
+          {preview ? <div class="v2reader-preview"><div class="reading"><h2>{title}</h2><div class="rte" dangerouslySetInnerHTML={{ __html: previewHtml }} /></div></div> : null}
         </div>
       </div>
     </section>

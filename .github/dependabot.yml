@@ -1,0 +1,28 @@
+# Dependabot — nâng phụ thuộc QUA PR, một tuần một lần.
+#   · npm ở gốc và tests/ (jsdom chỉ còn ở tests/, giữ bản ^24 — xem tests/run.js;
+#     nâng major jsdom ở đây chỉ khi sửa được hai bài kiểm admin phụ thuộc nó)
+#   · github-actions: các action ghim theo SHA vẫn được dependabot giữ mới
+#     (tự nâng cả SHA lẫn comment phiên bản)
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      tiptap:
+        patterns: ['@tiptap/*']
+  - package-ecosystem: npm
+    directory: /tests
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    ignore:
+      # jsdom ^24 ghim theo ngữ nghĩa Selection/focus của hai bài kiểm admin
+      - dependency-name: jsdom
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
