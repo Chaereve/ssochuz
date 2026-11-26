@@ -55,6 +55,6 @@ Xem [CONTRIBUTING.md](CONTRIBUTING.md). Tóm tắt: nhánh riêng → `npm run b
 
 ## License
 
-[MIT](LICENSE) — Copyright (c) 2026 Chaereve. Nội dung chương truyện (text/ảnh)
+[MIT](LICENSE) — Copyright (c) 2026 ssochuz. Nội dung chương truyện (text/ảnh)
 trong `data/` và trang public **không** thuộc giấy phép này: đó là tác phẩm của
 tác giả truyện, mọi quyền kể cả bản quyền nội dung thuộc về họ.

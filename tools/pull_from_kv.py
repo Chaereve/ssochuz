@@ -25,6 +25,43 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SLUG_RE = re.compile(r'[a-z0-9][a-z0-9._-]{0,79}')
 
 
+def mirror_path(base, filename):
+    """Ghép đường dẫn trong bản mirror và chặn vượt ra ngoài thư mục đích.
+    SLUG_RE đã chặn '/' nhưng lớp này giữ vỏ bọc defense-in-depth nếu ai sửa
+    lại validate_slug sau này thành dạng yếu hơn."""
+    if not filename or '/' in filename or '\\' in filename:
+        sys.exit('Tên tệp mirror không hợp lệ (chứa dấu phân tách đường dẫn): %r — dừng, không ghi gì.' % filename)
+    base_r = Path(base).resolve()
+    p = (base_r / filename).resolve()
+    try:
+        p.relative_to(base_r)
+    except ValueError:
+        sys.exit('Đường dẫn mirror vượt ra ngoài %s — dừng, không ghi gì.' % base_r)
+    return p
+
+
+def list_mirror(books):
+    """Liệt kê bản sao tĩnh data/book/*.json mà ta coi là của mình.
+    Bỏ qua: symlink (không theo/không xoá qua link), tệp không phải file thường,
+    và tên không phải slug hợp lệ — một tệp lạ rơi vào data/book/ (vd .DS_Store.json,
+    symlink ai đó tạo tay) KHÔNG được bị coi là "bản cũ" rồi xoá nhầm."""
+    out = {}
+    books = Path(books)
+    if not books.is_dir():
+        return out
+    for p in books.glob('*.json'):
+        if p.is_symlink():
+            print('  ⚠ bỏ qua symlink trong thư mục mirror: %s' % p.name)
+            continue
+        if not p.is_file():
+            continue
+        if not SLUG_RE.fullmatch(p.stem):
+            print('  ⚠ bỏ qua tệp tên không phải slug hợp lệ: %s' % p.name)
+            continue
+        out[p.stem] = p
+    return out
+
+
 def call(api, path, timeout=120):
     url = api.rstrip('/') + path
     req = urllib.request.Request(url, method='GET')
@@ -206,7 +243,7 @@ def public_snapshot(api, registry, books, only=None, dry=False):
         if not isinstance(slug, str) or not SLUG_RE.fullmatch(slug) or slug in entries:
             sys.exit('Registry công khai chứa slug lỗi hoặc trùng — dừng đồng bộ.')
         entries[slug] = entry
-    existing = {p.stem: p for p in books.glob('*.json') if p.is_file() or p.is_symlink()}
+    existing = list_mirror(books)
     if only and only not in entries and only not in existing:
         sys.exit('Registry công khai không có slug ' + only + ' — chạy lại không có --only để rà toàn bộ.')
     selected = set(entries) if not only else ({only} | set(existing)) & entries.keys()
@@ -236,14 +273,14 @@ def public_snapshot(api, registry, books, only=None, dry=False):
                 sys.exit('Sách công khai %s chứa chương lỗi/không công khai — chưa ghi gì.' % slug)
             for field in ('lock', 'lockUntil'):
                 book.pop(field, None)
-            (staged / (slug + '.json')).write_text(book_text(book), encoding='utf-8')
+            mirror_path(staged, slug + '.json').write_text(book_text(book), encoding='utf-8')
 
         if not dry:
             books.mkdir(parents=True, exist_ok=True)
         for slug in sorted(stale & existing.keys()):
             n_remove += drop_stale_book(existing[slug], dry, 'không còn công khai hoặc đang khóa')
         for src in sorted(staged.iterdir()):
-            if write_if_changed(books / src.name, src.read_text(encoding='utf-8'), dry):
+            if write_if_changed(mirror_path(books, src.name), src.read_text(encoding='utf-8'), dry):
                 n_write += 1
                 print('  ✓ %s' % src.name)
         reg_changed = write_if_changed(registry, registry_text(reg), dry)
@@ -284,7 +321,7 @@ def main():
                    and not n.get('lock') and (not a.only or n['slug'] == a.only)]
         books_for_imgs = []
         for n in entries:
-            path = a.books / (n['slug'] + '.json')
+            path = mirror_path(a.books, n['slug'] + '.json')
             try:
                 books_for_imgs.append(json.loads(path.read_text(encoding='utf-8')))
             except (OSError, ValueError):
