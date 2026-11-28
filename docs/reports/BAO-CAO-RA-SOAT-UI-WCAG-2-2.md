@@ -926,6 +926,22 @@ Bài mới `tests/t_icons.js` (tổng **130** bài). **4/4 đột biến đỏ**
 
 ---
 
+### 1.30. Tag trạng thái và cờ "Mới": một chữ tiếng Anh lọt lưới, hai sắc tím lệch nhau, bốn mã màu nằm rải
+
+Người dùng hỏi riêng hệ **tag/huy hiệu** (trạng thái, cờ mới) đã ổn chưa. Kiểm kê toàn bộ vocabularly huy hiệu — `.spill.t-*` trên bìa thẻ, `.pill` (khoá mật mã, thiếu slug), `.nflag` "Mới" của rail, băng dọc góc thẻ `.nw-bookmark`, huy hiệu đếm `.badge-newchap`, tag hero `.hb-st`, nhãn "Tình trạng" ở trang truyện và trang tác giả — ra ba bệnh và hai điểm lành:
+
+**Bệnh 1 — băng góc thẻ viết chữ tiếng Anh "NEW".** Web đã Việt hoá toàn bộ copy nhưng băng dọc đỏ trên thẻ truyện mới thêm vẫn là `NEW` (hai nơi render: thẻ lưới `cz-app` và khối truyện cùng tác giả `cz-story`). Đổi thành **MỚI** — vẫn vừa băng 22×56 (ba chữ cái viết dọc upright).
+
+**Bệnh 2 — màu trạng thái là mã literal nằm rải, và "sắp" có HAI sắc tím.** `.spill.t-done/.t-run/.t-soon` đè trên ảnh bìa từng khai ba mã hex thẳng trong luật (`#a9dcc0`/`#e7cd9a`/`#c3bce8`), còn `.pill.soon` trên bìa khai một màu tím **gần trùng nhưng lệch** (`#d8d4ea`) — cùng một trạng thái "Sắp ra mắt" mà pill và spill hai sắc khác nhau. Nay về bốn token: `--st-done/--st-run/--st-soon` (pill.soon gộp về `--st-soon`) và `--tx-inv` cho mực trắng của băng/huy hiệu (thay hai `#fff` literal). Mỗi mã hex chỉ còn xuất hiện đúng một lần trong `cz.css` — chỗ khai báo token.
+
+**Bệnh 3 (tiềm năng, khoá trước khi xảy ra) — từ vựng trạng thái hai đầu có thể lệch nhau.** Mặt web có `STATUS_LABEL` ba nhãn; bàn biên tập có `stOpts` ba lựa chọn. Nay *khớp*, nhưng không có gì giữ chúng khớp — admin thêm trạng thái thứ tư hoặc đổi chữ là thẻ web hiện một đằng, bộ lọc admin một nẻo. Bài kiểm mới parse **cả hai phía** và đòi trùng khít.
+
+**Hai điểm lành, giữ nguyên có chủ đích:** (a) cờ `.nflag` "Mới" trên **mọi** mục của rail "Mới cập nhật" — thoạt nhìn thừa (mục nào trong rail "mới" chẳng mới), nhưng đây là thiết kế đã chốt ngày 21/11 ("mỗi mục có nhãn chương + cờ MỚI", `t_home.js` khoá) nên không tự ý bỏ; (b) `statusCls()` ánh xạ chữ cũ "tạm dừng" vào nhãn "Sắp ra mắt" — sản phẩm chỉ có đúng ba trạng thái, không nhãn nào diễn đạt đúng "tạm dừng"; ánh xạ hiện tại là lựa chọn ít sai nhất, ghi nhận ở đây như một khoảng trống từ vựng nếu sau này admin cần trạng thái thứ tư.
+
+Bài mới `tests/t_status_tags.js` (tổng **131** bài) khoá cả năm mục trên. **5/5 đột biến đỏ**: trả `.spill.t-run` về hex, trả sắc tím lệch cho `.pill.soon`, trả băng về "NEW", đổi nhãn web thành "Sắp ra" cho lệch admin, trả `.badge-newchap` về `#fff`. `t_wcag_tokens` vẫn đạt (giá trị màu không đổi, chỉ đổi chỗ khai báo); `CZ_SW_VER` **v31 → v32**; audit 24 màn · 0 axe; suite **131/131, thoát 0** (`/tmp/s16.txt`).
+
+---
+
 ## 2. Kiểm chứng
 
 | Lệnh | Kết quả |
@@ -948,8 +964,9 @@ Bài mới `tests/t_icons.js` (tổng **130** bài). **4/4 đột biến đỏ**
 | `node tests/t_sheet_modal.js` | Đạt · 0 lỗi — **mới (§1.26)**: ngăn kéo là modal thật trong jsdom (`aria-modal`, focus vào panel, bẫy Tab hai chiều, đóng trả focus về nút mở), panel không được là `<aside role="dialog">`, lightbox là hộp thoại có `tabindex` và trả focus, bốn nút icon có `aria-keyshortcuts`, menu mobile hết `<a href="#">`, nguồn `cz-reader.css` 0 hex ngoài mask. **Đột biến 6/6 đỏ** |
 | `node tests/t_focus_parity.js` | Đạt · 0 lỗi — **mới (§1.27)**: 12 selector công khai + 7 selector trang đọc có `:focus-visible`; `.cha:focus-visible` sáng nền như hover; không còn `class="empty" style` trong sáu tệp JS; `.empty.wide/.bare/.err` tồn tại và dùng token. **Đột biến 4/4 đỏ (§1.27) + 2/2 đỏ (§1.28: bỏ lời gọi `homeSkel()`, bỏ `.nf/.nr:focus-visible`)** |
 | `node tests/t_icons.js` | Đạt · 0 lỗi — **mới (§1.29)**: mọi `icon(...)`/`ic(...)`/`data-ic` phải có trong bảng `P` (35 tên gọi / 78 tên bảng); nút chỉ-icon dùng svg chứ không ✕ chữ; bìa dự phòng svg `book` chứ không emoji 📖. **Đột biến 4/4 đỏ** |
+| `node tests/t_status_tags.js` | Đạt · 0 lỗi — **mới (§1.30)**: màu tag trạng thái là token `--st-*` (mỗi hex đúng 1 lần trong cz.css, sắc tím lệch `#d8d4ea` bị gộp); băng góc thẻ viết "MỚI"; mực trắng `--tx-inv`; `STATUS_LABEL` trùng khít `stOpts` của admin; `.pill.lock` + `.hb-st.*` đủ luật màu. **Đột biến 5/5 đỏ** |
 | `node tests/t_frame_budget.js` | Đạt · 0 lỗi — **mới (§1.23)**, khoá bốn thói quen quyết định độ mượt: (1) cả hai handler cuộn **ĐỌC trước VIẾT sau**, so **vị trí** lệnh trên nguồn **đã bóc chú thích** — không bóc thì chữ “scrollHeight” trong chính chú thích giải thích làm phép so đúng mãi mãi; (2) cả hai listener `{ passive: true }` và dồn về một `requestAnimationFrame` + cờ tick; (3) `resize` **không** được gọi thẳng `paintInk` (hàm này đọc `offsetLeft`/`offsetWidth` rồi viết `transform`, kéo cửa sổ một lượt là dàn trang lại hàng chục lần) mà phải gộp qua rAF + `inkTick`; (4) fetch cổng mật mã phải có `AbortController` **kèm `signal:` và mốc 5–15 giây dẫn tới `.abort()`**, dùng `aria-disabled` chứ không `disabled` thật, và có `if (busy) return` chặn bấm đúp. Bản build còn đủ `passive`/`AbortController`. **Đột biến: xoá dòng đọc → đỏ (chỉ sau khi vá lỗ hổng chú thích); `resize` gọi thẳng `paintInk` → đỏ 3; bỏ `AbortController` → đỏ 2** |
-| `npm test` (chạy lần cuối: sau §1.29 — đồng bộ icon: database ma, ✕ chữ, emoji 📖) | **Tất cả bài kiểm thử đều đạt** — **130/130, thoát 0** (`/tmp/s15.txt`). Trước đó: 129/129 `/tmp/s14.txt` (§1.28) |
+| `npm test` (chạy lần cuối: sau §1.30 — tag trạng thái: token --st-*, băng "MỚI", từ vựng khớp admin) | **Tất cả bài kiểm thử đều đạt** — **131/131, thoát 0** (`/tmp/s16.txt`). Trước đó: 130/130 `/tmp/s15.txt` (§1.29) |
 | Chú thích trong `src/cz.css` | **394 mở / 394 đóng** — cân bằng tuyệt đối sau khi dọn 3 chỗ hở (bản gốc trước khi tách: 478 / 475). `src/cz-reader.css` cũng 0 lệch; `tests/t_css_split.js` nay bắt mọi lệch khác 0 |
 | `python3 tools/check_css.py` | thoát 0 · bảng công khai **12 lớp thiếu định nghĩa / 110 lớp không ai dùng** · bảng bàn biên tập **2 / 96** — **đúng mốc trước §1.23**. Có lúc nhảy **12 → 14** vì markup cổng mật mã mới sinh hai class treo `lg-eye-t` / `lg-lbl`; không cho qua mà viết luật thật cho chúng (`white-space: nowrap` vì ô nhập chừa `padding-right: 78px` đúng bằng cỡ “icon + Hiện”, nhãn xuống dòng là tràn lên chữ đang gõ) rồi mới về 12 |
 | `npm run og` + `node tools/check_og.mjs` | Đã sinh lại **67 trang** `truyen/<slug>/index.html` + 134 luật tĩnh trong `_redirects` sau khi đổi `<title>` của `truyen.html` (tiêu đề OG thế đúng chuỗi `TITLE_OLD`) · `check_og` thoát 0, `errors: []` |

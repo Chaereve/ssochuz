@@ -580,7 +580,7 @@
           '<div class="cover" data-t="' + esc(n.title) + '">' + (im ? '<img src="' + esc(im) + '"' + CZ.coverFB(n, im) + ' alt="Bìa ' + esc(n.title) + '" width="300" height="450" fetchpriority="high" referrerpolicy="no-referrer">' : '') +
             (n.is18 ? '<span class="b18" title="Dành cho 18 tuổi trở lên">18+</span>' : '') +
             (n.locked ? '<span class="lock-cover" title="Truyện có mật mã — cần mật mã để đọc" aria-label="Truyện có mật mã">' + ic('lock', 'i-s') + '</span>' : '') +
-            (n.fresh ? '<span class="nw-bookmark"><span>NEW</span></span>' : '') +
+            (n.fresh ? '<span class="nw-bookmark"><span>MỚI</span></span>' : '') +
             '</div>' +
           '<div class="txtW">' +
           '<h1>' + esc(n.title) + '</h1>' +

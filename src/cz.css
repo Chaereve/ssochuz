@@ -100,6 +100,14 @@ section[id], [id^="pane-"] { scroll-margin-top: 16px; }
   --acc-deep: #b23a52;
   --bad-deep: #c2475a;
   --new-deep: #d7263d;
+  /* Đợt 1.30: màu TAG TRẠNG THÁI đè trên ảnh bìa (nền scrim tối, không đổi theo
+     tông nền) — bốn mã literal nằm rải trong luật .spill/.pill nay về một chỗ:
+     cùng một trạng thái phải cùng một màu ở mọi thẻ. Mực trắng cho chữ đè trên
+     nền đậm (--new-deep, --acc-deep). */
+  --st-done: #a9dcc0;
+  --st-run:  #e7cd9a;
+  --st-soon: #c3bce8;
+  --tx-inv:  #fff;
   /* --err / --gold trước đây CHỈ tồn tại dưới dạng fallback trong var()
      (`var(--err, #c0392b)`, `var(--gold, #c9a227)`, `var(--mono, ui-monospace…)`)
      — nghĩa là token chưa bao giờ được khai báo và màu thật nằm NGOÀI bảng màu,
@@ -1133,7 +1141,7 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 .card .th .pill .d { width: 4px; height: 4px; }
 .card .th .pill.done { color: #c8ead6; }
 .card .th .pill.run { color: #f3dfb8; }
-.card .th .pill.soon { color: #d8d4ea; }
+.card .th .pill.soon { color: var(--st-soon); }
 /* ---- Huy hiệu trên bìa (chốt vòng 55 · phương án C) ----------------------
    Một hệ duy nhất, ba thứ được nói: TÌNH TRẠNG (chấm màu + chữ), SỐ CHƯƠNG, 18+. Cùng chiều cao 18px, cùng bo 5px, cùng nền tối mờ — nhìn như một bộ, không phải ba món trang trí khác nhau. Bỏ vòng tròn icon 28px phát sáng:
    người đọc không phải nhớ “vòng xanh là hoàn thành”, chữ nói thẳng.
@@ -1145,9 +1153,9 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
   font-size: var(--fs-kick); font-weight: 700; letter-spacing: -.002em; line-height: 1;
   white-space: nowrap; }
 .card .th .spill .d { width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex: none; }
-.card .th .spill.t-done { color: #a9dcc0; }
-.card .th .spill.t-run { color: #e7cd9a; }
-.card .th .spill.t-soon { color: #c3bce8; }
+.card .th .spill.t-done { color: var(--st-done); }
+.card .th .spill.t-run { color: var(--st-run); }
+.card .th .spill.t-soon { color: var(--st-soon); }
 .card .th .spill, .card .th .foot, .card .th .nw-bookmark, .card .th .lock-bookmark, .card .th .badge-newchap { z-index: 3; }
 /* Bookmark “NEW” trên mọi bìa (lưới, hero, trang truyện): dải thả từ cạnh trên, đuôi cắt chữ V bằng clip-path, chữ “NEW” xếp dọc đứng chữ, phông serif cùng
    họ với tiêu đề web cho sang. Tỉ lệ dải ≈ 1:2.6 (bookmark kinh điển); chữ chỉ
@@ -1157,7 +1165,7 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
    dòng dọc. Bóng đổ dùng filter tĩnh (ôm đúng hình đã cắt). */
 .nw-bookmark { position: absolute; top: 0; right: 10px; z-index: 2; width: 22px; height: 56px;
   display: grid; place-items: center; padding: 5px 0 13px; pointer-events: none;
-  background: var(--acc-deep); color: #fff;
+  background: var(--acc-deep); color: var(--tx-inv);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
   filter: drop-shadow(0 2px 3px rgba(10, 6, 4, .4)); }
 .nw-bookmark > span { writing-mode: vertical-rl; text-orientation: upright;
@@ -1893,7 +1901,7 @@ body.page-in main { animation: pageIn var(--t-slow) var(--ease-out) both; }
 /* ---- THEO DÕI: nút chuông + huy hiệu đỏ “N chương mới” ----------------------
    Huy hiệu đỏ chữ trắng đọc được cả hai tông nền; nút chuông phủ trên bìa nên
    thẻ lưới/danh sách được bọc thêm .cardwrap (link giữ nguyên bên trong). */
-.badge-newchap { background: var(--new-deep); color: #fff; text-transform: none; letter-spacing: .02em;
+.badge-newchap { background: var(--new-deep); color: var(--tx-inv); text-transform: none; letter-spacing: .02em;
   box-shadow: 0 1px 6px rgba(215, 38, 61, .55), 0 1px 2px rgba(10, 6, 4, .35); }
 .badge-newchap[hidden] { display: none !important; }
 .cardwrap { position: relative; }

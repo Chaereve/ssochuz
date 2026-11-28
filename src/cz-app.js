@@ -1885,7 +1885,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
          sáng: không phải nhớ “vòng xanh là gì”, và cùng một hệ với số chương/18+
          ở chân bìa (cùng cao, cùng bo, cùng nền tối mờ). */
       '<span class="spill t-' + stCls + '" title="' + esc(stLab) + '" aria-label="Tình trạng: ' + esc(stLab) + '" role="img"><i class="d"></i>' + esc(stLab) + '</span>' +
-      (n.fresh ? '<span class="nw-bookmark"><span>NEW</span></span>' : '') +
+      (n.fresh ? '<span class="nw-bookmark"><span>MỚI</span></span>' : '') +
       (n.locked ? '<span class="lock-bookmark" title="Truyện có mật mã — bấm vào để nhập mật mã và đọc" aria-label="Truyện có mật mã">' + icon('lock', 'i-s') + '</span>' : '') +
       followBadge(n) +
       /* chưa có chương thì KHÔNG in “0/—” nữa — tình trạng “Sắp ra mắt” đã nói đủ */
