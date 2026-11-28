@@ -1,0 +1,965 @@
+/* ============================================================================
+   cz-reader.css · CSS CHỈ PHỤC VỤ TRANG TRUYỆN (/truyen và /truyen/<slug>/)
+   ----------------------------------------------------------------------------
+   Tách khỏi src/cz.css ngày 2026-11-26 (v1.22.0): bản build cz.css đã lên
+   208,8 kB trên trần cứng 215 kB (97%) nên không còn chỗ cho sửa chữa. Phần
+   chỉ trang truyện/trang đọc dùng được dời sang đây, nhờ đó trang chủ, My
+   Space, trang tác giả, /couple, /boc-bai, /chuyen-the… KHÔNG tải nó nữa.
+
+   Ai nạp tệp này: truyen.html và các trang /truyen/<slug>/index.html do
+   `npm run og` sinh (link đặt ngay sau /cz.css), PRECACHE của sw.js (đọc
+   offline) và tests/mk.js (nhúng cả hai tệp khi mở trang với css:true).
+
+   LUẬT KHI THÊM CSS VÀO ĐÂY — selector không được phép khớp ở trang khác:
+     · nằm trong phạm vi trang truyện: #rd #story #shero #chapSec #chapGrid
+       #tocSheet #setSheet #rdSet #lightbox #rdBar, body.spage, body.reading,
+       body.rd-*, body[data-rd-*], body:fullscreen;
+     · hoặc dùng lớp do truyen.html/cz-story.js dựng riêng: .rdbar .rdhead
+       .rdprog .rdveil .rtext .rnav .ract .racts-row .rend .cha .cvol .cgroup
+       .rdcmts .jumpin .lockgate .skhero .skchap .shelf-choice-* .storytabs
+       .editable-rating .synwrap .synbtn .sortbtn .toastline .sgrp .srow2
+       .ibo .pin .rend .lg-* …
+     · lớp DÙNG CHUNG (.btn .card .pill .chip .modal .sheet .mnav .hero .hb-*
+       .tile .rank .nchap .crumb .space-hero-* .tbl .fchip …) phải ở lại
+       src/cz.css vì trang khác và admin đang dùng.
+     · bộ token --rd-* vẫn khai báo trong cz.css (body[data-rd]) để mọi luật
+       trang đọc dùng chung một nguồn.
+
+   Tiêu chí đã kiểm bằng máy trước khi tách (473 luật, 61 kB nguồn = 18,6%
+   src/cz.css): mỗi selector dời sang đây chạm ít nhất một tên lớp/id KHÔNG
+   xuất hiện trong bất kỳ trang HTML hay script công khai nào ngoài truyen.html ·
+   src/cz-story.js · truyen/<slug>/index.html (đã bóc chú thích để không tính nhầm
+   tên lớp chỉ được nhắc trong lời bình). Không biến --* nào định nghĩa riêng
+   ở đây mà cz.css còn tham chiếu; mọi @keyframes (chapIn, scan, paneIn,
+   quiet-reveal…) vẫn nằm trong cz.css — trang truyện nạp cả hai tệp.
+
+   Thứ tự tầng: tệp này nạp SAU cz.css nên luật ở đây thắng luật cùng
+   specificity trong cz.css. Ba nhóm cuối tệp (khối “GƯƠNG THỨ TỰ TẦNG”) nhắc
+   lại đúng phần khai báo mà trước khi tách vẫn thắng — đừng xoá.
+   Sửa xong chạy: npm run build && npm test
+   ========================================================================== */
+
+/* TRANG ĐỌC CUỘN TỨC THÌ (r93). Chương dài vài nghìn px, nên "smooth" biến mỗi
+   lần lật chương / về đầu / nhảy tới khung bình luận thành một cú trượt vài
+   trăm ms: mắt đọc thấy đúng là "lag" dù máy khoẻ. Cuộn bằng ngón tay không
+   bị ảnh hưởng — smooth chỉ áp cho cuộn do mã hoặc mỏ neo. */
+html:has(body.reading) { scroll-behavior: auto; }
+/* 2.4.11 FOCUS NOT OBSCURED (Minimum), tiêu chí mới của WCAG 2.2: phần tử vừa
+   nhận focus không bị lớp dính (sticky/fixed) do tác giả tạo che khuất. Trình
+   duyệt cuộn phần tử vào view theo CẠNH của khung cuộn chứ không biết tới thanh
+   dính, nên `scroll-padding-top` của PHẦN TỬ CUỘN (ở đây là gốc html) chính là
+   chỗ khai báo "vùng cấm" đó — xem MDN scroll-padding và kỹ thuật của WCAG 2.2.
+   Trang đọc: .rdbar dính top 0, cao 64px (9+44+9 của .ibo, cộng 2px .rdprog).
+   Không có luật này thì Tab tới một liên kết trong chương sẽ đưa nó chui hẳn
+   dưới thanh đọc. +8px để vòng focus (2px + offset 2px) còn thở. */
+html:has(body.reading) { scroll-padding-top: 72px; }
+/* trang chủ rộng hơn cho hero + dải số */
+body.spage .wrap { max-width: 1080px; }
+.jumpin .btn.ic { width: 30px; padding: 0; gap: 0; }
+.rating .rl { font-size: 12.5px; color: var(--mut); }
+.rating .rl b { color: var(--txt); font-variant-numeric: tabular-nums; }
+.rating.ro .rl { color: var(--dim); font-size: 12px; }
+/* Thẻ hero trang truyện: nền là chính bìa phóng to + làm mờ, phủ lớp tối để chữ
+   trắng đọc được. Bố cục: bìa 172px | cột chữ; dải tiến độ chạy hết bề ngang thẻ. */
+.shero { padding: 22px 0 10px; }
+/* THẺ BÌA (vòng 72 · bố cục C): nền phẳng, không ảnh nền phía sau chữ — bìa là
+   vật thể duy nhất có ảnh. Thẻ có chân: một thanh hành động nằm dưới đường kẻ tóc
+   chạy hết bề ngang, nhờ thế khung không bị “treo lơ lửng”. */
+.shero .hC { position: relative; overflow: hidden; border-radius: 16px;
+  padding: 26px 26px 20px; background: var(--rd-hero);
+  box-shadow: 0 0 0 1px rgba(255, 240, 220, .07), 0 30px 60px -46px rgba(0, 0, 0, .95); }
+.shero .in { display: grid; grid-template-columns: 172px minmax(0, 1fr); gap: 0 30px; align-items: start; }
+.shero .cover { position: relative; grid-column: 1; grid-row: 1; align-self: start; border-radius: 6px; overflow: hidden; border: 0;
+  background: var(--surf2); aspect-ratio: 2/3; display: block;
+  box-shadow: 0 24px 40px -22px rgba(0, 0, 0, .95), 0 0 0 1px rgba(255, 243, 230, .13);
+  transition: transform var(--t-mid) var(--ease), box-shadow var(--t-mid) var(--ease); }
+.shero .cover img { width: 100%; height: 100%; object-fit: cover;
+  transition: transform var(--t-mid) var(--ease-out); }
+.shero .cover.noimg { background: linear-gradient(160deg, var(--surf3), var(--surf2)); }
+.shero .cover.noimg::before { content: "ssochuz"; position: absolute; top: 15px; left: 0; right: 0; text-align: center;
+  font: 800 var(--fs-min)/1 var(--font); letter-spacing: .28em; text-transform: uppercase; color: var(--mut); }
+.shero .cover.noimg::after { content: attr(data-t); position: absolute; inset: auto 20px 24px; font-family: var(--font-head);
+  font-size: 21px; font-weight: 700; line-height: 1.22; color: var(--mut); }
+/* ---- hai nhãn trên bìa trang truyện (vòng 10 · C1) -------------------------
+   Hai thứ KHÁC LOẠI nên không mặc chung một bộ đồ:
+   · tình trạng = CHỮ in hoa nhỏ (mono, giãn chữ) + chấm màu, trên dải mờ đáy bìa;
+   · 18+ = KÝ HIỆU kiểm duyệt: vòng tròn viền ở góc trên trái.
+   Góc trên phải đã là băng rôn MỚI (.nw-bookmark) nên 18+ nằm bên trái. */
+/* 18+ giữ nguyên class .b18 (thẻ lưới vẫn là pill đỏ) nhưng trên bìa trang truyện
+   đổi hẳn hình thức: vòng tròn viền 27px, chữ 9, 5px bên trong, quầng tối cục bộ
+   để đọc được cả trên bìa sáng. */
+.shero .cover .b18 { position: absolute; left: 10px; top: 10px; z-index: 3;
+  display: grid; place-items: center; width: 30px; height: 30px; min-height: 0; padding: 0;
+  border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .92);
+  background: rgba(8, 6, 4, .58); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  color: var(--rd-hi); font-family: var(--font-mono); font-size: 10px; font-weight: 800; line-height: 1;
+  letter-spacing: .01em; text-transform: none;
+  box-shadow: 0 2px 10px -2px rgba(0, 0, 0, .8); text-shadow: 0 1px 6px rgba(0, 0, 0, .9); }
+.shero .cover.noimg::after { bottom: 32px; }
+/* chừa chỗ cho dải tình trạng */
+.shero .txtW { grid-column: 2; grid-row: 1; min-width: 0; }
+/* Tiêu đề: dữ liệu viết hoa toàn bộ nên hạ cỡ và giãn nhẹ — chữ hoa kéo sít lại
+   thì luôn trông nặng và thô. Canh quang học: kéo lên 1px cho ngang đỉnh bìa. */
+.shero h1 { min-width: 0; margin: -1px 0 0;
+  font-family: var(--font-head); font-weight: 700; font-size: clamp(26px, 2.5vw, 33px);
+  line-height: 1.15; letter-spacing: -.011em; color: var(--rd-hero-tx); text-wrap: balance; }
+/* TẦNG 1 — tác giả (sáng, đậm) và cặp đôi (mờ hơn), ngăn bằng dấu “·”. */
+.shero .who { display: flex; align-items: center; flex-wrap: wrap; gap: 0 2px;
+  margin: 13px 0 0; font-size: 13.5px; line-height: 1.5; color: rgba(255, 255, 255, .56); }
+.shero .who .u { white-space: nowrap; }
+.shero .who b { font-weight: 600; color: rgba(255, 255, 255, .97); }
+/* tên tác giả / couple bấm được → trang danh sách. Giữ đúng cỡ chữ của dòng
+   danh tính, chỉ đổi màu + gạch chân mảnh khi trỏ để không thành “nút”. */
+.shero .who a.u { color: inherit; text-decoration: none;
+  transition: color var(--t-fast) var(--ease), text-decoration-color var(--t-fast) var(--ease); }
+.shero .who a.u:hover, .shero .who a.u:hover b { color: var(--acc); }
+.shero .who a.u:hover { text-decoration: underline; text-underline-offset: 3px;
+  text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, var(--acc) 55%, transparent); }
+.shero .who i { font-style: normal; opacity: .32; margin: 0 7px; }
+.shero .who .pill { margin-left: 10px; }
+/* TẦNG 2 — số liệu: nhỏ hơn, ngăn bằng GẠCH DỌC chứ không dùng “·” như tầng trên.
+   Hai tầng khác nhau về kiểu ngăn, nên mắt tách được ngay chứ không đọc thành
+   hai chuỗi giống nhau. */
+.shero .stat { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 26px;
+  margin: 9px 0 0; font-variant-numeric: tabular-nums; }
+.shero .stat > .p { display: inline-flex; align-items: baseline; gap: 7px; white-space: nowrap; }
+.shero .stat i { font-style: normal; font-family: var(--font-mono); font-size: 10px; font-weight: 600;
+  /* .32 ⇒ 2,9:1 trên nền ảnh bìa: nhãn “Chương / Cập nhật” gần như không đọc
+     được. .55 ⇒ 6,2:1, vẫn nhạt hơn con số (.82) nên hai tầng không lẫn. */
+  line-height: 1; letter-spacing: .13em; text-transform: uppercase; color: rgba(255, 255, 255, .55); }
+.shero .stat b { font-weight: 500; font-size: 13px; line-height: 1.4; letter-spacing: .012em;
+  color: rgba(255, 255, 255, .82); }
+/* phần chữ còn lại: giới thiệu */
+.shero .rest { min-width: 0; }
+.shero .syn { font-size: 13.5px; line-height: 1.72; color: rgba(255, 255, 255, .64); margin: 0; }
+.shero .synwrap { margin-top: 18px; max-width: 72ch; }
+.shero .synwrap > .synin { font-size: 13.5px; line-height: 1.72; }
+.shero .synwrap.clamp > .synin { max-height: 3.44em;   /* hé đúng 2 dòng */
+  /* chỉ mờ ở mép dưới: hé 2 dòng mà tô mờ từ 58% thì dòng thứ hai bị bạc nửa chữ */
+  -webkit-mask-image: linear-gradient(#000 86%, rgba(0, 0, 0, 0));
+          mask-image: linear-gradient(#000 86%, rgba(0, 0, 0, 0)); }
+/* luật chung cho mọi .synwrap (trang truyện, thẻ, không gian riêng) */
+.synwrap > .synin { overflow: hidden; font-size: 15.5px; line-height: 1.7; }
+.synin > .syn:last-child { margin-bottom: 0; }
+.synwrap.clamp > .synin { max-height: 8.5em;                      /* 5 dòng × line-height 1.7 */
+  /* chữ nhạt dần ở cuối phần hé ra: người đọc biết là còn nữa, không phải chữ cụt */
+  -webkit-mask-image: linear-gradient(#000 58%, rgba(0, 0, 0, 0));
+          mask-image: linear-gradient(#000 58%, rgba(0, 0, 0, 0));
+  transition: max-height var(--t-close) var(--ease-close); }
+.synwrap.clamp.open > .synin { max-height: none;
+  -webkit-mask-image: none; mask-image: none;
+  transition: max-height var(--t) var(--ease); }
+.shero .synbtn { margin: 10px 0 0; font-size: 12px; }
+/* ĐÁNH GIÁ: một hàng nhỏ ngay dưới số liệu — nó là thông tin của truyện, không
+   phải việc cần làm, nên không nằm chung hàng với nút. Sao viền rỗng (sao rỗng
+   tô xám đọc ra như đã chấm), điểm đứng trước phần chữ. */
+.shero .editable-rating { margin: 11px 0 0; }
+.shero .editable-rating .rating-main { gap: 0 8px; }
+.shero .editable-rating .rating-control { gap: 8px; }
+/* .40 trên nền #171210 chỉ được ~3,2:1 — dưới ngưỡng 4,5:1 cho chữ 11,5px
+   (axe báo color-contrast ở “chưa có đánh giá”). .58 cho ~6,8:1, vẫn là chữ
+   phụ mờ chứ không phải chữ chính. */
+.shero .editable-rating .rl { order: 0; flex-basis: auto; font-size: 11.5px; color: rgba(255, 255, 255, .58); }
+/* Ô sao trong thẻ truyện phải ≥ 24×24 (WCAG 2.2 · 2.5.8). Bản cũ 20×22 và
+   bản điện thoại 18×20 — nhỏ hơn cả mức tối thiểu lẫn mức 44pt của Apple HIG,
+   nên chấm sao trên điện thoại rất dễ trượt. Ngôi sao NHÌN THẤY vẫn 13px (svg
+   riêng), chỉ ô bấm lớn ra ⇒ hàng sao không đổi dáng, chỉ dễ bấm hơn. */
+.shero .editable-rating .stars .st { width: 26px; height: 28px; padding: 0; }
+.shero .editable-rating svg { width: 13px; height: 13px;
+  fill: none; stroke: rgba(255, 245, 235, .42); stroke-width: 1.2; }
+.shero .editable-rating .st.on svg { fill: var(--rating-fill); stroke: var(--rating-fill); }
+.shero .editable-rating .rating-value { font-size: 11.5px; color: rgba(255, 255, 255, .55); }
+/* “/ 5” ở .42 chỉ đạt ~4,0:1 trên nền bìa ⇒ nâng lên .55 = 6,2:1 (AA). */
+.shero .editable-rating .rating-value b { color: rgba(255, 255, 255, .92); }
+.shero .editable-rating .rating-own { position: absolute; width: 1px; height: 1px; margin: -1px;
+  padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.shero .editable-rating .rating-own.vis { position: static; width: auto; height: auto; margin: 4px 0 0;
+  overflow: visible; clip-path: none; white-space: normal; font-size: 11px; color: rgba(255, 255, 255, .46); }
+.shero .editable-rating .rating-remove { padding: 2px 0; font-size: 11px; color: rgba(255, 255, 255, .55); }
+/* THANH ĐÁY: đường kẻ tóc chạy hết bề ngang thẻ (nhờ lề âm). Việc cần làm nằm
+   bên trái, tiến độ đọc của bạn bên phải — hai nhóm, hai mép, không có khoảng
+   trống chết ở giữa như khi điểm và nút nằm hai đầu. */
+.shero .bar { display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  margin: 24px -26px 0; padding: 17px 26px 0; border-top: 1px solid rgba(255, 240, 220, .09); }
+.shero .bar .mini { min-width: 190px; max-width: 230px; }
+.shero .bar .mini .ln { display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  font-size: 11.5px; line-height: 1.4; color: rgba(255, 255, 255, .44); }
+.shero .bar .mini .ln b { font-weight: 600; color: rgba(255, 255, 255, .86); font-variant-numeric: tabular-nums; }
+.shero .bar .tk { height: 3px; margin-top: 7px; border-radius: 99px; overflow: hidden;
+  background: rgba(255, 255, 255, .10); }
+.shero .bar .tk i { display: block; height: 100%; border-radius: 99px; background: var(--acc); }
+.shero .btn-row { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; }
+.shero .btn-row .btn { height: 40px; padding: 0 16px; border-radius: 9px;
+  font-size: 12.5px; font-weight: 600; letter-spacing: .006em; gap: 8px; text-transform: none;
+  background: rgba(255, 255, 255, .045); border: 0; color: rgba(255, 255, 255, .66);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09); }
+.shero .btn-row .btn:hover { background: color-mix(in srgb, var(--rd-hi) 8%, transparent); color: var(--rd-hi); }
+.shero .btn-row .btn.ic { width: 40px; padding: 0; gap: 0; flex: 0 0 40px; }
+.shero .btn-row .btn.ic .i, .shero .btn-row .btn.ic .i-s { width: 16px; height: 16px; }
+/* “Theo dõi” chỉ là chữ + chuông trên nền thẻ: việc phụ không được mặc áo của nút chính */
+.shero .btn-row .btn.tx { background: transparent; box-shadow: none; padding: 0 10px;
+  color: rgba(255, 255, 255, .58); }
+.shero .btn-row .btn.tx:hover { background: transparent; color: var(--rd-hi); }
+.shero .btn-row .btn.pri { background: var(--acc); color: var(--rd-on-acc); padding: 0 17px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .30), inset 0 -1px 0 rgba(0, 0, 0, .14), 0 1px 2px rgba(0, 0, 0, .35); }
+.shero .btn-row .btn.pri:hover { background: var(--acc); color: var(--rd-on-acc); filter: brightness(1.05); }
+.shero .btn-row .btn.on { background: rgba(224, 133, 155, .14); color: var(--acc);
+  box-shadow: inset 0 0 0 1px rgba(224, 133, 155, .35); }
+/* nút chính bị khoá (chưa có chương): bỏ màu son để không hứa hẹn bấm được */
+.shero .btn-row .btn.pri.off, .shero .btn-row .btn.pri[disabled] { background: rgba(255, 255, 255, .10); color: rgba(255, 255, 255, .42);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+/* ---- THANH CÔNG CỤ DANH SÁCH CHƯƠNG (vòng 77) --------------------------
+   Một hàng, ba điều khiển cùng cao 38px, cùng bán kính 9px, cùng kiểu viền. */
+.chapbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.chapbar .search { flex: 1 1 240px; max-width: none; height: 38px; border-radius: 9px;
+  background: color-mix(in srgb, var(--surf) 55%, transparent); }
+.chapbar .search input { font-size: 13px; }
+.sortbtn { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 13px;
+  border: 1px solid var(--bd); border-radius: 9px; background: transparent; white-space: nowrap;
+  font-size: 12.5px; font-weight: 600; color: var(--mut);
+  transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
+.sortbtn:hover { color: var(--txt); border-color: var(--bd2); }
+.sortbtn .i { width: 13px; height: 13px; color: var(--dim); }
+.jumpin { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; height: 38px;
+  padding: 0 5px 0 12px; border: 1px solid var(--bd-ui); border-radius: 9px; background: transparent;
+  font-size: 12.5px; color: var(--dim);
+  transition: border-color var(--t) var(--ease), box-shadow var(--t) var(--ease); }
+.jumpin:focus-within { border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring), 0 0 0 4px var(--ring-halo); }
+.jumpin label { cursor: text; }
+.jumpin input { width: 44px; height: 100%; padding: 0 2px; border: 0; background: transparent; text-align: center;
+  font-size: 13px; font-variant-numeric: tabular-nums; color: var(--txt);
+  border-bottom: 1px solid var(--bd2); }
+.jumpin input:focus { outline: none; border-bottom-color: var(--acc); }
+.jumpin input::-webkit-outer-spin-button, .jumpin input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.jumpin input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+.jumpin .goic { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 7px;
+  background: transparent; color: var(--mut); }
+.jumpin .goic:hover { background: var(--surf2); color: var(--txt); }
+.jumpin .goic .i { width: 14px; height: 14px; }
+/* ---- LƯỚI CHƯƠNG: hai cột, hàng 38px, KHÔNG kẻ đường dưới từng ô ----------
+   Đổi nền khi rê chuột là đủ để thấy ô. */
+.chapgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 2px 24px; padding-top: 8px; }
+.cha { display: grid; grid-template-columns: 26px minmax(0, 1fr) 16px; gap: 10px; align-items: center;
+  height: 38px; padding: 0 8px; border-radius: 7px; border: 0; font-size: 13.5px; color: var(--txt);
+  transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease); }
+.cha:hover { color: var(--rd-hi); background: color-mix(in srgb, var(--surf2) 70%, transparent); }
+/* hàng chương có hover thì phải có focus-visible y hệt (parity bàn phím, cùng tinh
+   thần đợt 1.22 cho .card): người đi phím Tab qua 300 chương phải thấy từng hàng. */
+.cha:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px;
+  color: var(--rd-hi); background: color-mix(in srgb, var(--surf2) 70%, transparent); }
+.cvol:focus-visible, .sortbtn:focus-visible, .cmt-reply:focus-visible,
+.cmt-del:focus-visible, .cmt-open:focus-visible, .shelf-choice-item:focus-visible {
+  outline: 2px solid var(--ring); outline-offset: 2px; }
+/* Đã bỏ phân trang nên bộ vài trăm chương in ra một lượt: để trình duyệt khỏi
+   dàn trang và vẽ những dòng chưa lăn tới. An toàn tuyệt đối ở đây vì .cha có
+   height:38px CỐ ĐỊNH ⇒ cỡ nội suy trùng khít cỡ thật, thanh cuộn không nhảy
+   một pixel nào (đây là lý do phải khai height trước khi bật content-visibility).
+   `auto 38px` cho trình duyệt nhớ lại cỡ vừa vẽ. Trình duyệt nào chưa hỗ trợ thì
+   bỏ qua cả luật — danh sách vẫn in đủ, chỉ chậm hơn chứ không hỏng.
+   ĐỔI height của .cha thì phải đổi 38px ở đây theo. */
+.cha { content-visibility: auto; contain-intrinsic-size: auto 38px; }
+.cha .no { color: var(--dim); font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums;
+  text-align: right; letter-spacing: .01em; }
+.cha .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cha .done { color: var(--ok); display: inline-flex; align-items: center; width: 16px; height: 16px; }
+.cha .done .i { width: 13px; height: 13px; }
+.cha .done.marked { color: var(--acc); }
+.cha .done.marked .i { fill: currentColor; }
+.cha.now .nm { font-weight: 700; }
+.cha.now .no { color: var(--acc); font-weight: 800; }
+.cha.off { opacity: .5; pointer-events: none; }
+.cha.k-extra .nm, .cha.k-note .nm, .cha.k-end .nm, .cha.k-author .nm { color: var(--mut); }
+.cmts { border-top: 1px solid var(--bd); padding-top: 26px; }
+.cmts h3 { font-size: 20px; margin-bottom: 12px; }
+.rdcmts .cmt-thread.is-reply { border-left-color: color-mix(in srgb, var(--rd-acc, var(--acc)) 28%, var(--rd-bd, var(--bd))); }
+.rdcmts .cmt-reply-form { background: var(--rd-surf2, var(--surf2)); border-color: var(--rd-bd, var(--bd)); }
+.rdcmts .cmt-reply-label, .rdcmts .cmt-reply-form .cmt-count { color: var(--rd-mut, var(--mut)); }
+.rdcmts .cmt-reply-label b { color: var(--rd-tx, var(--txt)); }
+.rdcmts .cmt-reply-row textarea { background: var(--rd-surf, var(--surf)); border-color: var(--rd-bd, var(--bd)); color: var(--rd-tx, var(--txt)); }
+.storytabs { position: relative; display: flex; gap: 2px; margin: 26px 0 6px; border-bottom: 1px solid var(--bd); }
+.storytabs .ink { position: absolute; left: 0; bottom: -1px; width: 100px; height: 2px; background: var(--acc);
+  border-radius: 2px; opacity: 0; transform: translateX(0) scaleX(0); transform-origin: 0 50%;
+  transition: transform var(--t-mid) var(--ease), opacity var(--t) linear; }
+.pin { animation: paneIn var(--t-mid) var(--ease-out) both; }
+/* Tab Thông tin — bố cục vòng 78 (A): nhãn in hoa cỡ nhỏ NẰM TRÊN giá trị, lưới
+   ba cột, không kẻ ngang giữa các mục. Bảng nhãn-trái/giá-trị-phải cũ đẩy hai
+   đầu ra hai mép khung 1032px nên mắt phải nhảy gần 900px mỗi dòng. */
+.info .igrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 30px; row-gap: 22px; margin: 0; padding: 2px 0 20px;
+  border-bottom: 1px solid var(--bd); }
+@media (max-width: 1020px) {
+.info .igrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }}
+.info .ikv { min-width: 0; }
+#pane-info, #chapSec { margin-top: 30px; }
+/* Tác giả / couple dẫn sang danh sách của họ: giá trị là link, và cả ô (nhãn +
+   giá trị) là vùng bấm nhờ lớp phủ ::after — đích to hơn chữ, không thêm hộp, không thêm nút. Mũi tên nhỏ nói trước là bấm được, rê vào mới sáng lên. */
+.info .ikv.has-lnk { position: relative; }
+.info .ikv.has-lnk:hover dt { color: var(--mut); }
+@media (max-width: 860px) {
+.info .igrid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; row-gap: 18px;
+    padding-bottom: 16px; }
+#pane-info, #chapSec { margin-top: 22px; }
+.storytabs { margin-top: 20px; }}
+/* bộ dài: nhóm chương gấp/mở mượt bằng grid-template-rows */
+/* Nhãn nhóm chương: in hoa, giãn chữ, màu mờ — một bậc thấp hơn tên chương. */
+.cvol { display: flex; align-items: center; gap: 8px; width: 100%; padding: 15px 2px 9px;
+  border: 0; border-bottom: 1px solid var(--bd); font-size: 11.5px; font-weight: 700;
+  letter-spacing: .09em; text-transform: uppercase; color: var(--mut);
+  text-align: left; grid-column: 1 / -1; transition: color var(--t-fast) var(--ease); }
+.cvol .cv-lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cvol .cv-n { flex: none; padding: 1px 6px; border-radius: 99px; background: var(--surf2);
+  font: 600 10px/1.5 var(--font-mono); letter-spacing: .02em; color: var(--dim); }
+.cvol:hover { color: var(--txt); }
+.cvol:hover .cv-n { color: var(--mut); }
+.cvol .i { width: 13px; height: 13px; color: var(--dim); transition: transform var(--t-fast) var(--ease); }
+.cvol.on .i { transform: rotate(90deg); }
+/* Gấp/mở bằng grid-template-rows 0fr→1fr (không đo chiều cao bằng JS); ruột chỉ
+   mờ dần — bỏ nhoè vì ruột là cả lưới chương, blur nó là lọc lại một vùng lớn. */
+.cgroup { display: grid; grid-template-rows: 0fr; grid-column: 1 / -1;
+  transition: grid-template-rows var(--t-close) var(--ease-close); }
+.cgroup.on { grid-template-rows: 1fr; transition: grid-template-rows var(--t) var(--ease); }
+.cgroup > div { overflow: hidden; min-height: 0; opacity: 0;
+  transition: opacity var(--t-close) var(--ease-close); }
+.cgroup.on > div { opacity: 1; transition: opacity var(--t) var(--ease); }
+.cgroup .chapgrid { padding-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) {
+.cgroup, .cvol .i { transition: none; }}
+/* máy hẹp: ô tìm chiếm cả hàng, thứ tự + tới chương đứng chung hàng dưới (hai
+   điều khiển gộp lại vẫn vừa 343px), danh sách về một cột, hàng cao 42px. */
+@media (max-width: 620px) { .chapbar { gap: 8px; margin-bottom: 10px; }
+  .chapbar .search { flex: 1 1 100%; height: 40px; }
+  .jumpin { margin-left: auto; }
+  .chapgrid { gap: 1px; padding-top: 6px; }
+  /* dòng cao 42px trên máy nhỏ thì CỠ NỘI SUY cũng phải 42px: content-visibility
+     cho dòng chưa vẽ dùng contain-intrinsic-size, lệch height một pixel là nhân
+     lên theo số chương — bộ 300 chương sẽ làm thanh cuộn nhảy cả nghìn pixel. */
+  .cha { height: 42px; padding: 0 6px; font-size: 13px; contain-intrinsic-size: auto 42px; }
+  .cvol { padding: 12px 2px 8px; }}
+/* ========================== 12. TRANG ĐỌC ================================ */
+body.reading { background: var(--rd-bg); color: var(--rd-tx); }
+body.reading .hdr, body.reading .ftr { display: none !important; }
+body.reading #story { display: none; }
+body.reading #rd { display: block; }
+.rdbar { position: sticky; top: 0; z-index: 45; background: var(--rd-bg); border-bottom: 1px solid var(--rd-bd);
+  transition: transform .18s var(--ease); }
+/* Ẩn/hiện thanh đọc. KHÔNG `will-change: transform` thường trực: thanh này nằm
+   trên suốt buổi đọc, giữ một layer GPU toàn thời gian chỉ làm máy yếu thiếu bộ
+   nhớ dựng hình — mà transition transform thì trình duyệt tự cấp layer trong lúc
+   chạy. .32s → .26s: cùng một đường cong, về đích sớm hơn một nhịp mắt. */
+body.rd-hide .rdbar { transform: translateY(-100%); }
+.rdbar .in { max-width: 1080px; margin: 0 auto; padding: 9px 20px; display: flex; align-items: center; gap: 12px; }
+.rdbar .ttl { min-width: 0; flex: 1; }
+.rdbar .ttl b { display: block; font-family: var(--font-head); font-size: 15px; font-weight: 600; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.rdbar .ttl span { display: block; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--rd-mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rdbar .tools { display: flex; gap: 3px; align-items: center; }
+.rdbar .tsep { width: 1px; height: 18px; background: var(--rd-bd); margin: 0 5px; }
+.ibo { width: 44px; height: 44px; border-radius: 10px; border: 1px solid transparent; color: var(--rd-mut);
+  display: grid; place-items: center; transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
+.ibo:hover, .ibo.on { background: var(--rd-surf2); color: var(--rd-acc); border-color: var(--rd-bd); }
+#rdMark.on .i { fill: currentColor; }
+.rdprog { height: 2px; background: var(--rd-bd); }
+.rdprog i { display: block; height: 100%; width: 100%; background: var(--rd-acc);
+  transform: scaleX(0); transform-origin: 0 50%; }
+.rdhead { max-width: var(--rd-w, 720px); margin: 0 auto; padding: 40px 24px 0; }
+.rdhead .rdcrumb { font-size: 12.5px; color: var(--rd-mut); margin-bottom: 14px; display: flex; gap: 7px; flex-wrap: wrap;
+  align-items: center; }
+.rdhead h1 { font-size: clamp(24px, 3.2vw, 36px); line-height: 1.16; margin-bottom: 12px; }
+.rdhead .rdmeta { display: flex; gap: 16px; flex-wrap: wrap; color: var(--rd-mut); font-size: 12.5px; }
+.rdhead .rdmeta > span { display: inline-flex; align-items: center; gap: 6px; }
+/* A1: nhãn "đang đọc bản lưu" — chương lấy từ /data/book/<slug>.json vì máy chủ
+   lỗi/hết hạn mức đọc. Nằm cùng hàng metadata để không xô lệch bố cục chữ. */
+.rdhead .rdmeta > .rd-snap { flex-wrap: wrap; gap: 8px; border: 1px solid var(--rd-bd); border-radius: 999px;
+  padding: 4px 6px 4px 12px; background: var(--rd-surf2); color: var(--rd-tx); }
+.rdhead .rdmeta > .rd-snap .btn { padding: 2px 10px; font-size: 12px; }
+.rtext.just p { text-align: justify; text-justify: inter-word; }
+/* cuối chương: một lời dẫn gọn, không lặp nút chuyển chương của thanh dưới */
+.rend { max-width: var(--rd-w, 720px); margin: 30px auto 0; padding: 0 20px; }
+.rend .endline { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+  color: var(--rd-mut); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; }
+.rend .endmark { font-weight: 700; white-space: nowrap; }
+.rend .endsub { font-size: 13px; letter-spacing: 0; text-transform: none; line-height: 1.5; }
+.rend .endsub b { color: var(--rd-tx); font-weight: 650; }
+.rend .btn { margin-top: 12px; }
+/* kiểu phân trang: đã có thanh lật trang thì không cần lời dẫn cuối chương nữa */
+.rnav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-bottom: 4px; max-width: min(720px, var(--rd-w, 720px));
+  margin: 0 auto; padding: 16px 20px 8px; border-top: 1px solid var(--rd-bd); }
+.rnav button { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; min-width: 0;
+  min-height: 54px; padding: 4px 8px; margin: 0 -8px; border: 0; background: transparent; color: var(--rd-tx);
+  border-radius: 10px; text-align: left;
+  transition: background var(--t) var(--ease), color var(--t) var(--ease); }
+.rnav button:hover { background: var(--rd-surf2); }
+.rnav .k { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--rd-mut); }
+.rnav .k .i { width: 14px; height: 14px; }
+.rnav .v { font-family: var(--font-head); font-size: 17.5px; font-weight: 650; line-height: 1.3;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rnav .nx { align-items: flex-end; text-align: right; margin: 0 -8px 0 0; }
+.rnav .nx .k { justify-content: flex-end; }
+.rnav button:hover .v { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.rnav button[disabled] { opacity: .42; pointer-events: none; }
+@media (max-width: 560px) {
+.rnav .v { font-size: 15.5px; }}
+.ract { max-width: var(--rd-w, 720px); margin: 4px auto 0; padding: 14px 20px 40px; }
+.racts-nums { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 0 4px;
+  font-size: 12px; color: var(--rd-mut); font-variant-numeric: tabular-nums; }
+.racts-nums .dot { opacity: .5; }
+.racts-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
+.racts-row button { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 13px;
+  border: 0; border-radius: 10px; background: transparent; color: var(--rd-mut); font-size: 13px; font-weight: 600;
+  transition: color var(--t) var(--ease), background var(--t) var(--ease), transform var(--t-fast) var(--ease); }
+.racts-row button:hover { color: var(--rd-tx); background: var(--rd-surf2); }
+.racts-row button:active { transform: scale(.96); }
+.racts-row button.on { color: var(--rd-acc); }
+.racts-row .i { width: 18px; height: 18px; }
+/* ≤480px: năm mục thành năm cột, hình trên chữ dưới — một hàng, không xuống dòng */
+@media (max-width: 480px) { .racts-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0;
+    border-top: 1px solid var(--rd-bd); margin-top: 6px; }
+  .racts-row button { flex-direction: column; gap: 4px; padding: 10px 0; min-height: 58px;
+    font-size: 10.5px; line-height: 1.2; text-align: center; border-radius: 0; }
+  .racts-row .i { width: 19px; height: 19px; }
+  .racts-nums { padding: 0; }}
+.toastline { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 12px); z-index: 80;
+  background: var(--txt); color: var(--bg); padding: 11px 18px; border-radius: var(--r); font-size: 13.5px;
+  font-weight: 600; box-shadow: var(--sh-lg); opacity: 0; transition: opacity var(--t) var(--ease), transform var(--t) var(--ease); pointer-events: none;
+  max-width: min(92vw, 560px); text-align: center; }
+.toastline.on { opacity: 1; transform: translate(-50%, 0); }
+body.rd-focus .ract, body.rd-focus .rend, body.rd-focus .rdhead .rdmeta, body.rd-focus .rdcrumb, body.rd-focus .rnav { display: none; }
+body.rd-focus .rtext { padding-top: 44px; }
+body.rd-focus .rdbar .tools { opacity: .3; }
+body.rd-focus .rdbar .tools:hover { opacity: 1; }
+/* --- thanh đọc: vạch phần trăm, phím tắt, chuyển chương mượt -------------- */
+.rdpct { flex: 0 0 auto; padding: 3px 9px; border: 1px solid var(--rd-bd); border-radius: 99px;
+  font-size: 11.5px; font-weight: 700; color: var(--rd-mut); font-variant-numeric: tabular-nums;
+  transition: color var(--t) var(--ease), border-color var(--t) var(--ease); }
+body.rd-focus .rdpct { opacity: .35; }
+/* ---- CHUYỂN CHƯƠNG (r94 — làm lại từ đầu) ------------------------------
+   Vì sao phải làm lại: hai đời trước đều cho CẢ CỘT CHỮ mờ dần rồi hiện lại.
+   Cột chữ trên trang đọc cao bằng cả chương (ba–sáu nghìn px). Bất cứ máy nào
+   animate opacity cho một phần tử cỡ đó cũng phải dựng một layer khổng lồ:
+   Android cắt thành hàng trăm ô, iOS Safari còn tệ hơn (layer quá khổ bị chia
+   nhỏ rồi ghép lại mỗi khung). Máy tính để bàn vẫn 60fps nên đo mãi không thấy, nhưng điện thoại thì đúng là "giật". Nay:
+     · CỘT CHỮ KHÔNG ĐỘNG GÌ. Chữ cũ biến mất, chữ mới hiện ra ngay — dưới tấm
+       phủ (`.rdveil`), nên mắt không thấy cú nhảy.
+     · Tấm phủ là một lớp CỠ MÀN HÌNH, fixed, chỉ đổi opacity — rẻ nhất có thể.
+       Nhịp: phủ .12s → thay chữ → gỡ phủ .14s. Ngắn hơn một nhịp thở.
+     · Chỉ những khối NHỎ (đầu chương, chân chương, thanh chuyển) mới trượt nhẹ
+       10px khi hiện ra; đó là chỗ mắt bám vào để biết "đã sang chương mới".
+   `prefers-reduced-motion`: không phủ, không trượt, thay tức thì. */
+#rd .rdhead, #rd .ract, #rd .rend, #rd .rnav { transition: opacity .16s var(--ease-out), transform .16s var(--ease-out); }
+#rd.cut-in-soft .rdhead, #rd.cut-in-soft .ract, #rd.cut-in-soft .rend, #rd.cut-in-soft .rnav { animation: chapIn .18s var(--ease-out) both; }
+/* tấm phủ chuyển chương: JS dựng một lần rồi bật/tắt .on */
+.rdveil { position: fixed; inset: 0; z-index: 44; background: var(--rd-bg);
+  opacity: 0; pointer-events: none; transition: opacity .14s linear; }
+.rdveil.on { opacity: .96; transition-duration: .12s; }
+@media (prefers-reduced-motion: reduce) {
+.rdveil, .rdveil.on { display: none; }
+#rd.cut-in-soft .rdhead, #rd.cut-in-soft .ract, #rd.cut-in-soft .rend, #rd.cut-in-soft .rnav { animation: none; }}
+/* Dải sáng chạy suốt lúc tải chương. background-position bắt vẽ lại từng khung
+   hình; đổi sang khối ::after trượt bằng transform thì compositor tự lo, còn main
+   thread rảnh đúng lúc đang dựng nội dung chương mới. */
+.rdbar.loading .rdprog { position: relative; overflow: hidden; }
+/* giữ đúng thứ tự vẽ như hồi dải sáng còn là background: vạch tiến độ đè lên dải. */
+.rdbar.loading .rdprog i { position: relative; z-index: 1; }
+.rdbar.loading .rdprog::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 45%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rd-acc) 40%, transparent), transparent);
+  animation: scan 1.3s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+.rdbar.loading .rdprog::after { animation: none; }}
+.rtext .ch-sep, .rtext.just .ch-sep { display: flex; align-items: center; justify-content: center; gap: 14px; width: min(64%, 240px); margin: 2.15em auto; color: var(--rd-acc); font-family: var(--font-head); font-size: 12.5px; font-weight: 400; line-height: 1; letter-spacing: 0; text-indent: 0; text-align: center; user-select: none; }
+.rtext .ch-sep::before, .rtext .ch-sep::after { content: ""; flex: 1 1 0; height: 1px; opacity: .48; }
+.rtext .ch-sep::before { background: linear-gradient(90deg, transparent, currentColor); }
+.rtext .ch-sep::after { background: linear-gradient(270deg, transparent, currentColor); }
+.rtext .chat-container { display: flex; flex-direction: column; gap: 6px; margin: 1.1em 0; }
+body.reading ::selection { background: color-mix(in srgb, var(--rd-acc) 30%, transparent); }
+/* khung xám chờ cho trang truyện */
+.skhero { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 40px; padding: 26px 0 10px; }
+.skhero .cv { display: block; aspect-ratio: 2/3; border-radius: var(--r); }
+.skhero .ln { display: block; height: 15px; border-radius: var(--r-sm); margin-bottom: 12px; }
+.skhero .ln.big { height: 34px; width: 58%; }
+.skhero .ln.mid { width: 86%; }
+.skhero .ln.sm { width: 42%; }
+.skhero .bx { display: block; height: 44px; width: 220px; border-radius: var(--r); margin-top: 20px; }
+.skchap { display: block; height: 17px; border-radius: var(--r-sm); margin: 12px 0; }
+@media (max-width: 700px) {
+.skhero { grid-template-columns: 130px minmax(0, 1fr); gap: 22px; }}
+/* bảng cài đặt đọc: chia nhóm cho dễ tìm */
+.sgrp { padding: 6px 2px 11px; border-bottom: 1px solid var(--rd-bd, var(--bd)); }
+.sgrp:last-of-type { border-bottom: 0; }
+.sgrp h5 { font-size: 10.5px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--rd-mut); padding: 11px 10px 3px; }
+.sgrp .srow2 { border-bottom: 0; padding: 9px 10px; }
+/* Trang đọc chỉ còn MỘT nền (tối — r91), nên cả cụm transition "lật nền" ở đây
+   đã thành vô nghĩa: nó còn TỆ hơn vô nghĩa, vì luật `transition` ghi đè trọn
+   danh sách của .toc a / .opts button / .rnav button — chúng mất luôn phần phai
+   màu khi trỏ, thành giật. r93 xoá hẳn cụm này; thanh đọc lấy nhịp transform ở
+   luật gốc `.rdbar` phía trên. */
+
+/* nút trong thanh đọc: nâng nhẹ khi trỏ */
+.ibo:hover { transform: translateY(-1px); }
+.ibo:active { transform: translateY(1px) scale(.96); }
+.rnav button:active { transform: scale(.995); }
+@media (prefers-reduced-motion: reduce) {
+.ibo, .rnav button { transform: none !important; }}
+/* báo lỗi chữ: ghi chú ở chân hộp thoại + ô xác nhận đã gửi */
+.modal .mf #rpNote { flex: 1; min-width: 0; margin-right: auto; text-align: left; }
+.modal .mb .rpcount { min-height: 16px; margin-top: 6px; text-align: right; }
+.modal .mb .rpcount.warn { color: var(--warn); font-weight: 650; }
+.modal .mb .okbox { display: grid; gap: 3px; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--bd);
+  border-left: 3px solid var(--ok); border-radius: var(--r); background: var(--bg2); color: var(--txt); }
+.modal .mb .okbox b { font-size: 14.5px; }
+/* Ngăn kéo không dùng display:none: panel luôn "có mặt" với visibility:hidden +
+   pointer-events:none nên transition trượt chạy được và không vào thứ tự tab. */
+.sheet { position: fixed; inset: 0; z-index: 65; visibility: hidden; pointer-events: none; }
+.sheet.on { visibility: visible; pointer-events: auto; }
+/* Ngăn kéo (mục lục, cài đặt đọc). r94: CHỈ trượt, KHÔNG đổi opacity cho tấm
+   panel — panel cao bằng cả màn hình, cho nó mờ dần là bắt máy dựng + ghép một
+   layer toàn màn hình mỗi khung; trên điện thoại đây đúng là chỗ "mở mục lục
+   thấy khựng". Mờ thì để riêng lớp phủ (nhỏ, rẻ). Nhịp: vào .2s, ra .14s — đóng
+   luôn nhanh hơn mở để bấm nhầm không phải chờ. */
+.sheet .scrim { position: absolute; inset: 0; background: rgba(18, 12, 8, .5);
+  opacity: 0; transition: opacity .14s linear; }
+.sheet.on .scrim { opacity: 1; transition-duration: .16s; }
+.sheet.on.closing .scrim { opacity: 0; }
+.sheet .pan { position: absolute; right: 0; top: 0; bottom: 0; width: min(430px, 92vw);
+  background: var(--rd-bg, var(--bg)); color: var(--rd-tx, var(--txt)); border-left: 1px solid var(--rd-bd, var(--bd));
+  display: flex; flex-direction: column;
+  transform: translateX(100%);
+  transition: transform .14s var(--ease-close); }
+.sheet.on .pan { transform: none; transition: transform .2s var(--ease-out); }
+.sheet.on.closing .pan { transform: translateX(100%); }
+.sheet .ph { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--rd-bd, var(--bd)); }
+.sheet .ph h4 { flex: 1; font-size: 18px; }
+.sheet .pb { flex: 1; overflow: auto; padding: 8px 12px 24px; }
+.sheet .dsearch { display: flex; align-items: center; gap: 9px; margin: 8px 8px 12px; padding: 9px 14px;
+  border: 1px solid var(--rd-bd, var(--bd)); border-radius: 99px; background: var(--rd-surf, var(--surf));
+  color: var(--rd-mut, var(--dim)); }
+/* ô tìm trong tấm trượt: cùng bệnh (input outline:0, vỏ pill không có focus) */
+.sheet .dsearch:focus-within { border-color: var(--ring);
+  box-shadow: 0 0 0 1px var(--ring), 0 0 0 4px var(--ring-halo); }
+.sheet .dsearch input { flex: 1; border: 0; outline: 0; background: transparent; }
+/* .toc-grp dính top 0 ngay TRONG khung cuộn .pb, nên khung này cũng cần vùng
+   cấm riêng (≈36px = 12+10,5+8 của nhãn nhóm + 1px kẻ + vòng focus). */
+#tocSheet .pb.toc { padding: 0 0 8px; scroll-padding-top: 36px; }
+.toc .ck { display: flex; color: var(--ok); }
+/* nhãn nhóm: chữ nhỏ + số lượng, một đường kẻ mảnh, dính khi cuộn */
+.toc-grp { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 2px;
+  padding: 12px 16px 8px 20px; border-bottom: 1px solid var(--rd-bd);
+  font: 700 var(--fs-kick)/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase;
+  color: var(--rd-mut, var(--mut)); position: sticky; top: 0; z-index: 1; background: var(--rd-bg); }
+.toc-grp i { font-style: normal; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.toc-grp:first-child { margin-top: 0; }
+/* chân khung: đang ở đâu trong truyện */
+.toc-foot { flex: 0 0 auto; display: flex; align-items: center; gap: 10px;
+  padding: 10px 20px 14px; border-top: 1px solid var(--rd-bd); font-size: 12px; color: var(--rd-mut); }
+.toc-foot .pos { font-variant-numeric: tabular-nums; }
+.toc-foot .bar { flex: 1; height: 3px; border-radius: 2px; background: var(--rd-surf2); overflow: hidden; }
+.toc-foot .bar i { display: block; height: 100%; background: var(--rd-acc); border-radius: 2px;
+  transition: width var(--t-slow) var(--ease-out); }
+.toc-foot b { color: var(--rd-tx); font-weight: 650; font-size: 12.5px; max-width: 52%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srow2 { display: flex; align-items: center; gap: 12px; padding: 14px 10px; border-bottom: 1px solid var(--rd-bd, var(--bd)); }
+.srow2 > span { flex: 1; font-size: 13.5px; font-weight: 650; }
+.lightbox { position: fixed; inset: 0; z-index: 90; display: none; place-items: center; background: rgba(10, 7, 5, .93);
+  padding: 24px; }
+.lightbox.on { display: grid; }
+.lightbox img { max-width: 100%; max-height: 88vh; border-radius: var(--r); }
+body.reading #toTop { display: none !important; }
+/* =========================== TIỆN ÍCH & THIẾT BỊ ========================= */
+@media (max-width: 900px) {
+  .shero .in { grid-template-columns: 150px minmax(0, 1fr); gap: 0 24px; }
+  .shero .cover { width: 100%; }
+  .shero .hC { padding: 20px 20px 16px; }
+  .shero h1 { font-size: 26px; }
+  .shero .bar { margin-left: -20px; margin-right: -20px; padding-left: 20px; padding-right: 20px; }
+  /* nhãn bìa hạ cỡ theo bìa, giữ đúng cấu trúc (chỉ scale, không đổi bố cục) */
+  .shero .cover .b18 { width: 24px; height: 24px; left: 6px; top: 6px; font-size: var(--fs-min); border-width: 1px; }
+/* máy nhỏ: một cột — bìa thu 132px rồi chữ xuống dưới hết bề ngang thẻ;
+   nhồi chữ cạnh bìa 104px thì hàng meta và nút bị bóp, chữ gãy giữa từ. */
+@media (max-width: 620px) {
+  .shero .hC { padding: 14px; border-radius: 13px; }
+  /* Máy hẹp: tiêu đề chiếm hết bề ngang (tiêu đề dài mà nhồi cạnh bìa 132px thì
+     gãy thành 3–4 dòng, có khi còn treo mỗi dấu “-” một dòng). Bìa và phần tác
+     giả nằm cạnh nhau ngay dưới tiêu đề. */
+  .shero .in { grid-template-columns: 132px minmax(0, 1fr); gap: 0 14px; }
+  .shero .cover { grid-column: 1; grid-row: 2; width: 100%; }
+  .shero h1 { grid-column: 1 / -1; grid-row: 1; margin: 0 0 13px; font-size: 20px; line-height: 1.22; }
+  .shero .txtW { display: contents; }
+  .shero .txtC { grid-column: 2; grid-row: 2; align-self: start; min-width: 0; }
+  .shero .rest { grid-column: 1 / -1; grid-row: 3; }
+  /* tác giả và số liệu xuống dòng thay vì chen dấu ngăn vào cuối dòng */
+  .shero .who { display: block; margin: 0; font-size: 11.5px; line-height: 1.45; }
+  .shero .who .u { display: block; }
+  .shero .who i { display: none; }
+  .shero .stat { display: block; margin: 7px 0 0; }
+  .shero .stat > .p { display: flex; align-items: baseline; gap: 5px; margin-top: 4px; }
+  .shero .stat i { font-size: var(--fs-kick); letter-spacing: .11em; }
+  .shero .stat b { font-size: 11.5px; line-height: 1.5; }
+  .shero .synwrap { margin-top: 14px; }
+  .shero .syn, .shero .synwrap > .synin { font-size: 12.5px; line-height: 1.7; }
+  .shero .synbtn { margin-top: 9px; font-size: 11.5px; }
+  /* thanh đáy: điểm một hàng, nút một hàng — nút chính giãn, hai nút phụ 44×44 */
+  .shero .bar { margin: 14px -14px 0; padding: 13px 14px 0; flex-wrap: wrap; gap: 12px; }
+  .shero .bar .btn-row { order: 1; width: 100%; }
+  .shero .bar .mini { order: 2; width: 100%; min-width: 0; max-width: none; }
+  .shero .btn-row .btn { height: 44px; font-size: 12px; }
+  .shero .btn-row .btn.pri { flex: 1 1 auto; }
+  .shero .btn-row .btn.ic, .shero .btn-row .btn.tx { width: 44px; height: 44px; flex: 0 0 44px;
+    padding: 0; justify-content: center; }
+  .shero .btn-row .btn.ic { order: 3; }
+  .shero .btn-row .btn.tx { order: 2; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09);
+    background: rgba(255, 255, 255, .045); color: rgba(255, 255, 255, .66); }
+  .shero .btn-row .btn.tx .lbl { display: none; }
+  .shero .editable-rating { margin: 9px 0 0; }
+  .shero .editable-rating .rating-control { gap: 6px; }
+  .shero .editable-rating .stars .st { width: 24px; height: 28px; }
+  .shero .editable-rating svg { width: 12px; height: 12px; }
+  .shero .editable-rating .rl { display: none; }}
+
+  .rnav { grid-template-columns: 1fr 1fr; }
+  .rnav .mid { grid-column: 1 / -1; order: -1; }}
+@media (max-width: 620px) {
+.chapgrid { grid-template-columns: 1fr; }
+/* thanh trên trang đọc: giữ một hàng, bỏ bớt nút phụ (vẫn có ở hàng nút cuối chương) */
+  .rdbar .in { padding: 8px 12px; gap: 8px; }
+.rdbar .ttl b { font-size: 13.5px; }
+.rdbar .tools { gap: 0; }
+.rdbar .tsep { display: none; }
+/* giữ đủ 4 công cụ trên máy nhỏ: Đánh dấu + Tập trung vẫn bấm được ngay, mỗi nút đúng 44×44 (bản trước thu về 30px rồi ẩn mất hai nút này) */
+  .ibo { width: 44px; height: 44px; }
+.rdbar .in { padding: 4px 8px; gap: 6px; }
+/* máy nhỏ: bỏ phần trăm và hai mũi tên chương (đã có thanh chuyển chương ở
+     cuối chương + vuốt ngang), nhường chỗ cho tên chương và 4 công cụ */
+  .rdbar .rdpct { display: none; }
+#rdPrev, #rdNext { display: none; }}
+/* màn hình cảm ứng: tắt hiệu ứng "treo" của :hover để thao tác không bị khựng */
+@media (hover: none) {
+  .shero .rx:hover .rx-art { background: transparent;
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rx) 62%, transparent); }}
+body[data-rd-font="serif"], body[data-rd-font="georgia"], body[data-rd-font="times"] { --rd-font: var(--font-head); }
+body[data-rd-font="sans"], body[data-rd-font="bevn"], body[data-rd-font="roboto"], body[data-rd-font="inter"], body[data-rd-font="arial"] { --rd-font: "Be Vietnam Pro", var(--font); }
+.ract > * { transition: color var(--t) var(--ease), border-color var(--t) var(--ease),
+  background var(--t) var(--ease), transform var(--t) var(--ease); }
+/* footer v2: gọn, chuyên nghiệp, 3 cột như mẫu */
+
+ /* reader settings v2: sliders + fullscreen */
+.srow2.sl { flex-direction: column; align-items: stretch; gap: 8px; }
+.srow2.sl .sl-head { display:flex; justify-content: space-between; align-items:center; }
+.srow2.sl .sl-head span { font-size: 13.5px; font-weight: 650; }
+.srow2.sl .sl-head b { font-size: 12px; color: var(--rd-mut); font-variant-numeric: tabular-nums; }
+.srow2 input[type="range"] { width: 100%; accent-color: var(--rd-acc, var(--acc)); height: 28px; }
+.srow2 .hint { font-size: 11.5px; color: var(--rd-mut); }
+.rdbar .fs { margin-left: 2px; }
+body:fullscreen { background: var(--rd-bg); }
+body:fullscreen .rdbar { background: var(--rd-bg); }
+/* khung bình luận TRONG TRANG ĐỌC — chi tiết ở khối .rdcmts cuối tệp */
+/* Chế độ tập trung chỉ nên dọn những thứ QUANH chữ (crumb, meta, hàng nút).
+   Bản cũ ẩn cả #rdCmts ⇒ bấm nút “Bình luận” trong lúc đang tập trung thì
+   không thấy gì, tưởng bình luận hỏng. Khung bình luận ở cuối chương vẫn hiện. */
+@media (max-width: 700px) {
+.rdcmts { padding: 28px 16px 48px; }}
+/* thích = trái tim; trạng thái đã thích thì tô đặc cho rõ */
+#actLike.on .i, #likeBtn.on .i { fill: currentColor; }
+#rdVotes { color: var(--rd-mut, var(--mut)); }
+.gate .who { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--bd); font-size: 12.5px; color: var(--mut); }
+.gate .who b { color: var(--txt); }
+@media (max-width: 620px) {
+.reprow .ract { width: 100%; }}
+/* ---------- ĐIỆN THOẠI: chữ nhỏ nhất phải đọc được, nút phải bấm trúng ----------
+   Trước đây có nhãn 9–10, 5px (huy hiệu 18+, pill, nhãn lọc…) và nút cao 26–36px.
+   Trên màn 375px thì vừa khó đọc vừa dễ bấm trượt, nên nâng sàn: chữ ≥ 11px, nút chính ≥ 40px; nhãn dài được xuống dòng thay vì tràn ra ngoài màn hình. */
+@media (max-width: 560px) {
+  .ibo { width: 40px; }}
+@media (pointer: coarse) {
+  .racts-row button { min-height: 44px; }}
+.synwrap.clamp.open > .synin { max-height: none; overflow: visible; mask-image: none; -webkit-mask-image: none; }
+.space-dialog .space-dialog-lead { margin: 14px 0 0; font-size: 13px; }
+/* Editable star rating + showValue. Solid icons, no decorative loop/bounce. */
+/* nền đọc chỉ còn TỐI nên cặp luật sáng/tối cũ gộp làm một; màu sao vào token */
+.editable-rating { display: block; margin: 18px 0; --rating-empty: var(--rd-star-off); --rating-fill: var(--rd-star); }
+.rating-main { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
+.rating-main .rl { order: 2; flex-basis: 100%; }
+.rating-control { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
+.rating-value { flex: none; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--mut); white-space: nowrap; }
+.rating-value b { color: var(--txt); font-weight: 600; }
+.editable-rating .stars { gap: 0; }
+.editable-rating .stars .st { position: relative; width: 36px; height: 44px; display: grid; place-items: center; background: transparent; border: 0; padding: 5px; transform: none; }
+.editable-rating .stars .st::after { display: none; }
+.editable-rating svg { width: 26px; height: 26px; fill: var(--rating-empty); stroke: var(--rating-empty); stroke-width: 1.4; stroke-linejoin: round; transition: fill 200ms ease, stroke 200ms ease; }
+.editable-rating .st.on svg { fill: var(--rating-fill); stroke: var(--rating-fill); }
+@media (hover:hover) and (pointer:fine) {
+.editable-rating .stars:has(.st:not(:disabled):hover) .st svg { fill: var(--rating-empty); stroke: var(--rating-empty); }
+.editable-rating .stars .st:not(:disabled):hover svg, .editable-rating .stars .st:has(~ .st:not(:disabled):hover) svg { fill: var(--rating-fill); stroke: var(--rating-fill); }}
+.editable-rating .st:focus-visible { outline: 2px solid var(--acc); border-radius: 6px; outline-offset: 1px; }
+.editable-rating .st:disabled { opacity: 1; cursor: wait; }
+.rating-own { display: block; min-height: 1.65em; margin-top: 7px; font-size: 12px; line-height: 1.65; color: var(--mut); }
+.rating-remove { font-size: 12px; color: var(--mut); text-decoration: underline; text-underline-offset: 4px; padding: 8px 0; }
+@media(max-width:600px) {
+.editable-rating svg { width: 24px; height: 24px; }
+.editable-rating .stars .st { width: 36px; height: 44px; padding: 6px; }
+.rating-control { gap: 10px; }}
+@media(prefers-reduced-motion:reduce) {
+.editable-rating svg { transition: none !important; }}
+.editable-rating .stars.act .st:hover, .editable-rating .stars.act .st:active { transform: none; }
+.pin { animation: quiet-reveal 300ms ease-out both; }
+/* ---- 5. trang truyện: hàng "thao tác" và khối đánh giá không tràn ------------
+   Màn rất hẹp (≤360px): 5 sao + số điểm + nút rút đánh giá phải xuống hàng
+   gọn thay vì ép nhau tràn mép. */
+@media (max-width: 360px) { .editable-rating .stars .st { width: 32px; height: 42px; padding: 4px; }
+  .editable-rating svg { width: 22px; height: 22px; }
+  .rating-control { gap: 8px; }
+  .rating-remove { white-space: nowrap; }}
+/* ---- 7. trang truyện: tên dài / giá trị dài không đẩy vỡ khung ------------- */
+.shero h1, .shero .who b { overflow-wrap: anywhere; }
+.rdhead h1 { overflow-wrap: anywhere; }
+.synbtn { max-width: 100%; }
+.synbtn .syn-label { min-width: 0; }
+.shelf-choice-list { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 0; }
+.shelf-choice-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--bd); border-radius: 10px; background: var(--surf); cursor: pointer; text-align: left; transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
+.shelf-choice-item:hover { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 5%, var(--surf)); }
+.shelf-choice-item.on { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 10%, var(--surf)); }
+.shelf-choice-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.shelf-choice-name { font-weight: 600; font-size: 14px; color: var(--txt); }
+.shelf-choice-meta { font-size: 12px; color: var(--mut); }
+.shelf-choice-status { flex: none; font-size: 12.5px; font-weight: 600; color: var(--acc); }
+/* Tóm tắt: dùng một biên rõ ràng khi mở, không phụ thuộc vào max-height:none
+   (một số trình duyệt giữ vùng overflow cũ trong lúc transition). */
+.synwrap.clamp.open > .synin { max-height: 5000px; height: auto; overflow: visible !important; mask-image: none !important; -webkit-mask-image: none !important; }
+.synwrap.clamp > .synin { transition: max-height 320ms var(--ease); }
+.synbtn .i { transition-duration: var(--t-fast); }
+/* mũi tên “Đọc giới thiệu đầy đủ” chỉ sang phải; mở ra thì xoay xuống, cùng nhịp
+   với chính khung giới thiệu đang giãn — trước đây nó đứng im nên bấm xong không
+   có phản hồi nào ngoài chữ đổi. */
+.synbtn[aria-expanded="true"] .i { transform: rotate(90deg); }
+/* ============================================================================
+   KHÓA TRUYỆN BẰNG MẬT MÃ (bản 1.10.0)
+   ----------------------------------------------------------------------------
+   Thẻ truyện VẪN hiện ở trang chủ/thư viện — chỉ thêm huy hiệu ổ khóa.
+   Trang truyện: hero + giới thiệu công khai, phần chương thay bằng hộp nhập
+   mật mã (.lockgate). Mốc thiết kế: cùng ngôn ngữ với chốt 18+ (pill, badge).
+   ========================================================================== */
+/* huy hiệu ổ khóa trên bìa (thẻ lưới, hero trang chủ, trang truyện) */
+.lock-cover { position: absolute; top: 8px; right: 8px; z-index: 2;
+  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: color-mix(in srgb, var(--rd-tip-bg) 78%, transparent); color: var(--rd-tip-tx);
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  backdrop-filter: blur(3px); pointer-events: none; }
+.lock-cover .i { width: 13px; height: 13px; }
+.card .th .lock-cover { top: 8px; right: 8px; }
+@media (max-width: 560px) {
+.lock-cover { width: 22px; height: 22px; }
+.lock-cover .i { width: 11px; height: 11px; }}
+#chapSec.lockon .chapbar, #chapSec.lockon #chapGrid { display: none; }
+/* CỔNG MẬT MÃ (làm lại đợt 1.24 theo yêu cầu người dùng: bản trước "quá xấu và
+   AI slop"). Bỏ huy hiệu tròn 58px, bỏ chữ căn giữa, bỏ quầng vàng + bóng đổ —
+   bộ ba ấy là thứ khiến cổng trông như khuôn mẫu dựng sẵn chứ không như một phần
+   của kho. Nay nói bằng đúng ngôn ngữ của kho: nhãn trên ô, ô nhập và nút Mở là
+   MỘT thanh (input-group kiểu Bootstrap / ô mật khẩu Notion), chữ lỗi nằm dưới
+   thanh, tất cả căn trái trên nền phẳng một màu. */
+.lockgate { max-width: 560px; margin: 8px auto 0; padding: 22px 22px 20px;
+  border: 1px solid var(--bd); border-radius: 12px; text-align: left;
+  background: var(--surf); }
+/* ổ khoá nhỏ nằm CỦNG dòng tiêu đề: vẫn nhận ra cổng khoá ngay, nhưng không
+   chiếm nguyên một hàng dọc như huy hiệu tròn. */
+.lockgate h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 18px; }
+.lockgate h3 .i { width: 16px; height: 16px; flex: none; color: var(--gold); }
+.lockgate .lg-sub { margin: 0 0 14px; max-width: 46ch; color: var(--mut); font-size: 13px; line-height: 1.6; }
+/* Mất mạng không phải lỗi của người đọc: không tô nền đỏ cả mảng như bản cũ,
+   chỉ một gạch trái màu cảnh báo đủ để mắt ghé qua rồi đi tiếp. */
+.lockgate .lg-warn { margin: 0 0 14px; padding: 1px 0 1px 10px; font-size: 12.5px;
+  border-left: 2px solid var(--warn); color: var(--warn); }
+.lockgate .fl { margin: 0 0 6px; }
+/* MỘT thanh duy nhất: ô nhập + nút hiện/ẩn + nút Mở chung một viền. Hai hộp rời
+   nhau ở bản cũ buộc mắt tự hiểu chúng thuộc cùng một hành động. */
+.lockgate .lg-bar { display: flex; align-items: stretch; border: 1px solid var(--bd-ui);
+  border-radius: var(--r); background: var(--surf2);
+  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+.lockgate .lg-bar:hover { border-color: var(--bd-ui-hi); }
+/* vòng focus ôm CẢ thanh: ô bên trong đã bỏ viền riêng, nếu để .inp:focus tự vẽ
+   sẽ thành hai hình chữ nhật lồng nhau. */
+.lockgate .lg-bar:focus-within { border-color: var(--ring);
+  box-shadow: 0 0 0 1px var(--ring), 0 0 0 4px var(--ring-halo); }
+.lockgate .lg-bar .inp, .lockgate .lg-bar .inp:focus { border: 0; background: transparent; box-shadow: none; }
+/* TRÌNH DUYỆT CŨNG CÓ MẮT RIÊNG: Chromium/Edge trên Windows vẽ sẵn một nút hiện mật
+   mã ở cuối ô type=password, nên .lg-eye của ta thành CON MẮT THỨ HAI — hai con mắt
+   lệch cỡ đứng cạnh nhau, đúng cái người dùng nhìn vào ảnh và kêu "còn kì kì".
+   Ẩn nút bẩm sinh để một hành động chỉ còn một mặt. */
+.lockgate .lg-bar .inp::-ms-reveal, .lockgate .lg-bar .inp::-ms-clear { display: none; }
+/* Nút hiện/ẩn NẰM TRONG ô nhập. Ô phải chừa đệm phải đúng bằng chỗ nút chiếm,
+   không thì mật mã dài chui xuống dưới nút và người đọc vẫn không dò được. */
+.lockgate .lg-field { position: relative; display: flex; flex: 1; min-width: 0; }
+.lockgate .lg-field .inp { flex: 1; min-width: 0; height: 46px; padding-right: 78px; }
+.lockgate .lg-eye { position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+  display: inline-flex; align-items: center; gap: 5px; height: 32px; min-width: 32px;
+  padding: 0 8px; border: 0; border-radius: 6px; background: transparent; cursor: pointer;
+  color: var(--mut); font-family: inherit; font-size: 12.5px; font-weight: 650; line-height: 1;
+  transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease); }
+.lockgate .lg-eye .i { width: 15px; height: 15px; flex: none; }
+.lockgate .lg-eye:hover { color: var(--txt); background: color-mix(in srgb, var(--surf2) 70%, transparent); }
+/* Đang hiện thì nút phải TRÔNG như đang bật: aria-pressed là cho đọc màn hình,
+   còn mắt thường cần dấu hiệu riêng — đổi sang vàng của chốt khoá. */
+.lockgate .lg-eye[aria-pressed="true"] { color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 14%, transparent); }
+/* icon và nhãn của nút Mở truyện tách hai span để JS đổi chữ mà không nuốt svg */
+.lockgate .lg-ico { display: inline-flex; }
+/* nút Mở là khúc cuối của thanh: lùi vào 4px và bo ít hơn thanh một chút để nhìn
+   như một phím đặt trong ổ, không phải một hộp lạ dán bên cạnh ô nhập. */
+.lockgate .lg-go { display: inline-flex; align-items: center; gap: 7px; margin: 4px;
+  padding: 0 14px; border: 0; border-radius: calc(var(--r) - 2px); cursor: pointer;
+  background: var(--acc); color: var(--on-acc); font-family: inherit;
+  font-size: 13px; font-weight: 700; letter-spacing: .01em; white-space: nowrap;
+  transition: background var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease); }
+.lockgate .lg-go:hover { background: color-mix(in srgb, var(--acc) 86%, var(--txt)); }
+.lockgate .lg-go:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+/* Nhãn nút hiện/ẩn: MỘT dòng và không co lại. Ô nhập chừa padding-right 78px
+   đúng bằng cỡ "icon + Hiện", nên nhãn mà xuống dòng là nút tràn lên phần chữ
+   người đọc vừa gõ. */
+.lockgate .lg-eye-t { flex: none; white-space: nowrap; }
+.lockgate .lg-lbl { white-space: nowrap; }
+/* Đang chờ thì mờ ít hơn nút chết và đổi con trỏ: "Đang mở…" là dòng chữ người
+   đọc ĐANG đọc để biết máy còn làm, làm mờ như .btn.off là bắt họ nheo mắt. */
+.lockgate #unlockGo[aria-disabled="true"] { opacity: .7; cursor: progress; }
+.lockgate .lg-ico .i { width: 15px; height: 15px; }
+.lockgate .lg-hint { margin: 8px 0 0; font-size: 12.5px; color: var(--warn); text-align: left; }
+.lockgate .lg-hint[hidden] { display: none; }
+.lockgate .lg-msg { min-height: 1.2em; margin: 10px 0 0; font-size: 13px; color: var(--mut); }
+/* chưa có thông báo thì dòng thông báo chiếm 0 chiều cao: để min-height thường trực
+   là dưới thanh luôn hụt một khoảng trống vô chủ (cũng là một chỗ "kì" trong ảnh).
+   Không dùng display:none — đây là live region, ẩn đi thì trình đọc màn hình câm. */
+.lockgate .lg-msg:empty { min-height: 0; margin-top: 0; }
+.lockgate .lg-msg.err { color: var(--err); font-weight: 600; }
+@media (max-width: 560px) {
+.lockgate { margin: 4px 0 0; padding: 24px 16px 20px; }
+.lockgate .lg-go { padding: 0 10px; }
+.lockgate .lg-go .lg-ico { display: none; }}
+/* --- bình luận cuối chương đọc: chữ to hơn, ô nhập đúng nền đọc ------------- */
+.rdcmts .cmt-head2 b { font-family: var(--font-head); font-size: 21px; font-weight: 700; letter-spacing: -.02em; }
+.rdcmts .cmt-head2 .cmt-count { font-size: 12.5px; color: var(--rd-mut, var(--mut)); }
+.rdcmts .cmt-name { background: transparent; color: var(--rd-tx, var(--txt)); border: 0;
+  border-bottom: 1px solid var(--rd-bd, var(--bd)); border-radius: 0; font-size: 14px; padding: 9px 0; }
+.rdcmts .cmt-name:focus { border-color: var(--rd-acc, var(--acc)); }
+.rdcmts .cmt-text { font-size: 15px; line-height: 1.72; color: var(--rd-tx, var(--txt)); }
+.rdcmts .cmt-item { border-top-color: var(--rd-bd, var(--bd)); }
+.rdcmts .cmt-sticker-open { border: 0; background: transparent; color: var(--rd-mut, var(--mut));
+  padding: 0 4px; font-weight: 600; }
+.rdcmts .cmt-sticker-open:hover { background: var(--rd-surf2, var(--surf2)); color: var(--rd-tx, var(--txt)); }
+.rdcmts .cmt-actions .btn { border-radius: 10px; }
+/* --- bình luận trong trang đọc (vòng 90): hàng phẳng, avatar viền mảnh, form thu thành một hàng chữ — không hộp lồng hộp, không viên thuốc ----- */
+.rdcmts { max-width: var(--rd-w, 720px); margin: 0 auto; padding: 34px 20px 56px; }
+/* Bình luận là khối dài nhất trang: `content-visibility:auto` để phần ngoài màn
+   hình chỉ dựng khi cuộn gần tới; `contain-intrinsic-size` giữ chiều cao đã đo
+   nên thanh cuộn không nhảy. */
+.rdcmts .cmt-item, .rdcmts .cmt-thread > .cmt-item { content-visibility: auto; contain-intrinsic-size: auto 132px; }
+.rdcmts .cmt-wrap { margin-top: 0; }
+.rdcmts .cmt-head2 { display: flex; align-items: baseline; gap: 9px; margin: 0 0 4px;
+  padding-bottom: 12px; border-bottom: 1px solid var(--rd-bd, var(--bd)); }
+.rdcmts .cmt-head2 b { font-family: var(--font-head); font-size: 21px; font-weight: 700;
+  letter-spacing: -.02em; color: var(--rd-tx, var(--txt)); }
+.rdcmts .cmt-n { padding: 0; border-radius: 0; background: transparent; font-size: 12.5px;
+  font-weight: 500; color: var(--rd-mut, var(--mut)); }
+.rdcmts .cmt-hint { display: none; }
+.rdcmts .cmt-status { padding: 16px 0 4px; text-align: left; font-size: 14px; line-height: 1.6;
+  color: var(--rd-mut, var(--mut)); }
+/* một hàng “Viết bình luận…” */
+.rdcmts .cmt-open { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 54px;
+  padding: 0 2px; border: 0; border-bottom: 1px solid var(--rd-bd, var(--bd)); background: transparent;
+  font: inherit; font-size: 15px; color: var(--rd-mut, var(--mut)); text-align: left; cursor: pointer;
+  transition: color var(--t) var(--ease); }
+.rdcmts .cmt-open:hover { color: var(--rd-tx, var(--txt)); }
+.rdcmts .cmt-open-plus { font-size: 15px; color: var(--rd-acc, var(--acc)); }
+.rdcmts .cmt-form { margin: 18px 0 8px; gap: 12px; }
+.rdcmts .cmt-form .cmt-ava { width: 30px; height: 30px; font-size: 12px; }
+/* hàng bình luận: chỉ một đường kẻ trên, không nền, không khung */
+.rdcmts .cmt-item { padding: 16px 0; border-top: 1px solid var(--rd-bd, var(--bd)); gap: 14px; }
+.rdcmts .cmt-list > .cmt-thread:first-child .cmt-item { border-top: 1px solid var(--rd-bd, var(--bd)); }
+.rdcmts .cmt-ava { width: 30px; height: 30px; background: transparent; font-size: 12px;
+  border: 1px solid var(--rd-bd, var(--bd)); color: var(--rd-mut, var(--mut)); }
+.rdcmts .cmt-h { gap: 7px; font-size: 13.5px; align-items: baseline; }
+.rdcmts .cmt-h b { color: var(--rd-tx, var(--txt)); }
+.rdcmts .cmt-time { font-size: 12px; color: var(--rd-mut, var(--mut)); }
+.rdcmts .cmt-time:before { content: "· "; }
+.rdcmts .cmt-guest, .rdcmts .cmt-ch { padding: 0; border: 0; border-radius: 0; background: transparent;
+  font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--rd-mut, var(--mut)); }
+.rdcmts .cmt-reply { min-height: 32px; margin-left: auto; padding: 0 2px; font-size: 12px;
+  color: var(--rd-mut, var(--mut)); }
+.rdcmts .cmt-reply:hover { color: var(--rd-tx, var(--txt)); }
+.rdcmts .cmt-h .cmt-del { margin-left: 4px; min-width: 32px; min-height: 32px; }
+.rdcmts .cmt-thread.is-reply { margin-left: 44px; border-left: 1px solid var(--rd-bd, var(--bd)); padding-left: 14px; }
+/* sticker đã đăng: ảnh trần + nhãn nhỏ */
+.rdcmts .cmt-sticker-posted { margin-top: 8px; }
+.rdcmts .cmt-sticker-posted .cmt-sticker-card { padding: 0; border: 0; background: transparent; gap: 8px;
+  color: var(--rd-mut, var(--mut)); }
+.rdcmts .cmt-sticker-posted .cmt-sticker-card img { width: 40px; height: 40px; }
+/* ô viết: đường kẻ mảnh, chữ đúng màu nền đọc */
+.rdcmts .cmt-field textarea { min-height: 84px; border-radius: 10px; background: transparent;
+  border-color: var(--rd-bd, var(--bd)); color: var(--rd-tx, var(--txt)); font-size: 15px; line-height: 1.7;
+  padding: 10px 12px; }
+.rdcmts .cmt-field textarea:focus { border-color: var(--rd-acc, var(--acc)); box-shadow: none; }
+.rdcmts .cmt-actions { margin-top: 12px; gap: 12px; }
+.rdcmts .cmt-actions .cmt-meta { font-size: 12px; color: var(--rd-mut, var(--mut)); }
+.rdcmts .cmt-actions .btn.pri { min-height: 44px; padding: 0 22px; border-radius: 10px; font-size: 14px; }
+.rdcmts .cmt-reply-form { border: 0; border-left: 1px solid var(--rd-bd, var(--bd)); border-radius: 0;
+  background: transparent; padding: 2px 0 2px 14px; }
+.rdcmts .cmt-reply-label { font-size: 12.5px; color: var(--rd-mut, var(--mut)); }
+/* --- bình luận trong trang đọc: bộ lọc thành tab chữ, không phải viên thuốc --- */
+.rdcmts .cmt-filters { gap: 16px; border-bottom: 1px solid var(--rd-bd, var(--bd)); margin-bottom: 14px; }
+.rdcmts .cmt-filters .tab { padding: 4px 0 8px; border: 0; border-radius: 0; background: transparent;
+  font-weight: 650; color: var(--rd-mut, var(--mut)); box-shadow: inset 0 -2px 0 transparent; }
+.rdcmts .cmt-filters .tab:hover { color: var(--rd-tx, var(--txt)); }
+.rdcmts .cmt-filters .tab.on { background: transparent; color: var(--rd-acc, var(--acc));
+  box-shadow: inset 0 -2px 0 var(--rd-acc, var(--acc)); }
+/* ô tìm trong mục lục: một đường kẻ, không phải viên thuốc */
+#tocSheet .dsearch { margin: 0; padding: 10px 20px; border: 0; border-radius: 0;
+  border-bottom: 1px solid var(--rd-bd, var(--bd)); background: transparent; }
+/* sticker trong khung bình luận đọc: nút chữ + bảng chọn phẳng, không thẻ */
+.rdcmts .cmt-sticker-open { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px;
+  border: 0; border-radius: 0; background: transparent; color: var(--rd-acc, var(--acc));
+  font-size: 13px; font-weight: 600; }
+.rdcmts .cmt-sticker-open:hover { background: transparent; color: var(--rd-tx, var(--txt)); }
+.rdcmts .cmt-sticker-open:focus-visible { outline: 2px solid var(--rd-acc, var(--acc)); outline-offset: 3px; border-radius: 6px; }
+.rdcmts .cmt-sticker-selected { padding: 0; border: 0; border-radius: 0; background: transparent; gap: 8px; }
+.rdcmts .cmt-sticker-selected .cmt-sticker-card img { width: 34px; height: 34px; }
+.rdcmts .cmt-sticker-selected .cmt-sticker-card span:last-child { font-size: 12.5px;
+  color: var(--rd-mut, var(--mut)); }
+.rdcmts .cmt-sticker-picker { border: 1px solid var(--rd-bd, var(--bd)); border-radius: 10px;
+  background: transparent; padding: 10px; gap: 6px; }
+.rdcmts .cmt-sticker-option { border: 0; border-radius: 8px; background: transparent; }
+.rdcmts .cmt-sticker-option:hover { background: var(--rd-surf2, var(--surf2)); }
+.rdcmts .cmt-sticker-option img { width: 48px; height: 48px; }
+.rdcmts .cmt-head2 { border-bottom: 0; padding-bottom: 4px; }
+/* máy nhỏ: nút trên thanh đọc giữ đúng 44×44 (luật .ibo 40px ở trên áp cho
+   thanh đầu trang, không áp cho trình đọc) */
+@media (max-width: 560px) { #rd .rdbar .ibo { width: 44px; height: 44px; }}
+
+/* Liên kết nhỏ trong dòng (tác giả · couple): nới vùng chạm lên 24 px theo
+   WCAG 2.2 (2.5.8) mà không đổi nhịp chữ — chỉ thêm đệm dọc. */
+.who a.u { display: inline-flex; align-items: center; min-height: 24px; }
+
+#shero { min-height: 418px; }
+@media (min-width: 640px) and (max-width: 1023px) { #shero { min-height: 375px; }}
+@media (max-width: 639px) { #shero { min-height: 455px; }}
+/* khung xám chờ phải cao ĐÚNG bằng nội dung thật, nếu không thì lúc thay nhau
+   mép trên của thanh tab và danh sách chương vẫn nhích (đo được 4px ở bản
+   ≥1024px). Số dưới đây = chiều cao thật − 32px đệm của .shero. */
+.skhero { min-height: 386px; }
+@media (min-width: 640px) and (max-width: 1023px) { .skhero { min-height: 343px; }}
+@media (max-width: 639px) { .skhero { min-height: 423px; }}
+
+/* ====================== GƯƠNG THỨ TỰ TẦNG (đừng xoá) =======================
+   Ba nhóm luật dưới đây nằm trong các khối @media DÙNG CHUNG của src/cz.css
+   (chúng còn phục vụ .pill, .b18, .tbl th, .hbtn, .nav a, .pg, .wrap… ở trang
+   khác) nên không dời sang đây được. Trước khi tách, chúng đứng SAU các luật
+   trang đọc nên thắng; nay cz-reader.css nạp sau cz.css nên phải nhắc lại đúng
+   phần khai báo chạm selector trang đọc, nếu không trang đọc đổi cỡ:
+     · .ibo cao 40px → 44px trên màn ≤560px (thanh công cụ trang đọc phình ra);
+     · .sgrp h5 11px → 10,5px trên màn ≤560px (thủng sàn chữ ≥11px đã đặt ra
+       cho điện thoại);
+     · lề ngang .rdhead/.rtext/.ract/.rend/.rnav 18px → 20–24px ở ≤900px.
+   Sửa ba khối @media đó trong src/cz.css thì sửa luôn ở đây.
+   Đã kiểm bằng DOM thật của trang truyện (jsdom): chỉ 3 nhóm này đổi kết quả. */
+@media (max-width: 900px) { .rdhead, .rtext, .ract, .rend, .rnav { padding-left: 18px; padding-right: 18px; } }
+@media (max-width: 560px) {
+  .sgrp h5 { font-size: 11px; }
+  .ibo { height: 40px; } }

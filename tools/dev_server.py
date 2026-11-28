@@ -323,8 +323,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.wfile.write(body)
 
     #: tệp quyết định “bản đang chạy” — đổi một cái là trang tự tải lại
-    BUILD_FILES = ('index.html', 'cz.css', 'cz-hero.js', 'cz-home.js',
-                   'cz-app.js', 'sw.js')
+    BUILD_FILES = ('index.html', 'cz.css', 'cz-reader.css', 'cz-hero.js',
+                   'cz-home.js', 'cz-app.js', 'sw.js')
 
     def build_stamp(self):
         """Dấu vân tay của bản đang phục vụ (mtime + kích thước các tệp chính)."""

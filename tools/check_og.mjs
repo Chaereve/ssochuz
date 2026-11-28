@@ -3,7 +3,7 @@
    ----------------------------------------------------------------------------
    Vì sao: tools/build_og.mjs chạy tay (`npm run og`). Quên chạy sau khi thêm bộ
    hoặc sửa tên/bìa/giới thiệu ⇒ bot Zalo/Facebook/Google đọc thẻ cũ, hoặc bộ mới
-   rơi về shell chung có <title>Đang tải…</title>.
+   rơi về shell chung có <title>Truyện</title>.
 
    Cách kiểm: KHÔNG viết lại logic của build_og (hai bản sẽ lệch nhau theo thời
    gian). Chép build_og.mjs + đúng 3 tệp đầu vào (data/registry.json, truyen.html,

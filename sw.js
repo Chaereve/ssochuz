@@ -12,7 +12,7 @@
    ⚠ MỖI LẦN ĐỔI ?v= TĨNH (cz.css/cz-*.js): sửa cả PRECACHE dưới đây + tăng
    CZ_SW_VER → trình duyệt tự tải SW mới, hiện “Đã có bản cập nhật — tải lại”.
    ========================================================================== */
-var CZ_SW_VER = '20261124v20';
+var CZ_SW_VER = '20261126v35';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -41,6 +41,9 @@ var PRECACHE = [
   '/cz-space.js?v=20261012n',
   '/manifest.webmanifest',
   '/cz.css?v=20261121r131',
+  /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
+     trong shell nên giữ tệp này để đọc offline không mất kiểu. */
+  '/cz-reader.css?v=20261121r131',
   '/cz-app.js?v=20261120r130',
   '/cz-home.js?v=20261121r131',
   '/cz-story.js?v=20261101r99',

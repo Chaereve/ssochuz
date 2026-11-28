@@ -211,14 +211,18 @@
     var m = w.CZ.modal('czCrop',
       '<div class="mh"><h4>Cắt ảnh đại diện</h4></div>' +
       '<div class="mb">' +
-        '<div class="czcrop" id="czCropStage"><img alt="" draggable="false"></div>' +
+        '<div class="czcrop" id="czCropStage" tabindex="0" role="group"' +
+          ' aria-label="Khung cắt ảnh: mũi tên dời ảnh, Shift dời nhanh, +/− thu phóng, 0 căn giữa"' +
+          ' aria-describedby="czCropHint"><img alt="" draggable="false"></div>' +
         '<div class="czcrop-tools">' +
           '<button class="btn ghost sm" id="czCrOut" type="button" title="Thu nhỏ" aria-label="Thu nhỏ">−</button>' +
           '<input type="range" id="czCrZoom" min="1" max="4" step="0.01" value="1" aria-label="Thu phóng ảnh">' +
           '<button class="btn ghost sm" id="czCrIn" type="button" title="Phóng to" aria-label="Phóng to">+</button>' +
           '<button class="btn ghost sm" id="czCrReset" type="button">Căn giữa</button>' +
         '</div>' +
-        '<p class="sm muted mt">Kéo để di chuyển · lăn chuột hoặc chụm hai ngón để thu phóng. Phần nằm trong vòng tròn sẽ là ảnh đại diện.</p>' +
+        '<p class="sm muted mt" id="czCropHint">Kéo để di chuyển · lăn chuột hoặc chụm hai ngón để thu phóng.' +
+          ' Không kéo được thì bấm vào khung rồi dùng phím mũi tên (giữ Shift: dời nhanh),' +
+          ' <kbd>+</kbd>/<kbd>−</kbd> thu phóng, <kbd>0</kbd> căn giữa. Phần trong vòng tròn là ảnh đại diện.</p>' +
       '</div>' +
       '<div class="mf"><button class="btn ghost" data-close>Huỷ</button><button class="btn pri" id="czCrDone">Dùng ảnh này</button></div>',
       { onClose: function () { finish(null); } });
@@ -267,6 +271,27 @@
     try { img.crossOrigin = 'anonymous'; } catch (e) {}   /* ảnh https cho phép CORS thì cắt được */
     img.src = src;
 
+    /* SC 2.5.7 Dragging Movements (WCAG 2.2, AA): mọi thao tác kéo đều phải có
+       lối KHÔNG kéo. Thu phóng đã có thanh trượt + hai nút −/+ từ trước, nhưng
+       DỜI ảnh thì chỉ có kéo (nút "Căn giữa" chỉ trả về tâm, không căn tuỳ ý được)
+       ⇒ người run tay, người dùng phím, người chạm mà không kéo được thì chịu.
+       Nay khung cắt nhận focus và nghe phím: mũi tên dời 8px, giữ Shift 32px,
+       +/− thu phóng quanh tâm khung, 0/Home căn giữa. Kéo vẫn chạy y như cũ. */
+    stage.addEventListener('keydown', function (e) {
+      if (!st.ready) return;
+      var step = e.shiftKey ? 32 : 8, k = e.key;
+      if (k === 'ArrowLeft') st.x += step;
+      else if (k === 'ArrowRight') st.x -= step;
+      else if (k === 'ArrowUp') st.y += step;
+      else if (k === 'ArrowDown') st.y -= step;
+      else if (k === '+' || k === '=') setZoom(st.z + 0.1, st.sw / 2, st.sh / 2);
+      else if (k === '-' || k === '_' || k === 'Subtract') setZoom(st.z - 0.1, st.sw / 2, st.sh / 2);
+      else if (k === '0' || k === 'Home') center();
+      else return;
+      e.preventDefault();
+      clampPos(); apply();
+    });
+
     /* kéo + chụm: theo dõi tối đa 2 đầu chạm */
     var pts = {};
     function dist2() {
@@ -278,6 +303,12 @@
     var pinch0 = 0, zoom0 = 1;
     stage.addEventListener('pointerdown', function (e) {
       e.preventDefault();
+      /* preventDefault chặn luôn việc khung nhận focus khi bấm, nên vừa kéo xong
+         mà gõ mũi tên sẽ không ăn. Tự focus (không cuộn trang) để hai lối — kéo
+         và phím — nối nhau đúng như đoạn gợi ý mô tả. */
+      try {
+        if (stage.ownerDocument.activeElement !== stage) stage.focus({ preventScroll: true });
+      } catch (err) {}
       try { stage.setPointerCapture(e.pointerId); } catch (err) {}
       pts[e.pointerId] = { x: e.clientX, y: e.clientY };
       if (Object.keys(pts).length === 2) { pinch0 = dist2(); zoom0 = st.z; }
@@ -493,7 +524,7 @@
         recordVerifyError(r.status, reason);
         if (justLoggedIn()) {
           clearLoginPending();
-          toast('Đã đăng nhập Google, nhưng Worker chưa xác thực được phiên này (' + reason + '). Vui lòng báo quản trị — chi tiết nằm ở trang My Space.', 'err');
+          toast('Đăng nhập Google xong nhưng máy chủ chưa xác thực được phiên này (' + reason + '). Nhờ quản trị kiểm tra — chi tiết ở trang My Space.', 'err');
         }
         var unverified = Object.assign({}, u, { admin: false });
         save(unverified, accessToken, 'supabase');
@@ -732,9 +763,9 @@
   function loginDialog() {
     if (!w.CZ || !w.CZ.modal) return Promise.reject(new Error('Chưa sẵn sàng'));
     var why = sbReady() ? '' :
-      '<div class="mb"><div class="note warn"><b>Chưa bật đăng nhập.</b> Dán <code>Project URL</code> và ' +
-      '<code>anon key</code> của Supabase vào <code>cz-config.js</code> (hoặc lưu trong trang quản trị → ' +
-      'Cài đặt &amp; đồng bộ → mục Đăng nhập). Hướng dẫn 3 bước: <code>docs/reports/HUONG-DAN-DANG-NHAP-BINH-LUAN.md</code>.</div></div>';
+      '<div class="mb"><div class="note warn"><b>Chưa bật đăng nhập.</b> Bạn vẫn bình luận được bằng tên của mình. Chủ trang: dán <code>Project URL</code> ' +
+      '<code>anon key</code> của Supabase trong trang quản trị → ' +
+      'Cài đặt &amp; đồng bộ → mục Đăng nhập.</div></div>';
     var m = w.CZ.modal('czLogin',
       '<div class="mh"><h4>Đăng nhập</h4></div>' + why +
       '<div class="mb">' +
@@ -769,7 +800,7 @@
     else if (sbReady()) p = loginSupabase(how === 'email' ? 'email' : 'oauth');
     else if (gisReadyCfg()) p = loginGoogleDirect();
     else {
-      toast('Chưa cấu hình đăng nhập — xem docs/reports/HUONG-DAN-DANG-NHAP-BINH-LUAN.md', 'err');
+      toast('Chưa cấu hình đăng nhập — chủ trang mở /admin → Cài đặt & đồng bộ để bật', 'err');
       return loginDialog().then(function () { return null; }).catch(function () { return null; });
     }
     return p.then(function (u) {

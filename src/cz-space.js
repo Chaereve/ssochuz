@@ -13,6 +13,9 @@
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); }, esc = CZ.esc;
+  /* Nút ✕ chữ từng là ngoại lệ duy nhất của web: mọi nút đóng khác đổ svg từ
+     CZ.icon qua [data-ic] (cz-home/cz-story đều có vòng này) — My Space thì không. */
+  document.querySelectorAll('[data-ic]').forEach(function (el) { el.outerHTML = CZ.icon(el.dataset.ic); });
   var isPublic = document.body.dataset.public === 'true';
   var space = null, selectedShelf = '', editingShelf = '', selected = new Set(), avatar = '', avatarSource = '', avatarOff = false;
   var epoch = 0, identity, busy = false, avatarBusy = false, loadFailed = false, seededFor = '', pickerLimit = 40;
@@ -72,7 +75,15 @@
     if (srvName === 'Bạn đọc') srvName = '';
     var srvPic = picture(srv);
     var saved = !!(space && space.version > 0);
-    var name = (saved && srvName) || String(u.name || '').trim() || srvName || 'My Space';
+    /* 3.3.7 Redundant Entry: khách đã gõ tên trong khung bình luận (khoá
+       'ssochuz-cmtname' do cz-app.js ghi, chuỗi thô, đã trim và cắt 40 ký tự)
+       thì sang My Space KHÔNG phải gõ lại — lấy làm giá trị điền sẵn, vẫn sửa
+       được. Thứ tự ưu tiên cũ giữ nguyên: hồ sơ ĐÃ LƯU thắng, rồi tên từ phiên
+       đăng nhập, rồi tên máy chủ, rồi mới tới tên khách; 'My Space' vẫn là mốc
+       cuối để profileForm() biết mà để trống ô. */
+    var guest = '';
+    try { guest = String(localStorage.getItem('ssochuz-cmtname') || '').trim(); } catch (err) {}
+    var name = (saved && srvName) || String(u.name || '').trim() || srvName || guest || 'My Space';
     var pic = '';
     if (saved) pic = srvPic || (srv.avatarOff ? '' : String(u.picture || ''));
     else pic = String(u.picture || '') || srvPic;
@@ -402,7 +413,7 @@
     if (status === 401 || /đăng nhập|Phiên|phiên|token/i.test(msg)) {
       actions.push({ label: 'Kiểm tra lại phiên', onClick: async function () { statusBlock('load', 'Đang kiểm tra lại phiên đăng nhập…'); if (window.CZ_AUTH) await CZ_AUTH.refresh(); loadAccount(true); } });
       actions.push({ label: 'Đăng xuất & đăng nhập lại', onClick: async function () { if (!window.CZ_AUTH) return; try { await CZ_AUTH.logout(); } catch (x) {} CZ_AUTH.login(); } });
-      hint = 'Phiên đăng nhập chưa được máy chủ hồ sơ chấp nhận. Bấm “Kiểm tra lại phiên” trước — nếu vẫn lỗi thì đăng xuất rồi đăng nhập lại.';
+      hint = 'Phiên đăng nhập chưa được máy chủ hồ sơ chấp nhận.';
     } else if (e && e.offline) {
       hint = 'Mạng đang chập chờn, hoặc máy chủ hồ sơ bị chặn.';
     } else if (status === 503) {
@@ -583,11 +594,25 @@
     ['#profileName', '#profileBio'].forEach(function (sel) {
       var el = $(sel); if (el) el.addEventListener('input', counts);
     });
+    var pnEl = $('#profileName');
+    if (pnEl) pnEl.addEventListener('input', function () { pnEl.removeAttribute('aria-invalid'); });
     $('#profileForm').onsubmit = async function (e) {
       e.preventDefault();
       var button = $('#saveProfile');
       var name = $('#profileName').value.trim();
-      if (!name) { setMessage($('#profileMessage'), 'Tên hiển thị không được để trống.', 'err'); $('#profileName').focus(); return; }
+      if (!name) {
+        setMessage($('#profileMessage'), 'Tên hiển thị không được để trống.', 'err');
+        /* 3.3.1 Error Identification: lỗi phải được gắn với Ô SINH RA LỖI, không
+           chỉ hiện ở một chỗ khác trên trang. #profileMessage vốn đã là live region
+           (role="status") nên câu lỗi ĐƯỢC ĐỌC LÊN, nhưng người dùng trình đọc màn
+           hình khi quay lại ô nhập thì không nghe thấy gì về lỗi đó — aria-invalid
+           đánh dấu ô, aria-describedby (khai trong my-space.html) nối ô với thông
+           báo. Gõ lại là bỏ đánh dấu ngay, đừng để cờ sai dính mãi. */
+        $('#profileName').setAttribute('aria-invalid', 'true');
+        $('#profileName').focus();
+        return;
+      }
+      $('#profileName').removeAttribute('aria-invalid');
       button.disabled = true; button.textContent = 'Đang lưu…';
       try {
         if (avatarBusy) throw Error('Vui lòng chờ xử lý ảnh xong.');

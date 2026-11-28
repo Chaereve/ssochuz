@@ -202,7 +202,7 @@
     var percent = Math.max(0, Math.min(100, Number(progressPct) || 0));
     return '<article class="personal-card">' +
       '<a class="personal-cover" href="' + esc(href) + '" aria-label="' + esc(title) + '">' +
-      (image ? '<img src="' + esc(image) + '"' + CZ.coverFB(n, image) + ' alt="' + esc(n.title) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '<span class="personal-cover-fallback" aria-hidden="true">📖</span>') +
+      (image ? '<img src="' + esc(image) + '"' + CZ.coverFB(n, image) + ' alt="' + esc(n.title) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '<span class="personal-cover-fallback" aria-hidden="true">' + CZ.icon('book') + '</span>') +
       '</a><div class="personal-card-body"><a class="personal-card-title" href="' + esc(href) + '">' + esc(n.title) + '</a>' +
       (badge ? '<span class="personal-card-badge">' + esc(badge) + '</span>' : '') +
       (progressPct == null ? '' : '<span class="personal-progress"><i style="width:' + percent.toFixed(0) + '%"></i></span>') +
@@ -893,17 +893,33 @@
     grid.className = 'grid';
     grid.innerHTML =
       (slice.length ? slice.map(function (n) { return CZ.card(n); }).join('')
-      : '<div class="empty" style="grid-column:1/-1"><div class="big">Không có truyện nào khớp</div>Thử bỏ một vài tiêu chí lọc.' +
+      : '<div class="empty wide"><div class="big">Không có truyện nào khớp</div>Thử bỏ một vài tiêu chí lọc.' +
         '<div class="mt"><button class="btn ghost" id="clrAll">Xoá tất cả lọc</button></div></div>');
     stagger(grid);
     $('#pager').innerHTML = total > 1
-      ? '<button class="pg ' + (state.page === 1 ? 'off' : '') + '" data-go="' + (state.page - 1) + '">' + ic('left', 'i-s') + 'Trước</button>' +
+      ? '<button class="pg ' + (state.page === 1 ? 'off' : '') + '" data-go="' + (state.page - 1) + '"' +
+          (state.page === 1 ? ' aria-disabled="true"' : '') + '>' + ic('left', 'i-s') + 'Trước</button>' +
         pageList(total, state.page).map(function (p) {
           return p === '…' ? '<span class="pg dots">…</span>'
-            : '<button class="pg' + (p === state.page ? ' on' : '') + '" data-go="' + p + '">' + p + '</button>';
+            : '<button class="pg' + (p === state.page ? ' on' : '') + '" data-go="' + p + '"' +
+              (p === state.page ? ' aria-current="page"' : '') + '>' + p + '</button>';
         }).join('') +
-        '<button class="pg ' + (state.page === total ? 'off' : '') + '" data-go="' + (state.page + 1) + '">Sau' + ic('right', 'i-s') + '</button>'
+        '<button class="pg ' + (state.page === total ? 'off' : '') + '" data-go="' + (state.page + 1) + '"' +
+          (state.page === total ? ' aria-disabled="true"' : '') + '>Sau' + ic('right', 'i-s') + '</button>'
       : '';
+    /* 4.1.2 / 2.4.1: trang đang xem phải nói ra được, và nút "Trước/Sau" đã tới
+       biên thì phải báo là không dùng được. Trước nay cả hai chỉ có LỚP CSS
+       (.on / .off) — mắt thấy mà trình đọc màn hình thì không: nó rao một dãy nút
+       số giống hệt nhau, không biết đang ở đâu. Nút biên vẫn focus được và hàm xử
+       lý đã chặn sẵn (p < 1 || p > total) nên dùng aria-disabled chứ không phải
+       disabled: người dùng vẫn đọc được nút đó tồn tại và vì sao không bấm được.
+       Landmark navigation chỉ gắn khi THẬT SỰ có phân trang — để role="navigation"
+       trên một khối rỗng là thêm nhiễu cho người điều hướng bằng landmark. */
+    var pager = $('#pager');
+    if (pager) {
+      if (total > 1) { pager.setAttribute('role', 'navigation'); pager.setAttribute('aria-label', 'Trang thư viện'); }
+      else { pager.removeAttribute('role'); pager.removeAttribute('aria-label'); }
+    }
     /* Chip trên thanh lọc đã hiện tình trạng và nhãn 18+, nên hàng này chỉ
        còn những điều kiện KHÔNG nhìn thấy được: từ khoá, năm, tác giả/couple
        (hai cái sau đi vào bằng liên kết chia sẻ). Bật bất cứ bộ lọc nào là
@@ -1118,10 +1134,31 @@
   function fail(msg, err) {
     if (window.console && console.warn) console.warn('[ssochuz]', msg, err || '');
     var grid = $('#grid');
-    if (grid) grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><div class="big">Chưa tải được dữ liệu truyện</div>' +
+    if (grid) grid.innerHTML = '<div class="empty wide"><div class="big">Chưa tải được dữ liệu truyện</div>' +
       'Kiểm tra mạng rồi tải lại trang. Dữ liệu vẫn còn nguyên trong kho.</div>';
   }
   CZ.mountShell({ active: 'home' });          /* đầu trang hiện ngay, không chờ dữ liệu */
+  /* KHUNG XÂM CHỜ CHO BỐN KHỐI ĐẦU TRANG (đợt 1.28): trước đây chỉ lưới thư viện
+     có skeleton, nên mạng chậm thì nửa trên trang chủ là các đầu mục đứng trên
+     khoảng trống — trông như trang hỏng chứ không như đang tải. Mỗi khối chờ
+     đúng hình dạng hàng thật của nó (magazine hai cột, lưới thẻ, hàng mảnh) để
+     dữ liệu về thay vào không nhảy bố cục. */
+  function homeSkel() {
+    var row = '<span class="hsk-row"><span class="skth"></span><span class="skl"></span><span class="skl short"></span></span>';
+    var card = '<div class="skcard" aria-hidden="true"><span class="skth"></span><span class="skl"></span><span class="skl short"></span></div>';
+    var mag = $('#newRail');
+    if (mag && !mag.childElementCount) {
+      mag.innerHTML = '<div class="nmag" aria-hidden="true"><div class="skcard hsk-feat"><span class="skth"></span><span class="skl"></span></div>' +
+        '<span class="nside">' + new Array(5).join(row) + '</span></div>';
+    }
+    var wr = $('#worthRail');
+    if (wr && !wr.childElementCount) wr.innerHTML = '<div class="hsk-cards" aria-hidden="true">' + new Array(4).join(card) + '</div>';
+    var rk = $('#rank');
+    if (rk && !rk.childElementCount) rk.innerHTML = '<div class="hsk-rows" aria-hidden="true">' + new Array(7).join('<span class="rskel hsk-line"></span>') + '</div>';
+    var sc = $('#sched');
+    if (sc && !sc.childElementCount) sc.innerHTML = '<div class="hsk-rows" aria-hidden="true">' + new Array(6).join('<span class="rskel hsk-line"></span>') + '</div>';
+  }
+  homeSkel();
 
   /* Vòng 16 · THÔNG BÁO THẬT TỪ HOMEPAGE CMS --------------------------------
      Admin đã ghi settings.announcement (enabled / text / href) lên KV từ vòng 14,

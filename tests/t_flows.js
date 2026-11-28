@@ -1,8 +1,9 @@
 /* ============================================================================
    Kiểm thử LUỒNG SỬ DỤNG THẬT (những chỗ dễ hỏng mà bài theo kịch bản bỏ sót)
-   - trang đọc: đổi cài đặt đọc (nền/cỡ/rộng/giãn/font/căn đều/kiểu lật trang)
+   - trang đọc: đổi cài đặt đọc (nền/cỡ/rộng/giãn/font/căn đều) và khoá rằng chế độ
+     đọc phân trang ĐÃ biến mất khỏi ngăn cài đặt
    - trang đọc: thích – lưu – đánh dấu – bình luận – chia sẻ (lưu thật vào máy)
-   - danh sách chương: nhảy số chương, tìm chương (tô sáng), đổi thứ tự, phân trang
+   - danh sách chương: nhảy số chương, tìm chương (tô sáng), đổi thứ tự (không phân trang)
    - quản trị: xoá chương, đổi thứ tự chương, xoá bộ (đều phải qua hộp thoại xác nhận)
    - quản trị: ngắt kết nối; phím tắt Ctrl+S/K/N hoạt động đúng mục đích; các phím
      đơn (số, chữ cái) không đổi tab.
@@ -56,8 +57,17 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await wait(120);
   out.pickJust = pick('Căn đều hai bên', 'Bật');
   await wait(120);
-  out.pickMode = pick('Kiểu xem', 'Phân trang');
-  await wait(250);
+  /* CHẾ ĐỘ ĐỌC PHÂN TRANG ĐÃ BỎ (người dùng yêu cầu): hàng "Kiểu xem" và nút
+     "Phân trang" phải biến mất khỏi ngăn cài đặt. Trước đây bài này còn BẤM vào
+     nút đó để thử lật trang — nay chính sự vắng mặt của nó là thứ bị khoá. */
+  out.pagedFail = [];
+  if ($$('#setBody .srow2').some(r => ((r.querySelector('span') || {}).textContent || '').trim() === 'Kiểu xem'))
+    out.pagedFail.push('hàng "Kiểu xem" còn sót trong ngăn cài đặt đọc');
+  if ($$('#setBody button').some(b => b.textContent.trim() === 'Phân trang'))
+    out.pagedFail.push('nút "Phân trang" còn sót trong ngăn cài đặt đọc');
+  if (doc.body.classList.contains('rd-paged'))
+    out.pagedFail.push('body vẫn mang lớp rd-paged');
+  await wait(120);
   out.settings = {
     ls: JSON.parse(LS.getItem('ssochuz-reader') || '{}'),
     bodyRd: doc.body.dataset.rd,
@@ -69,9 +79,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   };
   click('#setSheet .ph .ibo'); await wait(150);   /* đóng ngăn kéo */
 
-  /* --- lật trang: còn 1 trang thì “trang sau” = chương sau --- */
+  /* --- nút cuối chương nay đi thẳng chương kế (không còn khúc lật trang) --- */
+  /* so bằng TIÊU ĐỀ chương đang mở: định tuyến đi bằng pushState nên hash không
+     đổi, đừng lấy hash làm bằng chứng. */
+  const subBefore = txt('#rdSub');
   click('#navNext'); await wait(350);
   out.afterTurn = { hash: win.location.hash, sub: txt('#rdSub') };
+  if (txt('#rdSub') === subBefore)
+    out.pagedFail.push('bấm nút chuyển tiếp mà chương đang mở không đổi: ' + subBefore);
 
   /* --- thích / lưu / đánh dấu --- */
   click('#actLike'); await wait(120);
@@ -289,7 +304,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   out.tong = { loiTrangDoc: out.errStory.length, loiQuanTri: out.errAdmin.length, loiTrangAnh: out.errImg.length };
   console.log(JSON.stringify(out, null, 1));
-  const bad = a.errors.length + errors.length + (out.shortcutFail || []).length;
+  const bad = a.errors.length + errors.length + (out.shortcutFail || []).length + (out.pagedFail || []).length;
+  (out.pagedFail || []).forEach(e => console.error('✗ ' + e));
   console.log(bad ? 'CÒN ' + bad + ' LỖI JS' : 'Không lỗi JS nào');
   process.exit(bad ? 1 : 0);
 })();

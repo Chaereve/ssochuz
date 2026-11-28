@@ -18,6 +18,81 @@
                        được) và không đặt display ngoài [open]
      t_mobile.js       MÁY NHỎ: menu mở được cả khi máy bật “giảm chuyển động”, công tắc
                        sáng/tối đổi đúng một nhịp, bộ icon Tabler được chuẩn hoá
+     t_css_split.js    cz.css ↔ cz-reader.css (tách 2026-11-26): chỉ trang truyện
+                       nạp tệp riêng và nạp SAU cz.css, luật chỉ-trang-truyện không
+                       quay lại cz.css, 3 nhóm “gương thứ tự tầng” còn nguyên,
+                       token --rd-* một nguồn, chú thích không hở
+     t_wcag_tokens.js  KHOÁ SỐ ĐO TRỢ NĂNG (báo cáo WCAG 2.2): token mới phải có
+                       mặt, token ma (--fg/--mono/--rd-dim) không được quay lại,
+                       và TỰ TÍNH tương phản theo công thức WCAG từ src/cz.css —
+                       13 cặp chữ ≥ 4.5:1, 3 cặp chữ trắng trên nền đậm ≥ 4.5:1,
+                       8 cặp mép điều khiển/vòng focus ≥ 3:1 (kể cả mép hover đo
+                       trên nền --surf3), 3 cặp token trang đọc ≥ 4.5:1,
+                       prefers-contrast: more phải nâng thật, --fs-min ≥ 10px
+     t_drag_free.js    SC 2.5.7 Dragging Movements: hộp cắt ảnh đại diện phải có
+                       lối KHÔNG kéo (mũi tên dời ảnh, Shift dời nhanh, +/− thu
+                       phóng, 0/Home căn giữa, khung focus được, gợi ý có nói tới
+                       phím, pointerdown tự focus), thanh trượt + nút −/+ còn
+                       nguyên; ô thả ảnh My Space vẫn có input type=file và
+                       bấm-để-chọn; bàn biên tập 0 chỗ kéo-thả
+     t_menu_keys.js    ARIA APG Menu Button cho hai menu đầu trang (#czAuthMenu
+                       tài khoản, #czNotifMenu chuông): mở là focus vào mục đầu,
+                       ↑/↓ vòng quanh, Home/End hai đầu, Esc đóng VÀ trả focus về
+                       nút mở, Tab đóng nhưng không giữ focus; ArrowDown có
+                       preventDefault; chuồng role="status" của menu chuông còn;
+                       8 ô nhập hết cảnh chỉ-có-placeholder (4.1.2 / 3.3.2)
+     t_dialog_apg.js   APG Dialog (Modal) cho cả 8 hộp thoại đi qua CZ.modal():
+                       .box phải có aria-labelledby trỏ đúng .mh h4 (4.1.2), Tab và
+                       Shift+Tab bị giam trong hộp (2.4.3 — aria-modal là lời hứa),
+                       Tab giữa danh sách KHÔNG bị chặn, focus lọt ra ngoài thì kéo
+                       về, Esc đóng và trả focus về nút mở; phân trang phải có
+                       aria-current="page" / aria-disabled / landmark navigation;
+                       1.3.5 ô tên khách có autocomplete="nickname" còn ô nội dung
+                       bình luận thì KHÔNG; 3.3.1 lỗi tên trống gắn aria-invalid vào
+                       ô + aria-describedby, gõ lại là bỏ đánh dấu
+     t_motion_ui.js    CHUYỂN ĐỘNG & PARITY BÀN PHÍM (đợt tham khảo Open Props +
+                       animate.css, đều MIT): MỌI selector .card:hover phải có bản
+                       .card:focus-visible y hệt trong cùng danh sách (trừ
+                       @media (hover: none) — máy chạm tắt hover nhưng GIỮ focus);
+                       vòng tiến trình #toTop phải bám bo góc vuông bằng 2 lớp mask
+                       với mask-composite:exclude chứ không phải border-radius:50%;
+                       khung CUỐI của ndotPing/toTopLift phải là trạng thái nghỉ an
+                       toàn (luật reduce ép duration .001ms và GIỮ fill-mode nên
+                       khung cuối thành thứ hiện vĩnh viễn); ping là CSS thuần móc
+                       vào [hidden] — JS không được tự thêm lớp hay đặt timer;
+                       không token spring mới (khối Quiet motion đã làm dịu
+                       --ease-spring); 0 mã màu thẳng trừ khai báo mask; và hành vi
+                       --pg thật trong jsdom (50/100/0 + ngưỡng 700px)
+     t_motion_ui.js    CHUYỂN ĐỘNG & PARITY BÀN PHÍM (đợt tham khảo Open Props +
+                       animate.css, đều MIT): MỌI selector .card:hover phải có bản
+                       .card:focus-visible y hệt trong cùng danh sách (trừ
+                       @media (hover: none) — máy chạm tắt hover nhưng GIỮ focus);
+                       viền #toTop kiêm đồng hồ tiến trình, MŨI TÊN ↑ không được
+                       mất (từng bị xoá và 123 bài vẫn xanh); chuông gật một lần;
+                       khung CUỐI keyframe phải là trạng thái nghỉ an toàn; hành vi
+                       --pg thật trong jsdom
+     t_chap_nopager.js DANH SÁCH CHƯƠNG KHÔNG PHÂN TRANG: 0 dấu vết
+                       #chapPager/chState.page/per trong HTML·JS·CSS; gõ tìm khớp
+                       300 chương thì phải in đủ 300 dòng (đo ĐÚNG nhánh phẳng —
+                       nhánh từng bị cắt 24); content-visibility:auto của .cha phải
+                       có contain-intrinsic-size TRÙNG KHÍT tập height kể cả trong
+                       media query, lệch là thanh cuộn nhảy theo số chương
+     t_lock_gate.js    CỔNG NHẬP MẬT MÃ làm lại: aria-describedby nối ô với thông
+                       báo + lời nhắc; nút hiện/ẩn nằm TRONG ô nhập; ô trống phải
+                       CÓ thông báo (bản cũ im lặng); mật mã sai thì ICON nút phải
+                       CÒN (bản cũ gán textContent nên nuốt svg vĩnh viễn) và
+                       không dùng disabled thật; lời nhắc Caps Lock; mở khoá được
+     t_rd_scroll_only.js TRANG CHỈ CÒN CUỘN LIÊN TỤC: bộ máy phân trang chương (PAGES/paintPage/repaginate/rdAvail/rdPaged) và mọi nhánh mode="paged" gone khỏi nguồn; phím PageDown/PageUp không bị bắt; ngăn cài đặt mất ĐÚNG hàng "Kiểu xem" (bốn hàng kia còn); rdGet() xoá mode khỏi cấu hình lưu sẵn; CSS hết .rd-paged/.rd-scroll/#rd.cut-in; bản build hết chữ "Phân trang"
+     t_adult_gate.js CỔNG 18+ ĐỢT 1.32: tiêu điểm mở hộp rơi vào nút an toàn (data-autofocus trên "Quay lại"), ba cửa vào (nút đọc / push URL / enterReader) đều chặn, nhớ có hạn 12 tháng, huy hiệu 18+ dùng --tx-inv
+     t_status_tags.js TAG TRẠNG THÁI ĐỢT 1.30: màu tag về token --st-* (gộp sắc tím lệch #d8d4ea), băng góc thẻ viết "MỚI" chứ không "NEW", mực trắng --tx-inv, STATUS_LABEL khớp stOpts của bàn biên tập, pill.lock + hb-st đủ luật màu
+     t_icons.js ĐỒNG BỘ ICON ĐỢT 1.29: mọi icon(...)/ic(...)/data-ic phải có trong bảng P (bệnh cũ: 'database' bị gọi mà không có — icon() âm thầm rơi về P.info); nút chỉ-icon dùng svg chứ không ✕ chữ; bìa dự phòng là svg book chứ không emoji 📖
+     t_focus_parity.js PARITY FOCUS ĐỢT 1.27: 12 selector công khai + 7 selector trang đọc có :focus-visible (hàng chương focus sáng nền như hover); empty-state/lỗi hết style inline, thành .empty.wide/.bare/.err dùng token
+     t_sheet_modal.js ĐỢT "COI TỪNG TRANG": ngăn kéo là modal thật (aria-modal, focus vào panel, bẫy Tab hai chiều, trả focus về nút mở, không còn removeAttribute role); lightbox là hộp thoại có tabindex và trả focus; bốn nút icon thanh đọc có aria-keyshortcuts; menu mobile hết <a href="#">; cz-reader.css hết mã màu literal (dồn vào token --rd-*)
+     t_frame_budget.js ĐỘ MƯỢT & ỔN ĐỊNH: cả hai handler cuộn phải ĐỌC trước VIẾT
+                       sau (so vị trí lệnh trên nguồn ĐÃ BÓC CHÚ THÍCH — không bóc
+                       thì chữ "scrollHeight" trong chú thích làm phép so đúng mãi),
+                       { passive: true }, dồn về một rAF; resize không gọi thẳng
+                       paintInk; fetch cổng mật mã có AbortController + mốc thời gian
      t_home.js         trang chủ: hero, thư viện, lọc/tìm, kệ đọc tiếp, tủ truyện
      t_new_rail.js     “Mới cập nhật” in ĐÚNG chương mới nhất đang hiện (registry
                        lastChapter), không in tổng số chương — bộ “Mở đầu +
@@ -266,7 +341,7 @@ const cands = (process.env.CZ_TEST_MODULES || '').split(path.delimiter).filter(B
   .concat([path.join(__dirname, 'node_modules')]);
 const env = Object.assign({}, process.env, { NODE_PATH: cands.join(path.delimiter) });
 const files = [path.join('..', 'tools', 'check_src.js'), path.join('..', 'tools', 'check_version.mjs'), path.join('..', 'tools', 'check_secrets.js'), path.join('..', 'tools', 'check_headers.js'), path.join('..', 'tools', 'check_csp.mjs'), 't_vendor_supabase.mjs', 't_seed_sanitize.mjs', path.join('..', 'tools', 'check_chapter_html.mjs'), path.join('..', 'tools', 'check_chapter_routes.mjs'), path.join('..', 'tools', 'check_og.mjs'), path.join('..', 'tools', 'audit_a11y.mjs'), path.join('..', 'tools', 'check_homepage_css.mjs'), 't_worker.mjs', 't_community.mjs', 't_community_sql.mjs', 't_kv_quota.mjs', 't_kv_edge.mjs', 't_sanitize.mjs', 't_schedule.mjs', 't_chapter_draft.js', 't_registry_guard.mjs', 't_data_audit.py', 't_pull_from_kv_paths.py', 't_public_mirror.mjs', 't_private.mjs', 't_member_spaces.mjs', 't_space.js', 't_space_hero.js', 't_auth_flow.js', 't_rating_withdraw.js', 't_private_ui.js', 't_config.js', 't_deploy_config.mjs', 't_html.js', 't_follow.js', 't_personal.js', 't_updated.js', 't_comment_chapter.js', 't_comment_anchor.js', 't_comment_sticker.js', 't_feed.js', 't_push.js', 't_people.js', 't_people_data.js', 't_notif.js', 't_notification_refresh.js', 't_push_audience.mjs', 't_push_scope_ui.js', 't_follow_only.js', 't_pwa.js', 't_sw_img.js', 't_sw_fresh.mjs', 't_devserver.js', 't_preload.js', 't_chapter_light.mjs', 't_view.js', 't_chapter_url.js',
-  't_chapters.js', 't_home.js', 't_new_rail.js', 't_fresh_toc.js', 't_hero.js', 't_mobile.js', 't_stats.js', 't_ranking.js', 't_quiet_home.js', 't_ranking_worker.mjs', 't_synopsis.js', 't_story.js', 't_reader.js', 't_flows.js', 't_sweep.js', 't_mystats.js', 't_rating.js', 't_adult.js', 't_fallback.js', 't_registry_dirty.js', 't_lock.mjs', 't_lock_ui.js', 't_admin_core.js', 't_admin_online.js', 't_admin_writes.js', 't_admin_chapter.js', 't_admin_chapter_state.js', 't_admin_book_integrity.js', 't_admin_editor_lazy.js', 't_admin_editor_keyboard.js', 't_cover_mirror.mjs', 't_admin_upload.js', 't_admin_budget.js', 't_admin_features.js', 't_admin_docx.js', 't_docx_content.js', 't_admin_sidebar.js',
+  't_chapters.js', 't_home.js', 't_new_rail.js', 't_fresh_toc.js', 't_hero.js', 't_mobile.js', 't_css_split.js', 't_wcag_tokens.js', 't_drag_free.js', 't_menu_keys.js', 't_dialog_apg.js', 't_motion_ui.js', 't_chap_nopager.js', 't_lock_gate.js', 't_rd_scroll_only.js', 't_sheet_modal.js', 't_focus_parity.js', 't_icons.js', 't_status_tags.js', 't_adult_gate.js', 't_frame_budget.js', 't_stats.js', 't_ranking.js', 't_quiet_home.js', 't_ranking_worker.mjs', 't_synopsis.js', 't_story.js', 't_reader.js', 't_flows.js', 't_sweep.js', 't_mystats.js', 't_rating.js', 't_adult.js', 't_fallback.js', 't_registry_dirty.js', 't_lock.mjs', 't_lock_ui.js', 't_admin_core.js', 't_admin_online.js', 't_admin_writes.js', 't_admin_chapter.js', 't_admin_chapter_state.js', 't_admin_book_integrity.js', 't_admin_editor_lazy.js', 't_admin_editor_keyboard.js', 't_cover_mirror.mjs', 't_admin_upload.js', 't_admin_budget.js', 't_admin_features.js', 't_admin_docx.js', 't_docx_content.js', 't_admin_sidebar.js',
   't_admin_real.js', 't_admin_updated_guard.js', 't_admin_flow.mjs', 't_admin_dirty_registry.js', 't_admin_rail.js', 't_admin_no_demo.js', 't_admin_kv_chip.js',
   't_admin_full_data.js', 't_admin_stats_fix.js', 't_admin_doctor_fix.js', 't_admin_settings.js', 't_admin_moderation.js', 't_schedule_two_books.js', 't_sched_all_today.js', 't_admin_series_page.js', 't_admin_homepage_ux.js', 't_admin_homepage_audit.js', 't_admin_chapter_editor.js', 't_v16.js', 't_react.js', 't_dice.js', 't_dice_state.js', 't_sw_precache.js'];
 let bad = 0;

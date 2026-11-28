@@ -143,7 +143,7 @@
     document.querySelector('#ppTitle').textContent = 'Tất cả ' + kindLabel().toLowerCase();
     document.querySelector('#ppSub').textContent = names.length + ' ' + kindLabel().toLowerCase();
     document.querySelector('#ppGrid').innerHTML =
-      (missQ ? '<div class="empty" style="grid-column:1/-1">Không tìm thấy “' + esc(missQ) + '” — hiện tất cả ' + kindLabel().toLowerCase() + '.</div>' : '') +
+      (missQ ? '<div class="empty wide">Không tìm thấy “' + esc(missQ) + '” — hiện tất cả ' + kindLabel().toLowerCase() + '.</div>' : '') +
       names.map(function (name) {
         var rows = (by[name] || []).sort(function (a, b) {
           return String(b.updated || '').localeCompare(String(a.updated || ''));
@@ -184,7 +184,7 @@
     var sub = document.querySelector('#ppSub');
     if (sub) sub.textContent = 'Chưa đọc được thư viện (nguồn dữ liệu: ' + (window.CZ_SRC || 'không rõ') + ').';
     var grid = document.querySelector('#ppGrid');
-    if (grid) grid.innerHTML = '<div class="empty" style="grid-column:1/-1">' +
+    if (grid) grid.innerHTML = '<div class="empty wide">' +
       'Chưa tải được dữ liệu — kiểm tra kết nối rồi bấm Thử lại.' +
       '<div style="margin-top:14px"><button class="btn pri" id="ppRetry" type="button">Thử lại</button></div></div>';
     var b = document.querySelector('#ppRetry');

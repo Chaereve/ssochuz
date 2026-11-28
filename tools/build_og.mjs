@@ -2,7 +2,7 @@
    build_og.mjs · sinh thẻ chia sẻ (OG meta) tĩnh cho từng truyện
    ----------------------------------------------------------------------------
    VÌ SAO LÀM TĨNH: bot Zalo/Facebook/Telegram không chạy JavaScript — chúng chỉ
-   đọc HTML thô. Trang truyện là 1 shell chung (title "Đang tải…") nên bot không
+   đọc HTML thô. Trang truyện là 1 shell chung (title "Truyện") nên bot không
    bao giờ thấy tên/bìa từng bộ. Cách nhẹ nhất mà vẫn chạy được với kiểu deploy
    "upload trực tiếp" (không có Pages Functions): đẻ sẵn 1 file
    /truyen/<slug>/index.html cho mỗi bộ — nội dung Y HỆT truyen.html, chỉ khác
@@ -54,7 +54,7 @@ if (!reg || !Array.isArray(reg.lib)) throw new Error('data/registry.json thiếu
 const lib = reg.lib;
 
 const shell = readFileSync(path.join(ROOT, 'truyen.html'), 'utf8');
-const TITLE_OLD = '<title>Đang tải… · ssochuz library</title>';
+const TITLE_OLD = '<title>Truyện · ssochuz library</title>';
 const DESC_RE = /<meta name="description" content="[^"]*">/;
 if (!shell.includes(TITLE_OLD)) throw new Error('truyen.html đổi dòng <title> — cập nhật TITLE_OLD trong script');
 if (!DESC_RE.test(shell)) throw new Error('truyen.html đổi thẻ description — cập nhật DESC_RE trong script');
