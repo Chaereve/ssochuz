@@ -1791,9 +1791,13 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     m._closing = false;
     m.classList.add('on');
     if (opt.shake) shake(m.querySelector('.box'));
-    /* đưa tiêu điểm vào ô đầu tiên (bàn phím dùng được ngay, không phải Tab từ đầu trang) */
+    /* đưa tiêu điểm vào ô đầu tiên (bàn phím dùng được ngay, không phải Tab từ đầu trang).
+       Đợt 1.32: ô đầu tiên KHÔNG phải lúc nào cũng là ô nên bấm — hộp 18+ mở ra mà
+       tiêu điểm rơi vào nút XÁC NHẬN thì một phím Enter vô tình mở khoá nội dung
+       người lớn. Ai cần chỉ định chỗ rơi tiêu điểm thì đánh dấu [data-autofocus]. */
     m._back = d.activeElement;
-    var first = m.querySelector('input:not([type=hidden]),textarea,select,button:not([data-close])');
+    var first = m.querySelector('[data-autofocus]') ||
+      m.querySelector('input:not([type=hidden]),textarea,select,button:not([data-close])');
     if (first && !reduce) setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (e) {} }, 40);
     else if (first) { try { first.focus({ preventScroll: true }); } catch (e) {} }
     m._close = close;

@@ -952,6 +952,18 @@ Khoá vào `t_status_tags.js`: băng phải `text-orientation: mixed` và **toà
 
 ---
 
+### 1.32. Cổng 18+: khung chặn kín nhưng tiêu điểm mở hộp rơi thẳng vào nút XÁC NHẬN
+
+Soi lại toàn luồng xác nhận 18+ theo yêu cầu người dùng. Phần **chặn** làm tốt từ trước và giữ nguyên: ba cửa vào nội dung đều hỏi (`openChapterURL` — không đẩy chương vào lịch sử khi chưa xác nhận; nút đọc hoá "chốt" `#adultGate`; `enterReader` — dán thẳng URL `/reader/…` cũng không nạp nội dung); lựa chọn nhớ vào `ssochuz-confirmed18` **có hạn 12 tháng** rồi hỏi lại; Esc/nút "Quay lại"/bấm màn che đều là lối thoát an toàn; hộp dùng `CZ.modal` nên sẵn có bẫy Tab, `aria-modal`, tên hộp thoại tự nối từ `.mh h4`.
+
+Nhưng có một lỗ **hành vi** chứ không phải lỗ chặn: luật rơi tiêu điểm của `CZ.modal` là "ô nhập liệu hoặc nút đầu tiên **không phải nút đóng**". Hộp 18+ xếp "Quay lại" (`data-close`) trước, "Tôi đã đủ 18 tuổi" sau ⇒ hộp vừa mở, **tiêu điểm đã nằm trên nút xác nhận** — một phím Enter theo thói quen (hoặc đọc màn hình lướt nhanh) là mở khoá nội dung người lớn không chủ ý. Với cổng tuổi, hành động mặc định phải là hành động an toàn. Sửa hai chỗ: `CZ.modal` nay tôn trọng cờ `[data-autofocus]` (cơ chế chung, hộp nào cần thì gắn), và hộp 18+ gắn cờ đó vào nút "Quay lại" — Enter vô tình giờ chỉ đóng hộp.
+
+Kèm một vết sót của đợt 1.30: huy hiệu `18+` (trên bìa thẻ và ở trang truyện) vẫn còn **hai `#fff` literal** — nay về `var(--tx-inv)` như mọi huy hiệu chữ trắng khác.
+
+Bài mới `tests/t_adult_gate.js` khoá bốn điều (tiêu điểm an toàn, ba cửa chặn, hạn 12 tháng, mực token). **4/4 đột biến đỏ**: bỏ cơ chế `data-autofocus`, gỡ cờ khỏi "Quay lại", hở cửa `enterReader`, trả `#fff` cho `.b18`. `CZ_SW_VER` v33 → v34; audit 24 màn · 0 axe; suite **132/132, thoát 0** (`/tmp/s18.txt`).
+
+---
+
 ## 2. Kiểm chứng
 
 | Lệnh | Kết quả |
@@ -975,8 +987,9 @@ Khoá vào `t_status_tags.js`: băng phải `text-orientation: mixed` và **toà
 | `node tests/t_focus_parity.js` | Đạt · 0 lỗi — **mới (§1.27)**: 12 selector công khai + 7 selector trang đọc có `:focus-visible`; `.cha:focus-visible` sáng nền như hover; không còn `class="empty" style` trong sáu tệp JS; `.empty.wide/.bare/.err` tồn tại và dùng token. **Đột biến 4/4 đỏ (§1.27) + 2/2 đỏ (§1.28: bỏ lời gọi `homeSkel()`, bỏ `.nf/.nr:focus-visible`)** |
 | `node tests/t_icons.js` | Đạt · 0 lỗi — **mới (§1.29)**: mọi `icon(...)`/`ic(...)`/`data-ic` phải có trong bảng `P` (35 tên gọi / 78 tên bảng); nút chỉ-icon dùng svg chứ không ✕ chữ; bìa dự phòng svg `book` chứ không emoji 📖. **Đột biến 4/4 đỏ** |
 | `node tests/t_status_tags.js` | Đạt · 0 lỗi — **mới (§1.30)**: màu tag trạng thái là token `--st-*` (mỗi hex đúng 1 lần trong cz.css, sắc tím lệch `#d8d4ea` bị gộp); băng góc thẻ viết "MỚI"; mực trắng `--tx-inv`; `STATUS_LABEL` trùng khít `stOpts` của admin; `.pill.lock` + `.hb-st.*` đủ luật màu. **Đột biến 5/5 đỏ (§1.30) + 1/1 đỏ (§1.31: trả băng về xếp đứng upright)** |
+| `node tests/t_adult_gate.js` | Đạt · 0 lỗi — **mới (§1.32)**: hộp 18+ mở ra tiêu điểm nằm trên nút "Quay lại" an toàn (`[data-autofocus]` được `CZ.modal` tôn trọng); ba cửa vào nội dung đều chặn; nhớ có hạn 12 tháng; huy hiệu 18+ dùng `--tx-inv`. **Đột biến 4/4 đỏ** |
 | `node tests/t_frame_budget.js` | Đạt · 0 lỗi — **mới (§1.23)**, khoá bốn thói quen quyết định độ mượt: (1) cả hai handler cuộn **ĐỌC trước VIẾT sau**, so **vị trí** lệnh trên nguồn **đã bóc chú thích** — không bóc thì chữ “scrollHeight” trong chính chú thích giải thích làm phép so đúng mãi mãi; (2) cả hai listener `{ passive: true }` và dồn về một `requestAnimationFrame` + cờ tick; (3) `resize` **không** được gọi thẳng `paintInk` (hàm này đọc `offsetLeft`/`offsetWidth` rồi viết `transform`, kéo cửa sổ một lượt là dàn trang lại hàng chục lần) mà phải gộp qua rAF + `inkTick`; (4) fetch cổng mật mã phải có `AbortController` **kèm `signal:` và mốc 5–15 giây dẫn tới `.abort()`**, dùng `aria-disabled` chứ không `disabled` thật, và có `if (busy) return` chặn bấm đúp. Bản build còn đủ `passive`/`AbortController`. **Đột biến: xoá dòng đọc → đỏ (chỉ sau khi vá lỗ hổng chú thích); `resize` gọi thẳng `paintInk` → đỏ 3; bỏ `AbortController` → đỏ 2** |
-| `npm test` (chạy lần cuối: sau §1.31 — băng "MỚI" xoay như gáy sách) | **Tất cả bài kiểm thử đều đạt** — **131/131, thoát 0** (`/tmp/s17.txt`). Trước đó: 131/131 `/tmp/s16.txt` (§1.30) |
+| `npm test` (chạy lần cuối: sau §1.32 — cổng 18+ rơi tiêu điểm vào nút an toàn) | **Tất cả bài kiểm thử đều đạt** — **132/132, thoát 0** (`/tmp/s18.txt`). Trước đó: 131/131 `/tmp/s17.txt` (§1.31) |
 | Chú thích trong `src/cz.css` | **394 mở / 394 đóng** — cân bằng tuyệt đối sau khi dọn 3 chỗ hở (bản gốc trước khi tách: 478 / 475). `src/cz-reader.css` cũng 0 lệch; `tests/t_css_split.js` nay bắt mọi lệch khác 0 |
 | `python3 tools/check_css.py` | thoát 0 · bảng công khai **12 lớp thiếu định nghĩa / 110 lớp không ai dùng** · bảng bàn biên tập **2 / 96** — **đúng mốc trước §1.23**. Có lúc nhảy **12 → 14** vì markup cổng mật mã mới sinh hai class treo `lg-eye-t` / `lg-lbl`; không cho qua mà viết luật thật cho chúng (`white-space: nowrap` vì ô nhập chừa `padding-right: 78px` đúng bằng cỡ “icon + Hiện”, nhãn xuống dòng là tràn lên chữ đang gõ) rồi mới về 12 |
 | `npm run og` + `node tools/check_og.mjs` | Đã sinh lại **67 trang** `truyen/<slug>/index.html` + 134 luật tĩnh trong `_redirects` sau khi đổi `<title>` của `truyen.html` (tiêu đề OG thế đúng chuỗi `TITLE_OLD`) · `check_og` thoát 0, `errors: []` |

@@ -1186,7 +1186,7 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 .card .th .foot .b18 { margin-left: auto; display: inline-flex; align-items: center;
   height: 20px; min-height: 0; padding: 0 6px; border-radius: 5px;
   border: 1px solid rgba(255, 255, 255, .5); background: rgba(14, 9, 5, .72);
-  color: #fff; font-size: var(--fs-min); font-weight: 800; letter-spacing: .04em; line-height: 1;
+  color: var(--tx-inv); font-size: var(--fs-min); font-weight: 800; letter-spacing: .04em; line-height: 1;
   box-shadow: none; }
 .card .th .bar { position: absolute; inset: auto 0 0; height: 2px; background: rgba(255, 255, 255, .22); }
 .card .th .bar i { display: block; height: 100%; background: #fff; }
@@ -1899,7 +1899,7 @@ body.page-in main { animation: pageIn var(--t-slow) var(--ease-out) both; }
   min-height: 20px; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
   font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; line-height: 1.4;
   border: 1px solid rgba(255, 255, 255, .28); box-shadow: 0 1px 4px rgba(10, 6, 4, .3); }
-.b18 { background: var(--bad-deep); color: #fff; }
+.b18 { background: var(--bad-deep); color: var(--tx-inv); }
 /* ---- THEO DÕI: nút chuông + huy hiệu đỏ “N chương mới” ----------------------
    Huy hiệu đỏ chữ trắng đọc được cả hai tông nền; nút chuông phủ trên bìa nên
    thẻ lưới/danh sách được bọc thêm .cardwrap (link giữ nguyên bên trong). */

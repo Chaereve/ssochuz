@@ -138,7 +138,7 @@
       '<div class="mh"><h4>Nội dung dành cho người trưởng thành</h4></div>' +
       '<div class="mb"><p>“' + esc(String((N && N.title) || 'Truyện này')) + '” có nội dung <b>18+</b> — chỉ dành cho người từ 18 tuổi trở lên.</p>' +
       '<p>Tôi xác nhận mình đã đủ 18 tuổi và đồng ý xem nội dung này.</p></div>' +
-      '<div class="mf"><button class="btn ghost" data-close>Quay lại</button>' +
+      '<div class="mf"><button class="btn ghost" data-close data-autofocus>Quay lại</button>' +
       '<button class="btn pri" id="cz18ok">' + ic('check', 'i-s') + 'Tôi đã đủ 18 tuổi</button></div>');
     var ok = document.getElementById('cz18ok');
     if (ok) ok.addEventListener('click', function () {
