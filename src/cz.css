@@ -408,6 +408,11 @@ body.nav-open { overflow: hidden; }
 /* ĐỢT 1.26+: nhóm điều khiển THỨ CẤP từng có hover mà không có focus-visible —
    người rê chuột thấy hàng sáng lên, người đi phím thì không biết mình đứng đâu.
    Nối vào cùng một luật outline toàn cục để cả kho chỉ có MỘT kiểu vòng focus. */
+/* thẻ liên kết của trang chủ từng có hover mà thiếu vòng focus y như nhóm thứ
+   cấp ở 1.27 — nối vào cùng một luật outline toàn cục. */
+.nf:focus-visible, .nr:focus-visible, .wrank:focus-visible, .rank:focus-visible,
+.w3r:focus-visible, .w3p:focus-visible, .wcard:focus-visible,
+.followbtn:focus-visible, .personal-card-title:focus-visible,
 #toTop:focus-visible, #czJump:focus-visible, .pg button:focus-visible,
 .stab:focus-visible, .tab:focus-visible, .space-shelf:focus-visible,
 .space-history-row:focus-visible, .ovchip:focus-visible, .tile:focus-visible,
@@ -1182,6 +1187,16 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
    Khác bản cũ (chạy background-position): ở đây chỉ animate transform nên máy
    yếu vẫn mượt, và dải nằm DƯỚI nội dung (::before) nên ảnh thật vừa hiện là
    tự che mất dải, không phải lo lớp phủ chồng lên ảnh. */
+/* hình dạng khung chờ của BỐN khối đầu trang chủ (1.28): khớp bố cục thật —
+   magazine hai cột, lưới thẻ, hàng mảnh — để dữ liệu thay vào không nhảy mắt. */
+.hsk-feat { min-height: 250px; }
+.hsk-feat .skth { height: 180px; }
+.nside .hsk-row { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 5px 13px;
+  padding: 7px 8px; align-content: start; }
+.hsk-row .skth { width: 40px; height: 54px; border-radius: 5px; grid-row: span 2; }
+.hsk-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+.hsk-rows { display: flex; flex-direction: column; gap: 10px; }
+.hsk-line { height: 46px; border-radius: var(--r); }
 .skel, .skcard .skth, .skcard .skl, .rskel { position: relative; overflow: hidden; background-color: var(--surf2); }
 .skel::before, .skcard .skth::before, .skcard .skl::before, .rskel::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: linear-gradient(110deg,

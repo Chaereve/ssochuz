@@ -28,7 +28,10 @@ const RCSS = strip(read('src/cz-reader.css'));
 
 /* ---------- 1. mọi điều khiển thứ cấp phải có :focus-visible ---------- */
 const PUB = ['#toTop', '#czJump', '.pg button', '.stab', '.tab', '.space-shelf',
-  '.space-history-row', '.ovchip', '.tile', '.lnk', 'a.u', 'summary'];
+  '.space-history-row', '.ovchip', '.tile', '.lnk', 'a.u', 'summary',
+  /* thẻ liên kết trang chủ (đợt 1.28) */
+  '.nf', '.nr', '.wrank', '.rank', '.w3r', '.w3p', '.wcard', '.followbtn',
+  '.personal-card-title'];
 PUB.forEach((sel) => ok(CSS.indexOf(sel + ':focus-visible') >= 0,
   'cz.css thiếu ' + sel + ':focus-visible — có hover mà không có vòng focus thì người đi phím không thấy mình đứng đâu'));
 const RD = ['.cha', '.cvol', '.sortbtn', '.cmt-reply', '.cmt-del', '.cmt-open', '.shelf-choice-item'];
@@ -51,11 +54,21 @@ const err = (CSS.match(/\.empty\.err\s*\{([^}]*)\}/) || [])[1] || '';
 ok(/color:\s*var\(--err\)/.test(err), 'trạng thái lỗi .empty.err phải dùng token --err');
 ok(!/#[0-9a-fA-F]{3,8}\b/.test(err), 'trạng thái lỗi không được kèm mã màu literal (bản cũ từng viết var(--err,#e55))');
 
+/* ---------- 3. trang chủ không được trắng trống lúc chờ dữ liệu (1.28) ---------- */
+const HOME = read('src/cz-home.js');
+ok(/function homeSkel\(\)/.test(HOME) && /\n  homeSkel\(\);/.test(HOME),
+  'cz-home.js phải có homeSkel() và gọi ngay khi khởi động: trước đây chỉ lưới thư viện có khung chờ, mạng chậm thì nửa trên trang chủ là đầu mục đứng trên khoảng trống');
+['#newRail', '#worthRail', '#rank', '#sched'].forEach((id) =>
+  ok(HOME.indexOf("$('" + id + "')") >= 0 && HOME.indexOf('homeSkel') >= 0,
+    'homeSkel phải phủ khối ' + id));
+ok(/\.hsk-feat \{ min-height/.test(CSS) && /\.hsk-line \{ height: 46px/.test(CSS),
+  'cz.css phải có hình dạng khung chờ .hsk-feat/.hsk-line khớp bố cục thật của từng khối');
+
 const out = {
   errors0,
   checked: 'parity focus đợt 1.27: 12 selector công khai + 7 selector trang đọc có :focus-visible,'
     + ' hàng chương focus sáng nền như hover; empty-state/lỗi hết style inline,'
-    + ' thành .empty.wide/.bare/.err dùng token',
+    + ' thành .empty.wide/.bare/.err dùng token; trang chủ có khung chờ homeSkel cho bốn khối đầu trang',
 };
 console.log(JSON.stringify(out, null, 1));
 if (errors0.length) { errors0.forEach((e) => console.error('✗ ' + e)); process.exit(1); }

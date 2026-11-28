@@ -1138,6 +1138,27 @@
       'Kiểm tra mạng rồi tải lại trang. Dữ liệu vẫn còn nguyên trong kho.</div>';
   }
   CZ.mountShell({ active: 'home' });          /* đầu trang hiện ngay, không chờ dữ liệu */
+  /* KHUNG XÂM CHỜ CHO BỐN KHỐI ĐẦU TRANG (đợt 1.28): trước đây chỉ lưới thư viện
+     có skeleton, nên mạng chậm thì nửa trên trang chủ là các đầu mục đứng trên
+     khoảng trống — trông như trang hỏng chứ không như đang tải. Mỗi khối chờ
+     đúng hình dạng hàng thật của nó (magazine hai cột, lưới thẻ, hàng mảnh) để
+     dữ liệu về thay vào không nhảy bố cục. */
+  function homeSkel() {
+    var row = '<span class="hsk-row"><span class="skth"></span><span class="skl"></span><span class="skl short"></span></span>';
+    var card = '<div class="skcard" aria-hidden="true"><span class="skth"></span><span class="skl"></span><span class="skl short"></span></div>';
+    var mag = $('#newRail');
+    if (mag && !mag.childElementCount) {
+      mag.innerHTML = '<div class="nmag" aria-hidden="true"><div class="skcard hsk-feat"><span class="skth"></span><span class="skl"></span></div>' +
+        '<span class="nside">' + new Array(5).join(row) + '</span></div>';
+    }
+    var wr = $('#worthRail');
+    if (wr && !wr.childElementCount) wr.innerHTML = '<div class="hsk-cards" aria-hidden="true">' + new Array(4).join(card) + '</div>';
+    var rk = $('#rank');
+    if (rk && !rk.childElementCount) rk.innerHTML = '<div class="hsk-rows" aria-hidden="true">' + new Array(7).join('<span class="rskel hsk-line"></span>') + '</div>';
+    var sc = $('#sched');
+    if (sc && !sc.childElementCount) sc.innerHTML = '<div class="hsk-rows" aria-hidden="true">' + new Array(6).join('<span class="rskel hsk-line"></span>') + '</div>';
+  }
+  homeSkel();
 
   /* Vòng 16 · THÔNG BÁO THẬT TỪ HOMEPAGE CMS --------------------------------
      Admin đã ghi settings.announcement (enabled / text / href) lên KV từ vòng 14,
