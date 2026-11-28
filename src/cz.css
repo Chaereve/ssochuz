@@ -1157,20 +1157,22 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 .card .th .spill.t-run { color: var(--st-run); }
 .card .th .spill.t-soon { color: var(--st-soon); }
 .card .th .spill, .card .th .foot, .card .th .nw-bookmark, .card .th .lock-bookmark, .card .th .badge-newchap { z-index: 3; }
-/* Bookmark “NEW” trên mọi bìa (lưới, hero, trang truyện): dải thả từ cạnh trên, đuôi cắt chữ V bằng clip-path, chữ “NEW” xếp dọc đứng chữ, phông serif cùng
-   họ với tiêu đề web cho sang. Tỉ lệ dải ≈ 1:2.6 (bookmark kinh điển); chữ chỉ
-   chiếm ~3/4 thân dải để có khoảng thở — line-height PHẢI chốt 1 vì chữ dọc
-   kế thừa line-height 1.62 của body sẽ phình tràn khỏi dải. Chữ căn giữa phần
-   thân (trừ đuôi V bằng padding đáy), bù 1px cho khoảng tracking thừa ở cuối
-   dòng dọc. Bóng đổ dùng filter tĩnh (ôm đúng hình đã cắt). */
+/* Bookmark “MỚI” trên mọi bìa (lưới, hero, trang truyện): dải thả từ cạnh trên,
+   đuôi cắt chữ V bằng clip-path, phông serif cùng họ với tiêu đề web cho sang.
+   Tỉ lệ dải ≈ 1:2.6 (bookmark kinh điển). Đợt 1.31: chữ KHÔNG còn xếp đứng từng
+   ký tự (upright) — kiểu đó hợp “NEW” không dấu, chứ “MỚI” có dấu (ớ = chữ + hai
+   dấu) xếp dọc ở 10px thì nát nét; nay chữ xoay 90° đọc từ trên xuống NHƯ GÁY
+   SÁCH (mixed), dấu xoay theo chữ nên sắc ở cỡ nhỏ. line-height chốt 1 vì dòng
+   dọc kế thừa 1.62 của body sẽ phình tràn; chữ căn giữa thân (trừ đuôi V bằng
+   padding đáy). Bóng đổ dùng filter tĩnh (ôm đúng hình đã cắt). */
 .nw-bookmark { position: absolute; top: 0; right: 10px; z-index: 2; width: 22px; height: 56px;
   display: grid; place-items: center; padding: 5px 0 13px; pointer-events: none;
   background: var(--acc-deep); color: var(--tx-inv);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
   filter: drop-shadow(0 2px 3px rgba(10, 6, 4, .4)); }
-.nw-bookmark > span { writing-mode: vertical-rl; text-orientation: upright;
-  font-family: var(--font-head); font-size: var(--fs-min); font-weight: 700; line-height: 1;
-  letter-spacing: .14em; translate: 0 -1px; text-shadow: 0 1px 1px rgba(0, 0, 0, .25); }
+.nw-bookmark > span { writing-mode: vertical-rl; text-orientation: mixed;
+  font-family: var(--font-head); font-size: var(--fs-kick); font-weight: 700; line-height: 1;
+  letter-spacing: .09em; text-shadow: 0 1px 1px rgba(0, 0, 0, .25); }
 @media (max-width: 560px) {
 .nw-bookmark { width: 20px; height: 52px; right: 8px; padding: 4px 0 12px;
     clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%); }

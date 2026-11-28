@@ -71,7 +71,13 @@ if (mLab && mOpts) {
     + ' (web: ' + JSON.stringify(labs) + ' · admin: ' + JSON.stringify(opts) + ')');
 }
 
-/* ---------- 5. mọi biến thể tag có chữ phải có luật màu ---------- */
+/* ---------- 5. chữ băng "MỚI" phải xoay như gáy sách ---------- */
+ok(/\.nw-bookmark > span \{ writing-mode: vertical-rl; text-orientation: mixed;/.test(CSS),
+  'chữ băng .nw-bookmark phải xoay 90° như gáy sách (text-orientation: mixed) — '
+  + 'kiểu xếp đứng upright từng làm nát dấu của chữ "Ớ" ở 10px');
+ok(!/text-orientation: upright/.test(CSS), 'không được còn text-orientation: upright cho băng tiếng Việt có dấu');
+
+/* ---------- 6. mọi biến thể tag có chữ phải có luật màu ---------- */
 ok(/\.pill\.lock \{ background:/.test(CSS), '.pill.lock ("Có mật mã") phải có luật màu riêng');
 ['done', 'run', 'soon'].forEach((t) =>
   ok(new RegExp('\\.hero \\.hb-st\\.' + t + ' \\{ color:').test(CSS),
@@ -79,6 +85,6 @@ ok(/\.pill\.lock \{ background:/.test(CSS), '.pill.lock ("Có mật mã") phải
 
 console.log(JSON.stringify({
   errors: loi,
-  checked: 'tag trạng thái dùng token --st-* (không literal rải rác, gộp sắc tím lệch); băng góc thẻ viết "MỚI" chứ không "NEW"; mực trắng --tx-inv; STATUS_LABEL khớp stOpts của admin; pill.lock + hb-st đủ luật màu'
+  checked: 'tag trạng thái dùng token --st-* (không literal rải rác, gộp sắc tím lệch); băng góc thẻ viết "MỚI" chứ không "NEW"; mực trắng --tx-inv; STATUS_LABEL khớp stOpts của admin; pill.lock + hb-st đủ luật màu; chữ băng MỚI xoay như gáy sách chứ không xếp đứng upright'
 }, null, 1));
 process.exit(loi ? 1 : 0);

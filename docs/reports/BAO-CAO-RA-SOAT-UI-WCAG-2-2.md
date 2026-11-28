@@ -942,6 +942,16 @@ Bài mới `tests/t_status_tags.js` (tổng **131** bài) khoá cả năm mục 
 
 ---
 
+### 1.31. Băng "MỚI": chữ Việt có dấu mà xếp dọc đứng từng ký tự thì nát — đổi sang xoay như gáy sách
+
+Ảnh chụp người dùng gửi (thẻ truyện trên lưới) chỉ đúng chỗ xấu: băng đỏ góc thẻ sau khi Việt hoá "NEW" → "MỚI" ở §1.30 trông tệ hơn bản tiếng Anh. Nguyên nhân không nằm ở chữ mà ở **kiểu xếp**: băng vốn dùng `text-orientation: upright` — mỗi ký tự đứng thẳng, xếp chồng từ trên xuống. "NEW" ba chữ không dấu thì ổn; "MỚI" có chữ **Ớ mang hai dấu** (móc + sắc) thì ở 10px các dấu chồng lên nhau thành một đám mờ, khoảng cách chữ cũng rời rạc như ba ký tự lẻ loi.
+
+Đợt này đổi sang `text-orientation: mixed`: cả từ **xoay 90° đọc từ trên xuống như chữ trên gáy sách** — dấu xoay theo chữ nên nét vẫn sắc ở cỡ nhỏ, và hợp nghĩa hơn hẳn: bookmark kẹp vào mép bìa thì chữ trên nó đọc như gáy sách. Kèm ba chỉnh nhỏ: cỡ chữ nhích từ `--fs-min` (10px) lên `--fs-kick` (10,5px) vì chữ xoay chịu đọc tốt hơn một chút, giãn chữ `.14em → .09em` (tracking chữ đứng khác chữ xoay), bỏ `translate: 0 -1px` (món bù đó chỉ cần cho dòng dọc đứng).
+
+Khoá vào `t_status_tags.js`: băng phải `text-orientation: mixed` và **toàn cz.css không được còn `upright`** — đột biến trả về upright đỏ ngay. `CZ_SW_VER` v32 → v33; suite **131/131, thoát 0** (`/tmp/s17.txt`). Bài học ghi lại cho các vòng sau: **kiểu chữ dọc phải chọn theo bảng chữ cái** — upright chỉ an toàn với chữ không dấu; tiếng Việt có dấu thì xoay cả từ.
+
+---
+
 ## 2. Kiểm chứng
 
 | Lệnh | Kết quả |
@@ -964,9 +974,9 @@ Bài mới `tests/t_status_tags.js` (tổng **131** bài) khoá cả năm mục 
 | `node tests/t_sheet_modal.js` | Đạt · 0 lỗi — **mới (§1.26)**: ngăn kéo là modal thật trong jsdom (`aria-modal`, focus vào panel, bẫy Tab hai chiều, đóng trả focus về nút mở), panel không được là `<aside role="dialog">`, lightbox là hộp thoại có `tabindex` và trả focus, bốn nút icon có `aria-keyshortcuts`, menu mobile hết `<a href="#">`, nguồn `cz-reader.css` 0 hex ngoài mask. **Đột biến 6/6 đỏ** |
 | `node tests/t_focus_parity.js` | Đạt · 0 lỗi — **mới (§1.27)**: 12 selector công khai + 7 selector trang đọc có `:focus-visible`; `.cha:focus-visible` sáng nền như hover; không còn `class="empty" style` trong sáu tệp JS; `.empty.wide/.bare/.err` tồn tại và dùng token. **Đột biến 4/4 đỏ (§1.27) + 2/2 đỏ (§1.28: bỏ lời gọi `homeSkel()`, bỏ `.nf/.nr:focus-visible`)** |
 | `node tests/t_icons.js` | Đạt · 0 lỗi — **mới (§1.29)**: mọi `icon(...)`/`ic(...)`/`data-ic` phải có trong bảng `P` (35 tên gọi / 78 tên bảng); nút chỉ-icon dùng svg chứ không ✕ chữ; bìa dự phòng svg `book` chứ không emoji 📖. **Đột biến 4/4 đỏ** |
-| `node tests/t_status_tags.js` | Đạt · 0 lỗi — **mới (§1.30)**: màu tag trạng thái là token `--st-*` (mỗi hex đúng 1 lần trong cz.css, sắc tím lệch `#d8d4ea` bị gộp); băng góc thẻ viết "MỚI"; mực trắng `--tx-inv`; `STATUS_LABEL` trùng khít `stOpts` của admin; `.pill.lock` + `.hb-st.*` đủ luật màu. **Đột biến 5/5 đỏ** |
+| `node tests/t_status_tags.js` | Đạt · 0 lỗi — **mới (§1.30)**: màu tag trạng thái là token `--st-*` (mỗi hex đúng 1 lần trong cz.css, sắc tím lệch `#d8d4ea` bị gộp); băng góc thẻ viết "MỚI"; mực trắng `--tx-inv`; `STATUS_LABEL` trùng khít `stOpts` của admin; `.pill.lock` + `.hb-st.*` đủ luật màu. **Đột biến 5/5 đỏ (§1.30) + 1/1 đỏ (§1.31: trả băng về xếp đứng upright)** |
 | `node tests/t_frame_budget.js` | Đạt · 0 lỗi — **mới (§1.23)**, khoá bốn thói quen quyết định độ mượt: (1) cả hai handler cuộn **ĐỌC trước VIẾT sau**, so **vị trí** lệnh trên nguồn **đã bóc chú thích** — không bóc thì chữ “scrollHeight” trong chính chú thích giải thích làm phép so đúng mãi mãi; (2) cả hai listener `{ passive: true }` và dồn về một `requestAnimationFrame` + cờ tick; (3) `resize` **không** được gọi thẳng `paintInk` (hàm này đọc `offsetLeft`/`offsetWidth` rồi viết `transform`, kéo cửa sổ một lượt là dàn trang lại hàng chục lần) mà phải gộp qua rAF + `inkTick`; (4) fetch cổng mật mã phải có `AbortController` **kèm `signal:` và mốc 5–15 giây dẫn tới `.abort()`**, dùng `aria-disabled` chứ không `disabled` thật, và có `if (busy) return` chặn bấm đúp. Bản build còn đủ `passive`/`AbortController`. **Đột biến: xoá dòng đọc → đỏ (chỉ sau khi vá lỗ hổng chú thích); `resize` gọi thẳng `paintInk` → đỏ 3; bỏ `AbortController` → đỏ 2** |
-| `npm test` (chạy lần cuối: sau §1.30 — tag trạng thái: token --st-*, băng "MỚI", từ vựng khớp admin) | **Tất cả bài kiểm thử đều đạt** — **131/131, thoát 0** (`/tmp/s16.txt`). Trước đó: 130/130 `/tmp/s15.txt` (§1.29) |
+| `npm test` (chạy lần cuối: sau §1.31 — băng "MỚI" xoay như gáy sách) | **Tất cả bài kiểm thử đều đạt** — **131/131, thoát 0** (`/tmp/s17.txt`). Trước đó: 131/131 `/tmp/s16.txt` (§1.30) |
 | Chú thích trong `src/cz.css` | **394 mở / 394 đóng** — cân bằng tuyệt đối sau khi dọn 3 chỗ hở (bản gốc trước khi tách: 478 / 475). `src/cz-reader.css` cũng 0 lệch; `tests/t_css_split.js` nay bắt mọi lệch khác 0 |
 | `python3 tools/check_css.py` | thoát 0 · bảng công khai **12 lớp thiếu định nghĩa / 110 lớp không ai dùng** · bảng bàn biên tập **2 / 96** — **đúng mốc trước §1.23**. Có lúc nhảy **12 → 14** vì markup cổng mật mã mới sinh hai class treo `lg-eye-t` / `lg-lbl`; không cho qua mà viết luật thật cho chúng (`white-space: nowrap` vì ô nhập chừa `padding-right: 78px` đúng bằng cỡ “icon + Hiện”, nhãn xuống dòng là tràn lên chữ đang gõ) rồi mới về 12 |
 | `npm run og` + `node tools/check_og.mjs` | Đã sinh lại **67 trang** `truyen/<slug>/index.html` + 134 luật tĩnh trong `_redirects` sau khi đổi `<title>` của `truyen.html` (tiêu đề OG thế đúng chuỗi `TITLE_OLD`) · `check_og` thoát 0, `errors: []` |
