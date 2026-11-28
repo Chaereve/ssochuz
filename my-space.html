@@ -12,7 +12,7 @@
 <p id="spaceStatus" class="space-status" role="status" aria-live="polite"></p>
 <section id="spaceGuest" class="space-panel space-guest" hidden>
   <div class="space-guest-mark" aria-hidden="true">✦</div>
-  <div><p class="space-kicker">BẠN ĐỌC</p><h2>Một góc riêng cho những câu chuyện bạn yêu.</h2><p>Đăng nhập để hồ sơ và tủ truyện được lưu theo tài khoản. Danh sách đã lưu và lịch sử đọc trên máy này vẫn dùng được.</p></div>
+  <div><p class="space-kicker">BẠN ĐỌC</p><h2>Hồ sơ và tủ truyện của bạn</h2><p>Đăng nhập để hồ sơ và tủ truyện lưu theo tài khoản. Dữ liệu đã lưu trên máy này vẫn dùng được.</p></div>
   <button class="btn pri" id="spaceLogin" type="button">Đăng nhập</button>
 </section>
 <nav class="space-tabs" role="tablist" aria-label="My Space">
@@ -64,8 +64,8 @@
         <div class="avatar-editor-copy"><label class="fl" for="avatarFile">Ảnh đại diện</label><input type="file" id="avatarFile" accept="image/png,image/jpeg,image/webp"><div class="avatar-actions"><button class="btn ghost sm" id="adjustAvatar" type="button" hidden>Di chuyển &amp; cắt ảnh</button><button class="btn ghost sm" id="useAccountAvatar" type="button" hidden>Dùng ảnh Google</button><button class="btn ghost sm" id="removeAvatar" type="button">Bỏ ảnh</button></div><p class="avatar-drop-hint">PNG, JPEG hoặc WebP · tối đa 8 MB · ảnh được nén về 256px trước khi lưu.</p></div>
       </div>
       <div class="profile-fields-grid">
-        <div><div class="fl-title"><label class="fl" for="profileName">Tên hiển thị</label><span class="fl-count" id="profileNameCount">0/40</span></div><input class="inp" id="profileName" maxlength="40" required autocomplete="nickname"></div>
-        <div><div class="fl-title"><label class="fl" for="profileBio">Vài dòng về bạn</label><span class="fl-count" id="profileBioCount">0/500</span></div><textarea class="inp" id="profileBio" rows="5" maxlength="500" placeholder="Những thể loại, tác giả hoặc câu chuyện bạn yêu thích…"></textarea></div>
+        <div><div class="fl-title"><label class="fl" for="profileName">Tên hiển thị</label><span class="fl-count" id="profileNameCount">0/40</span></div><input class="inp" id="profileName" maxlength="40" required autocomplete="nickname" aria-describedby="profileMessage"></div>
+        <div><div class="fl-title"><label class="fl" for="profileBio">Vài dòng về bạn</label><span class="fl-count" id="profileBioCount">0/500</span></div><textarea class="inp" id="profileBio" rows="5" maxlength="500" aria-describedby="profileMessage" placeholder="Những thể loại, tác giả hoặc câu chuyện bạn yêu thích…"></textarea></div>
       </div>
       <div class="row mt profile-actions"><button class="btn pri" id="saveProfile" type="submit">Lưu hồ sơ</button><a class="btn ghost" id="myPublicLink" href="/profile" hidden>Xem hồ sơ công khai ↗</a><button class="btn ghost" id="copyProfileLink" type="button" hidden>Sao chép liên kết</button></div>
     </fieldset><p id="profileMessage" role="status"></p></form>
@@ -80,7 +80,7 @@
 <label class="fl" for="shelfName">Tên tủ</label><input class="inp" id="shelfName" maxlength="60" required placeholder="Ví dụ: Truyện muốn đọc">
 <label class="fl" for="shelfDescription">Mô tả</label><textarea class="inp" id="shelfDescription" rows="2" maxlength="300"></textarea>
 <label class="fl" for="shelfVisibility">Ai có thể xem?</label><select class="inp" id="shelfVisibility"><option value="private">Chỉ mình tôi — Riêng tư</option><option value="public">Mọi người — Công khai</option></select>
-<p class="space-note">Tủ công khai hiển thị trên hồ sơ của bạn. Chuyển sang riêng tư sẽ ngừng chia sẻ; không thể thu hồi bản người khác đã sao chép.</p>
+<p class="space-note">Tủ công khai hiện trên hồ sơ của bạn. Chuyển sang riêng tư sẽ ngừng chia sẻ — bản người khác đã sao chép thì không thu hồi được.</p>
 <div class="fl-title"><label class="fl" for="shelfSearch">Thêm truyện vào tủ</label><span class="fl-count" id="selectedCount">0/200</span></div>
 <input class="inp" id="shelfSearch" placeholder="Tìm theo tên truyện, tác giả…" type="search">
 <div class="shelf-picker-box"><div id="shelfPicker" class="shelf-picker"></div><p class="shelf-picker-foot" id="shelfPickerInfo"></p></div>

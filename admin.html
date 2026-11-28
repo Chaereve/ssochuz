@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" href="/ssochuz.png?v=1">
 <link rel="apple-touch-icon" href="/ssochuz.png?v=1">
 <link rel="manifest" href="/manifest.webmanifest">
-<title>ssochuz library · Quản trị · Cloudflare KV</title>
+<title>Quản trị · ssochuz library</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -29,7 +29,17 @@
   --acc:#F291B4;         /* HỒNG — giá trị tạm, chỉ dùng có chủ đích */
   --acc-soft:#3A2230;    /* nền hồng nhạt cho tab chọn */
   --bd:#332C25;          /* vạch tóc */
-  --bd2:#4A4036;         /* viền điều khiển */
+  --bd2:#4A4036;         /* viền hộp nổi: modal, popover, toast, ô bảng */
+  /* WCAG 1.4.11 (Non-text Contrast, 3:1): đường biên dùng để NHẬN DIỆN một
+     thành phần giao diện phải tương phản ≥3:1 với màu kề nó. --bd2 chỉ đạt
+     1,75:1 trên --surf nên ô nhập/nút trông như không có viền với người nhìn
+     kém. --bd-ui dành RIÊNG cho mép điều khiển (#7A6A57 = 3,38:1 trên --surf,
+     3,61:1 trên --bg, 3,13:1 trên --surf2); kẻ tóc trang trí vẫn giữ --bd/--bd2
+     để giao diện không bị "kẻ ô" nặng nề. Cùng cách làm với --bd-ui của cz.css. */
+  --bd-ui:#7A6A57;
+  /* bản "tăng tương phản" của ba bậc viền, CHỈ dùng trong
+     @media (prefers-contrast:more) ở cuối tệp: 1,75:1 / 2,78:1 / 4,33:1 trên --surf */
+  --bd-hc:#4A4036; --bd2-hc:#6B5D4F; --bd-ui-hc:#8D7B64;
   --ok:#86D9AA;
   --warn:#EFC281;
   --bad:#FF9A97;
@@ -57,7 +67,13 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{scroll-behavior:smooth}
+/* 2.4.11 FOCUS NOT OBSCURED (Minimum), tiêu chí mới của WCAG 2.2: phần tử vừa
+   nhận focus không được bị lớp dính do tác giả tạo che khuất. Trình duyệt cuộn
+   phần tử vào view theo CẠNH khung cuộn chứ không biết tới .topbar dính top 0
+   (min-height var(--top) = 60px), nên phải khai báo vùng cấm bằng scroll-padding
+   trên chính phần tử cuộn (gốc html) — xem MDN scroll-padding. +12px để vòng
+   focus 2px + offset 2px còn thở. */
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--top) + 12px)}
 body{margin:0;background:var(--bg);color:var(--txt);font:400 14px/1.55 var(--font);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0}
@@ -133,7 +149,7 @@ ul,ol{margin:0;padding:0;list-style:none}
 
 /* ---------- Thanh trên ---------- */
 .topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;min-height:var(--top);padding:0 var(--s3);background:var(--bg);border-bottom:1px solid var(--bd)}
-.burger{display:none;width:var(--h);height:var(--h);align-items:center;justify-content:center;border:1px solid var(--bd2);border-radius:var(--r6);color:var(--mut)}
+.burger{display:none;width:var(--h);height:var(--h);align-items:center;justify-content:center;border:1px solid var(--bd-ui);border-radius:var(--r6);color:var(--mut)}
 .search{position:relative;flex:0 1 300px;min-width:150px}
 .search>.ic{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--dim);pointer-events:none}
 .search .inp{padding-left:34px}
@@ -169,7 +185,7 @@ ul,ol{margin:0;padding:0;list-style:none}
 .banner .ic{width:18px;height:18px;color:var(--warn)} .banner.danger .ic{color:var(--bad)}
 
 /* ---------- Điều khiển ---------- */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--h);padding:0 14px;border:1px solid var(--bd2);border-radius:var(--r6);background:var(--surf);color:var(--txt);font:600 13px/1 var(--font);white-space:nowrap;transition:background-color .15s ease}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--h);padding:0 14px;border:1px solid var(--bd-ui);border-radius:var(--r6);background:var(--surf);color:var(--txt);font:600 13px/1 var(--font);white-space:nowrap;transition:background-color .15s ease}
 .btn:hover{background:var(--surf2)}
 .btn .ic{width:16px;height:16px}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--ink)}
@@ -183,11 +199,16 @@ ul,ol{margin:0;padding:0;list-style:none}
 .btn.sm{min-height:36px;padding:0 10px;font-size:12px}
 .btn:disabled,.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
 .btn:disabled:hover{background:var(--surf)}
-.inp{width:100%;height:var(--h);padding:0 12px;border:1px solid var(--bd2);border-radius:var(--r6);background:var(--surf);color:var(--txt);outline:none;font-size:13px}
+.inp{width:100%;height:var(--h);padding:0 12px;border:1px solid var(--bd-ui);border-radius:var(--r6);background:var(--surf);color:var(--txt);font-size:13px}
 textarea.inp{height:auto;min-height:96px;padding:10px 12px;line-height:1.6;resize:vertical}
 .inp::placeholder{color:var(--dim);opacity:1}
-.inp:focus{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-soft)}
-.inp.invalid{border-color:var(--bad);box-shadow:0 0 0 2px var(--bad-bg)}
+/* Bỏ `outline:none` của ô nhập: nó đè luật :focus-visible toàn cục (cùng đặc trưng
+   nhưng viết sau) nên bàn phím Tab vào ô nhập KHÔNG có vòng focus nào — quầng
+   --acc-soft cũ chỉ 1,22:1 trên --surf, tức vô hình. Nay vòng nét 2px --ring
+   (11,6:1) + quầng 4px cùng màu pha loãng, đúng kỹ thuật "solid ring + halo". */
+.inp:focus{border-color:var(--ring)}
+.inp:focus-visible{outline:2px solid var(--ring);outline-offset:2px;box-shadow:0 0 0 4px color-mix(in srgb,var(--ring) 22%,transparent)}
+.inp.invalid{border-color:var(--bad);box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 26%,transparent)}
 select.inp{appearance:none;padding-right:32px;cursor:pointer}
 .sel{position:relative;min-width:0}
 .sel::after{content:"";position:absolute;right:13px;top:44%;width:7px;height:7px;border-right:1.75px solid var(--mut);border-bottom:1.75px solid var(--mut);transform:rotate(45deg);pointer-events:none}
@@ -197,12 +218,12 @@ select.inp{appearance:none;padding-right:32px;cursor:pointer}
 .field .hint{font-size:11.5px;color:var(--dim)}
 .chk{display:inline-flex;align-items:center;gap:9px;min-height:38px;color:var(--mut);font-size:13px;cursor:pointer;position:relative}
 .chk input,.sw input{position:absolute;opacity:0;width:18px;height:18px;margin:0;cursor:pointer}
-.chk .box{width:18px;height:18px;flex:none;border:1px solid var(--bd2);border-radius:var(--r6);background:var(--surf);display:grid;place-items:center}
+.chk .box{width:18px;height:18px;flex:none;border:1px solid var(--bd-ui);border-radius:var(--r6);background:var(--surf);display:grid;place-items:center}
 .chk input:checked+.box{background:var(--acc);border-color:var(--acc)}
 .chk input:checked+.box::after{content:"";width:9px;height:5px;border-left:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(-45deg) translate(1px,-1px)}
 .chk input:focus-visible+.box,.sw input:focus-visible+.track{outline:2px solid var(--ring);outline-offset:2px}
 .sw{display:inline-flex;align-items:center;gap:9px;min-height:38px;color:var(--mut);font-size:13px;cursor:pointer;position:relative}
-.sw .track{width:36px;height:20px;flex:none;border:1px solid var(--bd2);border-radius:99px;background:var(--surf2);position:relative;transition:background-color .15s ease}
+.sw .track{width:36px;height:20px;flex:none;border:1px solid var(--bd-ui);border-radius:99px;background:var(--surf2);position:relative;transition:background-color .15s ease}
 .sw .track::after{content:"";position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:99px;background:var(--mut);transition:transform .15s ease}
 .sw input:checked+.track{background:var(--acc);border-color:var(--acc)}
 .sw input:checked+.track::after{transform:translateX(16px);background:var(--ink)}
@@ -211,7 +232,7 @@ select.inp{appearance:none;padding-right:32px;cursor:pointer}
 .tab:hover{background:var(--surf2);color:var(--txt)}
 .tab.on{background:var(--acc-soft);color:var(--acc)}
 .pg{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-.pg button{min-width:36px;height:36px;padding:0 8px;border:1px solid var(--bd2);border-radius:var(--r6);background:var(--surf);color:var(--mut);font:600 12px/1 var(--mono)}
+.pg button{min-width:36px;height:36px;padding:0 8px;border:1px solid var(--bd-ui);border-radius:var(--r6);background:var(--surf);color:var(--mut);font:600 12px/1 var(--mono)}
 .pg button:hover{background:var(--surf2);color:var(--txt)}
 .pg button.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
 .pg button:disabled{opacity:.45;cursor:not-allowed}
@@ -230,9 +251,9 @@ select.inp{appearance:none;padding-right:32px;cursor:pointer}
 .badges{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;vertical-align:middle;max-width:100%}
 [data-tip]{position:relative}
 [data-tip]:hover::after,[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:70;white-space:nowrap;padding:6px 9px;border:1px solid var(--bd2);border-radius:var(--r6);background:var(--surf3);color:var(--txt);font:500 11px/1.3 var(--mono);pointer-events:none}
-.file{display:flex;align-items:center;gap:10px;min-height:var(--h);padding:0 12px;border:1px dashed var(--bd2);border-radius:var(--r6);background:var(--surf2);color:var(--mut);font-size:12.5px}
+.file{display:flex;align-items:center;gap:10px;min-height:var(--h);padding:0 12px;border:1px dashed var(--bd-ui);border-radius:var(--r6);background:var(--surf2);color:var(--mut);font-size:12.5px}
 .file input{width:100%;font-size:12px;color:var(--mut)}
-.file input::file-selector-button{height:28px;margin-right:10px;padding:0 10px;border:1px solid var(--bd2);border-radius:var(--r6);background:var(--surf3);color:var(--txt);font:600 11px/1 var(--mono);cursor:pointer}
+.file input::file-selector-button{height:28px;margin-right:10px;padding:0 10px;border:1px solid var(--bd-ui);border-radius:var(--r6);background:var(--surf3);color:var(--txt);font:600 11px/1 var(--mono);cursor:pointer}
 
 /* ---------- Nội dung trang ---------- */
 .view{width:100%;max-width:1480px;padding:var(--s3) var(--s4) 120px;min-width:0}
@@ -378,7 +399,7 @@ select.inp{appearance:none;padding-right:32px;cursor:pointer}
 .barline .v{text-align:right;font:600 11px/1 var(--mono);color:var(--mut)}
 
 /* Bảng */
-.table-wrap{overflow:auto;max-height:540px;border:1px solid var(--bd);border-radius:var(--r12);background:var(--surf);min-width:0}
+.table-wrap{overflow:auto;max-height:540px;border:1px solid var(--bd);border-radius:var(--r12);background:var(--surf);min-width:0;scroll-padding-top:42px}
 table{width:100%;min-width:820px;border-collapse:collapse;font-size:13px}
 thead th{position:sticky;top:0;z-index:3;padding:11px 14px;background:var(--surf2);border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap;font:600 10px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
 tbody td{padding:11px 14px;border-bottom:1px solid var(--bd);vertical-align:middle;color:var(--txt)}
@@ -496,7 +517,7 @@ td .strong{font-weight:600}
    bảng đếm theo ngày ở đầu card. Số >1 phải NỔI LÊN vì đó là ca cần để ý. */
 .hp-day{position:relative;display:inline-flex;align-items:center;gap:5px}
 .hp-day-n{display:inline-grid;place-items:center;min-width:15px;height:15px;padding:0 4px;
-  border-radius:99px;background:var(--surf3);color:var(--mut);font:700 9.5px/1 var(--mono)}
+  border-radius:99px;background:var(--surf3);color:var(--mut);font:700 10px/1 var(--mono)}
 .hp-day.on .hp-day-n{background:color-mix(in srgb,var(--ink) 22%,transparent);color:var(--ink)}
 .hp-day[data-track]>span:not(.hp-day-n){white-space:nowrap}
 .hp-dayboard{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
@@ -561,10 +582,10 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
 .hp-pv-rail{display:flex;align-items:center;gap:8px;min-width:0}
 .hp-pv-railt{min-width:0;display:grid;gap:1px}
 .hp-pv-railt b{font-size:11px;font-weight:600;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hp-pv-railt i{font-style:normal;font-size:9.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hp-pv-railt i{font-style:normal;font-size:10.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hp-pv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .hp-pv-cell{display:grid;gap:3px;min-width:0}
-.hp-pv-cell b{font-size:9.5px;font-weight:600;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hp-pv-cell b{font-size:10.5px;font-weight:600;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hp-pv-day{flex:none;min-width:26px;font:600 10px/1 var(--mono);color:var(--acc);text-align:center;padding:4px 0;border:1px solid var(--bd2);border-radius:var(--r6)}
 .hp-pv-none{font-size:10.5px;color:var(--dim)}
 .hp-pv-empty{padding:14px;border:1px dashed var(--bd2);border-radius:var(--r8);font-size:11px;color:var(--dim);text-align:center}
@@ -587,7 +608,7 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
 }
 .cv-1{background:var(--cover-1)} .cv-2{background:var(--cover-2)} .cv-3{background:var(--cover-3)}
 .cv-4{background:var(--cover-4)} .cv-5{background:var(--cover-5)} .cv-6{background:var(--cover-6)}
-.cv-miss{background:var(--neutral-bg);color:var(--dim);border-style:dashed;font-family:var(--mono);font-size:9px}
+.cv-miss{background:var(--neutral-bg);color:var(--dim);border-style:dashed;font-family:var(--mono);font-size:10px}
 .bulkbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;margin-bottom:12px;border:1px solid var(--acc);border-radius:var(--r8);background:var(--acc-soft);color:var(--txt)}
 .bulkbar .n{font:700 12px/1 var(--mono);color:var(--acc)}
 .bulkbar .sel{min-width:170px}
@@ -632,7 +653,10 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
 .palette-box{width:min(560px,100%);border:1px solid var(--bd2);border-radius:var(--r12);background:var(--surf);overflow:hidden}
 .palette-top{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--bd)}
 .palette-top .ic{width:18px;height:18px;color:var(--dim)}
-.palette-top input{flex:1 1 auto;border:0;background:transparent;outline:none;font-size:14px}
+/* Ô tìm của bảng lệnh không viền; vòng focus vẽ lên cả hàng để vẫn thấy được
+   (2.4.7) mà không phá bố cục ô nhập trần. */
+.palette-top input{flex:1 1 auto;border:0;background:transparent;font-size:14px}
+.palette-top:focus-within{outline:2px solid var(--ring);outline-offset:-2px;border-radius:var(--r6)}
 .palette-list{max-height:320px;overflow:auto;padding:6px}
 .palette-list button{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 10px;border-radius:var(--r6);text-align:left;font-size:13px}
 .palette-list button:hover,.palette-list button.cur{background:var(--surf2)}
@@ -787,6 +811,26 @@ body.sim360 .gate-brand{display:none}
 body.sim360 .gate-panel{padding:24px 14px}
 body.sim360 .gate-card{padding:20px}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+/* Người dùng bật "tăng tương phản" ở cấp HĐH (Windows Contrast Themes, macOS
+   Increase Contrast, Android High Contrast) thường là người nhìn kém hoặc đang
+   dùng máy ngoài nắng. Không viết luật nào cho chế độ này là bỏ rơi họ: nâng
+   toàn bộ kẻ tóc lên một bậc (--bd 1,28:1 → 1,75:1; --bd2 1,75:1 → 2,78:1;
+   mép điều khiển --bd-ui 3,38:1 → 4,33:1). Chữ --dim/--mut vốn đã ≥6,9:1 nên
+   giữ nguyên, tránh làm giao diện gắt hơn mức cần. */
+@media (prefers-contrast:more){:root{--bd:var(--bd-hc);--bd2:var(--bd2-hc);--bd-ui:var(--bd-ui-hc)}}
+/* Windows High Contrast (forced-colors): HĐH VỨT màu tác giả, box-shadow,
+   gradient và nền rgba, chỉ giữ màu hệ thống. Hai việc phải làm (MDN
+   forced-colors): (1) vẽ focus bằng màu hệ thống Highlight vì --ring bị bỏ;
+   (2) khai báo forced-color-adjust:none cho ĐÚNG những phần tử mà màu của nó
+   CHÍNH LÀ thông tin — ô tick đã chọn, công tắc đang bật, tab/trang đang mở,
+   huy hiệu trạng thái, cột biểu đồ, chấm "chưa lưu" — nếu không mọi trạng thái
+   trong bàn biên tập đều trông như nhau. */
+@media (forced-colors:active){
+  :focus-visible{outline:3px solid Highlight;outline-offset:2px}
+  .chk input:checked+.box,.sw input:checked+.track,.tab.on,.pg button.on,.nav-item.on,
+  .nav-item.on .ct,.badge,.tone-ok,.tone-warn,.tone-bad,.tone-info,.tone-violet,
+  .chart .bar,.barline .track i,.hp-dirty::before,.hp-day.on{forced-color-adjust:none}
+}
 /* ============================================================
    BỔ SUNG 18/11 · TAB CHƯƠNG & BẢNG DÀI
    Chọn bộ (chip bộ mới cập nhật), tìm/lọc chương, hàng đợi gọn,
@@ -944,7 +988,7 @@ const NAV = [
   {g:'Hệ thống',items:[['thong-ke','Thống kê','chart'],['kiem-tra-du-lieu','Kiểm tra dữ liệu','pulse'],['nhat-ky','Nhật ký','history'],['cai-dat','Cài đặt','gear']]}
 ];
 const ROUTES = NAV.reduce(function(acc,g){g.items.forEach(function(it){acc[it[0]]={id:it[0],label:it[1],group:g.g,icon:it[2]};});return acc;},{});
-ROUTES['dang-nhap'] = {id:'dang-nhap',label:'Đăng nhập / nối Worker',group:'Khởi đầu',icon:'key'};
+ROUTES['dang-nhap'] = {id:'dang-nhap',label:'Đăng nhập',group:'Khởi đầu',icon:'key'};
 const PUB = {
   draft:['Nháp','tone-slate'],pending_review:['Chờ duyệt','tone-warn'],approved:['Đã duyệt','tone-info'],
   scheduled:['Hẹn giờ','tone-violet'],published:['Xuất bản','tone-ok'],rejected:['Từ chối','tone-bad'],
@@ -1684,7 +1728,7 @@ function homepageHTML(){
   };
   var slides='<section class="card hp-block"><div class="card-hd"><h3>'+icon('home','s')+'Hero · slide trang chủ</h3>'+
       '<span class="right"><b>'+SL.length+'</b> / 8 slide</span></div><div class="card-bd">'+
-    '<p class="hp-hint">Thứ tự dưới đây là thứ tự trên sạp báo: slide đầu mang nhãn “Nổi bật hôm nay”, các slide sau là “Đề xuất cho bạn”. Lý do chọn slide hiện thành nhãn cạnh tình trạng truyện.</p>'+
+    '<p class="hp-hint">Thứ tự ở đây là thứ tự trên sạp báo: slide đầu là “Nổi bật hôm nay”, các slide sau là “Đề xuất cho bạn”.</p>'+
     (SL.length
       ? '<div class="hp-list">'+SL.map(rowOf).join('')+'</div>'
       : '<div class="hp-empty">'+icon('image')+'<div><b>Chưa chọn slide</b><p>Không có slide trong KV; web tự lấy 5 bộ mới nhất. Vẫn lưu được lịch, Series và thông báo.</p></div></div>')+
@@ -2224,7 +2268,7 @@ function settingsHTML(){
     '<button class="btn" data-act="backup">'+icon('download','s')+'Tải backup JSON</button>'+
     '<p class="xs dim" style="margin:0">Bản backup gồm registry (thư viện, thông báo trang chủ, Series, lịch ra chương), bình luận, báo lỗi và số liệu đọc/phiếu.</p>'+
     '<div class="field"><label>Khôi phục từ backup JSON</label><span class="file"><input type="file" accept=".json,application/json" data-role="restore-file" aria-label="Chọn file backup JSON"></span>'+
-    '<span class="hint">Chọn tệp xong sẽ hiện hộp thoại xác nhận — phải gõ <b>KHÔI PHỤC</b> trong hộp thoại đó mới ghi KV. Khôi phục chỉ ghi lại registry; bình luận, báo lỗi và số liệu trong tệp để đối chiếu, chưa ghi ngược.</span></div>'+
+    '<span class="hint">Chọn tệp rồi gõ <b>KHÔI PHỤC</b> trong hộp thoại xác nhận thì mới ghi KV. Chỉ registry được ghi lại; bình luận, báo lỗi và số liệu trong tệp chỉ để đối chiếu.</span></div>'+
     '</div></div>';
   var blogger='<div class="card"><div class="card-hd"><h3>Nhập và đồng bộ Blogger</h3><span class="right">DỮ LIỆU THẬT</span></div><div class="card-bd stack">'+
     field('Bộ nhận chương','st-slug',m['st-slug']||'b01',{type:'select',options:state.books.slice().sort(function(a,b){return String(a.t||'').localeCompare(String(b.t||''),'vi');}).map(function(b){return [b.id,b.t];})})+
@@ -2236,7 +2280,7 @@ function settingsHTML(){
   var maint='<div class="card"><div class="card-hd"><h3>Bảo trì số liệu</h3><span class="right">có xác nhận mạnh</span></div><div class="card-bd stack">'+
     '<div class="row wrap"><button class="btn" data-act="flush-stats">'+icon('refresh','s')+'Flush stats cache</button>'+
       '<button class="btn ghost" data-act="go" data-id="kiem-tra-du-lieu">'+icon('pulse','s')+'Đếm lại số chương ở tab Kiểm tra dữ liệu</button></div>'+
-    '<p class="xs dim" style="margin:0">Flush ghi số đang đệm ra KV. Việc Đếm lại (đọc toàn bộ book rồi sửa số chương trong registry) chỉ nằm ở <b>Kiểm tra dữ liệu</b> — một chỗ duy nhất, tránh bấm nhầm từ Cài đặt.</p>'+
+    '<p class="xs dim" style="margin:0">Flush ghi số đang đệm ra KV. “Đếm lại” chỉ có ở <b>Kiểm tra dữ liệu</b> — một chỗ duy nhất, tránh bấm nhầm.</p>'+
     '</div></div>';
   return '<div class="grid2">'+backup+blogger+'</div><div class="mt grid2">'+health+maint+'</div>';
 }

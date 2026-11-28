@@ -79,7 +79,12 @@
               <button class="on" data-mode="views" aria-pressed="true">Lượt đọc</button>
               <button data-mode="votes" aria-pressed="false">Lượt thích</button>
             </div>
-            <h3 id="rankSummary" class="sr-only">Lượt đọc · Tháng</h3>
+            <!-- Vùng thông báo ngắn (ARIA APG “live region”: đặt live region ở
+                 CÂU TRẠNG THÁI, không đặt lên cả một danh sách). #rankSummary là
+                 sr-only và đã được cz-home.js cập nhật đúng một câu (“Lượt đọc ·
+                 Tháng” / “Chưa có số liệu để xếp hạng”), nên đây là nơi duy nhất
+                 cần aria-live. -->
+            <h3 id="rankSummary" class="sr-only" aria-live="polite">Lượt đọc · Tháng</h3>
             <!-- hai mốc vẽ sẵn trong HTML (vòng 17b: Tháng + Tất cả, bỏ Ngày/Tuần):
                  renderRank thay lại y hệt, nhưng có sẵn từ khung đầu nên đầu mục
                  không cao lên sau khi JS chạy -->
@@ -87,7 +92,11 @@
           </span>
         </div>
         <div class="rbody">
-          <div id="rank" aria-live="polite" aria-atomic="true"></div>
+          <!-- #rank KHÔNG còn aria-live/aria-atomic: khối này chứa tới 5 hàng,
+               mỗi hàng có bìa + tên + số liệu, nên aria-atomic="true" bắt trình
+               đọc màn hình đọc lại TOÀN BỘ bảng mỗi lần người dùng đổi một mốc
+               thời gian. Deque/ARIA APG xếp đó vào lỗi “live region quá lớn”. -->
+          <div id="rank"></div>
         </div>
       </div>
 

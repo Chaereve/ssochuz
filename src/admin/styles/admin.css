@@ -18,11 +18,19 @@
    Không tự định nghĩa màu nữa: mượn nguyên bảng màu của cz.css (--bg, --surf,
    --acc…) và chỉ đặt bí danh --a-* cho những chỗ cần đổi sau này. Muốn đổi
    tông quản trị thì đổi ở :root của cz.css, đừng thêm mã màu rời ở đây. */
+/* Luật này PHẢI nằm trên gốc html vì scroll-padding chỉ có tác dụng trên phần tử
+   cuộn, mà trang admin cuộn ở gốc tài liệu. Vẫn chỉ khớp khi body.admin tồn tại
+   nên không chạm trang công khai (2.4.11 — .abar/.v2top dính top 0, cao 60px). */
+html:has(body.admin){scroll-padding-top:72px}
 body.admin{
   --a-bg:var(--bg);--a-surf:var(--surf);--a-surf2:var(--surf2);--a-surf3:var(--surf3);
   --a-txt:var(--txt);--a-mut:var(--mut);--a-dim:var(--dim);
   --a-acc:var(--acc);--a-acc-soft:var(--acc-soft);--a-ring:var(--ring);
   --a-bd:var(--bd);--a-bd2:var(--bd2);
+  /* Mép CỦA ĐIỀU KHIỂN (ô nhập, ô tìm) tách khỏi kẻ tóc trang trí: WCAG 1.4.11
+     đòi đường biên dùng để nhận diện một thành phần giao diện phải ≥3:1, mà
+     --a-bd (= --bd) chỉ 1,40:1 trên --a-bg. Xem chú thích --bd-ui ở cz.css. */
+  --a-bd-ui:var(--bd-ui);--a-bd-ui-hi:var(--bd-ui-hi);--a-ring-halo:var(--ring-halo);
   --a-ok:var(--ok);--a-warn:var(--warn);--a-bad:var(--bad);
   --a-r-sm:6px;--a-r:8px;--a-r-lg:12px;
   --a-h:36px;--a-h-lg:42px;
@@ -113,9 +121,9 @@ body.admin .v2burger,body.admin .v2mlogo{display:none}
 body.admin .v2search{position:relative;display:flex;align-items:center;flex:0 1 340px;min-width:0;height:var(--a-h)}
 body.admin .v2search>.admin-nav-icon,body.admin .v2search>.i,body.admin .v2search>svg{position:absolute;left:11px;
   top:50%;transform:translateY(-50%);display:inline-flex;width:15px;height:15px;color:var(--a-dim);pointer-events:none}
-body.admin .v2search .inp{height:var(--a-h);padding:0 12px 0 34px;background:var(--a-surf);border-color:var(--a-bd);margin:0}
+body.admin .v2search .inp{height:var(--a-h);padding:0 12px 0 34px;background:var(--a-surf);border-color:var(--a-bd-ui);margin:0}
 body.admin .v2search .inp::placeholder{color:var(--a-dim);opacity:1}
-body.admin .v2search-suggest{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 6px);max-height:320px;overflow:auto;
+body.admin .v2search-suggest{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 6px);max-height:320px;overflow:auto;scroll-padding:6px;
   padding:6px;border:1px solid var(--a-bd);border-radius:var(--a-r-lg);background:var(--a-surf);box-shadow:var(--a-shadow-lg)}
 body.admin .v2search-suggest button{display:flex;gap:8px;align-items:baseline;width:100%;padding:8px 10px;border:0;
   border-radius:var(--a-r-sm);background:transparent;color:var(--a-txt);font:500 13px/1.4 var(--a-font);text-align:left;cursor:pointer}
@@ -215,12 +223,15 @@ body.admin .v2err-actions,body.admin .v2empty-actions{display:flex;gap:8px;flex-
 body.admin .v2empty-actions{justify-content:center}
 
 /* --- Ô nhập / nhãn / lựa chọn --- */
-body.admin .inp{width:100%;min-height:var(--a-h);padding:6px 11px;border:1px solid var(--a-bd);border-radius:var(--a-r-sm);
+body.admin .inp{width:100%;min-height:var(--a-h);padding:6px 11px;border:1px solid var(--a-bd-ui);border-radius:var(--a-r-sm);
   background:var(--a-surf2);color:var(--a-txt);font:400 13.5px/1.4 var(--a-font);box-shadow:none;
   transition:border-color var(--t-fast) var(--a-ease),box-shadow var(--t-fast) var(--a-ease)}
 body.admin .inp::placeholder{color:var(--a-dim)}
-body.admin .inp:hover{border-color:var(--a-bd2)}
-body.admin .inp:focus{outline:none;border-color:var(--a-acc);box-shadow:0 0 0 3px var(--a-ring)}
+body.admin .inp:hover{border-color:var(--a-bd-ui-hi)}
+/* Vòng focus: mép nét 1px --a-ring (7,16:1) gánh tương phản, quầng --a-ring-halo
+   chỉ để mắt thấy vùng sáng. Bản cũ vẽ quầng 3px bằng --a-ring khi --ring còn là
+   rgba .4 (2,12:1) nên vòng focus của admin cũng mờ như của trang công khai. */
+body.admin .inp:focus{outline:none;border-color:var(--a-ring);box-shadow:0 0 0 1px var(--a-ring),0 0 0 4px var(--a-ring-halo)}
 body.admin textarea.inp{min-height:96px;resize:vertical;line-height:1.65}
 body.admin textarea.inp.ta{min-height:132px}
 body.admin select.inp{appearance:none;-webkit-appearance:none;height:var(--a-h);padding:0 32px 0 11px;cursor:pointer;
@@ -460,8 +471,11 @@ body.admin .v2filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min
 body.admin .v2filters .inp{width:auto;min-width:0}
 body.admin .v2filters select.inp{height:var(--a-h);min-width:136px;max-width:190px}
 body.admin .v2filters>input.inp{flex:1 1 300px;min-width:200px;max-width:420px}
+/* 2.4.11 Focus Not Obscured: khung cuộn bảng phải tự chừa vùng cấm cho <th> dính
+   (38px + 1px kẻ) — Tab xuống một dòng ở giữa bảng mà không có scroll-padding thì
+   ô vừa focus nằm gọn sau hàng tiêu đề. */
 body.admin .v2tablewrap,body.admin .v2table-wrap{position:relative;overflow:auto;max-width:100%;min-width:0;
-  border:1px solid var(--a-bd);border-radius:var(--a-r-lg);background:var(--a-surf);scrollbar-width:thin}
+  border:1px solid var(--a-bd);border-radius:var(--a-r-lg);background:var(--a-surf);scrollbar-width:thin;scroll-padding-top:40px}
 body.admin .v2table-wrap{max-height:64vh;margin-top:12px}
 body.admin .v2table-wrap thead th{position:sticky;top:0;z-index:1}
 body.admin .v2book-table,body.admin .tbl,body.admin .v2roles,body.admin .v2authors{width:100%;border-collapse:separate;

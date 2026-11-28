@@ -897,13 +897,29 @@
         '<div class="mt"><button class="btn ghost" id="clrAll">Xoá tất cả lọc</button></div></div>');
     stagger(grid);
     $('#pager').innerHTML = total > 1
-      ? '<button class="pg ' + (state.page === 1 ? 'off' : '') + '" data-go="' + (state.page - 1) + '">' + ic('left', 'i-s') + 'Trước</button>' +
+      ? '<button class="pg ' + (state.page === 1 ? 'off' : '') + '" data-go="' + (state.page - 1) + '"' +
+          (state.page === 1 ? ' aria-disabled="true"' : '') + '>' + ic('left', 'i-s') + 'Trước</button>' +
         pageList(total, state.page).map(function (p) {
           return p === '…' ? '<span class="pg dots">…</span>'
-            : '<button class="pg' + (p === state.page ? ' on' : '') + '" data-go="' + p + '">' + p + '</button>';
+            : '<button class="pg' + (p === state.page ? ' on' : '') + '" data-go="' + p + '"' +
+              (p === state.page ? ' aria-current="page"' : '') + '>' + p + '</button>';
         }).join('') +
-        '<button class="pg ' + (state.page === total ? 'off' : '') + '" data-go="' + (state.page + 1) + '">Sau' + ic('right', 'i-s') + '</button>'
+        '<button class="pg ' + (state.page === total ? 'off' : '') + '" data-go="' + (state.page + 1) + '"' +
+          (state.page === total ? ' aria-disabled="true"' : '') + '>Sau' + ic('right', 'i-s') + '</button>'
       : '';
+    /* 4.1.2 / 2.4.1: trang đang xem phải nói ra được, và nút "Trước/Sau" đã tới
+       biên thì phải báo là không dùng được. Trước nay cả hai chỉ có LỚP CSS
+       (.on / .off) — mắt thấy mà trình đọc màn hình thì không: nó rao một dãy nút
+       số giống hệt nhau, không biết đang ở đâu. Nút biên vẫn focus được và hàm xử
+       lý đã chặn sẵn (p < 1 || p > total) nên dùng aria-disabled chứ không phải
+       disabled: người dùng vẫn đọc được nút đó tồn tại và vì sao không bấm được.
+       Landmark navigation chỉ gắn khi THẬT SỰ có phân trang — để role="navigation"
+       trên một khối rỗng là thêm nhiễu cho người điều hướng bằng landmark. */
+    var pager = $('#pager');
+    if (pager) {
+      if (total > 1) { pager.setAttribute('role', 'navigation'); pager.setAttribute('aria-label', 'Trang thư viện'); }
+      else { pager.removeAttribute('role'); pager.removeAttribute('aria-label'); }
+    }
     /* Chip trên thanh lọc đã hiện tình trạng và nhãn 18+, nên hàng này chỉ
        còn những điều kiện KHÔNG nhìn thấy được: từ khoá, năm, tác giả/couple
        (hai cái sau đi vào bằng liên kết chia sẻ). Bật bất cứ bộ lọc nào là

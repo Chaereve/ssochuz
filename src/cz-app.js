@@ -36,6 +36,22 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
   } catch (e) {}
 
   /* ======================= 0. CẤU HÌNH ================================= */
+  /* ---- NHÃN PHÍM BỔ TRỢ ĐÚNG THEO HỆ ĐIỀU HÀNH ---------------------------
+     Trước đây nhãn phím tắt tìm kiếm hard-code “⌘K” trên MỌI máy. Độc giả của
+     web phần lớn dùng Windows/Android, nơi phím đó là Ctrl và ký hiệu ⌘ không
+     tồn tại trên bàn phím của họ — gợi ý vì thế thành chữ trang trí, đúng cái
+     mà nguyên tắc #6 của Nielsen (“recognition rather than recall”) muốn tránh,
+     và lệch cả SC 3.3.2 của WCAG (nhãn/hướng dẫn phải mô tả đúng điều khiển).
+     GitHub, Linear và VS Code đều dò nền tảng rồi mới vẽ nhãn; làm y vậy.
+     `navigator.platform` đã bị loại bỏ nhưng vẫn là cách gọn nhất để tách macOS
+     thật khỏi iPadOS giả UA desktop, nên ghép thêm userAgent làm lưới dự phòng.
+     IS_MAC/MODKEY export qua CZ để trang tĩnh và các tệp cz-*.js khác dùng
+     chung MỘT nguồn, không nơi nào tự đoán lại. */
+  var IS_MAC = /Mac|iPhone|iPad|iPod|iOS/.test(
+    (w.navigator && (w.navigator.platform || w.navigator.userAgent)) || '');
+  var MODKEY = IS_MAC ? '\u2318' : 'Ctrl';           /* ⌘ hoặc Ctrl */
+  var MODK = MODKEY + (IS_MAC ? '' : ' ') + 'K';      /* “⌘K” hoặc “Ctrl K” */
+
   function normalizeApi(u) {
     u = String(u == null ? '' : u).trim().replace(/\/+$/, '');
     if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u;   /* dán thiếu https:// vẫn chạy */
@@ -954,6 +970,62 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     out.sort(function (a, b) { return byRecent(a.n, b.n); });
     return out;
   }
+
+  /* ---- PHÍM CHO MENU THẢ XUỐNG Ở ĐẦU TRANG (ARIA APG · Menu Button) --------
+     #czAuthMenu (tài khoản) và #czNotifMenu (chuông chương mới) đều khai
+     role="menu" với các role="menuitem", nhưng trước nay chỉ có Esc + bấm
+     ngoài: mở xong focus vẫn nằm ở nút, phím mũi tên không ăn, Esc đóng mà
+     không trả focus về nút mở. Khai báo semantics của menu mà không hiện thực
+     thì TỆ HƠN không khai báo — trình đọc màn hình đã hứa với người dùng một
+     menu thật. APG quy định: mở là vào mục đầu tiên, ArrowDown/ArrowUp vòng
+     quanh, Home/End về hai đầu, Esc đóng và trả focus về nút mở, Tab đóng rồi
+     đi tiếp sang phần khác của trang.
+     Chỉ áp khi role THẬT là "menu": paintNotif tự đổi #czNotifMenu sang
+     role="status" khi đang tải hoặc khi rỗng, lúc đó nó là live region chứ
+     không phải menu — dời focus vào một live region là sai. */
+  var HDR_MENUS = { czAuthMenu: 'czAuthBtn', czNotifMenu: 'czNotifBtn' };
+  function menuItemsOf(m) {
+    if (!m || m.getAttribute('role') !== 'menu') return [];
+    return Array.prototype.slice.call(m.querySelectorAll('[role="menuitem"]'))
+      .filter(function (el) { return !el.disabled && !el.hidden; });
+  }
+  function closeHdrMenus() {
+    for (var id in HDR_MENUS) {
+      var m = d.getElementById(id), b = d.getElementById(HDR_MENUS[id]);
+      if (m) m.classList.remove('on');
+      if (b) b.setAttribute('aria-expanded', 'false');
+    }
+    d.body.classList.remove('authmenu-on');
+  }
+  /* dời focus vào mục đầu — gọi ngay khi mở và khi danh sách vừa vẽ xong */
+  function openHdrMenu(id) {
+    var it = menuItemsOf(d.getElementById(id));
+    if (it.length) it[0].focus();
+    return it.length > 0;
+  }
+  d.addEventListener('keydown', function (e) {
+    var id = null, k = e.key;
+    for (var key in HDR_MENUS) {
+      var m0 = d.getElementById(key);
+      if (m0 && m0.classList.contains('on')) { id = key; break; }
+    }
+    if (!id) return;
+    var btn = d.getElementById(HDR_MENUS[id]);
+    if (k === 'Escape') {
+      e.preventDefault(); closeHdrMenus();
+      if (btn) btn.focus();          /* APG: Esc phải trả focus về nút mở */
+      return;
+    }
+    if (k === 'Tab') { closeHdrMenus(); return; }   /* KHÔNG preventDefault: để Tab đi tiếp */
+    var it = menuItemsOf(d.getElementById(id));
+    if (!it.length) return;
+    var i = it.indexOf(d.activeElement), n = it.length;
+    if (k === 'ArrowDown') { e.preventDefault(); it[i < 0 ? 0 : (i + 1) % n].focus(); }
+    else if (k === 'ArrowUp') { e.preventDefault(); it[i < 0 ? n - 1 : (i - 1 + n) % n].focus(); }
+    else if (k === 'Home') { e.preventDefault(); it[0].focus(); }
+    else if (k === 'End') { e.preventDefault(); it[n - 1].focus(); }
+  });
+
   function paintNotif() {
     var btn = d.getElementById('czNotifBtn'), menu = d.getElementById('czNotifMenu');
     if (!btn || !menu) return;
@@ -996,6 +1068,10 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     }).join('');
     menu.innerHTML = head + body;
     menu.setAttribute('role', (state === 'ready' && items.length) ? 'menu' : 'status');
+    /* Lúc bấm mở thì danh sách chưa sẵn nên role còn là "status" và focus buộc
+       phải ở lại nút; nay đã thành menu thật thì dời focus vào, đừng để người
+       dùng phím mở menu ra mà không vào được. Chỉ khi focus ĐANG ở nút mở. */
+    if (menu.classList.contains('on') && d.activeElement === btn) openHdrMenu('czNotifMenu');
     var retry = menu.querySelector('.nretry');
     if (retry) retry.addEventListener('click', function () { notifLastCheck = 0; notifState = 'idle'; refreshNotifications(); });
   }
@@ -1131,7 +1207,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
   /* cài đặt đọc — 2 font (serif/sans), nền TỐI duy nhất, lưu ở `ssochuz-reader`.
      Hàng reaction cuối chương luôn bật nên không còn công tắc ở đây. */
   var RD_DEF = {
-    mode: 'scroll', size: 18, font: 'serif', line: 1.85, para: 1.05, theme: 'toi', width: 720, justify: 0
+    size: 18, font: 'serif', line: 1.85, para: 1.05, theme: 'toi', width: 720, justify: 0
   };
   var RD_FONTS = { serif: 1, sans: 1 };
   var RD_THEMES = { toi: 1 };
@@ -1140,7 +1216,9 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     if (typeof cur !== 'object' || Array.isArray(cur)) cur = {};
     /* Bỏ các công tắc 1.19.0 đã ngừng dùng khỏi cấu hình cũ. Đặc biệt
        react:0 của người đọc phiên bản trước không được ẩn sticker nữa. */
-    ['react', 'bionic', 'term', 'zen', 'brick', 'sfx'].forEach(function (key) { delete cur[key]; });
+    /* 'mode' (cuộn/phân trang) ngừng dùng từ đợt này: cấu hình cũ còn giữ
+       mode:'paged' cũng phải rơi xuống cuộn liên tục như máy chưa từng bật. */
+    ['react', 'bionic', 'term', 'zen', 'brick', 'sfx', 'mode'].forEach(function (key) { delete cur[key]; });
     if (cur.font && !RD_FONTS[cur.font]) {
       cur.font = (cur.font === 'sans' || cur.font === 'bevn' || cur.font === 'roboto' || cur.font === 'inter' || cur.font === 'arial') ? 'sans' : 'serif';
     }
@@ -1642,6 +1720,14 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     el.addEventListener('mouseenter', function () { clearTimeout(timer); });
     el.addEventListener('mouseleave', function () { if (!el._gone) timer = setTimeout(dismiss, 1500); });
   }
+  /* Các phần tử nhận focus được bên trong một hộp thoại — dùng cho vòng Tab.
+     Lọc cả [hidden] và aria-hidden="true" vì focus vào phần tử ẩn là rơi vào hố. */
+  function dialogFocusables(root) {
+    var sel = 'a[href],button:not([disabled]),textarea:not([disabled]),' +
+      'input:not([type="hidden"]):not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])';
+    return Array.prototype.slice.call(root.querySelectorAll(sel))
+      .filter(function (el) { return !el.hidden && el.getAttribute('aria-hidden') !== 'true'; });
+  }
   function modal(id, html, opt) {
     opt = opt || {};
     var m = d.getElementById(id);
@@ -1651,6 +1737,25 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         if (e.target.classList.contains('scrim') || e.target.closest('[data-close]')) close();
       });
       d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && m.classList.contains('on')) close(); });
+      /* APG Dialog (Modal) · WCAG 2.4.3 Focus Order. `aria-modal="true"` là một
+         LỜI HỨA với công nghệ trợ giúp rằng nội dung phía sau bất hoạt; APG cảnh
+         báo thẳng — “đánh dấu modal mà không cư xử như modal thì người dùng những
+         công nghệ đó chịu hậu quả nặng”, và “thêm aria-modal KHÔNG tự tạo ra việc
+         giam focus”. Trước nay Tab vẫn đi tuột ra trang phía sau ⇒ lời hứa sai.
+         Nay vòng Tab/Shift+Tab quanh .box (Shift+Tab ở mục đầu thì về mục cuối).
+         Nghe ở DOCUMENT chứ không phải ở m: nếu focus đã lọt ra ngoài hộp thoại
+         thì sự kiện keydown không đi QUA m, gắn trên m sẽ không bao giờ bắt được
+         đúng trường hợp cần cứu nhất. (Handler Esc sẵn có cũng nghe ở document.) */
+      d.addEventListener('keydown', function (e) {
+        if (e.key !== 'Tab' || !m.classList.contains('on')) return;
+        var b = m.querySelector('.box');
+        if (!b) return;
+        var list = dialogFocusables(b);
+        if (!list.length) { e.preventDefault(); return; }
+        var a = d.activeElement;
+        if (e.shiftKey && (a === list[0] || !b.contains(a))) { e.preventDefault(); list[list.length - 1].focus(); }
+        else if (!e.shiftKey && (a === list[list.length - 1] || !b.contains(a))) { e.preventDefault(); list[0].focus(); }
+      });
     }
     function close() {
       if (m._closing || !m.classList.contains('on')) return;
@@ -1667,6 +1772,18 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       }, wait);
     }
     m.innerHTML = '<div class="scrim"></div><div class="box" role="dialog" aria-modal="true">' + html + '</div>';
+    /* APG Dialog (Modal) · WCAG 4.1.2: hộp thoại PHẢI có tên truy cập. Cả 8 hộp
+       thoại của kho này (Xác nhận, Đăng nhập, Cắt ảnh đại diện, Báo lỗi chữ,
+       Bật thông báo, Cài app, Tất cả reaction, Nội dung 18+) đều có tiêu đề sẵn
+       trong .mh h4 mà .box thì không trỏ vào đâu ⇒ trình đọc màn hình chỉ rao
+       “hộp thoại” trống không. Nối TỰ ĐỘNG ở đây để khỏi phải sửa tay 8 chỗ, và
+       để hộp thoại nào thêm về sau cũng tự có tên. */
+    var dbox = m.querySelector('.box');
+    var dhead = dbox && dbox.querySelector('.mh h1, .mh h2, .mh h3, .mh h4, h1, h2, h3, h4');
+    if (dbox) {
+      if (dhead) { dhead.id = m.id + '-title'; dbox.setAttribute('aria-labelledby', dhead.id); }
+      else dbox.removeAttribute('aria-labelledby');
+    }
     m._closing = false;
     m.classList.add('on');
     if (opt.shake) shake(m.querySelector('.box'));
@@ -1873,12 +1990,27 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
   }
   /* nút "lên đầu": chỉ bật/tắt khi trạng thái đổi, không ghi style mỗi khung hình. */
   function scrollUI() {
-    var top = d.querySelector('#toTop'), tick = false, shown = null;
+    var top = d.querySelector('#toTop'), tick = false, shown = null, pg = -1;
     function run() {
       if (tick) return; tick = true;
       requestAnimationFrame(function () {
+        /* Nút hiện ra nghĩa là "có chỗ để quay lại", nhưng đã đọc tới đâu thì vẫn
+           phải đoán — nên viền nút kiêm luôn đồng hồ tiến trình (xem #toTop trong
+           cz.css). Vẫn giữ ý cũ "không ghi style mỗi khung hình": làm tròn số
+           nguyên và chỉ ghi khi con số ĐỔI, nên cả lượt cuộn chạm style ~100 lần.
+           ĐỌC TRƯỚC, VIẾT SAU: bản đầu đọc scrollHeight NGAY SAU khi toggle class,
+           mà đọc sau ghi buộc trình duyệt dàn trang lại tại chỗ để trả lời (forced
+           synchronous layout) — đúng thứ rAF + passive sinh ra để tránh. Nay đọc
+           hết một lượt rồi mới ghi, và chỉ đọc chiều cao trang khi nút thật sự
+           hiện, khỏi tốn một lượt dàn trang cho người đang đứng ở đầu trang. */
         var y = w.scrollY || 0, on = y > 700;
-        if (top && on !== shown) { top.classList.toggle('on', on); shown = on; }
+        var h = (top && on) ? d.documentElement.scrollHeight - w.innerHeight : 0;
+        /* không cần kẹp 100: y không vượt h, và conic-gradient tự kẹp stop */
+        var p = h > 0 ? (y / h * 100 + .5 | 0) : 0;
+        if (top) {
+          if (on !== shown) { top.classList.toggle('on', on); shown = on; }
+          if (p !== pg) { top.style.setProperty('--pg', p); pg = p; }
+        }
         tick = false;
       });
     }
@@ -2071,6 +2203,13 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       if (!mainEl.id) mainEl.id = 'main';
       if (!mainEl.hasAttribute('tabindex')) mainEl.setAttribute('tabindex', '-1');
     }
+    /* Nhãn phím tắt có sẵn trong HTML tĩnh (index.html: <kbd>⌘K</kbd> trong ô
+       tìm của Thư viện) cũng phải theo nền tảng. Viết lại lúc mount để không
+       phải nhân bản logic dò máy sang từng trang. */
+    d.querySelectorAll('kbd').forEach(function (kb) {
+      var t = (kb.textContent || '').trim();
+      if (t === '\u2318K' || t === 'Ctrl K' || t === 'Ctrl+K') kb.textContent = MODK;
+    });
     host.innerHTML = '<a class="skip" href="#' + (mainEl ? mainEl.id : 'main') + '">Chuyển tới nội dung chính</a><div class="in">' +
       '<a class="logo" href="/" title="ssochuz library">' + MARK() + '</a>' +
       '<span class="grow"></span>' +
@@ -2080,8 +2219,8 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
          tên đọc lên phải CHỨA đúng chữ người dùng nhìn thấy. Chữ trong nút đã
          đủ nghĩa nên bỏ aria-label là cách gọn nhất — trước đây “Tìm kiếm…” vs
          “Tìm…” lệch một chữ là Lighthouse báo lỗi. */
-      '<button class="hbtn" id="czJump" title="Tìm truyện, tác giả, couple (⌘K)" aria-haspopup="dialog">' + icon('search', 'i-s') +
-        '<span class="searchbtn-txt">Tìm truyện, tác giả, couple…</span><span class="k">⌘K</span></button>' +
+      '<button class="hbtn" id="czJump" title="Tìm truyện, tác giả, couple (' + MODK + ')" aria-haspopup="dialog">' + icon('search', 'i-s') +
+        '<span class="searchbtn-txt">Tìm truyện, tác giả, couple…</span><span class="k">' + MODK + '</span></button>' +
       /* chuông trung tâm thông báo: truyện đã theo dõi có chương mới thì hiện số */
       '<div class="hnotif" id="czNotif">' +
         '<button class="hbtn icon" id="czNotifBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Thông báo chương mới" title="Thông báo chương mới">' +
@@ -2205,12 +2344,12 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       paintAuth();
       if (menu) { menu.classList.add('on'); d.body.classList.add('authmenu-on'); }
       this.setAttribute('aria-expanded', 'true');
+      openHdrMenu('czAuthMenu');
     });
     d.addEventListener('click', function (e) {
       if (e.target.closest && e.target.closest('#czAuth')) return;
       closeMenu();
     });
-    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
     if (w.CZ_AUTH && w.CZ_AUTH.onAuth) w.CZ_AUTH.onAuth(paintAuth); else paintAuth();
 
     /* ---- chuông thông báo: bấm mở panel, bấm ngoài/Esc thì đóng ---- */
@@ -2224,12 +2363,12 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       refreshNotifications();
       if (menu) menu.classList.add('on');
       this.setAttribute('aria-expanded', 'true');
+      openHdrMenu('czNotifMenu');
     });
     d.addEventListener('click', function (e) {
       if (e.target.closest && e.target.closest('#czNotif')) return;
       closeNotif();
     });
-    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeNotif(); });
     paintNotif();
 
     navInk(host);
@@ -2731,8 +2870,8 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         var target = c && (c.name || 'Bạn đọc');
         return '<div class="cmt-reply-form" data-reply-form="' + esc(c.id) + '">' +
           '<div class="cmt-reply-label">Trả lời <b>' + esc(target) + '</b></div>' +
-          (!me ? '<input class="cmt-name" data-reply-name maxlength="40" placeholder="Tên của bạn (không bắt buộc)" value="' + esc(guestName()) + '">' : '') +
-          '<div class="cmt-reply-row"><textarea data-reply-text="' + esc(c.id) + '" maxlength="2000" rows="2" placeholder="Viết câu trả lời…"></textarea>' +
+          (!me ? '<input class="cmt-name" data-reply-name maxlength="40" autocomplete="nickname" aria-label="Tên của bạn (không bắt buộc)" placeholder="Tên của bạn (không bắt buộc)" value="' + esc(guestName()) + '">' : '') +
+          '<div class="cmt-reply-row"><textarea data-reply-text="' + esc(c.id) + '" maxlength="2000" rows="2" aria-label="Viết câu trả lời cho ' + esc(target) + '" placeholder="Viết câu trả lời…"></textarea>' +
           stickerWidget(c.id, state.replyStickers[c.id] || '') +
           '<div class="cmt-reply-actions"><span class="cmt-count" data-reply-count="' + esc(c.id) + '">0/2000</span>' +
           '<button class="btn ghost sm" data-reply-cancel="' + esc(c.id) + '" type="button">Huỷ</button>' +
@@ -2821,8 +2960,8 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
              vẫn viết được (bình luận gắn với mã máy ẩn danh). Có tài khoản thì tốt hơn. */
           return '<div class="cmt-form">' + ava({ name: guestName() || 'B' }) +
             '<div class="cmt-field">' +
-              '<input class="cmt-name" data-name maxlength="40" placeholder="Tên của bạn (không bắt buộc)" value="' + esc(guestName()) + '">' +
-              '<textarea data-text maxlength="2000" rows="' + (opt.compact ? 2 : 3) + '" placeholder="' +
+              '<input class="cmt-name" data-name maxlength="40" autocomplete="nickname" aria-label="Tên của bạn (không bắt buộc)" placeholder="Tên của bạn (không bắt buộc)" value="' + esc(guestName()) + '">' +
+              '<textarea data-text maxlength="2000" rows="' + (opt.compact ? 2 : 3) + '" aria-label="Nội dung bình luận" placeholder="' +
                 (chap ? 'Nghĩ gì về ' + chWord() + '…' : 'Viết bình luận…') + ' (tối đa 2000 ký tự)"></textarea>' +
               stickerWidget('main', state.stickerId) +
               '<div class="cmt-actions">' +
@@ -2834,7 +2973,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         }
         return '<div class="cmt-form">' + ava(me) +
           '<div class="cmt-field">' +
-            '<textarea data-text maxlength="2000" rows="' + (opt.compact ? 2 : 3) + '" placeholder="' +
+            '<textarea data-text maxlength="2000" rows="' + (opt.compact ? 2 : 3) + '" aria-label="Nội dung bình luận" placeholder="' +
               (chap ? 'Nghĩ gì về ' + chWord() + '…' : 'Viết bình luận…') + ' (tối đa 2000 ký tự)"></textarea>' +
             stickerWidget('main', state.stickerId) +
             '<div class="cmt-actions">' +
@@ -3290,7 +3429,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     mountShell: mountShell, mountHeader: mountHeader, mountFooter: mountFooter,
     openJump: openJump, toast: toast, modal: modal, confirm: confirmBox,
     comments: CMT,
-    reduce: reduce, hasAPI: !!API,
+    reduce: reduce, hasAPI: !!API, isMac: IS_MAC, modKey: MODKEY, modK: MODK,
     _memo: memo, _setLib: function () { libCache = null; }
   };
 

@@ -87,7 +87,7 @@ html = html.slice(0, body) +
 /* Nhãn: bản phát hành là dữ liệu thật, không còn "mẫu". */
 html = html
   .replace('<title>ssochuz library · Admin mockup · DỮ LIỆU MẪU</title>',
-    '<title>ssochuz library · Quản trị · Cloudflare KV</title>')
+    '<title>Quản trị · ssochuz library</title>')
   .replace('<meta name="robots" content="noindex">',
     '<meta name="robots" content="noindex">\n' +
     '<link rel="icon" type="image/png" href="/ssochuz.png?v=1">\n' +

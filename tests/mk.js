@@ -45,7 +45,15 @@ function page(file, { url = 'https://ssochuz.pages.dev/', fetch, config = {}, fi
      Cần cho các bài kiểm tra "ẩn/hiện": luật [hidden] của trình duyệt là kiểu
      user-agent nên bị `display:` của class đè — đúng cái bẫy đã làm khối "hãy
      đăng nhập" hiện sai trên My Space. */
-  if (css) html = html.replace(/<link rel="stylesheet" href="\/(cz\.css)(?:\?[^"]*)?">/g, () => '<style>' + read('cz.css') + '</style>');
+  if (css) {
+    html = html.replace(/<link rel="stylesheet" href="\/(cz\.css)(?:\?[^"]*)?">/g, () => '<style>' + read('cz.css') + '</style>');
+    /* cz-reader.css (tách khỏi cz.css ngày 2026-11-26) chỉ trang truyện nạp.
+       Phải nhúng SAU cz.css để giữ đúng thứ tự tầng như trang thật: luật trang
+       đọc thắng luật cùng specificity nằm trong cz.css. Trang nào không có link
+       này thì replace không khớp — không ảnh hưởng. */
+    html = html.replace(/<link rel="stylesheet" href="\/(cz-reader\.css)(?:\?[^"]*)?">/g,
+      () => (fs.existsSync(path.join(ROOT, 'cz-reader.css')) ? '<style>' + read('cz-reader.css') + '</style>' : ''));
+  }
   if (config.CZ_API !== undefined) {
     html = html.replace(/window\.CZ_API\s*=\s*(window\.CZ_API\s*\|\|\s*)?'[^']*';/,
       "window.CZ_API=" + JSON.stringify(config.CZ_API) + ";");

@@ -4,24 +4,65 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Không tìm thấy trang · ssochuz library</title>
+<meta name="description" content="Đường dẫn này không tồn tại trên ssochuz library. Tìm lại trong thư viện, xem danh sách tác giả hoặc để web bốc giúp một bộ truyện.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#a63a52">
+<!-- theme-color PHẢI khớp màu thanh đầu trang của các trang khác (#14110e).
+     Bản cũ để #a63a52 (màu son) nên trên Android/Chrome thanh địa chỉ của riêng
+     trang 404 đổi sang hồng — tài liệu theme-color của Chrome/MDN khuyên đặt
+     đúng màu bề mặt ứng dụng, không phải màu nhấn. -->
+<meta name="theme-color" content="#14110e">
 <link rel="icon" type="image/png" href="/ssochuz.png?v=1">
 <link rel="apple-touch-icon" href="/ssochuz.png?v=1">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/cz.css?v=20261121r131">
 </head>
+<!-- Trang lỗi cố tình KHÔNG nạp cz-app.js: (1) CSP của web chỉ cho phép đúng 6
+     đoạn <script> nội tuyến đã băm nên không được thêm script mới ở đây, và
+     (2) trang phục hồi lỗi mà còn phải chờ JS dựng khung thì hỏng đúng lúc
+     người đọc cần nó nhất. Toàn bộ style để nội tuyến vì cùng lý do đó. -->
 <body>
-<main class="wrap" style="max-width:640px;padding:14vh 20px 60px;text-align:center">
-  <a class="brand lg" href="/" style="justify-content:center"><span class="mark">S</span> ssochuz library</a>
-  <h1 style="font-size:clamp(28px,4vw,40px);margin:26px 0 10px">Không tìm thấy trang này</h1>
-  <p class="muted" style="font-size:15px;line-height:1.7;margin:0 auto 26px;max-width:46ch">
-    Có thể đường dẫn đã đổi hoặc bộ truyện đã được đặt tên khác. Thử tìm lại trong thư viện nhé.
+<main class="wrap" style="max-width:640px;padding:12vh 20px 64px;text-align:center">
+  <!-- Khoá chữ thương hiệu THẬT (assets/brand, 699×98) — cùng một ảnh mà
+       mountHeader() gắn lên mọi trang. Bản cũ dùng <a class="brand"><span
+       class="mark">S</span></a>: cả .brand lẫn .mark-trần đều KHÔNG có luật CSS
+       nào (chỉ có `.logo .mark`), nên trang 404 hiện ra một chữ “S” lạc lõng
+       cạnh dòng chữ thường — mất luôn dấu hiệu nhận diện chỗ người đọc đang
+       đứng, đúng điều NN/g khuyên phải giữ ở trang báo lỗi. -->
+  <a class="logo" href="/" rel="home" title="Về trang chủ ssochuz library"
+     style="justify-content:center;font-size:24px"><img class="mark"
+     src="/assets/brand/ssochuz-logo.png" width="699" height="98"
+     alt="ssochuz library" decoding="async"></a>
+
+  <p class="kick" aria-hidden="true"
+     style="margin:34px 0 0;font-size:10.5px;letter-spacing:.16em">LỖI 404</p>
+  <h1 style="font-size:clamp(28px,4vw,40px);margin:10px 0 12px">Không tìm thấy trang này</h1>
+  <p class="muted" style="font-size:15px;line-height:1.75;margin:0 auto 28px;max-width:48ch">
+    Đường dẫn có thể đã đổi, hoặc bộ truyện đã đổi tên. Nội dung bạn tìm thường vẫn còn trong
+    thư viện — thử một trong ba lối sau.
   </p>
+
   <div class="row" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
     <a class="btn pri" href="/">Về trang chủ</a>
-    <a class="btn" href="/#ban-doc">Mở thư viện</a>
+    <!-- “Mở thư viện” phải dẫn tới #thu-vien. Bản cũ trỏ /#ban-doc — khối đó đã
+         bị bỏ từ lâu, và cz-home.js nay đổi hướng #ban-doc sang /my-space, nên
+         nút ghi “Mở thư viện” lại thả người đọc xuống My Space: nhãn một đằng,
+         đích một nẻo (Nielsen #4 — nhất quán và theo chuẩn). -->
+    <a class="btn" href="/#thu-vien">Mở thư viện</a>
+    <a class="btn" href="/boc-bai/">Bốc một bộ truyện</a>
   </div>
+
+  <!-- Hàng lối tắt: trang lỗi nên là một NGÃ TƯ, không phải ngõ cụt. -->
+  <nav aria-label="Đi tới mục khác"
+       style="margin-top:34px;padding-top:20px;border-top:1px solid var(--bd);
+              display:flex;gap:8px 18px;justify-content:center;flex-wrap:wrap;
+              font-size:13px;color:var(--mut)">
+    <a href="/#moi-cap-nhat">Mới cập nhật</a>
+    <a href="/#bxh">Ranking</a>
+    <a href="/#lich">Lịch ra chương</a>
+    <a href="/tac-gia/">Tác giả</a>
+    <a href="/couple/">Couple</a>
+    <a href="/my-space">My Space</a>
+  </nav>
 </main>
 </body>
 </html>

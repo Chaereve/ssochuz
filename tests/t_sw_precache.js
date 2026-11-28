@@ -9,7 +9,8 @@
    Không bài nào bắt được vì precache lỗi cũng `.catch(() => {})` — im lặng.
 
    Bài này khoá lại 4 điều:
-     1. Mọi `/cz-*.js` và `/cz.css` trong PRECACHE phải có tệp thật ở gốc;
+     1. Mọi `/cz-*.js`, `/cz.css` và `/cz-reader.css` trong PRECACHE phải có
+        tệp thật ở gốc (cz-reader.css thêm từ 2026-11-26 khi tách CSS trang đọc);
      2. Phải có ÍT NHẤT một trang HTML thật (bỏ docs/, mockup/, tests/) nạp nó
         — không nạp thì đừng precache;
      3. Chuỗi `?v=` trong PRECACHE phải TRÙNG với chuỗi trang dùng, nếu không
@@ -53,10 +54,10 @@ ok(pages.length > 50, 'quét được quá ít trang HTML (' + pages.length + ')
 const refs = new Set();
 for (const p of pages) {
   const html = fs.readFileSync(p, 'utf8');
-  (html.match(/cz-[a-z]*\.js\?v=[0-9a-z]+|cz\.css\?v=[0-9a-z]+/g) || []).forEach((m) => refs.add(m));
+  (html.match(/cz-[a-z]*\.js\?v=[0-9a-z]+|cz\.css\?v=[0-9a-z]+|cz-reader\.css\?v=[0-9a-z]+/g) || []).forEach((m) => refs.add(m));
 }
 
-const assets = precache.filter((u) => /^\/cz-[a-z]*\.js(\?|$)|^\/cz\.css(\?|$)/.test(u));
+const assets = precache.filter((u) => /^\/cz-[a-z]*\.js(\?|$)|^\/cz\.css(\?|$)|^\/cz-reader\.css(\?|$)/.test(u));
 ok(assets.length > 5, 'PRECACHE không còn mục cz-*.js nào (' + assets.length + ')');
 
 assets.forEach((u) => {

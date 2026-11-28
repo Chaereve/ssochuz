@@ -189,7 +189,10 @@ function gzipSize(relPath) {
       maxGzipKb: 140,
     },
     readerInitial: {
-      files: ['truyen.html', 'cz.css', 'cz-config.js', 'cz-app.js', 'cz-auth.js', 'cz-story.js'],
+      /* 2026-11-26: trang truyện nạp thêm cz-reader.css (phần CSS chỉ nó dùng,
+         tách khỏi cz.css). Tổng dung lượng trang đọc gần như không đổi — chỉ
+         chia làm hai tệp để cz.css của MỌI trang khỏi chạm trần 215 kB. */
+      files: ['truyen.html', 'cz.css', 'cz-reader.css', 'cz-config.js', 'cz-app.js', 'cz-auth.js', 'cz-story.js'],
       maxGzipKb: 160,
     },
     /* Vòng 10: /admin là admin.html (sinh từ mockup) + admin-real.js, KHÔNG còn

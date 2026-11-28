@@ -110,8 +110,7 @@
   var tocLoadedAt = 0;     /* lúc mục lục được đọc lần cuối — để biết khi nào cần làm mới */
   var storyScroll = 0;
   var progressSavedAt = 0, progressSavedPct = 0, progressSavedCh = 0;
-  var chState = { q: '', sort: 'old', page: 1, per: 24 };
-  var PAGES = [], PI = 0;  /* chế độ phân trang */
+  var chState = { q: '', sort: 'old' };
 
   /* ======================= 1b. CHẶN 18+ (N12) ============================
      Truyện is18 hỏi xác nhận MỘT lần (không vội khi người đọc tắt tab). Xác nhận
@@ -517,7 +516,7 @@
          nói đúng bệnh thay vì chỉ báo "chưa lưu được" chung chung */
       var authBlocked = !result && value && window.CZ_AUTH && CZ_AUTH.current() && CZ_AUTH._verify && CZ_AUTH._verify.error;
       repaintRating(result && result.ok ? (value ? 'Đã lưu ' + value + '/5 sao.' : 'Đã rút đánh giá của bạn.')
-        : (authBlocked ? 'Máy chủ chưa xác nhận được phiên đăng nhập của bạn nên chưa lưu điểm. Bấm Đăng xuất rồi Đăng nhập lại ở đầu trang (hoặc thử lại khi chưa đăng nhập).' : 'Không lưu được. Đánh giá cũ vẫn giữ nguyên.'));
+        : (authBlocked ? 'Máy chủ chưa xác nhận phiên đăng nhập nên chưa lưu điểm. Đăng xuất rồi đăng nhập lại ở đầu trang, hoặc thử lại khi chưa đăng nhập.' : 'Không lưu được. Đánh giá cũ vẫn giữ nguyên.'));
       if (result && result.ok) CZ.toast(value ? 'Đã chấm ' + value + '/5 sao' : 'Đã rút đánh giá', 'ok');
       var focus = value ? $('#shero [data-star="'+value+'"]') : $('#shero [data-star="1"]');
       if (focus) focus.focus({preventScroll:true});
@@ -751,7 +750,6 @@
     if (!N || !N.canRead) {
       /* bộ chưa đăng chương: để lưới trống, không lặp lại câu “chưa có chương nào / Sắp ra mắt” */
       $('#chapGrid').innerHTML = '';
-      $('#chapPager').innerHTML = '';
       return;
     }
     var prog = CZ.progress(N);
@@ -848,36 +846,27 @@
           }
         });
         $('#chapGrid').innerHTML = html;
-        $('#chapPager').innerHTML = '';
         bindVols();
         return;
       }
     }
-    var total = Math.max(1, Math.ceil(list.length / chState.per));
-    if (chState.page > total) chState.page = 1;
-    var slice = list.slice((chState.page - 1) * chState.per, chState.page * chState.per);
-    $('#chapGrid').innerHTML = slice.length
-      ? slice.map(function (x) { return chapLink(x, prog, marks, q); }).join('')
+    /* BỎ PHÂN TRANG: in ra HẾT kết quả. Nhánh này chỉ chạy khi ĐANG TÌM/LỌC —
+       không có q thì danh sách đã được gộp theo cụm và in đủ ở nhánh trên rồi.
+       Nên bệnh cũ là: vừa gõ tìm là kết quả bị cắt còn 24 mục kèm cụm
+       Trước · "Trang 2/9" · Sau, trong khi toàn bộ danh sách đã nằm sẵn trong bộ
+       nhớ và ô "Tới chương" ngay phía trên đã biết chính xác số cần tới. Lọc là
+       để THU hẹp, không phải để chia nhỏ cái vừa thu được. Chi phí của việc in
+       hết nằm ở số nút DOM, nên mỗi dòng .cha mang content-visibility:auto (xem
+       cz-reader.css): hàng chưa lăn tới thì trình duyệt bỏ qua dàn trang và vẽ. */
+    $('#chapGrid').innerHTML = list.length
+      ? list.map(function (x) { return chapLink(x, prog, marks, q); }).join('')
       : '<div class="empty" style="grid-column:1/-1">Không tìm thấy chương nào khớp.</div>';
-    $('#chapPager').innerHTML = total > 1
-      ? '<button class="pg ' + (chState.page === 1 ? 'off' : '') + '" data-go="' + (chState.page - 1) + '">' + ic('left', 'i-s') + 'Trước</button>' +
-        '<span class="pg dots">Trang ' + chState.page + '/' + total + '</span>' +
-        '<button class="pg ' + (chState.page === total ? 'off' : '') + '" data-go="' + (chState.page + 1) + '">Sau' + ic('right', 'i-s') + '</button>'
-      : '';
-    $$('#chapPager [data-go]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var p = +b.dataset.go;
-        if (p < 1 || p > total) return;
-        chState.page = p; renderChapters();
-        $('#chapSec').scrollIntoView({ behavior: CZ.reduce ? 'auto' : 'smooth', block: 'start' });
-      });
-    });
   }
   var chapQT = null;
   $('#chapQ').addEventListener('input', function (e) {
     clearTimeout(chapQT);
     var v = e.target.value;
-    chapQT = setTimeout(function () { chState.q = v.trim(); chState.page = 1; renderChapters(); }, 150);
+    chapQT = setTimeout(function () { chState.q = v.trim(); renderChapters(); }, 150);
   });
   /* Thứ tự chương: MỘT nút, bấm là đảo giữa cũ/mới. Nhãn + mũi tên đổi theo trạng
      thái; không còn hai khối tô trắng để mắt phải đọc cả cặp. */
@@ -894,7 +883,6 @@
   paintSort();
   $('#chapSort').addEventListener('click', function () {
     chState.sort = chState.sort === 'new' ? 'old' : 'new';
-    chState.page = 1;
     paintSort();
     renderChapters();
   });
@@ -1007,8 +995,6 @@
     /* nền đọc chỉ còn TỐI — gán cứng để cấu hình cũ trong máy không kéo về kem/trắng */
     document.body.dataset.rd = 'toi';
     document.body.dataset.rdFont = s.font || 'serif';
-    document.body.classList.toggle('rd-paged', s.mode === 'paged');
-    document.body.classList.toggle('rd-scroll', s.mode !== 'paged');
     var el = $('#rdText');
     if (el) {
       el.classList.remove('nofont');
@@ -1049,7 +1035,6 @@
     }
     $('#setBody').innerHTML =
       grp('Cách hiển thị',
-        row('Kiểu xem', 'mode', [{ k: 'scroll', l: 'Cuộn liên tục' }, { k: 'paged', l: 'Phân trang' }]) +
         row('Độ rộng cột chữ', 'width', WIDTHS) +
         '<div class="srow2"><span>Toàn màn hình</span><div class="opts small"><button id="fsBtn">' + ic('expand','i-s') + ' Bật fullscreen</button></div></div>') +
       grp('Chữ',
@@ -1091,7 +1076,7 @@
       } catch(e) { toast('Trình duyệt không hỗ trợ toàn màn hình.'); }
     });
     $('#setReset').addEventListener('click', function () {
-      CZ.rdSet({ mode: 'scroll', size: 18, font: 'serif', line: 1.85, para: 1.05, theme: 'toi', width: 720, justify: 0 });
+      CZ.rdSet({ size: 18, font: 'serif', line: 1.85, para: 1.05, theme: 'toi', width: 720, justify: 0 });
       applyRD(); paintSettings(); relayout(); CZ.toast('Đã đặt lại mặc định.');
     });
   }
@@ -1221,98 +1206,50 @@
     clearTimeout(toast._t);
     toast._t = setTimeout(function () { t.classList.remove('on'); }, 2800);
   }
-  /* ---- phân trang kiểu sách: cắt theo chiều cao thật của màn hình -------- */
-  function rdAvail() {
-    var bar = $('#rdBar');
-    return Math.max(300, window.innerHeight - (bar ? bar.offsetHeight : 90) - 120);
-  }
-  function measure(txt) {
-    var kids = Array.prototype.slice.call(txt.children);
-    if (!kids.length) return [[0, 0]];
-    var avail = rdAvail(), pages = [], start = 0, top0 = kids[0].offsetTop;
-    kids.forEach(function (el, i) {
-      if (i > start && (el.offsetTop + el.offsetHeight - top0) > avail) { pages.push([start, i - 1]); start = i; top0 = el.offsetTop; }
-    });
-    pages.push([start, kids.length - 1]);
-    return pages;
-  }
-  function paintPage() {
-    var seg = PAGES[PI] || [0, 0];
-    var txt = $('#rdText');
-    var kids = Array.prototype.slice.call(txt.children);
-    if (!kids.length) return;
-    kids.forEach(function (el, i) { el.style.display = (i >= seg[0] && i <= seg[1]) ? '' : 'none'; });
-    $('#rdProgFill').style.transform = 'scaleX(' + (PAGES.length > 1 ? (PI + 1) / PAGES.length : 1) + ')';
-    renderNav(true);
-  }
-  function repaginate() {
-    var txt = $('#rdText');
-    var kids = Array.prototype.slice.call(txt.children);
-    kids.forEach(function (el) { el.style.display = ''; });
-    if (CZ.rdGet().mode !== 'paged') { PAGES = []; PI = 0; return; }
-    PAGES = measure(txt);
-    PI = Math.min(PI, PAGES.length - 1);
-    paintPage();
-  }
-  /* đổi cỡ chữ / nền / kiểu xem giữa chừng: đo lại mà KHÔNG mất chỗ đang đọc */
+  /* Chế độ đọc "phân trang kiểu sách" — cắt chương thành từng trang theo chiều cao
+     màn hình rồi lật bằng nút, phím hay vuốt — ĐÃ BỎ theo yêu cầu người dùng. Nay
+     chỉ còn một kiểu đọc duy nhất là cuộn liên tục; đổi cỡ chữ hay nền giữa chừng
+     không phải đo lại gì, chỉ vẽ lại cặp nút chuyển chương. */
   function relayout() {
-    repaginate();
-    renderNav(CZ.rdGet().mode === 'paged' && PAGES.length > 0);
+    renderNav();
   }
-  function renderNav(isPage) {
-    var s = CZ.rdGet();
+  function renderNav() {
     var prev = cur > 1, next = cur < CHS.length;
-    var first = !isPage || PI === 0, last = !isPage || PI >= PAGES.length - 1;
-    var paged = s.mode === 'paged' && PAGES.length > 0;
     function navName(i) {
       var c = CHS[i - 1];
       if (!c) return '';
       var sp = chapSplit(c);
       return sp.name || chapLabel(i);
     }
-    var left = paged
-      ? (first ? navName(cur - 1) : 'Trang ' + PI + '/' + PAGES.length)
-      : (prev ? navName(cur - 1) : 'Đây là chương đầu');
-    var right = paged
-      ? (last ? navName(cur + 1) : 'Trang ' + (PI + 2) + '/' + PAGES.length)
-      : (next ? navName(cur + 1) : 'Hết truyện');
-    /* nhãn: chương có số thì ghi số, mục không số thì ghi “Mục trước/Mục tiếp”
-       — tránh trường hợp nhãn và tên trùng nhau (“Lời Mở Đầu” hai lần) */
+    var left = prev ? navName(cur - 1) : 'Đây là chương đầu';
+    var right = next ? navName(cur + 1) : 'Hết truyện';
+    /* nhãn: chương có số thì ghi số, mục không số thì ghi "Mục trước/Mục tiếp"
+       — tránh trường hợp nhãn và tên trùng nhau ("Lời Mở Đầu" hai lần) */
     function navKind(i) {
       var c = CHS[i - 1];
       if (!c) return '';
       return chapSplit(c).no ? chapLabel(i) : '';
     }
-    var leftK = paged && !first ? 'Trang trước' : (prev ? (navKind(cur - 1) || 'Mục trước') : 'Chương trước');
-    var rightK = paged && !last ? 'Trang sau' : (next ? (navKind(cur + 1) || 'Mục tiếp') : 'Chương tiếp theo');
+    var leftK = prev ? (navKind(cur - 1) || 'Mục trước') : 'Chương trước';
+    var rightK = next ? (navKind(cur + 1) || 'Mục tiếp') : 'Chương tiếp theo';
     /* hai khối trái/phải, không khung: nhãn nhỏ ở trên, tên chương ở dưới.
        Mục lục đã có trên thanh đọc nên bỏ nút giữa cho khỏi ba cỡ chữ tranh nhau. */
     $('#rdNav').innerHTML =
-      '<button id="navPrev" class="pv' + ((paged ? (first && !prev) : !prev) ? ' off' : '') + '"' +
-        ((paged ? (first && !prev) : !prev) ? ' disabled' : '') + '>' +
+      '<button id="navPrev" class="pv' + (!prev ? ' off' : '') + '"' +
+        (!prev ? ' disabled' : '') + '>' +
         '<span class="k">' + ic('left', 'i-s') + ' ' + esc(leftK) + '</span>' +
         '<span class="v">' + esc(left) + '</span></button>' +
-      '<button id="navNext" class="nx' + ((paged ? (last && !next) : !next) ? ' off' : '') + '"' +
-        ((paged ? (last && !next) : !next) ? ' disabled' : '') + '>' +
-        '<span class="k">' + esc(rightK) + ' ' + ic('right', 'i-s') + '</span>' +
+      '<button id="navNext" class="nx' + (!next ? ' off' : '') + '"' +
+        (!next ? ' disabled' : '') + '>' +
+        '<span class="k">' + ic('right', 'i-s') + ' ' + esc(rightK) + '</span>' +
         '<span class="v">' + esc(right) + '</span></button>';
     $('#navPrev').addEventListener('click', function () { turn(-1); });
     $('#navNext').addEventListener('click', function () { turn(1); });
   }
   function turn(dir) {
-    var s = CZ.rdGet();
-    if (s.mode === 'paged' && PAGES.length) {
-      var target = PI + dir;
-      if (target >= 0 && target < PAGES.length) {
-        PI = target; paintPage();
-        recordReadPosition(PAGES.length > 1 ? ((PI + 1) / PAGES.length) * 100 : 0, false);
-        return;
-      }
-      return go(cur + (dir > 0 ? 1 : -1), dir < 0 ? 'last' : 0);
-    }
     return go(cur + dir);
   }
-  function go(ch, pageHint) {
+  function go(ch) {
     if (ch < 1) return toast('Đây là chương đầu tiên.');
     if (ch > CHS.length) return toast('Bạn đã ở chương cuối.');
     /* Bấm Chương tiếp theo đồng nghĩa đã đọc xong chương hiện tại. Chỉ ghi
@@ -1323,7 +1260,6 @@
       progressSavedCh = cur; progressSavedPct = 100; progressSavedAt = Date.now();
     }
     openChapterURL(ch);
-    if (pageHint === 'last') setTimeout(function () { PI = Math.max(0, PAGES.length - 1); paintPage(); }, 30);
   }
   /* đổi chương: nội dung cũ mờ dần rồi trượt sang trái, chương mới trượt vào từ phải.
      Vạch tiến độ trên thanh đọc chạy qua lại trong lúc chờ để mắt biết trang đang đổi. */
@@ -1331,10 +1267,9 @@
   function renderCur(keepScroll, dir) {
     if (!CHS[cur - 1]) return;
     var box = $('#rd'), bar = $('#rdBar');
-    /* hai kiểu chuyển chương: cuộn liên tục thì mờ dần + vệt quét (không xê dịch
-       ngang, mắt đang ở giữa trang), phân trang thì trượt trái → vào từ phải */
+    /* chuyển chương: chữ cũ mờ dần + vệt quét rồi chữ mới hiện ra, KHÔNG xê dịch
+       ngang — mắt đang ở giữa trang nên mọi dịch chuyển ngang đều bắt mắt dò lại. */
     if (dir && !keepScroll && !CZ.reduce && box && !swapping) {
-      var paged = CZ.rdGet().mode === 'paged';
       swapping = true;
       var veil = $('#rdVeil');
       if (veil) veil.classList.add('on');          /* .12s: phủ kín trước khi thay chữ */
@@ -1343,9 +1278,9 @@
         paintChapter(keepScroll);
         swapping = false;
         if (veil) veil.classList.remove('on');     /* .14s: chữ mới hiện ra dưới tấm phủ đang tan */
-        box.classList.add(paged ? 'cut-in' : 'cut-in-soft');
+        box.classList.add('cut-in-soft');
         if (bar) setTimeout(function () { bar.classList.remove('loading'); }, 120);
-        setTimeout(function () { box.classList.remove('cut-in', 'cut-in-soft'); }, 260);
+        setTimeout(function () { box.classList.remove('cut-in-soft'); }, 260);
       }, 120);
       return;
     }
@@ -1550,14 +1485,7 @@
     /* đếm lượt đọc thật (Worker ghi lên KV); 1 máy · 1 bộ · 1 ngày = 1 lượt */
     CZ.reportView(N.slug, cur).then(function (r) { if (r && r.counted) bumpViews(1); });
     if (cur >= N.chapters && CZ.markFollowSeen) CZ.markFollowSeen(N);
-    PAGES = []; PI = 0;
-    if (s.mode === 'paged') {
-      PAGES = measure(txt);
-      if (sameSavedChapter && restorePercent > 0 && PAGES.length > 1) {
-        PI = Math.min(PAGES.length - 1, Math.round((restorePercent / 100) * (PAGES.length - 1)));
-      }
-      paintPage();
-    } else renderNav(false);
+    renderNav();
     /* tải trước 2 chương kề (~18 KB mỗi chương) để bấm Tiếp/Trước là hiện ngay */
     if (CHS[cur]) ensureChapter(cur + 1);
     if (cur > 1) ensureChapter(cur - 1);
@@ -1621,7 +1549,7 @@
       CZ.vote(N.slug, on, cur).then(function (r) {
         if (r && r.ok) {
           paint(r.votes, r.total != null ? r.total : r.votes);
-          toast(on ? ('Đã thích ' + chapLabel(cur) + ' · ' + num(r.votes) + ' người thích chương này') : ('Đã bỏ thích ' + chapLabel(cur)));
+          toast(on ? ('Đã thích ' + chapLabel(cur) + ' · ' + num(r.votes) + ' phiếu') : ('Đã bỏ thích ' + chapLabel(cur)));
         } else {
           toast(on ? 'Đã thích. Lưu trên máy này.' : 'Đã bỏ thích');
         }
@@ -1662,7 +1590,7 @@
       var m = CZ.modal('czReport',
         '<div class="mh"><h4>Báo lỗi chữ</h4></div>' +
         '<div class="mb"><p class="sm muted">Ghi rõ chỗ sai rồi bấm <b>Gửi báo lỗi</b>. Tên bộ, chương và liên kết đã có sẵn trong nội dung gửi đi.</p>' +
-        '<textarea class="inp ta" id="rpText" rows="6" maxlength="4000" spellcheck="false">' + esc(text) + '</textarea>' +
+        '<textarea class="inp ta" id="rpText" rows="6" maxlength="4000" spellcheck="false" aria-label="Nội dung báo lỗi">' + esc(text) + '</textarea>' +
         '<label class="sm muted" for="rpImage">Ảnh chụp màn hình (tuỳ chọn)</label>' +
         '<input class="inp" id="rpImage" type="file" accept="image/jpeg,image/png,image/webp">' +
         '<div class="sm muted" id="rpImageNote">Ảnh được nén trước khi gửi. Tối đa 12 MB.</div>' +
@@ -1739,19 +1667,14 @@
     $('#rdEnd').innerHTML = last
       ? '<div class="endline"><span class="endmark">Hết truyện</span><span class="endsub">Bộ này đang cập nhật. Lưu vào tủ để quay lại khi có chương mới.</span></div><a class="btn ghost sm mt" href="' + esc(CZ.storyURL(N.slug)) + '" id="endInfo">' + ic('info', 'i-s') + 'Thông tin truyện</a>'
       : '<div class="endline"><span class="endmark">Hết ' + esc(chapLabel(cur)) + '</span></div>';
-    var currentScrollPercent = 0;
-    if (s.mode !== 'paged') {
-      var scrollMax = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      currentScrollPercent = keepScroll && scrollMax > 0
-        ? Math.max(0, Math.min(100, ((window.scrollY || 0) / scrollMax) * 100))
-        : restorePercent;
-    }
-    var savedPosition = s.mode === 'paged'
-      ? (PAGES.length > 1 ? ((PI + 1) / PAGES.length) * 100 : 0)
-      : currentScrollPercent;
+    var scrollMax = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    var currentScrollPercent = keepScroll && scrollMax > 0
+      ? Math.max(0, Math.min(100, ((window.scrollY || 0) / scrollMax) * 100))
+      : restorePercent;
+    var savedPosition = currentScrollPercent;
     if (!keepScroll) {
       window.scrollTo({ top: 0, behavior: 'auto' });
-      if (s.mode !== 'paged' && restorePercent > 0) {
+      if (restorePercent > 0) {
         /* Nội dung đã được dựng trước khi đo; chờ hai frame để bố cục ổn định,
            rồi khôi phục vị trí mà không tạo animation khi người đọc quay lại. */
         requestAnimationFrame(function () { requestAnimationFrame(function () {
@@ -1763,7 +1686,7 @@
     }
     $('#rdProgFill').style.transform = 'scaleX(' + (CHS.length ? cur / CHS.length : 0) + ')';
     var pct = $('#rdPct');
-    if (pct) pct.textContent = Math.round((s.mode === 'paged' && PAGES.length ? (PI + 1) / PAGES.length : 1 / Math.max(1, CHS.length)) * 100) + '%';
+    if (pct) pct.textContent = Math.round((1 / Math.max(1, CHS.length)) * 100) + '%';
     CZ.setProgress(N, cur, savedPosition, sameSavedChapter ? undefined : false);
     progressSavedCh = cur;
     progressSavedPct = savedPosition;
@@ -1870,20 +1793,10 @@
   }
   /* ---- thanh công cụ tự ẩn sau 3 giây ---------------------------------- */
   var idleT = null, rdLock = 0, idleAt = 0;
-  /* `rdPaged` = bản sao của chế độ đọc trong bộ nhớ. Đọc thẳng CZ.rdGet() ở mỗi
-     khung hình cuộn (như bản trước) là mỗi khung một lần localStorage.getItem +
-     JSON.parse + Object.assign — đúng chỗ mắt đang bám vào chữ nên thấy rõ là
-     khựng. Cấu hình chỉ đổi khi người đọc bấm công tắc, nên nghe sự kiện
-     `cz:setting` mà cập nhật lại là đủ. */
-  var rdPaged = false, rdCounted = 0;
+  var rdCounted = 0;
   /* tham chiếu + mốc so sánh của vạch tiến độ: chỉ ghi khi giá trị thật sự đổi
      (đổi chương thì ép ghi lại một lần vì thanh được vẽ theo tỉ lệ chương). */
   var rdFill = null, rdPctEl = null, rdFillAt = -1, rdFillCh = 0;
-  function rdPagedSync() { try { rdPaged = CZ.rdGet().mode === 'paged'; } catch (e) { rdPaged = false; } }
-  rdPagedSync();
-  document.addEventListener('cz:setting', function (e) {
-    if (e && e.detail && e.detail.key === 'mode') rdPagedSync();
-  });
   function sleep() {
     if ($('#setSheet').classList.contains('on') || $('#tocSheet').classList.contains('on')) return;
     var a = document.activeElement;
@@ -1930,6 +1843,13 @@
     requestAnimationFrame(function () {
       rdTick = false;
       var y = window.scrollY || 0, dy = y - rdLastY;
+      /* ĐỌC TRƯỚC, VIẾT SAU trong cùng một khung hình. Chú thích đầu hàm đã nói ý
+         là "dồn về một lần đọc-ghi duy nhất để không tính lại bố cục thừa", nhưng
+         mã cũ lại thêm class rd-hide (VIẾT) rồi mới đọc scrollHeight (ĐỌC) — đọc
+         ngay sau ghi buộc trình duyệt dàn trang lại tại chỗ để trả lời, tức đúng
+         thứ muốn tránh. Kéo việc đọc lên trước mọi lệnh ghi thì mỗi khung hình chỉ
+         dàn trang một lần. */
+      var h = document.documentElement.scrollHeight - window.innerHeight;
       /* cuộn xuống: khoá wake một nhịp để pointermove khỏi nhấp nháy thanh trên */
       if (Math.abs(dy) > 6) {
         if (dy >= 12 && y > 160 && !document.body.classList.contains('rd-focus')) {
@@ -1942,8 +1862,6 @@
         rdLastY = y;
       }
       /* tiến độ đọc trong chương (theo vị trí cuộn) */
-      if (rdPaged) return;
-      var h = document.documentElement.scrollHeight - window.innerHeight;
       if (h > 0) {
         var f = Math.min(1, Math.max(0, y / h));
         rdFill = rdFill || $('#rdProgFill');
@@ -1980,7 +1898,16 @@
     showTab(to.dataset.tab);
     to.focus();
   });
-  window.addEventListener('resize', paintInk);
+  /* resize bắn hàng chục lần trong một lượt kéo cửa sổ, mà paintInk ĐỌC offsetLeft
+     /offsetWidth rồi VIẾT transform — gọi thẳng thì lượt đọc của lần sau nối tiếp
+     lượt ghi của lần trước, thành ra dàn trang lại liên tục (layout thrash). Dồn về
+     một lần mỗi khung hình. Các chỗ khác vẫn gọi thẳng paintInk vì ở đó cần đúng
+     vị trí ngay sau khi đổi tab, không phải đang kéo cửa sổ. */
+  var inkTick = false;
+  window.addEventListener('resize', function () {
+    if (inkTick) return; inkTick = true;
+    requestAnimationFrame(function () { inkTick = false; paintInk(); });
+  });
   if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(paintInk);
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && reading) return;      /* Esc trong trang đọc do phần đọc lo */
@@ -2026,20 +1953,19 @@
       if ($('#setSheet').classList.contains('on') || $('#tocSheet').classList.contains('on')) { sheet('#setSheet', false); sheet('#tocSheet', false); return; }
       exitReader(); return;
     }
-    var paged = CZ.rdGet().mode === 'paged';
-    if (e.key === 'ArrowRight' || (paged && (e.key === 'PageDown' || e.key === ' '))) { e.preventDefault(); turn(1); }
-    else if (e.key === 'ArrowLeft' || (paged && e.key === 'PageUp')) { e.preventDefault(); turn(-1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); turn(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); turn(-1); }
     else if (e.key === 'b' || e.key === 'B') $('#rdMark').click();
     else if (e.key === 'f' || e.key === 'F') $('#rdFocus').click();
     else if (e.key === 'l' || e.key === 'L') $('#rdToc').click();
-    else if (e.key === '?') toast('← → chuyển chương · Space xuống trang · B đánh dấu · F tập trung · L mục lục · Esc về trang thông tin');
+    else if (e.key === '?') toast('← → chuyển chương · B đánh dấu · F tập trung · L mục lục · Esc về trang thông tin');
   });
   /* vuốt ngang để chuyển chương */
   (function () {
     var x0 = null, y0 = null;
     document.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
     document.addEventListener('touchend', function (e) {
-      if (x0 == null || !reading || rdPaged) { x0 = null; return; }
+      if (x0 == null || !reading) { x0 = null; return; }
       var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
       if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) turn(dx < 0 ? 1 : -1);
       x0 = y0 = null;
@@ -2047,7 +1973,7 @@
   })();
   window.addEventListener('resize', function () {
     clearTimeout(window.__rdRT);
-    window.__rdRT = setTimeout(function () { if (reading) repaginate(); }, 180);
+    window.__rdRT = setTimeout(function () { if (reading) relayout(); }, 180);
   });
 
   /* ---- định tuyến: URL chương là chuẩn, hash/query cũ vẫn chạy ------------
@@ -2132,17 +2058,27 @@
       if (oldGate) oldGate.remove();
       sec.insertAdjacentHTML('afterbegin',
         '<div class="lockgate" id="lockGate">' +
-          '<span class="lg-ic" aria-hidden="true">' + ic('lock') + '</span>' +
-          '<h3>Truyện này được bảo vệ bằng mật mã</h3>' +
-          '<p class="lg-sub">“' + esc(N.title) + '” chỉ mở cho người có mật mã do chủ web cung cấp. ' +
-          'Thẻ truyện và phần giới thiệu vẫn công khai — danh sách chương và nội dung chỉ hiện sau khi mở khóa.</p>' +
-          (CZ.API ? '' : '<p class="lg-warn">Chưa kết nối máy chủ nên chưa kiểm tra được mật mã. Mở lại khi có mạng.</p>') +
+          /* KHÔNG huy hiệu tròn, KHÔNG chữ căn giữa: bộ đôi ấy là thứ làm cổng trông
+             như khuôn mẫu dựng sẵn. Ổ khoá nhỏ nằm cùng dòng tiêu đề, mọi chữ căn
+             trái như phần còn lại của kho. */
+          '<h3>' + ic('lock', 'i-s') + 'Truyện này cần mật mã</h3>' +
+          '<p class="lg-sub">Mật mã do chủ web cấp. Giới thiệu vẫn mở công khai.</p>' +
+          (CZ.API ? '' : '<p class="lg-warn">Chưa có mạng nên chưa kiểm tra được mật mã.</p>') +
           '<form id="unlockForm" novalidate>' +
-            '<label class="fl" for="unlockPw">Mật mã của truyện</label>' +
-            '<div class="lg-row">' +
-              '<input class="inp" id="unlockPw" type="password" placeholder="Nhập mật mã" autocomplete="off" spellcheck="false" required maxlength="256">' +
-              '<button class="btn pri" type="submit">' + ic('lock_open', 'i-s') + 'Mở truyện</button>' +
+            '<label class="fl" for="unlockPw">Mật mã</label>' +
+            /* ô nhập + nút hiện/ẩn + nút Mở là MỘT thanh (.lg-bar): mắt không phải
+               tự nối hai hộp rời nhau thành một hành động. */
+            '<div class="lg-bar">' +
+              '<span class="lg-field">' +
+                '<input class="inp" id="unlockPw" type="password" placeholder="Nhập mật mã" autocomplete="off" spellcheck="false" required maxlength="256" aria-describedby="unlockMsg unlockHint">' +
+                '<button class="lg-eye" type="button" id="unlockReveal" aria-pressed="false" title="Hiện mật mã để dò lại trước khi bấm Mở">' + ic('eye', 'i-s') + '<span class="lg-eye-t">Hiện</span></button>' +
+              '</span>' +
+              /* icon và nhãn TÁCH HAI span: bản cũ gán btn.textContent = 'Đang mở…'
+                 nên nuốt mất svg ổ khoá, và khi báo lỗi thì gán lại 'Mở truyện' —
+                 nghĩa là sau lần bấm hụt ĐẦU TIÊN icon biến mất vĩnh viễn. */
+              '<button class="lg-go" type="submit" id="unlockGo"><span class="lg-ico">' + ic('lock_open', 'i-s') + '</span><span class="lg-lbl">Mở truyện</span></button>' +
             '</div>' +
+            '<p class="lg-hint" id="unlockHint" hidden></p>' +
           '</form>' +
           '<p class="lg-msg" id="unlockMsg" role="status"></p>' +
         '</div>');
@@ -2160,19 +2096,89 @@
   function bindGate() {
     var form = $('#unlockForm');
     if (!form) return;
+    var inp = $('#unlockPw'), msgEl = $('#unlockMsg'), hintEl = $('#unlockHint');
+    var go = $('#unlockGo'), goLbl = go && go.querySelector('.lg-lbl');
+    var rv = $('#unlockReveal'), rvLbl = rv && rv.querySelector('.lg-eye-t');
+    var busy = false;
+
+    /* GẮN LỖI VÀO Ô (WCAG 3.3.1). Bản cũ chỉ ghi chữ vào #unlockMsg — đó là
+       live region, đọc một lần lúc lỗi xảy ra; người dùng Tab quay lại ô nhập
+       thì KHÔNG nghe thấy gì nữa, nên không biết ô nào sai. aria-describedby nối
+       sẵn từ đầu, còn aria-invalid chỉ bật khi thật sự có lỗi và gỡ ngay khi gõ.
+       Lỗi cổng mật mã này cùng lớp với lỗi ô tên ở My Space đã sửa ở mục 1.21,
+       chỉ khác là nó nằm trong mã sinh động nên rà bằng grep không ra. */
+    function fail(text, blameField) {
+      if (msgEl) { msgEl.textContent = text; msgEl.className = 'lg-msg err'; }
+      if (inp && blameField) inp.setAttribute('aria-invalid', 'true');
+      /* Chỉ rung khi lỗi THUỘC VỀ người nhập (sai mật mã / bỏ trống). Mất mạng
+         hay chưa kết nối máy chủ không phải lỗi của họ — rung lúc đó thành chế
+         giễu. Tắt hẳn khi người dùng bật giảm chuyển động. */
+      var gate = $('#lockGate');
+      if (gate && blameField && !CZ.reduce) {
+        gate.classList.remove('shake'); void gate.offsetWidth; gate.classList.add('shake');
+      }
+    }
+    function unfail() {
+      if (inp && inp.getAttribute('aria-invalid')) inp.removeAttribute('aria-invalid');
+      if (msgEl && msgEl.className !== 'lg-msg') { msgEl.textContent = ''; msgEl.className = 'lg-msg'; }
+    }
+    function setBusy(on) {
+      busy = on;
+      /* aria-disabled chứ KHÔNG disabled thật: disabled đẩy nút ra khỏi thứ tự
+         Tab, người dùng bàn phím mất luôn chỗ bấm và không biết chuyện gì vừa
+         xảy ra. Cờ `busy` mới là thứ chặn bấm đúp. */
+      if (go) { if (on) go.setAttribute('aria-disabled', 'true'); else go.removeAttribute('aria-disabled'); }
+      if (goLbl) goLbl.textContent = on ? 'Đang mở…' : 'Mở truyện';
+    }
+
+    /* 3.3.8 Accessible Authentication (WCAG 2.2): gõ lại đúng từng ký tự của một
+       mật mã là "bài kiểm tra nhận thức". Tiêu chí này cho phép khi có cơ chế hỗ
+       trợ — dán thì vốn không bị chặn, nhưng chữ đang gõ bị che kín nên sai một
+       ký tự cũng không biết sai ở đâu. Nút có aria-pressed (chứ không đổi nhãn để
+       đọc màn hình khỏi mất trạng thái) và trả focus về ô nhập để gõ tiếp. */
+    if (rv) rv.addEventListener('click', function () {
+      if (!inp) return;
+      var mo = inp.type === 'password';
+      inp.type = mo ? 'text' : 'password';
+      rv.setAttribute('aria-pressed', mo ? 'true' : 'false');
+      if (rvLbl) rvLbl.textContent = mo ? 'Ẩn' : 'Hiện';
+      inp.focus();
+    });
+    if (inp) inp.addEventListener('input', unfail);
+
+    /* Caps Lock: mật mã phân biệt hoa/thường mà chữ thì bị che kín — đây là lý do
+       gõ sai mật mã phổ biến nhất, và cũng là lý do người ta bấm đi bấm lại mãi.
+       Chỉ BÁO là Caps Lock đang bật, không tiết lộ ký tự nào nên không hại gì. */
+    if (inp && hintEl) ['keydown', 'keyup'].forEach(function (ev) {
+      inp.addEventListener(ev, function (e) {
+        var on = false;
+        try { on = !!(e.getModifierState && e.getModifierState('CapsLock')); } catch (err) { on = false; }
+        hintEl.textContent = on ? 'Caps Lock đang bật — mật mã phân biệt chữ hoa và chữ thường.' : '';
+        if (on) hintEl.removeAttribute('hidden'); else hintEl.setAttribute('hidden', '');
+      });
+    });
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var inp = $('#unlockPw'), btn = form.querySelector('button[type="submit"]'), msgEl = $('#unlockMsg');
-      if (!CZ.API) {
-        msgEl.textContent = 'Chưa kết nối máy chủ. Chưa mở khoá được.';
-        msgEl.className = 'lg-msg err';
-        return;
-      }
-      if (!inp.value) { inp.focus(); return; }
-      btn.disabled = true; btn.textContent = 'Đang mở…';
-      msgEl.textContent = ''; msgEl.className = 'lg-msg';
+      if (busy) return;
+      if (!CZ.API) { fail('Chưa kết nối máy chủ. Chưa mở khoá được.', false); return; }
+      /* bản cũ: mật mã trống thì chỉ inp.focus() rồi return — KHÔNG nói gì cả.
+         Với người nhìn thì còn đoán được, với người dùng đọc màn hình đó là một
+         cú bấm rơi vào im lặng tuyệt đối. */
+      if (!inp || !inp.value) { fail('Nhập mật mã để mở truyện.', true); if (inp) inp.focus(); return; }
+      setBusy(true);
+      if (msgEl) { msgEl.textContent = ''; msgEl.className = 'lg-msg'; }
+      if (inp) inp.removeAttribute('aria-invalid');
+
+      /* Mốc 15 giây: bản cũ không có, nên một yêu cầu treo (mất mạng giữa chừng,
+         máy chủ không trả lời) để nút ở "Đang mở…" VÀ disabled thật mãi mãi —
+         người đọc chỉ còn cách tải lại trang. Đó là lỗi ổn định, không phải thẩm mỹ. */
+      var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (err) {} }, 15000) : null;
+      function stop() { if (timer) { clearTimeout(timer); timer = null; } }
+
       fetch(CZ.API + '/api/lock', {
-        method: 'POST', cache: 'no-store',
+        method: 'POST', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined,
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ slug: SLUG, password: inp.value })
       }).then(function (r) {
@@ -2184,10 +2190,9 @@
         CZ.toast('Đã mở khoá · hết hạn sau 6 giờ hoặc khi đóng tab.', 'ok');
         loadBook();
       }).catch(function (err) {
-        msgEl.textContent = (err && err.message) || 'Không mở được — kiểm tra lại mật mã.';
-        msgEl.className = 'lg-msg err';
-        btn.disabled = false; btn.textContent = 'Mở truyện';
-        inp.focus();
+        stop(); setBusy(false);
+        fail((err && err.message) || 'Không mở được — kiểm tra lại mật mã.', true);
+        if (inp) inp.focus();
       });
     });
   }
@@ -2557,10 +2562,7 @@
     var saved = window.CZPersonal && window.CZPersonal.progressFor(N.slug);
     if (!saved || Number(saved.chapterIndex) !== cur) return;
     var pos = Math.max(0, Math.min(100, Number(saved.scrollPercent) || 0));
-    if (CZ.rdGet().mode === 'paged' && PAGES.length > 1) {
-      PI = Math.min(PAGES.length - 1, Math.round((pos / 100) * (PAGES.length - 1)));
-      paintPage();
-    } else if (pos > 0) {
+    if (pos > 0) {
       requestAnimationFrame(function () { requestAnimationFrame(function () {
         if (!reading || Number(saved.chapterIndex) !== cur) return;
         var max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);

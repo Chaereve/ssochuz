@@ -21,7 +21,13 @@ export const BUNDLE_BUDGETS = {
      nhưng vẫn có trần: component này đã “ăn” phần markup/animation trước đây
      nằm rải trong cz-home.js nên tổng trang gần như không đổi. */
   'cz-hero.js':      { warnKb: 12.5, maxKb: 16 },
-  'cz.css':          { warnKb: 195, maxKb: 215 },
+  /* 2026-11-26 (v1.22.0): cz.css chạm 208,8 kB / trần 215 kB (97%) nên không còn
+     chỗ sửa. Phần CSS chỉ phục vụ /truyen và /truyen/<slug>/ được tách sang
+     cz-reader.css (473 luật) ⇒ cz.css tụt còn 168,8 kB và trần hạ xuống 195 kB
+     để phần dùng chung không phình lại. Trang truyện nạp cả hai tệp nên ngân
+     sách trang đọc do audit_a11y.mjs (readerInitial, gzip) giữ, không đổi. */
+  'cz.css':          { warnKb: 178, maxKb: 195 },
+  'cz-reader.css':   { warnKb: 45,  maxKb: 55 },
   /* v6: nâng có chủ đích (giao diện admin kiểu Wattpad: bố cục hai cột, bìa lớn,
      trạng thái đầy đủ). Vẫn có trần — tăng thêm phải ghi lý do ở đây. */
   'admin.css':       { warnKb: 70,  maxKb: 84 },
