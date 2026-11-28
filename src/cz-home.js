@@ -202,7 +202,7 @@
     var percent = Math.max(0, Math.min(100, Number(progressPct) || 0));
     return '<article class="personal-card">' +
       '<a class="personal-cover" href="' + esc(href) + '" aria-label="' + esc(title) + '">' +
-      (image ? '<img src="' + esc(image) + '"' + CZ.coverFB(n, image) + ' alt="' + esc(n.title) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '<span class="personal-cover-fallback" aria-hidden="true">📖</span>') +
+      (image ? '<img src="' + esc(image) + '"' + CZ.coverFB(n, image) + ' alt="' + esc(n.title) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '<span class="personal-cover-fallback" aria-hidden="true">' + CZ.icon('book') + '</span>') +
       '</a><div class="personal-card-body"><a class="personal-card-title" href="' + esc(href) + '">' + esc(n.title) + '</a>' +
       (badge ? '<span class="personal-card-badge">' + esc(badge) + '</span>' : '') +
       (progressPct == null ? '' : '<span class="personal-progress"><i style="width:' + percent.toFixed(0) + '%"></i></span>') +

@@ -1278,6 +1278,10 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
      tương ứng. Muốn đổi icon: sửa MAP trong tools/gen_icons_tabler.mjs rồi
      chạy lại: node tools/gen_icons_tabler.mjs */
   var P = {
+    /* Đợt 1.29: 'database' từng bị GỌI (netbar dự phòng + nhãn bản lưu ở trang đọc)
+       mà không có trong bảng — icon() âm thầm rơi về P.info, thành ra hai chỗ cùng
+       hiện vòng-i chấm-than thay vì hình trụ sở dữ liệu. Bộ icon Tabler cùng bộ. */
+    database: '<g stroke-width="1.6" transform="translate(-0.72 -0.72) scale(1.06)"><path d="M12 6m-8 0a8 3 0 1 0 16 0a8 3 0 1 0 -16 0" /> <path d="M4 6v6a8 3 0 0 0 16 0v-6" /> <path d="M4 12v6a8 3 0 0 0 16 0v-6" /></g>',
     search: '<g stroke-width="1.6" transform="translate(-0.72 -0.72) scale(1.06)"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /> <path d="M21 21l-6 -6" /></g>',
     book: '<g stroke-width="1.6" transform="translate(-0.72 -0.72) scale(1.06)"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /> <path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /> <path d="M3 6l0 13" /> <path d="M12 6l0 13" /> <path d="M21 6l0 13" /></g>',
     library: '<g stroke-width="1.6" transform="translate(-0.72 -0.72) scale(1.06)"><path d="M7 5.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666" /> <path d="M4.012 7.26a2.005 2.005 0 0 0 -1.012 1.737v10c0 1.1 .9 2 2 2h10c.75 0 1.158 -.385 1.5 -1" /> <path d="M11 7h5" /> <path d="M11 10h6" /> <path d="M11 13h3" /></g>',
@@ -2888,7 +2892,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
             ((c.ch || c.chTitle) ? '<span class="cmt-ch">' + esc(labelOf(c)) + '</span>' : '') +
             '<span class="cmt-time">' + esc(timeAgo(c.createdAt)) + '</span>' +
             '<button class="cmt-reply" data-reply="' + esc(c.id) + '" type="button">Trả lời</button>' +
-            ((me || admin) ? '<button class="cmt-del" data-del="' + esc(c.id) + '" title="Xoá bình luận" aria-label="Xoá bình luận">✕</button>' : '') +
+            ((me || admin) ? '<button class="cmt-del" data-del="' + esc(c.id) + '" title="Xoá bình luận" aria-label="Xoá bình luận">' + icon('x', 'i-s') + '</button>' : '') +
           '</div>' + (c.text ? '<div class="cmt-text">' + esc(c.text) + '</div>' : '') +
           (stickerOf(c.stickerId) ? '<div class="cmt-sticker-posted" aria-label="Sticker Sso: ' + esc(stickerOf(c.stickerId).label) + '">' + stickerCard(stickerOf(c.stickerId), false) + '</div>' : '') +
           (state.replyTo === c.id ? replyForm(c) : '') + '</div></div>';

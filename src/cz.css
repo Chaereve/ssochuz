@@ -3296,7 +3296,8 @@ html { scroll-behavior: auto; }
 .personal-card { display: flex; flex: 0 0 min(310px, 86vw); min-width: 0; gap: 12px; padding: 10px; border: 1px solid var(--bd); border-radius: var(--r-lg); background: var(--surf); scroll-snap-align: start; }
 .personal-cover { display: grid; place-items: center; width: 80px; height: 112px; flex: 0 0 auto; overflow: hidden; border-radius: var(--r); background: var(--surf2); }
 .personal-cover img { width: 100%; height: 100%; object-fit: cover; }
-.personal-cover-fallback { font-size: 28px; }
+.personal-cover-fallback { display: grid; place-items: center; height: 100%; color: var(--mut); }
+.personal-cover-fallback .i { width: 26px; height: 26px; min-width: 26px; }
 .personal-card-body { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; flex: 1; gap: 6px; }
 .personal-card-title { display: -webkit-box; overflow: hidden; color: var(--txt); font-weight: 750; line-height: 1.35; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .personal-card-title:hover { color: var(--acc); }

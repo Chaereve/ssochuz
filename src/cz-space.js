@@ -13,6 +13,9 @@
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); }, esc = CZ.esc;
+  /* Nút ✕ chữ từng là ngoại lệ duy nhất của web: mọi nút đóng khác đổ svg từ
+     CZ.icon qua [data-ic] (cz-home/cz-story đều có vòng này) — My Space thì không. */
+  document.querySelectorAll('[data-ic]').forEach(function (el) { el.outerHTML = CZ.icon(el.dataset.ic); });
   var isPublic = document.body.dataset.public === 'true';
   var space = null, selectedShelf = '', editingShelf = '', selected = new Set(), avatar = '', avatarSource = '', avatarOff = false;
   var epoch = 0, identity, busy = false, avatarBusy = false, loadFailed = false, seededFor = '', pickerLimit = 40;
