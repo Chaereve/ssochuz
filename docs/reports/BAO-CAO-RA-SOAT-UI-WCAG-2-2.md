@@ -928,7 +928,7 @@ Bài mới `tests/t_icons.js` (tổng **130** bài). **4/4 đột biến đỏ**
 
 ### 1.30. Tag trạng thái và cờ "Mới": một chữ tiếng Anh lọt lưới, hai sắc tím lệch nhau, bốn mã màu nằm rải
 
-Người dùng hỏi riêng hệ **tag/huy hiệu** (trạng thái, cờ mới) đã ổn chưa. Kiểm kê toàn bộ vocabularly huy hiệu — `.spill.t-*` trên bìa thẻ, `.pill` (khoá mật mã, thiếu slug), `.nflag` "Mới" của rail, băng dọc góc thẻ `.nw-bookmark`, huy hiệu đếm `.badge-newchap`, tag hero `.hb-st`, nhãn "Tình trạng" ở trang truyện và trang tác giả — ra ba bệnh và hai điểm lành:
+Người dùng hỏi riêng hệ **tag/huy hiệu** (trạng thái, cờ mới) đã ổn chưa. Kiểm kê toàn bộ hệ từ vựng huy hiệu — `.spill.t-*` trên bìa thẻ, `.pill` (khoá mật mã, thiếu slug), `.nflag` "Mới" của rail, băng dọc góc thẻ `.nw-bookmark`, huy hiệu đếm `.badge-newchap`, tag hero `.hb-st`, nhãn "Tình trạng" ở trang truyện và trang tác giả — ra ba bệnh và hai điểm lành:
 
 **Bệnh 1 — băng góc thẻ viết chữ tiếng Anh "NEW".** Web đã Việt hoá toàn bộ copy nhưng băng dọc đỏ trên thẻ truyện mới thêm vẫn là `NEW` (hai nơi render: thẻ lưới `cz-app` và khối truyện cùng tác giả `cz-story`). Đổi thành **MỚI** — vẫn vừa băng 22×56 (ba chữ cái viết dọc upright).
 
