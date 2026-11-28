@@ -49,7 +49,17 @@ GUARDS.forEach(([ten, re]) =>
 ok(/var LS18 = 'ssochuz-confirmed18';/.test(STORY), 'khoá nhớ phải là ssochuz-confirmed18');
 ok(/365 \* 86400000/.test(STORY), 'xác nhận phải có hạn ~12 tháng rồi hỏi lại, không nhớ vĩnh viễn');
 
-/* ---------- 4. huy hiệu 18+ dùng mực token ---------- */
+/* ---------- 4. diện mạo hộp 18+ (đợt 1.33) ---------- */
+ok(/<div class="mh"><span class="b18" aria-hidden="true">18\+<\/span><h4>/.test(STORY),
+  'đầu hộp 18+ phải mang huy hiệu 18+ cùng ngôn ngữ với huy hiệu trên bìa — hộp trơn chữ từng bị người dùng chê');
+ok(!/Tôi xác nhận mình đã đủ 18 tuổi và đồng ý/.test(STORY),
+  'thân hộp không được lặp lại đúng câu chữ của nút xác nhận — đoạn văn đó từng thừa');
+ok(/class="m18-note">Xác nhận một lần, nhớ trên máy này 12 tháng/.test(STORY),
+  'thân hộp phải có dòng chú thích thật (nhớ 12 tháng) thay cho đoạn văn lặp');
+ok(/#cz18plus \.mh \.b18 \{ display: inline-flex/.test(CSS) && /#cz18plus \.m18-note \{/.test(CSS),
+  'cz.css phải có luật riêng cho huy hiệu đầu hộp và dòng chú thích (khoanh theo id hộp)');
+
+/* ---------- 5. huy hiệu 18+ dùng mực token ---------- */
 ok(/\.b18 \{ background: var\(--bad-deep\); color: var\(--tx-inv\); \}/.test(CSS),
   'huy hiệu .b18 ở trang truyện phải dùng var(--tx-inv)');
 ok(/\.card \.th \.foot \.b18 \{[\s\S]{0,220}?color: var\(--tx-inv\);/.test(CSS),

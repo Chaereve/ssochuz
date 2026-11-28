@@ -1900,6 +1900,16 @@ body.page-in main { animation: pageIn var(--t-slow) var(--ease-out) both; }
   font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; line-height: 1.4;
   border: 1px solid rgba(255, 255, 255, .28); box-shadow: 0 1px 4px rgba(10, 6, 4, .3); }
 .b18 { background: var(--bad-deep); color: var(--tx-inv); }
+/* Đợt 1.33: hộp xác nhận 18+ từng là hộp thoại trơn — đầu hộp chỉ có chữ, không
+   một dấu hiệu nhận diện, thân hộp có đoạn văn lặp lại đúng câu chữ của nút bấm.
+   Nay đầu hộp mang huy hiệu 18+ CÙNG ngôn ngữ với huy hiệu trên bìa thẻ (to hơn
+   một nấc cho xứng vai tiêu đề), đoạn lặp bỏ đi, thay bằng dòng chú thích thật:
+   xác nhận nhớ trên máy 12 tháng. Khoanh theo id hộp để không đụng hộp khác. */
+#cz18plus .mh { display: flex; align-items: center; gap: 10px; }
+#cz18plus .mh .b18 { display: inline-flex; align-items: center; flex: none;
+  height: 24px; padding: 0 8px; border-radius: 6px; font-size: 11.5px;
+  font-weight: 800; letter-spacing: .05em; line-height: 1; }
+#cz18plus .m18-note { margin-top: 10px; font-size: 12.5px; color: var(--dim); }
 /* ---- THEO DÕI: nút chuông + huy hiệu đỏ “N chương mới” ----------------------
    Huy hiệu đỏ chữ trắng đọc được cả hai tông nền; nút chuông phủ trên bìa nên
    thẻ lưới/danh sách được bọc thêm .cardwrap (link giữ nguyên bên trong). */
