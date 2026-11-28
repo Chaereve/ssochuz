@@ -893,7 +893,7 @@
     grid.className = 'grid';
     grid.innerHTML =
       (slice.length ? slice.map(function (n) { return CZ.card(n); }).join('')
-      : '<div class="empty" style="grid-column:1/-1"><div class="big">Không có truyện nào khớp</div>Thử bỏ một vài tiêu chí lọc.' +
+      : '<div class="empty wide"><div class="big">Không có truyện nào khớp</div>Thử bỏ một vài tiêu chí lọc.' +
         '<div class="mt"><button class="btn ghost" id="clrAll">Xoá tất cả lọc</button></div></div>');
     stagger(grid);
     $('#pager').innerHTML = total > 1
@@ -1134,7 +1134,7 @@
   function fail(msg, err) {
     if (window.console && console.warn) console.warn('[ssochuz]', msg, err || '');
     var grid = $('#grid');
-    if (grid) grid.innerHTML = '<div class="empty" style="grid-column:1/-1"><div class="big">Chưa tải được dữ liệu truyện</div>' +
+    if (grid) grid.innerHTML = '<div class="empty wide"><div class="big">Chưa tải được dữ liệu truyện</div>' +
       'Kiểm tra mạng rồi tải lại trang. Dữ liệu vẫn còn nguyên trong kho.</div>';
   }
   CZ.mountShell({ active: 'home' });          /* đầu trang hiện ngay, không chờ dữ liệu */

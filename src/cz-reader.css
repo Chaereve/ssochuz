@@ -244,6 +244,13 @@ body.spage .wrap { max-width: 1080px; }
   height: 38px; padding: 0 8px; border-radius: 7px; border: 0; font-size: 13.5px; color: var(--txt);
   transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease); }
 .cha:hover { color: var(--rd-hi); background: color-mix(in srgb, var(--surf2) 70%, transparent); }
+/* hàng chương có hover thì phải có focus-visible y hệt (parity bàn phím, cùng tinh
+   thần đợt 1.22 cho .card): người đi phím Tab qua 300 chương phải thấy từng hàng. */
+.cha:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px;
+  color: var(--rd-hi); background: color-mix(in srgb, var(--surf2) 70%, transparent); }
+.cvol:focus-visible, .sortbtn:focus-visible, .cmt-reply:focus-visible,
+.cmt-del:focus-visible, .cmt-open:focus-visible, .shelf-choice-item:focus-visible {
+  outline: 2px solid var(--ring); outline-offset: 2px; }
 /* Đã bỏ phân trang nên bộ vài trăm chương in ra một lượt: để trình duyệt khỏi
    dàn trang và vẽ những dòng chưa lăn tới. An toàn tuyệt đối ở đây vì .cha có
    height:38px CỐ ĐỊNH ⇒ cỡ nội suy trùng khít cỡ thật, thanh cuộn không nhảy

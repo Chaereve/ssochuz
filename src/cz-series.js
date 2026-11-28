@@ -20,7 +20,7 @@
     try { CZ._setLib(); list = CZ.editorChoice(reg) || []; } catch (e) { list = []; }
     if (count) count.textContent = list.length + ' bộ';
     if (!list.length) {
-      grid.innerHTML = '<p class="empty" style="grid-column:1/-1">Chủ trang chưa chọn bộ nào cho Chuyển thể Series.</p>';
+      grid.innerHTML = '<p class="empty wide">Chủ trang chưa chọn bộ nào cho Chuyển thể Series.</p>';
       return;
     }
     grid.innerHTML = list.map(function (n) { return CZ.card(n); }).join('');
@@ -30,7 +30,7 @@
   function fail(e) {
     if (window.console && console.warn) console.warn('[ssochuz]', 'lỗi tải Chuyển thể Series', e || '');
     var grid = $('#seriesGrid');
-    if (grid) grid.innerHTML = '<p class="empty" style="grid-column:1/-1">Chưa tải được dữ liệu truyện. Kiểm tra mạng rồi tải lại trang.</p>';
+    if (grid) grid.innerHTML = '<p class="empty wide">Chưa tải được dữ liệu truyện. Kiểm tra mạng rồi tải lại trang.</p>';
     var count = $('#seriesCount');
     if (count) count.textContent = '—';
   }

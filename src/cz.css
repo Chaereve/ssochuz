@@ -225,6 +225,12 @@ kbd { background: var(--surf2); border: 1px solid var(--bd); border-bottom-width
 .empty { border: 1px solid var(--bd); border-radius: var(--r); padding: 26px; text-align: center; color: var(--mut);
   background: var(--surf); font-size: 14px; }
 .empty .big { font-family: var(--font-head); font-size: 18px; color: var(--txt); margin-bottom: 6px; }
+/* hai biến thể từng viết bằng style="" inline trong JS: lưới chương cần trải hết
+   hàng, còn danh sách mục lục dọc thì không cần khung hộp riêng. */
+.empty.wide { grid-column: 1 / -1; }
+/* trạng thái lỗi từng nhét màu thẳng vào style="" — nay là class dùng token */
+.empty.err { color: var(--err); }
+.empty.bare { border: 0; background: none; padding: 16px 10px; }
 /* Người dùng bật “giảm chuyển động” thì mọi thứ đổi tức thì — trạng thái vẫn đúng, chỉ bỏ phần di chuyển/nhoè/thu phóng (đặt ở đây để không nơi nào quên).
    PHẢI triệt cả DELAY: chỉ rút duration về .001ms thì các hiệu ứng vào-so-le vẫn
    giữ animation-delay, mà animation fill-mode "both" nghĩa là TRONG KHOẢNG HOÃN
@@ -399,6 +405,13 @@ body.nav-open { overflow: hidden; }
    vẽ vòng bằng --ring .4 alpha = 2,12:1 nên mờ; và vì box-shadow ghi đè cả
    bóng “decal” 3px của .btn.pri nên nút chính mất chân khi được focus. Bỏ
    override ⇒ một kiểu focus duy nhất, đủ tương phản, không phá bóng nút. */
+/* ĐỢT 1.26+: nhóm điều khiển THỨ CẤP từng có hover mà không có focus-visible —
+   người rê chuột thấy hàng sáng lên, người đi phím thì không biết mình đứng đâu.
+   Nối vào cùng một luật outline toàn cục để cả kho chỉ có MỘT kiểu vòng focus. */
+#toTop:focus-visible, #czJump:focus-visible, .pg button:focus-visible,
+.stab:focus-visible, .tab:focus-visible, .space-shelf:focus-visible,
+.space-history-row:focus-visible, .ovchip:focus-visible, .tile:focus-visible,
+.lnk:focus-visible, a.u:focus-visible, summary:focus-visible,
 .hbtn:focus-visible, .mnav a:focus-visible, .mnav-x:focus-visible, .btn:focus-visible,
 .space-dialog-close:focus-visible, .dd:focus-visible, .ibo:focus-visible,
 .opts button:focus-visible, .fchip [data-rm]:focus-visible {

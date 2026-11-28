@@ -860,7 +860,7 @@
        cz-reader.css): hàng chưa lăn tới thì trình duyệt bỏ qua dàn trang và vẽ. */
     $('#chapGrid').innerHTML = list.length
       ? list.map(function (x) { return chapLink(x, prog, marks, q); }).join('')
-      : '<div class="empty" style="grid-column:1/-1">Không tìm thấy chương nào khớp.</div>';
+      : '<div class="empty wide">Không tìm thấy chương nào khớp.</div>';
   }
   var chapQT = null;
   $('#chapQ').addEventListener('input', function (e) {
@@ -1129,7 +1129,7 @@
     });
     flush();
     $('#tocList').innerHTML = parts.join('') ||
-      '<div class="empty" style="border:0;background:none">Không có chương nào khớp.</div>';
+      '<div class="empty bare">Không có chương nào khớp.</div>';
     paintTOCFoot();
   }
   /* chân khung: vị trí + thanh tiến độ + tên chương đang đọc */
@@ -2605,7 +2605,7 @@
     } catch (err) {
       var body = $('#storyShelfModalBody');
       if (body) {
-        body.innerHTML = '<p class="empty" style="color:var(--err,#e55)">' + esc(err.message || 'Không tải được danh sách tủ') + '</p>' +
+        body.innerHTML = '<p class="empty err">' + esc(err.message || 'Không tải được danh sách tủ') + '</p>' +
           '<div style="text-align:right;margin-top:12px"><button class="btn sm ghost" type="button" data-close-shelf-modal>Đóng</button></div>';
         var cBtn2 = body.querySelector('[data-close-shelf-modal]');
         if (cBtn2) cBtn2.onclick = function () { dlg.close(); };
