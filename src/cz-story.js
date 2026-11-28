@@ -1153,22 +1153,62 @@
     else if (r.top < pr2.top || r.bottom > pr2.bottom) pan.scrollTop += (r.top - pr2.top) - 12;
   }
   $('#tocQ').addEventListener('input', paintTOC);
+  /* Ngăn kéo (mục lục, cài đặt đọc) là MODAL THẬT: khoá cuộn và có tấm phủ chặn
+     bấm ra ngoài. Bản trước khai role="dialog" trong HTML rồi JS lại GỠ role ra
+     (#tocSheet .pan removeAttribute) — nửa vời như thế còn tệ hơn im lặng: trình
+     đọc màn hình không hề biết lớp phủ tồn tại, còn người bấm Tab thì đi tuột ra
+     trang sau lưng lớp phủ. Nay trả role về chỗ cũ, thêm aria-modal khi mở, đem
+     focus vào ngăn kéo và TRẢ focus về nút mở khi đóng — cùng một lớp bệnh với tám
+     hộp thoại đã sửa ở mục 1.21, chỉ khác là chỗ này từng bị chữa ngược. */
+  var sheetReturn = null;
   function sheet(id, on) {
     var el = $(id);
+    var pan = el && el.querySelector('.pan');
     if (on) {
+      if (!sheetReturn) sheetReturn = document.activeElement;
       el.classList.remove('closing');
       el.classList.add('on');
+      if (pan) {
+        pan.setAttribute('aria-modal', 'true');
+        pan.setAttribute('tabindex', '-1');
+        try { pan.focus({ preventScroll: true }); } catch (e) { pan.focus(); }
+      }
     } else if (el.classList.contains('on')) {
       el.classList.add('closing');                                      /* trượt ra rồi mới ẩn */
       setTimeout(function () {
         el.classList.remove('on'); el.classList.remove('closing');
       }, CZ.msWait ? CZ.msWait() : 150);
+      if (pan) pan.removeAttribute('aria-modal');
+      if (sheetReturn && sheetReturn.focus) {
+        try { sheetReturn.focus({ preventScroll: true }); } catch (e) {}
+      }
+      sheetReturn = null;
     }
     document.body.classList.toggle('noscroll', on);
   }
+  /* Bẫy Tab trong ngăn kéo đang mở: Tab ở mục cuối quay về mục đầu và ngược lại.
+     Nghe trên document vì focus có thể rơi ra ngoài đúng lúc người dùng bấm Tab —
+     chính là lỗi mà t_dialog_apg đã bắt cho hộp thoại ở mục 1.21. */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab') return;
+    var open = $('#tocSheet.on') || $('#setSheet.on');
+    if (!open) return;
+    var pan = open.querySelector('.pan');
+    if (!pan) return;
+    /* lọc bằng disabled/hidden thay vì offsetParent: ngăn kéo đang mở thì mọi thứ
+       trong nó đều thấy được, còn offsetParent thì bằng 0 trong môi trường không
+       bố cục (jsdom) — lấy nó làm điều kiện là bẫy Tab chết im lặng trong test. */
+    var f = Array.prototype.filter.call(
+      pan.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+      function (x) { return !x.disabled && !x.hidden; });
+    if (!f.length) return;
+    var first = f[0], last = f[f.length - 1], a = document.activeElement;
+    if (!pan.contains(a)) { e.preventDefault(); first.focus(); }
+    else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && (a === first || a === pan)) { e.preventDefault(); last.focus(); }
+  });
   $$('[data-shut]').forEach(function (el) { el.addEventListener('click', function () { sheet('#tocSheet', false); sheet('#setSheet', false); }); });
   $$('#tocSheet .ibo, #setSheet .ibo').forEach(function (b) { b.innerHTML = ic('x', 'i-s'); });
-  $$('#tocSheet .pan, #setSheet .pan').forEach(function (p) { p.removeAttribute('role'); });
   /* Tấm phủ chuyển chương (r94): một lớp CỠ MÀN HÌNH chỉ đổi opacity, dựng một
      lần ở đây thay vì nhét vào 68 trang tĩnh. Nhờ nó mà cột chữ — phần tử cao
      nhất trang — không phải animate gì khi lật chương. */
@@ -1791,6 +1831,18 @@
     else window.scrollTo({ top: storyScroll, behavior: 'auto' });
     renderStory(); renderChapters();
   }
+  /* ---- ảnh phóng to (lightbox): đóng thì trả focus về chỗ mở -------------- */
+  var lbFocusReturn = null;
+  function lbClose() {
+    var lb = $('#lightbox');
+    if (!lb.classList.contains('on')) return;
+    lb.classList.remove('on');
+    if (lbFocusReturn && lbFocusReturn.focus) {
+      try { lbFocusReturn.focus({ preventScroll: true }); } catch (e) {}
+    }
+    lbFocusReturn = null;
+  }
+
   /* ---- thanh công cụ tự ẩn sau 3 giây ---------------------------------- */
   var idleT = null, rdLock = 0, idleAt = 0;
   var rdCounted = 0;
@@ -1942,14 +1994,23 @@
   /* ảnh trong chương: bấm để xem lớn */
   document.addEventListener('click', function (e) {
     var img = e.target.closest('#rdText img');
-    if (img) { $('#lightbox').querySelector('img').src = img.src; $('#lightbox').classList.add('on'); return; }
-    if (e.target.id === 'lightbox' || e.target.closest('#lightbox')) $('#lightbox').classList.remove('on');
+    if (img) {
+      var lb = $('#lightbox');
+      lb.querySelector('img').src = img.src;
+      lb.classList.add('on');
+      /* ảnh phóng to là một lớp phủ chặn trang: khai hẳn hộp thoại để trình đọc
+         màn hình biết, và đem focus vào để Esc có chỗ mà quay về. */
+      if (!lbFocusReturn) lbFocusReturn = document.activeElement;
+      try { lb.focus({ preventScroll: true }); } catch (e2) {}
+      return;
+    }
+    if (e.target.id === 'lightbox' || e.target.closest('#lightbox')) lbClose();
   });
   document.addEventListener('keydown', function (e) {
     if (!reading) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;
     if (e.key === 'Escape') {
-      if ($('#lightbox').classList.contains('on')) { $('#lightbox').classList.remove('on'); return; }
+      if ($('#lightbox').classList.contains('on')) { lbClose(); return; }
       if ($('#setSheet').classList.contains('on') || $('#tocSheet').classList.contains('on')) { sheet('#setSheet', false); sheet('#tocSheet', false); return; }
       exitReader(); return;
     }

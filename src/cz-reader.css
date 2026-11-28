@@ -66,7 +66,7 @@ body.spage .wrap { max-width: 1080px; }
    vật thể duy nhất có ảnh. Thẻ có chân: một thanh hành động nằm dưới đường kẻ tóc
    chạy hết bề ngang, nhờ thế khung không bị “treo lơ lửng”. */
 .shero .hC { position: relative; overflow: hidden; border-radius: 16px;
-  padding: 26px 26px 20px; background: #171210;
+  padding: 26px 26px 20px; background: var(--rd-hero);
   box-shadow: 0 0 0 1px rgba(255, 240, 220, .07), 0 30px 60px -46px rgba(0, 0, 0, .95); }
 .shero .in { display: grid; grid-template-columns: 172px minmax(0, 1fr); gap: 0 30px; align-items: start; }
 .shero .cover { position: relative; grid-column: 1; grid-row: 1; align-self: start; border-radius: 6px; overflow: hidden; border: 0;
@@ -92,7 +92,7 @@ body.spage .wrap { max-width: 1080px; }
   display: grid; place-items: center; width: 30px; height: 30px; min-height: 0; padding: 0;
   border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .92);
   background: rgba(8, 6, 4, .58); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
-  color: #fff; font-family: var(--font-mono); font-size: 10px; font-weight: 800; line-height: 1;
+  color: var(--rd-hi); font-family: var(--font-mono); font-size: 10px; font-weight: 800; line-height: 1;
   letter-spacing: .01em; text-transform: none;
   box-shadow: 0 2px 10px -2px rgba(0, 0, 0, .8); text-shadow: 0 1px 6px rgba(0, 0, 0, .9); }
 .shero .cover.noimg::after { bottom: 32px; }
@@ -102,7 +102,7 @@ body.spage .wrap { max-width: 1080px; }
    thì luôn trông nặng và thô. Canh quang học: kéo lên 1px cho ngang đỉnh bìa. */
 .shero h1 { min-width: 0; margin: -1px 0 0;
   font-family: var(--font-head); font-weight: 700; font-size: clamp(26px, 2.5vw, 33px);
-  line-height: 1.15; letter-spacing: -.011em; color: #f7f1e7; text-wrap: balance; }
+  line-height: 1.15; letter-spacing: -.011em; color: var(--rd-hero-tx); text-wrap: balance; }
 /* TẦNG 1 — tác giả (sáng, đậm) và cặp đôi (mờ hơn), ngăn bằng dấu “·”. */
 .shero .who { display: flex; align-items: center; flex-wrap: wrap; gap: 0 2px;
   margin: 13px 0 0; font-size: 13.5px; line-height: 1.5; color: rgba(255, 255, 255, .56); }
@@ -193,16 +193,16 @@ body.spage .wrap { max-width: 1080px; }
   font-size: 12.5px; font-weight: 600; letter-spacing: .006em; gap: 8px; text-transform: none;
   background: rgba(255, 255, 255, .045); border: 0; color: rgba(255, 255, 255, .66);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09); }
-.shero .btn-row .btn:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.shero .btn-row .btn:hover { background: color-mix(in srgb, var(--rd-hi) 8%, transparent); color: var(--rd-hi); }
 .shero .btn-row .btn.ic { width: 40px; padding: 0; gap: 0; flex: 0 0 40px; }
 .shero .btn-row .btn.ic .i, .shero .btn-row .btn.ic .i-s { width: 16px; height: 16px; }
 /* “Theo dõi” chỉ là chữ + chuông trên nền thẻ: việc phụ không được mặc áo của nút chính */
 .shero .btn-row .btn.tx { background: transparent; box-shadow: none; padding: 0 10px;
   color: rgba(255, 255, 255, .58); }
-.shero .btn-row .btn.tx:hover { background: transparent; color: #fff; }
-.shero .btn-row .btn.pri { background: var(--acc); color: #1a1113; padding: 0 17px;
+.shero .btn-row .btn.tx:hover { background: transparent; color: var(--rd-hi); }
+.shero .btn-row .btn.pri { background: var(--acc); color: var(--rd-on-acc); padding: 0 17px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .30), inset 0 -1px 0 rgba(0, 0, 0, .14), 0 1px 2px rgba(0, 0, 0, .35); }
-.shero .btn-row .btn.pri:hover { background: var(--acc); color: #1a1113; filter: brightness(1.05); }
+.shero .btn-row .btn.pri:hover { background: var(--acc); color: var(--rd-on-acc); filter: brightness(1.05); }
 .shero .btn-row .btn.on { background: rgba(224, 133, 155, .14); color: var(--acc);
   box-shadow: inset 0 0 0 1px rgba(224, 133, 155, .35); }
 /* nút chính bị khoá (chưa có chương): bỏ màu son để không hứa hẹn bấm được */
@@ -243,7 +243,7 @@ body.spage .wrap { max-width: 1080px; }
 .cha { display: grid; grid-template-columns: 26px minmax(0, 1fr) 16px; gap: 10px; align-items: center;
   height: 38px; padding: 0 8px; border-radius: 7px; border: 0; font-size: 13.5px; color: var(--txt);
   transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease); }
-.cha:hover { color: #fff; background: color-mix(in srgb, var(--surf2) 70%, transparent); }
+.cha:hover { color: var(--rd-hi); background: color-mix(in srgb, var(--surf2) 70%, transparent); }
 /* Đã bỏ phân trang nên bộ vài trăm chương in ra một lượt: để trình duyệt khỏi
    dàn trang và vẽ những dòng chưa lăn tới. An toàn tuyệt đối ở đây vì .cha có
    height:38px CỐ ĐỊNH ⇒ cỡ nội suy trùng khít cỡ thật, thanh cuộn không nhảy
@@ -670,8 +670,8 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 .synwrap.clamp.open > .synin { max-height: none; overflow: visible; mask-image: none; -webkit-mask-image: none; }
 .space-dialog .space-dialog-lead { margin: 14px 0 0; font-size: 13px; }
 /* Editable star rating + showValue. Solid icons, no decorative loop/bounce. */
-.editable-rating { display: block; margin: 18px 0; --rating-empty: #d4cfc7; --rating-fill: #e8a923; }
-.editable-rating { --rating-empty: #55514c; --rating-fill: #f6bd4f; }
+/* nền đọc chỉ còn TỐI nên cặp luật sáng/tối cũ gộp làm một; màu sao vào token */
+.editable-rating { display: block; margin: 18px 0; --rating-empty: var(--rd-star-off); --rating-fill: var(--rd-star); }
 .rating-main { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
 .rating-main .rl { order: 2; flex-basis: 100%; }
 .rating-control { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
@@ -736,7 +736,7 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 /* huy hiệu ổ khóa trên bìa (thẻ lưới, hero trang chủ, trang truyện) */
 .lock-cover { position: absolute; top: 8px; right: 8px; z-index: 2;
   display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
-  background: color-mix(in srgb, #1c1917 78%, transparent); color: #f5e9d8;
+  background: color-mix(in srgb, var(--rd-tip-bg) 78%, transparent); color: var(--rd-tip-tx);
   border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
   backdrop-filter: blur(3px); pointer-events: none; }
 .lock-cover .i { width: 13px; height: 13px; }

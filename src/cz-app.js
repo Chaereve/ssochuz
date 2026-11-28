@@ -2302,7 +2302,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         }
         if (mwrap) {
           mwrap.innerHTML = (ad ? '<a href="/admin" id="czAuthMAdmin">' + icon('shield', 'i-s') + ' Quản trị</a>' : '') +
-            '<a href="#" id="czAuthM">' + icon('logout', 'i-s') + ' <span id="czAuthMTxt">Đăng xuất</span></a>';
+            '<button id="czAuthM">' + icon('logout', 'i-s') + ' <span id="czAuthMTxt">Đăng xuất</span></button>';
         }
       } else {
         btn.classList.remove('hasuser');
@@ -2311,8 +2311,8 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         btn.title = 'Đăng nhập để bình luận và thích từng chương';
         if (menu) menu.innerHTML = '';
         if (mwrap) {
-          mwrap.innerHTML = '<a href="#" id="czAuthM">' + icon('user', 'i-s') +
-            ' <span id="czAuthMTxt">Đăng nhập</span></a>';
+          mwrap.innerHTML = '<button id="czAuthM">' + icon('user', 'i-s') +
+            ' <span id="czAuthMTxt">Đăng nhập</span></button>';
         }
       }
       /* gắn lại sự kiện vì innerHTML vừa được vẽ mới */

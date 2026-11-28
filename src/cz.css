@@ -350,13 +350,17 @@ body.nav-open { overflow: hidden; }
 .mnav-x:active { transform: rotate(90deg) scale(.92); transition-duration: .12s; }
 .mnav-x .i { width: 17px; height: 17px; }
 /* mục điều hướng: icon + nhãn chữ, mục đang xem tô mực + gạch nhấn bên trái */
-.mnav a { position: relative; display: flex; align-items: center; gap: 11px; min-height: 42px; padding: 0 10px;
+.mnav a, #czAuthM { position: relative; display: flex; align-items: center; gap: 11px; min-height: 42px; padding: 0 10px;
   border-radius: 9px; color: var(--mut); font-size: 14px; font-weight: 550;
   transition: color .15s var(--ease-soft), background-color .15s var(--ease-soft),
     transform .18s var(--ease-out); }
-.mnav a:active { transform: scale(.985); transition-duration: 90ms; }
-.mnav a:hover { color: var(--txt); background: var(--surf2); }
-.mnav a.on { color: var(--txt); font-weight: 650; background: var(--surf); }
+.mnav a:active, #czAuthM:active { transform: scale(.985); transition-duration: 90ms; }
+.mnav a:hover, #czAuthM:hover { color: var(--txt); background: var(--surf2); }
+.mnav a.on, #czAuthM.on { color: var(--txt); font-weight: 650; background: var(--surf); }
+/* nút đăng nhập trong menu ngang phải đọc như một mục menu: hết viền/nền thừa,
+   chữ và cỡ hàng y hệt mục liên kết bên cạnh. */
+#czAuthM { width: 100%; border: 0; background: transparent; color: inherit;
+  font: inherit; text-align: left; cursor: pointer; }
 .mnav a .i { width: 17px; height: 17px; flex: none; color: var(--dim);
   transition: color .18s var(--ease-soft), transform .3s var(--ease-spring); }
 .mnav a:hover .i { transform: translateX(1px); }
@@ -1820,7 +1824,11 @@ html { scroll-behavior: auto; }
    body[data-rd] (KHÔNG theo giá trị cụ thể) nên cấu hình cũ trong máy người
    đọc — kem, sang, sepia, xam… — cũng ra đúng một tông tối. */
 body[data-rd] { --rd-bg: #121110; --rd-tx: #d9d5cf; --rd-mut: #8f8a83; --rd-bd: rgba(255, 250, 240, .1);
-  --rd-surf: #1a1817; --rd-surf2: #232120; --rd-acc: #e08fa4; }
+  --rd-surf: #1a1817; --rd-surf2: #232120; --rd-acc: #e08fa4;
+  /* nhóm token đợt 1.26: dọn 12 mã màu literal rơi lại trong cz-reader.css từ lần
+     tách tệp — giá trị giữ NGUYÊN từng chữ số nên không đổi một pixel nào. */
+  --rd-hi: #fff; --rd-hero: #171210; --rd-hero-tx: #f7f1e7; --rd-on-acc: #1a1113;
+  --rd-star: #f6bd4f; --rd-star-off: #55514c; --rd-tip-bg: #1c1917; --rd-tip-tx: #f5e9d8; }
 /* ================== 11. CHUYỂN ĐỘNG & TIỂU TIẾT ========================== */
 /* Hiện dần khi cuộn tới: JS gắn .in, không có JS thì nội dung vẫn hiện nguyên
    (không đặt trạng thái ẩn mặc định để không bao giờ mất chữ). */
