@@ -393,7 +393,7 @@ function App() {
       const isAdmin = window.CZ_AUTH && window.CZ_AUTH.isAdmin && window.CZ_AUTH.isAdmin();
       if (!isAdmin) throw new Error('Tài khoản này chưa được Worker cấp quyền quản trị.');
       await enterStatic('login', true);
-      setNotice('Đã vào bằng tài khoản quản trị. Để ghi KV, nối thêm Worker bằng ADMIN_KEY (backend hiện chưa có RBAC/Bearer cho admin API).');
+      setNotice('Đã vào bằng tài khoản quản trị. Muốn ghi KV, nối thêm Worker bằng ADMIN_KEY.');
     } catch (error) { setGateMessage(error.message || String(error)); }
     finally { setBusy(false); }
   }
@@ -831,7 +831,7 @@ function App() {
   }
 
   async function runStatsRefresh() {
-    const ok = await confirmBox('Flush stats cache đang đệm vào KV? Đây là thao tác ghi.', 'Flush stats');
+    const ok = await confirmBox('Đẩy bộ đếm đọc đang đệm vào KV? Đây là thao tác ghi.', 'Flush bộ đếm đọc');
     if (!ok) return;
     try {
       ensureQuota(2, 'flush stats');
@@ -839,7 +839,7 @@ function App() {
       trackQuotaWrite(2, 'flush stats');
       toast('Đã flush stats cache.', 'ok');
       return res;
-    } catch (error) { toast('Flush stats lỗi: ' + (error.message || error), 'err'); }
+    } catch (error) { toast('Flush bộ đếm lỗi: ' + (error.message || error), 'err'); }
   }
 
   async function importBloggerChapter(values) {

@@ -181,7 +181,7 @@ export function BookEditor({ registry, slug, bookData, bookLoading, bookError, a
             </div>
           </section>
           <section class="v2fsec" aria-label="Phân loại và hiển thị">
-            <div class="v2fsec-head"><b>Phân loại &amp; hiển thị</b><span class="hint">Tình trạng hoàn thành (Đang cập nhật / Hoàn thành / Sắp ra mắt) khác trạng thái xuất bản (nháp, chờ duyệt, hẹn giờ, xuất bản, lưu trữ).</span></div>
+            <div class="v2fsec-head"><b>Phân loại &amp; hiển thị</b><span class="hint">Tình trạng hoàn thành khác trạng thái xuất bản (nháp, chờ duyệt, hẹn giờ, xuất bản, lưu trữ).</span></div>
             <div class="row">
               <label class="fl">Tình trạng hoàn thành
                 <select class="inp" value={form.status} onChange={(e) => update('status', e.target.value)}>
@@ -235,8 +235,8 @@ export function BookEditor({ registry, slug, bookData, bookLoading, bookError, a
         <div class="v2edit-foot">
           <form class="v2form v2lock-panel" onSubmit={saveLock}>
             <h3>Khóa mật mã</h3>
-            <p class="hint">{book.lock ? 'Bộ này đang khóa. Nhập mật mã mới để đổi, hoặc bỏ khóa.' : 'Thẻ vẫn công khai; chương chỉ mở khi nhập đúng mật mã.'}</p>
-            {!online ? <p class="hint">Cần nối Worker bằng ADMIN_KEY để đặt mật mã.</p> : null}
+            <p class="hint">{book.lock ? 'Bộ đang khóa. Nhập mật mã mới để đổi hoặc bỏ khóa.' : 'Thẻ vẫn công khai; chương chỉ mở khi đúng mật mã.'}</p>
+            {!online ? <p class="hint">Nối Worker bằng ADMIN_KEY để đặt mật mã.</p> : null}
             <label class="fl">Mật mã (tối thiểu 8 ký tự)<input class="inp" type="password" value={lockPw} onInput={(e) => setLockPw(e.target.value)} autocomplete="new-password" /></label>
             <label class="fl">Nhập lại mật mã<input class="inp" type="password" value={lockPw2} onInput={(e) => setLockPw2(e.target.value)} autocomplete="new-password" /></label>
             <div class="row">

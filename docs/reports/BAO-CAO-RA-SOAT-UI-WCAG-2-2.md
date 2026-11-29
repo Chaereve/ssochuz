@@ -976,6 +976,60 @@ Luật CSS khoanh theo `#cz18plus` nên tám hộp thoại khác không đổi m
 
 ---
 
+### 1.34. Chữ trong bàn biên tập: ~50 câu dài dòng rút gọn, giữ nguyên ba câu sentinel
+
+Người dùng yêu cầu "tinh gọn lại các câu từ trong admin panel". Kiểm kê 772 chuỗi tiếng Việt ≥12 ký tự trong nguồn admin (mockup + bảng thay thế + JSX) rồi viết lại **~50 câu** theo ba bệnh lặp lại:
+
+1. **Nói vòng.** "Chọn tệp rồi gõ KHÔI PHỤC trong hộp thoại xác nhận thì mới ghi KV" → "Chọn tệp rồi gõ KHÔI PHỤC để xác nhận ghi KV"; "Nhật ký giữ 200 thao tác gần nhất trên KV · mỗi dòng do Worker ghi khi thao tác thành công" → "…· Worker ghi khi thành công"; hintUploader, cảnh báo quota, lỗi DOCX, cảnh báo chương không cuối bộ… đều bớt 20–40% chữ mà không mất nghĩa vận hành.
+2. **Lặp ý giữa câu và nút.** Hộp lỗi nối Worker từng viết "Sai ADMIN_KEY hoặc Worker lỗi. Thử lại, hoặc chọn chế độ chỉ đọc." trong khi hai nút bên dưới đã tên đúng như thế — còn "Sai ADMIN_KEY hoặc Worker lỗi."; đoạn "Tôi xác nhận…" kiểu lặp nút cũng bị cắt ở các hint.
+3. **Tên hạ tầng lọt câu chữ.** "Chưa đọc được /api/admin/kv. Bấm Đọc lại KV…" → bỏ path API; "đang lưu trong Cloudflare KV" → "đang nằm ở KV" (admin hiểu KV là gì, không cần họ đầy đủ giữa câu).
+
+**Ba câu cố tình KHÔNG đụng** vì là sentinel đã bị test cũ khoá để nhận diện trạng thái: "Chưa có bộ nào trong KV", "Chưa có phiếu nào trong KV", "Chưa có lượt đọc nào…" (t_admin_no_demo / t_admin_rail / t_admin_stats_fix) và cụm "cân nhắc dời thao tác" của banner quota (t_admin_kv_chip) — rút gọn chúng là phá mốc đo của bài khác. Hai cụm khác phải giữ nguyên chữ vì test khoá: "chưa có nội dung" và "BẬT nhưng chưa có nội dung" — câu mới viết quanh chúng.
+
+**Một phát hiện quan trọng về quy trình:** `admin.html` là **artefact build** (sinh từ `mockup/ssochuz-admin-mockup.html` + `tools/admin_prod_replacements.json`) — bản sửa tay vào admin.html bị build đè mất trắng; mọi câu phía mockup phải sửa ở nguồn sinh. Bài mới `tests/t_admin_copy.js` khoá bốn điều: câu mới có mặt trong admin.html/admin.js **sinh ra** (bundle escape `\\u`/`\\x` phải giải trước khi soi), câu cũ biến mất, sentinel còn nguyên, ngân sách chữ ≤38.100 ký tự. **3/3 đột biến đỏ** (trả câu dài ở mockup, ở json, ở JSX). Kèm: hai hash CSP của inline script trong `_headers` phải thay theo nội dung mới (check_csp bắt). Tổng chữ: **38.895 → 38.01x** (giảm ~880 ký tự, riêng ~50 câu viết lại ngắn hơn trung bình ~30%); `CZ_SW_VER` v35 → v36; suite **133/133, thoát 0** (`/tmp/s23.txt`).
+
+---
+
+### 1.35. Soi lại bàn biên tập: một label mồ côi, chữ Anh lọt nhãn, và 11 màu literal
+
+Người dùng yêu cầu "coi admin panel có chỗ nào còn chưa đạt, xấu UI UX và sai hoặc lỗi ko". Quét bốn hướng trên bản sinh ra (`admin.html`, `admin.js`, `admin.css`): điều khiển không tên truy cập, hover thiếu focus, màu literal, chữ tiếng Anh lọt giao diện Việt.
+
+**Kết quả quét — ba hướng sạch hoặc báo động giả:**
+
+1. **Nút không tên truy cập: 0.** Mọi nút icon trong bàn biên tập đều có `aria-label` hoặc chữ trong nút — các đợt §1.17–§1.33 đã phủ.
+2. **"34 selector hover thiếu :focus-visible": BÁO ĐỘNG GIẢ.** `admin.css` có luật toàn cục `body.admin :focus-visible { outline: 2px solid var(--a-acc); … }` — mọi điều khiển trong bàn biên tập đều nhận vòng focus bất kể có luật riêng hay không. Quét theo cặp selector từng trang (như `t_focus_parity.js` làm với trang công khai) không áp dụng được ở đây.
+3. **"id trùng lặp": BÁO ĐỘNG GIẢ.** Các cặp `id="…" ` trùng là chuỗi trong template JS (mỗi lần render một pane khác nhau), không phải hai phần tử cùng sống trong DOM.
+
+**Bốn bệnh thật đã chữa:**
+
+1. **Label mồ côi của ô gõ xác nhận.** Hộp xác nhận mạnh (`confirmBox` mức nguy hiểm) có `<label>Gõ chính xác để xác nhận</label>` KHÔNG kèm `for`, trong khi ô nhập mang `id="confirmPhrase"` — label không gắn vào input nên trình đọc màn hình rao ô nhập không tên, và bấm vào chữ không nhảy tiêu điểm vào ô. Sửa tại mockup: `<label for="confirmPhrase">`.
+2. **Chữ Anh lọt nhãn nút / đầu cột.** Nút "Flush stats cache" (×2 nguồn: inline script mockup VÀ `SettingsPanel` trong `OperationalPanels.jsx` — bản JSX từng lọt lưới vì §1.34 chỉ soát mockup + bảng thay thế) → "Flush bộ đếm đọc"; hộp xác nhận + toast lỗi trong `main.jsx` đổi theo cho khớp. Đầu cột bảng kiểm phiếu `Views/Votes/Voters` → `Lượt đọc/Phiếu/Người bầu`; bảng prefix KV `Prefix/Keys/Không metadata` → `Tiền tố/Khoá/Thiếu metadata`. Test `t_admin_writes.js` khoá regex nhãn cũ được cập nhật trong cùng commit.
+3. **11 màu literal trong `admin.css`** vi phạm luật "token only" của `src/`: `#1a1113` (mực tối đè nền accent — 8 chỗ dùng), `#fff` trong `color-mix`, `#8ab4d8` và `#b3a3e0` (hai tông huy hiệu xanh/tím). Gộp về bốn token mới `--a-on-acc`, `--a-inv`, `--a-tone-blue`, `--a-tone-violet`; mỗi hex nay chỉ còn đúng một lần ở chỗ khai báo.
+4. **Test mới `t_admin_ui.js`** khoá cả bốn nhóm: label `for` trong bản sinh, vắng nhãn Anh (soát cả `admin.js` đã unescape — chính lỗ hổng "chỉ soát admin.html" từng để lọt nút JSX), số lần xuất hiện mỗi hex ≤ 1 + token khai báo đúng giá trị, và luật focus toàn cục `body.admin :focus-visible` phải còn (vì mọi kết luận "hover-thiếu-focus là báo động giả" đều dựa vào nó — ai gỡ luật này là các khảo sát sau sai hết).
+
+**Nợ ghi sổ, chưa chữa (có lý do):**
+
+- **`window.confirm/prompt/alert` gốc của trình duyệt** trong `ChapterEditor.jsx` (4 chỗ) và `BookEditor.jsx` (1 chỗ): hộp thoại gốc không theo theme, không canh kích thước, nhưng **4 file test đang stub thẳng `w.confirm`/`w.prompt` trên jsdom** (`t_admin_book_integrity`, `t_admin_chapter`, `t_admin_docx`) — thay bằng modal tuỳ biến phải viết lại cách test điều khiển luồng, rủi ro cao hơn lợi ích; để thành một đợt riêng.
+- **"Vào Dashboard"** ở khu cổng đăng nhập: "Dashboard" là danh từ riêng chỉ khu điều hành trong đầu người dùng quản trị — chờ người dùng quyết.
+
+**Sự cố quy trình trong đợt:** sandbox bị dựng lại giữa chừng nên commit §1.34 (`19a8060`) mất khỏi local dù đã nằm trên remote/PR #120 — phải `fetch` + dựng lại branch từ `origin/arena/ac65e0fd-ssochuz` rồi ráp việc §1.35 lên; file sinh (`admin.js`, `_headers`) xung đột được giải bằng cách checkout bản §1.34 rồi rebuild từ nguồn đã hợp nhất. Bài học: sau khi sandbox dựng lại, luôn so `git log` local với `git ls-remote` trước khi làm tiếp.
+
+---
+
+### 1.36. Mài thẩm mỹ bàn biên tập: thang chữ lửng, nút hover giật cục, bo góc lệch token
+
+Người dùng yêu cầu "xem chỗ nào trong admin panel cần thay đổi giao diện để đẹp hơn". Đợt này không sửa cái gì "sai" — sửa ba thứ **xấu mà không công cụ nào bắt**: axe không đo thang chữ, test ngân sách không đo transition, mắt thường chỉ thấy "sai sai" mà không gọi tên được.
+
+1. **Thang chữ lửng — 44 chỗ.** `admin.css` từng dùng NĂM cỡ chữ nửa pixel: `13.5px` (×20), `12.5px` (×14), `11.5px` (×7), `10.5px` (×2), `14.5px` (×1) — rải cả trong `font-size:` lẫn shorthand `font:` (quét lần đầu chỉ bắt được dạng `font-size:`, bản build vẫn còn 6 chỗ lửng trong `font:500 13.5px/1` — bài học: quét shorthand nữa). Chữ nửa pixel render mờ hơn trên màn hình không retina và phá kỷ luật thang chữ. Dẹp hết về số nguyên: 13.5→13, 12.5→12, 11.5→11, 10.5→10, 14.5→14. Riêng `border:1.5px dashed` của khung thả tệp GIỮ NGUYÊN — nét đứt mảnh là chủ ý, luật chỉ soi font.
+2. **Nút hover giật cục.** `.btn` là điều khiển bị chạm nhiều nhất bàn biên tập nhưng là khối đổi màu DUY NHẤT không có `transition` — nav, bảng, chip, todo quanh nó đều mượt 120ms, riêng nút đổi nền tức thì. Thêm `transition:background-color/border-color/color var(--t-fast) var(--a-ease)` vào khối cơ sở (không phải khối `:hover` — transition phải nằm ở trạng thái gốc thì cả lúc rê vào lẫn rê ra đều mượt). Khối `prefers-reduced-motion` toàn cục có sẵn nên transition mới tự bị triệt với người bật giảm chuyển động, không cần luật riêng.
+3. **Bo góc điều khiển lệch token.** Năm nút/toggle nhỏ từng khai literal `4px`/`5px`/`6px` trong khi token `--a-r-sm:6px` tồn tại — cùng một hàng điều khiển mà bo góc không khớp nhau 1–2px, chính là loại "xấu" khó gọi tên. Đưa hết về `var(--a-r-sm)`. (Các giá trị `3px` của thumbnail truyện và đầu cột biểu đồ là chủ ý tỷ lệ theo vật nhỏ — giữ.)
+
+**Sự cố tự bắt được khi đột biến:** lần chèn transition đầu tiên bằng script đã đặt nó SAU dấu `}` đóng khối (`box-shadow:none};transition:…`) — CSS chết âm thầm, minifier nuốt, không test sẵn nào đỏ; chỉ test mới của chính đợt này bắt được. Sửa tay lại dòng 196.
+
+Test mới **`t_admin_polish.js`**: soi cả src lẫn bản build (0 cỡ lửng), đòi transition `.btn` dùng đúng token, cấm literal 4/5/6px quay lại. Đột biến **3/3 đỏ** (đo sạch — lần chạy đầu quên phục hồi giữa các đột biến nên kết quả nhiễu, đã chạy lại từng con một). `CZ_SW_VER` v38.
+
+---
+
 ## 2. Kiểm chứng
 
 | Lệnh | Kết quả |
@@ -1000,8 +1054,11 @@ Luật CSS khoanh theo `#cz18plus` nên tám hộp thoại khác không đổi m
 | `node tests/t_icons.js` | Đạt · 0 lỗi — **mới (§1.29)**: mọi `icon(...)`/`ic(...)`/`data-ic` phải có trong bảng `P` (35 tên gọi / 78 tên bảng); nút chỉ-icon dùng svg chứ không ✕ chữ; bìa dự phòng svg `book` chứ không emoji 📖. **Đột biến 4/4 đỏ** |
 | `node tests/t_status_tags.js` | Đạt · 0 lỗi — **mới (§1.30)**: màu tag trạng thái là token `--st-*` (mỗi hex đúng 1 lần trong cz.css, sắc tím lệch `#d8d4ea` bị gộp); băng góc thẻ viết "MỚI"; mực trắng `--tx-inv`; `STATUS_LABEL` trùng khít `stOpts` của admin; `.pill.lock` + `.hb-st.*` đủ luật màu. **Đột biến 5/5 đỏ (§1.30) + 1/1 đỏ (§1.31: trả băng về xếp đứng upright)** |
 | `node tests/t_adult_gate.js` | Đạt · 0 lỗi — **mới (§1.32)**: hộp 18+ mở ra tiêu điểm nằm trên nút "Quay lại" an toàn (`[data-autofocus]` được `CZ.modal` tôn trọng); ba cửa vào nội dung đều chặn; nhớ có hạn 12 tháng; huy hiệu 18+ dùng `--tx-inv`. **Đột biến 4/4 đỏ (§1.32) + 3/3 đỏ (§1.33: huy hiệu đầu hộp, đoạn văn lặp, luật CSS khoanh id)** |
+| `node tests/t_admin_copy.js` | Đạt · 0 lỗi — **mới (§1.34)**: câu rút gọn có trong admin.html/admin.js sinh ra, câu dài dòng biến mất, sentinel trạng rỗng giữ nguyên, ngân sách chữ ≤38.100. **Đột biến 3/3 đỏ** |
+| `node tests/t_admin_ui.js` | Đạt · 0 lỗi — **mới (§1.35)**: label `for` của ô gõ xác nhận trong bản sinh; hết "Flush stats cache"/`<th>Views</th>`/`<th>Voters</th>` ở mockup + JSX + bundle; mỗi hex `#1a1113`/`#fff`/`#8ab4d8`/`#b3a3e0` chỉ còn 1 lần (khai báo token); luật focus toàn cục `body.admin :focus-visible` còn. **Đột biến 5/5 đỏ** |
+| `node tests/t_admin_polish.js` | Đạt · 0 lỗi — **mới (§1.36)**: 0 cỡ chữ lửng `.5px` trong src lẫn bản build (quét cả shorthand `font:`); `.btn` có transition bằng token `--t-fast`/`--a-ease`; bo góc điều khiển hết literal 4/5/6px. **Đột biến 3/3 đỏ** |
 | `node tests/t_frame_budget.js` | Đạt · 0 lỗi — **mới (§1.23)**, khoá bốn thói quen quyết định độ mượt: (1) cả hai handler cuộn **ĐỌC trước VIẾT sau**, so **vị trí** lệnh trên nguồn **đã bóc chú thích** — không bóc thì chữ “scrollHeight” trong chính chú thích giải thích làm phép so đúng mãi mãi; (2) cả hai listener `{ passive: true }` và dồn về một `requestAnimationFrame` + cờ tick; (3) `resize` **không** được gọi thẳng `paintInk` (hàm này đọc `offsetLeft`/`offsetWidth` rồi viết `transform`, kéo cửa sổ một lượt là dàn trang lại hàng chục lần) mà phải gộp qua rAF + `inkTick`; (4) fetch cổng mật mã phải có `AbortController` **kèm `signal:` và mốc 5–15 giây dẫn tới `.abort()`**, dùng `aria-disabled` chứ không `disabled` thật, và có `if (busy) return` chặn bấm đúp. Bản build còn đủ `passive`/`AbortController`. **Đột biến: xoá dòng đọc → đỏ (chỉ sau khi vá lỗ hổng chú thích); `resize` gọi thẳng `paintInk` → đỏ 3; bỏ `AbortController` → đỏ 2** |
-| `npm test` (chạy lần cuối: sau §1.33 — hộp 18+ mang huy hiệu, bỏ đoạn lặp) | **Tất cả bài kiểm thử đều đạt** — **132/132, thoát 0** (`/tmp/s20.txt`). Trước đó: 132/132 `/tmp/s18.txt` (§1.32) |
+| `npm test` (chạy lần cuối: sau §1.36 — mài thẩm mỹ bàn biên tập) | **Tất cả bài kiểm thử đều đạt** — **135/135, thoát 0** (`/tmp/s28.txt`). Trước đó: 134/134 `/tmp/s27.txt` (§1.35) |
 | Chú thích trong `src/cz.css` | **394 mở / 394 đóng** — cân bằng tuyệt đối sau khi dọn 3 chỗ hở (bản gốc trước khi tách: 478 / 475). `src/cz-reader.css` cũng 0 lệch; `tests/t_css_split.js` nay bắt mọi lệch khác 0 |
 | `python3 tools/check_css.py` | thoát 0 · bảng công khai **12 lớp thiếu định nghĩa / 110 lớp không ai dùng** · bảng bàn biên tập **2 / 96** — **đúng mốc trước §1.23**. Có lúc nhảy **12 → 14** vì markup cổng mật mã mới sinh hai class treo `lg-eye-t` / `lg-lbl`; không cho qua mà viết luật thật cho chúng (`white-space: nowrap` vì ô nhập chừa `padding-right: 78px` đúng bằng cỡ “icon + Hiện”, nhãn xuống dòng là tràn lên chữ đang gõ) rồi mới về 12 |
 | `npm run og` + `node tools/check_og.mjs` | Đã sinh lại **67 trang** `truyen/<slug>/index.html` + 134 luật tĩnh trong `_redirects` sau khi đổi `<title>` của `truyen.html` (tiêu đề OG thế đúng chuỗi `TITLE_OLD`) · `check_og` thoát 0, `errors: []` |

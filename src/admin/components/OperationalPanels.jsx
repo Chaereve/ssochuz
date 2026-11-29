@@ -149,7 +149,7 @@ export function DoctorPanel({ state, onKvAudit, onScanBooks, onRecount, onReload
         <div class="tiles v2tiles4"><div class="tile"><b>{num(scan.scanned)}</b><span>book đã quét ({scan.source})</span></div><div class="tile"><b>{num(scan.missing)}</b><span>thiếu book</span></div><div class="tile"><b>{num(scan.mismatch)}</b><span>lệch số chương</span></div><div class="tile"><b>{num(scan.empty)}</b><span>chương rỗng</span></div></div>
         {scan.rows && scan.rows.length ? <div class="v2table-wrap"><table class="tbl v2book-table"><thead><tr><th>Bộ</th><th>Vấn đề</th><th>Registry</th><th>Book</th><th></th></tr></thead><tbody>{scan.rows.map((row) => <tr key={row.slug + row.issue}><td data-lb="Bộ"><StoryLink registry={state.registry} slug={row.slug} /></td><td data-lb="Vấn đề">{row.issue}</td><td data-lb="Registry">{row.registry == null ? '—' : num(row.registry)}</td><td data-lb="Book">{row.actual == null ? '—' : num(row.actual)}</td><td data-lb="Thao tác">{onFix ? <button class="btn ghost sm" type="button" disabled={!!fixBusy} onClick={() => runFix(row)}>{fixBusy === row.slug + row.issue ? 'Đang sửa…' : 'Sửa'}</button> : null}</td></tr>)}</tbody></table></div> : <div class="msgbar show ok">Quét xong, chưa thấy lệch lớn trong book.</div>}
       </div> : null}
-      {audit ? <div class="v2table-wrap"><table class="tbl v2book-table"><thead><tr><th>Prefix</th><th>Keys</th><th>Bytes biết được</th><th>Không metadata</th></tr></thead><tbody>{(audit.groups || []).map((g) => <tr key={g.prefix}><td data-lb="Prefix"><b>{g.prefix}</b></td><td data-lb="Keys">{num(g.keys)}</td><td data-lb="Bytes">{num(g.bytes)}</td><td data-lb="Không metadata">{num(g.unknownBytes)}</td></tr>)}</tbody></table></div> : <NeedOnline state={state}><p class="hint">Bấm Audit KV để xem phân bổ key/byte theo prefix.</p></NeedOnline>}
+      {audit ? <div class="v2table-wrap"><table class="tbl v2book-table"><thead><tr><th>Tiền tố</th><th>Khoá</th><th>Bytes biết được</th><th>Thiếu metadata</th></tr></thead><tbody>{(audit.groups || []).map((g) => <tr key={g.prefix}><td data-lb="Prefix"><b>{g.prefix}</b></td><td data-lb="Keys">{num(g.keys)}</td><td data-lb="Bytes">{num(g.bytes)}</td><td data-lb="Không metadata">{num(g.unknownBytes)}</td></tr>)}</tbody></table></div> : <NeedOnline state={state}><p class="hint">Bấm Audit KV để xem phân bổ key/byte theo prefix.</p></NeedOnline>}
       <div class="savebar"><button class="btn pri" type="button" disabled={!state.online || (state.quota && state.quota.writesToday >= (state.quota.limit || 1000))} onClick={onRecount}>Đếm lại số chương từ KV</button></div>
     </section>
   </div>;
@@ -282,7 +282,7 @@ export function StatsPanel({ state, onLoad }) {
     <div class="tiles v2tiles4"><div class="tile"><b>{num(top.length)}</b><span>bộ có số liệu</span></div><div class="tile"><b>{num(totalViews)}</b><span>lượt đọc trong top</span></div><div class="tile"><b>{num(totalVotes)}</b><span>phiếu trong top</span></div><div class="tile"><b>{num((stats && stats.days && stats.days.length) || 0)}</b><span>ngày có chuỗi</span></div></div>
     <div class="row"><h3>Lượt đọc 30 ngày</h3></div>
     <BarsChart days={(stats && stats.days) || []} />
-    <div class="v2table-wrap"><table class="tbl v2book-table"><thead><tr><th>Bộ</th><th>Views</th><th>Votes</th><th>Voters</th><th>Hôm nay</th></tr></thead><tbody>{top.map((it) => <tr key={it.slug}><td data-lb="Bộ"><StoryLink registry={state.registry} slug={it.slug} /></td><td data-lb="Views">{num(it.views)}</td><td data-lb="Votes">{num(it.votes)}</td><td data-lb="Voters">{num(it.voters)}</td><td data-lb="Hôm nay">{num(it.viewsToday)} đọc · {num(it.votesToday)} phiếu</td></tr>)}</tbody></table>{!top.length ? <div class="empty sm">Chưa có dữ liệu thống kê trong phiên này.</div> : null}</div>
+    <div class="v2table-wrap"><table class="tbl v2book-table"><thead><tr><th>Bộ</th><th>Lượt đọc</th><th>Phiếu</th><th>Người bầu</th><th>Hôm nay</th></tr></thead><tbody>{top.map((it) => <tr key={it.slug}><td data-lb="Bộ"><StoryLink registry={state.registry} slug={it.slug} /></td><td data-lb="Views">{num(it.views)}</td><td data-lb="Votes">{num(it.votes)}</td><td data-lb="Voters">{num(it.voters)}</td><td data-lb="Hôm nay">{num(it.viewsToday)} đọc · {num(it.votesToday)} phiếu</td></tr>)}</tbody></table>{!top.length ? <div class="empty sm">Chưa có dữ liệu thống kê trong phiên này.</div> : null}</div>
     {top.length ? <div>
       <div class="row"><h3>Phiếu theo chương</h3><span class="grow"></span><select class="sel" value={pick} onChange={(e) => setChapSlug(e.currentTarget.value)}>{top.map((it) => <option key={it.slug} value={it.slug}>{titleOf(it.slug)}</option>)}</select></div>
       {chapRows.length ? <div class="v2table-wrap"><table class="tbl v2book-table"><thead><tr><th>Chương</th><th>Phiếu</th></tr></thead><tbody>{chapRows.map((x) => <tr key={x.ch}><td data-lb="Chương">Chương {num(x.ch)}</td><td data-lb="Phiếu">{num(x.count)}</td></tr>)}</tbody></table></div> : <p class="hint">Bộ này chưa có phiếu khóa theo chương nào.</p>}
@@ -352,7 +352,7 @@ export function SettingsPanel({ state, onReload, onRecount, onStatsRefresh, onIm
   };
   return <div id="pane-settings" class="v2pane"><section class="card2">
     <h3>Cài đặt & thao tác hệ thống</h3>
-    <p class="hint">Admin giữ static Cloudflare Pages, không thêm dịch vụ trả phí và không đưa secret vào bundle. Các nút ghi KV đều đi qua endpoint Worker có sẵn.</p>
+    <p class="hint">Admin giữ static trên Pages, không dịch vụ trả phí, không secret trong bundle. Mọi nút ghi KV đi qua Worker có sẵn.</p>
     <div class="v2ops-grid"><div class="v2mini"><b>Kết nối</b><p class="hint">Chế độ: {state.online ? 'Worker + ADMIN_KEY' : 'dữ liệu tĩnh/login frontend'}</p><p class="hint">API: <code>{state.apiBase || (window.CZ && window.CZ.API) || '—'}</code></p></div><div class="v2mini"><b>Quota ghi KV</b><p class="hint">Counter hiện tại: {num(state.quota && state.quota.writesToday)}/{num(state.quota && state.quota.limit || 1000)} · nguồn {state.quota && state.quota.source}</p></div></div>
     <div class="v2ops-grid">
       <div class="v2mini">
@@ -362,7 +362,7 @@ export function SettingsPanel({ state, onReload, onRecount, onStatsRefresh, onIm
       </div>
       <div class="v2mini">
         <b>Khôi phục từ backup</b>
-        <p class="hint">Chọn file backup JSON (do nút “Tải backup JSON” tạo) để ghi đè registry + book lên KV. Hỏi xác nhận mạnh và tính quota từng lượt ghi.</p>
+        <p class="hint">Chọn file backup JSON để ghi đè registry + book lên KV — có xác nhận mạnh, tính quota từng lượt ghi.</p>
         <input class="inp" type="file" aria-label="Chọn file backup JSON để khôi phục" accept=".json,application/json" onChange={(e) => { const f = e.currentTarget.files && e.currentTarget.files[0]; if (f && onRestoreBackup) onRestoreBackup(f).catch((er) => setResult('Lỗi: ' + (er.message || er))); e.currentTarget.value = ''; }} />
       </div>
       <div class="v2mini">
@@ -391,6 +391,6 @@ export function SettingsPanel({ state, onReload, onRecount, onStatsRefresh, onIm
       </div>
     </div>
     {result ? <pre class="v2result">{result}</pre> : null}
-    <div class="savebar"><button class="btn ghost" type="button" onClick={onReload}>Đọc lại dữ liệu</button><button class="btn ghost" type="button" disabled={!state.online || writeBlocked || !!busy} onClick={() => run('stats', onStatsRefresh)}>Flush stats cache</button><button class="btn pri" type="button" disabled={!state.online || writeBlocked || !!busy} onClick={() => run('recount', onRecount)}>Đếm lại số chương</button></div>
+    <div class="savebar"><button class="btn ghost" type="button" onClick={onReload}>Đọc lại dữ liệu</button><button class="btn ghost" type="button" disabled={!state.online || writeBlocked || !!busy} onClick={() => run('stats', onStatsRefresh)}>Flush bộ đếm đọc</button><button class="btn pri" type="button" disabled={!state.online || writeBlocked || !!busy} onClick={() => run('recount', onRecount)}>Đếm lại số chương</button></div>
   </section></div>;
 }

@@ -99,7 +99,7 @@ export function Overview({ state, onReload, onTodo }) {
               {quota.readSupported
                 ? (quota.readWarn
                   ? 'Đã qua 70% trần đọc miễn phí (100.000/ngày, reset 00:00 UTC). Nếu người đọc báo lỗi tải chương, xem docs/features/reader-fallback-khi-worker-loi.md để biết cách hạ tải; số này là ước lượng theo từng máy chủ Cloudflare nên thường thấp hơn số thật trong dashboard.'
-                  : 'Đây là ước lượng bộ đếm trong RAM của Worker (không tốn lượt ghi KV nào); số chính xác nằm ở dashboard Cloudflare → Workers & Pages → KV.')
+                  : 'Ước lượng bộ đếm trong RAM Worker (không tốn lượt ghi KV); số chính xác ở dashboard Cloudflare → KV.')
                 : 'Worker bản cũ chưa có bộ đếm lượt đọc — deploy worker/cms.js bản 1.18.0 trở lên.'}
             </SystemRow>
             {(() => {

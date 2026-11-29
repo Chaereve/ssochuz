@@ -381,7 +381,7 @@ export function ChapterEditor({ slug, book, loading, loadError, apiBase, onLoad,
       return;
     }
     if (writeBlocked) {
-      toast('Quota KV hôm nay đã hết — giữ nháp cục bộ, không gọi API ghi.', 'err');
+      toast('Hết quota KV hôm nay — giữ nháp cục bộ.', 'err');
       return;
     }
     if (status === 'scheduled' && !localInputToIso(atLocal)) {
@@ -612,7 +612,7 @@ export function ChapterEditor({ slug, book, loading, loadError, apiBase, onLoad,
       if (card && ae && !card.contains(ae)) return false;
       if (!localBook) return false;
       if (saving) return true; /* đang lưu rồi, chặn double-submit */
-      if (writeBlocked) { toast('Quota KV hôm nay đã hết — không ghi.', 'err'); return true; }
+      if (writeBlocked) { toast('Hết quota KV hôm nay — không ghi.', 'err'); return true; }
       if (saveFnRef.current) saveFnRef.current();
       return true;
     };
@@ -739,11 +739,11 @@ export function ChapterEditor({ slug, book, loading, loadError, apiBase, onLoad,
           ) : null}
           {scheduleNote ? <p class="hint v2sched-warn">{scheduleNote}</p> : null}
           {(status === 'scheduled' || status === 'hidden') && index < chapters.length - 1 ? (
-            <p class="hint v2sched-warn">Chương này KHÔNG nằm cuối bộ: lúc chưa lên sóng, số thứ tự các chương sau tạm dịch với truyện không ghi số trong tên chương. Chỉ hẹn giờ/ẩn chương cuối là an toàn nhất.</p>
+            <p class="hint v2sched-warn">Chương này KHÔNG cuối bộ: khi chưa lên sóng, thứ tự chương sau tạm dịch nếu truyện không ghi số. Chỉ hẹn giờ/ẩn chương cuối là an toàn.</p>
           ) : null}
           <Toolbar editor={editor} />
           {!editor && !editorErr ? <p class="hint" role="status">Đang tải trình soạn thảo…</p> : null}
-          {editorErr ? <div class="v2partial" role="alert"><span><b>Không tải được trình soạn thảo.</b> {editorErr} — nội dung chương chưa bị thay đổi gì. Bấm “Thử lại”.</span><button class="btn ghost sm" type="button" onClick={() => setEditorTry((n) => n + 1)}>Thử lại</button></div> : null}
+          {editorErr ? <div class="v2partial" role="alert"><span><b>Không tải được trình soạn thảo.</b> {editorErr} — nội dung chương chưa đổi. Bấm “Thử lại”.</span><button class="btn ghost sm" type="button" onClick={() => setEditorTry((n) => n + 1)}>Thử lại</button></div> : null}
           <div class="v2tiphost" ref={setHost}></div>
           <p class="v2draft-status">
             {saving ? <span>Đang gửi lên Worker…</span> : null}
@@ -803,7 +803,7 @@ export function ChapterEditor({ slug, book, loading, loadError, apiBase, onLoad,
             </div>
           </div>
           <div class="v2chap-savebar">
-                        <button class="btn pri sm" type="button" disabled={writeBlocked || !!temps.length || saving || importSaving} title={(writeBlocked ? 'Quota KV hôm nay đã hết — nháp cục bộ vẫn được giữ' : (online ? 'Ghi chương vào Cloudflare KV (chỉ gửi 1 chương)' : 'Chỉ lưu nháp phiên — chưa ghi Cloudflare KV')) + ' · Ctrl/Cmd+S'} onClick={saveChapter}>{saving ? 'Đang lưu…' : (writeBlocked ? 'Hết quota KV' : (online ? 'Lưu chương' : 'Lưu nháp phiên'))}</button>
+                        <button class="btn pri sm" type="button" disabled={writeBlocked || !!temps.length || saving || importSaving} title={(writeBlocked ? 'Hết quota KV hôm nay — nháp cục bộ vẫn giữ' : (online ? 'Ghi chương vào Cloudflare KV (chỉ gửi 1 chương)' : 'Chỉ lưu nháp phiên — chưa ghi Cloudflare KV')) + ' · Ctrl/Cmd+S'} onClick={saveChapter}>{saving ? 'Đang lưu…' : (writeBlocked ? 'Hết quota KV' : (online ? 'Lưu chương' : 'Lưu nháp phiên'))}</button>
           </div>
           <div class="v2chap-danger">
             <span class="sm">Xoá chương đang chọn khỏi bộ — cần gõ XOÁ để xác nhận, không khôi phục được.</span>

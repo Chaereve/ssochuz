@@ -134,7 +134,7 @@ function input(win, el, value) {
 
   click(win, doc.querySelector('button[data-tab="settings"]'));
   await wait(200);
-  click(win, [...doc.querySelectorAll('#pane-settings button')].find((el) => /Flush stats cache/.test(el.textContent)));
+  click(win, [...doc.querySelectorAll('#pane-settings button')].find((el) => /Flush bộ đếm đọc/.test(el.textContent)));
   await wait(600);
   assert.ok(calls.some((c) => c.path === '/api/stats/refresh'), 'không gọi stats/refresh');
   click(win, [...doc.querySelectorAll('#pane-settings button')].find((el) => /^Nhập chương$/.test(el.textContent.trim())));

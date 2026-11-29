@@ -28,7 +28,7 @@ export function computeOverview(registry, statsItems = {}) {
     return '';
   };
   const tasks = [
-    task('hidden', 'Đang ẩn khỏi trang chủ', 'Bộ đã tạo nhưng bị Nháp/chờ duyệt/lưu trữ/riêng tư chặn — đây là lý do phổ biến nhất khiến truyện “tạo rồi mà không thấy trên trang chủ”. Vào Sửa bộ → Trạng thái xuất bản = Xuất bản.',
+    task('hidden', 'Đang ẩn khỏi trang chủ', 'Bị Nháp/chờ duyệt/lưu trữ/riêng tư chặn — lý do truyện “tạo rồi mà không thấy”. Mở Sửa bộ → Trạng thái xuất bản = Xuất bản.',
       lib.filter((book) => hiddenOf(book))),
     task('nosyn', 'Thiếu mô tả', 'Trang truyện và thẻ ở thư viện sẽ trống phần giới thiệu', lib.filter((book) => !String(book.syn || '').trim())),
     task('nothumb', 'Thiếu ảnh bìa', 'Thẻ truyện chỉ còn khung giấy có chữ mờ', lib.filter((book) => !String(book.thumb || '').trim())),

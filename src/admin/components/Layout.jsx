@@ -295,7 +295,7 @@ export function Layout({ state, activeTab, currentSlug = '', currentTitle = '', 
           })()}
           {used >= limit && state.online ? (
             <div class="v2partial" role="alert">
-              <span>Quota KV hôm nay đã hết ({used}/{limit}). Đã chặn mọi thao tác ghi. Vẫn đọc được dữ liệu; nháp editor còn trong trình duyệt.</span>
+              <span>Hết quota KV hôm nay ({used}/{limit}) — chặn ghi, vẫn đọc; nháp editor còn trong trình duyệt.</span>
             </div>
           ) : null}
           {children}
