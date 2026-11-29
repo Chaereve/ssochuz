@@ -245,7 +245,12 @@ section[id], [id^="pane-"] { scroll-margin-top: 16px; }
   --mo-dist: 16px;  /* quãng dịch chuyển của lớp nổi */
   --mo-scale: .96;  /* thu nhỏ lúc chưa mở */
   --sh-hover: 0 14px 30px -18px rgba(30, 20, 10, .5);
-  --rd-size: 18px; --rd-line: 1.8; --rd-w: 720px; --rd-para: 1.05em; --rd-font: var(--font-head); }
+  /* §1.41 — --rd-w 720 → 680: đo bằng advance trung bình của chính Literata
+     trên data/book (0,479 em), cột 720px − 2×24 lề = 672px ra ~78 ký tự/dòng,
+     ngoài dải 60–75 của Material 3 / Butterick. 680 − 48 = 632px → ~73.
+     Giữ nguyên --rd-size 18px: đổi cỡ chữ để cứu độ dài dòng sẽ kéo theo
+     cả thang 4 mức người đọc đang dùng. */
+  --rd-size: 18px; --rd-line: 1.8; --rd-w: 680px; --rd-para: 1.05em; --rd-font: var(--font-head); }
 /* scroll-padding-bottom 64px: #toTop là nút position:fixed góc dưới-phải (40px
    + 18px lề), cũng là "lớp che do tác giả tạo" theo 2.4.11 — phần tử được cuộn
    vào view phải dừng trên nó một nấc thay vì nằm đúng chỗ nút đè lên. */
@@ -1645,7 +1650,7 @@ mark.hit { background: var(--acc-soft); color: var(--acc); padding: 0 2px; borde
 }
 #story { display: block; }
 #rd { display: none; }
-.rtext { max-width: var(--rd-w, 720px); margin: 0 auto; padding: 26px 24px 20px; font-family: var(--rd-font, var(--font-head));
+.rtext { max-width: var(--rd-w, 680px); margin: 0 auto; padding: 26px 24px 20px; font-family: var(--rd-font, var(--font-head));
   font-size: var(--rd-size, 18px); line-height: var(--rd-line, 1.8); overflow-wrap: break-word; }
 .rtext > *:first-child { margin-top: 0; }
 .rtext p { margin: 0 0 var(--rd-para, 1.05em); }

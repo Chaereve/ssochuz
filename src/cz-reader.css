@@ -363,7 +363,9 @@ body.rd-hide .rdbar { transform: translateY(-100%); }
 .rdprog { height: 2px; background: var(--rd-bd); }
 .rdprog i { display: block; height: 100%; width: 100%; background: var(--rd-acc);
   transform: scaleX(0); transform-origin: 0 50%; }
-.rdhead { max-width: var(--rd-w, 720px); margin: 0 auto; padding: 40px 24px 0; }
+/* fallback 680px theo đúng --rd-w mặc định của §1.41 (xem src/cz.css) — nếu
+   lệch nhau thì trang đọc hiện cột 720 mỗi khi token chưa kịp áp. */
+.rdhead { max-width: var(--rd-w, 680px); margin: 0 auto; padding: 40px 24px 0; }
 .rdhead .rdcrumb { font-size: 12px; color: var(--rd-mut); margin-bottom: 14px; display: flex; gap: 7px; flex-wrap: wrap;
   align-items: center; }
 .rdhead h1 { font-size: clamp(24px, 3.2vw, 36px); line-height: 1.16; margin-bottom: 12px; }
@@ -376,7 +378,7 @@ body.rd-hide .rdbar { transform: translateY(-100%); }
 .rdhead .rdmeta > .rd-snap .btn { padding: 2px 10px; font-size: 12px; }
 .rtext.just p { text-align: justify; text-justify: inter-word; }
 /* cuối chương: một lời dẫn gọn, không lặp nút chuyển chương của thanh dưới */
-.rend { max-width: var(--rd-w, 720px); margin: 30px auto 0; padding: 0 20px; }
+.rend { max-width: var(--rd-w, 680px); margin: 30px auto 0; padding: 0 20px; }
 .rend .endline { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
   color: var(--rd-mut); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; }
 .rend .endmark { font-weight: 700; white-space: nowrap; }
@@ -384,7 +386,7 @@ body.rd-hide .rdbar { transform: translateY(-100%); }
 .rend .endsub b { color: var(--rd-tx); font-weight: 650; }
 .rend .btn { margin-top: 12px; }
 /* kiểu phân trang: đã có thanh lật trang thì không cần lời dẫn cuối chương nữa */
-.rnav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-bottom: 4px; max-width: min(720px, var(--rd-w, 720px));
+.rnav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-bottom: 4px; max-width: min(680px, var(--rd-w, 680px));
   margin: 0 auto; padding: 16px 20px 8px; border-top: 1px solid var(--rd-bd); }
 .rnav button { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; min-width: 0;
   min-height: 54px; padding: 4px 8px; margin: 0 -8px; border: 0; background: transparent; color: var(--rd-tx);
@@ -402,7 +404,7 @@ body.rd-hide .rdbar { transform: translateY(-100%); }
 .rnav button[disabled] { opacity: .42; pointer-events: none; }
 @media (max-width: 560px) {
 .rnav .v { font-size: 15px; }}
-.ract { max-width: var(--rd-w, 720px); margin: 4px auto 0; padding: 14px 20px 40px; }
+.ract { max-width: var(--rd-w, 680px); margin: 4px auto 0; padding: 14px 20px 40px; }
 .racts-nums { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 0 4px;
   font-size: 12px; color: var(--rd-mut); font-variant-numeric: tabular-nums; }
 .racts-nums .dot { opacity: .5; }
@@ -854,7 +856,7 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 .rdcmts .cmt-sticker-open:hover { background: var(--rd-surf2, var(--surf2)); color: var(--rd-tx, var(--txt)); }
 .rdcmts .cmt-actions .btn { border-radius: 10px; }
 /* --- bình luận trong trang đọc (vòng 90): hàng phẳng, avatar viền mảnh, form thu thành một hàng chữ — không hộp lồng hộp, không viên thuốc ----- */
-.rdcmts { max-width: var(--rd-w, 720px); margin: 0 auto; padding: 34px 20px 56px; }
+.rdcmts { max-width: var(--rd-w, 680px); margin: 0 auto; padding: 34px 20px 56px; }
 /* Bình luận là khối dài nhất trang: `content-visibility:auto` để phần ngoài màn
    hình chỉ dựng khi cuộn gần tới; `contain-intrinsic-size` giữ chiều cao đã đo
    nên thanh cuộn không nhảy. */

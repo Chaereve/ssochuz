@@ -28,6 +28,10 @@ export const BUNDLE_BUDGETS = {
      sách trang đọc do audit_a11y.mjs (readerInitial, gzip) giữ, không đổi. */
   'cz.css':          { warnKb: 178, maxKb: 195 },
   'cz-reader.css':   { warnKb: 45,  maxKb: 55 },
+  /* §1.41 — chỉ chứa các @font-face bóc từ src/cz.css cho /admin (admin không nạp
+     cz.css). Trần 8 kB: 14 mặt chữ khai ra ~4 kB sau rút gọn, muốn vượt trần thì
+     phải nhét LUẬT vào đây chứ không còn là tệp khai font nữa. */
+  'admin-fonts.css': { warnKb: 5,   maxKb: 8 },
   /* v6: nâng có chủ đích (giao diện admin kiểu Wattpad: bố cục hai cột, bìa lớn,
      trạng thái đầy đủ). Vẫn có trần — tăng thêm phải ghi lý do ở đây. */
   'admin.css':       { warnKb: 70,  maxKb: 84 },

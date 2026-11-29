@@ -1206,8 +1206,11 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
 
   /* cài đặt đọc — 2 font (serif/sans), nền TỐI duy nhất, lưu ở `ssochuz-reader`.
      Hàng reaction cuối chương luôn bật nên không còn công tắc ở đây. */
+  /* §1.41 — width mặc định 720 → 680px. Số đo: Literata trên data/book có
+     advance trung bình 0,479 em nên 720px − 48px lề = 672px ra ~78 ký tự/dòng
+     (ngoài dải 60–75 của Material 3 / Butterick); 680 − 48 = 632px ra ~73. */
   var RD_DEF = {
-    size: 18, font: 'serif', line: 1.85, para: 1.05, theme: 'toi', width: 720, justify: 0
+    size: 18, font: 'serif', line: 1.85, para: 1.05, theme: 'toi', width: 680, justify: 0
   };
   var RD_FONTS = { serif: 1, sans: 1 };
   var RD_THEMES = { toi: 1 };
@@ -1222,6 +1225,18 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     if (cur.font && !RD_FONTS[cur.font]) {
       cur.font = (cur.font === 'sans' || cur.font === 'bevn' || cur.font === 'roboto' || cur.font === 'inter' || cur.font === 'arial') ? 'sans' : 'serif';
     }
+    /* §1.41 — ba mức cột đổi 640/720/900 → 640/680/820 (đo lại bằng ký tự/dòng
+       thật, xem tests/t_rd_measure.js). Cấu hình lưu trong máy người đọc phải đi
+       theo, nhưng theo ĐÚNG Ý họ chứ không phải theo con số:
+       · 720 là MẶC ĐỊNH cũ ⇒ máy còn giữ 720 là máy chưa từng chỉnh cột, cho rơi
+         về mặc định mới. Xoá khoá thay vì ghi 680 để lần đổi mặc định sau không
+         phải thêm một nhánh di dời nữa.
+       · 900 là mức 'Rộng' cũ ⇒ họ ĐÃ chủ động chọn rộng, nên dời sang 'Rộng' mới
+         820. Để nguyên 900 thì cột vẫn rộng nhưng trong bảng cài đặt KHÔNG nút nào
+         đang sáng (900 không còn là mức nào cả) — người đọc tưởng mình chưa chọn gì.
+       · 640 ('Hẹp') giữ nguyên: mức đó không đổi nên không được đụng vào. */
+    if (cur.width === 720) delete cur.width;
+    else if (cur.width === 900) cur.width = 820;
     /* cấu hình cũ (kem/sang/xam/sepia…) đều dồn về tối */
     cur.theme = 'toi';
     return Object.assign({}, RD_DEF, cur);

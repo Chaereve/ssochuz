@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* ==========================================================================
-   t_fonts.js — KHOÁ VIỆC TỰ HOST CHỮ (§1.40) thành kiểm thử.
+   t_fonts.js — KHOÁ VIỆC TỰ HOST CHỮ (§1.40, mở rộng §1.41) thành kiểm thử.
    --------------------------------------------------------------------------
    Bối cảnh: trước §1.40, `--font` là system-ui và `--font-head` là serif của HỆ
    ĐIỀU HÀNH (Iowan Old Style → Palatino Linotype → Georgia → Times). Nghĩa là
@@ -12,7 +12,7 @@
    assets/fonts (giữ đúng lý do r94 bỏ @import của Google: không request NGOÀI
    nào trên đường găng).
 
-   Bài này giữ mười điều, đều đo trên tệp thật chứ không hard-code kết luận:
+   Bài này giữ mười một điều, đều đo trên tệp thật chứ không hard-code kết luận:
      1. mọi woff2 mà @font-face khai phải CÓ TRÊN ĐĨA (sai một dấu gạch là chữ
         rơi về font hệ thống mà không ai biết), và ngược lại không tệp nào trong
         assets/fonts bị bỏ quên (byte chết);
@@ -24,14 +24,23 @@
         (font-display: swap chỉ tử tế khi đằng sau có chữ để hiện);
      5. đủ nét THẬT cho mọi độ đậm CSS đang dùng — thiếu nét là chữ bị hạ xuống
         nét nhẹ hơn hoặc bị vẽ đậm giả;
-     6. không trang công khai nào gọi fonts.googleapis.com / fonts.gstatic.com;
+     6. KHÔNG trang nào được phục vụ còn gọi fonts.googleapis.com / fonts.gstatic.com
+        (§1.41: quét cả cây .html, hết ngoại lệ cho /admin; hai nhóm docs/mockups
+        và tests/fixtures được loại vì _redirects 301 chúng về / — bài này đòi hai
+        luật 301 đó còn đó, gỡ luật là phải gỡ luôn phép loại trừ);
      7. _headers cho /assets/fonts/* cache 1 năm immutable, và phải đứng SAU
         /assets/* để quy tắc riêng thắng quy tắc chung;
      8. font KHÔNG nằm trong PRECACHE (chủ ý — 268 kB mỗi lần cài) nhưng nhánh
         swr() cùng origin phải còn đó, vì chính nó giữ font cho chế độ offline;
        9. giấy phép OFL 1.1 phải ĐI KÈM tệp font (điều 2) — thiếu là vi phạm chứ
         không phải chuyện hình thức;
-    10. bản build ở thư mục gốc không được làm rơi @font-face hay token.
+    10. bản build ở thư mục gốc không được làm rơi @font-face hay token;
+    11. /admin — trang không nạp cz.css — vẫn phải dùng ĐÚNG bộ chữ đó: nó lấy
+        admin-fonts.css (bản @font-face build_site.mjs bóc từ src/cz.css) nên hai
+        tệp phải khai trùng nhau từng khối, hai token --font/--head phải trùng
+        --font/--font-head của cz.css, và mọi font-family trong admin.html phải đi
+        qua token (bẫy: stack hard-code nằm trong tools/admin_prod_replacements.json
+        thì không phép quét src/ nào thấy được — đã xảy ra thật, xem nhóm 11).
 
    Chạy: node tests/t_fonts.js   (không cần jsdom)
    ========================================================================== */
@@ -233,24 +242,52 @@ for (const w of dungNet) {
 }
 ok(sansW.has(700), 'danh sách cho phép 800 chỉ có nghĩa khi nét 700 thật tồn tại để CSS rơi xuống');
 
-/* ------------------------------------------------- 6. KHÔNG GỌI FONT RA NGOÀI */
-const trang = ['index.html', 'truyen.html', 'chuyen-the.html', '404.html', 'my-space.html', 'profile.html',
-  'tac-gia/index.html', 'couple/index.html', 'boc-bai/index.html'];
+/* ------------------------------------- 6. KHÔNG TRANG NÀO GỌI CHỮ RA NGOÀI */
+/* §1.41 SIẾT HẲN. Bản §1.40 chỉ quét 9 trang công khai rồi ghi nhận admin.html là
+   NGOẠI LỆ có ý (trang duy nhất còn <link> Google Fonts). Nay admin đã tự host nên
+   ngoại lệ đó hết lý do tồn tại, và phép quét mở ra MỌI tệp .html trong cây — kể
+   cả mockup/, vì _redirects có luật `/admin-mockup → /mockup/ssochuz-admin-mockup`
+   tức là mockup admin ĐƯỢC PHỤC VỤ THẬT. Quét cả cây thì trang mới thêm về sau tự
+   động nằm trong tầm kiểm soát, không phải nhớ bổ sung vào một danh sách.
+   Hai nhóm duy nhất được loại, kèm LÝ DO kiểm chứng được: docs/mockups/* (bản
+   thiết kế lịch sử) và tests/fixtures/* (trang Blogger bắt về để đối chiếu) — cả
+   hai bị _redirects 301 về / nên không bao giờ nhận luật CSP này. Luật 301 mà bị
+   gỡ thì hai nhóm đó thành trang phát hành thật và phép loại trừ hoá ra chỗ trốn,
+   nên bài này đòi _redirects còn đúng hai luật ấy. */
+const BO_QUA = new Set(['node_modules', '.git', '.fontlab', 'dist', 'build', 'coverage', '.venv']);
+function walkHtml(dir, out) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) { if (!BO_QUA.has(e.name)) walkHtml(full, out); }
+    else if (/\.html?$/i.test(e.name)) out.push(path.relative(ROOT, full).split(path.sep).join('/'));
+  }
+  return out;
+}
+const LOAI_TRU = [/^docs\/mockups\//, /^tests\/fixtures\//];
+const htmlCay = walkHtml(ROOT, []).sort();
+const htmlPhucVu = htmlCay.filter((f) => !LOAI_TRU.some((re) => re.test(f)));
+const htmlLoaiTru = htmlCay.filter((f) => LOAI_TRU.some((re) => re.test(f)));
+ok(htmlPhucVu.length >= 10, 'chỉ thấy ' + htmlPhucVu.length + ' trang .html được phục vụ — ít hơn 10 nghĩa là phép quét cây đã hỏng (đổi thư mục?) chứ không phải web teo lại');
+
+/* BÓC chú thích trước khi đo: chú thích của chính đợt này kể lại chuyện "nạp CSS
+   của Google Fonts" — đo trên mã thô là đỏ oan. Đo LỆNH, không đo lời văn. */
+const stripHtml = (s) => strip(s).replace(/<!--[\s\S]*?-->/g, '');
 const srcJs = fs.readdirSync(path.join(ROOT, 'src')).filter((f) => /\.(js|css)$/.test(f)).map((f) => 'src/' + f);
 let goiNgoai = [];
-for (const f of [...trang, ...srcJs]) {
+for (const f of [...htmlPhucVu, ...srcJs]) {
   if (!exists(f)) continue;
-  /* BÓC chú thích: chính chú thích r94 đầu src/cz.css kể lại "@import từ
-     fonts.googleapis.com" — đo trên mã thô là đỏ oan. Đo LỆNH, không đo lời văn. */
-  const t = strip(read(f)).replace(/<!--[\s\S]*?-->/g, '');
-  if (/fonts\.(googleapis|gstatic)\.com/.test(t)) goiNgoai.push(f);
+  if (/fonts\.(googleapis|gstatic)\.com/.test(stripHtml(read(f)))) goiNgoai.push(f);
 }
-ok(goiNgoai.length === 0, 'r94 bỏ @import của Google để không còn request NGOÀI trên đường găng — nay lại thấy ở: ' + goiNgoai.join(', '));
-/* admin.html là trang duy nhất còn <link> fonts.googleapis.com (Fraunces/Inter/IBM
-   Plex Mono) và nó KHÔNG nạp cz.css nên không hưởng font tự host. Ghi nhận ở đây
-   để sự ngoại lệ đó là CÓ Ý, chứ không phải chỗ trốn. */
-ok(/fonts\.googleapis\.com/.test(read('admin.html')),
-  'admin.html được cho là trang duy nhất còn dùng Google Fonts — nếu nó đã tự host rồi thì bỏ ngoại lệ này và mở rộng kiểm tra ở trên');
+ok(goiNgoai.length === 0,
+  'r94 bỏ @import của Google để không còn request NGOÀI trên đường găng, §1.41 bỏ nốt <link> cuối cùng ở /admin — nay lại thấy ở: ' +
+  goiNgoai.join(', '));
+const RD = read('_redirects');
+['docs', 'tests'].forEach((pfx) => ok(new RegExp('^/' + pfx + '/\\*\\s+/\\s+301', 'm').test(RD),
+  '_redirects mất luật 301 cho /' + pfx + '/* — đó là LÝ DO duy nhất để nhóm ' + pfx +
+  '/ (' + htmlLoaiTru.filter((f) => f.startsWith(pfx + '/')).length + ' tệp) được loại khỏi phép quét trên; luật mà gỡ thì phải bỏ luôn phép loại trừ'));
+ok(htmlLoaiTru.every((f) => /^docs\/mockups\/|^tests\/fixtures\//.test(f)),
+  'có tệp được loại trừ nằm ngoài hai nhóm không-phát-hành: ' + htmlLoaiTru.filter((f) => !/^docs\/mockups\/|^tests\/fixtures\//.test(f)).join(', '));
+
 /* "cz.css" có xuất hiện trong admin.html nhưng chỉ ở TRONG CHÚ THÍCH ("cùng cách
    làm với --bd-ui của cz.css") — nên phải chặn đúng thẻ <link>/@import, không chặn
    chuỗi trần. */
@@ -305,6 +342,97 @@ for (const f of faces) {
 ok(/--font:\s*"Be Vietnam Pro"/.test(BUILD) && /--font-head:\s*"Literata"/.test(BUILD),
   'cz.css đã build phải còn hai token mới (build không được làm rơi)');
 
+/* --------------------------------------------- 11. /admin DÙNG CHỮ TỰ HOST */
+/* §1.41. Admin KHÔNG nạp cz.css (hai hệ token riêng, xem nhóm 6) nên trước đợt
+   này nó <link> ra Google Fonts: Fraunces/Inter/IBM Plex Mono chỉ hiện nếu máy
+   khách tình cờ cài sẵn, còn thì admin rơi về serif hệ thống thiếu dấu tiếng Việt
+   — đúng lỗi mà §1.40 sửa bên trang đọc, chỉ khác là không ai nhìn thấy vì admin
+   mỗi owner mở. Nay admin lấy chữ qua admin-fonts.css, là bản @font-face mà
+   tools/build_site.mjs BÓC từ src/cz.css lúc build.
+   Vì là bản sinh ra nên rủi ro của nó là TRÔI: ai đổi @font-face bên src/cz.css
+   mà build chưa chạy, hoặc sinh sai, thì admin âm thầm dùng bộ chữ khác trang công
+   khai. Bốn phép đo dưới đây khoá đúng chỗ đó. */
+/* bỏ cả khoảng trắng, dấu nháy và dấu ; cuối cùng trước } (bản rút gọn do esbuild
+   sinh bỏ dấu đó, nguồn thì có) — ba thứ này không đổi nghĩa một khối @font-face. */
+const chuanHoa = (t) => t.replace(/["']/g, '').replace(/\s+/g, '').replace(/;+\}/g, '}');
+const bocFace = (t) => (strip(t).match(/@font-face\s*\{[^}]*\}/g) || []).map(chuanHoa).sort();
+
+const AF = 'admin-fonts.css';
+ok(exists(AF), 'thiếu ' + AF + ' ở thư mục gốc — tools/build_site.mjs phải bóc @font-face từ src/cz.css ra đó (chạy npm run build)');
+if (exists(AF)) {
+  const afSrc = read(AF);
+  const afFaces = bocFace(afSrc), srcFaces = bocFace(SRC);
+  ok(afFaces.length === srcFaces.length && afFaces.every((b, i) => b === srcFaces[i]),
+    'admin-fonts.css phải khai ĐÚNG các @font-face của src/cz.css (so từng khối sau khi bỏ khoảng trắng/dấu nháy): src ' +
+    srcFaces.length + ' khối, admin-fonts.css ' + afFaces.length + ' khối — lệch là admin dùng bộ chữ khác trang công khai, chạy lại npm run build');
+  /* chỉ @font-face, không luật nào khác: tệp này mà mọc thêm luật thì nó thành
+     một bản cz.css thứ hai và hai hệ token bắt đầu đánh nhau */
+  const conLai = strip(afSrc).replace(/@font-face\s*\{[^}]*\}/g, '').replace(/\s+/g, '');
+  ok(conLai.length === 0,
+    'admin-fonts.css phải CHỈ chứa @font-face, nhưng còn ' + conLai.length + ' ký tự luật khác: "' +
+    conLai.slice(0, 90) + '" — muốn tạo kiểu cho admin thì sửa mockup/ssochuz-admin-mockup.html');
+  const urlAf = [...afSrc.matchAll(/url\(['"]?([^'")]+)['"]?\)/g)].map((m) => m[1]);
+  ok(urlAf.length > 0, 'admin-fonts.css không khai url() nào — bóc hỏng');
+  urlAf.forEach((u) => ok(exists(u.replace(/^\//, '')), 'admin-fonts.css trỏ tới tệp không có trên đĩa: ' + u));
+  /* bản build là bản PHỤC VỤ: phải nằm ở đường dẫn tuyệt đối */
+  ok(/<link[^>]+href="\/admin-fonts\.css"/.test(read('admin.html')),
+    'admin.html phải <link rel="stylesheet" href="/admin-fonts.css"> (đường dẫn tuyệt đối) — thấy khác thì admin không tải được bộ chữ');
+  ok(/<link[^>]+href="\.\.\/admin-fonts\.css"/.test(read('mockup/ssochuz-admin-mockup.html')),
+    'mockup admin phải link TƯƠNG ĐỐI ../admin-fonts.css để mở bằng file:// và /admin-mockup vẫn có chữ; bản phát hành mới đổi thành tuyệt đối');
+  const thay = JSON.parse(read('tools/admin_prod_replacements.json'));
+  ok(thay.some((r) => /admin-fonts\.css/.test(r.from || '') && /href="\/admin-fonts\.css"/.test(r.to || '')),
+    'tools/admin_prod_replacements.json thiếu entry đổi ../admin-fonts.css → /admin-fonts.css: mockup và bản phát hành đứng ở hai thư mục khác nhau');
+  /* admin.html không được để lại dấu vết của ba họ cũ, kể cả trong chú thích:
+     chuỗi tên miền trong trang phát hành là thứ máy quét bảo mật hay bám vào */
+  const ah = read('admin.html');
+  ['Fraunces', 'IBM Plex', "'Inter'", 'preconnect'].forEach((k) =>
+    ok(ah.indexOf(k) < 0, 'admin.html còn "' + k + '" của bộ chữ Google cũ — mockup chưa được dọn hết'));
+}
+
+/* tệp build ở gốc phải có luật cache riêng như cz.css: để mặc định thì nó rơi vào
+   luật /* (không Cache-Control) và mỗi lần mở admin lại hỏi máy chủ một lần */
+ok(/\n\/admin-fonts\.css\n\s+Cache-Control:/.test(read('_headers')),
+  '_headers thiếu luật cache cho /admin-fonts.css — nó là tệp SINH từ src/ nên phải no-cache như cz.css; cache dài thì đổi font bên src/ khách vẫn đọc bộ chữ cũ');
+
+/* hai token của admin phải trùng hai token của trang công khai sau chuẩn hoá:
+   đây là chỗ DUY NHẤT admin biết bộ chữ, và nó nằm trong mockup chứ không phải
+   trong src/ nên rất dễ quên khi đổi font lần nữa */
+const token = (t, ten) => {
+  const m = new RegExp('--' + ten + ':\\s*([^;}]+);').exec(strip(t));
+  ok(!!m, 'không đọc được --' + ten + ' — đổi tên token thì sửa luôn t_fonts.js');
+  return m ? chuanHoa(m[1]) : '';
+};
+const ADMIN = read('admin.html');
+[['font', 'font'], ['head', 'font-head']].forEach(([a, b]) => {
+  ok(token(ADMIN, a) === token(CSS, b),
+    'token --' + a + ' của admin phải TRÙNG ' + b + ' của src/cz.css sau khi bỏ khoảng trắng và dấu nháy: admin="' +
+    token(ADMIN, a).slice(0, 60) + '…" · cz.css="' + token(CSS, b).slice(0, 60) +
+    '…" — lệch là admin một kiểu chữ, trang đọc một kiểu khác');
+});
+
+/* mọi font-family trong admin.html phải đi qua token. Đây là phép đo bắt đúng cái
+   bẫy vừa sửa: hai chỗ trong blob prod (tools/admin_prod_replacements.json entry
+   "Vòng 16") khai thẳng stack "Iowan Old Style",… nên khung xem trước độc giả và
+   khung soạn chương hiện serif HỆ THỐNG giữa lúc trang đọc thật đã là Literata —
+   tức bản xem trước nói dối tác giả. Quét cả tệp JSON để bắt từ trước khi build. */
+const ahNoCmt = stripHtml(read('admin.html'));
+const famLiteral = [...ahNoCmt.matchAll(/font-family\s*:\s*([^;}]+)/g)].map((m) => m[1].trim())
+  .filter((v) => !/^var\(--/.test(v));
+ok(famLiteral.length === 0,
+  'admin.html còn ' + famLiteral.length + ' chỗ khai font-family thẳng thay vì var(--token): ' +
+  famLiteral.slice(0, 2).map((v) => v.slice(0, 70)).join(' | ') +
+  ' — khung xem trước sẽ hiện chữ khác trang đọc thật');
+const thayThe = read('tools/admin_prod_replacements.json');
+['Iowan Old Style', 'Fraunces', 'IBM Plex', "'Inter'"].forEach((k) =>
+  ok(thayThe.indexOf(k) < 0,
+    'tools/admin_prod_replacements.json còn stack chữ hard-code "' + k +
+    '" — tệp này là ĐẦU VÀO của admin.html nên chữ hard-code ở đây không phép quét src/ nào thấy được'));
+/* khung xem trước trong bàn biên tập phải rộng bằng cột đọc thật (tests/t_rd_measure.js
+   giữ con số, ở đây chỉ đòi nó đi qua cùng một nguồn) */
+ok(/\.v2reader-preview \.reading\{max-width:680px/.test(read('src/admin/styles/admin.css')),
+  'khung xem trước độc giả trong admin phải dùng đúng cột 680px của trang đọc (§1.41)');
+
+
 console.log(JSON.stringify({
   errors: loi,
   fontKb: Math.round(byteFont / 1024),
@@ -314,7 +442,8 @@ console.log(JSON.stringify({
   doDamDung: [...dungNet].sort((a, b) => a - b).join(','),
   checked: 'giấy phép OFL 1.1 đi kèm đủ cả hai họ; 14 @font-face trỏ đúng tệp có thật, không byte chết; ≤300 kB; unicode-range phủ mọi ký tự văn bản thật trong ' +
     soChuong + ' chương (ngoại lệ duy nhất U+0101 có ghi giá byte); --font/--font-head tự host và còn stack dự phòng; ' +
-    'đủ nét thật 400/500/600/700 + trục variable 200–900 + nghiêng 400/700; không trang công khai nào gọi Google Fonts; ' +
+    'đủ nét thật 400/500/600/700 + trục variable 200–900 + nghiêng 400/700; không trang nào ĐƯỢC PHỤC VỤ còn gọi Google Fonts (quét cả cây .html, hết ngoại lệ /admin); ' +
+    '/admin lấy đúng 14 @font-face của src/cz.css qua admin-fonts.css, hai token trùng cz.css, không font-family hard-code kể cả trong JSON sinh ra nó; ' +
     '_headers cache immutable; font không vào PRECACHE nhưng swr() còn giữ offline; bản build không rơi gì'
 }, null, 1));
 process.exit(loi ? 1 : 0);

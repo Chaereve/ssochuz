@@ -5,9 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>ssochuz library · Admin mockup · DỮ LIỆU MẪU</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- §1.41 — CHỮ TỰ HOST. Ba dòng ở đúng chỗ này từng mở kết nối sớm rồi nạp tờ
+     CSS chữ của Google: request NGOÀI cuối cùng của cả web, và ba họ chữ bên đó
+     chỉ hiện nếu máy khách tình cờ cài sẵn — tức admin trên Windows/Android vẫn
+     rơi về serif hệ thống thiếu dấu tiếng Việt, đúng cái lỗi mà §1.40 đã sửa bên
+     trang đọc. Nay admin dùng ĐÚNG hai họ của trang
+     công khai (Literata + Be Vietnam Pro), khai trong admin-fonts.css — bản
+     @font-face tools/build_site.mjs bóc từ src/cz.css nên chỉ có MỘT nguồn, đổi
+     font bên src/ là admin tự theo (tests/t_fonts.js nhóm 11 so từng khối).
+     Đường dẫn TƯƠNG ĐỐI để mở mockup bằng file:// vẫn có chữ;
+     tools/admin_prod_replacements.json đổi thành /admin-fonts.css khi sinh admin.html. -->
+<link rel="stylesheet" href="../admin-fonts.css">
 <style>
 /* ============================================================
    PHASE 2 · HỆ THỐNG THIẾT KẾ
@@ -57,9 +65,15 @@
   --side:248px; --top:60px; --h:38px; --h-lg:42px;
   --s1:8px; --s2:16px; --s3:24px; --s4:32px; --s5:40px;
   --r6:6px; --r8:8px; --r12:12px;
-  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-  --head:'Fraunces','Iowan Old Style',Georgia,serif;
-  --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  /* §1.41 — hai stack này PHẢI trùng src/cz.css (--font / --font-head) sau khi bỏ
+     khoảng trắng và dấu nháy: admin không nạp cz.css nên đây là nơi duy nhất nó
+     biết bộ chữ. tests/t_fonts.js nhóm 11 so từng họ một — đổi font trang công khai
+     mà quên chỗ này là đỏ. --mono bỏ họ chữ đơn cách từng tải từ Google: nhãn nhỏ
+     in hoa chỉ cần chữ đơn cách của HỆ (ui-monospace → Menlo/Consolas), không đáng
+     mua thêm ~40 kB cho một vai trò phụ. */
+  --font:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+  --head:'Literata','Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,'Times New Roman',serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -2343,7 +2357,7 @@ const DOCS_HTML =
 ].map(function(r){return '<tr><td class="token">'+r[0]+'</td><td><span class="swatch" style="background:var('+r[0]+')"></span><span class="token">'+r[1]+'</span></td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>';}).join('')+
 '</tbody></table>'+
 '<p>Biến phái sinh (vẫn khai báo ở <span class="token">:root</span>): <span class="token">--ink</span>, <span class="token">--ok-bg</span>, <span class="token">--warn-bg</span>, <span class="token">--bad-bg</span>, <span class="token">--info</span>, <span class="token">--info-bg</span>, <span class="token">--violet</span>, <span class="token">--violet-bg</span>, <span class="token">--slate</span>, <span class="token">--slate-bg</span>, <span class="token">--neutral-bg</span>, <span class="token">--cover-1</span> đến <span class="token">--cover-6</span>, <span class="token">--scrim</span>. Bìa truyện là ô màu CSS, không ảnh ngoài.</p>'+
-'<p><b>Font:</b> Fraunces (serif, tiêu đề và số lớn) · Inter (sans, nội dung) · IBM Plex Mono (nhãn nhỏ in hoa); Google Fonts là tài nguyên ngoài duy nhất, có fallback hệ thống khi mở offline. <b>Quy mô:</b> lưới 8px; điều khiển 38–42px desktop, ≥ 44px mobile; bo 6/8/12px; không bóng đổ; focus ring 2px <span class="token">--ring</span>.</p>'+
+'<p><b>Font:</b> Literata (serif, tiêu đề và số lớn) · Be Vietnam Pro (sans, nội dung) — đúng hai họ của trang công khai, TỰ HOST trong assets/fonts qua admin-fonts.css (bóc từ src/cz.css lúc build); mono là chữ đơn cách của hệ điều hành. Từ §1.41 web KHÔNG còn tài nguyên chữ nào bên ngoài, có fallback hệ thống khi mở offline. <b>Quy mô:</b> lưới 8px; điều khiển 38–42px desktop, ≥ 44px mobile; bo 6/8/12px; không bóng đổ; focus ring 2px <span class="token">--ring</span>.</p>'+
 '<p><b>Bộ component:</b> nút (chính/phụ/ghost/nguy hiểm), input, select, checkbox &amp; switch tự vẽ, tab, bảng (thead dính), thẻ, badge đủ tone (ok/warn/bad/info/violet/slate/neutral/acc), tag chip, modal xác nhận (ví dụ gõ tên bộ; thao tác thật gõ cụm/slug), toast, skeleton, empty state, banner, tooltip, pagination. <b>Icon:</b> SVG inline 24×24, nét 1.75px, currentColor, không emoji.</p>'+
 
 '<h4>NHẬT KÝ QUYẾT ĐỊNH</h4>'+

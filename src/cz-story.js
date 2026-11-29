@@ -984,7 +984,13 @@
     { k: 'serif', l: 'Serif' },
     { k: 'sans', l: 'Sans' }
   ];
-  var WIDTHS = [{ k: 640, l: 'Hẹp' }, { k: 720, l: 'Vừa' }, { k: 900, l: 'Rộng' }];
+  /* §1.41 — ba mức đo lại theo ký tự/dòng THẬT của Literata trên data/book
+     (0,479 em/ký tự, cột = k − 48px lề, --rd-size 18px): 640 → ~69, 680 → ~73,
+     820 → ~90. 'Vừa' 720 cũ ra ~78 (ngoài dải 60–75); 'Rộng' 900 cũ ra ~99 —
+     quá dài tới mức mắt mất chỗ quay về đầu dòng, nên rút còn 820 vẫn rộng hơn
+     'Vừa' mà không phá bố cục điện thoại. tests/t_rd_measure.js tính lại ba con
+     số này từ token mỗi lần chạy, và khoá mức 'Rộng' dưới trần 95. */
+  var WIDTHS = [{ k: 640, l: 'Hẹp' }, { k: 680, l: 'Vừa' }, { k: 820, l: 'Rộng' }];
 
   /* ======================= 4b. TƯƠNG TÁC ĐỌC ============================
      Chỉ còn hàng reaction sticker cuối chương — LUÔN bật, không có công tắc.
@@ -1003,7 +1009,7 @@
     document.documentElement.style.setProperty('--rd-size', (s.size||18) + 'px');
     document.documentElement.style.setProperty('--rd-line', s.line || 1.85);
     document.documentElement.style.setProperty('--rd-para', (s.para||1.05) + 'em');
-    document.documentElement.style.setProperty('--rd-w', (s.width||720) + 'px');
+    document.documentElement.style.setProperty('--rd-w', (s.width||680) + 'px');
     /* đảm bảo font family được áp ngay cả khi CSS cũ còn cache */
     if (el) {
       var fontMap = {
@@ -1028,7 +1034,7 @@
       return '<div class="sgrp"><h5>' + title + '</h5>' + body + '</div>';
     }
     function sliderRow(label, key, min, max, step, unit) {
-      var v = s[key] != null ? s[key] : (key==='size'?18:key==='line'?1.85:key==='para'?1.05:720);
+      var v = s[key] != null ? s[key] : (key==='size'?18:key==='line'?1.85:key==='para'?1.05:680);
       return '<div class="srow2 sl"><div class="sl-head"><span>' + label + '</span><b id="sl-'+key+'">' + v + (unit||'') + '</b></div>' +
         '<input type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + v + '" data-range="' + key + '" aria-label="' + label + '">' +
         '</div>';
@@ -1076,7 +1082,7 @@
       } catch(e) { toast('Trình duyệt không hỗ trợ toàn màn hình.'); }
     });
     $('#setReset').addEventListener('click', function () {
-      CZ.rdSet({ size: 18, font: 'serif', line: 1.85, para: 1.05, theme: 'toi', width: 720, justify: 0 });
+      CZ.rdSet({ size: 18, font: 'serif', line: 1.85, para: 1.05, theme: 'toi', width: 680, justify: 0 });
       applyRD(); paintSettings(); relayout(); CZ.toast('Đã đặt lại mặc định.');
     });
   }

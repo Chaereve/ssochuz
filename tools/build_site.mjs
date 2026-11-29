@@ -92,6 +92,34 @@ for (const f of JS) {
 }
 for (const f of CSS) await minifyCss(f);
 
+/* §1.41 — /admin KHÔNG nạp cz.css (hai hệ token riêng: admin định nghĩa --font/
+   --head/--mono của nó, nạp chồng cz.css là hai bộ token đánh nhau — xem
+   tests/t_fonts.js nhóm 6) nhưng vẫn phải dùng ĐÚNG bộ chữ của trang công khai.
+   Trước đợt này admin.html còn <link> ra fonts.googleapis.com (Fraunces/Inter/IBM
+   Plex Mono): request NGOÀI cuối cùng của cả web, và ba họ đó chỉ hiện nếu máy
+   khách tình cờ cài sẵn — tức admin trên Windows/Android vẫn rơi về serif hệ thống
+   thiếu dấu tiếng Việt đúng như lỗi §1.40 đã sửa bên trang đọc.
+   Cách làm: BÓC các @font-face của src/cz.css ra admin-fonts.css ở thư mục gốc.
+   Một nguồn duy nhất — thêm/bớt mặt chữ hay đổi unicode-range bên src/cz.css là
+   tệp này tự theo, không có bản sao thứ hai để trôi (tests/t_fonts.js nhóm 11 so
+   hai tệp từng khối một). url() trong @font-face vốn tuyệt đối /assets/fonts/…
+   nên bóc ra không phải viết lại đường dẫn.
+   Tệp ~4 kB, chỉ /admin và mockup admin nạp; KHÔNG đưa vào PRECACHE — đúng chính
+   sách font sẵn có của sw.js (font lấy từ kho đệm HTTP immutable, không nhân bản
+   248 kB mỗi lần cài). */
+async function buildAdminFonts() {
+  const srcCss = readFileSync(path.join(ROOT, 'src', 'cz.css'), 'utf8');
+  const faces = srcCss.match(/@font-face\s*\{[^}]*\}/g) || [];
+  if (faces.length < 10) throw new Error('chỉ bóc được ' + faces.length + ' @font-face từ src/cz.css — kiểm tra lại định dạng khối');
+  const raw = faces.join('\n');
+  const out = await build({ stdin: { contents: raw, loader: 'css', resolveDir: ROOT }, write: false, minify: true });
+  const code = '/* ssochuz · @font-face bóc từ src/cz.css cho /admin — sửa ở src/ rồi chạy npm run build */\n' +
+    out.outputFiles[0].text;
+  writeFileSync(path.join(ROOT, 'admin-fonts.css'), code + '\n');
+  rows.push(['admin-fonts.css', Buffer.byteLength(raw), Buffer.byteLength(code)]);
+}
+await buildAdminFonts();
+
 const srcTotal = rows.reduce((a, r) => a + r[1], 0);
 const outTotal = rows.reduce((a, r) => a + r[2], 0);
 const warnings = [];

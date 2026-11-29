@@ -12,7 +12,7 @@
    ⚠ MỖI LẦN ĐỔI ?v= TĨNH (cz.css/cz-*.js): sửa cả PRECACHE dưới đây + tăng
    CZ_SW_VER → trình duyệt tự tải SW mới, hiện “Đã có bản cập nhật — tải lại”.
    ========================================================================== */
-var CZ_SW_VER = '20261126v42';
+var CZ_SW_VER = '20261126v43';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -88,7 +88,12 @@ var PRECACHE = [
         thay theo version, fetch() vẫn lấy font từ kho đệm HTTP của trình duyệt chứ
         không ra mạng lại.
    Còn lần ĐẦU chưa kịp tải thì `font-display: swap` cho chữ hiện ngay bằng font hệ
-   thống trong stack dự phòng của --font / --font-head. */
+   thống trong stack dự phòng của --font / --font-head.
+   §1.41 — admin-fonts.css (bản @font-face bóc từ src/cz.css cho riêng /admin) cũng
+   KHÔNG vào PRECACHE, và lần này là đương nhiên: /admin vốn không nằm trong danh
+   sách trên (trang quản trị cần mạng để đọc KV, _headers đặt no-store). Tệp 4,6 kB
+   đó đi qua swr() như mọi GET cùng origin nên vẫn được giữ trong C_SHELL sau lần
+   mở đầu; woff2 thì hưởng đúng hai lớp kể trên. */
 
 /* API đọc của Worker — khớp theo ĐƯỜNG DẪN nên CZ_API đặt host nào cũng trúng */
 function isApiRead(path) {
