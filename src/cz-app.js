@@ -2258,6 +2258,9 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
           '<span class="logo mnav-brand">' + MARK() + '</span>' +
           '<button class="mnav-x" id="czMnavX" type="button" aria-label="Đóng menu">' + icon('x', 'i-s') + '</button>' +
         '</div>' +
+        /* danh tính người dùng (vẽ trong paintAuth): bản cũ chỉ có nút Đăng xuất
+           ở cuối, nên mở menu ra không biết mình đang đăng nhập bằng tài khoản nào */
+        '<span id="czMnavId"></span>' +
         '<nav id="czNav" aria-label="Điều hướng chính">' + mLinks + '</nav>' +
         /* mục Quản trị được vẽ trong paintAuth(): người thường KHÔNG thấy */
         '<span id="czAuthMWrap"></span>' +
@@ -2312,6 +2315,21 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
           mwrap.innerHTML = (ad ? '<a href="/admin" id="czAuthMAdmin">' + icon('shield', 'i-s') + ' Quản trị</a>' : '') +
             '<button id="czAuthM">' + icon('logout', 'i-s') + ' <span id="czAuthMTxt">Đăng xuất</span></button>';
         }
+        /* DANH TÍNH trong drawer: bản cũ mở menu ra chỉ thấy tám mục với nút Đăng
+           xuất, không biết mình đang vào bằng tài khoản nào (thông tin đó chỉ có ở
+           menu tài khoản trên thanh đầu — thứ mà điện thoại phải bấm thêm một nhịp
+           mới thấy). Khối này là span tĩnh, KHÔNG phải link/nút, nên không đổi số
+           mục điều hướng và không tạo ra một lối vào trùng. */
+        var mid = host.querySelector('#czMnavId');
+        if (mid) {
+          mid.innerHTML = '<span class="mnav-id">' +
+            (u.picture
+              ? '<img src="' + esc(u.picture) + '" alt="" referrerpolicy="no-referrer">'
+              : '<span class="ava">' + esc(String(u.name || u.email || 'B')[0].toUpperCase()) + '</span>') +
+            '<span class="mnav-idtx"><b>' + esc(u.name || 'Bạn đọc') + '</b>' +
+            (u.email ? '<span>' + esc(u.email) + '</span>' : '') +
+            (ad ? '<em class="role">' + icon('shield', 'i-s') + 'quản trị</em>' : '') + '</span></span>';
+        }
       } else {
         btn.classList.remove('hasuser');
         if (ic0) ic0.innerHTML = icon('user', 'i-s');
@@ -2322,6 +2340,8 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
           mwrap.innerHTML = '<button id="czAuthM">' + icon('user', 'i-s') +
             ' <span id="czAuthMTxt">Đăng nhập</span></button>';
         }
+        var mid0 = host.querySelector('#czMnavId');
+        if (mid0) mid0.innerHTML = '';      /* đăng xuất rồi thì không để danh tính cũ */
       }
       /* gắn lại sự kiện vì innerHTML vừa được vẽ mới */
       var editBtn = host.querySelector('#czAuthEdit');
@@ -2392,6 +2412,14 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     var lastMenuOn = null;
     function paintMenu() {
       var on = mnav.classList.contains('on');
+      /* Drawer này CÓ scrim và khoá cuộn trang sau lưng, tức cư xử như hộp thoại
+         modal, nhưng bản cũ chỉ là <aside> — không role, không aria-modal, KHÔNG
+         bẫy focus: Tab đi tuột ra trang phía sau. Đúng cái APG cảnh báo là "gây hậu
+         quả nặng". §1.26 đã chữa cho ngăn kéo của trang đọc, lần này chữa nốt ngăn
+         điều hướng chính. role/aria-modal chỉ gắn khi MỞ (gắn sẵn lúc đóng thì công
+         nghệ trợ giúp quét cây vẫn tưởng có một modal đang chặn trang). */
+      if (on) { mnav.setAttribute('role', 'dialog'); mnav.setAttribute('aria-modal', 'true'); }
+      else { mnav.removeAttribute('role'); mnav.removeAttribute('aria-modal'); }
       burger.setAttribute('aria-expanded', on ? 'true' : 'false');
       burger.setAttribute('aria-label', on ? 'Đóng menu' : 'Mở menu');
       if (mscrim) mscrim.classList.toggle('on', on);
@@ -2408,8 +2436,12 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       paintMenu();
       /* tô sáng mục đang đọc đúng lúc panel mở (thay cho listener scroll cũ) */
       if (host._navRefresh) host._navRefresh();
+      /* ĐƯA FOCUS VÀO PANEL là việc của điều hướng bàn phím, không phải chuyển động:
+         bản cũ gác sau `!reduce` nên người bật giảm chuyển động mở menu mà tiêu điểm
+         vẫn nằm ở nút ☰ — họ phải Tab mò qua cả thanh đầu trang mới vào được menu.
+         `preventScroll: true` đã đủ để không có cú nhảy nào xảy ra. */
       var first = mnav.querySelector('a, button');
-      if (first && first.focus && !reduce) { try { first.focus({ preventScroll: true }); } catch (err) {} }
+      if (first && first.focus) { try { first.focus({ preventScroll: true }); } catch (err) {} }
     }
     function closeMenuNav(back) {
       if (!mnav.classList.contains('on')) return;
@@ -2431,9 +2463,53 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       if (e.target.closest && (e.target.closest('#czMnav') || e.target.closest('#czBurger'))) return;
       closeMenuNav();
     });
+    /* Esc đóng + bẫy Tab/Shift+Tab trong panel, GỘP MỘT listener: dùng lại
+       dialogFocusables() của hộp thoại nên không nhân bản danh sách selector.
+       Nghe ở DOCUMENT chứ không ở mnav: nếu focus đã lọt ra ngoài panel thì
+       keydown không đi QUA mnav, gắn trên đó sẽ không bao giờ bắt được đúng
+       trường hợp cần cứu nhất. */
     d.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && mnav.classList.contains('on')) { closeMenuNav(true); }
+      if (!mnav.classList.contains('on')) return;
+      if (e.key === 'Escape') return closeMenuNav(true);
+      if (e.key !== 'Tab') return;
+      var list = dialogFocusables(mnav);
+      if (!list.length) { e.preventDefault(); return; }
+      var a = d.activeElement;
+      if (e.shiftKey && (a === list[0] || !mnav.contains(a))) { e.preventDefault(); list[list.length - 1].focus(); }
+      else if (!e.shiftKey && (a === list[list.length - 1] || !mnav.contains(a))) { e.preventDefault(); list[0].focus(); }
     });
+    /* VUỐT SANG TRÁI ĐỂ ĐÓNG — phần đáng giá nhất của bottom-sheet (vaul, MIT) đem
+       sang drawer mà không đổi cấu trúc: kéo theo tay rồi thả, quá 60px là đóng.
+       Chỉ nhận khi ý định NGANG thắng dọc (tỉ lệ 1.4:1) nên cuộn danh sách vẫn
+       bình thường; bỏ qua chuột (đã có nút X và scrim) và không cướp bấm trên
+       link/nút. `drag` tắt transition để panel dính theo ngón tay. */
+    var dgX = null, dgOn = false;
+    mnav.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' || e.target.closest('a, button')) return;
+      dgX = e.clientX; dgOn = false; mnav._dgY = e.clientY;
+    });
+    mnav.addEventListener('pointermove', function (e) {
+      if (dgX === null) return;
+      var dx = e.clientX - dgX, dy = e.clientY - (mnav._dgY || 0);
+      if (!dgOn) {
+        if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.4) return;   /* ý định dọc ⇒ để nó cuộn */
+        dgOn = true; mnav.classList.add('drag');
+        try { mnav.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      if (dx > 0) dx = 0;                                        /* chỉ cho kéo ra ngoài */
+      mnav.style.transform = 'translate3d(' + dx + 'px,0,0)';
+    });
+    function dgEnd(e) {
+      if (dgX === null) return;
+      var dx = (e && typeof e.clientX === 'number') ? e.clientX - dgX : 0;
+      dgX = null;
+      mnav.classList.remove('drag');
+      mnav.style.transform = '';
+      if (dgOn && dx < -60) closeMenuNav(true);
+      dgOn = false;
+    }
+    mnav.addEventListener('pointerup', dgEnd);
+    mnav.addEventListener('pointercancel', dgEnd);
     host.querySelector('#czJump').addEventListener('click', function () { openJump(); });
     var insBtn = host.querySelector('#czInstall');
     if (insBtn) insBtn.addEventListener('click', function () { installApp(); });

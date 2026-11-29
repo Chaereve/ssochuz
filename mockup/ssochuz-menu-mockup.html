@@ -172,6 +172,7 @@ td { color: var(--mut); line-height: 1.5; }
 <div class="wrap">
   <h1>Menu di động — ba phương án</h1>
   <p class="lede">Cả ba dùng đúng bảng màu và cỡ điều khiển của <code>src/cz.css</code> nên đây là thứ sẽ lên web thật, không phải bản vẽ riêng. Bấm nút menu (☰) trong từng khung để mở; bấm lớp tối, nút đóng, hoặc phím <code>Esc</code> để đóng.</p>
+  <p class="howto" style="border-left-color:#8fc9a0"><b>QUYẾT ĐỊNH (người dùng):</b> giữ phương án <b>A · drawer trượt trái</b>, không đổi cấu trúc — chỉ "cải tiến hơn xíu". Đã làm ở §1.38: drawer thành hộp thoại thật (role/aria-modal + bẫy Tab hai chiều, chữa cả lỗi focus không vào panel khi bật giảm chuyển động), vuốt sang trái để đóng (mượn gesture của B, ngưỡng 60px, không cướp cuộn), thêm khối danh tính (ảnh + tên + email), vùng chạm nâng lên 46/44px trên máy chạm, và cộng <code>env(safe-area-inset-bottom)</code> cho drawer lẫn nút "lên đầu". B và C ở dưới đây giữ lại làm tư liệu so sánh.</p>
   <p class="howto">Ba khung hoạt động độc lập — mở cùng lúc được, để so sánh cảm giác trượt ngang (A) với trượt lên (B) và thanh cố định (C).</p>
 
   <div class="stage">

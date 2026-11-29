@@ -321,7 +321,10 @@ body, .hdr, .hero, .ftr, .sechead { transition: background-color var(--t-theme) 
    đẩy layout, không làm nhảy nội dung. */
 .mnav { position: fixed; inset: 0 auto 0 0; z-index: 80;
   width: min(86vw, 304px); display: flex; flex-direction: column; gap: 2px;
-  padding: 12px 10px 16px; border-right: 1px solid var(--bd); background: var(--bg2);
+  /* đệm đáy cộng thêm vùng an toàn: iPhone có thanh home thì mục cuối (Đăng xuất)
+     nằm ngay dưới thanh đó — cả tệp này chưa từng dùng env(safe-area-inset-*) */
+  padding: 12px 10px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-right: 1px solid var(--bd); background: var(--bg2);
   box-shadow: 34px 0 60px -40px #000;
   overflow-y: auto; overscroll-behavior: contain;
   /* translate3d thay cho translateX: phần tử được đưa lên compositor NGAY, nên
@@ -357,9 +360,7 @@ body.nav-open { overflow: hidden; }
 /* ảnh khoá chữ cao 1em ⇒ rộng ~107px */
 .mnav-x { margin-left: auto; display: grid; place-items: center; width: 34px; height: 34px;
   border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--mut); cursor: pointer;
-  transition: color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
-.mnav-x { transition: color .15s var(--ease-soft), background-color .15s var(--ease-soft),
-    transform .2s var(--ease-out); }
+  transition: color .15s var(--ease-soft), background-color .15s var(--ease-soft), transform .2s var(--ease-out); }
 .mnav-x:hover { color: var(--txt); background: var(--surf2); }
 .mnav-x:active { transform: rotate(90deg) scale(.92); transition-duration: .12s; }
 .mnav-x .i { width: 17px; height: 17px; }
@@ -383,7 +384,22 @@ body.nav-open { overflow: hidden; }
    của trang chủ, để “đang ở đâu” đọc được cả khi không phân biệt được độ đậm */
 .mnav a.on::before { content: ""; position: absolute; left: 2px; top: 11px; bottom: 11px;
   width: 3px; border-radius: 0 3px 3px 0; background: var(--acc); }
+/* Danh tính trong drawer (§1.38): cùng ngôn ngữ với .amtop của menu tài khoản —
+   ảnh tròn, tên đậm, email mờ. Là KHỐI TĨNH (không link/nút) nên không tạo lối vào
+   trùng và không đổi số mục điều hướng. */
+.mnav-id { display: flex; align-items: center; gap: 10px; padding: 2px 8px 11px;
+  margin-bottom: 9px; border-bottom: 1px solid var(--bd); }
+.mnav-id img, .mnav-id .ava { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex: none; }
+.mnav-id .ava { display: grid; place-items: center; background: var(--acc-soft); color: var(--acc);
+  font-weight: 800; font-size: 15px; }
+.mnav-idtx { min-width: 0; }
+.mnav-idtx b { display: block; font-size: 13.5px; font-weight: 650; color: var(--txt);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mnav-idtx span { display: block; font-size: 11.5px; color: var(--dim);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mnav nav { display: flex; flex-direction: column; gap: 2px; }
+/* kéo để đóng: tắt transition thì panel mới dính theo ngón tay thay vì trễ một nhịp */
+.mnav.drag { transition: none; }
 .mnav #czAuthMWrap { display: contents; }
 /* scrim: lớp tối phủ nội dung, bấm vào là đóng.
    KHÔNG backdrop-filter (luật số 3 ở đầu tệp): đây là lớp phủ TOÀN màn hình, mờ
@@ -1741,7 +1757,7 @@ mark.hit { background: var(--acc-soft); color: var(--acc); padding: 0 2px; borde
   color: var(--rd-mut, var(--mut)); font-size: 12.5px; font-weight: 650; }
 .opts button:hover { color: var(--rd-tx, var(--txt)); }
 .opts button.on { background: var(--rd-acc, var(--acc)); border-color: var(--rd-acc, var(--acc)); color: var(--on-acc); }
-#toTop { position: fixed; right: 18px; bottom: 18px; z-index: 40; width: 40px; height: 40px;
+#toTop { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 40; width: 40px; height: 40px;
   border: 2px solid transparent; border-radius: var(--r); color: var(--mut);
   display: grid; place-items: center; opacity: 0; pointer-events: none;
   transition: opacity var(--t) var(--ease), transform var(--t) var(--ease), box-shadow var(--t) var(--ease);
@@ -2120,7 +2136,7 @@ html { scroll-behavior: auto; }
 .amtop > span { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .amtop b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .amtop span > span { font-size: 12px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.amtop .role { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: 10.5px;
+.amtop .role, .mnav-idtx .role { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: 10.5px;
   font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--acc); }
 .amenu a, .amenu button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 10px;
   border: 0; background: none; border-radius: var(--r); font: inherit; font-size: 13.5px; color: var(--txt);
@@ -2333,6 +2349,10 @@ html { scroll-behavior: auto; }
 .fchip [data-rm]::before { content: ""; position: absolute; inset: -5px; }
 .fchip [data-rm] .i { width: 11px; height: 11px; }
 @media (pointer: coarse) {
+  /* drawer là thứ người ta mở bằng ngón cái: hàng 42px và nút đóng 34px đều dưới
+     mức 44px mà chính kho này đặt ra cho điều khiển trên máy chạm */
+  .mnav a, #czAuthM { min-height: 46px; }
+  .mnav-x { width: 44px; height: 44px; }
   .stars .st { width: 28px; height: 28px; }
   .qclr { width: 36px; height: 36px; }   /* .mv đã bỏ cùng lý do */
   .fchip { min-height: 36px; }

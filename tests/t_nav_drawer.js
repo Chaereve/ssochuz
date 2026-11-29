@@ -1,0 +1,194 @@
+#!/usr/bin/env node
+/* ĐỢT 1.38 · NGĂN ĐIỀU HƯỚNG: giữ drawer trượt trái, chữa bốn thứ nó còn thiếu
+
+   Người dùng chốt "giữ nav menu cũ đi nhưng cải tiến hơn xíu" sau khi xem
+   mockup/ssochuz-menu-mockup.html (ba phương án). Vậy KHÔNG đổi cấu trúc — chỉ
+   chữa những chỗ bản cũ chưa đạt, và mỗi chỗ đều có bằng chứng:
+
+   1. DRAWER KHÔNG PHẢI HỘP THOẠI THẬT. Nó có scrim và khoá cuộn trang sau lưng
+      (body.nav-open) tức cư xử như modal, nhưng chỉ là <aside>: không role, không
+      aria-modal, và KHÔNG bẫy focus — Tab đi tuột ra trang phía sau. §1.26 đã chữa
+      đúng bệnh này cho ngăn kéo của trang đọc, lần này chữa nốt ngăn điều hướng
+      chính. role/aria-modal chỉ gắn lúc MỞ (gắn sẵn lúc đóng thì công nghệ trợ giúp
+      quét cây vẫn tưởng có một modal đang chặn trang).
+   2. MỞ MENU MÀ FOCUS KHÔNG VÀO PANEL khi máy bật giảm chuyển động: bản cũ gác
+      sau `!reduce`. Đưa focus là việc của điều hướng bàn phím, KHÔNG phải chuyển
+      động — người bật giảm chuyển động phải Tab mò qua cả thanh đầu trang.
+   3. VÙNG CHẠM DƯỚI CHUẨN: hàng menu 42px và nút đóng 34px, trong khi chính kho
+      này đặt mức ≥44px cho điều khiển trên máy chạm; toàn bộ cz.css cũng chưa từng
+      dùng env(safe-area-inset-*) nên trên iPhone mục cuối (Đăng xuất) và nút "lên
+      đầu" nằm ngay dưới thanh home.
+   4. MỞ MENU RA KHÔNG BIẾT MÌNH LÀ AI: chỉ có tám mục với nút Đăng xuất; danh tính
+      (ảnh + tên + email) chỉ có ở menu tài khoản trên thanh đầu — thứ điện thoại phải
+      bấm thêm một nhịp mới thấy.
+
+   Cộng một cải tiến mượn của bottom-sheet mà KHÔNG đổi cấu trúc: vuốt sang trái để
+   đóng (pattern kéo-thả của vaul 1.1.2 — MIT) theo trục ngang, chỉ nhận khi ý định
+   ngang thắng dọc nên không cướp cuộn.
+
+   Chạy: node tests/t_nav_drawer.js  (cần jsdom — npm ci --prefix tests) */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { page, dataFetch } = require('./mk');
+
+const ROOT = path.join(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let loi = 0;
+const ok = (cond, msg) => { if (!cond) { loi++; console.error('✗ ' + msg); } };
+
+/* BÓC CHÚ THÍCH trước khi so chữ: chính đoạn chú thích giải thích "bản cũ gác sau
+   `!reduce`" lại chứa chữ reduce, nên phép so trên mã thô đỏ oan. Đây là đúng lỗi
+   đã gặp ở §1.23 (indexOf('scrollHeight') khớp vào chú thích) — test phải đo LỆNH,
+   không đo lời văn. */
+const strip = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '');
+const APP = strip(read('src/cz-app.js'));
+const CSS_NC = strip(read('src/cz.css'));   /* đã bóc chú thích */
+const CSS = CSS_NC;
+const BUILT_APP = read('cz-app.js');
+const BUILT_CSS = read('cz.css');
+
+/* ================= Tĩnh: mã nguồn + CSS ================= */
+ok(/mnav\.setAttribute\('role', 'dialog'\)/.test(APP) && /mnav\.setAttribute\('aria-modal', 'true'\)/.test(APP),
+  'drawer phải được đánh dấu role="dialog" + aria-modal khi mở');
+ok(/mnav\.removeAttribute\('role'\)/.test(APP) && /mnav\.removeAttribute\('aria-modal'\)/.test(APP),
+  'và phải GỠ hai thuộc tính đó khi đóng — modal treo lúc đóng là nói dối công nghệ trợ giúp');
+ok(/dialogFocusables\(mnav\)/.test(APP),
+  'bẫy Tab phải dùng lại dialogFocusables() của hộp thoại — không nhân bản danh sách selector');
+/* focus khi mở KHÔNG được gác sau reduced-motion */
+const openMenu = APP.slice(APP.indexOf('function openMenu()'), APP.indexOf('function closeMenuNav'));
+ok(/first\.focus/.test(openMenu) && !/reduce/.test(openMenu),
+  'đưa focus vào panel không được phụ thuộc prefers-reduced-motion — focus là điều hướng, không phải chuyển động');
+/* vuốt để đóng */
+ok(/pointerdown/.test(APP) && /pointermove/.test(APP) && /dgEnd/.test(APP),
+  'phải có kéo-thả bằng pointer để vuốt đóng drawer');
+ok(/Math\.abs\(dx\) < Math\.abs\(dy\) \* 1\.4/.test(APP),
+  'kéo phải so ý định NGANG với DỌC (ngưỡng 1.4:1) — thiếu thì vuốt đóng sẽ cướp mất cuộn danh sách');
+ok(/if \(dx > 0\) dx = 0;/.test(APP), 'chỉ cho kéo ra ngoài (sang trái) — kéo vào trong phải bị kẹp ở 0');
+ok(/dx < -60/.test(APP), 'ngưỡng đóng phải là 60px — nhỏ quá thì chạm nhầm cũng đóng menu');
+ok(/e\.pointerType === 'mouse'/.test(APP), 'chuột không cần vuốt (đã có nút X và scrim) — bỏ qua để khỏi vướng');
+/* danh tính */
+ok(/id="czMnavId"/.test(APP), 'markup drawer phải có chỗ đặt danh tính (#czMnavId)');
+ok(/class="mnav-id"/.test(APP) && /mnav-idtx/.test(APP), 'paintAuth phải vẽ khối danh tính (.mnav-id/.mnav-idtx)');
+ok(/mid0\.innerHTML = ''/.test(APP), 'đăng xuất rồi phải xoá danh tính cũ — không thì menu còn tên người vừa thoát');
+/* CSS */
+ok(/\.mnav\.drag \{ transition: none; \}/.test(CSS), '.mnav.drag phải tắt transition thì panel mới dính theo ngón tay');
+ok(/padding: 12px 10px calc\(16px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(CSS),
+  'drawer phải cộng vùng an toàn vào đệm đáy — iPhone có thanh home thì mục Đăng xuất nằm dưới đó');
+ok(/#toTop \{ position: fixed; right: 18px; bottom: calc\(18px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(CSS),
+  'nút "lên đầu" cũng phải né thanh home');
+ok(/@media \(pointer: coarse\) \{[^}]*\.mnav a, #czAuthM \{ min-height: 46px; \}/.test(CSS.replace(/\n/g, ' ')) ||
+   /\.mnav a, #czAuthM \{ min-height: 46px; \}/.test(CSS),
+  'hàng menu phải ≥46px trên máy chạm (bản cũ 42px, dưới chuẩn 44px của chính kho này)');
+ok(/\.mnav-x \{ width: 44px; height: 44px; \}/.test(CSS), 'nút đóng drawer phải 44px trên máy chạm (bản cũ 34px)');
+/* đúng MỘT khối .mnav-x ở ngoài media, cộng MỘT khối trong (pointer: coarse) để
+   nâng vùng chạm — bản cũ có HAI khối cùng selector ngoài media, khối đầu khai
+   transition rồi bị khối sau ghi đè (CSS chết) */
+const coarse = CSS.slice(CSS.indexOf('@media (pointer: coarse)'));
+const ngoai = CSS.slice(0, CSS.indexOf('@media (pointer: coarse)'));
+ok((ngoai.match(/\.mnav-x \{/g) || []).length === 1,
+  'ngoài media chỉ còn MỘT khối .mnav-x — thấy ' + (ngoai.match(/\.mnav-x \{/g) || []).length);
+ok((coarse.match(/\.mnav-x \{/g) || []).length === 1,
+  'trong (pointer: coarse) phải có đúng MỘT khối nâng .mnav-x lên 44px');
+ok(/\.mnav-id img, \.mnav-id \.ava/.test(CSS) && /\.amtop \.role, \.mnav-idtx \.role/.test(CSS),
+  'khối danh tính phải có CSS và dùng lại luật huy hiệu của .amtop');
+/* bản build phải mang theo */
+ok(/czMnavId/.test(BUILT_APP) && /mnav-id/.test(BUILT_APP), 'cz-app.js build phải có danh tính drawer');
+ok(/safe-area-inset-bottom/.test(BUILT_CSS) && /\.mnav\.drag/.test(BUILT_CSS), 'cz.css build phải có safe-area và .mnav.drag');
+
+/* ================= jsdom: hành vi thật ================= */
+async function moMenu(opt) {
+  const p = page('index.html', Object.assign({ fetch: dataFetch(), url: 'https://ssochuz.pages.dev/' }, opt || {}));
+  const { doc, win } = p;
+  await wait(1400);
+  const mnav = doc.getElementById('czMnav'), burger = doc.getElementById('czBurger');
+  const click = (el) => el.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+  const key = (k, extra) => doc.dispatchEvent(new win.KeyboardEvent('keydown',
+    Object.assign({ key: k, bubbles: true }, extra || {})));
+  const pe = (type, x, y) => {
+    const e = new win.Event(type, { bubbles: true });
+    e.clientX = x; e.clientY = y; e.pointerType = 'touch'; e.pointerId = 1;
+    mnav.setPointerCapture = function () {};
+    return e;
+  };
+  return { p, doc, win, mnav, burger, click, key, pe };
+}
+
+(async function () {
+  /* --- A. máy thường: role/aria-modal, bẫy Tab, Esc, vuốt --- */
+  const a = await moMenu();
+  ok(a.mnav.getAttribute('role') === null && a.mnav.getAttribute('aria-modal') === null,
+    'khi ĐÓNG không được có role/aria-modal — thấy ' + a.mnav.getAttribute('role'));
+  a.click(a.burger); await wait(80);
+  ok(a.mnav.getAttribute('role') === 'dialog', 'mở ra phải thành role="dialog"');
+  ok(a.mnav.getAttribute('aria-modal') === 'true', 'mở ra phải có aria-modal="true"');
+  ok(a.mnav.contains(a.doc.activeElement), 'mở ra phải đưa focus vào panel — thấy ' + (a.doc.activeElement || {}).tagName);
+
+  const foc = [...a.mnav.querySelectorAll('a[href], button')];
+  ok(foc.length >= 8, 'drawer phải có ≥8 mục focus được — thấy ' + foc.length);
+  foc[foc.length - 1].focus();
+  a.key('Tab'); await wait(30);
+  ok(a.doc.activeElement === foc[0], 'Tab ở mục CUỐI phải vòng về mục ĐẦU (bẫy hai chiều)');
+  foc[0].focus();
+  a.key('Tab', { shiftKey: true }); await wait(30);
+  ok(a.doc.activeElement === foc[foc.length - 1], 'Shift+Tab ở mục ĐẦU phải vòng về mục CUỐI');
+  a.doc.body.focus();
+  a.key('Tab'); await wait(30);
+  ok(a.mnav.contains(a.doc.activeElement), 'focus LỌT RA NGOÀI panel phải bị kéo về — đây là đúng trường hợp aria-modal hứa mà bản cũ không giữ');
+
+  /* vuốt sang trái đóng, và transform phải được dọn */
+  a.mnav.dispatchEvent(a.pe('pointerdown', 300, 300)); await wait(10);
+  a.mnav.dispatchEvent(a.pe('pointermove', 260, 302)); await wait(10);
+  ok(a.mnav.classList.contains('drag') && /translate3d\(-40px/.test(a.mnav.style.transform),
+    'kéo ngang phải cho panel dính theo ngón tay — thấy "' + a.mnav.style.transform + '"');
+  a.mnav.dispatchEvent(a.pe('pointermove', 200, 305)); await wait(10);
+  a.mnav.dispatchEvent(a.pe('pointerup', 200, 305)); await wait(80);
+  ok(!a.mnav.classList.contains('on'), 'vuốt trái 100px phải đóng drawer');
+  ok(a.mnav.style.transform === '', 'thả tay rồi phải dọn transform — để sót thì lần mở sau panel lệch sẵn');
+  ok(a.mnav.getAttribute('aria-modal') === null, 'đóng bằng vuốt cũng phải gỡ aria-modal');
+
+  /* mở lại: kéo DỌC không được cướp cuộn */
+  a.click(a.burger); await wait(80);
+  ok(a.mnav.classList.contains('on'), 'mở lại được sau khi vuốt đóng');
+  a.mnav.dispatchEvent(a.pe('pointerdown', 300, 200)); await wait(10);
+  a.mnav.dispatchEvent(a.pe('pointermove', 296, 320)); await wait(10);
+  ok(!a.mnav.classList.contains('drag') && a.mnav.style.transform === '',
+    'kéo DỌC (cuộn danh sách) không được kích hoạt vuốt-đóng');
+  /* kéo ngang nhưng chưa đủ ngưỡng thì không đóng */
+  a.mnav.dispatchEvent(a.pe('pointerdown', 300, 300)); await wait(10);
+  a.mnav.dispatchEvent(a.pe('pointermove', 270, 301)); await wait(10);
+  a.mnav.dispatchEvent(a.pe('pointerup', 270, 301)); await wait(80);
+  ok(a.mnav.classList.contains('on'), 'kéo ngang 30px (dưới ngưỡng 60px) thì drawer phải Ở LẠI — chạm nhầm không được đóng menu');
+
+  /* Esc đóng + trả focus về nút ☰ */
+  a.key('Escape'); await wait(80);
+  ok(!a.mnav.classList.contains('on'), 'Esc phải đóng drawer');
+  ok(a.doc.activeElement === a.burger, 'Esc phải trả focus về nút mở menu — không thì người dùng bàn phím bị lạc');
+
+  /* --- B. máy BẬT GIẢM CHUYỂN ĐỘNG: focus vẫn phải vào panel --- */
+  const b = await moMenu({
+    setup(w) {
+      w.matchMedia = (q) => ({
+        matches: /prefers-reduced-motion/.test(q),
+        media: q, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}
+      });
+    }
+  });
+  ok(b.win.matchMedia('(prefers-reduced-motion: reduce)').matches === true, 'harness phải thật sự bật giảm chuyển động');
+  b.click(b.burger); await wait(80);
+  ok(b.mnav.classList.contains('on'), 'giảm chuyển động: drawer vẫn mở');
+  ok(b.mnav.contains(b.doc.activeElement),
+    'giảm chuyển động: focus VẪN phải vào panel — bản cũ gác sau !reduce nên người bật giảm chuyển động phải Tab mò');
+  const focB = [...b.mnav.querySelectorAll('a[href], button')];
+  focB[focB.length - 1].focus();
+  b.key('Tab'); await wait(30);
+  ok(b.doc.activeElement === focB[0], 'giảm chuyển động: bẫy Tab vẫn phải chạy');
+
+  console.log(JSON.stringify({
+    errors: loi,
+    checked: 'drawer là hộp thoại thật (role/aria-modal gắn khi mở, gỡ khi đóng, bẫy Tab hai chiều, focus lọt ra ngoài bị kéo về) kể cả khi bật giảm chuyển động; vuốt trái ≥60px mới đóng, kéo dọc không cướp cuộn, transform được dọn; safe-area cho drawer + #toTop; vùng chạm ≥44/46px trên máy chạm; một khối .mnav-x duy nhất; khối danh tính có chỗ trong markup + paintAuth + CSS'
+  }, null, 1));
+  process.exit(loi ? 1 : 0);
+})().catch((e) => { console.error('✗ lỗi chạy jsdom: ' + (e && e.message)); process.exit(1); });
