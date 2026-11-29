@@ -203,7 +203,13 @@ function gzipSize(relPath) {
        liên hệ gì với trang thật. Đây là màn hình quản trị trên máy tính, không
        phải trang người đọc; ngân sách trang đọc (home/reader) giữ nguyên. */
     adminInitial: {
-      files: ['admin.html', 'admin-real.js'],
+      /* §1.41: thêm admin-fonts.css (4,6 kB thô) — tờ @font-face bóc từ src/cz.css
+         mà admin.html nay nạp thay cho ba dòng Google Fonts cũ. Tệp woff2 vẫn KHÔNG
+         tính ở đây, đúng chính sách sẵn có: font là tài nguyên cache immutable một
+         năm, không nằm trong PRECACHE, và trang công khai cũng không bị tính.
+         Đổi lại admin BỚT được hai lượt preconnect + một lượt CSS ra host ngoài
+         (ba lượt đó chưa từng nằm trong bảng này vì không phải byte của ta). */
+      files: ['admin.html', 'admin-real.js', 'admin-fonts.css'],
       /* Vòng 18c: 115 → 125 kB. Vòng 18 thêm số liệu THẬT cho tab Thống kê
          (biểu đồ lượt đọc theo ngày, phiếu theo chương), bảng Kiểm tra dữ liệu
          đọc số chương từ /api/book cho từng bộ, và khối Sức khoẻ KV ở Cài đặt.

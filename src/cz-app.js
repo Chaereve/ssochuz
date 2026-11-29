@@ -1206,8 +1206,11 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
 
   /* cài đặt đọc — 2 font (serif/sans), nền TỐI duy nhất, lưu ở `ssochuz-reader`.
      Hàng reaction cuối chương luôn bật nên không còn công tắc ở đây. */
+  /* §1.41 — width mặc định 720 → 680px. Số đo: Literata trên data/book có
+     advance trung bình 0,479 em nên 720px − 48px lề = 672px ra ~78 ký tự/dòng
+     (ngoài dải 60–75 của Material 3 / Butterick); 680 − 48 = 632px ra ~73. */
   var RD_DEF = {
-    size: 18, font: 'serif', line: 1.85, para: 1.05, theme: 'toi', width: 720, justify: 0
+    size: 18, font: 'serif', line: 1.85, para: 1.05, theme: 'toi', width: 680, justify: 0
   };
   var RD_FONTS = { serif: 1, sans: 1 };
   var RD_THEMES = { toi: 1 };
@@ -1222,6 +1225,18 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     if (cur.font && !RD_FONTS[cur.font]) {
       cur.font = (cur.font === 'sans' || cur.font === 'bevn' || cur.font === 'roboto' || cur.font === 'inter' || cur.font === 'arial') ? 'sans' : 'serif';
     }
+    /* §1.41 — ba mức cột đổi 640/720/900 → 640/680/820 (đo lại bằng ký tự/dòng
+       thật, xem tests/t_rd_measure.js). Cấu hình lưu trong máy người đọc phải đi
+       theo, nhưng theo ĐÚNG Ý họ chứ không phải theo con số:
+       · 720 là MẶC ĐỊNH cũ ⇒ máy còn giữ 720 là máy chưa từng chỉnh cột, cho rơi
+         về mặc định mới. Xoá khoá thay vì ghi 680 để lần đổi mặc định sau không
+         phải thêm một nhánh di dời nữa.
+       · 900 là mức 'Rộng' cũ ⇒ họ ĐÃ chủ động chọn rộng, nên dời sang 'Rộng' mới
+         820. Để nguyên 900 thì cột vẫn rộng nhưng trong bảng cài đặt KHÔNG nút nào
+         đang sáng (900 không còn là mức nào cả) — người đọc tưởng mình chưa chọn gì.
+       · 640 ('Hẹp') giữ nguyên: mức đó không đổi nên không được đụng vào. */
+    if (cur.width === 720) delete cur.width;
+    else if (cur.width === 900) cur.width = 820;
     /* cấu hình cũ (kem/sang/xam/sepia…) đều dồn về tối */
     cur.theme = 'toi';
     return Object.assign({}, RD_DEF, cur);
@@ -2258,6 +2273,9 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
           '<span class="logo mnav-brand">' + MARK() + '</span>' +
           '<button class="mnav-x" id="czMnavX" type="button" aria-label="Đóng menu">' + icon('x', 'i-s') + '</button>' +
         '</div>' +
+        /* danh tính người dùng (vẽ trong paintAuth): bản cũ chỉ có nút Đăng xuất
+           ở cuối, nên mở menu ra không biết mình đang đăng nhập bằng tài khoản nào */
+        '<span id="czMnavId"></span>' +
         '<nav id="czNav" aria-label="Điều hướng chính">' + mLinks + '</nav>' +
         /* mục Quản trị được vẽ trong paintAuth(): người thường KHÔNG thấy */
         '<span id="czAuthMWrap"></span>' +
@@ -2312,6 +2330,21 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
           mwrap.innerHTML = (ad ? '<a href="/admin" id="czAuthMAdmin">' + icon('shield', 'i-s') + ' Quản trị</a>' : '') +
             '<button id="czAuthM">' + icon('logout', 'i-s') + ' <span id="czAuthMTxt">Đăng xuất</span></button>';
         }
+        /* DANH TÍNH trong drawer: bản cũ mở menu ra chỉ thấy tám mục với nút Đăng
+           xuất, không biết mình đang vào bằng tài khoản nào (thông tin đó chỉ có ở
+           menu tài khoản trên thanh đầu — thứ mà điện thoại phải bấm thêm một nhịp
+           mới thấy). Khối này là span tĩnh, KHÔNG phải link/nút, nên không đổi số
+           mục điều hướng và không tạo ra một lối vào trùng. */
+        var mid = host.querySelector('#czMnavId');
+        if (mid) {
+          mid.innerHTML = '<span class="mnav-id">' +
+            (u.picture
+              ? '<img src="' + esc(u.picture) + '" alt="" referrerpolicy="no-referrer">'
+              : '<span class="ava">' + esc(String(u.name || u.email || 'B')[0].toUpperCase()) + '</span>') +
+            '<span class="mnav-idtx"><b>' + esc(u.name || 'Bạn đọc') + '</b>' +
+            (u.email ? '<span>' + esc(u.email) + '</span>' : '') +
+            (ad ? '<em class="role">' + icon('shield', 'i-s') + 'quản trị</em>' : '') + '</span></span>';
+        }
       } else {
         btn.classList.remove('hasuser');
         if (ic0) ic0.innerHTML = icon('user', 'i-s');
@@ -2322,6 +2355,8 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
           mwrap.innerHTML = '<button id="czAuthM">' + icon('user', 'i-s') +
             ' <span id="czAuthMTxt">Đăng nhập</span></button>';
         }
+        var mid0 = host.querySelector('#czMnavId');
+        if (mid0) mid0.innerHTML = '';      /* đăng xuất rồi thì không để danh tính cũ */
       }
       /* gắn lại sự kiện vì innerHTML vừa được vẽ mới */
       var editBtn = host.querySelector('#czAuthEdit');
@@ -2392,6 +2427,14 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     var lastMenuOn = null;
     function paintMenu() {
       var on = mnav.classList.contains('on');
+      /* Drawer này CÓ scrim và khoá cuộn trang sau lưng, tức cư xử như hộp thoại
+         modal, nhưng bản cũ chỉ là <aside> — không role, không aria-modal, KHÔNG
+         bẫy focus: Tab đi tuột ra trang phía sau. Đúng cái APG cảnh báo là "gây hậu
+         quả nặng". §1.26 đã chữa cho ngăn kéo của trang đọc, lần này chữa nốt ngăn
+         điều hướng chính. role/aria-modal chỉ gắn khi MỞ (gắn sẵn lúc đóng thì công
+         nghệ trợ giúp quét cây vẫn tưởng có một modal đang chặn trang). */
+      if (on) { mnav.setAttribute('role', 'dialog'); mnav.setAttribute('aria-modal', 'true'); }
+      else { mnav.removeAttribute('role'); mnav.removeAttribute('aria-modal'); }
       burger.setAttribute('aria-expanded', on ? 'true' : 'false');
       burger.setAttribute('aria-label', on ? 'Đóng menu' : 'Mở menu');
       if (mscrim) mscrim.classList.toggle('on', on);
@@ -2408,8 +2451,12 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       paintMenu();
       /* tô sáng mục đang đọc đúng lúc panel mở (thay cho listener scroll cũ) */
       if (host._navRefresh) host._navRefresh();
+      /* ĐƯA FOCUS VÀO PANEL là việc của điều hướng bàn phím, không phải chuyển động:
+         bản cũ gác sau `!reduce` nên người bật giảm chuyển động mở menu mà tiêu điểm
+         vẫn nằm ở nút ☰ — họ phải Tab mò qua cả thanh đầu trang mới vào được menu.
+         `preventScroll: true` đã đủ để không có cú nhảy nào xảy ra. */
       var first = mnav.querySelector('a, button');
-      if (first && first.focus && !reduce) { try { first.focus({ preventScroll: true }); } catch (err) {} }
+      if (first && first.focus) { try { first.focus({ preventScroll: true }); } catch (err) {} }
     }
     function closeMenuNav(back) {
       if (!mnav.classList.contains('on')) return;
@@ -2431,9 +2478,53 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       if (e.target.closest && (e.target.closest('#czMnav') || e.target.closest('#czBurger'))) return;
       closeMenuNav();
     });
+    /* Esc đóng + bẫy Tab/Shift+Tab trong panel, GỘP MỘT listener: dùng lại
+       dialogFocusables() của hộp thoại nên không nhân bản danh sách selector.
+       Nghe ở DOCUMENT chứ không ở mnav: nếu focus đã lọt ra ngoài panel thì
+       keydown không đi QUA mnav, gắn trên đó sẽ không bao giờ bắt được đúng
+       trường hợp cần cứu nhất. */
     d.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && mnav.classList.contains('on')) { closeMenuNav(true); }
+      if (!mnav.classList.contains('on')) return;
+      if (e.key === 'Escape') return closeMenuNav(true);
+      if (e.key !== 'Tab') return;
+      var list = dialogFocusables(mnav);
+      if (!list.length) { e.preventDefault(); return; }
+      var a = d.activeElement;
+      if (e.shiftKey && (a === list[0] || !mnav.contains(a))) { e.preventDefault(); list[list.length - 1].focus(); }
+      else if (!e.shiftKey && (a === list[list.length - 1] || !mnav.contains(a))) { e.preventDefault(); list[0].focus(); }
     });
+    /* VUỐT SANG TRÁI ĐỂ ĐÓNG — phần đáng giá nhất của bottom-sheet (vaul, MIT) đem
+       sang drawer mà không đổi cấu trúc: kéo theo tay rồi thả, quá 60px là đóng.
+       Chỉ nhận khi ý định NGANG thắng dọc (tỉ lệ 1.4:1) nên cuộn danh sách vẫn
+       bình thường; bỏ qua chuột (đã có nút X và scrim) và không cướp bấm trên
+       link/nút. `drag` tắt transition để panel dính theo ngón tay. */
+    var dgX = null, dgOn = false;
+    mnav.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' || e.target.closest('a, button')) return;
+      dgX = e.clientX; dgOn = false; mnav._dgY = e.clientY;
+    });
+    mnav.addEventListener('pointermove', function (e) {
+      if (dgX === null) return;
+      var dx = e.clientX - dgX, dy = e.clientY - (mnav._dgY || 0);
+      if (!dgOn) {
+        if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.4) return;   /* ý định dọc ⇒ để nó cuộn */
+        dgOn = true; mnav.classList.add('drag');
+        try { mnav.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      if (dx > 0) dx = 0;                                        /* chỉ cho kéo ra ngoài */
+      mnav.style.transform = 'translate3d(' + dx + 'px,0,0)';
+    });
+    function dgEnd(e) {
+      if (dgX === null) return;
+      var dx = (e && typeof e.clientX === 'number') ? e.clientX - dgX : 0;
+      dgX = null;
+      mnav.classList.remove('drag');
+      mnav.style.transform = '';
+      if (dgOn && dx < -60) closeMenuNav(true);
+      dgOn = false;
+    }
+    mnav.addEventListener('pointerup', dgEnd);
+    mnav.addEventListener('pointercancel', dgEnd);
     host.querySelector('#czJump').addEventListener('click', function () { openJump(); });
     var insBtn = host.querySelector('#czInstall');
     if (insBtn) insBtn.addEventListener('click', function () { installApp(); });
@@ -2648,7 +2739,32 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     return esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length));
   }
   /* -- tìm kiếm nổi (Ctrl+K) ------------------------------------------- */
-  var jumpMounted = false, jumpList = [], jumpCur = 0;
+  var jumpMounted = false, jumpList = [], jumpCur = 0, jumpOpts = [];
+  /* TÌM GẦN ĐÂY — pattern của cmdk (pacocoursey, MIT): bảng lệnh mở ra là phải
+     có việc để làm ngay, không phải một tờ giấy trắng chờ người ta nghĩ ra thứ
+     cần gõ. Lưu tối đa 5 cụm, mới nhất trước, bỏ trùng không phân biệt hoa
+     thường. localStorage có thể bị chặn (chế độ riêng tư) nên mọi lối vào đều
+     bọc try/catch — hỏng thì palette vẫn chạy, chỉ mất nhóm này. */
+  var RJUMP = 'cz.jump.recent';
+  function recentGet() {
+    try {
+      var raw = w.localStorage.getItem(RJUMP);
+      var a = raw ? JSON.parse(raw) : [];
+      return Array.isArray(a) ? a.filter(function (x) { return typeof x === 'string' && x.trim(); }).slice(0, 5) : [];
+    } catch (e) { return []; }
+  }
+  function recentPut(q) {
+    var t = String(q || '').trim();
+    if (!t) return;
+    try {
+      var a = recentGet().filter(function (x) { return x.toLowerCase() !== t.toLowerCase(); });
+      a.unshift(t);
+      w.localStorage.setItem(RJUMP, JSON.stringify(a.slice(0, 5)));
+    } catch (e) { /* không lưu được thì thôi */ }
+  }
+  function recentClear() {
+    try { w.localStorage.removeItem(RJUMP); } catch (e) { /* bỏ qua */ }
+  }
   function openJump() {
     var box = d.getElementById('czJumpBox');
     if (!box) {
@@ -2659,24 +2775,57 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
           '<input id="czJumpInput" type="search" placeholder="Tìm truyện, tác giả, couple…" autocomplete="off" spellcheck="false" ' +
             'role="combobox" aria-expanded="true" aria-controls="czJumpRes" aria-autocomplete="list" aria-label="Tìm truyện, tác giả, couple">' +
           '<button class="qx" type="button" data-close aria-label="Đóng tìm kiếm">' + icon('x', 'i-s') + '</button></div>' +
-        '<div class="jhead"><span>Truyện</span><em id="czJumpCnt"></em></div>' +
+        '<div class="jhead"><span id="czJumpCtx">Truyện</span><em id="czJumpCnt"></em></div>' +
         '<div class="res" id="czJumpRes" role="listbox" aria-label="Kết quả tìm kiếm"></div>' +
         '<div class="foot"><span><kbd>↑</kbd><kbd>↓</kbd> chọn</span>' +
           '<span><kbd>↵</kbd> mở</span><span><kbd>Esc</kbd> đóng</span></div></div>';
       d.body.appendChild(box);
-      box.addEventListener('click', function (e) { if (e.target.classList.contains('scrim') || e.target.closest('[data-close]')) close(); });
+      box.addEventListener('click', function (e) {
+        if (e.target.classList.contains('scrim') || e.target.closest('[data-close]')) return close();
+        /* bấm một cụm "Tìm gần đây" ⇒ đền cụm đó vào ô và tìm lại, KHÔNG nhảy
+           trang: người dùng bấm để LỌC tiếp, không phải để rời bảng tìm. */
+        var rc = e.target.closest('[data-q]');
+        if (rc) {
+          e.preventDefault();
+          var i1 = box.querySelector('#czJumpInput');
+          i1.value = rc.getAttribute('data-q');
+          paint(i1.value);
+          i1.focus();
+          return;
+        }
+        if (e.target.closest('[data-clear-recents]')) {
+          e.preventDefault();
+          recentClear();
+          paint(box.querySelector('#czJumpInput').value);
+          return;
+        }
+        /* bấm một kết quả thật ⇒ nhớ cụm vừa gõ cho lần mở sau */
+        if (e.target.closest('#czJumpRes [role="option"]')) recentPut(box.querySelector('#czJumpInput').value);
+      });
       var input = box.querySelector('#czJumpInput');
       input.addEventListener('input', function () { paint(input.value); });
       input.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') return close();
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
           e.preventDefault();
-          jumpCur = Math.max(0, Math.min(jumpList.length - 1, jumpCur + (e.key === 'ArrowDown' ? 1 : -1)));
+          /* kẹp theo jumpOpts (mọi mục chọn được, gồm cả "Tìm gần đây" là <button>) chứ
+             không theo jumpList (chỉ truyện) — kẹp sai là phím ↓ đứng lại ở nhóm đầu */
+          jumpCur = Math.max(0, Math.min(jumpOpts.length - 1, jumpCur + (e.key === 'ArrowDown' ? 1 : -1)));
           paintLast();
         }
         if (e.key === 'Enter') {
-          var a = box.querySelectorAll('#czJumpRes a')[jumpCur];
-          if (a) location.href = a.getAttribute('href');
+          /* chọn bằng phím: mục "tìm gần đây" thì ĐỀN cụm đó vào ô (không nhảy
+             trang), mục truyện thì ghi nhớ cụm đang gõ rồi mới đi. */
+          var o0 = jumpOpts[jumpCur];
+          if (!o0) return;
+          if (o0.hasAttribute('data-q')) {
+            var i0 = box.querySelector('#czJumpInput');
+            i0.value = o0.getAttribute('data-q');
+            paint(i0.value);
+            return;
+          }
+          recentPut(input.value);
+          location.href = o0.getAttribute('href');
         }
       });
       box._close = close;
@@ -2717,32 +2866,80 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       .sort(function (a, b) { return b.s - a.s || (b.n.chapters - a.n.chapters); })
       .slice(0, 24).map(function (x) { return x.n; });
     jumpCur = 0;
-    if (!jumpList.length) {
-      var c0 = box.querySelector('#czJumpCnt');
-      if (c0) c0.textContent = '';
-      res.innerHTML = ql
-        ? '<div class="jem"><b>Không tìm thấy “' + esc(String(q).trim()) + '”</b><span>Thử tên khác, hoặc tìm theo tác giả / couple.</span></div>'
-        : '<div class="jem"><b>Đang tải thư viện…</b></div>';
-      return;
-    }
-    var cnt = box.querySelector('#czJumpCnt');
-    if (cnt) cnt.textContent = jumpList.length + ' bộ';
-    res.innerHTML = jumpList.map(function (n, i) {
+    var cnt = box.querySelector('#czJumpCnt'), ctx = box.querySelector('#czJumpCtx');
+    /* một dòng kết quả dùng cho CẢ ba nhóm — cùng một kiểu nên mắt không phải
+       học lại; `right` là chữ cột phải (số chương, hoặc "chương N" với đọc tiếp) */
+    function bookRow(n, right) {
       var im = coverSrc(n);
       /* dòng phụ chỉ có tác giả · couple; số chương dồn sang cột phải để mắt
          quét tên trước, không phải đọc hết câu */
       var meta = [n.author, n.couple].filter(Boolean).map(esc).join(' · ');
-      var ch = (parseInt(n.chapters, 10) || 0) > 0 ? countText(n) : '';
-      return '<a href="' + esc(storyURL(n.slug)) + '" role="option" aria-selected="' + (i === 0 ? 'true' : 'false') + '"' +
-        (i === 0 ? ' class="on"' : '') + '>' +
+      var ch = right != null ? right : ((parseInt(n.chapters, 10) || 0) > 0 ? countText(n) : '');
+      return '<a href="' + esc(storyURL(n.slug)) + '" role="option" aria-selected="false">' +
         '<span class="th">' + (im ? '<img src="' + esc(im) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '') + '</span>' +
         '<span class="tx"><b>' + jumpHL(n.title, ql) + '</b><span>' + meta + '</span></span>' +
         '<span class="ch">' + esc(ch) + '</span></a>';
-    }).join('');
+    }
+    if (!jumpList.length) {
+      if (cnt) cnt.textContent = '';
+      if (ctx) ctx.textContent = 'Truyện';
+      res.innerHTML = ql
+        ? '<div class="jem"><b>Không tìm thấy “' + esc(String(q).trim()) + '”</b><span>Thử tên khác, hoặc tìm theo tác giả / couple.</span></div>'
+        : '<div class="jem"><b>Đang tải thư viện…</b></div>';
+      jumpOpts = [];
+      return;
+    }
+    /* một khung nhóm dùng ba lần — viết tay ba lần là ba lần lặp chuỗi dài */
+    function grp(label, body, extra) {
+      return '<div class="jg" role="group" aria-label="' + esc(label) + '"><span class="jgl">' + esc(label) +
+        (extra || '') + '</span>' + body + '</div>';
+    }
+    var html = '';
+    if (ql) {
+      /* CÓ GÕ: đúng một nhóm kết quả, y như trước — không chèn gì làm chậm mắt */
+      if (ctx) ctx.textContent = 'Truyện';
+      if (cnt) cnt.textContent = jumpList.length + ' bộ';
+      html = jumpList.map(function (n) { return bookRow(n); }).join('');
+    } else {
+      /* CHƯA GÕ GÌ (pattern cmdk — MIT, github.com/pacocoursey/cmdk): bảng tìm mở
+         ra phải có việc làm ngay. Hai nhóm trên cùng là thứ CỦA RIÊNG người này
+         (vừa tìm gì, đang đọc dở bộ nào), nhóm cuối vẫn là danh sách toàn thư viện
+         như bản cũ nên không mất lối vào nào. */
+      var rec = recentGet();
+      var rows = [];
+      try { rows = (w.CZPersonal && w.CZPersonal.progressRows) ? w.CZPersonal.progressRows().slice(0, 3) : []; }
+      catch (e) { rows = []; }
+      var bySlug = {};
+      lib.forEach(function (n) { bySlug[n.slug] = n; });
+      /* progressRows() đã sắp theo updatedAt giảm dần nên nhóm này đúng thứ tự
+         "vừa đọc gì gần đây" — cùng một nguồn với dải Đọc tiếp trên trang chủ,
+         không nhân bản logic sắp xếp ra chỗ thứ hai */
+      var resume = rows.map(function (r) {
+        var n = bySlug[r.slug];
+        if (!n) return null;
+        var ci = parseInt(r.chapterIndex, 10) || 0;
+        return bookRow(n, ci > 0 ? 'chương ' + ci : '');
+      }).filter(Boolean);
+      if (rec.length) {
+        html += grp('Tìm gần đây', '<span class="jrecs">' + rec.map(function (t) {
+          return '<button type="button" class="jrec" role="option" aria-selected="false" data-q="' + esc(t) + '">' +
+            icon('clock', 'i-s') + '<span>' + esc(t) + '</span></button>';
+        }).join('') + '</span>', '<button type="button" class="jgc" data-clear-recents>Xoá</button>');
+      }
+      if (resume.length) html += grp('Đọc tiếp', resume.join(''));
+      if (ctx) ctx.textContent = (rec.length || resume.length) ? 'Tất cả truyện' : 'Truyện';
+      if (cnt) cnt.textContent = jumpList.length + ' bộ';
+      html += grp('Tất cả truyện', jumpList.map(function (n) { return bookRow(n); }).join(''));
+    }
+    res.innerHTML = html;
+    /* jumpOpts là NGUỒN SỰ THẬT cho phím ↑/↓/↵: lấy theo role chứ không theo thẻ,
+       vì nhóm "Tìm gần đây" là <button> (điền cụm vào ô) chứ không phải <a>. */
+    jumpOpts = Array.prototype.slice.call(res.querySelectorAll('[role="option"]'));
+    if (jumpOpts[0]) { jumpOpts[0].classList.add('on'); jumpOpts[0].setAttribute('aria-selected', 'true'); }
   }
   function paintLast() {
     var box = d.getElementById('czJumpBox'); if (!box) return;
-    var as = box.querySelectorAll('#czJumpRes a');
+    var as = box.querySelectorAll('#czJumpRes [role="option"]');
     Array.prototype.forEach.call(as, function (a, i) {
       var on = i === jumpCur;
       a.classList.toggle('on', on);
@@ -3403,6 +3600,19 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     try { w.dispatchEvent(new CustomEvent('cz:stats', { detail: s })); } catch (e) {}
   }
 
+  /* KHUNG CHỜ DÙNG CHUNG (§1.39). Trước nay chuỗi .skcard bị chép tay hai lần
+     trong cz-home.js, còn trang Tác giả / Couple / Chuyển thể thì KHÔNG có khung
+     chờ nào — đo bằng jsdom với fetch trễ 1,2s thấy <main> của hai trang đó chỉ
+     còn 35–37 ký tự chữ, tức một mảng trắng đúng chỗ đáng lẽ là lưới thẻ. Một hàm
+     ở đây để mọi trang vẽ cùng MỘT hình dạng khung chờ (và để thêm trang mới thì
+     tự có, không phải nhớ). `cls` là lớp phụ cho khung chờ nằm ngang của thẻ
+     người (.psk) — mượn lại shimmer của .skel nên không tốn thêm animation. */
+  function skel(n, cls) {
+    var one = '<div class="skcard' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' +
+      '<span class="skth"></span><span class="skl"></span><span class="skl short"></span></div>';
+    return new Array((parseInt(n, 10) || 0) + 1).join(one);
+  }
+
   w.CZ = {
     API: API, COMMUNITY_API: normalizeApi(w.CZ_COMMUNITY_API) || API, normalizeApi: normalizeApi,
     registry: registry, purgeRegistry: purgeRegistry, book: book, forgetBook: forgetBook, toc: toc, forgetToc: forgetToc, chapter: chapter, forgetChapter: forgetChapter, stats: stats, refreshStats: refreshStats, schedule: schedule,
@@ -3431,7 +3641,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     chapEmpty: chapterIsEmpty,
     chapHasMedia: chapterHasMedia,
     storyURL: storyURL, readURL: readURL, slugify: slugify, qs: qs, copy: copy, download: download,
-    card: card, coverFB: coverFB, coverSrc: coverSrc, bookCover: bookCover, mountRail: mountRail, reveal: reveal,
+    card: card, skel: skel, coverFB: coverFB, coverSrc: coverSrc, bookCover: bookCover, mountRail: mountRail, reveal: reveal,
     scrollUI: scrollUI, slide: slide, pageFx: pageFx, pop: pop, setIcon: setIcon, shake: shake,
     msWait: function () { return ms('--t-close', 150); }, ink: ink, inkAll: inkAll,
     mountShell: mountShell, mountHeader: mountHeader, mountFooter: mountFooter,

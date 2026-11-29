@@ -202,6 +202,19 @@
   function init(kind) {
     KIND = kind === 'couple' ? 'couple' : 'author';
     CZ.mountShell({ active: KIND === 'couple' ? 'couples' : 'authors' });
+    /* KHUNG CHỜ (§1.39) — một chỗ này chữa cả HAI trang (Tác giả và Couple) vì cả
+       hai đều do CZPeople.init() vẽ vào #ppGrid. Đo bằng jsdom với fetch trễ 1,2s:
+       <main> của hai trang chỉ còn 35–37 ký tự chữ, tức mảng trắng đúng chỗ đáng lẽ
+       là lưới thẻ người. `.psk` là biến thể NẰM NGANG (bìa trái + hai dòng)
+       vì .pcard thật xếp hàng ngang chứ không dựng đứng như thẻ truyện. */
+    var g = document.querySelector('#ppGrid');
+    if (g) {
+      /* data-kind cho CSS biết bìa xếp lớp rộng bao nhiêu: tác giả 1 bìa = 44px,
+         couple 2 bìa chồng lấn −22px = 66px. Khung chờ sai bề rộng thì lúc thẻ
+         thật thế chỗ, cột chữ nhảy ngang một cái rất lộ. */
+      g.setAttribute('data-kind', KIND);
+      if (!g.childElementCount) g.innerHTML = CZ.skel(12, 'psk');
+    }
     /* registry (KV → cache → file tĩnh) về mới có dữ liệu để vẽ */
     CZ.registry().then(function () { paint(); }).catch(function () { paint(); });
     /* đổi hash tay thì vẽ lại (link ?q= thường tải lại trang nên không cần popstate) */

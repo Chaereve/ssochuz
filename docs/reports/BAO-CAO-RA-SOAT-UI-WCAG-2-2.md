@@ -1030,13 +1030,202 @@ Test mới **`t_admin_polish.js`**: soi cả src lẫn bản build (0 cỡ lửn
 
 ---
 
+### 1.37. Trang chủ + bảng tìm: hero hết mảng trống, ⌘K mở ra là có việc làm ngay
+
+Người dùng yêu cầu "check xem trang chủ và Menu còn chỗ nào cần cải thiện UI UX ko? Nếu có thì hỏi ý + tìm hiểu open source UI UX elements". Đã hỏi ý trước khi làm (người dùng chọn: làm cả ba nhóm việc, còn hướng menu thì **xem mockup trước khi quyết**), và tra giấy phép ba thư viện trên registry npm TRƯỚC khi nhận làm căn cứ — bài học §1.22 (hover.css bị loại vì `license: None`):
+
+| Thư viện | Phiên bản | Giấy phép | Dùng làm gì |
+|---|---|---|---|
+| `cmdk` (pacocoursey) | 1.1.1 | **MIT** | Pattern bảng lệnh: mở ra là có nhóm "gần đây" + gợi ý, không phải tờ giấy trắng |
+| `vaul` (emilkowalski) | 1.1.2 | **MIT** | Pattern bottom-sheet: trượt lên từ đáy + núm kéo-thả để đóng |
+| `react-loading-skeleton` | 3.5.0 | **MIT** | Đối chiếu cách skeleton thích ứng — repo đã tự làm từ §1.28 nên không cần |
+
+Cả ba là component React; web này là vanilla JS nên **chỉ mượn pattern, không cài thư viện** (thêm React vào trang chủ để đổi một bảng tìm là trả giá quá đắt về ngân sách).
+
+**1 · Hero là khối duy nhất không có khung chờ.** §1.28 đã gắn skeleton cho bốn khối (Mới cập nhật · Đáng xem · Ranking · Lịch) nhưng hero — khối TO NHẤT, đập vào mắt đầu tiên — vẫn chỉ được dựng sau khi registry về. Đo bằng jsdom với fetch trễ 1,2 giây: ở mốc 250ms, `#hero` có `childElementCount = 0` trong khi bốn khối kia đã có 227–600 ký tự khung chờ ⇒ một dải trống cao `clamp(380px, 42vh, 480px)` nằm trên đầu trang, đọc thành "trang hỏng". Nay `homeSkel()` vẽ `.hsk-hero` đúng hình dạng banner thật (cột chữ | quạt 5 bìa) và **chép đúng số đo của `.hero .hb-grid`** (max-width, padding 22/24/16, tỉ lệ cột `.84fr/1.16fr`, gap 32px, min-height) — vì khung chờ sai hình dạng thì chỉ đổi "mảng trống" lấy "cú nhảy bố cục", tức chữa một bệnh bằng một bệnh khác. Khổ ≤640px banner về một cột nên khung chờ cũng phải về một cột. Chỉ vẽ khi `#hero` thật sự rỗng (không ghi đè banner đã dựng khi quay lại tab), mượn lớp `.skel` sẵn có nên shimmer và luật `prefers-reduced-motion` không phải viết lại.
+
+**2 · Bảng tìm ⌘K: chưa gõ gì thì hiện một danh sách phẳng 24 bộ xếp theo SỐ CHƯƠNG.** Đính chính một nhận định sai của chính tôi lúc mới rà: tôi tưởng bảng tìm mở ra "trống trơn" — jsdom cho thấy nó có 24 kết quả, nhưng thứ tự đó (nhiều chương nhất trước) với người vừa quay lại thì gần như ngẫu nhiên, và không có gì là CỦA RIÊNG họ. Theo pattern cmdk, nay thêm hai nhóm trên cùng: **"Tìm gần đây"** (5 cụm trong `localStorage`, bấm một cụm là ĐIỀN vào ô rồi tìm lại chứ không rời bảng, kèm nút Xoá) và **"Đọc tiếp"** (3 bộ lấy từ `CZPersonal.progressRows()` — cùng nguồn và cùng thứ tự `updatedAt` với dải Đọc tiếp trên trang chủ, không nhân bản logic sắp xếp ra chỗ thứ hai). Nhóm **"Tất cả truyện"** vẫn giữ nguyên 24 bộ nên không mất lối vào cũ; khi ĐÃ gõ thì y như trước (một danh sách phẳng) để không chèn gì làm chậm mắt. Hai chỗ phải sửa theo mà nếu bỏ sót sẽ thành lỗi im lặng: phím ↑/↓ phải kẹp theo `jumpOpts` (mọi mục chọn được) chứ không theo `jumpList` (chỉ truyện) — kẹp sai là phím ↓ đứng lại ở nhóm đầu; và `paintLast()` phải chọn theo `[role="option"]` chứ không theo thẻ `a` — vì chip "Tìm gần đây" là `<button>`. Nhóm bọc `role="group"` + `aria-label` theo đúng ARIA listbox.
+
+**3 · Năm nút thanh đọc chỉ có `title`.** `title` là tooltip, không phải tên truy cập đáng tin (không hiện trên máy chạm; và `title="Đánh dấu chương (B)"` khiến trình đọc màn hình đọc luôn cả phím tắt trong khi `aria-keyshortcuts` đã khai — đọc trùng là nhiễu). Nay năm nút `#rdBack/#rdToc/#rdMark/#rdSet/#rdFocus` có `aria-label` sạch, và `rdMark` đổi `aria-label` theo trạng thái (trước đây chỉ đổi `title`). Nút thích/theo dõi đã làm đúng sẵn (`title` + `aria-label` song song) nên chỉ việc theo mẫu đó.
+
+**4 · Một báo động giả của chính công cụ rà.** `tools/scan_uiux.js` báo `<textarea#shelfDescription>` "KHÔNG TÊN", nhưng `my-space.html` có `<label class="fl" for="shelfDescription">Mô tả</label>` ngay dòng trên — hàm `nameOf()` chỉ xét `el.tagName === 'INPUT'` nên TEXTAREA/SELECT rơi thẳng xuống nhánh "không tên". Đã sửa công cụ (xét cả ba thẻ); sau khi sửa, `scan_uiux.js` báo **0 lỗi trên cả 6 trang**. Bài học: khi công cụ báo lỗi, việc đầu tiên là đọc mã của công cụ — báo động giả làm người ta đi sửa thứ không hỏng, và tệ hơn là làm mất tin những cảnh báo thật.
+
+**Menu di động: CHƯA đổi, chờ quyết định.** Drawer trượt trái hiện tại đã đúng APG (bẫy focus, Esc, scrim, `aria-expanded`, `aria-controls`, `aria-current="page"`, trả focus về nút mở) nên không có lỗi để sửa; câu hỏi là có đổi hướng tương tác không. Đã dựng **`mockup/ssochuz-menu-mockup.html`** — ba khung điện thoại 375×700 chạy được thật (mở/đóng, kéo núm xuống để đóng, Esc), dùng đúng bảng màu và cỡ điều khiển của `cz.css` để quyết định dựa trên thứ sẽ lên web chứ không phải bản vẽ đẹp riêng; kèm bảng so sánh 8 tiêu chí. Khuyến nghị là **B · bottom-sheet**: được lợi ích một-tay của phương án C mà không lấy vĩnh viễn 62px màn hình, không phải sắp lại `NAV`, và `cz.css` đang ở 89% trần nên thêm một thanh cố định là phải tách tệp. Phương án C (thanh nav dưới theo Material 3) vẫn dựng sẵn trong mockup nếu người dùng thích cảm giác "app đọc truyện".
+
+**Giá phải trả, nói thẳng:** `cz-app.js` 110,2 → **112,4 kB** (90% trần 125 kB, vượt ngưỡng CẢNH BÁO 110 kB — không vượt trần nên build vẫn xanh). Đã đòi lại một phần bằng cách gom ba lần lặp chuỗi nhóm vào một helper `grp()` (chỉ tiết kiệm 0,1 kB — chuỗi HTML vốn đã ngắn). `cz.css` 173,0 → 174,3 kB (89% trần 195 kB). `cz-home.js` không đổi cỡ (32,5 kB, 93% trần 35 kB) vì khung chờ hero chỉ thêm ~0,3 kB nguồn.
+
+Bài khoá mới `tests/t_home_palette.js`: so số đo `.hsk-hero` với `.hero .hb-grid` trên 5 thuộc tính (để không ai "sửa" khung chờ thành một hình dạng khác), bắt mobile một cột, rồi chạy jsdom ba màn — fetch chậm (hero phải có 5 bìa khung chờ, bốn khối kia vẫn skeleton), fetch thường (khung chờ phải biến mất, banner thật có slide), và palette (đủ nhóm, chip điền cụm, Xoá thật trong localStorage, Enter lưu cụm, phím ↓ tiến qua nhóm). **Đột biến 6/6 đỏ.** Hai lỗi của CHÍNH bài kiểm đã tự bắt: `indexOf('.hsk-hero {')` bốc nhầm bản mobile (nằm TRƯỚC bản gốc trong tệp) nên kết luận sai rằng khung chờ lệch banner — phải tìm theo dấu hiệu `max-width`; và `win.close()` giữa chừng làm callback lỗi của cz-home.js chạy trên document đã huỷ, khiến bài kiểm chết vì lỗi của nó chứ không phải của sản phẩm. `CZ_SW_VER` v39 · `npm run og` sinh lại 67 trang (truyen.html đổi) · hash CSP thêm cho mockup menu mới.
+
+---
+
+### 1.38. Giữ drawer trượt trái, chữa bốn thứ nó còn thiếu
+
+Người dùng xem `mockup/ssochuz-menu-mockup.html` rồi chốt: **"giữ nav menu cũ đi nhưng cải tiến hơn xíu"**. Vậy không đổi cấu trúc điều hướng (không bottom-sheet, không thanh nav dưới) — chỉ chữa những chỗ bản cũ chưa đạt. Decision được ghi ngay vào đầu mockup để tệp tư liệu không nói ngược với mã.
+
+Rà lại thì drawer hoá ra có **một lỗi a11y thật, không chỉ là thẩm mỹ**:
+
+**1 · Drawer cư xử như modal nhưng không phải hộp thoại.** Nó có scrim phủ trang và khoá cuộn (`body.nav-open { overflow: hidden }`), nhưng phần tử chỉ là `<aside aria-label="Menu điều hướng">`: không `role="dialog"`, không `aria-modal`, và **không bẫy focus** — Tab đi tuột ra trang phía sau, đúng chỗ APG cảnh báo "đánh dấu modal mà không cư xử như modal thì người dùng công nghệ trợ giúp chịu hậu quả nặng". §1.26 đã chữa đúng bệnh này cho ngăn kéo của trang đọc (`t_sheet_modal.js`), §1.22–§1.33 chữa tám hộp thoại — **ngăn điều hướng chính bị sót**. Nay `paintMenu()` gắn `role="dialog"` + `aria-modal="true"` khi MỞ và gỡ khi ĐÓNG (gắn sẵn lúc đóng thì công nghệ trợ giúp quét cây vẫn tưởng có một modal đang chặn trang), bẫy Tab/Shift+Tab hai chiều bằng `dialogFocusables()` sẵn có nên không nhân bản danh sách selector, và kéo focus lọt ra ngoài trở về panel. Listener Esc và Tab **gộp làm một** (cùng điều kiện "panel đang mở") thay vì gắn hai lần.
+
+**2 · Mở menu mà focus không vào panel khi máy bật giảm chuyển động.** `openMenu()` gác việc đưa focus sau `!reduce`. Đưa focus là việc của **điều hướng bàn phím**, không phải chuyển động — người bật giảm chuyển động (hoặc tiết kiệm pin) mở menu mà tiêu điểm vẫn nằm ở nút ☰, phải Tab mò qua cả thanh đầu trang mới vào được; `preventScroll: true` đã đủ để không gây cú nhảy nào. Bỏ điều kiện đó. Đây là loại lỗi mà cả axe lẫn test cũ đều không thấy: `t_mobile.js` chạy đúng kịch bản giảm chuyển động và kiểm menu mở/đóng, nhưng không kiểm tiêu điểm.
+
+**3 · Vùng chạm dưới chuẩn của chính kho này, và cả tệp chưa từng biết safe-area là gì.** Hàng menu 42px, nút đóng 34px — trong khi luật nội bộ là "vùng bấm ≥24px (≥44px khi chạm)" và khối `@media (pointer: coarse)` đã nâng bảy điều khiển khác (chip lọc, sao đánh giá, nút ×…). Nay hàng 46px, nút đóng 44px trên máy chạm. Cùng lúc phát hiện **`grep -c "env(safe-area" src/cz.css` = 0**: trên iPhone có thanh home thì mục cuối của drawer (Đăng xuất) và nút "lên đầu" (`#toTop`, `bottom: 18px` cứng) nằm ngay dưới thanh đó. Cả hai nay cộng `env(safe-area-inset-bottom, 0px)`.
+
+**4 · Mở menu ra không biết mình là ai.** Drawer chỉ có tám mục với nút Đăng xuất; ảnh + tên + email chỉ có ở menu tài khoản trên thanh đầu — thứ mà điện thoại phải bấm thêm một nhịp mới thấy. Nay `paintAuth()` vẽ khối `.mnav-id` vào `#czMnavId` (đặt sau `.mnav-hd`, trước `<nav>`), tái dùng ngôn ngữ thị giác của `.amtop` (ảnh tròn 34px, tên đậm, email mờ, huy hiệu quản trị dùng lại luật `.amtop .role`). Khối này là **span tĩnh, không link/nút** — cố ý, để không tạo một lối vào trùng với menu tài khoản và không đổi số mục điều hướng mà `t_home.js`/`t_mobile.js` đang đếm (`mobileAllLabels.slice(0, desktopLabels.length)` so tên với header web; chèn một `<a>` lên đầu là hỏng phép so đó). Đăng xuất thì xoá ruột `#czMnavId`, không để danh tính người vừa thoát.
+
+**5 · Vuốt sang trái để đóng — lấy phần đáng giá nhất của bottom-sheet mà không đổi cấu trúc.** Pattern kéo-thả của `vaul` (MIT) nhưng theo trục ngang cho khớp hướng trượt: panel dính theo ngón tay bằng `translate3d`, thả quá **60px** thì đóng, `.mnav.drag` tắt transition để không trễ một nhịp. Ba chỗ chắn lỗi: chỉ nhận khi ý định **ngang thắng dọc** theo tỉ lệ 1.4:1 nên cuộn danh sách vẫn bình thường; kéo vào trong bị kẹp ở 0; bỏ qua `pointerType === 'mouse'` (chuột đã có nút X và scrim) và không cướp bấm trên `a, button`. Esc/scrim/nút X vẫn còn nguyên nên bản phím không mất gì.
+
+**Dọn kèm:** `src/cz.css` từng có **hai khối `.mnav-x` cùng selector** — khối đầu khai `transition` rồi bị khối sau ghi đè, tức một phần CSS chết. Gộp lại còn một.
+
+**Giá phải trả:** `cz-app.js` 112,4 → **113,9 kB** (91% trần 125 kB, vẫn trên ngưỡng cảnh báo 110 kB); `cz.css` 174,3 → 175,0 kB (90% trần 195 kB). Đã đòi lại một phần bằng cách gộp hai listener keydown. Nếu cần về dưới 110 kB thì việc đó nên làm thành một đợt riêng (dọn code chết trong `cz-app.js`), không nên trộn vào đợt sửa hành vi.
+
+Bài khoá mới `tests/t_nav_drawer.js`: 26 assertion tĩnh (mã + CSS + bản build) rồi chạy jsdom **hai màn** — máy thường và máy bật giảm chuyển động — kiểm role/aria-modal gắn–gỡ, bẫy Tab hai chiều, focus lọt ra ngoài bị kéo về, Esc trả focus về nút ☰, vuốt 100px thì đóng và transform được dọn, vuốt 30px (dưới ngưỡng) thì **ở lại**, kéo dọc thì không kích hoạt vuốt-đóng. **Đột biến 7/7 đỏ.** Test này tự dính lại đúng lỗi cũ của §1.23: assertion `!/reduce/.test(openMenu)` đỏ oan vì **khớp vào chữ trong chính đoạn chú thích** giải thích ("bản cũ gác sau `!reduce`") — phải bóc chú thích trước khi so; và phép đếm `.mnav-x` phải loại khối trong `@media (pointer: coarse)` vì đó là khối nâng vùng chạm hợp lệ. `CZ_SW_VER` v40.
+
+### 1.39. Quét toàn bộ chỗ chưa đẹp: ba trang trắng suốt lúc chờ, 234 cỡ chữ lửng, và một lỗi do chính đợt này gây ra
+
+Yêu cầu là **"check lại toàn bộ chỗ nào chưa đẹp, chưa slay thì cải tiến đi"**. Không đoán bằng mắt và cũng không dọn theo cảm tính: dựng jsdom với `fetch` trễ 1,2 giây rồi **đếm chữ trong `<main>` của cả chín trang công khai** — trang nào đang chờ mà gần như không có chữ là trang đó trắng. Kết quả đo được (số ký tự chữ / số khung chờ):
+
+| trang | trước §1.39 | sau §1.39 |
+|---|---|---|
+| `index.html` | 278 · 48 khung | 278 · 48 khung (nhưng **từng chết trắng** — xem mục 6) |
+| `truyen.html` | 55 · 14 | 55 · 14 |
+| `my-space.html` | 1207 · 0 khung, có spinner | spinner hiện **ngay 250ms đầu** |
+| `profile.html` | 179 · 0 khung | spinner + "Đang mở hồ sơ…" ngay 250ms |
+| **`tac-gia/`** | **37 · 0 khung** | 12 khung chờ ngang + "Đang tải…" |
+| **`couple/`** | **35 · 0 khung** | 12 khung chờ ngang + "Đang tải…" |
+| **`chuyen-the.html`** | **99 · 0 khung** | 12 khung chờ dựng đứng + "đang tải…" |
+| `boc-bai/` | 143 · 0 khung | **giữ nguyên — không phải lỗi**: HTML tĩnh đã có sẵn "Đang chuẩn bị bộ bài…" trong `#dcBody` |
+| `404.html` | 262 · 0 khung | giữ nguyên (trang tĩnh, không fetch) |
+
+**1 · Ba trang lưới trắng đúng bằng thời gian chờ registry.** `CZPeople.init()` và trang chuyển thể đều `await CZ.registry()` với cái lưới RỖNG: KV chậm một nhịp là người đọc nhìn vào một mảng nền, không biết trang còn sống hay đã hỏng. My Space và Hồ sơ thì khá hơn — `statusBlock('load', …)` có spinner sẵn — nhưng lời gọi đứng **SAU** `await CZ.registry()`, nên đúng khoảng chờ đầu tiên (khoảng cần báo nhất) vẫn im lặng; nay đưa lên trước một dòng. Cả bốn trang đều đo lại bằng jsdom ở mốc 250ms với fetch trễ, không suy ra từ mã.
+
+**2 · Cùng một thẻ xám bị dán tay ba nơi.** `.skcard` từng được chép nguyên chuỗi HTML vào từng tệp — sửa một chỗ là lệch hai chỗ kia, và `cz-app.js` đã ở 91% trần nên mọi đoạn lặp đều phải trả bằng byte. Nay có **`CZ.skel(n, cls)`** trong `cz-app.js` (xuất ra `CZ.skel`), cả ba trang gọi nó; `cz-home.js` nhờ vậy bỏ được hai chuỗi dán và **nhỏ đi** (32,5 → 32,2 kB) dù thêm việc.
+
+**3 · Khung chờ sai số đo thì chữ nhảy khi thẻ thật thế chỗ.** `.pcard` của lưới người là thẻ **NGANG**: bìa xếp lớp 44×66px (tác giả 1 bìa = 44px; couple 2 bìa chồng lấn `margin-left: −22px` = 66px), gap 13px, padding `9px 12px 9px 0`, bo 12px. Khung chờ bản đầu vẽ ô vuông 66px cho cả hai trang — đúng với couple nhưng thừa 22px với tác giả, tức cột chữ dịch ngang một cái rất lộ lúc dữ liệu về. Nay `CZPeople.init()` gắn `data-kind` lên lưới **trước khi vẽ**, CSS đổi `--skw` theo đó (44px / 66px) và `.skth` tắt `aspect-ratio: 2/3` kế thừa từ `.skcard .skth` để cao đúng 66px bằng bìa thật.
+
+**4 · 234 cỡ chữ lửng — chữ nửa pixel render mờ và thang chữ vô kỷ luật.** §1.36 đã dọn `admin.css`, nhưng phần còn lại của kho vẫn còn: **185 chỗ** trong CSS công khai (`cz.css` 139 + `cz-reader.css` 46; rải ra 12.5px ×62, 13.5 ×40, 11.5 ×33, 10.5 ×24, 14.5 ×17, 15.5 ×7, 16.5 ×2, 17.5 ×1) và **49 chỗ** nữa trong họ admin. Quy tắc: làm tròn **xuống**, chỉ GIỮ `10.5px` vì đó là `--fs-kick` — sàn có chủ ý cho nhãn in hoa/mono giãn chữ, đã viết thành chú thích trong `cz.css` và dẫn Refactoring UI. Ba chỗ đáng chú ý:
+
+- **Họ admin lọt lưới vì test chỉ soi `admin.css`.** `admin.html` có khối `<style>` RIÊNG sinh từ `mockup/ssochuz-admin-mockup.html` với 48 cỡ lửng, cộng 1 chỗ nữa trong `style="…"` nội tuyến của hộp cảnh báo đổi slug — và **hai chỗ 9.5px** (`.hp-pv-k`, `.hp-pv-n`) còn **dưới cả sàn 10px** mà chính `cz.css` đặt ra. Sửa ở mockup + `tools/admin_prod_replacements.json` (mục 138, blob CSS nhái trang đọc) rồi build lại; `t_admin_polish.js` nay quét cả bốn tệp (nguồn CSS · bản build · `admin.html` · mockup) để không lọt lần nữa. Nhãn in hoa của họ admin vốn đã chuẩn **10px** (`.lb`, `.eyebrow`, `thead th`, `.metric .k`, `.hp-row-lb`…) nên `.ch-recent>.lb` 10,5px về 10px là **khớp thang sẵn có**, không phải thoả hiệp.
+- **Chuỗi `font-size:12.5px` đó nằm TRONG một inline script** ⇒ hash CSP của cả `admin.html` lẫn mockup đổi theo: `_headers` xoay hai hash (`+kEu0e9p…` → `m3KLiHPk…` · `pL0w0qq6…` → `9GDEFXfN…`), đã xác nhận hai hash cũ không tệp nào khác cần trước khi bỏ.
+- **Hai trang người ghi đè cỡ chữ vô cớ.** `tac-gia/index.html` và `couple/index.html` khai `.people .crumb { font-size: 12.5px }` trong khi `.crumb` toàn site là **13px** — cùng một mẩu bánh mì mà hai trang lệch nửa pixel. Cách chữa không phải làm tròn mà là **xoá hẳn phần ghi đè** để hai trang này dùng đúng luật site; `.people .sub` thì phải giữ cỡ (cz.css chỉ đặt `line-height` cho nó) nên về 13px, đúng bậc `.sechead .sub`. `404.html` giữ 10.5px vì đó là nhãn in hoa giãn chữ `.16em`.
+
+**5 · Nền khung chờ chìm tới mức mất tác dụng.** `--surf2` (#262019) trên `--bg` (#14110e) chỉ chênh **1,17:1** — khối chờ gần như không thấy, trang vẫn trông TRẮNG đúng lúc đang tải. Càng tệ với `prefers-reduced-motion`: dải shimmer bị `animation: none` nên khối chờ chỉ còn đúng màu nền đó. Nay dùng `--surf3` (#322a20) = **1,33:1**, vẫn là một bậc trong thang surface sẵn có nên không khai báo màu mới. Trang đọc có thang token riêng và nền **trung tính** (`body[data-rd]` → `--rd-bg` #121110) nên khối nâu ấm lệch tông; còn `--rd-surf2` nguyên chất thì chỉ 1,18:1. Chữa bằng `color-mix(in srgb, var(--rd-tx) 6%, var(--rd-surf2))` = #2e2c2a, **1,36:1** — ngang bậc ngoài trang mà đúng tông nền đọc (kỹ thuật `color-mix` này repo đã dùng cho `.pill`).
+
+**6 · Lỗi do chính đợt này gây ra — và vì sao nó đáng ghi lại.** Khi thay chuỗi dán bằng helper, `cz-home.js` bị viết thành `var card = one;` trong khi `one` là biến cục bộ của **hàm khác** (`skeleton()`). `ReferenceError: one is not defined` ném giữa `homeSkel()` làm **hỏng cả phần khởi động còn lại của trang chủ** — không phải một chi tiết xấu mà là trang chủ chết. Không phát hiện được bằng cách đọc mã; chỉ lộ ra khi đo lại chín trang sau khi sửa và thấy `index.html` có 1 lỗi. Vì vậy bài khoá mới có hẳn một mục bắt **mọi trang công khai phải chạy 0 lỗi JS khi fetch chậm**.
+
+**Việc cân nhắc rồi KHÔNG làm, kèm lý do:**
+
+- **`aria-busy` cho các lưới đang chờ.** Cả ba trang lưới và hai trang không gian **đã có cues chữ** (`#ppSub` "Đang tải…", `#seriesCount` "đang tải…", `#spaceStatus` + spinner, `#dcBody` "Đang chuẩn bị bộ bài…") và khung chờ đã `aria-hidden`. Thêm `aria-busy` thì phải gỡ ở **mọi nhánh vẽ**; quên một nhánh là công nghệ trợ giúp báo "busy" vĩnh viễn — rủi ro lớn hơn phần được.
+- **Đòi lại byte cho `cz-app.js` (91% trần, trên ngưỡng cảnh báo 110 kB).** Đã thử hai hướng có đo đạc: 29 khoá `CZ.*` không nơi nào gọi hoá ra **đều dùng nội bộ** (≥3 lần trong chính tệp đó) nên chỉ gỡ được khoá xuất ≈ 0,6 kB; chuỗi lặp ≥40 byte trong toàn tệp chỉ đáng **614 byte**. Không đủ về dưới 110 kB, mà muốn đủ thì phải tách bundle — việc kiến trúc đó nên thành một đợt riêng, không trộn vào đợt sửa thẩm mỹ.
+- **Ba cỡ 6/7/8px trong bản xem trước trang chủ của admin** (`.hp-series-cv` 28×38, `.hp-pv-thumb` 34×46, `.hp-pv-mini` 26×36). Đây là **mô hình tỉ lệ** của bìa thật; chữ bên trong là ba ký tự đầu của tên truyện và đã có `aria-label` riêng ("Ô màu bìa" / "Bìa bị thiếu"). Nâng lên 10px thì chữ tràn khỏi ô 26px. Cùng họ ngoại lệ với bo 3px của thumbnail, đã ghi chú ngay trong `t_admin_polish.js` để không ai "sửa oan".
+- **`v2tiptap-prose` và `story-inline-image`** bị `check_css.py` báo "dùng mà chưa định nghĩa": `.rte` đã có luật đầy đủ ở `cz.css:3192` (đây chỉ là class marker TipTap gắn thêm), và ảnh nội tuyến trong chương do `.rtext img` lo — nội dung thật trong `data/` dùng class đó. Không phải bug.
+
+**Dọn kèm:** `tools/check_css.py` không nhận diện tên lớp truyền qua tham số helper nên `.psk` bị đếm oan thành "lớp không ai dùng" (107 → 108); nay bắt cả `CZ.skel(12, 'psk')` lẫn dạng minify `skel(12,"psk")` và về lại đúng mốc 107.
+
+**Giá phải trả:** `cz-app.js` 113,9 → **114,2 kB** (91% trần 125 kB — vẫn trên ngưỡng cảnh báo 110 kB, thêm đúng một hàm `skel` 5 dòng); `cz.css` 175,0 → 175,3 kB (90% trần 195); `cz-reader.css` 42,0 → 42,3 kB (77% trần 55); `cz-home.js` **32,5 → 32,2 kB** (92% trần 35 — helper trả lại byte); tổng 549,7 → 550,2 kB. `admin.html` 229.430 byte (nhỏ hơn trước vì bỏ cỡ lửng). Payload gzip đo lại: trang chủ 93,8/140 kB, trang đọc 114,1/160, admin 115,6/125.
+
+Bài khoá mới `tests/t_skeleton.js` (bài thứ **138**), sáu nhóm: (1) `CZ.skel()` tồn tại, được xuất, có trong bản build, và ba trang **gọi nó chứ không dán chuỗi**; (2) 0 cỡ chữ lửng trong `cz.css` + `cz-reader.css` (nguồn lẫn build) và trong chín trang công khai — chỉ `--fs-kick` 10.5px được ở lại, và phải **còn** chứ không bị dọn oan; (3) số đo khung chờ lưới người: `--skw` 44/66px, cột lưới và `.skth` theo `var(--skw)`, cao 66px bằng `.pth` thật, `aspect-ratio: auto`, `data-kind` gắn trước khi vẽ; (4) `statusBlock('load', …)` đứng **trước** `await CZ.registry()` trong `init()` — so trên nguồn **đã bóc chú thích**, vì chính chú thích của đợt này kể lại thứ tự cũ ("`await CZ.registry()` đứng TRƯỚC mọi lời gọi statusBlock()") nên so thô là đỏ oan, đúng lỗi đã gặp ở §1.23 và §1.38; (5) nền khung chờ `--surf3` + luật pha màu trang đọc; (6) jsdom **chín trang** với fetch trễ 700ms: đếm khung chờ, `data-kind`, `.psk` chỉ ở trang người, `aria-hidden` trên từng khung, cues chữ, spinner của My Space/Hồ sơ, gọi thật `CZ.skel(3,'psk')` và `CZ.skel(0)`, chờ dữ liệu về thì **0 khung còn lại + có thẻ thật**, và **0 lỗi JS**. Chờ phải rộng (3.000ms) vì `dataFetch()` phục vụ nhiều lượt nối nhau, mỗi lượt trễ 700ms — chờ 1.600ms thì đỏ oan bảy assertion. **Đột biến 8/8 đỏ** (bỏ xuất `skel` · `--skw` 44→48 · bỏ `data-kind` · dời `statusBlock` xuống sau registry · `--surf3`→`--surf2` · xoá luật pha nền trang đọc · cấy lại 14.5px · tái diễn `var card = one`). `CZ_SW_VER` v41.
+
+---
+
+### 1.40. Chữ trên trang: hai họ tự host thay cho "máy nào có font nấy"
+
+Yêu cầu là **"t muốn đổi font trên trang, có font nào đẹp hơn ko?"** — tức hỏi **lựa chọn**, không phải ra lệnh một font. Nên không tự ý đổi: đo, dựng bản xem trước trên nội dung thật, đưa bảy ứng viên ra để chọn, rồi mới triển khai. Kết quả được chốt: **`--font-head` = Literata**, **`--font` = Be Vietnam Pro**, áp dụng **cả trang công khai lẫn trang đọc** (đổi token trong `src/cz.css` nên mọi trang hưởng cùng một lúc).
+
+**1 · Chỗ chưa đẹp không phải gu, mà là đo được.** `--font-head` trước giờ là stack serif của **hệ điều hành**: `"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif`. Nghĩa là macOS ra Iowan, Windows ra Palatino/Georgia, Android ra Noto — ba máy ba kiểu chữ, không kiểm soát được. Tệ hơn: mấy font hệ đó **không đủ bộ dấu tiếng Việt**, nên ký tự thiếu bị vay từ font khác **ngay giữa từ** (chữ nhảy nét, lệch chân chữ). Trong khi nội dung trang là văn tiếng Việt: **1.283 chương** trong `data/book`, một đoạn 430 ký tự đã có hàng trăm chữ cái mang dấu; `--rd-font` của trang đọc lại trỏ thẳng vào `--font-head`, tức đúng chỗ nhìn lâu nhất là chỗ chữ tệ nhất. Còn `--font` là `system-ui` — tử tế, nhưng **Be Vietnam Pro đã nằm sẵn trên đĩa từ r94** (99 kB, 400/500/600 × vietnamese/latin) mà chỉ tuỳ chọn "Sans" của trang đọc dùng tới.
+
+**2 · Bảy ứng viên, đo bằng fontTools trên chính tệp woff2, không tin tên subset.** @fontsource nhà nào cũng có subset tên `vietnamese`, nhưng tên đó không bảo đảm đủ dấu: **Lora thiếu `₫` (U+20AB) ở cả bốn độ đậm**. Chuẩn đem ra đo là **đúng 103 mã** mà `unicode-range` của kho này khai. Cũng kiểm luôn `₫` có đáng để loại Lora không: **0 lần xuất hiện** trong `src/`, `*.html`, `*/index.html`, `data/` ⇒ không đáng.
+
+| ứng viên | giấy phép | phủ dấu Việt | kB (4 độ đậm tĩnh, cả hai bộ) | ghi lại |
+|---|---|---|---|---|
+| **Literata** | OFL-1.1 | **103/103** | 104 | TypeTogether vẽ cho Google Play Books — tối ưu đọc dài, x-height cao |
+| Source Serif 4 | OFL-1.1 | 103/103 | 106 | Adobe, trung tính, an toàn |
+| Lora | OFL-1.1 | 102/103 (thiếu `₫`) | 106 | ấm, hơi thư pháp |
+| Fraunces | OFL-1.1 | 103/103 | 100 | soft-serif có trục optical-size, cá tính nhất |
+| Newsreader | OFL-1.1 | 103/103 | 114 | báo chí, tương phản rõ |
+| Inter (sans) | OFL-1.1 | 103/103 | 115 | chuẩn UI, nét đều |
+| Lexend (sans) | OFL-1.1 | 103/103 | 59 | vẽ cho khả năng đọc hiểu, không có nghiêng |
+
+**3 · Bản xem trước dựng trên NỘI DUNG THẬT.** `mockup/ssochuz-font-mockup.html` (sinh bằng `tools/gen_font_mockup.py`) chạy **mười khối**, mỗi khối một font, tất cả dùng chung một nội dung: tên truyện thật trong `data/registry.json`, đoạn văn thật chương 1 của *Bake Love Feelings*, và nhãn/nút/huy hiệu/ô nhập/menu thật của giao diện — nên so sánh là ngang giá, không phải lorem. Cột phải mô phỏng đúng số đo trang đọc (`18px/1,8`, cột `720px`). Đường dẫn font trong trang đều **tương đối** vì iframe xem trước không có mạng và mockup phải mở được từ `file://`; font ứng viên nằm ở `mockup/fonts/` (`.gitignore`, tải lại bằng `tools/fetch_preview_fonts.py`), còn hai họ đã chốt nạp thẳng từ `../assets/fonts` — tức bản mockup cho thấy đúng chữ người đọc sẽ thấy.
+
+**4 · Byte: bản variable thắng bản tĩnh, và ba thứ cố ý KHÔNG tải.**
+
+| quyết định | số đo | vì sao |
+|---|---|---|
+| Literata bản **VARIABLE** trục `wght 200–900` | **62 kB** thay vì 79 kB của ba độ đậm tĩnh | rẻ hơn mà còn vẽ **đúng** cỡ 650/750 (dùng **48 lần** trong CSS); bản tĩnh thì 650 bị làm tròn lên 700 |
+| Nghiêng chỉ lấy nét tĩnh **400 + 700** | 54 kB thay vì 64 kB (nghiêng variable) | trang chỉ dùng hai cỡ nghiêng đó: `<em>` trong văn **250 lần**, `<strong><em>` **26 lần** — đếm trên 1.283 chương |
+| Thêm nét **700** cho Be Vietnam Pro | **+34 kB** | **59 chỗ** `font-weight:700` của chữ giao diện; không có nét thật thì chữ bị hạ nét hoặc bị vẽ đậm giả |
+| **KHÔNG** tải nét 800 | **−34 kB** | luật ghép font của CSS với đích >500 dò lên rồi dò xuống ⇒ 800 (30 chỗ) và 750 (8 chỗ) đều rơi vào nét **700 thật**; khác biệt 700/800 ở nhãn 10px không đáng tiền |
+| **KHÔNG** tải bộ `latin-ext` | **−42 kB** | chỉ để phủ **`ā` (U+0101)** — xuất hiện **đúng 1 lần** trong 1.283 chương, ở tên bính âm "Luó Hàng Guān" (*Vượt Khỏi Chân Trời* ch.29). 42 kB cho một ký tự là không mua; ký tự đó rơi về Georgia/Palatino trong stack dự phòng, vẫn là chữ serif tử tế |
+
+Tổng font nay **248 kB** (Literata 116 + Be Vietnam Pro 132), trước đó 99 kB — tức **+150 kB**, đổi lại chữ tiêu đề và chữ trang đọc hết phụ thuộc hệ điều hành và hết nhảy font giữa từ. Font **không** bị tính vào ngân sách payload của `tools/audit_a11y.mjs` (chỉ đếm HTML/CSS/JS), nhưng vẫn là byte người đọc phải tải nên ghi rõ ở đây.
+
+**5 · Phát hành: không nhét vào PRECACHE.** Hai họ chữ nặng 248 kB; nhét vào `PRECACHE` là **mỗi lần cài và mỗi lần tăng `CZ_SW_VER`** (kho shell bị thay mới) người đọc phải tải lại chừng đó — đúng thứ byte mà vòng trước đã cắt `cz-react.js` ra để tiết kiệm 17 kB. Offline vẫn có chữ đẹp nhờ hai lớp sẵn có: mọi GET cùng origin đi qua `swr()` nên font được cất vào `C_SHELL` ngay lần vẽ đầu, và `_headers` nay cho `/assets/fonts/*` **`max-age=31536000, immutable`** (tên tệp mang cả họ chữ, bộ ký tự, độ đậm, kiểu — nội dung không bao giờ đổi tại chỗ) nên lúc kho shell bị thay thì `fetch()` vẫn lấy font từ kho đệm HTTP. Trước đó `/assets/*` chỉ cache **1 ngày**, tức khách quay lại mỗi ngày một lần tải font. Lần đầu chưa kịp tải thì `font-display: swap` cho chữ hiện ngay bằng stack dự phòng — đó là lý do hai token **vẫn giữ** `system-ui` và `Georgia` phía sau họ tự host.
+
+**6 · Hai phát hiện ngoài dự kiến khi quét nội dung thật.** (a) Đúng **một** ký tự trong 1.283 chương rơi ra ngoài `unicode-range` đã khai — `ā` ở mục 4; nay nó là **ngoại lệ duy nhất có ghi giá byte** trong `tests/t_fonts.js`, thêm ngoại lệ mới là phải kèm lý do. (b) 50 ký tự "ngoài dải văn bản" hoá ra là **chữ Thái** (U+0E01 ก …) trong dữ liệu — không font latin nào phủ, và cũng không nên: chúng rơi về font Thái của hệ thống, đúng như emoji.
+
+**7 · Một nghĩa vụ giấy phép bị bỏ quên từ r94.** OFL-1.1 **điều 2** đòi mỗi bản sao font được phân phối phải kèm thông báo bản quyền và **nguyên văn** giấy phép. Be Vietnam Pro tự host từ r94 mà `assets/fonts/` chưa hề có tệp giấy phép nào; nay thêm hai họ nữa nên phải trả dứt điểm: **`assets/fonts/OFL-LICENSES.txt`** (6 kB) chứa thông báo bản quyền và số phiên bản trích **thẳng từ bảng tên (name table) của chính tệp woff2 đang phát hành** — không chép tay, nên không thể sai — kèm nguyên văn OFL 1.1 và danh sách 14 tệp theo từng họ. Tệp không được trang nào nạp nên **0 byte tải**. (Trích ra mới thấy bản Literata phát hành là **Version 3.103;gftools[0.9.29]**, Be Vietnam Pro là **1.002; ttfautohint v1.8.3**.)
+
+**8 · Trang quản trị KHÔNG đổi trong đợt này, và đó là một khoản nợ có tên.** `/admin` **không nạp `cz.css`**: nó tự định nghĩa `--font:'Inter'`, `--head:'Fraunces'`, `--mono:'IBM Plex Mono'` và vẫn `<link>` ra **`fonts.googleapis.com`** — tức còn đúng một request font ra host ngoài, ngược với lý do r94 bỏ `@import` ở trang công khai (và ba họ đó chỉ hiện đúng nếu máy khách tình cờ có sẵn). Phạm vi anh chốt là trang công khai + trang đọc, nên không âm thầm mở rộng; ghi lại đây để làm tiếp: cho admin dùng chung hai họ tự host thì vừa khớp nhận diện vừa bỏ được request ngoài. → **§1.41 đã trả khoản nợ này** (admin-fonts.css bóc từ `src/cz.css`, và nhờ đó siết luôn CSP).
+
+**9 · Số đo chữ — để khỏi đổi mặc định đọc theo cảm tính.** Đọc `head`/`OS/2`/`hmtx` của chính tệp phát hành: Literata có **x-height 0,507 em**, so với Georgia **0,483** · Palatino Linotype **0,469** · Times New Roman **0,447** — tức ở cùng `18px` chữ **cao hơn 5–13%** tuỳ máy trước đó rơi vào font hệ nào. Đọc "đã mắt" hơn là số đo, không phải cảm giác. Be Vietnam Pro **0,530** so với Segoe UI/SF Pro **0,518** và Roboto **0,528** ⇒ chữ giao diện gần như không đổi cỡ, không lo lệch nhịp nút 36px hay nhãn 10px. Gộp hai bộ `vietnamese` + `latin` rồi đối chiếu văn thật: **0 ký tự thiếu** trên 2.500 ký tự chương 1 — xác nhận việc tách bộ không để lọt chữ nào.
+
+Một hệ quả phải nói thẳng: vì chữ nhỉnh hơn nên **số ký tự mỗi dòng** của cột đọc mặc định (`--rd-w: 720px` trừ padding 24px hai bên ⇒ cột chữ 672px, `--rd-size: 18px`, advance trung bình đo trên văn thật **0,479 em**) nay là **~78 ký tự/dòng**, hơi vượt khoảng đọc lý tưởng **60–75**. Tuỳ chọn **"Hẹp" 640px** sẵn có cho **~69** — đúng khoảng. **Chưa đổi mặc định trong đợt này**: đó là quyết định về trải nghiệm đọc chứ không phải về font, và người đọc tự chọn được trong bảng cài đặt (640/720/900). Nếu muốn siết thì hạ `--rd-w` 720 → **680** (~73 ký tự/dòng) là đủ, không cần đụng cỡ chữ. → **§1.41 đã hạ đúng như vậy**, và đo lại cả ba mức: 640/680/820 cho ~69/~73/~90 ký tự/dòng.
+
+Bài khoá mới `tests/t_fonts.js` (bài thứ **139**), mười nhóm: (1) 14 `@font-face` trỏ đúng tệp **có thật trên đĩa** và không tệp nào trong `assets/fonts/` bị bỏ quên (byte chết vẫn bị deploy); (2) tổng dung lượng ≤ 300 kB — ngân sách có chủ ý; (3) **`unicode-range` phải phủ mọi ký tự văn bản thật trong `data/book`** — đọc thẳng 1.283 chương, chuẩn hoá **NFC** (không thì văn bản lưu dạng tách dấu làm mọi font "thiếu" một cách oan uổng), và xét **theo từng nhóm (họ · kiểu · độ đậm)** chứ không gộp cả họ, vì trình duyệt lọc `font-style`/`font-weight` trước khi chọn face; (4) hai token bắt đầu bằng họ tự host và **còn giữ** stack dự phòng; (5) đủ nét thật 400/500/600/700 cho sans, **mọi** face normal của Literata phải là variable 200–900, nghiêng có 400 và 700, và mọi độ đậm CSS đang dùng đều có nét phục vụ (750/800 là ngoại lệ có ghi lý do); (6) không trang công khai hay `src/` nào gọi `fonts.googleapis.com` — quét trên mã **đã bóc chú thích**, vì chính chú thích r94 nhắc tới host đó; (7) `_headers` có khối `/assets/fonts/*` immutable và đứng **sau** `/assets/*`; (8) font không nằm trong `PRECACHE` nhưng nhánh `swr()` cùng origin phải còn; (9) giấy phép OFL đi kèm đủ cả hai họ, có **nguyên văn** giấy phép chứ không phải một đường dẫn, và liệt kê đủ từng tệp; (10) bản build ở gốc không làm rơi face hay token nào. **Đột biến 15/15 đỏ** (url trỏ tệp không tồn tại · thu hẹp `unicode-range` của face normal / face nghiêng 400 / của Be Vietnam Pro 500 · bỏ `"Literata"` khỏi `--font-head` · đổi nét 700 thành 701 · một face và cả hai face normal hết variable · bỏ bộ latin · hạ cache `_headers` về 1 ngày · nhét woff2 vào `PRECACHE` · cấy `<link>` Google Fonts vào `index.html` · xoá tệp giấy phép · xoá dòng bản quyền của Literata · thay nguyên văn OFL bằng một đường dẫn). Một mutant thứ 16 **cố ý xanh**: đổi tiêu đề `--- Literata ---` thành `--- Lora ---` vẫn đạt, vì thứ OFL đòi là THÔNG BÁO BẢN QUYỀN đi kèm chứ không phải cái tiêu đề, và dòng bản quyền vẫn còn đó — ghi lại để không ai tưởng assertion lỏng. Hai mutant đầu tiên **xanh oan** ở bản test thứ nhất và chính chúng buộc phải siết assertion: gộp phủ dấu theo họ thì face nghiêng 700 che mất lỗi của face nghiêng 400, và chỉ đòi "có một face variable" thì một face tĩnh lọt qua. `CZ_SW_VER` v42.
+
+### 1.41. Hai khoản nợ §1.40 để lại: cột đọc ~78 ký tự/dòng, và `/admin` còn gọi chữ ra host ngoài
+
+§1.40 kết thúc bằng hai mục ghi là "nên làm tiếp". Anh trả lời **"2 cai nay bn thay lam sao hop ly thi lam nha"** — tức uỷ quyền quyết định, nên mục này ghi rõ **đã chọn gì, vì sao, và giá của lựa chọn đó** để về sau còn kiểm lại được chứ không phải đoán ý.
+
+**1 · Cột đọc 720 → 680px; KHÔNG đụng cỡ chữ.** §1.40 mục 9 đo ra: Literata có advance trung bình **0,479 em** trên văn thật trong `data/book`, nên cột mặc định 720px − 2×24px lề = **672px** ở `--rd-size: 18px` ra **~78 ký tự/dòng** — ngoài khoảng **60–75** mà cả Material 3 (45–75, khuyến nghị ~65) lẫn Butterick's Practical Typography (45–90, "sweet spot" 60–70) nêu. Có hai cách kéo về: hạ cỡ chữ, hoặc thu cột. **Chọn thu cột**, vì cỡ chữ là thứ người đọc **đã tự chọn** trong bốn mức còn cột thì mặc định ít ai đụng tới; hạ `--rd-size` 18 → 17px để cứu độ dài dòng là sửa trải nghiệm của cả người đang đọc ở 20–22px. `--rd-w: 680px` ⇒ cột chữ **632px** ⇒ **~73 ký tự/dòng**, nằm giữa khoảng.
+
+**2 · Cả ba mức phải đo lại, không chỉ mức mặc định.** Đổi mỗi `--rd-w` thì hai nút còn lại vẫn ở số cũ:
+
+| mức trong bảng cài đặt | trước §1.41 | ký tự/dòng | sau §1.41 | ký tự/dòng |
+|---|---|---|---|---|
+| Hẹp | 640px | ~69 | **640px** (giữ) | ~69 |
+| Vừa — mặc định | 720px | ~78 | **680px** | **~73** |
+| Rộng | 900px | ~99 | **820px** | **~90** |
+
+Mức "Rộng" 900px **~99 ký tự/dòng** là quá chỗ mắt còn tìm được đầu dòng — chính nó cũng là một khoản chưa đo của §1.40, chỉ lộ ra khi có con số advance. Rút còn **820px** (~90): vẫn rộng hơn hẳn "Vừa" mà chưa tới mức đó. Trần **95 ký tự/dòng** cho mức rộng nhất được khoá trong bài kiểm thử, và chọn 95 chứ không phải 100 là **có chủ ý**: để trần 100 thì ai khôi phục 900px (~99) bài vẫn xanh, tức là khoá cái nhãn chứ không khoá quyết định.
+
+**3 · Mức "Vừa" phải BẰNG mặc định, và cấu hình đã lưu phải dời theo Ý chứ không theo con số.** Hai chi tiết dễ lọt, cả hai đều hiện ra thành "không nút nào đang sáng":
+
+- Nếu `WIDTHS` vẫn để 720 cho nhãn "Vừa" trong lúc `--rd-w` là 680 thì mở trang đọc ra **không nút nào khớp giá trị đang áp** — người đọc tưởng mình chưa chọn gì.
+- Máy còn lưu `width:720` là máy **chưa từng chỉnh cột** (720 là mặc định cũ) ⇒ cho rơi về mặc định mới bằng cách **xoá khoá** chứ không ghi 680, để lần đổi mặc định sau không phải thêm một nhánh di dời nữa. Máy còn `width:900` thì **đã chủ động chọn "Rộng"** ⇒ dời sang 820; để nguyên 900 cũng ra đúng lỗi trên (cột vẫn rộng mà không nút nào sáng, vì 900 không còn là mức nào cả). Mức **640 không đổi nên không nhánh nào được đụng vào** — dời nó là cướp lựa chọn có ý.
+
+Cả hai nhánh nằm trong `rdGet()` của `src/cz-app.js`, **trước** lần gộp `Object.assign({}, RD_DEF, cur)` (đặt sau thì mặc định mới đã bị giá trị cũ đè lên), cùng chỗ với bảy khoá chết `react/bionic/term/zen/brick/sfx/mode` mà các đợt trước đã dọn.
+
+**4 · `/admin`: bỏ request chữ ra ngoài mà KHÔNG tạo ra bản sao thứ hai.** `/admin` **không nạp `cz.css`** (hai hệ token riêng — admin tự định nghĩa `--font/--head/--mono`; nạp chồng là hai bộ token đánh nhau) nên §1.40 không với tới nó, và nó vẫn `<link>` ra Google Fonts cho Fraunces/Inter/IBM Plex Mono: **request ngoài cuối cùng của cả web**, mà ba họ đó chỉ hiện nếu máy khách tình cờ cài sẵn — tức admin trên Windows/Android vẫn rơi về serif hệ thống thiếu dấu tiếng Việt, **đúng lỗi §1.40 vừa sửa bên trang đọc**, chỉ khác là không ai thấy vì admin mỗi owner mở. Ba đường, chọn đường thứ ba:
+
+| đường | giá | vì sao không chọn |
+|---|---|---|
+| cho admin nạp `cz.css` | 177,8 kB | phần lớn là token admin không dùng, và hai hệ token chồng nhau |
+| chép tay 14 `@font-face` sang tệp của admin | 0 kB | có ngay **bản sao thứ hai để trôi**: đổi font bên `src/` là admin lặng lẽ ở lại bộ cũ |
+| **bóc** `@font-face` từ `src/cz.css` lúc build thành `admin-fonts.css` | **4.673 byte thô / 556 byte gzip** | chọn: **một nguồn duy nhất**, và `tests/t_fonts.js` so hai tệp **từng khối một** |
+
+`url()` trong `@font-face` vốn tuyệt đối (`/assets/fonts/…`) nên bóc ra không phải viết lại đường dẫn; esbuild bỏ dấu nháy của tên họ (`font-family:Be Vietnam Pro`) — hợp lệ theo CSS Fonts và **đúng dạng mà `cz.css` đã phát hành từ §1.40**, không phải hành vi mới. `--mono` bỏ họ mono từng tải từ Google về `ui-monospace` của hệ: nhãn nhỏ in hoa là vai trò phụ, không đáng ~40 kB cho một họ chữ thứ ba.
+
+**Đây không phải byte mới.** Trước đợt này admin cũng tải chữ — chỉ là từ host ngoài, chặn render, không `immutable`, và không chắc phủ đủ bộ dấu Việt. Nay admin dùng Be Vietnam Pro **400/500/600/700** (đúng bốn độ đậm nó đang dùng — đo trên `admin.html`: 400×2, 500×16, 600×51, 700×10) và Literata trục **variable 200–900** (`--head` chỉ dùng 600 và 700, cả hai được trục variable vẽ thật, không bị làm tròn như bản tĩnh). **Không tải thêm một woff2 nào**: cả 14 mặt chữ đã nằm trên đĩa từ §1.40.
+
+**5 · Bẫy tìm được khi làm: khung "Xem trước" trong bàn biên tập nói dối tác giả.** `tools/admin_prod_replacements.json` entry "Vòng 16" (một blob **5.875 ký tự** CSS dựng sẵn cho bản prod) khai **thẳng** stack serif hệ thống cũ `"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif` ở **hai** chỗ — `#editor.inp` (mặt gõ chương) và `.rtext` (khung xem trước độc giả) — cùng `max-width:720px` ở hai chỗ (`.rtext`, `.rdhead`). Nghĩa là sau §1.40, **tác giả gõ và xem trước bằng Georgia/Palatino** trong khi người đọc thật thấy Literata: bản xem trước sai họ chữ, và từ đợt này sẽ sai luôn bề rộng nếu để nguyên. Không phép quét nào bắt được, vì chuỗi đó nằm trong **đầu vào build** chứ không trong `src/` — mọi luật "không stack hard-code" của §1.40 chỉ quét `src/*.{js,css}`. Nay hai chỗ thành `var(--head)`, hai chỗ thành `680px`, khung xem trước bên admin di sản (`src/admin/styles/admin.css`, `.v2reader-preview .reading`) cũng theo 680px, và `t_fonts.js` nhóm 11 quét **cả tệp JSON đó**.
+
+**6 · CSP siết lại được, vì ngoại lệ duy nhất đã hết lý do tồn tại.** Hai host của Google nằm trong luật **`/*`** — luật áp cho **mọi** đường dẫn — chỉ vì **một** trang cần chúng: nới cho một trang là nới cho cả web, và mọi trang công khai đều phải chịu một `style-src` rộng hơn mức nó cần. Nay không trang nào **được phục vụ** còn gọi chữ ra ngoài nên `style-src` bỏ `https://fonts.googleapis.com` và `font-src` bỏ `https://fonts.gstatic.com`. Còn dùng Google Fonts chỉ là `docs/mockups/*` (bản thiết kế lịch sử) và `tests/fixtures/*` (trang Blogger bắt về để đối chiếu) — cả hai bị `_redirects` **301 về `/`** nên không bao giờ nhận luật này. `t_fonts.js` nhóm 6 vì thế được viết lại: quét **cả cây `.html`** thay cho danh sách 9 trang công khai (trang mới thêm về sau tự động nằm trong tầm kiểm soát), loại đúng hai nhóm trên, và **đòi hai luật 301 đó còn nguyên** — gỡ luật mà quên gỡ phép loại trừ là đỏ ngay. `mockup/` **không** được loại trừ vì `_redirects` có `/admin-mockup → /mockup/ssochuz-admin-mockup`, tức là nó phục vụ thật; chính phép quét cả cây đã bắt được `mockup/ssochuz-font-mockup.html` còn nhắc tên miền Google trong lời văn, và `tools/gen_font_mockup.py` đã viết lại câu đó (kèm đoạn ghi rằng §1.41 đã trả xong khoản nợ admin). Cùng lượt dọn đó còn bắt được **một chỗ trôi cùng loại với khung xem trước ở mục 5**: khối "4 · Đoạn văn đọc thử" của chính bản so chữ này tự nhận là *"đúng số đo trang đọc thật"* nhưng vẫn dựng ở **720px/1,8** — sau §1.41 nó đo dòng **dài hơn trang thật ~6%** và sai cả giãn dòng, vì trang đọc **áp** `--rd-line = RD_DEF.line = 1.85` còn token `1.8` trong `src/cz.css` chỉ sống trong khoảng trước khi JS chạy. Đã đổi sang **680px/1,85** và ghi luôn con số **~73 ký tự/dòng** kèm mốc cũ (~78) vào nhãn, để bản so chữ tự giải thích được vì sao cột đổi thay vì bắt người xem mở báo cáo.
+
+**7 · Hai bài kiểm thử, đo bằng đột biến.** `tests/t_rd_measure.js` (**bài thứ 140**), bốn nhóm: (1) mặc định cột đọc phải ra **một** con số ở **12 chỗ** — token `--rd-w`, fallback `var(--rd-w,…)` của `cz.css` và `cz-reader.css`, chặn trên `min()` của `.rnav`, `RD_DEF.width`, ba nhánh mặc định trong `cz-story.js`, khung xem trước của admin — và mỗi nguồn **phải góp đủ số chỗ** mong đợi, vì lần đầu viết bài này có hai biểu thức chính quy lệch khoảng trắng với mã nguồn và bắt rỗng mà tổng vẫn đẹp; (2) **tính lại ký tự/dòng** từ `--rd-size` + lề `.rtext` + advance 0,479 em **đã đo**, đòi mức mặc định nằm trong 60–75, mức Rộng ≤ 95, ba mức tăng dần, mức "Vừa" **bằng** mặc định, và 720px cũ **phải** rơi ngoài dải (nếu một ngày nó rơi vào trong thì lý do của cả đợt không còn và phải xem lại cả mặc định lẫn nhánh di dời); (3) hai nhánh di dời 720/900, vị trí trước `Object.assign`, và không nhánh nào đụng mức còn đang mời chọn; (4) tất cả phải đúng lại trên **năm bản build** ở thư mục gốc. Đột biến **21/21 đỏ** (token về 720 · một fallback lệch · cỡ chữ 24px · chặn trên `.rnav` · `RD_DEF` 700 · bỏ nhánh di dời · di dời nhầm 640 · "Vừa" về 720 · "Rộng" về 900 · hai nhánh mặc định của `cz-story` · khung xem trước admin · hai bản build trôi · ba đột biến nhắm riêng nhánh 900) và **một đột biến đối chứng xanh** (đổi `--rd-para` 1.05 → 1.06em, không liên quan cột).
+
+`tests/t_fonts.js` mở rộng từ mười lên **mười một nhóm**: nhóm 6 viết lại như mục 6 ở trên, nhóm 11 mới khoá `/admin` — `admin-fonts.css` phải **có thật**, khai **đúng** các khối `@font-face` của `src/cz.css` (so sau khi bỏ khoảng trắng/dấu nháy/dấu `;` cuối mà esbuild lược), **chỉ** chứa `@font-face` (mọc thêm luật là thành một bản `cz.css` thứ hai), mọi `url()` trỏ tệp có trên đĩa, `admin.html` link **tuyệt đối** còn mockup link **tương đối** và JSON phải có entry nối hai đường dẫn đó, hai token `--font/--head` của admin phải **trùng** `--font/--font-head` của `cz.css` sau chuẩn hoá, **mọi** `font-family` trong `admin.html` phải đi qua `var(--token)`, không còn dấu vết `Fraunces`/`IBM Plex`/`'Inter'`/`preconnect` trong trang phát hành, và `_headers` phải có luật cache riêng cho `admin-fonts.css`. Đột biến **13/13 đỏ**.
+
+**8 · Sổ tay thay đổi kèm theo.** `CZ_SW_VER` v42 → **v43** (tệp build đổi). `_headers` 42 → **43 luật** (thêm `no-cache` cho `/admin-fonts.css` — tệp **sinh từ nguồn** nên phải như `cz.css`, cache dài thì đổi font bên `src/` khách vẫn đọc bộ chữ cũ). CSP: **hash của mockup admin đổi** (`sha256-9GDEFXf…` → `sha256-58MOX2j…`) vì lời văn "Hệ thống thiết kế" nằm **trong** `<script>` nội tuyến của mockup; **hash của `admin.html` không đổi** vì bản prod tách nguyên khối tài liệu đó thành `admin-docs.html` tải theo yêu cầu. Ngân sách `adminInitial` của `audit_a11y.mjs` nay **tính thêm** `admin-fonts.css` (byte trình duyệt tải thật): gzip **115,6 → 116,6 kB** trên trần 125 kB (**93%**) — phần tăng chủ yếu là chú thích, và `bundle_budget.mjs` đặt trần 8 kB cho tệp mới (14 mặt chữ khai ra ~4,6 kB; muốn vượt trần thì phải nhét **luật** vào đó chứ không còn là tờ khai font nữa).
+
+
 ## 2. Kiểm chứng
 
 | Lệnh | Kết quả |
 |---|---|
-| `npm run build` | OK · **tổng 994,9 → 539,1 kB** · `cz.css` 170,2 kB (87% trần 195) · `cz-reader.css` 42,0 kB (76% trần 55) · `cz-app.js` **112.626 byte** (ngưỡng cảnh báo 112.640 — từng vượt tới 112.682 vì chuỗi nút mới, đã đòi lại bằng cách bỏ class/type thừa) · `cz-story.js` 70,1 kB (78% trần 90) · cảnh báo duy nhất `cz-home.js` 31,1 kB (89%, có từ trước) |
-| `npm run build:admin` | OK · `admin.css` 67,8 kB (81% trần 84 kB) · `admin.js` 207,1 kB (80%) · `admin.html` **230.213 byte** (226.654 → 230.467 sau khi nhúng lớp KV thật → 230.213 sau khi gọn chữ ở mockup) |
-| `npm run audit:a11y` | **24 màn · 597 passes · 0 lỗi axe-core · 0 vấn đề Lighthouse tĩnh**. Chạy lại sau §1.26: chính axe (`aria-allowed-role` trên `aside[role="dialog"]`) là manh mối cho thấy ngăn kéo từng bị gỡ role thay vì sửa thẻ |
+| `npm run build` | OK · **tổng 1.037,8 → 557,4 kB** · `cz.css` **177,8 kB (91% trần 195)** · `cz-reader.css` 42,3 kB (77% trần 55) · `cz-app.js` **114,2 kB (91% trần 125)** · `cz-story.js` 70,2 kB (78%) · **tệp mới `admin-fonts.css` 4,6 kB (57% trần 8 kB — trần mới đặt trong `bundle_budget.mjs`)** · hai cảnh báo dung lượng vẫn là `cz-app.js` (ngưỡng 110) và `cz-home.js` 32,2 kB (92% trần 35), cả hai có từ trước §1.40 · build **tất định**: chạy hai lần ra md5 giống nhau |
+| `npm run build:admin` | OK · `admin.css` 68,1 kB (81% trần 84) · `admin.js` 206,6 kB (79%) · `admin-editor.js` 395,2 kB (94%) · `admin-docx.js` 399,6 kB (87%) · `admin.html` **230.555 byte** (229.430 ở §1.40 → 230.555: bỏ 3 dòng Google Fonts, thêm 1 `<link>` + chú thích §1.41, đổi 3 token chữ, sửa blob prod "Vòng 16") · `admin-docs.html` **61.791 byte**, đổi đúng 1 dòng (đoạn **Font:** của bảng tài liệu thiết kế) |
+| `npm run audit:a11y` | **24 màn · 597 passes · 0 lỗi axe-core · 0 vấn đề Lighthouse tĩnh**. Chạy lại sau §1.26: chính axe (`aria-allowed-role` trên `aside[role="dialog"]`) là manh mối cho thấy ngăn kéo từng bị gỡ role thay vì sửa thẻ · **§1.41**: ba payload gzip đo lại — trang chủ **95,8/140 kB**, trang đọc **116/160 kB**, `/admin` **116,6/125 kB (93%)**; danh sách `adminInitial` nay **tính thêm `admin-fonts.css`** (556 byte gzip) vì đó là byte trình duyệt tải thật, còn woff2 vẫn không tính đúng chính sách §1.40 |
 | ⚠ Giới hạn của “0 lỗi axe-core” | Con số này **không** có nghĩa là đạt WCAG. Hai nhóm lỗi ở mục 1.18 đều lọt qua axe: (a) axe tính `<label>` bọc ngoài là “có label” **dù label rỗng chữ**, và chấp nhận placeholder làm tên dự phòng; (b) axe **không kiểm hợp đồng hành vi** của `role="menu"` — khai role mà không có phím ↑/↓ thì axe vẫn xanh. Muốn bắt hai loại này phải đọc DOM thật và phát phím giả lập (`tests/t_menu_keys.js`) |
 | `node tests/t_wcag_tokens.js` | Đạt · 0 lỗi — 33 cặp màu/nền đo lại từ `src/cz.css` đều qua ngưỡng AA (chữ 4,90–15,89:1 · mực tối trên nền đặc 6,75–8,70:1 · chữ trắng trên nền đậm 4,84–5,80:1 · mép điều khiển/vòng focus 3,51–7,16:1 · token trang đọc 5,51–12,91:1 · `.pill.lock` qua `color-mix` 6,01:1 · `prefers-contrast: more` 6,35–9,61:1), 21 token bắt buộc có mặt, 3 token ma không quay lại, `--fs-min` 10px |
 | 9 bài soi `cz.css` bằng chữ sau khi triệt `animation-delay` | Đạt cả 9: `t_css_split`, `t_wcag_tokens`, `t_mobile`, `t_hero`, `t_space_hero`, `t_new_rail`, `t_v16`, `t_quiet_home`, `t_home` · `cz.css` 168,8 → **168,9 kB** (87% trần 195) · chú thích vẫn **394 mở / 394 đóng** (đếm lại, vì phần giải thích viết vào chú thích có sẵn) |
@@ -1056,14 +1245,20 @@ Test mới **`t_admin_polish.js`**: soi cả src lẫn bản build (0 cỡ lửn
 | `node tests/t_adult_gate.js` | Đạt · 0 lỗi — **mới (§1.32)**: hộp 18+ mở ra tiêu điểm nằm trên nút "Quay lại" an toàn (`[data-autofocus]` được `CZ.modal` tôn trọng); ba cửa vào nội dung đều chặn; nhớ có hạn 12 tháng; huy hiệu 18+ dùng `--tx-inv`. **Đột biến 4/4 đỏ (§1.32) + 3/3 đỏ (§1.33: huy hiệu đầu hộp, đoạn văn lặp, luật CSS khoanh id)** |
 | `node tests/t_admin_copy.js` | Đạt · 0 lỗi — **mới (§1.34)**: câu rút gọn có trong admin.html/admin.js sinh ra, câu dài dòng biến mất, sentinel trạng rỗng giữ nguyên, ngân sách chữ ≤38.100. **Đột biến 3/3 đỏ** |
 | `node tests/t_admin_ui.js` | Đạt · 0 lỗi — **mới (§1.35)**: label `for` của ô gõ xác nhận trong bản sinh; hết "Flush stats cache"/`<th>Views</th>`/`<th>Voters</th>` ở mockup + JSX + bundle; mỗi hex `#1a1113`/`#fff`/`#8ab4d8`/`#b3a3e0` chỉ còn 1 lần (khai báo token); luật focus toàn cục `body.admin :focus-visible` còn. **Đột biến 5/5 đỏ** |
-| `node tests/t_admin_polish.js` | Đạt · 0 lỗi — **mới (§1.36)**: 0 cỡ chữ lửng `.5px` trong src lẫn bản build (quét cả shorthand `font:`); `.btn` có transition bằng token `--t-fast`/`--a-ease`; bo góc điều khiển hết literal 4/5/6px. **Đột biến 3/3 đỏ** |
+| `node tests/t_admin_polish.js` | Đạt · 0 lỗi — **mới (§1.36), §1.39 MỞ RỘNG PHẠM VI**: 0 cỡ chữ lửng `.5px` (quét cả shorthand `font:`) nay soi **bốn tệp** — `src/admin/styles/admin.css`, `admin.css`, `admin.html` và `mockup/ssochuz-admin-mockup.html`; bản 1.36 chỉ soi hai tệp CSS nên để lọt 49 cỡ lửng của họ admin.html, trong đó hai chỗ 9.5px dưới cả sàn 10px. Chú thích trong bài ghi rõ ngoại lệ duy nhất: 6/7/8px của ba bìa thu nhỏ trong bản xem trước trang chủ (mô hình tỉ lệ, chữ là ba ký tự đầu tên truyện, đã có `aria-label`). `.btn` có transition bằng token `--t-fast`/`--a-ease`; bo góc điều khiển hết literal 4/5/6px. **Đột biến 3/3 đỏ** |
+| `node tests/t_home_palette.js` | Đạt · 0 lỗi — **mới (§1.37)**: `.hsk-hero` khớp `.hero .hb-grid` trên 5 thuộc tính + mobile một cột; jsdom ba màn (fetch chậm ⇒ hero có 5 bìa khung chờ, fetch thường ⇒ khung chờ biến mất, palette ⇒ đủ nhóm/chip/Xoá/Enter/↓); 5 nút thanh đọc có `aria-label` không kèm phím tắt; scanner xét TEXTAREA/SELECT. **Đột biến 6/6 đỏ** |
+| `node tests/t_nav_drawer.js` | Đạt · 0 lỗi — **mới (§1.38)**: drawer là hộp thoại thật (role/aria-modal gắn khi mở · gỡ khi đóng · bẫy Tab hai chiều · focus lọt ra ngoài bị kéo về) trên CẢ máy bật giảm chuyển động; vuốt trái 100px đóng và dọn transform, 30px thì ở lại, kéo dọc không cướp cuộn; safe-area cho drawer + `#toTop`; vùng chạm 46/44px khi `pointer: coarse`; một khối `.mnav-x` duy nhất; khối danh tính có đủ markup + paintAuth + CSS. **Đột biến 7/7 đỏ** |
+| `node tests/t_skeleton.js` | Đạt · 0 lỗi — **mới (§1.39)**, bài thứ 138: `CZ.skel(n, cls)` dùng chung và ba trang **gọi chứ không dán chuỗi**; 0 cỡ chữ lửng trong `cz.css`/`cz-reader.css` (nguồn + build) và trong chín trang công khai, chỉ `--fs-kick` 10.5px ở lại (và phải CÒN); khung chờ lưới người khớp bìa thật qua `data-kind` + `--skw` 44/66px, cao 66px, `aspect-ratio: auto`; `statusBlock('load', …)` đứng trước `await CZ.registry()` — so trên nguồn **đã bóc chú thích** vì chú thích của đợt này kể lại thứ tự cũ; nền khung chờ `--surf3` (1,33:1) + `color-mix` đúng tông trang đọc (1,36:1); jsdom **chín trang** với fetch trễ 700ms: 12 khung chờ ở tác giả/couple/chuyển thể, `.psk` chỉ ở trang người, từng khung `aria-hidden`, cues chữ + spinner, dữ liệu về thì 0 khung còn lại và có thẻ thật, **0 lỗi JS trên cả chín trang** (bẫy hồi quy của `var card = one;`). **Đột biến 8/8 đỏ** |
+| `node tests/t_fonts.js` | Đạt · 0 lỗi — **mới (§1.40)**, bài thứ 139, mười nhóm: 14 `@font-face` trỏ đúng tệp **có thật trên đĩa** và không tệp nào trong `assets/fonts/` bị bỏ quên; tổng font ≤ 300 kB (đang 248 kB); **`unicode-range` phủ mọi ký tự văn bản thật trong 1.283 chương** (chuẩn hoá NFC, xét theo từng nhóm họ · kiểu · độ đậm, ngoại lệ duy nhất `ā` U+0101 có ghi giá 42 kB); `--font`/`--font-head` tự host và **còn giữ** stack dự phòng; đủ nét thật 400/500/600/700 + trục variable 200–900 + nghiêng 400/700, mọi độ đậm CSS đang dùng đều có nét phục vụ (750/800 là ngoại lệ có lý do); không trang công khai hay `src/` nào gọi `fonts.googleapis.com` — quét trên mã **đã bóc chú thích** vì chú thích r94 nhắc tới host đó; `_headers` có `/assets/fonts/*` immutable đứng sau `/assets/*`; font không vào `PRECACHE` nhưng `swr()` cùng origin còn đó; giấy phép OFL 1.1 đi kèm **đủ cả hai họ**, có nguyên văn chứ không phải một đường dẫn, liệt kê đủ 14 tệp; bản build không rơi gì. **Đột biến 15/15 đỏ** (một mutant thứ 16 cố ý xanh: đổi tiêu đề họ trong tệp giấy phép vẫn đạt vì OFL đòi THÔNG BÁO BẢN QUYỀN đi kèm, không đòi cái tiêu đề) — hai mutant đầu **xanh oan** ở bản test thứ nhất và chính chúng buộc siết assertion (gộp phủ dấu theo họ thì face nghiêng 700 che lỗi của face nghiêng 400; chỉ đòi "có một face variable" thì một face tĩnh lọt qua) · **§1.41 MỞ RỘNG: mười → MƯỜI MỘT nhóm** — nhóm 6 viết lại thành quét **cả cây `.html`** (hết ngoại lệ cho `/admin`; loại đúng `docs/mockups/*` và `tests/fixtures/*` vì `_redirects` 301 chúng về `/`, và **đòi hai luật 301 đó còn nguyên**); nhóm 11 mới khoá `/admin` dùng chữ tự host: `admin-fonts.css` khai **đúng** các khối `@font-face` của `src/cz.css` (so từng khối), **chỉ** chứa `@font-face`, mọi `url()` có thật trên đĩa, `admin.html` link tuyệt đối / mockup link tương đối và JSON có entry nối hai đường dẫn, hai token `--font`/`--head` của admin **trùng** `--font`/`--font-head` của `cz.css` sau chuẩn hoá, **mọi** `font-family` trong `admin.html` đi qua `var(--token)`, không còn dấu vết `Fraunces`/`IBM Plex`/`'Inter'`/`preconnect`, `_headers` có luật cache riêng. **Đột biến 13/13 đỏ** |
+| `node tests/t_rd_measure.js` | Đạt · 0 lỗi — **mới (§1.41), bài thứ 140**, bốn nhóm: (1) mặc định cột đọc ra **một** con số **680px** ở **12 chỗ** (token `--rd-w`, fallback `var()` của `cz.css`/`cz-reader.css`, chặn trên `min()` của `.rnav`, `RD_DEF.width`, ba nhánh mặc định trong `cz-story.js`, khung xem trước của admin) và **mỗi nguồn phải góp đủ số chỗ** mong đợi; (2) **tính lại ký tự/dòng** từ `--rd-size` + lề `.rtext` + advance **0,479 em đã đo** — mặc định **~73** nằm trong dải 60–75, Hẹp ~69, Rộng **~90 ≤ trần 95**, ba mức tăng dần, mức "Vừa" **bằng** mặc định, và 720px cũ **phải** rơi ngoài dải; (3) hai nhánh dời cấu hình đã lưu **720 → mặc định mới** (xoá khoá) và **900 → 820** (giữ ý "Rộng"), cả hai **trước** `Object.assign({}, RD_DEF, cur)` và **không đụng** mức nào còn đang mời chọn; (4) đúng lại trên **năm bản build**. **Đột biến 21/21 đỏ + 1 đối chứng xanh** (đổi `--rd-para` 1.05 → 1.06em) |
 | `node tests/t_frame_budget.js` | Đạt · 0 lỗi — **mới (§1.23)**, khoá bốn thói quen quyết định độ mượt: (1) cả hai handler cuộn **ĐỌC trước VIẾT sau**, so **vị trí** lệnh trên nguồn **đã bóc chú thích** — không bóc thì chữ “scrollHeight” trong chính chú thích giải thích làm phép so đúng mãi mãi; (2) cả hai listener `{ passive: true }` và dồn về một `requestAnimationFrame` + cờ tick; (3) `resize` **không** được gọi thẳng `paintInk` (hàm này đọc `offsetLeft`/`offsetWidth` rồi viết `transform`, kéo cửa sổ một lượt là dàn trang lại hàng chục lần) mà phải gộp qua rAF + `inkTick`; (4) fetch cổng mật mã phải có `AbortController` **kèm `signal:` và mốc 5–15 giây dẫn tới `.abort()`**, dùng `aria-disabled` chứ không `disabled` thật, và có `if (busy) return` chặn bấm đúp. Bản build còn đủ `passive`/`AbortController`. **Đột biến: xoá dòng đọc → đỏ (chỉ sau khi vá lỗ hổng chú thích); `resize` gọi thẳng `paintInk` → đỏ 3; bỏ `AbortController` → đỏ 2** |
-| `npm test` (chạy lần cuối: sau §1.36 — mài thẩm mỹ bàn biên tập) | **Tất cả bài kiểm thử đều đạt** — **135/135, thoát 0** (`/tmp/s28.txt`). Trước đó: 134/134 `/tmp/s27.txt` (§1.35) |
+| `npm test` (chạy lần cuối: sau §1.41 — cột đọc 680px + `/admin` tự host chữ) | **Tất cả bài kiểm thử đều đạt** — **140/140, thoát 0** (`/tmp/s35.txt`). Bài mới `t_rd_measure.js`; `t_fonts.js` mở rộng nhóm 6 + thêm nhóm 11. ⚠ Bẫy của chính đợt này: lượt suite khởi chạy TRƯỚC khi nhánh dời `width:900` được thêm vào `src/cz-app.js` và build lại, nên phải chạy lại từ đầu — sửa `src/` hay `tests/run.js` giữa lúc suite đang chạy thì kết quả không còn là của MỘT cây duy nhất |
 | Chú thích trong `src/cz.css` | **394 mở / 394 đóng** — cân bằng tuyệt đối sau khi dọn 3 chỗ hở (bản gốc trước khi tách: 478 / 475). `src/cz-reader.css` cũng 0 lệch; `tests/t_css_split.js` nay bắt mọi lệch khác 0 |
-| `python3 tools/check_css.py` | thoát 0 · bảng công khai **12 lớp thiếu định nghĩa / 110 lớp không ai dùng** · bảng bàn biên tập **2 / 96** — **đúng mốc trước §1.23**. Có lúc nhảy **12 → 14** vì markup cổng mật mã mới sinh hai class treo `lg-eye-t` / `lg-lbl`; không cho qua mà viết luật thật cho chúng (`white-space: nowrap` vì ô nhập chừa `padding-right: 78px` đúng bằng cỡ “icon + Hiện”, nhãn xuống dòng là tràn lên chữ đang gõ) rồi mới về 12 |
+| `python3 tools/check_css.py` | thoát 0 · bảng công khai **12 lớp thiếu định nghĩa / 110 lớp không ai dùng** · bảng bàn biên tập **2 / 96** — **đúng mốc trước §1.23**. Có lúc nhảy **12 → 14** vì markup cổng mật mã mới sinh hai class treo `lg-eye-t` / `lg-lbl`; không cho qua mà viết luật thật cho chúng (`white-space: nowrap` vì ô nhập chừa `padding-right: 78px` đúng bằng cỡ “icon + Hiện”, nhãn xuống dòng là tràn lên chữ đang gõ) rồi mới về 12. **§1.39**: tool không nhận diện tên lớp truyền qua tham số helper nên `.psk` (sinh bởi `CZ.skel(12, 'psk')`) bị đếm oan thành "lớp không ai dùng" — 107 → 108; nay bắt cả dạng nguồn lẫn dạng minify `skel(12,"psk")` và về lại **12 / 107** · bàn biên tập **2 / 96**. Hai "lớp thiếu định nghĩa" còn lại của bảng công khai (`story-inline-image`, `v2tiptap-prose`) đã xác minh là **không phải bug**: ảnh nội tuyến trong chương do `.rtext img` lo, còn `.rte` đã có luật đầy đủ ở `cz.css:3192` · **§1.41** chạy lại vẫn thoát 0 với **12 lớp thiếu định nghĩa / 107 lớp không ai dùng** và **2 / 96** — đợt này chỉ đổi CON SỐ và chú thích trong `src/*.css`, không thêm hay bớt lớp nào (con 110 ở đầu dòng là mốc cũ trước §1.39) |
 | `npm run og` + `node tools/check_og.mjs` | Đã sinh lại **67 trang** `truyen/<slug>/index.html` + 134 luật tĩnh trong `_redirects` sau khi đổi `<title>` của `truyen.html` (tiêu đề OG thế đúng chuỗi `TITLE_OLD`) · `check_og` thoát 0, `errors: []` |
 | `node tools/check_homepage_css.mjs` | Đạt: 81 lớp mới đều có CSS, 81 lớp `hp-*` không chết, **không màu literal**, tương phản chip đúng |
-| `tools/check_csp.mjs` | Đạt · 80 HTML quét · **6 hash inline khớp, 0 hash thừa** (trang `404.html` mới không thêm script). ⚠ Gọn chữ ở mockup admin làm **đổi hash** đoạn `<script>` nội tuyến → đã xoay 2 hash trong `_headers`: `Jm5z7OJS…` → `DvQy9bHl…` (`admin.html`), `nmfvV+z7…` → `Dlacx+N0…` (`mockup/ssochuz-admin-mockup.html`). Bài này **đã đỏ thật** trước khi xoay hash — đúng chức năng của nó. |
+| `tools/check_csp.mjs` | Đạt · **82 HTML quét · 7 hash inline khớp · 0 hash thừa**. §1.41 làm **đổi hash** của `mockup/ssochuz-admin-mockup.html` (`sha256-9GDEFXf…` → `sha256-58MOX2j…`) vì lời văn "Hệ thống thiết kế" nằm TRONG `<script>` nội tuyến của mockup; hash của `admin.html` **không đổi** vì bản prod tách nguyên khối tài liệu đó thành `admin-docs.html` tải theo yêu cầu. Bài này **đỏ thật** trước khi xoay hash — đúng chức năng của nó. ⚠ Bài chỉ quét tệp **tracked** nên thêm trang mới phải `git add` trước (đã gặp ở §1.40: `htmlQuet` 81 → **82**) |
+| `node tools/check_headers.js` | Đạt · **43 luật** (42 → 43: thêm `Cache-Control: no-cache` cho `/admin-fonts.css` — tệp SINH từ `src/` nên phải như `cz.css`, cache dài thì đổi font bên `src/` khách vẫn đọc bộ chữ cũ) · CSP luật `/*` **không còn** `https://fonts.googleapis.com` trong `style-src` lẫn `https://fonts.gstatic.com` trong `font-src` · `/sw.js` vẫn giữ luật CSP riêng đứng SAU khối `/*` để tải hộ ảnh bìa ở host ngoài |
 | `tools/check_og.mjs` / `check_html.js` / `check_secrets.js` / `check_src.js` / `check_version.mjs` | 67 OG sạch · 176 luật `_redirects` không vòng lặp · không secret · bản phát hành khớp `src/` · phiên bản thống nhất **1.22.0** |
 | Biến CSS chưa khai báo | **0** (trước: `--fg`, `--rd-dim`, `--mono`, `--err`, `--gold` đều là "token ma") |
 | Cỡ chữ dưới 10px trong `src/cz.css` | **0** |
@@ -1183,6 +1378,16 @@ vì đọc kho trước**. Sau khi đọc thì 7 mục chỉ còn **1 việc th�
 Kho này vì vậy **không cần** element uiverse nào về mặt nhìn; thứ nó thiếu là **hành vi bàn phím
 đúng theo ARIA APG cho những widget đã tự khai báo semantics**. Đó là loại lỗi axe-core không bắt
 được (mục 1.18 giải thích vì sao).
+
+11. **`--rd-line: 1.8` trong `src/cz.css` lệch với `RD_DEF.line = 1.85`** — phát hiện khi làm §1.41,
+    đúng loại lệch mà `tests/t_rd_measure.js` nay khoá cho `--rd-w`. Không phải lỗi nhìn thấy ngay:
+    `applySettings()` của `cz-story.js` gán lại cả bốn custom property (`--rd-size` / `--rd-line` /
+    `--rd-para` / `--rd-w`) lúc khởi động, nên token 1.8 chỉ sống trong khoảng trước khi JS chạy —
+    tức một nhịp dàn trang lại rất nhỏ ở lần vẽ đầu, chứ không phải giãn dòng sai. Chưa sửa trong đợt
+    này vì (a) không nằm trong hai việc anh giao, và (b) sửa là đổi giá trị trước-JS của MỌI trang đọc
+    nên phải xem bằng mắt, mà kho này không có trình duyệt. Cách sửa đúng khi làm: đổi token thành
+    **1.85** cho khớp `RD_DEF`, rồi mở rộng nhóm 1 của `t_rd_measure.js` để `--rd-size` / `--rd-line` /
+    `--rd-para` cũng phải ra MỘT con số ở mọi nơi như `--rd-w` đang bị đòi.
 
 ---
 
@@ -1374,4 +1579,116 @@ tests/t_frame_budget.js   (MỚI)     độ mượt: đọc-trước-viết-sau 
 tests/run.js                        đăng ký ba bài mới (126 bài) + dòng mô tả
 cz.css, cz-reader.css, cz-app.js,   do build sinh lại; 67 trang truyen/<slug>/index.html và 134
 cz-story.js, _redirects             luật _redirects do npm run og sinh lại (truyen.html ở gốc đổi)
+--- §1.39 (quét toàn bộ chỗ chưa đẹp, chưa slay) ------------------------------
+src/cz-app.js                       CZ.skel(n, cls) — khung chờ dùng chung, xuất ra CZ.skel;
+                                    ba trang thôi dán tay cùng một chuỗi HTML
+src/cz-home.js                      bỏ khung chờ dán tay, gọi CZ.skel() (32,5 → 32,2 kB)
+src/cz-series.js                    12 khung chờ dựng đứng cho lưới chuyển thể (trang đang chờ
+                                    chỉ có 99 ký tự, 0 khung)
+src/cz-people.js                    12 khung chờ ngang cho tác giả (37 ký tự) và couple (35);
+                                    data-kind gắn lên lưới TRƯỚC khi vẽ
+src/cz-space.js                     statusBlock('load', …) dời lên TRƯỚC await CZ.registry()
+src/cz.css                          139 cỡ chữ lửng → số nguyên; nền khung chờ --surf2 → --surf3
+                                    (1,17:1 → 1,33:1); .psk/.skth/--skw theo data-kind
+src/cz-reader.css                   46 cỡ chữ lửng → số nguyên; .rskel pha color-mix --rd-tx 6%
+                                    (1,36:1 — ngang bậc ngoài trang mà đúng tông nền đọc)
+mockup/ssochuz-admin-mockup.html    43 cỡ chữ lửng của họ admin (nguồn của admin.html THẬT)
+tools/admin_prod_replacements.json  mục [138].to — blob CSS mô phỏng trang đọc trong trình soạn
+                                    chương: 6 cỡ lửng, trong đó HAI chỗ 9.5px dưới cả sàn 10px
+couple/index.html, tac-gia/index.html  cỡ chữ lửng trong <style> cục bộ của trang
+tools/check_css.py                  used_classes() bắt thêm dạng CZ.skel(12,'psk') lẫn dạng minify
+                                    skel(12,"psk") — lớp truyền qua tham số helper từng bị đếm oan
+                                    thành "không ai dùng"
+tests/t_skeleton.js  (MỚI)          bài thứ 138, sáu nhóm; đột biến 8/8 đỏ
+tests/t_admin_polish.js             mở rộng từ 2 tệp CSS sang 4 (src + build + admin.html + mockup)
+tests/run.js                        đăng ký t_skeleton.js (138 mục)
+sw.js                               CZ_SW_VER v40 → v41
+_headers                            XOAY 2 HASH CSP (chữ trong <script> nội tuyến đổi theo):
+                                    +kEu0e9p… → m3KLiHPk… (admin.html) · pL0w0qq6… → 9GDEFXfN… (mockup)
+admin.html, cz.css, cz-reader.css, cz-app/home/people/series/space.js   sinh lại (npm run build)
+docs/reports/*                      §1.39 + hai dòng kiểm chứng; README.md sửa 3 lỗi ** hở (một **
+                                    không đóng ở §1.23 làm lệch mọi cặp dấu về sau)
+
+--- §1.40 (đổi chữ trên trang: hai họ tự host) --------------------------------
+assets/fonts/OFL-LICENSES.txt (MỚI) OFL-1.1 §2: thông báo bản quyền + số phiên bản trích THẲNG từ name
+                                    table của tệp woff2 phát hành, nguyên văn giấy phép, danh sách 14 tệp
+                                    theo từng họ — 6 kB, không trang nào nạp nên 0 byte tải
+assets/fonts/  +8 woff2             literata-{vietnamese,latin}-wght-normal (VARIABLE trục 200–900,
+                                    62 kB), literata-{vietnamese,latin}-{400,700}-italic (54 kB),
+                                    be-vietnam-pro-{vietnamese,latin}-700-normal (34 kB)
+                                    → cả bộ font 99 → 248 kB
+src/cz.css                          8 @font-face mới (tổng 14); --font = "Be Vietnam Pro", …;
+                                    --font-head = "Literata", …; --font-logo = "Literata", … — cả ba
+                                    đều GIỮ stack dự phòng hệ thống cho font-display: swap;
+                                    chú thích r94 viết lại vì "giữ nguyên font, đúng 3 độ đậm" đã sai
+_headers                            khối mới /assets/fonts/* → max-age=31536000, immutable, đứng SAU
+                                    /assets/* (1 ngày) để quy tắc riêng thắng; 41 → 42 luật
+sw.js                               CZ_SW_VER v41 → v42 + chú thích vì sao font KHÔNG vào PRECACHE
+tests/t_fonts.js  (MỚI)             bài thứ 139, MƯỜI nhóm (nhóm giấy phép OFL thêm sau);
+                                    đột biến 15/15 đỏ + 1 đột biến xanh CÓ GHI (đổi tiêu đề
+                                    `--- Literata ---` thành `--- Lora ---` trong tệp giấy phép)
+tests/run.js                        đăng ký t_fonts.js sau t_css_split.js (139 mục)
+tools/fetch_preview_fonts.py (MỚI)  tải woff2 ỨNG VIÊN từ @fontsource về mockup/fonts/ (gitignore)
+                                    + đo phủ dấu Việt/Latin bằng fontTools — chính nó đo ra Lora
+                                    chỉ 102/103 (thiếu ₫)
+tools/gen_font_mockup.py     (MỚI)  sinh bản so chữ trên nội dung thật (tên truyện trong registry,
+                                    văn chương 1 trong data/book, nhãn/nút/huy hiệu thật)
+mockup/ssochuz-font-mockup.html (MỚI)  10 khối, một font mỗi khối; hai khối đã chốt nạp thẳng tệp
+                                    đang phát hành; đường dẫn TƯƠNG ĐỐI để mở được từ file:// và
+                                    chạy được trong iframe xem trước (không có mạng)
+cz.css                              sinh lại (npm run build; 175,3 → 177,8 kB · 91% trần 195 kB)
+docs/reports/*                      §1.40 + dòng kiểm chứng t_fonts.js
+
+--- §1.41 (cột đọc 680px + /admin tự host chữ, bỏ request Google Fonts cuối cùng) -----
+src/cz.css                          --rd-w 720 → 680px + chú thích ghi phép đo (0,479 em · 632px ·
+                                    ~73 ký tự/dòng) và lý do KHÔNG hạ --rd-size; fallback .rtext theo
+src/cz-reader.css                   6 fallback var(--rd-w, 720px) → 680px (kể cả chặn trên min() của
+                                    .rnav) + chú thích vì sao fallback phải bằng token
+src/cz-app.js                       RD_DEF.width 720 → 680; rdGet() thêm HAI nhánh dời cấu hình đã
+                                    lưu: 720 (mặc định cũ) thì XOÁ khoá để rơi về mặc định mới, 900
+                                    ("Rộng" cũ) thì sang 820 — cả hai trước Object.assign
+src/cz-story.js                     WIDTHS 640/720/900 → 640/680/820 (kèm bảng ký tự/dòng ~69/~73/~90);
+                                    ba nhánh mặc định (setProperty --rd-w, ternary thiếu khoá, nút "Về
+                                    mặc định") 720 → 680
+src/admin/styles/admin.css          khung xem trước độc giả .v2reader-preview .reading 720 → 680px để
+                                    bám đúng cột trang đọc (code sống trong ChapterEditor.jsx)
+mockup/ssochuz-admin-mockup.html    NGUỒN của admin.html: bỏ 2 preconnect + <link> Google Fonts, thay
+                                    bằng <link rel="stylesheet" href="../admin-fonts.css"> (TƯƠNG ĐỐI để
+                                    mở file:// và /admin-mockup vẫn có chữ); --font 'Inter' → 'Be Vietnam
+                                    Pro', --head 'Fraunces' → 'Literata' (cả hai TRÙNG stack của cz.css),
+                                    --mono bỏ 'IBM Plex Mono' về ui-monospace của hệ; đoạn "Font:" của
+                                    bảng tài liệu thiết kế viết lại
+tools/admin_prod_replacements.json  146 → 147 entry. Entry mới đổi ../admin-fonts.css → /admin-fonts.css.
+                                    SỬA entry "Vòng 16" (blob 5.875 ký tự CSS prod): HAI chỗ khai thẳng
+                                    stack serif hệ thống cũ ("Iowan Old Style",… → var(--head)) và HAI chỗ
+                                    max-width:720px → 680px (.rtext, .rdhead) — khung xem trước từng hiện
+                                    Georgia/Palatino trong lúc người đọc thật thấy Literata
+tools/build_site.mjs                thêm buildAdminFonts(): BÓC mọi @font-face của src/cz.css (regex, đòi
+                                    ≥10 khối) rồi rút gọn qua esbuild stdin thành admin-fonts.css — một
+                                    nguồn duy nhất, không bản sao thứ hai để trôi
+tools/bundle_budget.mjs             thêm trần cho admin-fonts.css: warn 5 / max 8 kB (đang 4,6 kB · 57%)
+tools/audit_a11y.mjs                adminInitial.files += 'admin-fonts.css' (byte trình duyệt tải thật);
+                                    woff2 vẫn không tính, đúng chính sách §1.40
+_headers                            CSP luật /* : style-src BỎ https://fonts.googleapis.com, font-src BỎ
+                                    https://fonts.gstatic.com (kèm 14 dòng chú thích ghi lý do từng phải
+                                    mở và hai nhóm còn dùng Google Fonts bị 301); thêm luật no-cache cho
+                                    /admin-fonts.css; xoay hash <script> nội tuyến của mockup admin
+                                    9GDEFXf… → 58MOX2j… (hash của admin.html KHÔNG đổi vì bản prod tách
+                                    khối tài liệu đó thành admin-docs.html); 42 → 43 luật
+sw.js                               CZ_SW_VER v42 → v43 + ghi chú vì sao admin-fonts.css cũng không vào
+                                    PRECACHE (/admin vốn không nằm trong đó, _headers đặt no-store)
+tools/gen_font_mockup.py            viết lại đoạn ghi "/admin KHÔNG đổi trong đợt này" thành "§1.41 đã
+                                    làm nốt", và bỏ tên miền Google khỏi lời văn (để phép quét cả cây
+                                    của t_fonts.js không phải chừa ngoại lệ cho trang đang phục vụ);
+                                    khối "Đoạn văn đọc thử" đổi 720px/1,8 → 680px/1,85 cho đúng số đo
+                                    trang đọc THẬT (nó tự nhận là đúng số đo thật) + nhãn ghi ~73 ký
+                                    tự/dòng và mốc cũ ~78
+tests/t_rd_measure.js  (MỚI)        bài thứ 140, bốn nhóm; đột biến 21/21 đỏ + 1 đối chứng xanh
+tests/t_fonts.js                    nhóm 6 viết lại (quét cả cây .html, hết ngoại lệ /admin, đòi 2 luật
+                                    301 của _redirects) + nhóm 11 mới (/admin tự host); đột biến 13/13 đỏ
+tests/run.js                        đăng ký t_rd_measure.js sau t_rd_scroll_only.js (140 mục)
+admin-fonts.css        (MỚI·SINH)   4.673 byte thô / 556 byte gzip — 14 @font-face bóc từ src/cz.css
+admin.html, admin-docs.html, cz.css, cz-reader.css, cz-app.js, cz-story.js, admin.css   sinh lại
+docs/reports/*                      §1.41 (8 mục) + nối §1.40 mục 8/9 sang + 6 dòng kiểm chứng
+
 ```

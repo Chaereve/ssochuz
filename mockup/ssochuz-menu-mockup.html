@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup menu di động · 3 phương án — ssochuz library</title>
+<meta name="description" content="Mockup so sánh ba phương án menu di động cho ssochuz library: drawer trượt trái hiện tại, bottom-sheet kiểu vaul, và thanh nav dưới cùng theo Material 3.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="/ssochuz.png?v=1">
+<style>
+/* ============================================================================
+   MOCKUP MENU DI ĐỘNG — ba phương án đặt cạnh nhau, mỗi cái trong một khung
+   điện thoại 375×740. Màu lấy ĐÚNG token của src/cz.css (không chế màu mới)
+   để quyết định dựa trên thứ sẽ lên web thật, không phải bản vẽ đẹp riêng.
+
+   A · Drawer trái (hiện trạng)  — .mnav của cz.css, trượt ngang 300ms/400ms
+   B · Bottom-sheet kiểu vaul     — trượt lên từ đáy, núm kéo, đóng bằng kéo xuống
+   C · Thanh nav dưới (MD3)       — 5 mục chính cố định đáy, "Thêm" mở sheet
+
+   Nguồn tham khảo (chỉ mượn PATTERN, không cài thư viện — web là vanilla JS):
+   · vaul 1.1.2 — Emil Kowalski — MIT — github.com/emilkowalski/vaul
+   · Material 3 Navigation bar — Google — Apache-2.0 — m3.material.io
+   · cmdk 1.1.1 — pacocoursey — MIT (không dùng ở trang này)
+   ========================================================================== */
+:root {
+  --bg: #14110e; --bg2: #1a1613; --surf: #1e1915; --surf2: #262019;
+  --txt: #f2ebe0; --mut: #a89d8d; --dim: #8a8174; --acc: #e0859b;
+  --bd: rgba(255, 240, 220, .13);
+  --r: 6px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-close: cubic-bezier(.4, 0, 1, 1);
+  --t-fast: .15s;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--txt); font-family: var(--font); }
+.wrap { max-width: 1340px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.02em; }
+.lede { margin: 0 0 8px; color: var(--mut); font-size: 14px; line-height: 1.6; max-width: 82ch; }
+.lede code { font-size: 12.5px; color: var(--acc); }
+.howto { margin: 0 0 28px; padding: 10px 14px; border: 1px solid var(--bd); border-left: 3px solid var(--acc);
+  border-radius: var(--r); background: var(--surf); color: var(--mut); font-size: 13px; line-height: 1.55; }
+.stage { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 26px; align-items: start; }
+.opt { min-width: 0; }
+.opt-hd { display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px; }
+.opt-hd h2 { margin: 0; font-size: 16px; letter-spacing: -.01em; }
+.tag { font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--dim); }
+.tag.now { color: var(--acc); }
+.opt-sub { margin: 0 0 12px; color: var(--mut); font-size: 12.5px; line-height: 1.55; min-height: 38px; }
+
+/* ---------- khung điện thoại ---------- */
+.phone { position: relative; width: 100%; max-width: 375px; height: 700px; overflow: hidden;
+  border: 1px solid var(--bd); border-radius: 26px; background: var(--bg2);
+  box-shadow: 0 30px 60px -30px #000; }
+.screen { position: absolute; inset: 0; overflow: hidden; }
+
+/* thanh đầu trang — đúng tỉ lệ .hdr/.hbtn của cz.css (56px, nút 40px) */
+.p-hdr { display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 14px;
+  border-bottom: 1px solid var(--bd); background: var(--bg); }
+.p-logo { font-size: 17px; font-weight: 800; letter-spacing: -.02em; }
+.p-logo i { font-style: normal; color: var(--acc); }
+.grow { flex: 1 1 auto; }
+.hbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 40px; height: 36px;
+  padding: 0; border: 1px solid var(--bd); border-radius: var(--r); background: var(--surf); color: var(--mut);
+  font: inherit; cursor: pointer; transition: color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out); }
+.hbtn:hover { color: var(--txt); background: var(--surf2); }
+.hbtn .i { width: 17px; height: 17px; }
+
+/* nội dung giả: hero + 2 dải thẻ để có thứ mà "phủ scrim lên" */
+.p-body { padding: 14px; display: grid; gap: 16px; }
+.p-hero { position: relative; height: 168px; border-radius: 10px; overflow: hidden;
+  background: linear-gradient(135deg, #2b211c, #1a1613 60%); border: 1px solid var(--bd); }
+.p-hero b { position: absolute; left: 14px; bottom: 30px; font-size: 19px; letter-spacing: -.01em; }
+.p-hero span { position: absolute; left: 14px; bottom: 13px; color: var(--mut); font-size: 11.5px; }
+.p-hero .fan { position: absolute; right: -18px; top: 18px; display: flex; }
+.p-hero .fan i { width: 58px; height: 84px; margin-right: -22px; border-radius: 5px; border: 1px solid var(--bd);
+  background: linear-gradient(160deg, #3a2b26, #221b17); }
+.p-hero .fan i:nth-child(2) { transform: rotate(6deg) translateY(-5px); background: linear-gradient(160deg, #45312a, #261d18); }
+.p-hero .fan i:nth-child(3) { transform: rotate(12deg) translateY(-2px); background: linear-gradient(160deg, #503a30, #2b211a); }
+.p-sec h3 { margin: 0 0 8px; font-size: 13px; letter-spacing: .01em; }
+.p-rail { display: flex; gap: 8px; overflow: hidden; }
+.p-card { flex: 0 0 82px; }
+.p-card i { display: block; aspect-ratio: 2/3; border-radius: 6px; border: 1px solid var(--bd);
+  background: linear-gradient(160deg, #332721, #1f1a16); }
+.p-card span { display: block; margin-top: 5px; color: var(--mut); font-size: 10.5px; line-height: 1.35; }
+
+/* ---------- dùng chung: scrim + panel ---------- */
+.scrim { position: absolute; inset: 0; z-index: 70; background: rgba(10, 8, 6, .68);
+  opacity: 0; pointer-events: none; transition: opacity .26s var(--ease-out); }
+.scrim.on { opacity: 1; pointer-events: auto; transition: opacity .34s var(--ease-out); }
+.row { position: relative; display: flex; align-items: center; gap: 11px; width: 100%; min-height: 42px;
+  padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--mut);
+  font: 550 14px/1 var(--font); text-align: left; text-decoration: none; cursor: pointer;
+  transition: color .15s var(--ease-out), background-color .15s var(--ease-out); }
+.row:hover { color: var(--txt); background: var(--surf2); }
+.row .i { width: 17px; height: 17px; flex: none; color: var(--dim); }
+.row.on { color: var(--txt); font-weight: 650; background: var(--surf); }
+.row.on .i { color: var(--acc); }
+.row.on::before { content: ""; position: absolute; left: 2px; top: 11px; bottom: 11px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--acc); }
+
+/* ---------- A · drawer trái (hiện trạng) ---------- */
+.drawer { position: absolute; inset: 0 auto 0 0; z-index: 80; width: 84%; max-width: 304px;
+  display: flex; flex-direction: column; gap: 2px; padding: 12px 10px 16px;
+  border-right: 1px solid var(--bd); background: var(--bg2); box-shadow: 34px 0 60px -40px #000;
+  transform: translate3d(-102%, 0, 0); visibility: hidden;
+  transition: transform .3s var(--ease-close), visibility 0s linear .3s; }
+.drawer.on { transform: translate3d(0, 0, 0); visibility: visible; transition: transform .4s var(--ease-out); }
+.d-hd { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 2px 0 8px; margin-bottom: 6px; }
+.d-x { margin-left: auto; display: grid; place-items: center; width: 34px; height: 34px;
+  border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--mut); cursor: pointer; }
+.d-x:hover { color: var(--txt); background: var(--surf2); }
+.d-x .i { width: 17px; height: 17px; }
+
+/* ---------- B · bottom-sheet kiểu vaul ---------- */
+.sheet { position: absolute; inset: auto 0 0 0; z-index: 80; max-height: 78%;
+  display: flex; flex-direction: column; padding: 6px 10px calc(14px + env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--bd); border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--bg2);
+  box-shadow: 0 -30px 60px -34px #000;
+  transform: translate3d(0, 102%, 0); visibility: hidden;
+  transition: transform .3s var(--ease-close), visibility 0s linear .3s; }
+.sheet.on { transform: translate3d(0, 0, 0); visibility: visible; transition: transform .42s var(--ease-out); }
+/* núm kéo: dấu hiệu "kéo xuống để đóng" của vaul — 36×4, bo tròn, mép trên panel */
+.grab { display: block; width: 36px; height: 4px; margin: 4px auto 10px; border-radius: 99px; background: var(--dim); opacity: .7; }
+.s-hd { display: flex; align-items: baseline; gap: 8px; padding: 0 4px 8px; }
+.s-hd b { font-size: 14px; letter-spacing: -.01em; }
+.s-hd em { margin-left: auto; font-style: normal; color: var(--dim); font-size: 11px; }
+.s-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.s-grid .row { min-height: 46px; }
+.s-foot { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--bd); }
+
+/* ---------- C · thanh nav dưới cùng (MD3) ---------- */
+.bnav { position: absolute; inset: auto 0 0 0; z-index: 60; display: flex; align-items: stretch;
+  height: 62px; padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid var(--bd); background: var(--bg2); }
+.bnav button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; flex: 1 1 0; min-width: 0; border: 0; background: transparent; color: var(--dim);
+  font: 600 10.5px/1 var(--font); cursor: pointer; transition: color var(--t-fast) var(--ease-out); }
+.bnav button .i { width: 20px; height: 20px; }
+/* "pill" nền sau icon của MD3: chỉ mục đang xem mới có */
+.bnav button .pill { display: grid; place-items: center; width: 56px; height: 30px; border-radius: 99px;
+  transition: background-color .22s var(--ease-out); }
+.bnav button:hover { color: var(--mut); }
+.bnav button.on { color: var(--txt); }
+.bnav button.on .pill { background: color-mix(in srgb, var(--acc) 24%, transparent); }
+.bnav button.on .i { color: var(--acc); }
+.bnav button span.lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+/* có thanh nav thì nội dung phải chừa chỗ — không thì thẻ cuối bị che */
+.has-bnav .p-body { padding-bottom: 78px; }
+/* sheet "Thêm" của phương án C: cùng pattern với B nhưng thấp hơn */
+.sheet.mini { max-height: 56%; }
+
+/* ---------- bảng so sánh ---------- */
+.cmp { margin-top: 40px; }
+.cmp h2 { margin: 0 0 10px; font-size: 17px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 9px 12px; border-bottom: 1px solid var(--bd); text-align: left; vertical-align: top; }
+th { color: var(--dim); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px;
+  letter-spacing: .08em; text-transform: uppercase; }
+td:first-child { color: var(--txt); font-weight: 600; white-space: nowrap; }
+td { color: var(--mut); line-height: 1.5; }
+.yes { color: #8fc9a0; } .no { color: #d99; } .mid { color: #d9c08a; }
+.note { margin-top: 26px; padding: 12px 14px; border: 1px solid var(--bd); border-radius: var(--r);
+  background: var(--surf); color: var(--mut); font-size: 12.5px; line-height: 1.6; }
+.note b { color: var(--txt); }
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: .001ms !important; animation-duration: .001ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Menu di động — ba phương án</h1>
+  <p class="lede">Cả ba dùng đúng bảng màu và cỡ điều khiển của <code>src/cz.css</code> nên đây là thứ sẽ lên web thật, không phải bản vẽ riêng. Bấm nút menu (☰) trong từng khung để mở; bấm lớp tối, nút đóng, hoặc phím <code>Esc</code> để đóng.</p>
+  <p class="howto" style="border-left-color:#8fc9a0"><b>QUYẾT ĐỊNH (người dùng):</b> giữ phương án <b>A · drawer trượt trái</b>, không đổi cấu trúc — chỉ "cải tiến hơn xíu". Đã làm ở §1.38: drawer thành hộp thoại thật (role/aria-modal + bẫy Tab hai chiều, chữa cả lỗi focus không vào panel khi bật giảm chuyển động), vuốt sang trái để đóng (mượn gesture của B, ngưỡng 60px, không cướp cuộn), thêm khối danh tính (ảnh + tên + email), vùng chạm nâng lên 46/44px trên máy chạm, và cộng <code>env(safe-area-inset-bottom)</code> cho drawer lẫn nút "lên đầu". B và C ở dưới đây giữ lại làm tư liệu so sánh.</p>
+  <p class="howto">Ba khung hoạt động độc lập — mở cùng lúc được, để so sánh cảm giác trượt ngang (A) với trượt lên (B) và thanh cố định (C).</p>
+
+  <div class="stage">
+    <!-- ============ A · HIỆN TRẠNG ============ -->
+    <div class="opt">
+      <div class="opt-hd"><h2>A · Drawer trượt trái</h2><span class="tag now">đang dùng</span></div>
+      <p class="opt-sub">Bản hiện tại trên web. Đã đúng chuẩn APG: bẫy focus, Esc đóng, scrim, aria-expanded. Không phải sửa gì — đây là mốc để so.</p>
+      <div class="phone"><div class="screen">
+        <div class="p-hdr">
+          <button class="hbtn" type="button" data-open="A" aria-label="Mở menu" aria-expanded="false" aria-controls="pA">
+            <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <span class="p-logo">ssochuz<i>.</i></span>
+          <span class="grow"></span>
+          <button class="hbtn" type="button" aria-label="Tìm kiếm">
+            <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+          </button>
+          <button class="hbtn" type="button" aria-label="Thông báo">
+            <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 9a6 6 0 1112 0c0 4 1.5 5.5 1.5 5.5h-15S6 13 6 9z"/><path d="M10 18a2 2 0 004 0"/></svg>
+          </button>
+        </div>
+        <div class="p-body">
+          <div class="p-hero"><div class="fan"><i></i><i></i><i></i></div><b>Truyện nổi bật</b><span>5 bìa xoè quạt · bấm để đổi</span></div>
+          <div class="p-sec"><h3>Đọc tiếp</h3><div class="p-rail">
+            <div class="p-card"><i></i><span>Chương 12</span></div>
+            <div class="p-card"><i></i><span>Chương 4</span></div>
+            <div class="p-card"><i></i><span>Chương 31</span></div>
+            <div class="p-card"><i></i><span>Chương 8</span></div>
+          </div></div>
+          <div class="p-sec"><h3>Mới cập nhật</h3><div class="p-rail">
+            <div class="p-card"><i></i><span>2 giờ trước</span></div>
+            <div class="p-card"><i></i><span>5 giờ trước</span></div>
+            <div class="p-card"><i></i><span>Hôm qua</span></div>
+            <div class="p-card"><i></i><span>Hôm qua</span></div>
+          </div></div>
+        </div>
+        <div class="scrim" data-scrim="A" aria-hidden="true"></div>
+        <aside class="drawer" id="pA" data-panel="A" aria-label="Menu điều hướng" aria-modal="true" role="dialog">
+          <div class="d-hd"><span class="p-logo">ssochuz<i>.</i></span>
+            <button class="d-x" type="button" data-close="A" aria-label="Đóng menu">
+              <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+          <a class="row on" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h7v14H4zM13 5h7v9h-7z"/></svg>My Space</a>
+          <a class="row" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v14H4zM4 9h16"/></svg>Thư viện</a>
+          <a class="row" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4l1.8 4.6L18.5 10l-4.7 1.4L12 16l-1.8-4.6L5.5 10l4.7-1.4z"/></svg>Mới cập nhật</a>
+          <a class="row" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="6" y="9" width="12" height="11" rx="2"/><path d="M9 9V6a3 3 0 016 0v3"/></svg>Bốc bài</a>
+          <a class="row" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 4h10v4a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M9 20h6M12 13v7"/></svg>Ranking</a>
+          <a class="row" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Lịch ra chương</a>
+          <a class="row" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20l3-1 10-10-2-2L5 17z"/><path d="M14 6l2-2 3 3-2 2"/></svg>Tác giả</a>
+          <a class="row" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="9" r="3"/><path d="M3 19a6 6 0 0112 0M16 7a3 3 0 010 6M18 19a6 6 0 00-2-4.5"/></svg>Couple</a>
+          <div class="s-foot"><button class="row" type="button"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0114 0"/></svg>Đăng nhập</button></div>
+        </aside>
+      </div></div>
+    </div>
+
+    <!-- ============ B · BOTTOM-SHEET (VAUL) ============ -->
+    <div class="opt">
+      <div class="opt-hd"><h2>B · Bottom-sheet</h2><span class="tag">pattern vaul · MIT</span></div>
+      <p class="opt-sub">Trượt lên từ đáy, có núm kéo. Ngón cái với tới mọi mục không phải đổi tay; mục xếp 2 cột nên 8 mục vẫn còn chỗ cho hồ sơ/đăng nhập.</p>
+      <div class="phone"><div class="screen">
+        <div class="p-hdr">
+          <button class="hbtn" type="button" data-open="B" aria-label="Mở menu" aria-expanded="false" aria-controls="pB">
+            <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <span class="p-logo">ssochuz<i>.</i></span>
+          <span class="grow"></span>
+          <button class="hbtn" type="button" aria-label="Tìm kiếm">
+            <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+          </button>
+          <button class="hbtn" type="button" aria-label="Thông báo">
+            <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 9a6 6 0 1112 0c0 4 1.5 5.5 1.5 5.5h-15S6 13 6 9z"/><path d="M10 18a2 2 0 004 0"/></svg>
+          </button>
+        </div>
+        <div class="p-body">
+          <div class="p-hero"><div class="fan"><i></i><i></i><i></i></div><b>Truyện nổi bật</b><span>5 bìa xoè quạt · bấm để đổi</span></div>
+          <div class="p-sec"><h3>Đọc tiếp</h3><div class="p-rail">
+            <div class="p-card"><i></i><span>Chương 12</span></div>
+            <div class="p-card"><i></i><span>Chương 4</span></div>
+            <div class="p-card"><i></i><span>Chương 31</span></div>
+            <div class="p-card"><i></i><span>Chương 8</span></div>
+          </div></div>
+          <div class="p-sec"><h3>Mới cập nhật</h3><div class="p-rail">
+            <div class="p-card"><i></i><span>2 giờ trước</span></div>
+            <div class="p-card"><i></i><span>5 giờ trước</span></div>
+            <div class="p-card"><i></i><span>Hôm qua</span></div>
+            <div class="p-card"><i></i><span>Hôm qua</span></div>
+          </div></div>
+        </div>
+        <div class="scrim" data-scrim="B" aria-hidden="true"></div>
+        <aside class="sheet" id="pB" data-panel="B" aria-label="Menu điều hướng" aria-modal="true" role="dialog">
+          <span class="grab" aria-hidden="true"></span>
+          <div class="s-hd"><b>Điều hướng</b><em>kéo xuống để đóng</em></div>
+          <div class="s-grid">
+            <a class="row on" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h7v14H4zM13 5h7v9h-7z"/></svg>My Space</a>
+            <a class="row" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v14H4zM4 9h16"/></svg>Thư viện</a>
+            <a class="row" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4l1.8 4.6L18.5 10l-4.7 1.4L12 16l-1.8-4.6L5.5 10l4.7-1.4z"/></svg>Mới cập nhật</a>
+            <a class="row" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="6" y="9" width="12" height="11" rx="2"/><path d="M9 9V6a3 3 0 016 0v3"/></svg>Bốc bài</a>
+            <a class="row" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 4h10v4a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M9 20h6M12 13v7"/></svg>Ranking</a>
+            <a class="row" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Lịch</a>
+            <a class="row" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20l3-1 10-10-2-2L5 17z"/><path d="M14 6l2-2 3 3-2 2"/></svg>Tác giả</a>
+            <a class="row" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="9" r="3"/><path d="M3 19a6 6 0 0112 0M16 7a3 3 0 010 6M18 19a6 6 0 00-2-4.5"/></svg>Couple</a>
+          </div>
+          <div class="s-foot"><button class="row" type="button"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0114 0"/></svg>Đăng nhập</button></div>
+        </aside>
+      </div></div>
+    </div>
+
+    <!-- ============ C · THANH NAV DƯỚI (MD3) ============ -->
+    <div class="opt">
+      <div class="opt-hd"><h2>C · Thanh nav dưới cùng</h2><span class="tag">pattern Material 3 · Apache-2.0</span></div>
+      <p class="opt-sub">5 mục chính LUÔN hiện, không phải mở gì cả — như app đọc truyện. Bốn mục còn lại vào "Thêm" (mở sheet như B). Đổi cấu trúc điều hướng nên cần cân nhắc.</p>
+      <div class="phone"><div class="screen has-bnav">
+        <div class="p-hdr">
+          <span class="p-logo">ssochuz<i>.</i></span>
+          <span class="grow"></span>
+          <button class="hbtn" type="button" aria-label="Tìm kiếm">
+            <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+          </button>
+          <button class="hbtn" type="button" aria-label="Thông báo">
+            <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 9a6 6 0 1112 0c0 4 1.5 5.5 1.5 5.5h-15S6 13 6 9z"/><path d="M10 18a2 2 0 004 0"/></svg>
+          </button>
+        </div>
+        <div class="p-body">
+          <div class="p-hero"><div class="fan"><i></i><i></i><i></i></div><b>Truyện nổi bật</b><span>5 bìa xoè quạt · bấm để đổi</span></div>
+          <div class="p-sec"><h3>Đọc tiếp</h3><div class="p-rail">
+            <div class="p-card"><i></i><span>Chương 12</span></div>
+            <div class="p-card"><i></i><span>Chương 4</span></div>
+            <div class="p-card"><i></i><span>Chương 31</span></div>
+            <div class="p-card"><i></i><span>Chương 8</span></div>
+          </div></div>
+          <div class="p-sec"><h3>Mới cập nhật</h3><div class="p-rail">
+            <div class="p-card"><i></i><span>2 giờ trước</span></div>
+            <div class="p-card"><i></i><span>5 giờ trước</span></div>
+            <div class="p-card"><i></i><span>Hôm qua</span></div>
+            <div class="p-card"><i></i><span>Hôm qua</span></div>
+          </div></div>
+        </div>
+        <nav class="bnav" aria-label="Điều hướng chính">
+          <button class="on" type="button" aria-current="page"><span class="pill"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 11l8-6 8 6v8a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z"/></svg></span><span class="lbl">Trang chủ</span></button>
+          <button type="button"><span class="pill"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v14H4zM4 9h16"/></svg></span><span class="lbl">Thư viện</span></button>
+          <button type="button"><span class="pill"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4l1.8 4.6L18.5 10l-4.7 1.4L12 16l-1.8-4.6L5.5 10l4.7-1.4z"/></svg></span><span class="lbl">Mới</span></button>
+          <button type="button"><span class="pill"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 4h10v4a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3M9 20h6M12 13v7"/></svg></span><span class="lbl">Ranking</span></button>
+          <button type="button" data-open="C" aria-expanded="false" aria-controls="pC"><span class="pill"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 9h14M5 15h14"/></svg></span><span class="lbl">Thêm</span></button>
+        </nav>
+        <div class="scrim" data-scrim="C" aria-hidden="true"></div>
+        <aside class="sheet mini" id="pC" data-panel="C" aria-label="Thêm mục" aria-modal="true" role="dialog">
+          <span class="grab" aria-hidden="true"></span>
+          <div class="s-hd"><b>Thêm</b><em>kéo xuống để đóng</em></div>
+          <div class="s-grid">
+            <a class="row" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h7v14H4zM13 5h7v9h-7z"/></svg>My Space</a>
+            <a class="row" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="6" y="9" width="12" height="11" rx="2"/><path d="M9 9V6a3 3 0 016 0v3"/></svg>Bốc bài</a>
+            <a class="row" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Lịch ra chương</a>
+            <a class="row" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20l3-1 10-10-2-2L5 17z"/><path d="M14 6l2-2 3 3-2 2"/></svg>Tác giả</a>
+            <a class="row" href="#" onclick="return false"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="9" r="3"/><path d="M3 19a6 6 0 0112 0M16 7a3 3 0 010 6M18 19a6 6 0 00-2-4.5"/></svg>Couple</a>
+          </div>
+          <div class="s-foot"><button class="row" type="button"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0114 0"/></svg>Đăng nhập</button></div>
+        </aside>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="cmp">
+    <h2>So sánh</h2>
+    <table>
+      <thead><tr><th>Tiêu chí</th><th>A · Drawer trái</th><th>B · Bottom-sheet</th><th>C · Nav dưới</th></tr></thead>
+      <tbody>
+        <tr><td>Mục chính luôn thấy</td><td class="no">Không — phải mở menu</td><td class="no">Không — phải mở menu</td><td class="yes">Có — 5 mục cố định</td></tr>
+        <tr><td>Một tay (ngón cái)</td><td class="mid">Với tới được nửa trên</td><td class="yes">Toàn bộ panel trong tầm</td><td class="yes">Nav ngay dưới ngón cái</td></tr>
+        <tr><td>Số chạm để đổi mục</td><td class="no">2 (mở → chọn)</td><td class="no">2 (mở → chọn)</td><td class="yes">1</td></tr>
+        <tr><td>Chỗ màn hình bị lấy</td><td class="yes">0 — chỉ phủ khi mở</td><td class="yes">0 — chỉ phủ khi mở</td><td class="no">62px vĩnh viễn</td></tr>
+        <tr><td>Chứa đủ 8 mục + tài khoản</td><td class="yes">Dư chỗ, 1 cột</td><td class="yes">2 cột, còn chỗ cho hồ sơ</td><td class="mid">4 mục + "Thêm"</td></tr>
+        <tr><td>Đụng chạm mã hiện có</td><td class="yes">Không đổi gì</td><td class="mid">Đổi CSS + hướng trượt</td><td class="no">Thêm một thanh mới, sắp lại NAV</td></tr>
+        <tr><td>Ngân sách cz.css</td><td class="yes">0 kB</td><td class="mid">~0,6 kB</td><td class="no">~1,4 kB (đang 92% trần)</td></tr>
+        <tr><td>Rủi ro a11y</td><td class="yes">Đã kiểm bằng test</td><td class="mid">Giữ nguyên APG, thêm kéo-thả</td><td class="mid">Phải lo focus + trùng lối vào với burger</td></tr>
+      </tbody>
+    </table>
+    <p class="note"><b>Khuyến nghị của tôi: B (bottom-sheet).</b> Nó cho lợi ích thật của C ở chỗ một tay mà không lấy 62px màn hình, không phải sắp lại NAV, và `cz.css` đang ở 92% trần dung lượng nên thêm một thanh cố định là phải tách tệp. Nếu bạn thích cảm giác "app đọc truyện" và chấp nhận mất 62px thì chọn C — tôi sẽ tách `cz-home.css` để trả ngân sách.<br><br>
+    <b>Về kéo-thả:</b> pattern của vaul là kéo núm xuống để đóng. Mình sẽ chỉ nhận kéo bằng <i>pointer</i> và vẫn giữ Esc + scrim + bẫy focus, nên bản phím không mất gì. Người bật <code>prefers-reduced-motion</code> sẽ không thấy trượt — chỉ hiện/ẩn.</p>
+  </div>
+</div>
+<script>
+/* Ba khung độc lập. Mỗi panel: mở bằng nút [data-open], đóng bằng nút [data-close],
+   scrim, và Esc. Focus được đưa vào panel khi mở và TRẢ VỀ nút mở khi đóng — đúng
+   pattern APG Dialog mà bản thật trên web đang làm, để mockup không "đẹp hơn thật". */
+(function () {
+  var d = document;
+  var last = {};
+  function panel(k) { return d.querySelector('[data-panel="' + k + '"]'); }
+  function scrim(k) { return d.querySelector('[data-scrim="' + k + '"]'); }
+  function trigger(k) { return d.querySelector('[data-open="' + k + '"]'); }
+  function open(k) {
+    var p = panel(k), s = scrim(k), t = trigger(k);
+    if (!p) return;
+    last[k] = d.activeElement;
+    p.classList.add('on'); if (s) s.classList.add('on');
+    if (t) t.setAttribute('aria-expanded', 'true');
+    var f = p.querySelector('.row, button');
+    if (f) f.focus();
+  }
+  function close(k) {
+    var p = panel(k), s = scrim(k), t = trigger(k);
+    if (!p || !p.classList.contains('on')) return;
+    p.classList.remove('on'); if (s) s.classList.remove('on');
+    if (t) t.setAttribute('aria-expanded', 'false');
+    if (last[k] && last[k].focus) last[k].focus();
+  }
+  d.addEventListener('click', function (e) {
+    var o = e.target.closest('[data-open]');
+    if (o) { open(o.getAttribute('data-open')); return; }
+    var c = e.target.closest('[data-close]');
+    if (c) { close(c.getAttribute('data-close')); return; }
+    var sc = e.target.closest('[data-scrim]');
+    if (sc) close(sc.getAttribute('data-scrim'));
+  });
+  d.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    ['C', 'B', 'A'].forEach(function (k) { close(k); });
+  });
+  /* Kéo núm xuống để đóng (pattern vaul) — chỉ ở B và C, chỉ theo trục dọc.
+     Dùng pointer events nên chuột lẫn chạm đều chạy; không cản bàn phím vì
+     Esc/scrim/nút đóng vẫn còn đó. */
+  ['B', 'C'].forEach(function (k) {
+    var p = panel(k);
+    if (!p) return;
+    var y0 = null;
+    p.addEventListener('pointerdown', function (e) {
+      if (!e.target.closest('.grab, .s-hd')) return;
+      y0 = e.clientY;
+      try { p.setPointerCapture(e.pointerId); } catch (err) { /* bỏ qua */ }
+    });
+    p.addEventListener('pointermove', function (e) {
+      if (y0 === null) return;
+      var dy = Math.max(0, e.clientY - y0);
+      p.style.transform = 'translate3d(0,' + dy + 'px,0)';
+      p.style.transitionDuration = '0s';
+    });
+    var end = function (e) {
+      if (y0 === null) return;
+      var dy = Math.max(0, (e.clientY || 0) - y0);
+      y0 = null; p.style.transform = ''; p.style.transitionDuration = '';
+      if (dy > 70) close(k);
+    };
+    p.addEventListener('pointerup', end);
+    p.addEventListener('pointercancel', function () { y0 = null; p.style.transform = ''; p.style.transitionDuration = ''; });
+  });
+})();
+</script>
+</body>
+</html>

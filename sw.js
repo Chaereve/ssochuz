@@ -12,7 +12,7 @@
    ⚠ MỖI LẦN ĐỔI ?v= TĨNH (cz.css/cz-*.js): sửa cả PRECACHE dưới đây + tăng
    CZ_SW_VER → trình duyệt tự tải SW mới, hiện “Đã có bản cập nhật — tải lại”.
    ========================================================================== */
-var CZ_SW_VER = '20261126v38';
+var CZ_SW_VER = '20261126v43';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -75,6 +75,25 @@ var PRECACHE = [
   '/stickers/sso/thumb/sso-more.webp',
   '/ssochuz.png?v=1'
 ];
+
+/* §1.40 — FONT (assets/fonts/*.woff2) CỐ Ý KHÔNG nằm trong PRECACHE.
+   Vì sao: hai họ chữ tự host nặng 248 kB (Literata 116 + Be Vietnam Pro 132). Nhét
+   vào PRECACHE là MỖI lần cài và MỖI lần tăng CZ_SW_VER (kho shell bị thay mới)
+   người đọc phải tải lại chừng đó — đúng thứ byte mà vòng trước đã cắt cz-react.js
+   ra khỏi PRECACHE để tiết kiệm 17 kB.
+   Offline vẫn có chữ đẹp, không cần precache, nhờ hai lớp sẵn có:
+     1. mọi GET cùng origin đi qua swr() (dưới này) ⇒ font được lưu vào C_SHELL ngay
+        lần vẽ đầu tiên, lần sau và khi đứt mạng thì đọc từ kho đó;
+     2. _headers cho /assets/fonts/* `max-age=31536000, immutable` ⇒ lúc kho shell bị
+        thay theo version, fetch() vẫn lấy font từ kho đệm HTTP của trình duyệt chứ
+        không ra mạng lại.
+   Còn lần ĐẦU chưa kịp tải thì `font-display: swap` cho chữ hiện ngay bằng font hệ
+   thống trong stack dự phòng của --font / --font-head.
+   §1.41 — admin-fonts.css (bản @font-face bóc từ src/cz.css cho riêng /admin) cũng
+   KHÔNG vào PRECACHE, và lần này là đương nhiên: /admin vốn không nằm trong danh
+   sách trên (trang quản trị cần mạng để đọc KV, _headers đặt no-store). Tệp 4,6 kB
+   đó đi qua swr() như mọi GET cùng origin nên vẫn được giữ trong C_SHELL sau lần
+   mở đầu; woff2 thì hưởng đúng hai lớp kể trên. */
 
 /* API đọc của Worker — khớp theo ĐƯỜNG DẪN nên CZ_API đặt host nào cũng trúng */
 function isApiRead(path) {

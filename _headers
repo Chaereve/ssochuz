@@ -59,6 +59,14 @@
 /admin.css
   Cache-Control: no-cache
 
+# §1.41 — @font-face của riêng /admin, tools/build_site.mjs bóc từ src/cz.css lúc
+# build (admin không nạp cz.css nên không hưởng bộ chữ tự host của nó). Là TỆP
+# CSS sinh ra từ nguồn nên để no-cache như cz.css: đổi font bên src/ là khách lấy
+# bản mới ngay, không phải đợi hết hạn cache. Bản thân woff2 vẫn nằm dưới
+# /assets/fonts/* (1 năm, immutable) ở bên dưới.
+/admin-fonts.css
+  Cache-Control: no-cache
+
 /admin
   Cache-Control: no-store, max-age=0
   X-Robots-Tag: noindex
@@ -145,6 +153,16 @@
 /assets/*
   Cache-Control: public, max-age=86400
 
+# Font tự host (§1.40): tên tệp mang cả họ chữ, bộ ký tự, độ đậm và kiểu
+# (literata-vietnamese-wght-normal.woff2) nên nội dung KHÔNG BAO GIỜ đổi tại chỗ
+# — đổi font là thêm tệp mới. Cho cache 1 năm + immutable: khách quay lại không tốn
+# một lượt hỏi nào, và khi sw.js tăng CZ_SW_VER (kho shell bị thay, font không nằm
+# trong PRECACHE) thì trình duyệt vẫn lấy font từ kho đệm HTTP thay vì tải lại
+# 150 kB mới thêm (cả bộ font nay là 248 kB). Đặt SAU /assets/* để quy tắc riêng
+# thắng quy tắc chung.
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
 # Sticker Sso: URL versionless trỏ tới WebP đã có, không sửa asset gốc.
 /stickers/sso/full/*
   Cache-Control: public, max-age=31536000, immutable
@@ -157,8 +175,20 @@
 #   · Content-Security-Policy: script-src CHỈ còn 'self' + hash SHA-256 của
 #     đúng 6 đoạn <script> nội tuyến đang dùng (admin.html, tac-gia, couple,
 #     mockup) + accounts.google.com — KHÔNG còn 'unsafe-inline'. Đoạn nào đổi
-#     là hash lệch ⇒ tools/check_csp.mjs đỏ ngay. Google Fonts ở style-src
-#     (font còn cần 'unsafe-inline' vì nhiều trang dùng style="").
+#     là hash lệch ⇒ tools/check_csp.mjs đỏ ngay. style-src còn 'unsafe-inline'
+#     vì nhiều trang dùng style=""; font-src chỉ 'self' + data:.
+#     §1.41 — BỎ HẲN https://fonts.googleapis.com khỏi style-src và
+#     https://fonts.gstatic.com khỏi font-src. Lý do từng phải mở hai host đó:
+#     admin.html là trang DUY NHẤT còn <link> Google Fonts (Fraunces/Inter/IBM
+#     Plex Mono), mà luật /* áp cho mọi đường dẫn nên cả web phải nới theo một
+#     trang. Nay admin dùng chữ tự host (admin-fonts.css — bản @font-face bóc từ
+#     src/cz.css lúc build) nên KHÔNG trang nào được phục vụ còn gọi chữ ra ngoài:
+#     siết lại được thì siết. Kẻ chèn được <link> vào trang cũng không kéo nổi font
+#     từ host lạ, và khách mở /admin không còn lộ IP cho bên thứ ba.
+#     Hai nhóm vẫn dùng Google Fonts là docs/mockups/* (bản thiết kế lịch sử) và
+#     tests/fixtures/* (trang Blogger bắt được để đối chiếu) — cả hai bị _redirects
+#     301 về / nên không bao giờ nhận luật này. tests/t_fonts.js nhóm 6 khoá đúng
+#     điều đó: luật 301 của /docs/* và /tests/* mà gỡ ra là bài kiểm thử đỏ ngay.
 #     supabase-js được phục vụ từ vendor/ của chính trang (không còn CDN).
 #     Nhờ vậy kẻ chèn được chữ vào trang cũng KHÔNG chạy được mã, không đọc
 #     trộm được khoá quản trị trong máy người dùng.
@@ -173,7 +203,7 @@
 #     chống bị nhúng vào trang lạ (clickjacking).
 # ============================================================================
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-+kEu0e9pTeWnHt5BDBM6+MhTH2HuA/31XAhgTytFiAs=' 'sha256-2TREDNfLKj7jwLHPl98+eyYE+jTaXfNeUaKX4o9LS1k=' 'sha256-JwEVVyxcpEK80+QQ8clLYpzzxYW7x5hsnsansUcbd1o=' 'sha256-pL0w0qq6mR6kH5NakD/YXhbherJ8NCX0iCq+tsiUa3Y=' 'sha256-gVBnz+Cb/pUqIMg3OVGvXVJ+NtHLHUpqkkXO8ASPYf8=' 'sha256-XjPoWi5Tflvcn1jXd10Lw4dWBHNxH+HBq5I8I8c4gbM=' https://accounts.google.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' https:; connect-src 'self' https://*.workers.dev https://*.supabase.co https://firestore.googleapis.com https://accounts.google.com; frame-src 'self' https://accounts.google.com https://*.supabase.co; form-action 'self' https://formsubmit.co; base-uri 'self'; object-src 'none'; worker-src 'self' blob:; frame-ancestors 'self'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-m3KLiHPkfTpfsLr7grW4Vca6sbq1TUGVjDp7KAxZwf4=' 'sha256-2TREDNfLKj7jwLHPl98+eyYE+jTaXfNeUaKX4o9LS1k=' 'sha256-JwEVVyxcpEK80+QQ8clLYpzzxYW7x5hsnsansUcbd1o=' 'sha256-58MOX2jL1ZvOEzxMW32qJEAdr2G0u5i098vcUvVcibU=' 'sha256-e8J22VD1z7j6dn4nPMWIwNDCG5ynneGiX/RbS05tuZk=' 'sha256-gVBnz+Cb/pUqIMg3OVGvXVJ+NtHLHUpqkkXO8ASPYf8=' 'sha256-XjPoWi5Tflvcn1jXd10Lw4dWBHNxH+HBq5I8I8c4gbM=' https://accounts.google.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' https:; connect-src 'self' https://*.workers.dev https://*.supabase.co https://firestore.googleapis.com https://accounts.google.com; frame-src 'self' https://accounts.google.com https://*.supabase.co; form-action 'self' https://formsubmit.co; base-uri 'self'; object-src 'none'; worker-src 'self' blob:; frame-ancestors 'self'; upgrade-insecure-requests
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN

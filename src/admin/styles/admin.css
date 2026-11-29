@@ -713,7 +713,9 @@ body.admin .rte-tools .i{width:14px;height:14px}
 body.admin .rte-sep{width:1px;height:18px;margin:0 6px;background:var(--a-bd)}
 body.admin .v2reader-preview{margin-top:14px;padding:20px;max-height:520px;overflow:auto;border:1px solid var(--a-bd);
   border-radius:var(--a-r-lg);background:var(--a-surf)}
-body.admin .v2reader-preview .reading{max-width:720px;margin:auto;font-family:var(--a-head);font-size:17px;line-height:1.9}
+/* §1.41 — khung xem trước phải bám đúng cột của trang đọc (--rd-w 680px).
+   Lệch nhau thì bản xem trước trong admin rộng hơn trang thật ~6%. */
+body.admin .v2reader-preview .reading{max-width:680px;margin:auto;font-family:var(--a-head);font-size:17px;line-height:1.9}
 body.admin .lockgate{max-width:520px;margin:8px auto 0;padding:26px;border:1px solid var(--a-bd);
   border-radius:var(--a-r-lg);background:var(--a-surf);text-align:center}
 body.admin .lockgate .lg-ic{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 12px;border-radius:50%;
