@@ -145,6 +145,16 @@
 /assets/*
   Cache-Control: public, max-age=86400
 
+# Font tự host (§1.40): tên tệp mang cả họ chữ, bộ ký tự, độ đậm và kiểu
+# (literata-vietnamese-wght-normal.woff2) nên nội dung KHÔNG BAO GIỜ đổi tại chỗ
+# — đổi font là thêm tệp mới. Cho cache 1 năm + immutable: khách quay lại không tốn
+# một lượt hỏi nào, và khi sw.js tăng CZ_SW_VER (kho shell bị thay, font không nằm
+# trong PRECACHE) thì trình duyệt vẫn lấy font từ kho đệm HTTP thay vì tải lại
+# 150 kB mới thêm (cả bộ font nay là 248 kB). Đặt SAU /assets/* để quy tắc riêng
+# thắng quy tắc chung.
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
 # Sticker Sso: URL versionless trỏ tới WebP đã có, không sửa asset gốc.
 /stickers/sso/full/*
   Cache-Control: public, max-age=31536000, immutable

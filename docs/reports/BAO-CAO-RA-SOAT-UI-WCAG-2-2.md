@@ -1127,6 +1127,48 @@ Bài khoá mới `tests/t_skeleton.js` (bài thứ **138**), sáu nhóm: (1) `CZ
 
 ---
 
+### 1.40. Chữ trên trang: hai họ tự host thay cho "máy nào có font nấy"
+
+Yêu cầu là **"t muốn đổi font trên trang, có font nào đẹp hơn ko?"** — tức hỏi **lựa chọn**, không phải ra lệnh một font. Nên không tự ý đổi: đo, dựng bản xem trước trên nội dung thật, đưa bảy ứng viên ra để chọn, rồi mới triển khai. Kết quả được chốt: **`--font-head` = Literata**, **`--font` = Be Vietnam Pro**, áp dụng **cả trang công khai lẫn trang đọc** (đổi token trong `src/cz.css` nên mọi trang hưởng cùng một lúc).
+
+**1 · Chỗ chưa đẹp không phải gu, mà là đo được.** `--font-head` trước giờ là stack serif của **hệ điều hành**: `"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif`. Nghĩa là macOS ra Iowan, Windows ra Palatino/Georgia, Android ra Noto — ba máy ba kiểu chữ, không kiểm soát được. Tệ hơn: mấy font hệ đó **không đủ bộ dấu tiếng Việt**, nên ký tự thiếu bị vay từ font khác **ngay giữa từ** (chữ nhảy nét, lệch chân chữ). Trong khi nội dung trang là văn tiếng Việt: **1.283 chương** trong `data/book`, một đoạn 430 ký tự đã có hàng trăm chữ cái mang dấu; `--rd-font` của trang đọc lại trỏ thẳng vào `--font-head`, tức đúng chỗ nhìn lâu nhất là chỗ chữ tệ nhất. Còn `--font` là `system-ui` — tử tế, nhưng **Be Vietnam Pro đã nằm sẵn trên đĩa từ r94** (99 kB, 400/500/600 × vietnamese/latin) mà chỉ tuỳ chọn "Sans" của trang đọc dùng tới.
+
+**2 · Bảy ứng viên, đo bằng fontTools trên chính tệp woff2, không tin tên subset.** @fontsource nhà nào cũng có subset tên `vietnamese`, nhưng tên đó không bảo đảm đủ dấu: **Lora thiếu `₫` (U+20AB) ở cả bốn độ đậm**. Chuẩn đem ra đo là **đúng 103 mã** mà `unicode-range` của kho này khai. Cũng kiểm luôn `₫` có đáng để loại Lora không: **0 lần xuất hiện** trong `src/`, `*.html`, `*/index.html`, `data/` ⇒ không đáng.
+
+| ứng viên | giấy phép | phủ dấu Việt | kB (4 độ đậm tĩnh, cả hai bộ) | ghi lại |
+|---|---|---|---|---|
+| **Literata** | OFL-1.1 | **103/103** | 104 | TypeTogether vẽ cho Google Play Books — tối ưu đọc dài, x-height cao |
+| Source Serif 4 | OFL-1.1 | 103/103 | 106 | Adobe, trung tính, an toàn |
+| Lora | OFL-1.1 | 102/103 (thiếu `₫`) | 106 | ấm, hơi thư pháp |
+| Fraunces | OFL-1.1 | 103/103 | 100 | soft-serif có trục optical-size, cá tính nhất |
+| Newsreader | OFL-1.1 | 103/103 | 114 | báo chí, tương phản rõ |
+| Inter (sans) | OFL-1.1 | 103/103 | 115 | chuẩn UI, nét đều |
+| Lexend (sans) | OFL-1.1 | 103/103 | 59 | vẽ cho khả năng đọc hiểu, không có nghiêng |
+
+**3 · Bản xem trước dựng trên NỘI DUNG THẬT.** `mockup/ssochuz-font-mockup.html` (sinh bằng `tools/gen_font_mockup.py`) chạy **mười khối**, mỗi khối một font, tất cả dùng chung một nội dung: tên truyện thật trong `data/registry.json`, đoạn văn thật chương 1 của *Bake Love Feelings*, và nhãn/nút/huy hiệu/ô nhập/menu thật của giao diện — nên so sánh là ngang giá, không phải lorem. Cột phải mô phỏng đúng số đo trang đọc (`18px/1,8`, cột `720px`). Đường dẫn font trong trang đều **tương đối** vì iframe xem trước không có mạng và mockup phải mở được từ `file://`; font ứng viên nằm ở `mockup/fonts/` (`.gitignore`, tải lại bằng `tools/fetch_preview_fonts.py`), còn hai họ đã chốt nạp thẳng từ `../assets/fonts` — tức bản mockup cho thấy đúng chữ người đọc sẽ thấy.
+
+**4 · Byte: bản variable thắng bản tĩnh, và ba thứ cố ý KHÔNG tải.**
+
+| quyết định | số đo | vì sao |
+|---|---|---|
+| Literata bản **VARIABLE** trục `wght 200–900` | **62 kB** thay vì 79 kB của ba độ đậm tĩnh | rẻ hơn mà còn vẽ **đúng** cỡ 650/750 (dùng **48 lần** trong CSS); bản tĩnh thì 650 bị làm tròn lên 700 |
+| Nghiêng chỉ lấy nét tĩnh **400 + 700** | 54 kB thay vì 64 kB (nghiêng variable) | trang chỉ dùng hai cỡ nghiêng đó: `<em>` trong văn **250 lần**, `<strong><em>` **26 lần** — đếm trên 1.283 chương |
+| Thêm nét **700** cho Be Vietnam Pro | **+34 kB** | **59 chỗ** `font-weight:700` của chữ giao diện; không có nét thật thì chữ bị hạ nét hoặc bị vẽ đậm giả |
+| **KHÔNG** tải nét 800 | **−34 kB** | luật ghép font của CSS với đích >500 dò lên rồi dò xuống ⇒ 800 (30 chỗ) và 750 (8 chỗ) đều rơi vào nét **700 thật**; khác biệt 700/800 ở nhãn 10px không đáng tiền |
+| **KHÔNG** tải bộ `latin-ext` | **−42 kB** | chỉ để phủ **`ā` (U+0101)** — xuất hiện **đúng 1 lần** trong 1.283 chương, ở tên bính âm "Luó Hàng Guān" (*Vượt Khỏi Chân Trời* ch.29). 42 kB cho một ký tự là không mua; ký tự đó rơi về Georgia/Palatino trong stack dự phòng, vẫn là chữ serif tử tế |
+
+Tổng font nay **248 kB** (Literata 116 + Be Vietnam Pro 132), trước đó 99 kB — tức **+150 kB**, đổi lại chữ tiêu đề và chữ trang đọc hết phụ thuộc hệ điều hành và hết nhảy font giữa từ. Font **không** bị tính vào ngân sách payload của `tools/audit_a11y.mjs` (chỉ đếm HTML/CSS/JS), nhưng vẫn là byte người đọc phải tải nên ghi rõ ở đây.
+
+**5 · Phát hành: không nhét vào PRECACHE.** Hai họ chữ nặng 248 kB; nhét vào `PRECACHE` là **mỗi lần cài và mỗi lần tăng `CZ_SW_VER`** (kho shell bị thay mới) người đọc phải tải lại chừng đó — đúng thứ byte mà vòng trước đã cắt `cz-react.js` ra để tiết kiệm 17 kB. Offline vẫn có chữ đẹp nhờ hai lớp sẵn có: mọi GET cùng origin đi qua `swr()` nên font được cất vào `C_SHELL` ngay lần vẽ đầu, và `_headers` nay cho `/assets/fonts/*` **`max-age=31536000, immutable`** (tên tệp mang cả họ chữ, bộ ký tự, độ đậm, kiểu — nội dung không bao giờ đổi tại chỗ) nên lúc kho shell bị thay thì `fetch()` vẫn lấy font từ kho đệm HTTP. Trước đó `/assets/*` chỉ cache **1 ngày**, tức khách quay lại mỗi ngày một lần tải font. Lần đầu chưa kịp tải thì `font-display: swap` cho chữ hiện ngay bằng stack dự phòng — đó là lý do hai token **vẫn giữ** `system-ui` và `Georgia` phía sau họ tự host.
+
+**6 · Hai phát hiện ngoài dự kiến khi quét nội dung thật.** (a) Đúng **một** ký tự trong 1.283 chương rơi ra ngoài `unicode-range` đã khai — `ā` ở mục 4; nay nó là **ngoại lệ duy nhất có ghi giá byte** trong `tests/t_fonts.js`, thêm ngoại lệ mới là phải kèm lý do. (b) 50 ký tự "ngoài dải văn bản" hoá ra là **chữ Thái** (U+0E01 ก …) trong dữ liệu — không font latin nào phủ, và cũng không nên: chúng rơi về font Thái của hệ thống, đúng như emoji.
+
+**7 · Một nghĩa vụ giấy phép bị bỏ quên từ r94.** OFL-1.1 **điều 2** đòi mỗi bản sao font được phân phối phải kèm thông báo bản quyền và **nguyên văn** giấy phép. Be Vietnam Pro tự host từ r94 mà `assets/fonts/` chưa hề có tệp giấy phép nào; nay thêm hai họ nữa nên phải trả dứt điểm: **`assets/fonts/OFL-LICENSES.txt`** (6 kB) chứa thông báo bản quyền và số phiên bản trích **thẳng từ bảng tên (name table) của chính tệp woff2 đang phát hành** — không chép tay, nên không thể sai — kèm nguyên văn OFL 1.1 và danh sách 14 tệp theo từng họ. Tệp không được trang nào nạp nên **0 byte tải**. (Trích ra mới thấy bản Literata phát hành là **Version 3.103;gftools[0.9.29]**, Be Vietnam Pro là **1.002; ttfautohint v1.8.3**.)
+
+**8 · Trang quản trị KHÔNG đổi trong đợt này, và đó là một khoản nợ có tên.** `/admin` **không nạp `cz.css`**: nó tự định nghĩa `--font:'Inter'`, `--head:'Fraunces'`, `--mono:'IBM Plex Mono'` và vẫn `<link>` ra **`fonts.googleapis.com`** — tức còn đúng một request font ra host ngoài, ngược với lý do r94 bỏ `@import` ở trang công khai (và ba họ đó chỉ hiện đúng nếu máy khách tình cờ có sẵn). Phạm vi anh chốt là trang công khai + trang đọc, nên không âm thầm mở rộng; ghi lại đây để làm tiếp: cho admin dùng chung hai họ tự host thì vừa khớp nhận diện vừa bỏ được request ngoài.
+
+Bài khoá mới `tests/t_fonts.js` (bài thứ **139**), mười nhóm: (1) 14 `@font-face` trỏ đúng tệp **có thật trên đĩa** và không tệp nào trong `assets/fonts/` bị bỏ quên (byte chết vẫn bị deploy); (2) tổng dung lượng ≤ 300 kB — ngân sách có chủ ý; (3) **`unicode-range` phải phủ mọi ký tự văn bản thật trong `data/book`** — đọc thẳng 1.283 chương, chuẩn hoá **NFC** (không thì văn bản lưu dạng tách dấu làm mọi font "thiếu" một cách oan uổng), và xét **theo từng nhóm (họ · kiểu · độ đậm)** chứ không gộp cả họ, vì trình duyệt lọc `font-style`/`font-weight` trước khi chọn face; (4) hai token bắt đầu bằng họ tự host và **còn giữ** stack dự phòng; (5) đủ nét thật 400/500/600/700 cho sans, **mọi** face normal của Literata phải là variable 200–900, nghiêng có 400 và 700, và mọi độ đậm CSS đang dùng đều có nét phục vụ (750/800 là ngoại lệ có ghi lý do); (6) không trang công khai hay `src/` nào gọi `fonts.googleapis.com` — quét trên mã **đã bóc chú thích**, vì chính chú thích r94 nhắc tới host đó; (7) `_headers` có khối `/assets/fonts/*` immutable và đứng **sau** `/assets/*`; (8) font không nằm trong `PRECACHE` nhưng nhánh `swr()` cùng origin phải còn; (9) giấy phép OFL đi kèm đủ cả hai họ, có **nguyên văn** giấy phép chứ không phải một đường dẫn, và liệt kê đủ từng tệp; (10) bản build ở gốc không làm rơi face hay token nào. **Đột biến 15/15 đỏ** (url trỏ tệp không tồn tại · thu hẹp `unicode-range` của face normal / face nghiêng 400 / của Be Vietnam Pro 500 · bỏ `"Literata"` khỏi `--font-head` · đổi nét 700 thành 701 · một face và cả hai face normal hết variable · bỏ bộ latin · hạ cache `_headers` về 1 ngày · nhét woff2 vào `PRECACHE` · cấy `<link>` Google Fonts vào `index.html` · xoá tệp giấy phép · xoá dòng bản quyền của Literata · thay nguyên văn OFL bằng một đường dẫn). Một mutant thứ 16 **cố ý xanh**: đổi tiêu đề `--- Literata ---` thành `--- Lora ---` vẫn đạt, vì thứ OFL đòi là THÔNG BÁO BẢN QUYỀN đi kèm chứ không phải cái tiêu đề, và dòng bản quyền vẫn còn đó — ghi lại để không ai tưởng assertion lỏng. Hai mutant đầu tiên **xanh oan** ở bản test thứ nhất và chính chúng buộc phải siết assertion: gộp phủ dấu theo họ thì face nghiêng 700 che mất lỗi của face nghiêng 400, và chỉ đòi "có một face variable" thì một face tĩnh lọt qua. `CZ_SW_VER` v42.
+
 ## 2. Kiểm chứng
 
 | Lệnh | Kết quả |
@@ -1157,8 +1199,9 @@ Bài khoá mới `tests/t_skeleton.js` (bài thứ **138**), sáu nhóm: (1) `CZ
 | `node tests/t_home_palette.js` | Đạt · 0 lỗi — **mới (§1.37)**: `.hsk-hero` khớp `.hero .hb-grid` trên 5 thuộc tính + mobile một cột; jsdom ba màn (fetch chậm ⇒ hero có 5 bìa khung chờ, fetch thường ⇒ khung chờ biến mất, palette ⇒ đủ nhóm/chip/Xoá/Enter/↓); 5 nút thanh đọc có `aria-label` không kèm phím tắt; scanner xét TEXTAREA/SELECT. **Đột biến 6/6 đỏ** |
 | `node tests/t_nav_drawer.js` | Đạt · 0 lỗi — **mới (§1.38)**: drawer là hộp thoại thật (role/aria-modal gắn khi mở · gỡ khi đóng · bẫy Tab hai chiều · focus lọt ra ngoài bị kéo về) trên CẢ máy bật giảm chuyển động; vuốt trái 100px đóng và dọn transform, 30px thì ở lại, kéo dọc không cướp cuộn; safe-area cho drawer + `#toTop`; vùng chạm 46/44px khi `pointer: coarse`; một khối `.mnav-x` duy nhất; khối danh tính có đủ markup + paintAuth + CSS. **Đột biến 7/7 đỏ** |
 | `node tests/t_skeleton.js` | Đạt · 0 lỗi — **mới (§1.39)**, bài thứ 138: `CZ.skel(n, cls)` dùng chung và ba trang **gọi chứ không dán chuỗi**; 0 cỡ chữ lửng trong `cz.css`/`cz-reader.css` (nguồn + build) và trong chín trang công khai, chỉ `--fs-kick` 10.5px ở lại (và phải CÒN); khung chờ lưới người khớp bìa thật qua `data-kind` + `--skw` 44/66px, cao 66px, `aspect-ratio: auto`; `statusBlock('load', …)` đứng trước `await CZ.registry()` — so trên nguồn **đã bóc chú thích** vì chú thích của đợt này kể lại thứ tự cũ; nền khung chờ `--surf3` (1,33:1) + `color-mix` đúng tông trang đọc (1,36:1); jsdom **chín trang** với fetch trễ 700ms: 12 khung chờ ở tác giả/couple/chuyển thể, `.psk` chỉ ở trang người, từng khung `aria-hidden`, cues chữ + spinner, dữ liệu về thì 0 khung còn lại và có thẻ thật, **0 lỗi JS trên cả chín trang** (bẫy hồi quy của `var card = one;`). **Đột biến 8/8 đỏ** |
+| `node tests/t_fonts.js` | Đạt · 0 lỗi — **mới (§1.40)**, bài thứ 139, mười nhóm: 14 `@font-face` trỏ đúng tệp **có thật trên đĩa** và không tệp nào trong `assets/fonts/` bị bỏ quên; tổng font ≤ 300 kB (đang 248 kB); **`unicode-range` phủ mọi ký tự văn bản thật trong 1.283 chương** (chuẩn hoá NFC, xét theo từng nhóm họ · kiểu · độ đậm, ngoại lệ duy nhất `ā` U+0101 có ghi giá 42 kB); `--font`/`--font-head` tự host và **còn giữ** stack dự phòng; đủ nét thật 400/500/600/700 + trục variable 200–900 + nghiêng 400/700, mọi độ đậm CSS đang dùng đều có nét phục vụ (750/800 là ngoại lệ có lý do); không trang công khai hay `src/` nào gọi `fonts.googleapis.com` — quét trên mã **đã bóc chú thích** vì chú thích r94 nhắc tới host đó; `_headers` có `/assets/fonts/*` immutable đứng sau `/assets/*`; font không vào `PRECACHE` nhưng `swr()` cùng origin còn đó; giấy phép OFL 1.1 đi kèm **đủ cả hai họ**, có nguyên văn chứ không phải một đường dẫn, liệt kê đủ 14 tệp; bản build không rơi gì. **Đột biến 15/15 đỏ** (một mutant thứ 16 cố ý xanh: đổi tiêu đề họ trong tệp giấy phép vẫn đạt vì OFL đòi THÔNG BÁO BẢN QUYỀN đi kèm, không đòi cái tiêu đề) — hai mutant đầu **xanh oan** ở bản test thứ nhất và chính chúng buộc siết assertion (gộp phủ dấu theo họ thì face nghiêng 700 che lỗi của face nghiêng 400; chỉ đòi "có một face variable" thì một face tĩnh lọt qua) |
 | `node tests/t_frame_budget.js` | Đạt · 0 lỗi — **mới (§1.23)**, khoá bốn thói quen quyết định độ mượt: (1) cả hai handler cuộn **ĐỌC trước VIẾT sau**, so **vị trí** lệnh trên nguồn **đã bóc chú thích** — không bóc thì chữ “scrollHeight” trong chính chú thích giải thích làm phép so đúng mãi mãi; (2) cả hai listener `{ passive: true }` và dồn về một `requestAnimationFrame` + cờ tick; (3) `resize` **không** được gọi thẳng `paintInk` (hàm này đọc `offsetLeft`/`offsetWidth` rồi viết `transform`, kéo cửa sổ một lượt là dàn trang lại hàng chục lần) mà phải gộp qua rAF + `inkTick`; (4) fetch cổng mật mã phải có `AbortController` **kèm `signal:` và mốc 5–15 giây dẫn tới `.abort()`**, dùng `aria-disabled` chứ không `disabled` thật, và có `if (busy) return` chặn bấm đúp. Bản build còn đủ `passive`/`AbortController`. **Đột biến: xoá dòng đọc → đỏ (chỉ sau khi vá lỗ hổng chú thích); `resize` gọi thẳng `paintInk` → đỏ 3; bỏ `AbortController` → đỏ 2** |
-| `npm test` (chạy lần cuối: sau §1.39 — quét toàn bộ chỗ chưa đẹp) | **Tất cả bài kiểm thử đều đạt** — **138/138, thoát 0** (`/tmp/s31.txt`; bài mới `t_skeleton.js`, và `t_admin_polish.js` mở rộng phạm vi vẫn xanh). Trước đó: 137/137 `/tmp/s30.txt` (§1.38) · 136/136 `/tmp/s29.txt` (§1.37) |
+| `npm test` (chạy lần cuối: sau §1.40 — đổi chữ trên trang) | **Tất cả bài kiểm thử đều đạt** — **139/139, thoát 0** (`/tmp/s32.txt`; bài mới `t_fonts.js`). Con số này là của LẦN CHẠY LẠI sau khi thêm nhóm giấy phép OFL vào chính `t_fonts.js` — lần chạy trước đó (cũng 139/139) là bản chín nhóm, tức chưa khoá điều 9. Trước đó: 138/138 `/tmp/s31.txt` (§1.39) · 137/137 `/tmp/s30.txt` (§1.38) · 136/136 `/tmp/s29.txt` (§1.37) |
 | Chú thích trong `src/cz.css` | **394 mở / 394 đóng** — cân bằng tuyệt đối sau khi dọn 3 chỗ hở (bản gốc trước khi tách: 478 / 475). `src/cz-reader.css` cũng 0 lệch; `tests/t_css_split.js` nay bắt mọi lệch khác 0 |
 | `python3 tools/check_css.py` | thoát 0 · bảng công khai **12 lớp thiếu định nghĩa / 110 lớp không ai dùng** · bảng bàn biên tập **2 / 96** — **đúng mốc trước §1.23**. Có lúc nhảy **12 → 14** vì markup cổng mật mã mới sinh hai class treo `lg-eye-t` / `lg-lbl`; không cho qua mà viết luật thật cho chúng (`white-space: nowrap` vì ô nhập chừa `padding-right: 78px` đúng bằng cỡ “icon + Hiện”, nhãn xuống dòng là tràn lên chữ đang gõ) rồi mới về 12. **§1.39**: tool không nhận diện tên lớp truyền qua tham số helper nên `.psk` (sinh bởi `CZ.skel(12, 'psk')`) bị đếm oan thành "lớp không ai dùng" — 107 → 108; nay bắt cả dạng nguồn lẫn dạng minify `skel(12,"psk")` và về lại **12 / 107** · bàn biên tập **2 / 96**. Hai "lớp thiếu định nghĩa" còn lại của bảng công khai (`story-inline-image`, `v2tiptap-prose`) đã xác minh là **không phải bug**: ảnh nội tuyến trong chương do `.rtext img` lo, còn `.rte` đã có luật đầy đủ ở `cz.css:3192` |
 | `npm run og` + `node tools/check_og.mjs` | Đã sinh lại **67 trang** `truyen/<slug>/index.html` + 134 luật tĩnh trong `_redirects` sau khi đổi `<title>` của `truyen.html` (tiêu đề OG thế đúng chuỗi `TITLE_OLD`) · `check_og` thoát 0, `errors: []` |
@@ -1474,4 +1517,62 @@ tests/t_frame_budget.js   (MỚI)     độ mượt: đọc-trước-viết-sau 
 tests/run.js                        đăng ký ba bài mới (126 bài) + dòng mô tả
 cz.css, cz-reader.css, cz-app.js,   do build sinh lại; 67 trang truyen/<slug>/index.html và 134
 cz-story.js, _redirects             luật _redirects do npm run og sinh lại (truyen.html ở gốc đổi)
+--- §1.39 (quét toàn bộ chỗ chưa đẹp, chưa slay) ------------------------------
+src/cz-app.js                       CZ.skel(n, cls) — khung chờ dùng chung, xuất ra CZ.skel;
+                                    ba trang thôi dán tay cùng một chuỗi HTML
+src/cz-home.js                      bỏ khung chờ dán tay, gọi CZ.skel() (32,5 → 32,2 kB)
+src/cz-series.js                    12 khung chờ dựng đứng cho lưới chuyển thể (trang đang chờ
+                                    chỉ có 99 ký tự, 0 khung)
+src/cz-people.js                    12 khung chờ ngang cho tác giả (37 ký tự) và couple (35);
+                                    data-kind gắn lên lưới TRƯỚC khi vẽ
+src/cz-space.js                     statusBlock('load', …) dời lên TRƯỚC await CZ.registry()
+src/cz.css                          139 cỡ chữ lửng → số nguyên; nền khung chờ --surf2 → --surf3
+                                    (1,17:1 → 1,33:1); .psk/.skth/--skw theo data-kind
+src/cz-reader.css                   46 cỡ chữ lửng → số nguyên; .rskel pha color-mix --rd-tx 6%
+                                    (1,36:1 — ngang bậc ngoài trang mà đúng tông nền đọc)
+mockup/ssochuz-admin-mockup.html    43 cỡ chữ lửng của họ admin (nguồn của admin.html THẬT)
+tools/admin_prod_replacements.json  mục [138].to — blob CSS mô phỏng trang đọc trong trình soạn
+                                    chương: 6 cỡ lửng, trong đó HAI chỗ 9.5px dưới cả sàn 10px
+couple/index.html, tac-gia/index.html  cỡ chữ lửng trong <style> cục bộ của trang
+tools/check_css.py                  used_classes() bắt thêm dạng CZ.skel(12,'psk') lẫn dạng minify
+                                    skel(12,"psk") — lớp truyền qua tham số helper từng bị đếm oan
+                                    thành "không ai dùng"
+tests/t_skeleton.js  (MỚI)          bài thứ 138, sáu nhóm; đột biến 8/8 đỏ
+tests/t_admin_polish.js             mở rộng từ 2 tệp CSS sang 4 (src + build + admin.html + mockup)
+tests/run.js                        đăng ký t_skeleton.js (138 mục)
+sw.js                               CZ_SW_VER v40 → v41
+_headers                            XOAY 2 HASH CSP (chữ trong <script> nội tuyến đổi theo):
+                                    +kEu0e9p… → m3KLiHPk… (admin.html) · pL0w0qq6… → 9GDEFXfN… (mockup)
+admin.html, cz.css, cz-reader.css, cz-app/home/people/series/space.js   sinh lại (npm run build)
+docs/reports/*                      §1.39 + hai dòng kiểm chứng; README.md sửa 3 lỗi ** hở (một **
+                                    không đóng ở §1.23 làm lệch mọi cặp dấu về sau)
+
+--- §1.40 (đổi chữ trên trang: hai họ tự host) --------------------------------
+assets/fonts/OFL-LICENSES.txt (MỚI) OFL-1.1 §2: thông báo bản quyền + số phiên bản trích THẲNG từ name
+                                    table của tệp woff2 phát hành, nguyên văn giấy phép, danh sách 14 tệp
+                                    theo từng họ — 6 kB, không trang nào nạp nên 0 byte tải
+assets/fonts/  +8 woff2             literata-{vietnamese,latin}-wght-normal (VARIABLE trục 200–900,
+                                    62 kB), literata-{vietnamese,latin}-{400,700}-italic (54 kB),
+                                    be-vietnam-pro-{vietnamese,latin}-700-normal (34 kB)
+                                    → cả bộ font 99 → 248 kB
+src/cz.css                          8 @font-face mới (tổng 14); --font = "Be Vietnam Pro", …;
+                                    --font-head = "Literata", …; --font-logo = "Literata", … — cả ba
+                                    đều GIỮ stack dự phòng hệ thống cho font-display: swap;
+                                    chú thích r94 viết lại vì "giữ nguyên font, đúng 3 độ đậm" đã sai
+_headers                            khối mới /assets/fonts/* → max-age=31536000, immutable, đứng SAU
+                                    /assets/* (1 ngày) để quy tắc riêng thắng; 41 → 42 luật
+sw.js                               CZ_SW_VER v41 → v42 + chú thích vì sao font KHÔNG vào PRECACHE
+tests/t_fonts.js  (MỚI)             bài thứ 139, chín nhóm; đột biến 12/12 đỏ
+tests/run.js                        đăng ký t_fonts.js sau t_css_split.js (139 mục)
+tools/fetch_preview_fonts.py (MỚI)  tải woff2 ỨNG VIÊN từ @fontsource về mockup/fonts/ (gitignore)
+                                    + đo phủ dấu Việt/Latin bằng fontTools — chính nó đo ra Lora
+                                    chỉ 102/103 (thiếu ₫)
+tools/gen_font_mockup.py     (MỚI)  sinh bản so chữ trên nội dung thật (tên truyện trong registry,
+                                    văn chương 1 trong data/book, nhãn/nút/huy hiệu thật)
+mockup/ssochuz-font-mockup.html (MỚI)  10 khối, một font mỗi khối; hai khối đã chốt nạp thẳng tệp
+                                    đang phát hành; đường dẫn TƯƠNG ĐỐI để mở được từ file:// và
+                                    chạy được trong iframe xem trước (không có mạng)
+cz.css                              sinh lại (npm run build; 175,3 → 177,8 kB · 91% trần 195 kB)
+docs/reports/*                      §1.40 + dòng kiểm chứng t_fonts.js
+
 ```

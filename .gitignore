@@ -19,3 +19,11 @@ docs/mockups/data
 
 # scratch dữ liệu cào về máy (Blogger/FB/screenshot) — không thuộc repo
 .local-scratch/
+
+# font chỉ dùng để XEM TRƯỚC trong mockup/ssochuz-font-mockup.html — tải lại bằng
+# `python3 tools/fetch_preview_fonts.py` (nguồn @fontsource trên npm, giấy phép
+# OFL-1.1 — bản đi kèm font PHÁT HÀNH là assets/fonts/OFL-LICENSES.txt) rồi sinh
+# lại trang so chữ bằng `python3 tools/gen_font_mockup.py`. Font THẬT mà trang phát
+# hành nằm ở assets/fonts/ và CÓ trong git.
+mockup/fonts/
+.fontlab/
