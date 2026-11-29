@@ -52,7 +52,7 @@ body.admin h3{font-size:18px}
 body.admin h4{font-size:15px}
 body.admin p{margin:0 0 .75em}
 body.admin .muted,body.admin .sm.muted{color:var(--a-mut)}
-body.admin .sm{font-size:12.5px;line-height:1.5}
+body.admin .sm{font-size:12px;line-height:1.5}
 body.admin .hint{color:var(--a-mut);font-size:13px;line-height:1.6;max-width:76ch}
 body.admin .mt{margin-top:12px}
 body.admin .grow{flex:1 1 auto;min-width:0}
@@ -64,7 +64,7 @@ body.admin a{color:inherit}
 body.admin img{max-width:100%}
 body.admin code,body.admin kbd{font-family:var(--a-mono)}
 body.admin kbd{display:inline-flex;align-items:center;height:20px;padding:0 6px;border:1px solid var(--a-bd2);
-  border-bottom-width:2px;border-radius:4px;background:var(--a-surf2);color:var(--a-txt);font-size:11px;font-weight:600}
+  border-bottom-width:2px;border-radius:var(--a-r-sm);background:var(--a-surf2);color:var(--a-txt);font-size:11px;font-weight:600}
 /* Nhãn nhỏ dùng chung: “eyebrow” kiểu tạp chí, đúng nhịp với .section-eyebrow của trang công khai */
 body.admin .eyebrow,body.admin .admin-nav-label{font-family:var(--a-mono);font-size:10px;font-weight:700;
   letter-spacing:.14em;text-transform:uppercase;color:var(--a-dim)}
@@ -91,7 +91,7 @@ body.admin .v2nav-group+.v2nav-group{margin-top:16px}
 body.admin .v2nav-group>.admin-nav-label{padding:0 10px 7px}
 body.admin .v2aside button,body.admin #tabs button{position:relative;display:flex;align-items:center;gap:10px;
   width:100%;height:34px;padding:0 10px;border:0;border-radius:var(--a-r-sm);
-  background-color:transparent;color:var(--a-mut);font:500 13.5px/1 var(--a-font);text-align:left;
+  background-color:transparent;color:var(--a-mut);font:500 13px/1 var(--a-font);text-align:left;
   cursor:pointer;transition:background-color var(--t-fast) var(--a-ease),color var(--t-fast) var(--a-ease)}
 body.admin .v2aside button:hover,body.admin #tabs button:hover{background-color:var(--a-surf2);color:var(--a-txt);transform:none}
 body.admin .v2aside button.on,body.admin #tabs button.on{background-color:color-mix(in srgb,var(--a-acc) 12%,transparent);
@@ -108,7 +108,7 @@ body.admin .v2aside .ct,body.admin #tabs .ct{margin-left:auto;min-width:20px;pad
 body.admin .v2aside button.on .ct,body.admin #tabs button.on .ct{background:color-mix(in srgb,var(--a-acc) 20%,transparent);color:var(--a-acc)}
 /* Chân sidebar: tình trạng kết nối — nằm trong sidebar vì nó nói về PHIÊN làm việc */
 body.admin .v2side-foot{flex:none;display:grid;gap:8px;padding:12px 14px 16px;border-top:1px solid var(--a-bd)}
-body.admin .v2side-note{margin:0;color:var(--a-dim);font-size:11.5px;line-height:1.5}
+body.admin .v2side-note{margin:0;color:var(--a-dim);font-size:11px;line-height:1.5}
 body.admin .v2scrim{position:fixed;inset:0;z-index:35;background:rgba(8,6,5,.55)}
 
 /* --- Topbar: tìm kiếm + công cụ. Dính trên, một hàng ở mọi khổ ≥ 641px --- */
@@ -136,24 +136,24 @@ body.admin .admin-tool{display:inline-flex;align-items:center;justify-content:ce
 body.admin .admin-tool:hover{background:var(--a-surf2);color:var(--a-txt);border-color:transparent}
 body.admin .admin-tool.icon,body.admin .admin-tool.hbtn.icon{width:36px;padding:0}
 body.admin .admin-tool .i{width:16px;height:16px}
-body.admin .admin-tool-label{font-size:12.5px}
+body.admin .admin-tool-label{font-size:12px}
 body.admin .v2ndot{position:absolute;top:4px;right:6px;display:inline-flex;align-items:center;justify-content:center;
   min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--a-acc);color:var(--a-on-acc);
   font:700 10px/1 var(--a-mono);margin:0}
 body.admin .v2usermenu{position:absolute;right:0;top:calc(100% + 6px);z-index:40;min-width:240px;padding:6px;
   border:1px solid var(--a-bd);border-radius:var(--a-r-lg);background:var(--a-surf);box-shadow:var(--a-shadow-lg)}
 body.admin .v2usermenu button{display:block;width:100%;padding:8px 10px;border:0;border-radius:var(--a-r-sm);
-  background:transparent;color:var(--a-txt);font:500 13.5px/1.4 var(--a-font);text-align:left;cursor:pointer}
+  background:transparent;color:var(--a-txt);font:500 13px/1.4 var(--a-font);text-align:left;cursor:pointer}
 body.admin .v2usermenu button:hover{background:var(--a-surf2)}
 body.admin .v2usermenu button.out{color:var(--a-bad);margin-top:6px;border-top:1px solid var(--a-bd);border-radius:0 0 var(--a-r-sm) var(--a-r-sm);padding-top:12px}
 body.admin .v2usermenu .amtop{padding:8px 10px 10px;border-bottom:1px solid var(--a-bd);margin-bottom:6px}
-body.admin .v2usermenu .amtop b{display:block;font-size:13.5px;font-weight:600}
+body.admin .v2usermenu .amtop b{display:block;font-size:13px;font-weight:600}
 body.admin .v2usermenu .amtop span{display:block;color:var(--a-dim);font-size:12px;overflow-wrap:anywhere}
 
 /* --- Hạn mức KV: một viên nhỏ, có thanh tiến trình mảnh bên dưới --- */
 body.admin .v2quota{position:relative;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 12px;
   border:1px solid var(--a-bd);border-radius:99px;background:var(--a-surf);color:var(--a-mut);
-  font:500 11.5px/1 var(--a-mono);font-variant-numeric:tabular-nums;cursor:pointer;overflow:hidden;white-space:nowrap}
+  font:500 11px/1 var(--a-mono);font-variant-numeric:tabular-nums;cursor:pointer;overflow:hidden;white-space:nowrap}
 body.admin .v2quota:hover{border-color:var(--a-bd2);color:var(--a-txt)}
 body.admin .v2quota b{color:var(--a-txt);font-weight:600}
 body.admin .v2quota .v2est{color:var(--a-dim);font-size:11px}
@@ -169,7 +169,7 @@ body.admin .v2pagehead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 
   border-bottom:1px solid var(--a-bd)}
 body.admin .v2pagehead .eyebrow{display:block;margin:0 0 6px;color:var(--a-acc)}
 body.admin .v2pagehead h1,body.admin .v2pagehead h2{margin:0;font-size:30px;line-height:1.15}
-body.admin .v2pagehead p{margin:6px 0 0;color:var(--a-mut);font-size:13.5px;max-width:78ch}
+body.admin .v2pagehead p{margin:6px 0 0;color:var(--a-mut);font-size:13px;max-width:78ch}
 body.admin .v2pagehead .v2head-text{display:block;min-width:0}
 body.admin .v2pagehead .v2head-actions{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
 /* Màn sửa bộ: tiêu đề là TÊN BỘ, và hai tab dính ngay dưới nên đầu trang nhường
@@ -193,7 +193,8 @@ body.admin [id^="pane-"],body.admin .v2main>div,body.admin .v2pane{max-width:non
 /* --- Nút: bản gọn của .btn công khai (chữ thường, 13px, cao 36) --- */
 body.admin .btn{height:var(--a-h);padding:0 14px;border:1px solid var(--a-bd2);border-radius:var(--a-r-sm);
   background:var(--a-surf2);color:var(--a-txt);font:600 13px/1 var(--a-font);letter-spacing:0;text-transform:none;
-  white-space:nowrap;gap:7px;box-shadow:none}
+  white-space:nowrap;gap:7px;box-shadow:none;
+  transition:background-color var(--t-fast) var(--a-ease),border-color var(--t-fast) var(--a-ease),color var(--t-fast) var(--a-ease)}
 body.admin .btn:hover{background:var(--a-surf3);border-color:var(--a-dim);color:var(--a-txt);transform:none}
 body.admin .btn:active{transform:none}
 body.admin .btn .i,body.admin .btn .i-s{width:15px;height:15px}
@@ -224,7 +225,7 @@ body.admin .v2empty-actions{justify-content:center}
 
 /* --- Ô nhập / nhãn / lựa chọn --- */
 body.admin .inp{width:100%;min-height:var(--a-h);padding:6px 11px;border:1px solid var(--a-bd-ui);border-radius:var(--a-r-sm);
-  background:var(--a-surf2);color:var(--a-txt);font:400 13.5px/1.4 var(--a-font);box-shadow:none;
+  background:var(--a-surf2);color:var(--a-txt);font:400 13px/1.4 var(--a-font);box-shadow:none;
   transition:border-color var(--t-fast) var(--a-ease),box-shadow var(--t-fast) var(--a-ease)}
 body.admin .inp::placeholder{color:var(--a-dim)}
 body.admin .inp:hover{border-color:var(--a-bd-ui-hi)}
@@ -242,10 +243,10 @@ body.admin .sel{width:auto;min-width:0}
 body.admin .fl{display:block;margin:0 0 6px;font-size:13px;font-weight:600;color:var(--a-txt);letter-spacing:0;text-transform:none}
 body.admin .v2field{display:flex;flex-direction:column;gap:0;min-width:0}
 body.admin .v2field+.v2field{margin-top:14px}
-body.admin .chk{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--a-txt);cursor:pointer}
+body.admin .chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--a-txt);cursor:pointer}
 body.admin .chk input{width:16px;height:16px;margin:0;accent-color:var(--a-acc)}
 body.admin input[type=checkbox],body.admin input[type=radio]{accent-color:var(--a-acc)}
-body.admin input[type=file]{max-width:100%;font-size:12.5px;color:var(--a-mut)}
+body.admin input[type=file]{max-width:100%;font-size:12px;color:var(--a-mut)}
 body.admin input[type=file]::file-selector-button{margin-right:10px;height:30px;padding:0 12px;border:1px solid var(--a-bd2);
   border-radius:var(--a-r-sm);background:var(--a-surf2);color:var(--a-txt);font:600 12px var(--a-font);cursor:pointer}
 body.admin .sep{display:flex;align-items:center;gap:12px;color:var(--a-dim);font-size:12px;
@@ -265,13 +266,13 @@ body.admin .v2switch input:checked+.v2switch-track{background:var(--a-acc);borde
 body.admin .v2switch input:checked+.v2switch-track::after{transform:translateX(18px);background:var(--a-on-acc)}
 body.admin .v2switch input:focus-visible+.v2switch-track{outline:2px solid var(--a-acc);outline-offset:2px}
 body.admin .v2switch-text{display:grid;gap:2px;min-width:0}
-body.admin .v2switch-text b{font-size:13.5px;font-weight:600}
-body.admin .v2switch-text .hint{margin:0;font-size:12.5px}
+body.admin .v2switch-text b{font-size:13px;font-weight:600}
+body.admin .v2switch-text .hint{margin:0;font-size:12px}
 
 /* --- Thông báo trong trang --- */
 body.admin .msgbar{display:none;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--a-bd);
   border-left:3px solid var(--a-acc);border-radius:var(--a-r);background:var(--a-surf);
-  font-size:13.5px;line-height:1.5;color:var(--a-txt);overflow-wrap:anywhere}
+  font-size:13px;line-height:1.5;color:var(--a-txt);overflow-wrap:anywhere}
 body.admin .msgbar.show{display:flex}
 body.admin .msgbar>b{display:block;font-weight:600}
 body.admin .msgbar.info{border-left-color:var(--a-acc);background:color-mix(in srgb,var(--a-acc) 7%,var(--a-surf))}
@@ -280,7 +281,7 @@ body.admin .msgbar.warn{border-left-color:var(--a-warn);background:color-mix(in 
 body.admin .msgbar.err{border-left-color:var(--a-bad);background:color-mix(in srgb,var(--a-bad) 8%,var(--a-surf))}
 body.admin .v2staticbar,body.admin .v2partial,body.admin .v2notice{margin:0 0 16px;padding:12px 14px;border:1px solid var(--a-bd);
   border-left:3px solid var(--a-warn);border-radius:var(--a-r);background:color-mix(in srgb,var(--a-warn) 7%,var(--a-surf));
-  font-size:13.5px;line-height:1.55;overflow-wrap:anywhere}
+  font-size:13px;line-height:1.55;overflow-wrap:anywhere}
 body.admin .v2staticbar b,body.admin .v2partial b{display:block;font-weight:600}
 body.admin .v2partial{border-left-color:var(--a-bad);background:color-mix(in srgb,var(--a-bad) 8%,var(--a-surf))}
 
@@ -297,7 +298,7 @@ body.admin .card2>h3:first-child+.hint,body.admin .card2>.row:first-child+.hint{
 body.admin .v2sechead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
 body.admin .v2fsec-head{display:grid;gap:3px;margin-bottom:14px}
 body.admin .v2fsec-head b{font-family:var(--a-head);font-size:17px;font-weight:600;letter-spacing:-.01em}
-body.admin .v2fsec-head .hint{font-size:12.5px;margin:0}
+body.admin .v2fsec-head .hint{font-size:12px;margin:0}
 
 /* --- Ô số liệu (KPI): nhãn in hoa nhỏ ở trên, số có chân cỡ lớn --- */
 body.admin .tiles,body.admin .kvtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px}
@@ -306,9 +307,9 @@ body.admin .tile,body.admin .kvtile{padding:14px 16px;border:1px solid var(--a-b
   background:var(--a-surf);box-shadow:none;min-width:0}
 body.admin .tile b,body.admin .kvtile b{display:block;font-family:var(--a-head);font-size:28px;font-weight:600;
   line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--a-txt)}
-body.admin .tile span,body.admin .kvtile span{display:block;margin-top:4px;font-family:var(--a-mono);font-size:10.5px;
+body.admin .tile span,body.admin .kvtile span{display:block;margin-top:4px;font-family:var(--a-mono);font-size:10px;
   letter-spacing:.1em;text-transform:uppercase;color:var(--a-dim);white-space:normal}
-body.admin .tile small,body.admin .kvtile small{display:block;margin-top:6px;font-size:11.5px;line-height:1.45;color:var(--a-mut)}
+body.admin .tile small,body.admin .kvtile small{display:block;margin-top:6px;font-size:11px;line-height:1.45;color:var(--a-mut)}
 body.admin .kvbar{display:block;width:100%;max-width:180px;height:4px;margin-top:8px;border-radius:99px;background:var(--a-surf3);overflow:hidden}
 body.admin .kvbar span{display:block;height:100%;background:var(--a-acc);border-radius:99px}
 
@@ -331,19 +332,19 @@ body.admin .v2badge-pub.tone-amber{color:var(--a-warn)}
 body.admin .v2badge-pub.tone-bad{color:var(--a-bad)}
 body.admin .v2badge-pub.tone-violet{color:var(--a-tone-violet)}
 body.admin .v2badge-pub.tone-slate{color:var(--a-dim)}
-body.admin .chip{display:inline-flex;align-items:center;gap:7px;min-width:0;font-size:12.5px;color:var(--a-mut)}
+body.admin .chip{display:inline-flex;align-items:center;gap:7px;min-width:0;font-size:12px;color:var(--a-mut)}
 body.admin .chip>.d{width:6px;height:6px;border-radius:50%;background:var(--a-ok);flex:none}
 body.admin .chip.ok>.d{background:var(--a-ok)}
 body.admin .chip.warn>.d{background:var(--a-warn)}
 body.admin .chip.bad>.d{background:var(--a-bad)}
 body.admin .v2donepill{padding:2px 9px;border:1px solid color-mix(in srgb,var(--a-ok) 32%,var(--a-bd));
   border-radius:99px;background:color-mix(in srgb,var(--a-ok) 10%,var(--a-surf));color:var(--a-ok);
-  font-size:11.5px;font-weight:600}
+  font-size:11px;font-weight:600}
 
 /* --- Trạng thái rỗng --- */
 body.admin .empty{display:grid;justify-items:center;gap:4px;padding:34px 24px;border:1px dashed var(--a-bd2);
   border-radius:var(--a-r-lg);background:var(--a-surf);color:var(--a-mut);font-size:13px;line-height:1.55;text-align:center}
-body.admin .empty.sm{padding:20px 16px;font-size:12.5px}
+body.admin .empty.sm{padding:20px 16px;font-size:12px}
 body.admin .empty .big{font-family:var(--a-head);font-size:18px;font-weight:600;color:var(--a-txt);margin:0 0 2px}
 
 /* --- Nhóm nút chọn (segmented) và tab --- */
@@ -356,7 +357,7 @@ body.admin .seg button.on{background:var(--a-acc);color:var(--a-on-acc)}
 body.admin .v2tabs{display:inline-flex;gap:2px;padding:0;border:0;border-bottom:1px solid var(--a-bd);border-radius:0;
   background:none;align-self:flex-start;max-width:100%;overflow-x:auto;scrollbar-width:none}
 body.admin .v2tab{appearance:none;position:relative;min-height:40px;padding:0 16px;border:0;background:transparent;
-  color:var(--a-mut);font:600 13.5px/1 var(--a-font);cursor:pointer;white-space:nowrap}
+  color:var(--a-mut);font:600 13px/1 var(--a-font);cursor:pointer;white-space:nowrap}
 body.admin .v2tab:hover{color:var(--a-txt)}
 body.admin .v2tab.on{color:var(--a-txt)}
 body.admin .v2tab.on::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;background:var(--a-acc)}
@@ -385,22 +386,22 @@ body.admin .v2gate-logo i{font-style:italic;font-size:13px;color:var(--a-dim);ma
 body.admin .v2gate-logo .dot{border-color:var(--a-acc)}
 body.admin .v2gate-copy{max-width:440px}
 body.admin .v2gate-copy h1,body.admin .v2gate-copy h2{margin:0 0 12px;font-size:34px;line-height:1.18;font-weight:600}
-body.admin .v2gate-copy p{margin:0;color:var(--a-mut);font-size:14.5px;line-height:1.65}
+body.admin .v2gate-copy p{margin:0;color:var(--a-mut);font-size:14px;line-height:1.65}
 body.admin .v2gate-list{list-style:none;margin:0;padding:0;display:grid;gap:12px;max-width:440px}
-body.admin .v2gate-list li{display:grid;gap:2px;padding-left:18px;position:relative;color:var(--a-mut);font-size:13.5px}
+body.admin .v2gate-list li{display:grid;gap:2px;padding-left:18px;position:relative;color:var(--a-mut);font-size:13px}
 body.admin .v2gate-list li:before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:var(--a-acc)}
 body.admin .v2gate-list b{color:var(--a-txt);font-weight:600;font-size:14px}
 body.admin .v2gate-panel{display:flex;align-items:center;justify-content:center;padding:48px 32px}
 body.admin .gate{width:100%;max-width:400px}
 body.admin .v2gate-card{width:100%;max-width:400px}
 body.admin .v2gate-card h1{font-size:26px;margin:0 0 6px}
-body.admin .v2gate-card .gsub{margin:0 0 24px;color:var(--a-mut);font-size:13.5px}
+body.admin .v2gate-card .gsub{margin:0 0 24px;color:var(--a-mut);font-size:13px}
 body.admin .v2gate-actions{display:flex;flex-direction:column;gap:8px}
 body.admin .v2gate-actions .btn{width:100%;height:auto;min-height:var(--a-h-lg);white-space:normal;padding:10px 14px;text-align:center}
 body.admin .v2gate-primary{background:var(--a-acc);border-color:var(--a-acc);color:var(--a-on-acc)}
 body.admin .v2connect{display:flex;flex-direction:column;gap:14px;min-width:0}
 body.admin .v2connect .btn{width:100%}
-body.admin .v2connect .inp{font-family:var(--a-mono);font-size:12.5px}
+body.admin .v2connect .inp{font-family:var(--a-mono);font-size:12px}
 
 /* ---------- 4b. Tổng quan ---------- */
 body.admin .v2overview{display:grid;gap:16px}
@@ -433,8 +434,8 @@ body.admin .ovrow{display:flex;align-items:center;gap:12px;min-width:0}
 body.admin .ovpill{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 8px;
   border-radius:99px;background:var(--a-surf3);color:var(--a-txt);font:700 12px/1 var(--a-mono);font-variant-numeric:tabular-nums}
 body.admin .ovtt{min-width:0}
-body.admin .ovtt b{display:block;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body.admin .ovtt span{display:block;font-size:12.5px;color:var(--a-mut)}
+body.admin .ovtt b{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.admin .ovtt span{display:block;font-size:12px;color:var(--a-mut)}
 body.admin .ovchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:9px 0 0 40px}
 body.admin .ovchip{max-width:100%;padding:4px 10px;border:1px solid var(--a-bd);border-radius:99px;background:transparent;
   color:var(--a-mut);font-size:12px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -499,7 +500,7 @@ body.admin .v2book-table th:nth-child(7),body.admin .v2book-table td:nth-child(7
 body.admin .v2book-table th:nth-child(8),body.admin .v2book-table td:nth-child(8){width:138px}
 body.admin .v2book-table input[type=checkbox]{width:15px;height:15px;margin:0}
 body.admin .v2rowtext{display:block;min-width:0}
-body.admin .v2rowtext>b{display:block;font-size:13.5px;font-weight:600;line-height:1.35;color:var(--a-txt);overflow-wrap:anywhere}
+body.admin .v2rowtext>b{display:block;font-size:13px;font-weight:600;line-height:1.35;color:var(--a-txt);overflow-wrap:anywhere}
 body.admin .v2rowtext>.sm{display:block;margin-top:3px;font-family:var(--a-mono);font-size:11px;color:var(--a-dim);overflow-wrap:anywhere}
 body.admin .v2book-table td:nth-child(4){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.admin .v2book-table .v2actions{display:flex;gap:6px;justify-content:flex-end;flex-wrap:nowrap}
@@ -532,9 +533,9 @@ body.admin .v2bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin
 body.admin .v2bulk b{font-variant-numeric:tabular-nums}
 body.admin .v2bulk .inp{height:32px;min-height:32px;width:auto;min-width:170px;background:var(--a-surf)}
 body.admin .v2pager{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:14px 0 0;
-  font-family:var(--a-mono);font-size:11.5px;color:var(--a-dim)}
+  font-family:var(--a-mono);font-size:11px;color:var(--a-dim)}
 body.admin .v2viewtoggle{display:inline-flex;padding:2px;border:1px solid var(--a-bd);border-radius:var(--a-r-sm);background:var(--a-surf2)}
-body.admin .v2viewtoggle button{height:28px;padding:0 12px;border:0;border-radius:4px;background:transparent;
+body.admin .v2viewtoggle button{height:28px;padding:0 12px;border:0;border-radius:var(--a-r-sm);background:transparent;
   color:var(--a-mut);font:600 12px/1 var(--a-font);cursor:pointer}
 body.admin .v2viewtoggle button.on{background:var(--a-surf3);color:var(--a-txt)}
 
@@ -563,7 +564,7 @@ body.admin .v2up{position:relative;display:flex;flex-direction:column;align-item
   text-align:left;cursor:pointer;transition:border-color var(--t-fast) var(--a-ease),background-color var(--t-fast) var(--a-ease)}
 body.admin .v2up:hover,body.admin .v2up.on{border-color:var(--a-acc);background:color-mix(in srgb,var(--a-acc) 7%,var(--a-surf2))}
 body.admin .v2up-empty{display:grid;justify-items:center;gap:4px;min-width:0;text-align:center;padding:6px 0}
-body.admin .v2up-empty b{font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
+body.admin .v2up-empty b{font-size:13px;font-weight:600;overflow-wrap:anywhere}
 body.admin .v2up-empty span{font-size:12px;color:var(--a-mut)}
 body.admin .v2up-ico{display:grid;place-items:center;width:44px;height:44px;margin-bottom:6px;border-radius:50%;
   border:1px solid var(--a-bd);background:var(--a-surf);color:var(--a-acc)}
@@ -581,8 +582,8 @@ body.admin .v2up-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-
 body.admin .v2up-row .inp{flex:1 1 180px;min-width:0}
 body.admin .v2up-row>.btn{flex:0 0 auto}
 body.admin .v2up-hint{margin:0;font-size:12px;line-height:1.5;color:var(--a-mut)}
-body.admin .v2up-err{margin:0;font-size:12.5px;color:var(--a-bad)}
-body.admin .v2up-label{font-size:12.5px;font-weight:600;color:var(--a-mut)}
+body.admin .v2up-err{margin:0;font-size:12px;color:var(--a-bad)}
+body.admin .v2up-label{font-size:12px;font-weight:600;color:var(--a-mut)}
 body.admin .v2up-file{font-size:12px;color:var(--a-dim)}
 
 /* Xem trước thẻ truyện (Thêm bộ) */
@@ -595,7 +596,7 @@ body.admin .v2preview-cover span{padding:6px;font-size:11px;color:var(--a-dim);t
 body.admin .v2preview-body{display:flex;flex-direction:column;gap:4px;min-width:0}
 body.admin .v2preview-body b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
   font-family:var(--a-head);font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
-body.admin .v2preview-author{font-size:12.5px;color:var(--a-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.admin .v2preview-author{font-size:12px;color:var(--a-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.admin .v2preview-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 
 /* Trường couple nhiều dòng */
@@ -603,7 +604,7 @@ body.admin .v2meta-row,body.admin .v2nb-grid3{align-items:start}
 body.admin .v2couple-field{display:flex;flex-direction:column;gap:6px;min-width:0}
 body.admin .v2couple-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px}
 body.admin .v2couple-head>span{font-size:13px;font-weight:600;color:var(--a-txt)}
-body.admin .v2couple-add{height:24px;min-height:24px;padding:0 8px;font-size:11.5px;border-radius:6px}
+body.admin .v2couple-add{height:24px;min-height:24px;padding:0 8px;font-size:11px;border-radius:var(--a-r-sm)}
 body.admin .v2couple-list{display:flex;flex-direction:column;gap:6px}
 body.admin .v2couple-row{display:flex;align-items:center;gap:6px;min-width:0}
 body.admin .v2couple-row .v2couple-inp{flex:1 1 auto;min-width:0}
@@ -625,7 +626,7 @@ body.admin .v2form.v2lock-panel{display:block}
 body.admin .v2form.v2lock-panel>label.fl{display:block;margin-top:12px}
 body.admin .v2form.v2lock-panel>.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 body.admin .v2lock-warn{margin:6px 0 0;color:var(--a-warn)}
-body.admin .v2draft-status{margin-top:10px;font-size:12.5px;color:var(--a-mut)}
+body.admin .v2draft-status{margin-top:10px;font-size:12px;color:var(--a-mut)}
 body.admin .v2draft-status b{color:var(--a-warn)}
 
 /* Sửa bộ: đầu trang + hai tab */
@@ -666,8 +667,8 @@ body.admin .v2chapter-list>button,body.admin .chlist button,body.admin .chlist a
 body.admin .v2chapter-list>button:hover,body.admin .chlist button:hover{background:var(--a-surf2)}
 body.admin .v2chapter-list>button.on,body.admin .chlist button.on{background:var(--a-surf2);box-shadow:inset 3px 0 0 var(--a-acc);color:var(--a-txt);font-weight:600}
 body.admin .v2chapter-list>button>b{grid-row:1 / span 2;font-family:var(--a-mono);font-size:11px;font-weight:600;color:var(--a-dim);font-variant-numeric:tabular-nums}
-body.admin .v2chapter-list>button>span{min-width:0;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.admin .v2chapter-list>button>em{grid-column:2;min-width:0;font-style:normal;font-family:var(--a-mono);font-size:10.5px;color:var(--a-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.admin .v2chapter-list>button>span{min-width:0;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.admin .v2chapter-list>button>em{grid-column:2;min-width:0;font-style:normal;font-family:var(--a-mono);font-size:10px;color:var(--a-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.admin .v2chapter-editor,body.admin .v2chapter-card{min-width:0}
 body.admin .v2chap-hint{margin:10px 0 14px}
 body.admin .v2chap-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;
@@ -683,7 +684,7 @@ body.admin .v2chap-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:cente
 /* Thanh công cụ TipTap + vùng soạn */
 body.admin .v2tipbar{position:sticky;top:calc(var(--a-top) + 4px);z-index:6;display:flex;flex-wrap:wrap;align-items:center;
   gap:2px;margin:12px 0 0;padding:4px;border:1px solid var(--a-bd);border-radius:var(--a-r) var(--a-r) 0 0;background:var(--a-surf2)}
-body.admin .v2tipbar button{min-width:32px;height:30px;padding:0 7px;border:1px solid transparent;border-radius:5px;
+body.admin .v2tipbar button{min-width:32px;height:30px;padding:0 7px;border:1px solid transparent;border-radius:var(--a-r-sm);
   background:transparent;color:var(--a-mut);font:600 12px/1 var(--a-font);cursor:pointer;white-space:nowrap}
 body.admin .v2tipbar button:hover{background:var(--a-surf3);color:var(--a-txt)}
 body.admin .v2tipbar button.on,body.admin .v2tipbar button[aria-pressed="true"]{background:var(--a-acc-soft);color:var(--a-acc)}
@@ -705,7 +706,7 @@ body.admin .rte:empty:before,body.admin .rte[data-placeholder]:not(:focus):empty
 body.admin .rte-tools{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:4px;border:1px solid var(--a-bd);
   border-bottom:0;border-radius:var(--a-r) var(--a-r) 0 0;background:var(--a-surf2);position:sticky;top:calc(var(--a-top) + 4px);z-index:5}
 body.admin .rte-tools button{min-width:32px;height:30px;padding:0 7px;display:inline-flex;align-items:center;justify-content:center;
-  gap:4px;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--a-mut);
+  gap:4px;border:1px solid transparent;border-radius:var(--a-r-sm);background:transparent;color:var(--a-mut);
   font:600 12px/1 var(--a-font);cursor:pointer;white-space:nowrap}
 body.admin .rte-tools button:hover{background:var(--a-surf3);color:var(--a-txt)}
 body.admin .rte-tools .i{width:14px;height:14px}
@@ -719,7 +720,7 @@ body.admin .lockgate .lg-ic{display:grid;place-items:center;width:52px;height:52
   background:color-mix(in srgb,var(--a-warn) 14%,var(--a-surf2));color:var(--a-warn)}
 body.admin .lockgate .lg-ic .i{width:24px;height:24px}
 body.admin .lockgate h3{font-size:19px;margin:0 0 6px}
-body.admin .lockgate .lg-sub{margin:0 0 16px;color:var(--a-mut);font-size:13.5px}
+body.admin .lockgate .lg-sub{margin:0 0 16px;color:var(--a-mut);font-size:13px}
 body.admin .lockgate .lg-row{display:flex;gap:8px}
 body.admin .lockgate .lg-row .inp{flex:1;min-width:0}
 body.admin .lockgate .lg-msg{min-height:1.2em;margin:10px 0 0;font-size:13px;color:var(--a-mut)}
@@ -746,8 +747,8 @@ body.admin .v2itemrow{display:flex;gap:14px;justify-content:space-between;align-
   padding:14px 16px;border:1px solid var(--a-bd);border-radius:var(--a-r);background:var(--a-surf)}
 body.admin .v2itemrow>div{flex:1 1 auto;min-width:0}
 body.admin .v2itemrow p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
-body.admin .v2itemrow code{display:block;margin-top:5px;font-size:11.5px;word-break:break-all;color:var(--a-dim)}
-body.admin .v2itemrow b{font-size:13.5px}
+body.admin .v2itemrow code{display:block;margin-top:5px;font-size:11px;word-break:break-all;color:var(--a-dim)}
+body.admin .v2itemrow b{font-size:13px}
 body.admin .v2itemrow.v2done>div{opacity:.62}
 body.admin .v2itemrow>.v2okbtn,body.admin .v2itemrow>.v2reopenbtn{flex:none;align-self:flex-start;white-space:nowrap;font-weight:600}
 body.admin .v2itemrow>.v2okbtn{border-color:color-mix(in srgb,var(--a-ok) 38%,var(--a-bd));background:color-mix(in srgb,var(--a-ok) 10%,var(--a-surf));color:var(--a-ok)}
@@ -778,7 +779,7 @@ body.admin .v2sort li{display:flex;align-items:center;gap:12px;min-width:0;paddi
   border:1px solid var(--a-bd);border-radius:var(--a-r);background:var(--a-surf)}
 body.admin .v2sort li>.grow{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;flex:1 1 auto}
 body.admin .v2sort li>.grow>b{display:block;width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;
-  white-space:nowrap;font-size:13.5px;font-weight:600;color:var(--a-txt)}
+  white-space:nowrap;font-size:13px;font-weight:600;color:var(--a-txt)}
 body.admin .v2sort li>.grow>.muted{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
 body.admin .v2sort li>.btn{flex:none}
 /* Bốn hàng đợi đứng cạnh nhau (2 cột khi đủ chỗ) — cùng hạng việc, nên cùng
@@ -788,7 +789,7 @@ body.admin .v2queue{margin:0;min-width:0}
 body.admin .v2queue-head{margin-bottom:2px}
 body.admin .v2queue-head h3{margin:0;font-size:15px}
 body.admin .v2count{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 6px;border-radius:99px;
-  background:var(--a-surf3);color:var(--a-txt);font:700 11.5px/1 var(--a-mono);font-variant-numeric:tabular-nums}
+  background:var(--a-surf3);color:var(--a-txt);font:700 11px/1 var(--a-mono);font-variant-numeric:tabular-nums}
 body.admin .v2count.has{background:color-mix(in srgb,var(--a-acc) 16%,transparent);color:var(--a-acc)}
 body.admin .v2queue .empty{margin:10px 0 0}
 /* Hàng tiêu đề thẻ + một ô tìm: dùng chung cho Tác giả, Vai trò, Nhật ký —
@@ -812,7 +813,7 @@ body.admin .v2roles th:first-child,body.admin .v2roles td:first-child{min-width:
 body.admin .v2role-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0}
 body.admin .v2role-card{display:grid;gap:4px;align-content:start;padding:12px;border:1px solid var(--a-bd);
   border-radius:var(--a-r);background:var(--a-surf)}
-body.admin .v2role-card b{font-size:13.5px}
+body.admin .v2role-card b{font-size:13px}
 body.admin .v2role-card .hint{font-size:12px;margin:0}
 body.admin .opts{display:grid;gap:6px}
 body.admin .stag,body.admin .stags{display:inline-flex;flex-wrap:wrap;gap:4px}
