@@ -160,7 +160,7 @@ def block(idc, css_fam, loai, kind):
       </div>
     </div>
     <div class="col">
-      <span class="lb">4 · Đoạn văn đọc thử (18px/1,8 · rộng 720px — đúng số đo trang đọc thật)</span>
+      <span class="lb">4 · Đoạn văn đọc thử (18px/1,85 · rộng 680px ⇒ ~73 ký tự/dòng — đúng số đo trang đọc thật từ §1.41; trước đó 720px/1,8 ra ~78, ngoài dải 60–75)</span>
       <div class="doc"><p>{DOAN}</p><p><i>{DOAN2}</i></p>
       <p class="chu">Chương 1 · “Chương mở đầu: những rắc rối ập đến” — 3.885 ký tự</p></div>
     </div>
@@ -243,8 +243,12 @@ section.demo {{ border:1px solid var(--bd); border-radius:var(--r-lg); backgroun
 .fld .fl {{ display:block; font:700 10px/1 var(--font); letter-spacing:.12em; text-transform:uppercase; color:var(--dim); margin-bottom:6px; }}
 .fld .inp {{ display:block; border:1px solid var(--bd2); background:var(--surf); border-radius:var(--r); padding:9px 11px; font:400 14px/1.4 var(--font); }}
 .fld .hint {{ display:block; color:var(--dim); font-size:12px; margin-top:5px; }}
-.doc {{ background:#121110; border:1px solid var(--bd); border-radius:var(--r); padding:22px 24px; max-width:720px; }}
-.doc p {{ margin:0 0 1.05em; font-family:var(--font-head); font-size:18px; line-height:1.8; color:#d9d5cf; }}
+/* §1.41 — số đo trang đọc thật đổi: cột --rd-w 720 → 680px (đo lại bằng ký tự/dòng),
+   và line-height trang đọc ÁP là 1.85 (RD_DEF.line; token --rd-line 1.8 trong cz.css chỉ
+   là giá trị trước khi JS chạy). Khối này tự nhận là "đúng số đo trang đọc thật" nên
+   phải theo, không thì bản so chữ đo dòng dài hơn trang thật ~6%. */
+.doc {{ background:#121110; border:1px solid var(--bd); border-radius:var(--r); padding:22px 24px; max-width:680px; }}
+.doc p {{ margin:0 0 1.05em; font-family:var(--font-head); font-size:18px; line-height:1.85; color:#d9d5cf; }}
 .doc i {{ font-style:italic; }}
 .doc .chu {{ font-family:var(--font); font-size:12px; color:var(--dim); border-top:1px solid var(--bd); padding-top:10px; margin:0; }}
 table {{ border-collapse:collapse; width:100%; font-size:13px; }}
