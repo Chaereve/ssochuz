@@ -100,6 +100,11 @@ def used_classes(text, is_html=False):
         out.add(m.group(1))
     for m in re.finditer(r"(?:^|\s)(?:add|remove|toggle)\(\s*'([\w-]+)'", text):
         out.add(m.group(1))
+    # §1.39: helper vẽ khung chờ nhận TÊN LỚP làm tham số — CZ.skel(12, 'psk') sinh ra
+    # class="skcard psk" mà trong nguồn không chỗ nào viết chữ class=, nên .psk từng bị
+    # đếm oan thành "lớp định nghĩa mà không ai dùng".
+    for m in re.finditer(r'CZ\.skel\(\s*\d+\s*,\s*["\']([\w-]+)["\']', text):
+        out.add(m.group(1))
     return out
 
 

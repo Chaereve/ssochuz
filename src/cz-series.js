@@ -34,5 +34,9 @@
     var count = $('#seriesCount');
     if (count) count.textContent = '—';
   }
+  /* Khung chờ (§1.39): trang này từng trắng hoàn toàn cho tới khi registry về —
+     12 ô đúng hình dạng thẻ CZ.card() sẽ thế chỗ, mượn shimmer của .skel. */
+  var g0 = $('#seriesGrid');
+  if (g0 && !g0.childElementCount) g0.innerHTML = CZ.skel(12);
   CZ.registry().then(function (r) { render(r && r.reg); }).catch(fail);
 })();

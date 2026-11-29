@@ -3585,6 +3585,19 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     try { w.dispatchEvent(new CustomEvent('cz:stats', { detail: s })); } catch (e) {}
   }
 
+  /* KHUNG CHỜ DÙNG CHUNG (§1.39). Trước nay chuỗi .skcard bị chép tay hai lần
+     trong cz-home.js, còn trang Tác giả / Couple / Chuyển thể thì KHÔNG có khung
+     chờ nào — đo bằng jsdom với fetch trễ 1,2s thấy <main> của hai trang đó chỉ
+     còn 35–37 ký tự chữ, tức một mảng trắng đúng chỗ đáng lẽ là lưới thẻ. Một hàm
+     ở đây để mọi trang vẽ cùng MỘT hình dạng khung chờ (và để thêm trang mới thì
+     tự có, không phải nhớ). `cls` là lớp phụ cho khung chờ nằm ngang của thẻ
+     người (.psk) — mượn lại shimmer của .skel nên không tốn thêm animation. */
+  function skel(n, cls) {
+    var one = '<div class="skcard' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' +
+      '<span class="skth"></span><span class="skl"></span><span class="skl short"></span></div>';
+    return new Array((parseInt(n, 10) || 0) + 1).join(one);
+  }
+
   w.CZ = {
     API: API, COMMUNITY_API: normalizeApi(w.CZ_COMMUNITY_API) || API, normalizeApi: normalizeApi,
     registry: registry, purgeRegistry: purgeRegistry, book: book, forgetBook: forgetBook, toc: toc, forgetToc: forgetToc, chapter: chapter, forgetChapter: forgetChapter, stats: stats, refreshStats: refreshStats, schedule: schedule,
@@ -3613,7 +3626,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     chapEmpty: chapterIsEmpty,
     chapHasMedia: chapterHasMedia,
     storyURL: storyURL, readURL: readURL, slugify: slugify, qs: qs, copy: copy, download: download,
-    card: card, coverFB: coverFB, coverSrc: coverSrc, bookCover: bookCover, mountRail: mountRail, reveal: reveal,
+    card: card, skel: skel, coverFB: coverFB, coverSrc: coverSrc, bookCover: bookCover, mountRail: mountRail, reveal: reveal,
     scrollUI: scrollUI, slide: slide, pageFx: pageFx, pop: pop, setIcon: setIcon, shake: shake,
     msWait: function () { return ms('--t-close', 150); }, ink: ink, inkAll: inkAll,
     mountShell: mountShell, mountHeader: mountHeader, mountFooter: mountFooter,

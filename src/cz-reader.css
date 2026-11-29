@@ -56,7 +56,7 @@ html:has(body.reading) { scroll-padding-top: 72px; }
 /* trang chủ rộng hơn cho hero + dải số */
 body.spage .wrap { max-width: 1080px; }
 .jumpin .btn.ic { width: 30px; padding: 0; gap: 0; }
-.rating .rl { font-size: 12.5px; color: var(--mut); }
+.rating .rl { font-size: 12px; color: var(--mut); }
 .rating .rl b { color: var(--txt); font-variant-numeric: tabular-nums; }
 .rating.ro .rl { color: var(--dim); font-size: 12px; }
 /* Thẻ hero trang truyện: nền là chính bìa phóng to + làm mờ, phủ lớp tối để chữ
@@ -105,7 +105,7 @@ body.spage .wrap { max-width: 1080px; }
   line-height: 1.15; letter-spacing: -.011em; color: var(--rd-hero-tx); text-wrap: balance; }
 /* TẦNG 1 — tác giả (sáng, đậm) và cặp đôi (mờ hơn), ngăn bằng dấu “·”. */
 .shero .who { display: flex; align-items: center; flex-wrap: wrap; gap: 0 2px;
-  margin: 13px 0 0; font-size: 13.5px; line-height: 1.5; color: rgba(255, 255, 255, .56); }
+  margin: 13px 0 0; font-size: 13px; line-height: 1.5; color: rgba(255, 255, 255, .56); }
 .shero .who .u { white-space: nowrap; }
 .shero .who b { font-weight: 600; color: rgba(255, 255, 255, .97); }
 /* tên tác giả / couple bấm được → trang danh sách. Giữ đúng cỡ chữ của dòng
@@ -131,15 +131,15 @@ body.spage .wrap { max-width: 1080px; }
   color: rgba(255, 255, 255, .82); }
 /* phần chữ còn lại: giới thiệu */
 .shero .rest { min-width: 0; }
-.shero .syn { font-size: 13.5px; line-height: 1.72; color: rgba(255, 255, 255, .64); margin: 0; }
+.shero .syn { font-size: 13px; line-height: 1.72; color: rgba(255, 255, 255, .64); margin: 0; }
 .shero .synwrap { margin-top: 18px; max-width: 72ch; }
-.shero .synwrap > .synin { font-size: 13.5px; line-height: 1.72; }
+.shero .synwrap > .synin { font-size: 13px; line-height: 1.72; }
 .shero .synwrap.clamp > .synin { max-height: 3.44em;   /* hé đúng 2 dòng */
   /* chỉ mờ ở mép dưới: hé 2 dòng mà tô mờ từ 58% thì dòng thứ hai bị bạc nửa chữ */
   -webkit-mask-image: linear-gradient(#000 86%, rgba(0, 0, 0, 0));
           mask-image: linear-gradient(#000 86%, rgba(0, 0, 0, 0)); }
 /* luật chung cho mọi .synwrap (trang truyện, thẻ, không gian riêng) */
-.synwrap > .synin { overflow: hidden; font-size: 15.5px; line-height: 1.7; }
+.synwrap > .synin { overflow: hidden; font-size: 15px; line-height: 1.7; }
 .synin > .syn:last-child { margin-bottom: 0; }
 .synwrap.clamp > .synin { max-height: 8.5em;                      /* 5 dòng × line-height 1.7 */
   /* chữ nhạt dần ở cuối phần hé ra: người đọc biết là còn nữa, không phải chữ cụt */
@@ -159,7 +159,7 @@ body.spage .wrap { max-width: 1080px; }
 /* .40 trên nền #171210 chỉ được ~3,2:1 — dưới ngưỡng 4,5:1 cho chữ 11,5px
    (axe báo color-contrast ở “chưa có đánh giá”). .58 cho ~6,8:1, vẫn là chữ
    phụ mờ chứ không phải chữ chính. */
-.shero .editable-rating .rl { order: 0; flex-basis: auto; font-size: 11.5px; color: rgba(255, 255, 255, .58); }
+.shero .editable-rating .rl { order: 0; flex-basis: auto; font-size: 11px; color: rgba(255, 255, 255, .58); }
 /* Ô sao trong thẻ truyện phải ≥ 24×24 (WCAG 2.2 · 2.5.8). Bản cũ 20×22 và
    bản điện thoại 18×20 — nhỏ hơn cả mức tối thiểu lẫn mức 44pt của Apple HIG,
    nên chấm sao trên điện thoại rất dễ trượt. Ngôi sao NHÌN THẤY vẫn 13px (svg
@@ -168,7 +168,7 @@ body.spage .wrap { max-width: 1080px; }
 .shero .editable-rating svg { width: 13px; height: 13px;
   fill: none; stroke: rgba(255, 245, 235, .42); stroke-width: 1.2; }
 .shero .editable-rating .st.on svg { fill: var(--rating-fill); stroke: var(--rating-fill); }
-.shero .editable-rating .rating-value { font-size: 11.5px; color: rgba(255, 255, 255, .55); }
+.shero .editable-rating .rating-value { font-size: 11px; color: rgba(255, 255, 255, .55); }
 /* “/ 5” ở .42 chỉ đạt ~4,0:1 trên nền bìa ⇒ nâng lên .55 = 6,2:1 (AA). */
 .shero .editable-rating .rating-value b { color: rgba(255, 255, 255, .92); }
 .shero .editable-rating .rating-own { position: absolute; width: 1px; height: 1px; margin: -1px;
@@ -183,14 +183,14 @@ body.spage .wrap { max-width: 1080px; }
   margin: 24px -26px 0; padding: 17px 26px 0; border-top: 1px solid rgba(255, 240, 220, .09); }
 .shero .bar .mini { min-width: 190px; max-width: 230px; }
 .shero .bar .mini .ln { display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
-  font-size: 11.5px; line-height: 1.4; color: rgba(255, 255, 255, .44); }
+  font-size: 11px; line-height: 1.4; color: rgba(255, 255, 255, .44); }
 .shero .bar .mini .ln b { font-weight: 600; color: rgba(255, 255, 255, .86); font-variant-numeric: tabular-nums; }
 .shero .bar .tk { height: 3px; margin-top: 7px; border-radius: 99px; overflow: hidden;
   background: rgba(255, 255, 255, .10); }
 .shero .bar .tk i { display: block; height: 100%; border-radius: 99px; background: var(--acc); }
 .shero .btn-row { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; }
 .shero .btn-row .btn { height: 40px; padding: 0 16px; border-radius: 9px;
-  font-size: 12.5px; font-weight: 600; letter-spacing: .006em; gap: 8px; text-transform: none;
+  font-size: 12px; font-weight: 600; letter-spacing: .006em; gap: 8px; text-transform: none;
   background: rgba(255, 255, 255, .045); border: 0; color: rgba(255, 255, 255, .66);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09); }
 .shero .btn-row .btn:hover { background: color-mix(in srgb, var(--rd-hi) 8%, transparent); color: var(--rd-hi); }
@@ -216,13 +216,13 @@ body.spage .wrap { max-width: 1080px; }
 .chapbar .search input { font-size: 13px; }
 .sortbtn { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 13px;
   border: 1px solid var(--bd); border-radius: 9px; background: transparent; white-space: nowrap;
-  font-size: 12.5px; font-weight: 600; color: var(--mut);
+  font-size: 12px; font-weight: 600; color: var(--mut);
   transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
 .sortbtn:hover { color: var(--txt); border-color: var(--bd2); }
 .sortbtn .i { width: 13px; height: 13px; color: var(--dim); }
 .jumpin { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; height: 38px;
   padding: 0 5px 0 12px; border: 1px solid var(--bd-ui); border-radius: 9px; background: transparent;
-  font-size: 12.5px; color: var(--dim);
+  font-size: 12px; color: var(--dim);
   transition: border-color var(--t) var(--ease), box-shadow var(--t) var(--ease); }
 .jumpin:focus-within { border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring), 0 0 0 4px var(--ring-halo); }
 .jumpin label { cursor: text; }
@@ -241,7 +241,7 @@ body.spage .wrap { max-width: 1080px; }
 .chapgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
   gap: 2px 24px; padding-top: 8px; }
 .cha { display: grid; grid-template-columns: 26px minmax(0, 1fr) 16px; gap: 10px; align-items: center;
-  height: 38px; padding: 0 8px; border-radius: 7px; border: 0; font-size: 13.5px; color: var(--txt);
+  height: 38px; padding: 0 8px; border-radius: 7px; border: 0; font-size: 13px; color: var(--txt);
   transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease); }
 .cha:hover { color: var(--rd-hi); background: color-mix(in srgb, var(--surf2) 70%, transparent); }
 /* hàng chương có hover thì phải có focus-visible y hệt (parity bàn phím, cùng tinh
@@ -259,7 +259,7 @@ body.spage .wrap { max-width: 1080px; }
    bỏ qua cả luật — danh sách vẫn in đủ, chỉ chậm hơn chứ không hỏng.
    ĐỔI height của .cha thì phải đổi 38px ở đây theo. */
 .cha { content-visibility: auto; contain-intrinsic-size: auto 38px; }
-.cha .no { color: var(--dim); font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums;
+.cha .no { color: var(--dim); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
   text-align: right; letter-spacing: .01em; }
 .cha .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cha .done { color: var(--ok); display: inline-flex; align-items: center; width: 16px; height: 16px; }
@@ -304,7 +304,7 @@ body.spage .wrap { max-width: 1080px; }
 /* bộ dài: nhóm chương gấp/mở mượt bằng grid-template-rows */
 /* Nhãn nhóm chương: in hoa, giãn chữ, màu mờ — một bậc thấp hơn tên chương. */
 .cvol { display: flex; align-items: center; gap: 8px; width: 100%; padding: 15px 2px 9px;
-  border: 0; border-bottom: 1px solid var(--bd); font-size: 11.5px; font-weight: 700;
+  border: 0; border-bottom: 1px solid var(--bd); font-size: 11px; font-weight: 700;
   letter-spacing: .09em; text-transform: uppercase; color: var(--mut);
   text-align: left; grid-column: 1 / -1; transition: color var(--t-fast) var(--ease); }
 .cvol .cv-lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -352,7 +352,7 @@ body.rd-hide .rdbar { transform: translateY(-100%); }
 .rdbar .ttl { min-width: 0; flex: 1; }
 .rdbar .ttl b { display: block; font-family: var(--font-head); font-size: 15px; font-weight: 600; overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap; }
-.rdbar .ttl span { display: block; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase;
+.rdbar .ttl span { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
   color: var(--rd-mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rdbar .tools { display: flex; gap: 3px; align-items: center; }
 .rdbar .tsep { width: 1px; height: 18px; background: var(--rd-bd); margin: 0 5px; }
@@ -364,10 +364,10 @@ body.rd-hide .rdbar { transform: translateY(-100%); }
 .rdprog i { display: block; height: 100%; width: 100%; background: var(--rd-acc);
   transform: scaleX(0); transform-origin: 0 50%; }
 .rdhead { max-width: var(--rd-w, 720px); margin: 0 auto; padding: 40px 24px 0; }
-.rdhead .rdcrumb { font-size: 12.5px; color: var(--rd-mut); margin-bottom: 14px; display: flex; gap: 7px; flex-wrap: wrap;
+.rdhead .rdcrumb { font-size: 12px; color: var(--rd-mut); margin-bottom: 14px; display: flex; gap: 7px; flex-wrap: wrap;
   align-items: center; }
 .rdhead h1 { font-size: clamp(24px, 3.2vw, 36px); line-height: 1.16; margin-bottom: 12px; }
-.rdhead .rdmeta { display: flex; gap: 16px; flex-wrap: wrap; color: var(--rd-mut); font-size: 12.5px; }
+.rdhead .rdmeta { display: flex; gap: 16px; flex-wrap: wrap; color: var(--rd-mut); font-size: 12px; }
 .rdhead .rdmeta > span { display: inline-flex; align-items: center; gap: 6px; }
 /* A1: nhãn "đang đọc bản lưu" — chương lấy từ /data/book/<slug>.json vì máy chủ
    lỗi/hết hạn mức đọc. Nằm cùng hàng metadata để không xô lệch bố cục chữ. */
@@ -394,14 +394,14 @@ body.rd-hide .rdbar { transform: translateY(-100%); }
 .rnav .k { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700;
   letter-spacing: .1em; text-transform: uppercase; color: var(--rd-mut); }
 .rnav .k .i { width: 14px; height: 14px; }
-.rnav .v { font-family: var(--font-head); font-size: 17.5px; font-weight: 650; line-height: 1.3;
+.rnav .v { font-family: var(--font-head); font-size: 17px; font-weight: 650; line-height: 1.3;
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rnav .nx { align-items: flex-end; text-align: right; margin: 0 -8px 0 0; }
 .rnav .nx .k { justify-content: flex-end; }
 .rnav button:hover .v { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .rnav button[disabled] { opacity: .42; pointer-events: none; }
 @media (max-width: 560px) {
-.rnav .v { font-size: 15.5px; }}
+.rnav .v { font-size: 15px; }}
 .ract { max-width: var(--rd-w, 720px); margin: 4px auto 0; padding: 14px 20px 40px; }
 .racts-nums { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 0 4px;
   font-size: 12px; color: var(--rd-mut); font-variant-numeric: tabular-nums; }
@@ -422,7 +422,7 @@ body.rd-hide .rdbar { transform: translateY(-100%); }
   .racts-row .i { width: 19px; height: 19px; }
   .racts-nums { padding: 0; }}
 .toastline { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 12px); z-index: 80;
-  background: var(--txt); color: var(--bg); padding: 11px 18px; border-radius: var(--r); font-size: 13.5px;
+  background: var(--txt); color: var(--bg); padding: 11px 18px; border-radius: var(--r); font-size: 13px;
   font-weight: 600; box-shadow: var(--sh-lg); opacity: 0; transition: opacity var(--t) var(--ease), transform var(--t) var(--ease); pointer-events: none;
   max-width: min(92vw, 560px); text-align: center; }
 .toastline.on { opacity: 1; transform: translate(-50%, 0); }
@@ -432,7 +432,7 @@ body.rd-focus .rdbar .tools { opacity: .3; }
 body.rd-focus .rdbar .tools:hover { opacity: 1; }
 /* --- thanh đọc: vạch phần trăm, phím tắt, chuyển chương mượt -------------- */
 .rdpct { flex: 0 0 auto; padding: 3px 9px; border: 1px solid var(--rd-bd); border-radius: 99px;
-  font-size: 11.5px; font-weight: 700; color: var(--rd-mut); font-variant-numeric: tabular-nums;
+  font-size: 11px; font-weight: 700; color: var(--rd-mut); font-variant-numeric: tabular-nums;
   transition: color var(--t) var(--ease), border-color var(--t) var(--ease); }
 body.rd-focus .rdpct { opacity: .35; }
 /* ---- CHUYỂN CHƯƠNG (r94 — làm lại từ đầu) ------------------------------
@@ -468,13 +468,20 @@ body.rd-focus .rdpct { opacity: .35; }
   animation: scan 1.3s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
 .rdbar.loading .rdprog::after { animation: none; }}
-.rtext .ch-sep, .rtext.just .ch-sep { display: flex; align-items: center; justify-content: center; gap: 14px; width: min(64%, 240px); margin: 2.15em auto; color: var(--rd-acc); font-family: var(--font-head); font-size: 12.5px; font-weight: 400; line-height: 1; letter-spacing: 0; text-indent: 0; text-align: center; user-select: none; }
+.rtext .ch-sep, .rtext.just .ch-sep { display: flex; align-items: center; justify-content: center; gap: 14px; width: min(64%, 240px); margin: 2.15em auto; color: var(--rd-acc); font-family: var(--font-head); font-size: 12px; font-weight: 400; line-height: 1; letter-spacing: 0; text-indent: 0; text-align: center; user-select: none; }
 .rtext .ch-sep::before, .rtext .ch-sep::after { content: ""; flex: 1 1 0; height: 1px; opacity: .48; }
 .rtext .ch-sep::before { background: linear-gradient(90deg, transparent, currentColor); }
 .rtext .ch-sep::after { background: linear-gradient(270deg, transparent, currentColor); }
 .rtext .chat-container { display: flex; flex-direction: column; gap: 6px; margin: 1.1em 0; }
 body.reading ::selection { background: color-mix(in srgb, var(--rd-acc) 30%, transparent); }
 /* khung xám chờ cho trang truyện */
+/* Nền khung chờ của TRANG ĐỌC pha từ token đọc (§1.39). Ngoài trang, khung chờ lấy
+   --surf3 (nâu ấm) cho khớp thang surface của site; nhưng body[data-rd] đổi nền
+   sang --rd-bg #121110 TRUNG TÍNH nên khối nâu ấm nằm trên đó lệch tông hẳn.
+   Pha --rd-tx 6% vào --rd-surf2 thì ra #2e2c2a: đúng tông nền đọc, và chênh
+   1,36:1 — ngang bậc 1,33:1 của khung chờ ngoài trang (công thức tương phản
+   WCAG). --rd-surf2 nguyên chất chỉ 1,18:1, chìm quá thì trang vẫn trông trắng. */
+body[data-rd] .rskel { background-color: color-mix(in srgb, var(--rd-tx) 6%, var(--rd-surf2)); }
 .skhero { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 40px; padding: 26px 0 10px; }
 .skhero .cv { display: block; aspect-ratio: 2/3; border-radius: var(--r); }
 .skhero .ln { display: block; height: 15px; border-radius: var(--r-sm); margin-bottom: 12px; }
@@ -509,7 +516,7 @@ body.reading ::selection { background: color-mix(in srgb, var(--rd-acc) 30%, tra
 .modal .mb .rpcount.warn { color: var(--warn); font-weight: 650; }
 .modal .mb .okbox { display: grid; gap: 3px; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--bd);
   border-left: 3px solid var(--ok); border-radius: var(--r); background: var(--bg2); color: var(--txt); }
-.modal .mb .okbox b { font-size: 14.5px; }
+.modal .mb .okbox b { font-size: 14px; }
 /* Ngăn kéo không dùng display:none: panel luôn "có mặt" với visibility:hidden +
    pointer-events:none nên transition trượt chạy được và không vào thứ tự tab. */
 .sheet { position: fixed; inset: 0; z-index: 65; visibility: hidden; pointer-events: none; }
@@ -558,10 +565,10 @@ body.reading ::selection { background: color-mix(in srgb, var(--rd-acc) 30%, tra
 .toc-foot .bar { flex: 1; height: 3px; border-radius: 2px; background: var(--rd-surf2); overflow: hidden; }
 .toc-foot .bar i { display: block; height: 100%; background: var(--rd-acc); border-radius: 2px;
   transition: width var(--t-slow) var(--ease-out); }
-.toc-foot b { color: var(--rd-tx); font-weight: 650; font-size: 12.5px; max-width: 52%;
+.toc-foot b { color: var(--rd-tx); font-weight: 650; font-size: 12px; max-width: 52%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .srow2 { display: flex; align-items: center; gap: 12px; padding: 14px 10px; border-bottom: 1px solid var(--rd-bd, var(--bd)); }
-.srow2 > span { flex: 1; font-size: 13.5px; font-weight: 650; }
+.srow2 > span { flex: 1; font-size: 13px; font-weight: 650; }
 .lightbox { position: fixed; inset: 0; z-index: 90; display: none; place-items: center; background: rgba(10, 7, 5, .93);
   padding: 24px; }
 .lightbox.on { display: grid; }
@@ -590,16 +597,16 @@ body.reading #toTop { display: none !important; }
   .shero .txtC { grid-column: 2; grid-row: 2; align-self: start; min-width: 0; }
   .shero .rest { grid-column: 1 / -1; grid-row: 3; }
   /* tác giả và số liệu xuống dòng thay vì chen dấu ngăn vào cuối dòng */
-  .shero .who { display: block; margin: 0; font-size: 11.5px; line-height: 1.45; }
+  .shero .who { display: block; margin: 0; font-size: 11px; line-height: 1.45; }
   .shero .who .u { display: block; }
   .shero .who i { display: none; }
   .shero .stat { display: block; margin: 7px 0 0; }
   .shero .stat > .p { display: flex; align-items: baseline; gap: 5px; margin-top: 4px; }
   .shero .stat i { font-size: var(--fs-kick); letter-spacing: .11em; }
-  .shero .stat b { font-size: 11.5px; line-height: 1.5; }
+  .shero .stat b { font-size: 11px; line-height: 1.5; }
   .shero .synwrap { margin-top: 14px; }
-  .shero .syn, .shero .synwrap > .synin { font-size: 12.5px; line-height: 1.7; }
-  .shero .synbtn { margin-top: 9px; font-size: 11.5px; }
+  .shero .syn, .shero .synwrap > .synin { font-size: 12px; line-height: 1.7; }
+  .shero .synbtn { margin-top: 9px; font-size: 11px; }
   /* thanh đáy: điểm một hàng, nút một hàng — nút chính giãn, hai nút phụ 44×44 */
   .shero .bar { margin: 14px -14px 0; padding: 13px 14px 0; flex-wrap: wrap; gap: 12px; }
   .shero .bar .btn-row { order: 1; width: 100%; }
@@ -624,7 +631,7 @@ body.reading #toTop { display: none !important; }
 .chapgrid { grid-template-columns: 1fr; }
 /* thanh trên trang đọc: giữ một hàng, bỏ bớt nút phụ (vẫn có ở hàng nút cuối chương) */
   .rdbar .in { padding: 8px 12px; gap: 8px; }
-.rdbar .ttl b { font-size: 13.5px; }
+.rdbar .ttl b { font-size: 13px; }
 .rdbar .tools { gap: 0; }
 .rdbar .tsep { display: none; }
 /* giữ đủ 4 công cụ trên máy nhỏ: Đánh dấu + Tập trung vẫn bấm được ngay, mỗi nút đúng 44×44 (bản trước thu về 30px rồi ẩn mất hai nút này) */
@@ -647,10 +654,10 @@ body[data-rd-font="sans"], body[data-rd-font="bevn"], body[data-rd-font="roboto"
  /* reader settings v2: sliders + fullscreen */
 .srow2.sl { flex-direction: column; align-items: stretch; gap: 8px; }
 .srow2.sl .sl-head { display:flex; justify-content: space-between; align-items:center; }
-.srow2.sl .sl-head span { font-size: 13.5px; font-weight: 650; }
+.srow2.sl .sl-head span { font-size: 13px; font-weight: 650; }
 .srow2.sl .sl-head b { font-size: 12px; color: var(--rd-mut); font-variant-numeric: tabular-nums; }
 .srow2 input[type="range"] { width: 100%; accent-color: var(--rd-acc, var(--acc)); height: 28px; }
-.srow2 .hint { font-size: 11.5px; color: var(--rd-mut); }
+.srow2 .hint { font-size: 11px; color: var(--rd-mut); }
 .rdbar .fs { margin-left: 2px; }
 body:fullscreen { background: var(--rd-bg); }
 body:fullscreen .rdbar { background: var(--rd-bg); }
@@ -663,7 +670,7 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 /* thích = trái tim; trạng thái đã thích thì tô đặc cho rõ */
 #actLike.on .i, #likeBtn.on .i { fill: currentColor; }
 #rdVotes { color: var(--rd-mut, var(--mut)); }
-.gate .who { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--bd); font-size: 12.5px; color: var(--mut); }
+.gate .who { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--bd); font-size: 12px; color: var(--mut); }
 .gate .who b { color: var(--txt); }
 @media (max-width: 620px) {
 .reprow .ract { width: 100%; }}
@@ -723,7 +730,7 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 .shelf-choice-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .shelf-choice-name { font-weight: 600; font-size: 14px; color: var(--txt); }
 .shelf-choice-meta { font-size: 12px; color: var(--mut); }
-.shelf-choice-status { flex: none; font-size: 12.5px; font-weight: 600; color: var(--acc); }
+.shelf-choice-status { flex: none; font-size: 12px; font-weight: 600; color: var(--acc); }
 /* Tóm tắt: dùng một biên rõ ràng khi mở, không phụ thuộc vào max-height:none
    (một số trình duyệt giữ vùng overflow cũ trong lúc transition). */
 .synwrap.clamp.open > .synin { max-height: 5000px; height: auto; overflow: visible !important; mask-image: none !important; -webkit-mask-image: none !important; }
@@ -768,7 +775,7 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 .lockgate .lg-sub { margin: 0 0 14px; max-width: 46ch; color: var(--mut); font-size: 13px; line-height: 1.6; }
 /* Mất mạng không phải lỗi của người đọc: không tô nền đỏ cả mảng như bản cũ,
    chỉ một gạch trái màu cảnh báo đủ để mắt ghé qua rồi đi tiếp. */
-.lockgate .lg-warn { margin: 0 0 14px; padding: 1px 0 1px 10px; font-size: 12.5px;
+.lockgate .lg-warn { margin: 0 0 14px; padding: 1px 0 1px 10px; font-size: 12px;
   border-left: 2px solid var(--warn); color: var(--warn); }
 .lockgate .fl { margin: 0 0 6px; }
 /* MỘT thanh duy nhất: ô nhập + nút hiện/ẩn + nút Mở chung một viền. Hai hộp rời
@@ -794,7 +801,7 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 .lockgate .lg-eye { position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
   display: inline-flex; align-items: center; gap: 5px; height: 32px; min-width: 32px;
   padding: 0 8px; border: 0; border-radius: 6px; background: transparent; cursor: pointer;
-  color: var(--mut); font-family: inherit; font-size: 12.5px; font-weight: 650; line-height: 1;
+  color: var(--mut); font-family: inherit; font-size: 12px; font-weight: 650; line-height: 1;
   transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease); }
 .lockgate .lg-eye .i { width: 15px; height: 15px; flex: none; }
 .lockgate .lg-eye:hover { color: var(--txt); background: color-mix(in srgb, var(--surf2) 70%, transparent); }
@@ -822,7 +829,7 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
    đọc ĐANG đọc để biết máy còn làm, làm mờ như .btn.off là bắt họ nheo mắt. */
 .lockgate #unlockGo[aria-disabled="true"] { opacity: .7; cursor: progress; }
 .lockgate .lg-ico .i { width: 15px; height: 15px; }
-.lockgate .lg-hint { margin: 8px 0 0; font-size: 12.5px; color: var(--warn); text-align: left; }
+.lockgate .lg-hint { margin: 8px 0 0; font-size: 12px; color: var(--warn); text-align: left; }
 .lockgate .lg-hint[hidden] { display: none; }
 .lockgate .lg-msg { min-height: 1.2em; margin: 10px 0 0; font-size: 13px; color: var(--mut); }
 /* chưa có thông báo thì dòng thông báo chiếm 0 chiều cao: để min-height thường trực
@@ -836,7 +843,7 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 .lockgate .lg-go .lg-ico { display: none; }}
 /* --- bình luận cuối chương đọc: chữ to hơn, ô nhập đúng nền đọc ------------- */
 .rdcmts .cmt-head2 b { font-family: var(--font-head); font-size: 21px; font-weight: 700; letter-spacing: -.02em; }
-.rdcmts .cmt-head2 .cmt-count { font-size: 12.5px; color: var(--rd-mut, var(--mut)); }
+.rdcmts .cmt-head2 .cmt-count { font-size: 12px; color: var(--rd-mut, var(--mut)); }
 .rdcmts .cmt-name { background: transparent; color: var(--rd-tx, var(--txt)); border: 0;
   border-bottom: 1px solid var(--rd-bd, var(--bd)); border-radius: 0; font-size: 14px; padding: 9px 0; }
 .rdcmts .cmt-name:focus { border-color: var(--rd-acc, var(--acc)); }
@@ -857,7 +864,7 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
   padding-bottom: 12px; border-bottom: 1px solid var(--rd-bd, var(--bd)); }
 .rdcmts .cmt-head2 b { font-family: var(--font-head); font-size: 21px; font-weight: 700;
   letter-spacing: -.02em; color: var(--rd-tx, var(--txt)); }
-.rdcmts .cmt-n { padding: 0; border-radius: 0; background: transparent; font-size: 12.5px;
+.rdcmts .cmt-n { padding: 0; border-radius: 0; background: transparent; font-size: 12px;
   font-weight: 500; color: var(--rd-mut, var(--mut)); }
 .rdcmts .cmt-hint { display: none; }
 .rdcmts .cmt-status { padding: 16px 0 4px; text-align: left; font-size: 14px; line-height: 1.6;
@@ -876,7 +883,7 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 .rdcmts .cmt-list > .cmt-thread:first-child .cmt-item { border-top: 1px solid var(--rd-bd, var(--bd)); }
 .rdcmts .cmt-ava { width: 30px; height: 30px; background: transparent; font-size: 12px;
   border: 1px solid var(--rd-bd, var(--bd)); color: var(--rd-mut, var(--mut)); }
-.rdcmts .cmt-h { gap: 7px; font-size: 13.5px; align-items: baseline; }
+.rdcmts .cmt-h { gap: 7px; font-size: 13px; align-items: baseline; }
 .rdcmts .cmt-h b { color: var(--rd-tx, var(--txt)); }
 .rdcmts .cmt-time { font-size: 12px; color: var(--rd-mut, var(--mut)); }
 .rdcmts .cmt-time:before { content: "· "; }
@@ -902,7 +909,7 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 .rdcmts .cmt-actions .btn.pri { min-height: 44px; padding: 0 22px; border-radius: 10px; font-size: 14px; }
 .rdcmts .cmt-reply-form { border: 0; border-left: 1px solid var(--rd-bd, var(--bd)); border-radius: 0;
   background: transparent; padding: 2px 0 2px 14px; }
-.rdcmts .cmt-reply-label { font-size: 12.5px; color: var(--rd-mut, var(--mut)); }
+.rdcmts .cmt-reply-label { font-size: 12px; color: var(--rd-mut, var(--mut)); }
 /* --- bình luận trong trang đọc: bộ lọc thành tab chữ, không phải viên thuốc --- */
 .rdcmts .cmt-filters { gap: 16px; border-bottom: 1px solid var(--rd-bd, var(--bd)); margin-bottom: 14px; }
 .rdcmts .cmt-filters .tab { padding: 4px 0 8px; border: 0; border-radius: 0; background: transparent;
@@ -921,7 +928,7 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 .rdcmts .cmt-sticker-open:focus-visible { outline: 2px solid var(--rd-acc, var(--acc)); outline-offset: 3px; border-radius: 6px; }
 .rdcmts .cmt-sticker-selected { padding: 0; border: 0; border-radius: 0; background: transparent; gap: 8px; }
 .rdcmts .cmt-sticker-selected .cmt-sticker-card img { width: 34px; height: 34px; }
-.rdcmts .cmt-sticker-selected .cmt-sticker-card span:last-child { font-size: 12.5px;
+.rdcmts .cmt-sticker-selected .cmt-sticker-card span:last-child { font-size: 12px;
   color: var(--rd-mut, var(--mut)); }
 .rdcmts .cmt-sticker-picker { border: 1px solid var(--rd-bd, var(--bd)); border-radius: 10px;
   background: transparent; padding: 10px; gap: 6px; }

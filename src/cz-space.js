@@ -646,6 +646,13 @@
   }
   async function init() {
     CZ.mountShell({ active: 'space' });
+    /* BÁO ĐANG TẢI TRƯỚC KHI CHỜ (đợt 1.39). `await CZ.registry()` đứng TRƯỚC mọi
+       lời gọi statusBlock(), nên trên mạng chậm cả hai trang im lặng suốt thời gian
+       đó: đo bằng jsdom với fetch trễ 1,2s thì ở mốc 400ms live region #spaceStatus
+       vẫn rỗng và không có spinner — đúng loại "chờ mà không nói" khiến người ta
+       tưởng trang chết. statusBlock() đã có sẵn spinner nên chỉ việc gọi sớm;
+       loadAccount() sẽ ghi đè bằng câu chính xác hơn ngay sau đó. */
+    statusBlock('load', isPublic ? 'Đang mở hồ sơ…' : 'Đang mở không gian của bạn…');
     await CZ.registry();
     CZ._setLib();
     if (isPublic) { await publicPage(); CZ.reveal(); return; }

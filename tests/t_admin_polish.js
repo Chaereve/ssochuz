@@ -4,6 +4,12 @@
       font:) — chữ nửa pixel render mờ và thang chữ vô kỷ luật. Nay font-size
       chỉ còn số nguyên trong src lẫn bản build. (border 1.5px dashed là hợp lệ,
       luật chỉ soi font.)
+      §1.39 soi thêm admin.html + mockup: hai tệp này từng có 49 cỡ lửng mà bản
+      1.36 không quét tới. Ngoại lệ DUY NHẤT còn lại là 6/7/8px của ba bìa thu
+      nhỏ trong bản xem trước trang chủ (.hp-series-cv 28×38, .hp-pv-thumb 34×46,
+      .hp-pv-mini 26×36): đó là MÔ HÌNH TỈ LỆ của bìa thật, chữ trong đó là ba ký
+      tự đầu của tên truyện và đã có aria-label riêng — nâng lên 10px thì chữ tràn
+      khỏi ô 26px. Cùng họ ngoại lệ với bo 3px của thumbnail.
    2. .btn không transition: hover giật cục đổi màu tức thì trong khi nav/table/
       chip quanh nó đều mượt — nút là điều khiển bị chạm nhiều nhất lại kém nhất.
    3. Bo góc điều khiển literal 4/5/6px lệch token --a-r-sm:6px — cùng hàng nút
@@ -21,8 +27,18 @@ const SRC = read('src/admin/styles/admin.css');
 const BUILT = read('admin.css');
 
 /* ---------- 1. không còn cỡ chữ lửng ---------- */
+/* ĐỢT 1.39 MỞ RỘNG PHẠM VI: bản 1.36 chỉ soi admin.css nên để lọt nguyên họ
+   admin.html — trang này có khối <style> RIÊNG sinh ra từ mockup (48 cỡ lửng:
+   12.5px ×17, 11.5px ×12, 10.5px ×11, 13.5px ×2, và 9.5px ×2 — hai chỗ sau còn
+   dưới cả sàn 10px mà chính cz.css đặt ra), cộng 1 chỗ nữa trong style="…" nội
+   tuyến của hộp cảnh báo đổi slug. Nay quét cả bốn tệp: nguồn CSS, bản build,
+   admin.html và mockup sinh ra nó (sửa mockup mà quên build thì admin.html vẫn
+   bẩn, nên phải khoá cả hai đầu). */
+const ADMIN_HTML = read('admin.html');
+const MOCKUP = read('mockup/ssochuz-admin-mockup.html');
 const reFont = /font(?:-size)?:[^;}]*?(\d+\.5)px/g;
-for (const [ten, s] of [['nguồn', SRC], ['bản build', BUILT]]) {
+for (const [ten, s] of [['nguồn', SRC], ['bản build', BUILT],
+  ['admin.html (kể cả style="…" trong JS)', ADMIN_HTML], ['mockup nguồn của admin.html', MOCKUP]]) {
   const bad = [...s.matchAll(reFont)].map((m) => m[1] + 'px');
   ok(bad.length === 0, ten + ' không được còn cỡ chữ lửng .5px — thấy: ' + bad.join(', '));
 }
@@ -47,6 +63,6 @@ ok(SRC.indexOf('--a-r-sm:6px') >= 0, 'token --a-r-sm phải còn khai báo 6px')
 
 console.log(JSON.stringify({
   errors: loi,
-  checked: '0 cỡ chữ lửng .5px (src + build); .btn transition bằng token; bo góc điều khiển hết literal 4/5/6px'
+  checked: '0 cỡ chữ lửng .5px (src + build + admin.html + mockup); .btn transition bằng token; bo góc điều khiển hết literal 4/5/6px'
 }, null, 1));
 process.exit(loi ? 1 : 0);

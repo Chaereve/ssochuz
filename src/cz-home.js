@@ -1126,7 +1126,7 @@
   function skeleton(n) {
     var grid = $('#grid');
     if (!grid) return;
-    var one = '<div class="skcard" aria-hidden="true"><span class="skth"></span><span class="skl"></span><span class="skl short"></span></div>';
+    var one = CZ.skel(1);
     grid.innerHTML = new Array(n + 1).join(one);
     $('#pager').innerHTML = '';
     $('#fcount').textContent = 'đang tải dữ liệu…';
@@ -1166,7 +1166,7 @@
       '</div>';
     }
     var row = '<span class="hsk-row"><span class="skth"></span><span class="skl"></span><span class="skl short"></span></span>';
-    var card = '<div class="skcard" aria-hidden="true"><span class="skth"></span><span class="skl"></span><span class="skl short"></span></div>';
+    var card = CZ.skel(1);
     var mag = $('#newRail');
     if (mag && !mag.childElementCount) {
       mag.innerHTML = '<div class="nmag" aria-hidden="true"><div class="skcard hsk-feat"><span class="skth"></span><span class="skl"></span></div>' +
