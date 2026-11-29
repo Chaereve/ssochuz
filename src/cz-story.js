@@ -1743,6 +1743,9 @@
     var on = CZ.marks(N).indexOf(cur) >= 0;
     $('#rdMark').classList.toggle('on', on);
     $('#rdMark').title = on ? 'Bỏ đánh dấu chương này (B)' : 'Đánh dấu chương này (B)';
+    /* title chỉ là tooltip: tên ĐỌC LÊN phải đổi theo trạng thái, và không kèm
+       "(B)" vì phím tắt đã khai ở aria-keyshortcuts (đọc trùng là nhiễu). */
+    $('#rdMark').setAttribute('aria-label', on ? 'Bỏ đánh dấu chương này' : 'Đánh dấu chương này');
   }
   /* ---- thẻ meta theo chương (SEO + tab trình duyệt) -----------------------
      Khối JSON-LD tĩnh của trang truyện được giữ nguyên khi xem thông tin;

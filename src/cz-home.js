@@ -1144,6 +1144,27 @@
      đúng hình dạng hàng thật của nó (magazine hai cột, lưới thẻ, hàng mảnh) để
      dữ liệu về thay vào không nhảy bố cục. */
   function homeSkel() {
+    /* HERO là khối to nhất và đập vào mắt đầu tiên, nhưng lại là khối DUY NHẤT
+       không có khung chờ: cz-hero.js chỉ dựng sau khi registry về, nên mạng chậm
+       là một dải trống cao clamp(380px,42vh,480px) nằm trên đầu trang — đọc thành
+       "trang hỏng". Vẽ khung đúng hình dạng nó sẽ thành (cột chữ | quạt 5 bìa,
+       cùng max-width/padding/tỉ lệ cột với .hb-grid) để lúc nội dung thật thế chỗ
+       thì không nhảy bố cục. `#hero` rỗng mới vẽ — mountHero() ghi đè innerHTML
+       nên khung tự biến mất; thư viện không có mục nổi bật thì cz-hero.js đặt
+       root.hidden + xoá ruột, nên không bao giờ kẹt khung chờ vĩnh viễn. */
+    var hero = $('#hero');
+    if (hero && !hero.childElementCount) {
+      var cover = '<span class="skel hsk-hcover"></span>';
+      hero.innerHTML = '<div class="hsk-hero" aria-hidden="true">' +
+        '<div class="hsk-hcol">' +
+          '<span class="skel hsk-htag"></span>' +
+          '<span class="skel hsk-htitle"></span>' +
+          '<span class="skel hsk-hmeta"></span>' +
+          '<span class="hsk-hctas"><span class="skel hsk-hbtn"></span><span class="skel hsk-hbtn rnd"></span></span>' +
+        '</div>' +
+        '<div class="hsk-hfan">' + cover + cover + cover + cover + cover + '</div>' +
+      '</div>';
+    }
     var row = '<span class="hsk-row"><span class="skth"></span><span class="skl"></span><span class="skl short"></span></span>';
     var card = '<div class="skcard" aria-hidden="true"><span class="skth"></span><span class="skl"></span><span class="skl short"></span></div>';
     var mag = $('#newRail');

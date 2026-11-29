@@ -1054,6 +1054,14 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 .hero { min-height: max(420px, 52vh); }
 .hero .hb-grid { grid-template-columns: minmax(0, 1fr); gap: 16px;
     padding: 20px 18px 20px; min-height: 0; }
+/* khung chờ hero cũng phải về MỘT cột y như banner thật ở khổ này — lệch nhau
+   thì lúc nội dung thật thế chỗ sẽ nhảy bố cục đúng trên điện thoại */
+.hsk-hero { grid-template-columns: minmax(0, 1fr); gap: 16px;
+  padding: 20px 18px 20px; min-height: 0; }
+.hsk-hcol { align-items: stretch; }
+.hsk-htitle { width: 88%; height: 30px; }
+.hsk-hfan { justify-content: flex-start; }
+.hsk-hcover { --w: clamp(84px, 21vw, 118px); }
 .hero { --hb-w: none; }
 .hero .hb-col { gap: 0; }
 .hero .head { gap: 10px; }
@@ -1207,6 +1215,55 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 .hsk-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
 .hsk-rows { display: flex; flex-direction: column; gap: 10px; }
 .hsk-line { height: 46px; border-radius: var(--r); }
+/* Khung chờ HERO (§1.37): chép đúng số đo của `.hero .hb-grid` — cùng max-width,
+   padding, tỉ lệ cột .84fr/1.16fr, gap 32px và min-height — nên khi banner thật
+   thế chỗ thì không có cú nhảy bố cục nào. Cột chữ dồn xuống đáy như bố cục
+   poster của hero thật; bên phải là 5 bìa tỉ lệ 2:3 xoè chồng lên nhau. */
+/* Nhóm trong bảng tìm ⌘K (§1.37, pattern cmdk): tiêu đề nhóm nhỏ chữ mono, mục
+   "Tìm gần đây" là nút tròn-viền để phân biệt với dòng truyện (bấm là ĐIỀN cụm
+   vào ô chứ không rời bảng), nút Xoá nằm nép phải cùng hàng tiêu đề. */
+.jg { display: block; }
+.jg + .jg { margin-top: 10px; border-top: 1px solid var(--bd); padding-top: 8px; }
+.jgl { display: flex; align-items: center; gap: 8px; padding: 0 12px 6px;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.jgc { margin-left: auto; padding: 2px 7px; border: 1px solid var(--bd); border-radius: 99px;
+  background: transparent; color: var(--dim); font: 600 10.5px/1.6 var(--font);
+  letter-spacing: 0; text-transform: none; cursor: pointer;
+  transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
+.jgc:hover { color: var(--txt); border-color: var(--mut); }
+.jrecs { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 4px; }
+.jrec { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 30px;
+  padding: 0 11px; border: 1px solid var(--bd); border-radius: 99px; background: var(--surf);
+  color: var(--mut); font: 550 12.5px/1 var(--font); cursor: pointer;
+  transition: color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease); }
+.jrec span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jrec .i { width: 13px; height: 13px; flex: none; color: var(--dim); }
+.jrec:hover { color: var(--txt); background: var(--surf2); border-color: var(--mut); }
+.jrec.on { color: var(--txt); border-color: var(--acc); background: var(--surf2); }
+.jrec.on .i { color: var(--acc); }
+
+.hsk-hero { max-width: var(--maxw); margin: 0 auto; padding: 22px 24px 16px;
+  display: grid; grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr); gap: 32px;
+  align-items: center; min-height: clamp(360px, 38vh, 420px); }
+.hsk-hcol { display: flex; flex-direction: column; align-items: flex-start;
+  justify-content: flex-end; gap: 13px; align-self: stretch; min-width: 0; }
+.hsk-htag { width: 96px; height: 15px; border-radius: 99px; }
+.hsk-htitle { width: min(84%, 400px); height: 36px; border-radius: var(--r-sm); }
+.hsk-hmeta { width: 56%; height: 13px; border-radius: var(--r-sm); }
+.hsk-hctas { display: flex; gap: 10px; margin-top: 9px; }
+.hsk-hbtn { width: 138px; height: 42px; border-radius: var(--r); }
+.hsk-hbtn.rnd { width: 42px; border-radius: 50%; }
+.hsk-hfan { display: flex; align-items: center; justify-content: center; min-width: 0; }
+.hsk-hcover { --w: clamp(112px, 14vw, 184px); width: var(--w); aspect-ratio: 2/3;
+  border-radius: 9px; border: 1px solid var(--bd); flex: none; }
+.hsk-hcover + .hsk-hcover { margin-left: calc(var(--w) * -.42); }
+.hsk-hcover:nth-child(1) { transform: rotate(-9deg) translateY(16px); }
+.hsk-hcover:nth-child(2) { transform: rotate(-4.5deg) translateY(5px); }
+.hsk-hcover:nth-child(3) { transform: rotate(0deg) translateY(0); }
+.hsk-hcover:nth-child(4) { transform: rotate(4.5deg) translateY(5px); }
+.hsk-hcover:nth-child(5) { transform: rotate(9deg) translateY(16px); }
 .skel, .skcard .skth, .skcard .skl, .rskel { position: relative; overflow: hidden; background-color: var(--surf2); }
 .skel::before, .skcard .skth::before, .skcard .skl::before, .rskel::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: linear-gradient(110deg,

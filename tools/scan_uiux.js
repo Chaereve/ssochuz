@@ -21,7 +21,11 @@ function nameOf(el, doc) {
   if (lb) return 'labelledby:' + lb;
   const txt = (el.textContent || '').trim().replace(/\s+/g, ' ');
   if (txt) return 'text:' + txt.slice(0, 40);
-  if (el.tagName === 'INPUT') {
+  /* Ô nhập không chỉ có INPUT: TEXTAREA và SELECT cũng lấy tên từ <label for>,
+     label bọc ngoài, hoặc placeholder. Bản cũ chỉ xét INPUT nên báo "KHÔNG TÊN"
+     cho <textarea#shelfDescription> DÙ my-space.html có <label for="shelfDescription">
+     ngay dòng trên — báo động giả khiến người rà đi sửa thứ không hỏng. */
+  if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') {
     const id = el.id;
     const lab = id && doc.querySelector('label[for="' + id + '"]');
     if (lab && (lab.textContent || '').trim()) return 'label-for';
