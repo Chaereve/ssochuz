@@ -10,7 +10,7 @@ export function ImageUploader({
   onUpload,
   apiBase = '',
   label = 'Ảnh bìa',
-  hint = 'JPG, PNG, WebP · tối đa 12 MB · tự nén về ~1000px trước khi gửi. Ảnh trùng nội dung được dùng lại, không ghi thêm bản sao.',
+  hint = 'JPG, PNG, WebP · tối đa 12 MB · tự nén về ~1000px. Ảnh trùng nội dung được dùng lại, không ghi bản sao.',
   inputId,
 }) {
   const [busy, setBusy] = useState(false);

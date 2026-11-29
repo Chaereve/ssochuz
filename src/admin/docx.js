@@ -20,6 +20,6 @@ self.onmessage = async (event) => {
     self.postMessage({ html: result.value, imagesSkipped });
   } catch (error) {
     self.postMessage({ error: /Nội dung (sau chuyển đổi|giải nén)/.test(error.message || '') ? error.message :
-      'Không đọc được file DOCX. File có thể bị hỏng hoặc được bảo vệ bằng mật khẩu. Hãy mở trong Word và lưu lại thành .docx.' });
+      'Không đọc được file DOCX — có thể hỏng hoặc khoá mật khẩu. Mở trong Word rồi lưu lại thành .docx.' });
   }
 };

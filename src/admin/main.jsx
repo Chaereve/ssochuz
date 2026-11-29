@@ -393,7 +393,7 @@ function App() {
       const isAdmin = window.CZ_AUTH && window.CZ_AUTH.isAdmin && window.CZ_AUTH.isAdmin();
       if (!isAdmin) throw new Error('Tài khoản này chưa được Worker cấp quyền quản trị.');
       await enterStatic('login', true);
-      setNotice('Đã vào bằng tài khoản quản trị. Để ghi KV, nối thêm Worker bằng ADMIN_KEY (backend hiện chưa có RBAC/Bearer cho admin API).');
+      setNotice('Đã vào bằng tài khoản quản trị. Muốn ghi KV, nối thêm Worker bằng ADMIN_KEY.');
     } catch (error) { setGateMessage(error.message || String(error)); }
     finally { setBusy(false); }
   }

@@ -352,7 +352,7 @@ export function SettingsPanel({ state, onReload, onRecount, onStatsRefresh, onIm
   };
   return <div id="pane-settings" class="v2pane"><section class="card2">
     <h3>Cài đặt & thao tác hệ thống</h3>
-    <p class="hint">Admin giữ static Cloudflare Pages, không thêm dịch vụ trả phí và không đưa secret vào bundle. Các nút ghi KV đều đi qua endpoint Worker có sẵn.</p>
+    <p class="hint">Admin giữ static trên Pages, không dịch vụ trả phí, không secret trong bundle. Mọi nút ghi KV đi qua Worker có sẵn.</p>
     <div class="v2ops-grid"><div class="v2mini"><b>Kết nối</b><p class="hint">Chế độ: {state.online ? 'Worker + ADMIN_KEY' : 'dữ liệu tĩnh/login frontend'}</p><p class="hint">API: <code>{state.apiBase || (window.CZ && window.CZ.API) || '—'}</code></p></div><div class="v2mini"><b>Quota ghi KV</b><p class="hint">Counter hiện tại: {num(state.quota && state.quota.writesToday)}/{num(state.quota && state.quota.limit || 1000)} · nguồn {state.quota && state.quota.source}</p></div></div>
     <div class="v2ops-grid">
       <div class="v2mini">
@@ -362,7 +362,7 @@ export function SettingsPanel({ state, onReload, onRecount, onStatsRefresh, onIm
       </div>
       <div class="v2mini">
         <b>Khôi phục từ backup</b>
-        <p class="hint">Chọn file backup JSON (do nút “Tải backup JSON” tạo) để ghi đè registry + book lên KV. Hỏi xác nhận mạnh và tính quota từng lượt ghi.</p>
+        <p class="hint">Chọn file backup JSON để ghi đè registry + book lên KV — có xác nhận mạnh, tính quota từng lượt ghi.</p>
         <input class="inp" type="file" aria-label="Chọn file backup JSON để khôi phục" accept=".json,application/json" onChange={(e) => { const f = e.currentTarget.files && e.currentTarget.files[0]; if (f && onRestoreBackup) onRestoreBackup(f).catch((er) => setResult('Lỗi: ' + (er.message || er))); e.currentTarget.value = ''; }} />
       </div>
       <div class="v2mini">

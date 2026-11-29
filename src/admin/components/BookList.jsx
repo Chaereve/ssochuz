@@ -166,7 +166,7 @@ export function BookList({ registry, selected, onSelected, onEdit, onNew, onBulk
                   <td data-lb="Chương">{countText(book)}</td>
                   <td class="v2acts v2actions" data-lb="Thao tác">
                     <button class="btn ghost sm" type="button" onClick={() => onEdit(book.slug)}>Sửa</button>
-                    <button class="btn ghost sm danger" type="button" disabled={writeBlocked} title={writeBlocked ? 'Quota KV hôm nay đã hết' : 'Xoá bộ — cần gõ slug xác nhận'} onClick={() => onDelete(book.slug)}>Xoá</button>
+                    <button class="btn ghost sm danger" type="button" disabled={writeBlocked} title={writeBlocked ? 'Hết quota KV hôm nay' : 'Xoá bộ — cần gõ slug xác nhận'} onClick={() => onDelete(book.slug)}>Xoá</button>
                   </td>
                 </tr>
               ))}

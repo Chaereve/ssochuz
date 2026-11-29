@@ -976,6 +976,20 @@ Luật CSS khoanh theo `#cz18plus` nên tám hộp thoại khác không đổi m
 
 ---
 
+### 1.34. Chữ trong bàn biên tập: ~50 câu dài dòng rút gọn, giữ nguyên ba câu sentinel
+
+Người dùng yêu cầu "tinh gọn lại các câu từ trong admin panel". Kiểm kê 772 chuỗi tiếng Việt ≥12 ký tự trong nguồn admin (mockup + bảng thay thế + JSX) rồi viết lại **~50 câu** theo ba bệnh lặp lại:
+
+1. **Nói vòng.** "Chọn tệp rồi gõ KHÔI PHỤC trong hộp thoại xác nhận thì mới ghi KV" → "Chọn tệp rồi gõ KHÔI PHỤC để xác nhận ghi KV"; "Nhật ký giữ 200 thao tác gần nhất trên KV · mỗi dòng do Worker ghi khi thao tác thành công" → "…· Worker ghi khi thành công"; hintUploader, cảnh báo quota, lỗi DOCX, cảnh báo chương không cuối bộ… đều bớt 20–40% chữ mà không mất nghĩa vận hành.
+2. **Lặp ý giữa câu và nút.** Hộp lỗi nối Worker từng viết "Sai ADMIN_KEY hoặc Worker lỗi. Thử lại, hoặc chọn chế độ chỉ đọc." trong khi hai nút bên dưới đã tên đúng như thế — còn "Sai ADMIN_KEY hoặc Worker lỗi."; đoạn "Tôi xác nhận…" kiểu lặp nút cũng bị cắt ở các hint.
+3. **Tên hạ tầng lọt câu chữ.** "Chưa đọc được /api/admin/kv. Bấm Đọc lại KV…" → bỏ path API; "đang lưu trong Cloudflare KV" → "đang nằm ở KV" (admin hiểu KV là gì, không cần họ đầy đủ giữa câu).
+
+**Ba câu cố tình KHÔNG đụng** vì là sentinel đã bị test cũ khoá để nhận diện trạng thái: "Chưa có bộ nào trong KV", "Chưa có phiếu nào trong KV", "Chưa có lượt đọc nào…" (t_admin_no_demo / t_admin_rail / t_admin_stats_fix) và cụm "cân nhắc dời thao tác" của banner quota (t_admin_kv_chip) — rút gọn chúng là phá mốc đo của bài khác. Hai cụm khác phải giữ nguyên chữ vì test khoá: "chưa có nội dung" và "BẬT nhưng chưa có nội dung" — câu mới viết quanh chúng.
+
+**Một phát hiện quan trọng về quy trình:** `admin.html` là **artefact build** (sinh từ `mockup/ssochuz-admin-mockup.html` + `tools/admin_prod_replacements.json`) — bản sửa tay vào admin.html bị build đè mất trắng; mọi câu phía mockup phải sửa ở nguồn sinh. Bài mới `tests/t_admin_copy.js` khoá bốn điều: câu mới có mặt trong admin.html/admin.js **sinh ra** (bundle escape `\\u`/`\\x` phải giải trước khi soi), câu cũ biến mất, sentinel còn nguyên, ngân sách chữ ≤38.100 ký tự. **3/3 đột biến đỏ** (trả câu dài ở mockup, ở json, ở JSX). Kèm: hai hash CSP của inline script trong `_headers` phải thay theo nội dung mới (check_csp bắt). Tổng chữ: **38.895 → 38.01x** (giảm ~880 ký tự, riêng ~50 câu viết lại ngắn hơn trung bình ~30%); `CZ_SW_VER` v35 → v36; suite **133/133, thoát 0** (`/tmp/s23.txt`).
+
+---
+
 ## 2. Kiểm chứng
 
 | Lệnh | Kết quả |
@@ -1000,8 +1014,9 @@ Luật CSS khoanh theo `#cz18plus` nên tám hộp thoại khác không đổi m
 | `node tests/t_icons.js` | Đạt · 0 lỗi — **mới (§1.29)**: mọi `icon(...)`/`ic(...)`/`data-ic` phải có trong bảng `P` (35 tên gọi / 78 tên bảng); nút chỉ-icon dùng svg chứ không ✕ chữ; bìa dự phòng svg `book` chứ không emoji 📖. **Đột biến 4/4 đỏ** |
 | `node tests/t_status_tags.js` | Đạt · 0 lỗi — **mới (§1.30)**: màu tag trạng thái là token `--st-*` (mỗi hex đúng 1 lần trong cz.css, sắc tím lệch `#d8d4ea` bị gộp); băng góc thẻ viết "MỚI"; mực trắng `--tx-inv`; `STATUS_LABEL` trùng khít `stOpts` của admin; `.pill.lock` + `.hb-st.*` đủ luật màu. **Đột biến 5/5 đỏ (§1.30) + 1/1 đỏ (§1.31: trả băng về xếp đứng upright)** |
 | `node tests/t_adult_gate.js` | Đạt · 0 lỗi — **mới (§1.32)**: hộp 18+ mở ra tiêu điểm nằm trên nút "Quay lại" an toàn (`[data-autofocus]` được `CZ.modal` tôn trọng); ba cửa vào nội dung đều chặn; nhớ có hạn 12 tháng; huy hiệu 18+ dùng `--tx-inv`. **Đột biến 4/4 đỏ (§1.32) + 3/3 đỏ (§1.33: huy hiệu đầu hộp, đoạn văn lặp, luật CSS khoanh id)** |
+| `node tests/t_admin_copy.js` | Đạt · 0 lỗi — **mới (§1.34)**: câu rút gọn có trong admin.html/admin.js sinh ra, câu dài dòng biến mất, sentinel trạng rỗng giữ nguyên, ngân sách chữ ≤38.100. **Đột biến 3/3 đỏ** |
 | `node tests/t_frame_budget.js` | Đạt · 0 lỗi — **mới (§1.23)**, khoá bốn thói quen quyết định độ mượt: (1) cả hai handler cuộn **ĐỌC trước VIẾT sau**, so **vị trí** lệnh trên nguồn **đã bóc chú thích** — không bóc thì chữ “scrollHeight” trong chính chú thích giải thích làm phép so đúng mãi mãi; (2) cả hai listener `{ passive: true }` và dồn về một `requestAnimationFrame` + cờ tick; (3) `resize` **không** được gọi thẳng `paintInk` (hàm này đọc `offsetLeft`/`offsetWidth` rồi viết `transform`, kéo cửa sổ một lượt là dàn trang lại hàng chục lần) mà phải gộp qua rAF + `inkTick`; (4) fetch cổng mật mã phải có `AbortController` **kèm `signal:` và mốc 5–15 giây dẫn tới `.abort()`**, dùng `aria-disabled` chứ không `disabled` thật, và có `if (busy) return` chặn bấm đúp. Bản build còn đủ `passive`/`AbortController`. **Đột biến: xoá dòng đọc → đỏ (chỉ sau khi vá lỗ hổng chú thích); `resize` gọi thẳng `paintInk` → đỏ 3; bỏ `AbortController` → đỏ 2** |
-| `npm test` (chạy lần cuối: sau §1.33 — hộp 18+ mang huy hiệu, bỏ đoạn lặp) | **Tất cả bài kiểm thử đều đạt** — **132/132, thoát 0** (`/tmp/s20.txt`). Trước đó: 132/132 `/tmp/s18.txt` (§1.32) |
+| `npm test` (chạy lần cuối: sau §1.34 — tinh gọn chữ bàn biên tập) | **Tất cả bài kiểm thử đều đạt** — **133/133, thoát 0** (`/tmp/s23.txt`). Trước đó: 132/132 `/tmp/s21.txt` (§1.33) |
 | Chú thích trong `src/cz.css` | **394 mở / 394 đóng** — cân bằng tuyệt đối sau khi dọn 3 chỗ hở (bản gốc trước khi tách: 478 / 475). `src/cz-reader.css` cũng 0 lệch; `tests/t_css_split.js` nay bắt mọi lệch khác 0 |
 | `python3 tools/check_css.py` | thoát 0 · bảng công khai **12 lớp thiếu định nghĩa / 110 lớp không ai dùng** · bảng bàn biên tập **2 / 96** — **đúng mốc trước §1.23**. Có lúc nhảy **12 → 14** vì markup cổng mật mã mới sinh hai class treo `lg-eye-t` / `lg-lbl`; không cho qua mà viết luật thật cho chúng (`white-space: nowrap` vì ô nhập chừa `padding-right: 78px` đúng bằng cỡ “icon + Hiện”, nhãn xuống dòng là tràn lên chữ đang gõ) rồi mới về 12 |
 | `npm run og` + `node tools/check_og.mjs` | Đã sinh lại **67 trang** `truyen/<slug>/index.html` + 134 luật tĩnh trong `_redirects` sau khi đổi `<title>` của `truyen.html` (tiêu đề OG thế đúng chuỗi `TITLE_OLD`) · `check_og` thoát 0, `errors: []` |

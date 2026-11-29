@@ -1266,7 +1266,7 @@ function dashboardHTML(){
     '</div><hr class="hr"><div class="section-title">Việc nên xem lại</div><div class="list">'+
       '<div class="list-item">'+badge(String(state.books.filter(function(b){return b.pub!=='published'||b.vis!=='public';}).length),'tone-acc')+'<div class="t"><b>Đang ẩn khỏi trang chủ</b><span>Nháp, chờ duyệt, riêng tư</span></div><button class="btn sm" data-act="go" data-id="thu-vien">Xem danh sách</button></div>'+
       '<div class="list-item">'+badge(String(state.books.filter(function(b){return !b.thumb;}).length),'tone-warn')+'<div class="t"><b>Thiếu ảnh bìa</b><span>Các bộ thiếu ảnh bìa</span></div><button class="btn sm" data-act="go" data-id="thu-vien">Xem danh sách</button></div>'+
-      '<div class="list-item">'+badge(String(state.books.filter(function(b){return !b.syn;}).length),'tone-info')+'<div class="t"><b>Thiếu mô tả</b><span>Thiếu giới thiệu trên thẻ & trang truyện</span></div><button class="btn sm" data-act="go" data-id="thu-vien">Xem danh sách</button></div>'+
+      '<div class="list-item">'+badge(String(state.books.filter(function(b){return !b.syn;}).length),'tone-info')+'<div class="t"><b>Thiếu mô tả</b><span>Thiếu ở thẻ & trang truyện</span></div><button class="btn sm" data-act="go" data-id="thu-vien">Xem danh sách</button></div>'+
     '</div></div></div>';
   var sys='<div class="card"><div class="card-hd"><h3>Tình trạng hệ thống</h3><span class="right">đăng nhập · Worker · quota</span></div><div class="card-bd">'+
     '<div class="sysrow"><span class="dot"></span><div><b>Đăng nhập người đọc: Supabase (cz-config.js)</b><span>Quyền quản trị vẫn do Worker xác nhận.</span></div></div>'+
@@ -1274,7 +1274,7 @@ function dashboardHTML(){
     '<div class="sysrow"><span class="dot'+(state.conn==='workererr'||state.conn==='badkey'?' bad':state.conn==='checking'?' warn':'')+'"></span><div><b>Worker: '+esc((CONN[state.conn]||CONN.online)[0])+'</b><span>Sửa ở đây sẽ đi qua API tập trung.</span></div></div>'+
     '<div class="sysrow"><span class="dot '+(state.quota==='ok'?'':'warn')+'"></span><div><b>Quota ghi KV: '+nfmt(state.kvWrites||0)+'/1000</b><span>Worker trả writesToday/lastReset.</span></div></div>'+
     '<div class="sysrow"><span class="dot"></span><div><b>Quota đọc KV: '+nfmt(SAMPLE_METRICS[5].n)+'/100.000</b><span>Worker trả readsToday / readWarn.</span></div></div>'+
-    '<div class="sysrow"><span class="dot '+(state.quota==='blocked'?'bad':'')+'"></span><div><b>Lưu trữ tràn (tuỳ chọn)</b><span>Bìa và ảnh chương đang lưu trong Cloudflare KV.</span></div></div>'+
+    '<div class="sysrow"><span class="dot '+(state.quota==='blocked'?'bad':'')+'"></span><div><b>Lưu trữ tràn (tuỳ chọn)</b><span>Bìa và ảnh chương đang nằm ở KV.</span></div></div>'+
     '</div></div>';
   var max=Math.max.apply(null,SAMPLE_READS);
   var chart='<div class="card"><div class="card-hd"><h3>Lượt đọc 14 ngày</h3><span class="right">14 ngày gần nhất</span></div><div class="card-bd">'+
@@ -1350,7 +1350,7 @@ function libraryHTML(){
         '<button class="btn sm ghost" data-act="delete-book" data-id="'+b.id+'" aria-label="Xoá '+esc(b.t)+'">'+icon('trash','s')+'</button></div></td></tr>';
     }).join('')+
     '</tbody></table></div>';
-  var empty=rows.length?'':'<div class="state mt">'+icon('inbox')+'<h3>'+(state.books.length?'Không có bộ nào khớp':'Thư viện đang trống')+'</h3><p>'+(state.books.length?'Đổi từ khoá hoặc bộ lọc để thấy bộ khác.':'Chưa có bộ nào trong KV. Tạo bộ đầu tiên để bắt đầu.')+'</p><div class="row" style="gap:8px;justify-content:center"><button class="btn sm ghost" data-act="reset-lib">Xoá lọc</button><button class="btn sm pri" data-act="go" data-id="them-bo">'+icon('plus','s')+'Thêm bộ</button></div></div>';
+  var empty=rows.length?'':'<div class="state mt">'+icon('inbox')+'<h3>'+(state.books.length?'Không có bộ nào khớp':'Thư viện đang trống')+'</h3><p>'+(state.books.length?'Đổi từ khoá hoặc bộ lọc.':'Chưa có bộ nào trong KV. Tạo bộ đầu tiên để bắt đầu.')+'</p><div class="row" style="gap:8px;justify-content:center"><button class="btn sm ghost" data-act="reset-lib">Xoá lọc</button><button class="btn sm pri" data-act="go" data-id="them-bo">'+icon('plus','s')+'Thêm bộ</button></div></div>';
   return toolbar+bulk+table+empty+pagination(arr.length,page,pages,'page-lib',per);
 }
 
@@ -1378,7 +1378,7 @@ function newBookHTML(){
   var side='<div class="stack">'+
     '<div class="card"><div class="card-hd"><h3>Ảnh bìa</h3></div><div class="card-bd"><div class="row" style="align-items:flex-start;gap:14px">'+
       '<div id="nb-cover-preview">'+(state.models['nb-cover']?'<img class="cover lg" src="'+esc(state.models['nb-cover'])+'" alt="Ảnh bìa xem trước">':'<span class="cover cv-1 lg" aria-label="Ô màu bìa">BÌA<br>MỚI</span>')+'</div>'+
-      '<div class="col" style="flex:1"><span class="file"><input type="file" accept="image/*" data-role="cover-upload" data-target="nb-cover-preview" aria-label="Tải ảnh bìa"></span>'+field('Đường dẫn ảnh bìa (URL)','nb-cover',state.models['nb-cover']||'',{ph:'https://… (bỏ trống nếu chỉ tải ảnh lên)',hint:'Dán URL ảnh bìa trực tiếp; tải ảnh lên sẽ ghi đè.',role:'cover-url'})+'</div>'+
+      '<div class="col" style="flex:1"><span class="file"><input type="file" accept="image/*" data-role="cover-upload" data-target="nb-cover-preview" aria-label="Tải ảnh bìa"></span>'+field('Đường dẫn ảnh bìa (URL)','nb-cover',state.models['nb-cover']||'',{ph:'https://… (bỏ trống nếu chỉ tải ảnh lên)',hint:'Dán URL ảnh bìa; tải ảnh lên sẽ ghi đè.',role:'cover-url'})+'</div>'+
     '</div></div></div>'+
     '<div class="card"><div class="card-hd"><h3>Chương đầu (tuỳ chọn)</h3></div><div class="card-bd">'+
       '<label class="chk"><input type="checkbox" data-role="nb-first"><span class="box"></span><span>Thêm chương đầu khi tạo bộ</span></label>'+
@@ -1417,10 +1417,10 @@ function editBookHTML(){
       field('Hiển thị','eb-vis',m['eb-vis']||'public',{type:'select',options:visOpts})+
     '</div>'+coupleBlock('eb')+
     '<label class="sw mt"><input type="checkbox" id="eb-18" data-model="eb-18"'+(b.adult?' checked':'')+'><span class="track"></span><span>18+ · chỉ hiện sau xác nhận tuổi</span></label>'+
-    '<div id="slugWarn" class="mt" style="display:flex;gap:10px;padding:12px;border:1px solid var(--bad);border-radius:8px;background:var(--bad-bg);font-size:12.5px"'+(changed?'':' hidden')+'>'+icon('alert','s')+'<span id="slugWarnText"><b>Cảnh báo đổi slug:</b> '+esc(orig)+' → '+esc(slug)+'. Liên kết cũ sẽ hỏng; cần xác nhận khi lưu.</span></div>'+
+    '<div id="slugWarn" class="mt" style="display:flex;gap:10px;padding:12px;border:1px solid var(--bad);border-radius:8px;background:var(--bad-bg);font-size:12.5px"'+(changed?'':' hidden')+'>'+icon('alert','s')+'<span id="slugWarnText"><b>Cảnh báo đổi slug:</b> '+esc(orig)+' → '+esc(slug)+'. Link cũ sẽ hỏng; lưu sẽ hỏi xác nhận.</span></div>'+
     '<div class="mt">'+field('Giới thiệu','eb-sum',m['eb-sum'],{type:'textarea'})+'</div>'+
     '<div class="row mt" style="align-items:flex-start;gap:14px"><div id="eb-cover-preview">'+cover(b,'lg')+'</div>'+
-      '<div class="col" style="flex:1"><span class="lb">Ảnh bìa</span><span class="file"><input type="file" accept="image/*" data-role="cover-upload" data-target="eb-cover-preview" aria-label="Tải ảnh bìa"></span>'+field('Đường dẫn ảnh bìa (URL)','eb-cover',m['eb-cover']||'',{ph:'https://… (bỏ trống để giữ ảnh hiện tại)',hint:'Dán URL ảnh bìa trực tiếp; tải ảnh lên sẽ ghi đè.',role:'cover-url'})+'</div></div>'+
+      '<div class="col" style="flex:1"><span class="lb">Ảnh bìa</span><span class="file"><input type="file" accept="image/*" data-role="cover-upload" data-target="eb-cover-preview" aria-label="Tải ảnh bìa"></span>'+field('Đường dẫn ảnh bìa (URL)','eb-cover',m['eb-cover']||'',{ph:'https://… (bỏ trống để giữ ảnh hiện tại)',hint:'Dán URL ảnh bìa; tải ảnh lên sẽ ghi đè.',role:'cover-url'})+'</div></div>'+
     '</div></div>';
   var side='<div class="stack">'+
     '<div class="card"><div class="card-hd"><h3>Khóa mật mã</h3><span class="right">'+(b.lock?'đang khóa':'không khóa')+'</span></div><div class="card-bd">'+
@@ -1509,7 +1509,7 @@ function commentsHTML(){
         '<button class="btn danger sm" data-act="delete-comment" data-id="'+c.id+'" aria-label="Xoá bình luận của '+esc(c.r)+' (xác nhận 2 bước)" data-tip="Xoá 2 bước: bấm Xoá rồi gõ XOÁ">'+icon('trash','s')+'Xoá</button></div>';
     }).join(''):'<div class="state" style="min-height:150px;border:0">'+icon('inbox')+'<h3>Chưa có bình luận nào khớp</h3><p>Bình luận của độc giả sẽ hiện ở đây sau lần gửi đầu tiên.</p></div>')+
     '</div></div></div>';
-  return '<div class="state-note mb">'+icon('info','s')+' Xoá là <b>xoá vĩnh viễn trên KV</b> và xoá luôn câu trả lời bên dưới · bấm Xoá rồi gõ <b>XOÁ</b> để xác nhận.</div>'+head;
+  return '<div class="state-note mb">'+icon('info','s')+' Xoá <b>vĩnh viễn trên KV</b>, gồm cả câu trả lời bên dưới · bấm Xoá rồi gõ <b>XOÁ</b>.</div>'+head;
 }
 
 /* ---------- 7 · Báo lỗi ---------- */
@@ -1669,7 +1669,7 @@ function openSeriesPage(){
         ' aria-label="Chọn '+esc(b.t)+'"><span class="box"></span><span>Chuyển thể</span></label></div></div>';
     }).join('')+'</div>':'<div class="state"><h3>Chưa có bộ nào trong KV</h3><p>Nối Worker có dữ liệu để chọn bộ chuyển thể.</p></div>')+
     '</div>'+
-    '<div class="series-page-ft"><span class="xs dim">Đã chọn <b id="seriesPageFootCount">'+state.picked.length+'</b> / '+state.books.length+' bộ · card Homepage CMS hiện tối đa 12.</span>'+
+    '<div class="series-page-ft"><span class="xs dim">Đã chọn <b id="seriesPageFootCount">'+state.picked.length+'</b> / '+state.books.length+' bộ · hero hiện tối đa 12 slide.</span>'+
     '<span class="grow"></span><button class="btn sm" data-act="series-close">Đóng</button>'+
     '<button class="btn sm pri" data-act="series-save">Lưu lựa chọn lên KV</button></div>';
   var q=host.querySelector('[data-role="series-q"]');if(q&&q.focus)try{q.focus();}catch(e){}
@@ -1728,10 +1728,10 @@ function homepageHTML(){
   };
   var slides='<section class="card hp-block"><div class="card-hd"><h3>'+icon('home','s')+'Hero · slide trang chủ</h3>'+
       '<span class="right"><b>'+SL.length+'</b> / 8 slide</span></div><div class="card-bd">'+
-    '<p class="hp-hint">Thứ tự ở đây là thứ tự trên sạp báo: slide đầu là “Nổi bật hôm nay”, các slide sau là “Đề xuất cho bạn”.</p>'+
+    '<p class="hp-hint">Thứ tự ở đây là thứ tự trên sạp báo: slide đầu “Nổi bật hôm nay”, slide sau “Đề xuất cho bạn”.</p>'+
     (SL.length
       ? '<div class="hp-list">'+SL.map(rowOf).join('')+'</div>'
-      : '<div class="hp-empty">'+icon('image')+'<div><b>Chưa chọn slide</b><p>Không có slide trong KV; web tự lấy 5 bộ mới nhất. Vẫn lưu được lịch, Series và thông báo.</p></div></div>')+
+      : '<div class="hp-empty">'+icon('image')+'<div><b>Chưa chọn slide</b><p>KV chưa có slide; web tự lấy 5 bộ mới nhất. Vẫn lưu được lịch, Series và thông báo.</p></div></div>')+
     /* Đủ 8 slide vẫn HIỆN ô thêm bộ nhưng khoá lại kèm lý do — bản trước ẩn
        hẳn đi, người dùng tưởng chức năng thêm slide biến mất. */
     '<div class="hp-add'+(SL.length>=8?' is-full':'')+'">'+
@@ -1740,7 +1740,7 @@ function homepageHTML(){
       '<span class="sel hp-add-sel"><select class="inp" id="addSlideSel" aria-label="Chọn bộ thêm vào hero"'+(SL.length>=8?' disabled':'')+'>'+bookOpts('')+'</select></span>'+
       '<button class="btn sm" type="button" data-act="slide-add"'+(SL.length>=8?' disabled':'')+'>'+icon('plus','s')+'Thêm slide</button>'+
     '</div>'+
-    (SL.length>=8?'<p class="hp-hint hp-hint-tight">'+icon('info','xs')+'Đã đủ 8 slide — trần của khối hero. Gỡ bớt một slide để thêm bộ khác.</p>':'')+
+    (SL.length>=8?'<p class="hp-hint hp-hint-tight">'+icon('info','xs')+'Đủ 8 slide — trần của hero. Gỡ một slide để thêm bộ khác.</p>':'')+
     '</div></section>';
 
   /* ---------- 2 · Chuyển thể Series ---------- */
@@ -1749,15 +1749,15 @@ function homepageHTML(){
   var seriesBody=!state.books.length
     ? '<div class="hp-empty">'+icon('library')+'<div><b>Chưa có bộ nào trong KV.</b><p>Nối KV ở mục Kết nối rồi Đọc lại để chọn bộ cho khối này.</p></div></div>'
     : shown.length
-      ? '<p class="hp-hint">Bỏ tick để gỡ bộ khỏi trang chủ. Thứ tự lấy theo lúc bạn chọn; trang chủ hiện 8 bộ đầu, nút “Xem thêm” dẫn tới trang riêng đủ bộ.</p>'+
+      ? '<p class="hp-hint">Bỏ tick để gỡ bộ. Thứ tự theo lúc chọn; trang chủ hiện 8 bộ đầu, “Xem thêm” dẫn tới trang đủ bộ.</p>'+
         '<div class="hp-series" id="seriesPickedGrid">'+shown.map(function(b){
           return '<label class="chk hp-series-row"><input type="checkbox" data-role="picked" data-id="'+esc(b.id)+'" checked aria-label="Chọn '+esc(b.t)+'"><span class="box"></span>'+cover(b,'hp-series-cv')+'<span class="hp-series-t">'+esc(b.t)+'</span></label>';
         }).join('')+'</div>'
-      : '<div class="hp-empty">'+icon('library')+'<div><b>Chưa chọn bộ chuyển thể</b><p>Trang chủ sẽ ẩn khối “Chuyển thể Series” cho tới khi bạn chọn ít nhất một bộ.</p></div></div>';
+      : '<div class="hp-empty">'+icon('library')+'<div><b>Chưa chọn bộ chuyển thể</b><p>Trang chủ ẩn khối “Chuyển thể Series” tới khi bạn chọn ít nhất một bộ.</p></div></div>';
   var picked='<section class="card hp-block"><div class="card-hd"><h3>'+icon('library','s')+'Chuyển thể Series</h3>'+
       '<span class="right">đã chọn <b id="hpPickedCount">'+PK.length+'</b> / '+state.books.length+' bộ</span></div><div class="card-bd">'+
     seriesBody+
-    (PK.length>12?'<p class="xs dim mt">… và '+(PK.length-12)+' bộ nữa. Mở trang Chuyển thể Series để xem hết.</p>':'')+
+    (PK.length>12?'<p class="xs dim mt">… và '+(PK.length-12)+' bộ nữa — xem hết ở trang Chuyển thể Series.</p>':'')+
     '<div class="hp-add hp-add-end"><button class="btn sm" type="button" data-act="series-page">'+icon('plus','s')+'Xem thêm · tất cả '+state.books.length+' bộ</button>'+
     '<span class="grow"></span><span class="xs dim">Thêm/bớt ở trang riêng, lưu bằng nút bên dưới.</span></div>'+
     '</div></section>';
@@ -1796,10 +1796,10 @@ function homepageHTML(){
         '<button class="btn icon ghost sm" type="button" data-act="sched-dup-day" data-idx="'+i+'" aria-label="Thêm một bộ nữa cho cùng thứ của dòng '+(i+1)+'" title="Đăng thêm một bộ nữa trong cùng ngày">'+icon('plus','s')+'</button>'+
         '<button class="btn icon ghost sm" type="button" data-act="sched-remove" data-idx="'+i+'" aria-label="Xoá dòng lịch '+(i+1)+'" title="Xoá dòng">'+icon('trash','s')+'</button>'+
       '</div>'+
-      (!b&&x.t?'<p class="hp-warn">'+icon('alert','xs')+'Dòng cũ chỉ còn tên “'+esc(x.t)+'” — chọn lại bộ để chắc chắn đúng truyện.</p>':'')+
+      (!b&&x.t?'<p class="hp-warn">'+icon('alert','xs')+'Dòng cũ chỉ còn tên “'+esc(x.t)+'” — chọn lại bộ cho chắc.</p>':'')+
       '<div class="hp-days" role="group" aria-label="Thứ ra chương của dòng '+(i+1)+'"><span class="hp-days-lb">Ra chương vào</span>'+chips+'</div>'+
       '<input class="inp hp-sched-note" data-role="sched-ch" data-idx="'+i+'" value="'+esc(x.c)+'" placeholder="Ghi chú (tuỳ chọn) — vd: ra chương 19" aria-label="Ghi chú lịch dòng '+(i+1)+'">'+
-      (days.length?'':'<p class="hp-warn">'+icon('alert','xs')+'Chưa chọn thứ — bấm ít nhất một chip ở trên.</p>')+
+      (days.length?'':'<p class="hp-warn">'+icon('alert','xs')+'Chưa chọn thứ — bấm ít nhất một chip.</p>')+
       (shared.length?'<p class="hp-share">'+icon('info','xs')+'Trùng lịch: '+esc(shared.join(', '))+' đã có dòng khác — ngày đó sẽ ra '+shared.map(function(d){return dayCount[d]+' bộ';}).join(', ')+'.</p>':'')+
     '</div>';
   };
@@ -1813,14 +1813,14 @@ function homepageHTML(){
   var dupB={},dup=[];
   SC.forEach(function(x){if(!x.b)return;if(dupB[x.b]){if(dup.indexOf(x.b)<0)dup.push(x.b);}else dupB[x.b]=1;});
   var dupNote=dup.length
-    ? '<p class="hp-warn hp-warn-block">'+icon('alert','xs')+'Cùng một bộ nằm ở '+dup.length+' dòng lịch: '+esc(dup.map(function(id){var b=hpBook(id);return b?b.t:id;}).join(', '))+' — trang chủ sẽ hiện bộ đó nhiều lần.</p>'
+    ? '<p class="hp-warn hp-warn-block">'+icon('alert','xs')+'Bộ này trùng ở '+dup.length+' dòng lịch: '+esc(dup.map(function(id){var b=hpBook(id);return b?b.t:id;}).join(', '))+' — trang chủ hiện lặp.</p>'
     : '';
   var multiDays=HP_DAYS.filter(function(d){return (dayCount[d[0]]||0)>1;}).length;
   var sched='<section class="card hp-block"><div class="card-hd"><h3>'+icon('clock','s')+'Lịch ra chương</h3>'+
       '<span class="right"><b>'+SC.length+'</b> dòng · '+HP_DAYS.filter(function(d){return (dayCount[d[0]]||0)>0;}).length+' ngày có truyện</span></div><div class="card-bd">'+dupNote+
-    '<p class="hp-hint">Mỗi dòng là một bộ và những thứ nó ra chương. Bấm chip để chọn thứ — khỏi phải gõ “Thứ 2, Thứ 5”. Ghi chú hiện ngay dưới tên bộ trên trang chủ.</p>'+
+    '<p class="hp-hint">Mỗi dòng là một bộ và thứ nó ra chương — bấm chip chọn thứ, khỏi gõ tay. Ghi chú hiện dưới tên bộ ở trang chủ.</p>'+
     '<div class="hp-dayboard" aria-label="Số bộ ra chương theo từng thứ">'+dayBoard+'</div>'+
-    (multiDays?'<p class="hp-hint hp-hint-tight">'+icon('info','xs')+multiDays+' ngày có nhiều hơn 1 bộ — trang chủ gom các bộ cùng ngày thành một nhóm và ghi rõ số bộ.</p>':'')+
+    (multiDays?'<p class="hp-hint hp-hint-tight">'+icon('info','xs')+multiDays+' ngày có nhiều hơn 1 bộ — trang chủ gom cùng ngày thành một nhóm, ghi rõ số bộ.</p>':'')+
     (SC.length?SC.map(rowOf2).join(''):'<div class="hp-empty">'+icon('clock')+'<div><b>Chưa có lịch ra chương</b><p>Trang chủ sẽ ẩn khối này. Thêm dòng để báo lịch cho người đọc.</p></div></div>')+
     '<div class="hp-add hp-add-end"><button class="btn sm" type="button" data-act="sched-add">'+icon('plus','s')+'Thêm dòng lịch</button></div>'+
     '<div class="mt">'+field('Ghi chú lịch','hp-note',state.models['hp-note']||state.hpNote||'',{ph:'Ghi chú lịch'})+'</div>'+
@@ -1835,7 +1835,7 @@ function homepageHTML(){
       field('Link (tuỳ chọn)','hp-href',state.models['hp-href']||'',{ph:'https://…'})+
     '</div>'+
     '<div class="hp-ann-pv" id="hpAnnPv" aria-live="polite">'+hpAnnStatus()+'</div>'+
-    '<p class="hp-hint hp-hint-tight">Link chỉ nhận đường dẫn nội bộ (bắt đầu bằng “/”) hoặc https://. Nội dung để trống thì banner không hiện dù công tắc đã bật.</p>'+
+    '<p class="hp-hint hp-hint-tight">Link chỉ nhận “/…” nội bộ hoặc https://. Thiếu nội dung thì banner không hiện dù công tắc bật.</p>'+
     '</div></section>';
 
   /* ---------- cột phải: xem trước ---------- */
@@ -1980,8 +1980,8 @@ function hpPvHTML(){
 function hpAnnStatus(){
   var tx=hpBanner();
   if(tx)return '<span class="hp-ann-on">'+icon('check','xs')+'Banner đang bật: '+esc(tx)+'</span>';
-  if(state.models['hp-banner'])return '<span class="hp-ann-warn">'+icon('alert','xs')+'Công tắc đang BẬT nhưng chưa có nội dung — trang chủ sẽ không hiện banner. Nhập nội dung hoặc tắt công tắc.</span>';
-  return '<span class="hp-ann-off">'+icon('info','xs')+'Banner đang tắt — trang chủ không hiện dải thông báo.</span>';
+  if(state.models['hp-banner'])return '<span class="hp-ann-warn">'+icon('alert','xs')+'Công tắc BẬT nhưng chưa có nội dung — trang chủ không hiện banner. Nhập nội dung hoặc tắt.</span>';
+  return '<span class="hp-ann-off">'+icon('info','xs')+'Banner đang tắt — trang chủ không hiện thông báo.</span>';
 }
 /* Cập nhật những phần ĐỔI THEO TỪNG PHÍM GÕ mà KHÔNG render lại cả trang
    (render lại sẽ cướp focus khỏi ô đang gõ). */
@@ -2150,7 +2150,7 @@ function doctorHTML(){
           '<td style="text-align:right"><button class="btn sm" data-act="fix-row" data-id="'+esc(x.slug||'')+'">Sửa</button></td>'+
         '</tr>';
       }).join('')+'</tbody></table></div>'
-    : '<div class="state" style="min-height:150px"><p>'+(all.length?'Không dòng nào khớp bộ lọc.':'Không có vấn đề nào — registry và book khớp nhau.')+'</p></div>';
+    : '<div class="state" style="min-height:150px"><p>'+(all.length?'Không dòng nào khớp bộ lọc.':'Sạch — registry và book khớp nhau.')+'</p></div>';
   /* Nút sửa cả nhóm: chỉ hiện khi nhóm đang xem có ≥2 dòng cùng một loại. */
   var byType={};shown.forEach(function(x){byType[x.t]=(byType[x.t]||0)+1;});
   var bulkType=Object.keys(byType).filter(function(t){return byType[t]>=2;})
@@ -2161,7 +2161,7 @@ function doctorHTML(){
   return '<div class="grid3 mb">'+tiles.map(function(x){return '<div class="card"><div class="card-bd"><span class="lb">'+esc(x[0])+'</span><div class="num" style="font-size:26px;margin-top:8px">'+esc(x[1])+'</div><p class="xs dim mt">CLOUDFLARE KV</p></div></div>';}).join('')+'</div>'+
   '<div class="card"><div class="card-hd"><h3>Kiểm tra dữ liệu</h3><div class="row"><button class="btn sm" data-act="refresh">Đọc lại registry</button>'+
     '<button class="btn sm" data-act="scan">Quét book</button><button class="btn sm" data-act="kv-audit">Audit KV</button></div></div><div class="card-bd">'+
-    '<div class="state-note" style="margin:0 0 12px">'+icon('info','s')+' Chỉ đọc · “Sửa” mở đúng bộ ở tab Sửa bộ (không ghi KV cho tới khi bạn bấm Lưu metadata).</div>'+
+    '<div class="state-note" style="margin:0 0 12px">'+icon('info','s')+' Chỉ đọc · “Sửa” mở bộ ở tab Sửa bộ; không ghi KV tới khi bấm Lưu metadata.</div>'+
     filter+body+
     '<div class="row mt" style="padding-top:12px">'+bulk+'<span class="grow"></span><button class="btn pri sm" data-act="recount">Đếm lại số chương từ KV</button></div>'+
     '</div></div>'+migrationCard();
@@ -2170,7 +2170,7 @@ function migrationCard(){
   var blocked=state.conn!=='online'||state.quota==='blocked';
   var opts=[['','Chuyển tất cả'],['covers','Chỉ bìa'],['books','Chỉ book']];
   return '<div class="card mt"><div class="card-hd"><h3>Lưu trữ tràn (tuỳ chọn)</h3><span class="right">KV → Supabase / R2</span></div><div class="card-bd">'+
-    '<p class="sm mut">Bìa và ảnh chương đang lưu trong Cloudflare KV. Chuyển sang Supabase / R2 sau khi cấu hình.</p>'+
+    '<p class="sm mut">Bìa và ảnh chương đang nằm ở KV. Chuyển sang Supabase / R2 sau khi cấu hình.</p>'+
     '<div class="row wrap mt" style="gap:8px">'+opts.map(function(o){
       return '<button class="btn sm" data-act="migrate" data-only="'+o[0]+'"'+(blocked?' disabled':'')+'>'+icon('database','s')+esc(o[1])+'</button>';
     }).join('')+'</div>'+
@@ -2223,7 +2223,7 @@ function logsHTML(){
     : '<div class="state" style="min-height:150px;border:0" role="status">'+icon('history')+
       '<h3>Không có thao tác nào khớp</h3><p>'+(state.logQ?('Không tìm thấy “'+esc(state.logQ)+'”.'):'Chưa có bản ghi thuộc loại này.')+'</p>'+
       '<button class="btn sm ghost" data-act="log-kind" data-k="all">Xoá lọc</button></div>';
-  return '<div class="state-note">'+icon('history','s')+' Nhật ký giữ <b>200</b> thao tác gần nhất trên KV · mỗi dòng do Worker ghi khi thao tác thành công.</div>'+
+  return '<div class="state-note">'+icon('history','s')+' Nhật ký giữ <b>200</b> thao tác gần nhất · Worker ghi khi thành công.</div>'+
     '<div class="card"><div class="card-hd"><h3>Thao tác gần nhất</h3>'+
       '<span class="right" id="logCount">'+rows.length+'/'+list.length+' dòng</span></div>'+
     '<div class="card-bd" style="padding:12px 16px 0"><div class="ch-tools">'+
@@ -2262,25 +2262,25 @@ function settingsHTML(){
         '<span class="tag"><b>Đọc hôm nay</b> '+esc(String(kv.readsToday||0))+'</span>'+
         '<span class="grow"></span><button class="btn sm" data-act="kv-audit">Đọc lại KV</button></div>'+
       '</div></div>'
-    : '<div class="card"><div class="card-hd"><h3>Sức khoẻ KV</h3></div><div class="card-bd"><div class="state-note">'+icon('info','s')+' Chưa đọc được /api/admin/kv. Bấm “Đọc lại KV” khi đã nối Worker.</div><div class="row mt"><button class="btn sm" data-act="kv-audit">Đọc lại KV</button></div></div></div>';
+    : '<div class="card"><div class="card-hd"><h3>Sức khoẻ KV</h3></div><div class="card-bd"><div class="state-note">'+icon('info','s')+' Chưa đọc được KV. Bấm “Đọc lại KV” khi đã nối Worker.</div><div class="row mt"><button class="btn sm" data-act="kv-audit">Đọc lại KV</button></div></div></div>';
 
   var backup='<div class="card"><div class="card-hd"><h3>Sao lưu / khôi phục JSON</h3><span class="right">DỮ LIỆU THẬT</span></div><div class="card-bd stack">'+
     '<button class="btn" data-act="backup">'+icon('download','s')+'Tải backup JSON</button>'+
-    '<p class="xs dim" style="margin:0">Bản backup gồm registry (thư viện, thông báo trang chủ, Series, lịch ra chương), bình luận, báo lỗi và số liệu đọc/phiếu.</p>'+
+    '<p class="xs dim" style="margin:0">Bản backup gồm registry (thư viện, trang chủ, Series, lịch), bình luận, báo lỗi và số liệu đọc/phiếu.</p>'+
     '<div class="field"><label>Khôi phục từ backup JSON</label><span class="file"><input type="file" accept=".json,application/json" data-role="restore-file" aria-label="Chọn file backup JSON"></span>'+
-    '<span class="hint">Chọn tệp rồi gõ <b>KHÔI PHỤC</b> trong hộp thoại xác nhận thì mới ghi KV. Chỉ registry được ghi lại; bình luận, báo lỗi và số liệu trong tệp chỉ để đối chiếu.</span></div>'+
+    '<span class="hint">Chọn tệp rồi gõ <b>KHÔI PHỤC</b> để xác nhận ghi KV. Chỉ registry được ghi lại; phần còn lại trong tệp để đối chiếu.</span></div>'+
     '</div></div>';
   var blogger='<div class="card"><div class="card-hd"><h3>Nhập và đồng bộ Blogger</h3><span class="right">DỮ LIỆU THẬT</span></div><div class="card-bd stack">'+
     field('Bộ nhận chương','st-slug',m['st-slug']||'b01',{type:'select',options:state.books.slice().sort(function(a,b){return String(a.t||'').localeCompare(String(b.t||''),'vi');}).map(function(b){return [b.id,b.t];})})+
     field('URL bài Blogger *','st-blogger-url',m['st-blogger-url']||'',{ph:'https://…'})+
     field('Cách nhập','st-mode',m['st-mode']||'append',{type:'select',options:[['append','Thêm vào cuối'],['replace-last','Thay chương cuối']]})+
     '<div class="row wrap"><button class="btn" data-act="blogger-import">'+icon('upload','s')+'Nhập chương</button><button class="btn" data-act="blogger-sync">'+icon('refresh','s')+'Đồng bộ metadata Blogger</button></div>'+
-    '<p class="xs dim" style="margin:0">Đồng bộ ghi đè metadata (tên, tác giả, bìa, tình trạng) của toàn bộ registry — chương không bị đổi. Tải backup trước nếu chưa chắc.</p>'+
+    '<p class="xs dim" style="margin:0">Ghi đè metadata (tên, tác giả, bìa, tình trạng) toàn registry — chương không đổi. Backup trước nếu chưa chắc.</p>'+
     '</div></div>';
   var maint='<div class="card"><div class="card-hd"><h3>Bảo trì số liệu</h3><span class="right">có xác nhận mạnh</span></div><div class="card-bd stack">'+
     '<div class="row wrap"><button class="btn" data-act="flush-stats">'+icon('refresh','s')+'Flush stats cache</button>'+
       '<button class="btn ghost" data-act="go" data-id="kiem-tra-du-lieu">'+icon('pulse','s')+'Đếm lại số chương ở tab Kiểm tra dữ liệu</button></div>'+
-    '<p class="xs dim" style="margin:0">Flush ghi số đang đệm ra KV. “Đếm lại” chỉ có ở <b>Kiểm tra dữ liệu</b> — một chỗ duy nhất, tránh bấm nhầm.</p>'+
+    '<p class="xs dim" style="margin:0">Ghi số đang đệm ra KV. “Đếm lại” chỉ có ở <b>Kiểm tra dữ liệu</b> — một chỗ, tránh nhầm.</p>'+
     '</div></div>';
   return '<div class="grid2">'+backup+blogger+'</div><div class="mt grid2">'+health+maint+'</div>';
 }
@@ -2290,7 +2290,7 @@ function loginStateBlock(mode){
   var back='<button class="btn sm" data-act="set-mode" data-mode="normal">Quay lại</button>';
   if(mode==='loading') return '<div class="state-note">'+icon('info','s')+' ĐANG KIỂM TRA KẾT NỐI</div><div class="stack"><div class="sk sk-line" style="width:60%"></div><div class="sk sk-line" style="width:90%"></div><div class="sk sk-block" style="height:120px"></div><p class="xs dim">Đang kiểm tra kết nối</p>'+back+'</div>';
   if(mode==='empty') return '<div class="state" style="min-height:200px">'+icon('inbox')+'<h3>Chưa có cấu hình Worker</h3><p>Nhập URL Worker + ADMIN_KEY, hoặc chọn chế độ chỉ đọc.</p>'+back+'</div>';
-  if(mode==='error') return '<div class="state bad" style="min-height:200px">'+icon('alert')+'<h3>Không nối được Worker</h3><p>Sai ADMIN_KEY hoặc Worker lỗi. Thử lại, hoặc chọn chế độ chỉ đọc.</p><div class="row"><button class="btn sm" data-act="set-mode" data-mode="normal">Thử lại</button><button class="btn sm" data-act="static-mode">Dữ liệu tĩnh</button></div></div>';
+  if(mode==='error') return '<div class="state bad" style="min-height:200px">'+icon('alert')+'<h3>Không nối được Worker</h3><p>Sai ADMIN_KEY hoặc Worker lỗi.</p><div class="row"><button class="btn sm" data-act="set-mode" data-mode="normal">Thử lại</button><button class="btn sm" data-act="static-mode">Dữ liệu tĩnh</button></div></div>';
   return '';
 }
 function loginHTML(){
@@ -2317,7 +2317,7 @@ function loginHTML(){
     '<div class="row"><span class="grow"></span><button class="btn ghost sm" data-act="go" data-id="dashboard">Vào Dashboard</button></div>'+
     '</div>';
   return brand+'<div class="gate-panel"><div class="gate-card">'+body+
-    '<div class="gate-foot">ADMIN_KEY chỉ lưu trong phiên (sessionStorage).<br>URL Worker được nhớ trên máy; khoá không gửi cho bên thứ ba.</div></div></div>';
+    '<div class="gate-foot">ADMIN_KEY chỉ lưu trong phiên (sessionStorage).<br>URL Worker nhớ trên máy; khoá không gửi bên thứ ba.</div></div></div>';
 }
 
 /* ============================================================
@@ -3028,7 +3028,7 @@ document.addEventListener('input',function(e){
     if(mid==='eb-slug'){
       var b=getBook(state.selectedBook),orig=slugOf(b),w=document.getElementById('slugWarn'),wt=document.getElementById('slugWarnText');
       if(w)w.hidden=(el.value===orig);
-      if(wt)wt.innerHTML='<b>Cảnh báo đổi slug:</b> '+esc(orig)+' → '+esc(el.value)+'. Liên kết cũ sẽ hỏng; cần xác nhận khi lưu.';
+      if(wt)wt.innerHTML='<b>Cảnh báo đổi slug:</b> '+esc(orig)+' → '+esc(el.value)+'. Link cũ sẽ hỏng; lưu sẽ hỏi xác nhận.';
     }
   }
   var r=el.dataset.role;if(!r)return;
