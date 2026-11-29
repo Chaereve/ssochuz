@@ -831,7 +831,7 @@ function App() {
   }
 
   async function runStatsRefresh() {
-    const ok = await confirmBox('Flush stats cache đang đệm vào KV? Đây là thao tác ghi.', 'Flush stats');
+    const ok = await confirmBox('Đẩy bộ đếm đọc đang đệm vào KV? Đây là thao tác ghi.', 'Flush bộ đếm đọc');
     if (!ok) return;
     try {
       ensureQuota(2, 'flush stats');
@@ -839,7 +839,7 @@ function App() {
       trackQuotaWrite(2, 'flush stats');
       toast('Đã flush stats cache.', 'ok');
       return res;
-    } catch (error) { toast('Flush stats lỗi: ' + (error.message || error), 'err'); }
+    } catch (error) { toast('Flush bộ đếm lỗi: ' + (error.message || error), 'err'); }
   }
 
   async function importBloggerChapter(values) {

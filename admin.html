@@ -2278,7 +2278,7 @@ function settingsHTML(){
     '<p class="xs dim" style="margin:0">Ghi đè metadata (tên, tác giả, bìa, tình trạng) toàn registry — chương không đổi. Backup trước nếu chưa chắc.</p>'+
     '</div></div>';
   var maint='<div class="card"><div class="card-hd"><h3>Bảo trì số liệu</h3><span class="right">có xác nhận mạnh</span></div><div class="card-bd stack">'+
-    '<div class="row wrap"><button class="btn" data-act="flush-stats">'+icon('refresh','s')+'Flush stats cache</button>'+
+    '<div class="row wrap"><button class="btn" data-act="flush-stats">'+icon('refresh','s')+'Flush bộ đếm đọc</button>'+
       '<button class="btn ghost" data-act="go" data-id="kiem-tra-du-lieu">'+icon('pulse','s')+'Đếm lại số chương ở tab Kiểm tra dữ liệu</button></div>'+
     '<p class="xs dim" style="margin:0">Ghi số đang đệm ra KV. “Đếm lại” chỉ có ở <b>Kiểm tra dữ liệu</b> — một chỗ, tránh nhầm.</p>'+
     '</div></div>';
@@ -2348,7 +2348,7 @@ function renderModal(){
     inner='<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">'+
       '<div class="modal-hd">'+icon('alert','s')+'<h3 id="modalTitle">'+esc(c.title)+'</h3></div>'+
       '<div class="modal-bd"><div class="warnbox">'+icon('alert','s')+'<span>'+esc(c.desc)+'</span></div>'+
-      '<div class="field"><label>Gõ chính xác để xác nhận</label>'+
+      '<div class="field"><label for="confirmPhrase">Gõ chính xác để xác nhận</label>'+
       '<input class="inp" id="confirmPhrase" data-role="confirm-input" autocomplete="off" spellcheck="false" value="'+esc(state.confirmValue||'')+'" placeholder="Gõ theo cụm bên dưới">'+
       '<span class="hint">Cụm cần gõ: <span class="confirm-phrase">'+esc(c.phrase)+'</span></span></div>'+
       '<p class="xs dim">Thao tác này ghi trực tiếp lên Cloudflare KV.</p></div>'+
@@ -2887,7 +2887,7 @@ document.addEventListener('click',function(e){
         toast('Đã đếm lại số chương.');render();
       },'Đếm lại');break;
     case 'flush-stats':
-      openSimple('Flush stats cache','Đẩy cache stats vào KV.',function(){
+      openSimple('Flush bộ đếm đọc','Đẩy cache stats vào KV.',function(){
         toast('Đã flush stats cache.');
       },'Flush stats',true);break;
     case 'backup':

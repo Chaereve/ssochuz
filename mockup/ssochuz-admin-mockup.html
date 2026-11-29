@@ -956,7 +956,7 @@ const SAMPLE_LOGS = [
   {t:'03/11/2026 14:03',a:'admin-key',x:'Khôi phục JSON',o:'backup-mau.json',r:'bad'},
   {t:'03/11/2026 12:47',a:'admin-key',x:'Xoá bình luận',o:'Độc giả mẫu 05',r:'ok'},
   {t:'03/11/2026 11:30',a:'admin-key',x:'Hẹn giờ chương',o:'Truyện mẫu 03 · Chương 19',r:'ok'},
-  {t:'03/11/2026 10:08',a:'admin-key',x:'Flush stats cache',o:'KV stats (mẫu)',r:'ok'}
+  {t:'03/11/2026 10:08',a:'admin-key',x:'Flush bộ đếm đọc',o:'KV stats (mẫu)',r:'ok'}
 ];
 const SAMPLE_ISSUES = [
   {t:'Lệch số chương',b:'Truyện mẫu 06',d:'KV 42 · registry 41',lv:'warn'},
@@ -2269,7 +2269,7 @@ function settingsHTML(){
     '<p class="xs dim" style="margin:0">Ghi đè metadata (tên, tác giả, bìa, tình trạng) toàn registry — chương không đổi. Backup trước nếu chưa chắc.</p>'+
     '</div></div>';
   var maint='<div class="card"><div class="card-hd"><h3>Bảo trì số liệu</h3><span class="right">có xác nhận mạnh</span></div><div class="card-bd stack">'+
-    '<div class="row wrap"><button class="btn" data-act="flush-stats">'+icon('refresh','s')+'Flush stats cache</button>'+
+    '<div class="row wrap"><button class="btn" data-act="flush-stats">'+icon('refresh','s')+'Flush bộ đếm đọc</button>'+
       '<button class="btn ghost" data-act="go" data-id="kiem-tra-du-lieu">'+icon('pulse','s')+'Đếm lại số chương ở tab Kiểm tra dữ liệu</button></div>'+
     '<p class="xs dim" style="margin:0">Ghi số đang đệm ra KV. “Đếm lại” chỉ có ở <b>Kiểm tra dữ liệu</b> — một chỗ, tránh nhầm.</p>'+
     '</div></div>';
@@ -2441,7 +2441,7 @@ const DOCS_HTML =
  ['OperationalPanels.jsx · StatsPanel','Top lượt thích','Số liệu KV: Views / Votes / Voters / Hôm nay + Phiếu theo chương'],
  ['HomepageCMS.jsx','Bộ được chọn, thiếu banner','Chuyển thể Series, Desktop/Mobile, Ghi chú lịch, Thông báo trang chủ'],
  ['OperationalPanels.jsx · DoctorPanel','Recount','Đọc lại registry, Quét book, Audit KV, Sửa từng dòng, Đếm lại số chương từ KV'],
- ['OperationalPanels.jsx · SettingsPanel','Sao lưu JSON, Flush stats, Recount','Tải backup JSON, Flush stats cache, Đếm lại số chương, Đồng bộ metadata Blogger'],
+ ['OperationalPanels.jsx · SettingsPanel','Sao lưu JSON, Flush stats, Recount','Tải backup JSON, Flush bộ đếm đọc, Đếm lại số chương, Đồng bộ metadata Blogger'],
  ['main.jsx · log','Nhân sự mẫu 01–04','admin-key ở mọi dòng: một chủ site tự dịch và đăng'],
  ['BookList.jsx','Xoá hàng loạt','Thao tác lô đúng 6 lựa chọn; xoá mạnh chỉ áp cho từng bộ']
 ].map(function(r){return '<tr><td class="token">'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>';}).join('')+
@@ -2623,7 +2623,7 @@ function renderModal(){
     inner='<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">'+
       '<div class="modal-hd">'+icon('alert','s')+'<h3 id="modalTitle">'+esc(c.title)+'</h3></div>'+
       '<div class="modal-bd"><div class="warnbox">'+icon('alert','s')+'<span>'+esc(c.desc)+'</span></div>'+
-      '<div class="field"><label>Gõ chính xác để xác nhận</label>'+
+      '<div class="field"><label for="confirmPhrase">Gõ chính xác để xác nhận</label>'+
       '<input class="inp" id="confirmPhrase" data-role="confirm-input" autocomplete="off" spellcheck="false" value="'+esc(state.confirmValue||'')+'" placeholder="Gõ theo cụm bên dưới">'+
       '<span class="hint">Cụm cần gõ: <span class="confirm-phrase">'+esc(c.phrase)+'</span></span></div>'+
       '<p class="xs dim">Mọi thao tác chỉ mô phỏng.</p></div>'+
@@ -3211,7 +3211,7 @@ document.addEventListener('click',function(e){
         toast('Đã đếm lại số chương (mô phỏng).');render();
       },'Đếm lại');break;
     case 'flush-stats':
-      openSimple('Flush stats cache','Đẩy cache stats vào KV (mô phỏng).',function(){
+      openSimple('Flush bộ đếm đọc','Đẩy cache stats vào KV (mô phỏng).',function(){
         toast('Đã flush stats cache (mô phỏng).');
       },'Flush stats',true);break;
     case 'backup':
