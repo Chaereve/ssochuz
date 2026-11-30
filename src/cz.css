@@ -1449,7 +1449,7 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
   background: none; color: var(--txt); font-size: 13px; letter-spacing: -.005em; }
 .srch input::placeholder { color: var(--dim); }
 .srch input::-webkit-search-cancel-button, .srch input::-webkit-search-decoration { display: none; }
-.srch kbd { display: inline-flex; align-items: center; height: 19px; padding: 0 5px; flex: none;
+.srch kbd, .search kbd { display: inline-flex; align-items: center; height: 19px; padding: 0 5px; flex: none;
   border: 1px solid var(--bd); border-radius: 4px; background: transparent;
   color: var(--dim); font-family: var(--font-mono); font-size: 10px; font-weight: 600; white-space: nowrap; }
 /* cụm phải: nút Bộ lọc + sắp xếp, không hộp nào thừa */
@@ -2496,16 +2496,14 @@ html { scroll-behavior: auto; }
 .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .card .th { aspect-ratio: 2 / 3; }
 }
-/* Người dùng có thể đọc trọn tên tác giả/couple; chỉ cắt ảnh, không cắt chữ. */
-.people .pcard .pbody b { display: block; overflow-wrap: anywhere; white-space: normal; }
-.people .pcard .pmeta { white-space: normal; line-height: 1.45; }
-.people .pcard { min-width: 0; align-items: flex-start; }
-.people .pcard .pth { min-width: 74px; }
-@media (max-width: 560px) {
-.people .grid { grid-template-columns: 1fr; gap: 10px; }
-.people .pcard { padding: 12px; }
-.people .pcard .pth { min-width: 68px; }
-}
+/* §1.42 dọn: khối `.people .pcard …` + media 560px ở đây là di sản của THẺ DỌC
+   thời trước. `.pcard` ngày nay chỉ tồn tại trong #ppGrid.pgrid, mà luật có ID
+   (`#ppGrid.pgrid .pcard/.pth/.pmeta`, media 680px) thắng tuyệt đối về specificity,
+   nên 9/10 khai báo của khối đó chết: display:block ⊂ display:-webkit-box,
+   line-height 1.45 ⊂ 1.5, align-items flex-start ⊂ center, min-width 74px/68px ⊂ 0,
+   padding 12px ⊂ 9px 12px 9px 0, `1fr`/gap 10px ⊂ minmax(0,1fr)/gap 10px của media
+   680px; `white-space: normal` là giá trị khởi đầu nên vô hại. Chỉ MỘT khai báo còn
+   sống — overflow-wrap: anywhere cho tên dài — đã gộp vào luật .pbody b bên dưới. */
 /* Admin trên mobile là app thao tác: thanh tab có thể cuộn ngang, bảng giữ cột mà không bóp chữ. */
 .admin .tabs.bar { overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; }
 .admin .tabs.bar button { flex: 0 0 auto; min-height: 40px; }
@@ -2520,11 +2518,78 @@ html { scroll-behavior: auto; }
 .admin .card2 { padding: 14px; }
 .admin textarea.inp { min-height: 180px; }
 }
-/* Editorial directory: names are content, never thumbnails' leftover space. */
-.people { max-width: 1180px; }
-.people #ppTitle { line-height: 1.3; overflow-wrap: anywhere; letter-spacing: -.025em; margin: 28px 0 12px; }
-.people .crumb { flex-wrap: wrap; white-space: normal; overflow-wrap: anywhere; }
-.people .sub { line-height: 1.7; }
+/* ====================== VỎ TRANG DANH SÁCH NGƯỜI (/tac-gia/ + /couple/) ======
+   Editorial directory: names are content, never thumbnails' leftover space.
+   §1.42 — hai shell tĩnh mỗi trang dán MỘT KHỐI <style> y hệt nhau, và vì khối đó
+   đứng SAU <link href="/cz.css"> nên nó thắng: bốn luật `.people` từng nằm ở đây
+   (`max-width: 1180px`, `#ppTitle { line-height: 1.3; margin: 28px 0 12px }`,
+   `.crumb`, `.sub { line-height: 1.7 }`) là CHẾT — trang thật chạy 1120px, tiêu đề line-height 1.06 và
+   margin 0. Đã đối chiếu từng khai báo của khối nội
+tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5 — KHÔNG phải 1.7 của luật chết. Nay dồn về một chỗ, GIỮ ĐÚNG SỐ
+   ĐANG HIỂN THỊ để bố cục không đổi, xoá phần chết; sửa kiểu thì chỉ còn một nơi. HAI thứ ở khối
+   này là thay đổi CÓ CHỦ Ý chứ không dời nguyên xi: breadcrumb (xem .crumb ngay bên
+   dưới) và điểm gãy xếp dọc 720 → 900px, vì hàng tiêu đề nay phải chở thêm nhóm ba
+   nút sắp xếp nên hết chỗ sớm hơn. */
+.people { max-width: 1120px; margin: auto; padding: 0 24px 72px; }
+.people .crumb { white-space: normal; overflow-wrap: anywhere; }
+/* §1.42 — .crumb ĐÃ là lớp toàn cục (mục breadcrumb: /my-space, /profile,
+   /chuyen-the, /tac-gia…) với padding 24px, chữ --mut, hover --acc, `a` đã
+   `text-decoration: none` sẵn ở luật reset. Khối <style> cũ của shell đè cả bốn
+   bằng --dim (đúng sàn 4,5:1) nên breadcrumb trang này tối hơn ba trang kia một
+   bậc vô cớ. Chỉ giữ lại phần .crumb toàn cục chưa lo: tên couple/ tác giả dài
+   phải XUỐNG DÒNG chứ không tràn ngang (đo thật: tên tác giả dài nhất 23 ký tự). */
+.people .phead { display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 14px 28px; padding: 10px 0 16px; margin: 0 0 22px; border-bottom: 1px solid var(--bd); }
+.people .pname { min-width: 0; }
+.people #ppTitle { font-family: var(--font-head); font-weight: 600; letter-spacing: -.022em;
+  font-size: clamp(28px, 3.4vw, 38px); line-height: 1.06; margin: 0; overflow-wrap: anywhere; }
+.people .sub { color: var(--mut); font-size: 13px; line-height: 1.5; margin: 7px 0 0; }
+/* Cụm công cụ: ô lọc tên + nhóm nút sắp xếp. Cả hai đều `hidden` trong shell để
+   không nháy ra trước khi CZPeople vẽ (trang một người thì ẩn luôn cả hai). */
+/* Nhãn vùng lưới truyện (chế độ một người). Luật reset h1..h4 đã cho --font-head/700/
+   margin 0 nên chỗ này chỉ đặt cỡ chữ, nét và nhịp xuống lưới. Bậc tiêu đề của trang
+   này: h1 #ppTitle clamp(28px, 3.4vw, 38px) → h2 này 20px → h3 của thẻ truyện 14px
+   (.card h3), tức đọc được bằng mắt chứ không chỉ đúng với axe heading-order. Nét 600
+   (không phải 700 của reset) cho khớp #ppTitle cũng đang 600. */
+.people .plist-h { font-size: 20px; font-weight: 600; letter-spacing: -.016em; margin: 0 0 14px;
+  overflow-wrap: anywhere; }
+.people .ptools { display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 0; }
+.people .search { max-width: 320px; flex: 0 1 320px; margin: 0; }
+.people .search[hidden] { display: none; }
+/* gợi ý phím tắt: cùng số đo với `.srch kbd` của thư viện trang chủ (luật gộp ở
+   mục ô tìm kiếm), chữ do cz-people.js ghi theo hệ điều hành nên không hứa ⌘K trên
+   Windows. */
+.people #ppSort { flex: none; }
+.people #ppSort[hidden] { display: none; }
+.people #ppSort button { letter-spacing: -.004em; white-space: nowrap; }
+/* Tiêu đề nhóm khi sắp xếp “nhiều truyện nhất”: chiếm trọn một hàng lưới, là NHÃN
+   chứ không phải thẻ nên không viền/nền như .pcard. */
+.people .plead { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px;
+  margin: 16px 0 4px; font-size: 12px; color: var(--dim); }
+.people .plead:first-child { margin-top: 0; }
+.people .plead b { font-family: var(--font-head); font-size: 13px; font-weight: 600;
+  letter-spacing: -.006em; color: var(--txt); white-space: nowrap; }
+.people .plead .c { white-space: nowrap; }
+.people .plead i { flex: 1; height: 1px; background: var(--bd); }
+/* Người chỉ có 1 bộ (đo thật: 26/40 tác giả, 24/26 couple) thì “1 truyện · 1 hoàn
+   thành” không thêm thông tin gì — dòng meta đổi thành TÊN bộ đó, khỏi bấm vào mới
+   biết người này viết gì. Một dòng, cắt bằng ellipsis, title giữ nguyên văn. */
+.people #ppGrid.pgrid .pmeta.one { flex-wrap: nowrap; }
+.people #ppGrid.pgrid .pmeta .ti { min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; color: var(--mut); }
+@media (max-width: 900px) {
+  .people .phead { flex-direction: column; align-items: stretch; gap: 16px; }
+  .people .ptools { flex-wrap: wrap; }
+  .people .search { max-width: none; flex: 1 1 200px; }
+}
+@media (max-width: 720px) {
+  .people { padding: 0 16px 56px; }
+  .people .phead { padding-bottom: 14px; }
+  .people .ptools { gap: 8px; }
+  .people .search kbd { display: none; }
+  .people #ppSort { flex: 1 1 100%; }
+  .people #ppSort button { flex: 1; justify-content: center; padding: 0 8px; }
+}
 /* Danh sách tác giả: thẻ NGANG — bìa xếp lớp bên trái, tên + dòng trạng thái bên
    phải. Thẻ dọc cũ để trống gần nửa thẻ vì bìa chỉ rộng 60px. */
 .people #ppGrid.pgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; }
@@ -2533,10 +2598,14 @@ html { scroll-behavior: auto; }
    được .skcard dựng đứng của lưới truyện. Cùng kỹ thuật với .hsk-row: ô lưới hai
    cột, .skth chiếm cả hai hàng. Số đo lấy từ .pcard thật (gap 13px, padding
    9px 12px 9px 0, bo 12px, bìa cao 66px) để lúc thẻ thật thế chỗ thì không nhảy.
-   --skw là bề rộng khối bìa xếp lớp: tác giả 1 bìa 44px; couple 2 bìa chồng lấn
-   −22px nên chiếm 66px (CZPeople.init gắn data-kind lên lưới trước khi vẽ). */
+   --skw là bề rộng khối bìa xếp lớp. §1.42 đo lại bằng jsdom trên dữ liệu thật:
+   26/40 tác giả và 24/26 couple chỉ có ĐÚNG 1 bộ, tức thẻ thật phổ biến nhất chỉ
+   xếp 1 bìa = 44px. Luật cũ `[data-kind="couple"] { --skw: 66px }` khai “couple 2
+   bìa chồng lấn −22px” nhưng cz-people.js chỉ cắt `rows.slice(0, 1)` cho CẢ HAI
+   loại, nên khung chờ /couple/ dành thừa 22px và cột chữ nhảy ngang khi thẻ thật
+   thế chỗ (24/26 thẻ). Nay hai trang cùng dành 44px — đúng trường hợp phổ biến;
+   vài người nhiều bộ thì lớp bìa tự nới ra 66px (2 bìa) hoặc 88px (3 bìa). */
 .people #ppGrid { --skw: 44px; }
-.people #ppGrid[data-kind="couple"] { --skw: 66px; }
 .people #ppGrid .skcard.psk { display: grid; grid-template-columns: var(--skw) minmax(0, 1fr);
   gap: 7px 13px; align-items: center; padding: 9px 12px 9px 0; border-radius: 12px; }
 .people #ppGrid .skcard.psk .skth { grid-row: span 2; width: var(--skw); height: 66px;
@@ -2556,7 +2625,7 @@ html { scroll-behavior: auto; }
 .people #ppGrid.pgrid .pth img:nth-child(3) { z-index: 2; }
 .people #ppGrid.pgrid .pbody { flex: 1; min-width: 0; gap: 4px; overflow: hidden; }
 .people #ppGrid.pgrid .pbody b { font-family: var(--font-head); font-size: 17px; font-weight: 600;
-  line-height: 1.32; letter-spacing: -.006em; color: var(--txt);
+  line-height: 1.32; letter-spacing: -.006em; color: var(--txt); overflow-wrap: anywhere;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   transition: color var(--t-fast) var(--ease); }
 .people #ppGrid.pgrid .pcard:hover .pbody b { color: var(--acc); }

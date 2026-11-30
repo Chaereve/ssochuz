@@ -96,12 +96,37 @@ function gzipSize(relPath) {
   const metaIssues = [];
 
   /* ---- 1. Các trang công khai ---- */
+  /* §1.42 — /tac-gia/ và /couple/ CHƯA TỪNG có trong danh sách này, tức hai trang đó
+     chưa một lần qua axe-core dù chúng dựng lưới 40 thẻ liên kết + ba nút sắp xếp
+     role="group"/aria-pressed bằng JS. Thêm cả HAI chế độ của trang người vì DOM khác
+     nhau hẳn: chế độ một người ẩn ô lọc + nhóm sắp xếp và vẽ .cardwrap của CZ.card().
+     Tên tác giả lấy TỪ registry chứ không hardcode, và truyền dạng TÊN THÔ (readQ()
+     khớp chính xác không phân biệt hoa/thường trước khi tới slug) để khỏi nhân bản
+     thuật toán slugify của CZ vào tool này. */
+  const regLib = JSON.parse(read('data/registry.json')).lib || {};
+  /* Chọn NGƯỜI NHIỀU BỘ NHẤT chứ không lấy phần tử đầu: màn "một tác giả" chỉ đáng
+     quét khi lưới có nhiều thẻ (nhiều bìa, nhiều h3, meta dài), và lấy theo thứ tự dữ
+     liệu thì một lần sắp xếp lại registry có thể âm thầm đổi màn audit sang người chỉ
+     có một bộ. Hoà số bộ thì giữ người gặp trước để kết quả tất định. Đếm trên CHUỖI
+     TÁC GIẢ THÔ của registry, không qua CZ.lib() (lib gộp biến thể hoa/thường nên
+     "người nhiều bộ nhất" trên trang có thể là người khác: thô Sawitchaya 5 bộ, trang
+     hiện SalmonLover 6). Không sao — màn này chỉ cần một người có NHIỀU bộ, và gọi
+     CZ.lib() ở đây thì phải nạp cả cz-app.js vào tool chỉ để đếm. */
+  const demBo = {};
+  for (const k of Object.keys(regLib)) {
+    const a = (regLib[k] || {}).author;
+    if (a) demBo[a] = (demBo[a] || 0) + 1;
+  }
+  const tenTacGia = Object.keys(demBo).sort((a, b) => demBo[b] - demBo[a])[0] || '';
   const publicScenarios = [
     { file: 'index.html', url: 'https://ssochuz.pages.dev/', label: 'index.html (Thư viện)', requireDesc: true, requireSkip: true },
     { file: 'truyen.html', url: 'https://ssochuz.pages.dev/truyen.html?s=third-person', label: 'truyen.html (Chi tiết truyện)', requireDesc: true, requireSkip: true },
     { file: 'truyen.html', url: 'https://ssochuz.pages.dev/truyen.html?s=third-person&c=1', label: 'truyen.html (Đọc chương 1)', requireDesc: true, requireSkip: true },
     { file: 'my-space.html', url: 'https://ssochuz.pages.dev/my-space.html', label: 'my-space.html (Tủ sách cá nhân)', requireDesc: true, requireSkip: true },
     { file: 'boc-bai/index.html', url: 'https://ssochuz.pages.dev/boc-bai/', label: 'boc-bai/index.html (Bốc bài chọn truyện)', requireDesc: true, requireSkip: true },
+    { file: 'tac-gia/index.html', url: 'https://ssochuz.pages.dev/tac-gia/', label: 'tac-gia/index.html (Danh sách tác giả)', requireDesc: true, requireSkip: true },
+    { file: 'tac-gia/index.html', url: 'https://ssochuz.pages.dev/tac-gia/?q=' + encodeURIComponent(tenTacGia), label: 'tac-gia/index.html (Một tác giả: ' + tenTacGia + ')', requireDesc: true, requireSkip: true },
+    { file: 'couple/index.html', url: 'https://ssochuz.pages.dev/couple/', label: 'couple/index.html (Danh sách couple)', requireDesc: true, requireSkip: true },
     { file: 'profile.html', url: 'https://ssochuz.pages.dev/profile.html?u=admin', label: 'profile.html (Hồ sơ dịch giả)', requireDesc: true, requireSkip: true },
     { file: '404.html', url: 'https://ssochuz.pages.dev/404.html', label: '404.html (Trang không tìm thấy)', requireDesc: false, requireSkip: false },
   ];

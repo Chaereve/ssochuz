@@ -11,30 +11,9 @@
 <link rel="apple-touch-icon" href="/ssochuz.png?v=1">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/cz.css?v=20261121r131">
-<style>
-/* Trang danh sách người (tác giả / couple): cùng một ngôn ngữ với phần còn lại
-   của web — token của cz.css, chỉ nâng nhịp chữ và khoảng thở. */
-.people { max-width: 1120px; margin: auto; padding: 0 24px 72px; }
-.people .crumb { padding: 26px 0 0; color: var(--dim); }
-.people .crumb a { color: var(--dim); text-decoration: none; }
-.people .crumb a:hover { color: var(--txt); }
-.people .crumb b { color: var(--mut); font-weight: 600; }
-.people .phead { display: flex; align-items: flex-end; justify-content: space-between;
-  gap: 14px 28px; padding: 10px 0 16px; margin: 0 0 22px; border-bottom: 1px solid var(--bd); }
-.people .pname { min-width: 0; }
-.people #ppTitle { font-family: var(--font-head); font-weight: 600; letter-spacing: -.022em;
-  font-size: clamp(28px, 3.4vw, 38px); line-height: 1.06; margin: 0; overflow-wrap: anywhere; }
-.people .sub { color: var(--mut); font-size: 13px; line-height: 1.5; margin: 7px 0 0; }
-.people .sub b { color: var(--txt); font-weight: 600; }
-.people .search { max-width: 320px; flex: 0 1 320px; margin: 0; }
-.people .search[hidden] { display: none; }
-.people .search input { font-size: 14px; }
-@media (max-width: 720px) {
-  .people { padding: 0 16px 56px; }
-  .people .phead { flex-direction: column; align-items: stretch; gap: 16px; padding-bottom: 14px; }
-  .people .search { max-width: none; flex: 1 1 auto; }
-}
-</style>
+<!-- Kiểu của trang nằm hết trong cz.css, mục “VỎ TRANG DANH SÁCH NGƯỜI” — dùng
+     chung với /tac-gia/ vì cả hai shell do cùng cz-people.js vẽ (§1.42 bỏ khối
+     <style> nội tuyến trùng lặp từng ĐÈ cz.css). -->
 </head>
 <body data-personal-follow-only>
 <header id="hdr"></header>
@@ -43,10 +22,21 @@
   <header class="phead">
     <div class="pname">
       <h1 id="ppTitle">Couple</h1>
-      <p class="sub" id="ppSub">Đang tải…</p>
+      <!-- aria-live: lọc/sắp xếp đổi dòng đếm thì đọc màn hình báo lại; trước đây
+           dòng này câm nên người dùng không biết danh sách đã thu hẹp. -->
+      <p class="sub" id="ppSub" aria-live="polite" aria-atomic="true">Đang tải…</p>
     </div>
-    <label class="search" id="ppQWrap" hidden><span data-ic="search"></span><input id="ppQ" placeholder="Tìm theo tên…" autocomplete="off" spellcheck="false" aria-label="Tìm theo tên"></label>
+    <div class="ptools">
+      <label class="search" id="ppQWrap" hidden><span data-ic="search"></span><input id="ppQ" placeholder="Tìm theo tên…" autocomplete="off" spellcheck="false" aria-label="Tìm theo tên"><kbd id="ppQKbd" aria-hidden="true">⌘K</kbd><button class="qclr hide" id="ppQClr" type="button" aria-label="Xoá ô lọc tên" title="Xoá"><span data-ic="x"></span></button></label>
+      <div class="seg" id="ppSort" role="group" aria-label="Sắp xếp danh sách" hidden><button type="button" data-v="az" class="on" aria-pressed="true">A–Z</button><button type="button" data-v="most" aria-pressed="false" title="Nhiều truyện nhất trước">Nhiều truyện</button><button type="button" data-v="new" aria-pressed="false" title="Truyện mới cập nhật nhất trước">Mới hoạt động</button></div>
+    </div>
   </header>
+  <!-- §1.42 — nhãn của vùng lưới TRUYỆN ở chế độ một người. Không phải thêm cho có:
+       thẻ truyện dùng <h3> nên trang này từng nhảy h1 → h3 (axe: heading-order), và
+       vùng lưới không có nhãn nào. Ở chế độ danh sách thì hidden vì h1 "Tất cả tác
+       giả" đã là nhãn của lưới người, và tên người trong lưới là <b> chứ không phải
+       heading nên không có bước nhảy nào phải vá. -->
+  <h2 class="plist-h" id="ppListTitle" hidden>Truyện</h2>
   <div class="grid pgrid" id="ppGrid"></div>
 </main>
 <footer id="ftr"></footer><button id="toTop" aria-label="Lên đầu trang"></button>
