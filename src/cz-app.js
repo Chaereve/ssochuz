@@ -2718,10 +2718,66 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         '<nav class="ft-links" aria-label="Kênh liên lạc">' +
           '<a href="' + esc(fb) + '" target="_blank" rel="noopener">Facebook</a>' +
           '<a href="' + esc(survey) + '" target="_blank" rel="noopener">Khảo sát truyện</a>' +
-          (API ? '<a href="' + esc(API + '/feed.xml') + '" target="_blank" rel="noopener" title="RSS chương mới (dùng cho Feedly, Inoreader…)">' + icon('rss', 'i-s') + 'RSS</a>' : '') +
+          '<a href="#donate" id="czDonateBtn" title="Ủng hộ ssochuz library qua MoMo">' + icon('donate', 'i-s') + 'Ủng hộ</a>' +
         '</nav>' +
       '</div>' +
     '</div>';
+    var dnBtn = host.querySelector('#czDonateBtn');
+    if (dnBtn) dnBtn.addEventListener('click', function (e) { e.preventDefault(); openDonateModal(); });
+  }
+  var DEFAULT_MOMO_URL = 'https://me.momo.vn/WEI5TAs5fJUnfasNfEugF2';
+  function openDonateModal() {
+    var ex = d.getElementById('czDonateModal');
+    if (ex) ex.remove();
+    var cfg = donationCfg() || {};
+    var rawMomo = String(cfg.momo || DEFAULT_MOMO_URL || '').trim();
+    var qr = String(cfg.qr || '').trim();
+    var msg = String(cfg.message || 'Cảm ơn bạn đã đồng hành cùng ssochuz library.').trim();
+    var accName = String(cfg.accountName || '').trim();
+    var isUrl = /^https?:\/\//i.test(rawMomo);
+    var href = rawMomo ? (isUrl ? rawMomo : ('https://me.momo.vn/' + encodeURIComponent(rawMomo.replace(/\s+/g, '')))) : '#';
+
+    var wrap = d.createElement('div');
+    wrap.id = 'czDonateModal';
+    wrap.className = 'dn-modal';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.setAttribute('aria-label', 'Ủng hộ qua MoMo');
+    wrap.innerHTML =
+      '<div class="dn-box">' +
+        '<button type="button" class="dn-x" aria-label="Đóng">×</button>' +
+        '<h3>Ủng hộ</h3>' +
+        '<p class="dn-sub">' + esc(msg) + '</p>' +
+        (qr && /^https?:\/\/|^\//i.test(qr) ? '<div class="dn-qr"><img src="' + esc(qr) + '" alt="Mã QR MoMo" width="188" height="188"></div>' : '') +
+        (accName ? '<p class="dn-owner">' + esc(accName) + '</p>' : '') +
+        '<a class="dn-btn' + (rawMomo ? '' : ' is-off') + '" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' +
+          '<img class="dn-momo" src="/assets/brand/momo-logo.webp" alt="" width="20" height="20">' +
+          '<span>Ủng hộ qua MoMo</span>' +
+        '</a>' +
+        (rawMomo ? '<div class="dn-copy"><span class="dn-copy-v">' + esc(rawMomo) + '</span><button type="button" class="dn-copy-b">Sao chép</button></div>' : '') +
+      '</div>';
+
+    var close = function () {
+      wrap.remove();
+      d.removeEventListener('keydown', onKey);
+    };
+    var onKey = function (e) { if (e.key === 'Escape') close(); };
+    d.addEventListener('keydown', onKey);
+    wrap.addEventListener('click', function (e) { if (e.target === wrap) close(); });
+    wrap.querySelector('.dn-x').addEventListener('click', close);
+    var cpBtn = wrap.querySelector('.dn-copy-b');
+    if (cpBtn) {
+      cpBtn.addEventListener('click', function () {
+        var done = function () {
+          cpBtn.textContent = 'Đã chép';
+          setTimeout(function () { cpBtn.textContent = 'Sao chép'; }, 1500);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(rawMomo).then(done).catch(done);
+        } else { done(); }
+      });
+    }
+    d.body.appendChild(wrap);
   }
   function mountShell(opt) {
     opt = opt || {};

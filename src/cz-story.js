@@ -2405,17 +2405,6 @@
         } catch (e) { cn = null; }
       }
       if (cn) { try { cn.setAttribute('href', location.origin + storyPath()); } catch (e) {} }
-      /* feed reader tự phát hiện được RSS riêng bộ này qua thẻ alternate */
-      if (CZ.API && SLUG.indexOf('private-') !== 0) {
-        try {
-          var rss = document.createElement('link');
-          rss.setAttribute('rel', 'alternate');
-          rss.setAttribute('type', 'application/rss+xml');
-          rss.setAttribute('title', 'RSS: ' + N.title + ' — ssochuz library');
-          rss.setAttribute('href', CZ.API + '/feed.xml?slug=' + encodeURIComponent(SLUG));
-          document.head.appendChild(rss);
-        } catch (e) {}
-      }
       renderStory(); renderChapters(); loadMyRating(false);
       showTab(/danh-gia|binh-luan/.test(location.hash) ? 'cmt' : (/gioi-thieu|thong-tin/.test(location.hash) ? 'info' : 'chap'));
       CZ.reveal();

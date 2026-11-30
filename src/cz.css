@@ -550,7 +550,7 @@ body.nav-open { overflow: hidden; }
 .ft-note { margin: 0; max-width: 56ch; font-size: 14px; line-height: 1.6; color: #a89d8d; }
 /* tầng dưới: kẻ tóc mảnh, bản quyền bên trái — liên kết bên phải */
 .ft-base { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  gap: 8px 24px; margin-top: 26px; padding-top: 14px;
+  gap: 8px 24px; margin-top: 26px; padding: 14px 56px 0 0;
   border-top: 1px solid rgba(255, 240, 220, .09); }
 .ft-copy { font-size: 13px; line-height: 1.5; color: #9b9184; }
 .ft-links { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 24px; }
@@ -916,14 +916,14 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800;
   letter-spacing: .16em; text-transform: uppercase; color: var(--acc); }
 .eyebrow::before { content: ""; width: 22px; height: 1px; background: var(--acc); }
-.hero h1 { font-size: clamp(34px, 3.6vw, 54px); line-height: 1.05; margin: 12px 0 0;
+.hero h1 { font-size: clamp(34px, 3.6vw, 54px); line-height: 1.18; margin: 12px 0 0;
   letter-spacing: -.026em; color: var(--hb-fg); font-weight: 800; max-width: 100%;
   /* Giữ chỗ 2 DÒNG (đúng cỡ phần lớn tên truyện) để kệ nhãn + hàng nút đứng yên;
      tên dài hiếm khi quá 3 dòng và chỉ đẩy mọi thứ xuống đúng 1 dòng.
      KHÔNG dồn chữ xuống đáy hộp: làm vậy thành lỗ hổng giữa nhãn trạng thái và tên. */
-  min-height: 2.12em; }
+  min-height: 2.36em; }
 .hero h1 .hb-t { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
-  overflow: hidden; }
+  overflow: hidden; padding-bottom: .12em; }
 .hero h1 a { color: inherit; }
 .hero h1 a:hover { color: var(--hb-acc); }
 /* ---- 5.3 “KỆ NHÃN”: badge trạng thái + lưới 4 ô -----------------------------
@@ -4192,3 +4192,55 @@ img.cmt-ava { border: 0; background: transparent; }
   .series-page { padding-top: 22px; }
   .series-page .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 }
+
+/* Popup ủng hộ MoMo */
+.dn-modal {
+  position: fixed; inset: 0; z-index: 9990;
+  display: grid; place-items: center; padding: 20px;
+  background: rgba(10, 8, 6, 0.72);
+  backdrop-filter: blur(4px);
+}
+.dn-box {
+  position: relative; width: 100%; max-width: 380px;
+  background: var(--surf, #1b1714);
+  border: 1px solid var(--bd, rgba(255, 240, 224, 0.12));
+  border-radius: 14px; padding: 26px 22px 22px;
+  text-align: center; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+.dn-x {
+  position: absolute; top: 10px; right: 12px;
+  width: 30px; height: 30px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--mut, #a89b8c);
+  font-size: 20px; line-height: 1; cursor: pointer;
+}
+.dn-x:hover { background: rgba(255, 255, 255, 0.08); color: var(--ink, #f4ece1); }
+.dn-box h3 {
+  font-family: var(--font-head, 'Literata', Georgia, serif);
+  font-size: 21px; font-weight: 600; margin: 0 0 6px; color: var(--ink, #f4ece1);
+}
+.dn-sub { margin: 0 0 18px; font-size: 13.5px; line-height: 1.5; color: var(--mut, #a89b8c); }
+.dn-qr { margin: 0 auto 16px; width: fit-content; padding: 8px; background: #fff; border-radius: 8px; }
+.dn-qr img { display: block; width: 188px; height: 188px; object-fit: contain; }
+.dn-owner { margin: 0 0 12px; font-size: 13.5px; font-weight: 500; color: var(--ink, #f4ece1); }
+.dn-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 11px 16px; border-radius: 9px;
+  background: #a50064; color: #fff; font-weight: 600; font-size: 14px;
+  text-decoration: none; transition: background 0.15s ease;
+}
+.dn-btn:hover { background: #bd0a75; color: #fff; }
+.dn-btn.is-off { opacity: 0.45; pointer-events: none; }
+.dn-momo { width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0; display: block; }
+.dn-copy {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 10px; padding: 7px 10px; border-radius: 8px;
+  background: rgba(0, 0, 0, 0.24); border: 1px solid var(--bd, rgba(255, 240, 224, 0.08));
+  font-size: 12.5px;
+}
+.dn-copy-v { color: var(--mut, #b5a89a); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dn-copy-b {
+  flex-shrink: 0; background: none; border: 0; padding: 2px 6px;
+  font-size: 12px; font-weight: 600; color: var(--ink, #f4ece1); cursor: pointer;
+}
+.dn-copy-b:hover { text-decoration: underline; }
+

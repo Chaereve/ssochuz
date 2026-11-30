@@ -1,9 +1,8 @@
 /* ============================================================================
-   Kiểm thử RSS FEED (phía web tĩnh)
-   - <head> có <link rel=alternate type=rss> feed chung (bot/feed reader đọc HTML thô)
-   - footer có link RSS → CZ_API/feed.xml
-   - trang truyện: thẻ alternate feed riêng (JS chèn) — KHÔNG còn nút RSS ở hero (đã bỏ ở r62)
-   - file OG tĩnh của từng truyện có sẵn alternate feed riêng (bot không chạy JS)
+   Kiểm thử gỡ RSS & nút/popup Ủng hộ (MoMo)
+   - Không còn <link rel="alternate" type="application/rss+xml"> ở trang chủ,
+     trang truyện hay file OG tĩnh
+   - Footer không còn link RSS, thay bằng nút Ủng hộ mở popup MoMo
    ========================================================================== */
 const { page, dataFetch } = require('./mk');
 const fs = require('fs'), path = require('path');
@@ -16,18 +15,20 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const out = {};
   /* ---------- trang chủ ---------- */
   const p = page('index.html', { fetch: dataFetch() });
-  const { win, doc, errors } = p;
+  const { doc, errors } = p;
   await wait(900);
   out.errors0 = errors.slice(0, 5);
-  const api = win.CZ && win.CZ.API ? win.CZ.API.replace(/\/+$/, '') : '';
-  ok(api, 'thieu CZ.API (can de dung URL feed)');
-  const alt = doc.querySelector('link[rel="alternate"][type="application/rss+xml"]');
-  ok(alt, 'index.html thieu <link rel=alternate rss> trong <head>');
-  ok(alt && alt.getAttribute('href') === api + '/feed.xml',
-    'alternate trang chu phai la ' + api + '/feed.xml (thay: ' + (alt && alt.getAttribute('href')) + ')');
-  const fl = doc.querySelector('#ftr a[href$="/feed.xml"]');
-  ok(fl && /rss/i.test(fl.textContent), 'footer thieu link RSS → /feed.xml');
-  ok(fl && fl.getAttribute('target') === '_blank', 'link RSS footer phai target=_blank');
+  ok(!doc.querySelector('link[rel="alternate"][type="application/rss+xml"]'),
+    'index.html van con <link rel=alternate rss> trong <head>');
+  ok(!doc.querySelector('#ftr a[href$="/feed.xml"]'),
+    'footer van con link RSS → /feed.xml');
+  const dl = doc.querySelector('#ftr #czDonateBtn');
+  ok(dl && /ủng hộ/i.test(dl.textContent), 'footer thieu nut Ung ho (#czDonateBtn)');
+  if (dl) {
+    dl.click();
+    const modal = doc.querySelector('#czDonateModal');
+    ok(modal && modal.querySelector('.dn-btn'), 'bam nut Ung ho khong mo popup MoMo');
+  }
 
   /* ---------- trang truyện ---------- */
   const RS = 'third-person';
@@ -38,22 +39,18 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await wait(1300);
   const rdoc = r.doc;
   out.errors1 = r.errors.slice(0, 6);
-  /* KHÔNG còn nút RSS ở hero: người dùng đã chốt bỏ lối tắt RSS/chia sẻ trên
-     trang truyện (r62) và hero trang truyện được làm lại ở r95–r114. Kênh RSS
-     cho feed reader vẫn nguyên — kiểm bằng thẻ <link rel=alternate> ngay dưới. */
-  const alts = [...rdoc.querySelectorAll('link[rel="alternate"][type="application/rss+xml"]')]
-    .map(x => x.getAttribute('href'));
-  ok(alts.some(h => h === api + '/feed.xml'), 'trang truyen thieu alternate feed chung (thay: ' + JSON.stringify(alts) + ')');
-  ok(alts.some(h => h === api + '/feed.xml?slug=' + RS), 'trang truyen thieu alternate feed rieng (thay: ' + JSON.stringify(alts) + ')');
+  const alts = [...rdoc.querySelectorAll('link[rel="alternate"][type="application/rss+xml"]')];
+  ok(alts.length === 0, 'trang truyen van con <link rel=alternate rss>');
 
-  /* ---------- file OG tĩnh (bot chỉ đọc HTML thô) ---------- */
+  /* ---------- file OG tĩnh ---------- */
   try {
     const og = fs.readFileSync(path.join(ROOT, 'truyen', RS, 'index.html'), 'utf8');
-    ok(og.includes('/feed.xml?slug=' + RS), 'file OG tinh thieu alternate feed rieng');
-    ok(og.includes('rel="alternate"'), 'file OG tinh thieu the alternate');
+    ok(!og.includes('/feed.xml'), 'file OG tinh van con /feed.xml');
+    ok(!og.includes('application/rss+xml'), 'file OG tinh van con application/rss+xml');
   } catch (e) {
     ok(false, 'khong doc duoc file OG tinh: ' + e.message);
   }
+
   out.errors2 = bad;
   console.log(JSON.stringify(out, null, 1));
   process.exit(0);
