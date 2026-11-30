@@ -151,8 +151,12 @@
       });
       var em = document.querySelector('#ppEmpty');
       if (!em) {
+        /* `.empty wide` chứ không phải style="grid-column:1/-1": lớp .wide sinh ra đúng
+           cho việc đó (chú thích của nó trong cz.css ghi “hai biến thể từng viết bằng
+           style="" inline trong JS”), mọi nơi khác trong src/*.js đều dùng lớp, và đây
+           là chỗ DUY NHẤT còn sót — style nội tuyến thì token không với tới được. */
         em = document.createElement('div');
-        em.className = 'empty'; em.id = 'ppEmpty'; em.style.gridColumn = '1/-1';
+        em.className = 'empty wide'; em.id = 'ppEmpty';
         document.querySelector('#ppGrid').appendChild(em);
       }
       em.style.display = shown ? 'none' : '';
@@ -266,9 +270,11 @@
     var groups = (sort === 'most' && nhieu.length && it.length)
       ? [[nhieu, 'Từ ' + NGUONG + ' truyện trở lên'], [it, 'Dưới ' + NGUONG + ' truyện']]
       : [[ents, '']];
+    /* <h2> chứ không phải <div> — xem chú thích `.plead` trong cz.css: để <div> thì hai
+       nhóm chỉ là hai nhãn bằng mắt, đọc màn hình không nhảy được giữa chúng theo đề mục. */
     function leadHTML(label, n) {
-      return '<div class="plead"><b>' + esc(label) + '</b><span class="c">' + n + ' ' +
-        esc(kindLabel().toLowerCase()) + '</span><i aria-hidden="true"></i></div>';
+      return '<h2 class="plead"><b>' + esc(label) + '</b><span class="c">' + n + ' ' +
+        esc(kindLabel().toLowerCase()) + '</span><i aria-hidden="true"></i></h2>';
     }
     function cardHTML(e) {
       var rows = e.rows, name = e.name;

@@ -99,9 +99,17 @@
                        “1 truyện · 1 hoàn thành”; ?q= lạ hiện đúng chuỗi trong ô lọc,
                        có nút xoá, và không còn hai thông báo ngược nhau cùng lúc;
                        ⌘K/Ctrl K và “/” bắt ở pha CAPTURE trên window nên trỏ vào ô
-                       lọc của trang chứ không mở ô tìm kiếm toàn site, kbd ghi theo
-                       hệ điều hành; đổi hash sang một người phải ẩn lại cả ô lọc lẫn
-                       nhóm sắp xếp (28/28 đột biến bị bắt)
+                       lọc của trang chứ không mở ô tìm kiếm toàn site, còn chữ trong
+                       <kbd> để mountShell() viết lại theo nền tảng chứ KHÔNG tự đoán
+                       lại (đoán lại là nguồn sự thật thứ hai, lệch cả regex lẫn thứ tự
+                       chạy); đổi hash sang một người phải ẩn lại cả ô lọc lẫn nhóm sắp
+                       xếp và hiện <h2> “Truyện” làm nhãn vùng lưới — vá heading-order
+                       h1 → h3 mà axe bắt ngay khi hai trang người LẦN ĐẦU được quét;
+                       nhãn nhóm cũng là <h2> thật kèm 6 khai báo triệt luật reset
+                       h1..h4 để không đổi hình dạng; 4 thẻ og: cho mỗi shell
+                       (index.html và boc-bai/ có mà hai trang này từng thiếu); lọc ra
+                       0 kết quả thì #ppEmpty mang .empty wide chứ không dán
+                       grid-column bằng style nội tuyến (36/36 đột biến bị bắt)
      t_rd_measure.js ĐỘ DÀI DÒNG TRANG ĐỌC ĐỢT 1.41: cột mặc định 680px nhất quán ở
                        12 chỗ (token --rd-w, fallback var() của cz.css/cz-reader.css,
                        chặn trên .rnav, RD_DEF, ba nhánh mặc định của cz-story, khung

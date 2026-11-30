@@ -126,6 +126,9 @@ function gzipSize(relPath) {
     { file: 'boc-bai/index.html', url: 'https://ssochuz.pages.dev/boc-bai/', label: 'boc-bai/index.html (Bốc bài chọn truyện)', requireDesc: true, requireSkip: true },
     { file: 'tac-gia/index.html', url: 'https://ssochuz.pages.dev/tac-gia/', label: 'tac-gia/index.html (Danh sách tác giả)', requireDesc: true, requireSkip: true },
     { file: 'tac-gia/index.html', url: 'https://ssochuz.pages.dev/tac-gia/?q=' + encodeURIComponent(tenTacGia), label: 'tac-gia/index.html (Một tác giả: ' + tenTacGia + ')', requireDesc: true, requireSkip: true },
+    /* Màn ?sort=most là trạng thái DUY NHẤT có tiêu đề nhóm <h2 class="plead"> — không
+       quét nó thì bậc tiêu đề của nhánh nhóm (h1 → h2 → h3) chưa từng qua axe. */
+    { file: 'tac-gia/index.html', url: 'https://ssochuz.pages.dev/tac-gia/?sort=most', label: 'tac-gia/index.html (Danh sách nhóm theo số truyện)', requireDesc: true, requireSkip: true },
     { file: 'couple/index.html', url: 'https://ssochuz.pages.dev/couple/', label: 'couple/index.html (Danh sách couple)', requireDesc: true, requireSkip: true },
     { file: 'profile.html', url: 'https://ssochuz.pages.dev/profile.html?u=admin', label: 'profile.html (Hồ sơ dịch giả)', requireDesc: true, requireSkip: true },
     { file: '404.html', url: 'https://ssochuz.pages.dev/404.html', label: '404.html (Trang không tìm thấy)', requireDesc: false, requireSkip: false },

@@ -43,6 +43,7 @@ const boChuThichHtml = (s) => s.replace(/<!--[\s\S]*?-->/g, '');
 const TG = boChuThichHtml(read('tac-gia/index.html'));
 const CP = boChuThichHtml(read('couple/index.html'));
 const CSS = boChuThichCss(read('src/cz.css'));
+const JS = boChuThichCss(read('src/cz-people.js'));  /* bỏ chú thích: chú thích vòng này nêu tên <div>/style.gridColumn đã bỏ */
 
 for (const [ten, s] of [['tac-gia/index.html', TG], ['couple/index.html', CP]]) {
   ok(/<html lang="vi" data-theme="dark">/.test(s), ten + ' phải nền tối như 7 trang công khai còn lại');
@@ -62,9 +63,32 @@ for (const [ten, s] of [['tac-gia/index.html', TG], ['couple/index.html', CP]]) 
   ok(dv.join(',') === 'az,most,new', ten + ': phải đủ ba nút sắp xếp az/most/new (thấy ' + dv.join(',') + ')');
   ok((s.match(/aria-pressed="(true|false)"/g) || []).length === 3, ten + ': cả ba nút sắp xếp phải có aria-pressed');
   ok(/class="on" aria-pressed="true"/.test(s), ten + ': nút A–Z phải sáng sẵn trong shell (trước khi JS chạy)');
+  /* Thẻ chia sẻ: index.html và boc-bai/ đều có 4 thẻ og: còn hai trang người thì
+     KHÔNG — cùng một trang được linked từ nav, được PRECACHE, mà dán lên Zalo/Facebook
+     thì ra một liên kết trần không tiêu đề không ảnh. */
+  ['og:title', 'og:description', 'og:type', 'og:image'].forEach((k) => {
+    ok(new RegExp('property="' + k + '" content="[^"]{4,}"').test(s),
+      ten + ' phải có ' + k + ' như index.html và boc-bai/ (chia sẻ link mà thiếu thì bot trả thẻ trắng)');
+  });
+  ok(/property="og:type" content="website"/.test(s), ten + ': og:type phải là website (trang danh sách, không phải article)');
+  ok(/property="og:image" content="https:\/\/ssochuz\.pages\.dev\/ssochuz\.png"/.test(s),
+    ten + ': og:image phải trỏ đúng ảnh đại diện site như hai trang kia');
+  ok(/property="og:title" content="[^"]*ssochuz library/.test(s), ten + ': og:title phải kèm tên site (lệ của index.html/boc-bai)');
+  /* og là thẻ TĨNH nên không được nhét số liệu đếm được từ registry (40 tác giả/67
+     truyện) — nhét vào là đẻ ra một chỗ lệch theo dữ liệu mà không bài nào bắt được. */
+  ok(!/property="og:[^"]*" content="[^"]*\d+ (tác giả|truyện|couple)/.test(s),
+    ten + ': og không được chứa số đếm từ registry (sẽ cũ ngay khi thêm bộ)');
 }
 ok(/CZPeople\.init\('author'\)/.test(TG) && /CZPeople\.init\('couple'\)/.test(CP),
   'mỗi shell phải init đúng loại (author/couple)');
+ok(fs.existsSync(path.join(ROOT, 'ssochuz.png')),
+  'og:image trỏ /ssochuz.png nên tệp đó phải có thật trong repo (bot không theo được ảnh 404)');
+/* Nhãn nhóm phải là ĐỀ MỤC THẬT: hai nhóm là hai vùng nội dung có tên, để <div> thì
+   người dùng đọc màn hình không nhảy giữa chúng bằng phím tắt đề mục được (1.3.1). */
+ok(/'<h2 class="plead">/.test(JS) && !/'<div class="plead">/.test(JS),
+  'leadHTML() phải phát hành <h2 class="plead">, không phải <div>');
+ok(!/style\.gridColumn/.test(JS),
+  'không được dán grid-column bằng style nội tuyến — lớp .empty wide sinh ra đúng cho việc đó');
 /* B: cz.css hết luật chết, hết xung đột, và không giành lại di sản thẻ dọc */
 ok(!/\.people \{ max-width: 1180px/.test(CSS), 'cz.css không được còn .people { max-width: 1180px } — luật chết từng bị shell đè');
 ok(/\.people \{ max-width: 1120px/.test(CSS), 'cz.css phải giữ đúng bề rộng trang đang hiển thị (1120px)');
@@ -80,6 +104,14 @@ ok(/\.srch kbd, \.search kbd \{/.test(CSS), 'luật kbd phải gộp cho .search
 /* D + E: phần CSS mới */
 ok(!/data-kind="couple"\]\s*\{[^}]*--skw/.test(CSS), 'không được dành --skw riêng cho couple (24/26 couple chỉ 1 bìa ⇒ 66px làm chữ nhảy 22px)');
 ok(/\.people \.plead \{[^}]*grid-column: 1 \/ -1/.test(CSS), 'tiêu đề nhóm .plead phải chiếm trọn một hàng lưới');
+/* .plead nay là <h2> nên luật reset `h1, h2, h3, h4` (cz.css:263) áp vào nó: margin 0,
+   --font-head, 700, -.012em, 1.2, balance. Thiếu MỘT khai báo triệt là nhãn nhóm đổi
+   hình dạng ngay (serif + đậm + hẹp dòng), nên khoá đủ cả sáu. */
+const pleadCss = (CSS.match(/\.people \.plead \{[^}]*\}/) || [''])[0];
+[['margin', /margin: 16px 0 4px/], ['font-family', /font-family: inherit/], ['font-weight', /font-weight: inherit/],
+ ['letter-spacing', /letter-spacing: inherit/], ['line-height', /line-height: inherit/], ['text-wrap', /text-wrap: inherit/]]
+  .forEach(([k, re]) => ok(re.test(pleadCss),
+    '.people .plead phải tự đặt ' + k + ' để triệt luật reset h1..h4 — thiếu thì <h2> nhãn nhóm đổi hình dạng so với <div> cũ'));
 ok(/\.pmeta\.one \{ flex-wrap: nowrap/.test(CSS), 'dòng meta một bộ phải nowrap thì tên truyện mới cắt bằng ellipsis');
 ok(/\.pmeta \.ti \{[^}]*text-overflow: ellipsis/.test(CSS), 'tên truyện trong .ti phải có ellipsis (tên truyện dài nhất 57 ký tự)');
 /* C: vòng tiêu điểm. Nút sắp xếp và nút xoá KHÔNG có luật focus-visible riêng —
@@ -169,6 +201,10 @@ const NGUONG = 3;   /* phải khớp NGUONG trong cz-people.js */
     'trạng thái nút (.on + aria-pressed) phải theo đúng thứ tự đang áp dụng');
   const leads = [...D.querySelectorAll('#ppGrid .plead')];
   ok(leads.length === 2, 'sort=most phải tách đúng 2 nhóm (thay: ' + leads.length + ')');
+  ok(leads.length === 2 && leads.every((e) => e.tagName === 'H2'),
+    'hai nhãn nhóm phải là <h2> (thay: ' + leads.map((e) => e.tagName).join(',') + ')');
+  ok(leads.length === 2 && leads.every((e) => (D.querySelector('#ppTitle').compareDocumentPosition(e) & 4) === 4),
+    'h1 phải đứng trước hai <h2> nhóm — sai thứ tự thì axe kêu heading-order');
   ok(/Từ 3 truyện trở lên/.test(leads[0].textContent) && leads[0].textContent.indexOf(nNhieu + ' tác giả') >= 0,
     'nhóm đầu phải là "Từ 3 truyện trở lên" kèm "' + nNhieu + ' tác giả" (thay: "' + leads[0].textContent.trim() + '")');
   let nhom = 0; const loiNhom = [];
@@ -223,6 +259,37 @@ const NGUONG = 3;   /* phải khớp NGUONG trong cz-people.js */
   const leads2 = [...D.querySelectorAll('#ppGrid .plead')];
   ok(leads2.length === 2 && leads2[0].style.display !== 'none', 'nhóm còn thẻ khớp phải giữ tiêu đề');
   ok(leads2[1].style.display === 'none', 'nhóm bị lọc hết thẻ phải ẨN tiêu đề, kẻo trơ nhãn phía trên khoảng trống');
+  bam(btn('az')); await wait(80);
+
+  /* ---- F1b: lọc ra 0 kết quả ----
+     Trạng thái này trước nay CHƯA bài khoá nào chạm tới: hien() bên dưới đã phòng hộ
+     #ppEmpty mà không có khẳng định nào sinh ra nó, nên thông báo rỗng có thể sai lớp,
+     sai chữ, hoặc trơ hai tiêu đề nhóm phía trên khoảng trống mà không ai biết. */
+  bam(btn('most')); await wait(80);
+  go('zzz-khong-co-nguoi-nay'); await wait(80);
+  const em = D.querySelector('#ppEmpty');
+  ok(!!em, 'lọc ra 0 kết quả phải hiện thông báo #ppEmpty trong lưới');
+  ok(em && em.classList.contains('empty') && em.classList.contains('wide'),
+    '#ppEmpty phải mang lớp .empty wide (thay: "' + (em ? em.className : 'KHÔNG CÓ') + '")');
+  /* Không đòi style===null: vòng lặp ẩn/hiện gán em.style.display = '' và TRÌNH DUYỆT
+     ĐỂ LẠI thuộc tính style="" rỗng. Điều phải khoá là không có grid-column trong đó. */
+  ok(em && !/grid-column/.test(em.getAttribute('style') || ''),
+    '#ppEmpty không được dán grid-column bằng style nội tuyến — lớp .empty wide lo việc đó (thay: ' + (em ? JSON.stringify(em.getAttribute('style')) : 'null') + ')');
+  ok(em && em.textContent === 'Không có tác giả nào khớp “zzz-khong-co-nguoi-nay”.',
+    'thông báo rỗng phải nêu đúng chuỗi đang lọc (thay: "' + (em ? em.textContent : '') + '")');
+  ok([...D.querySelectorAll('#ppGrid .pcard')].every((c) => c.style.display === 'none'),
+    'lọc không khớp thì không thẻ nào được hiện');
+  ok([...D.querySelectorAll('#ppGrid .plead')].every((h) => h.style.display === 'none'),
+    'lọc không khớp thì cả hai tiêu đề nhóm phải ẩn theo, kẻo trơ nhãn phía trên khoảng trống');
+  ok(sub() === 'Tìm thấy 0 / ' + NAMES.length + ' tác giả',
+    'dòng đếm phải báo 0 / ' + NAMES.length + ' (thay: "' + sub() + '")');
+  go(''); await wait(80);
+  ok(!D.querySelector('#ppEmpty') || D.querySelector('#ppEmpty').style.display === 'none',
+    'xoá lọc phải giấu thông báo rỗng');
+  ok([...D.querySelectorAll('#ppGrid .pcard')].every((c) => c.style.display !== 'none'),
+    'xoá lọc phải hiện lại đủ ' + NAMES.length + ' thẻ');
+  ok(sub() === NAMES.length + ' tác giả · ' + LIB.length + ' truyện',
+    'xoá lọc phải trả dòng đếm về ban đầu (thay: "' + sub() + '")');
   bam(btn('az')); await wait(80);
 
   /* ---- F2: ?q= lạ — ô lọc phải hiện đúng chuỗi, và hai thông báo không chồng nhau ---- */
@@ -368,12 +435,16 @@ const NGUONG = 3;   /* phải khớp NGUONG trong cz-people.js */
     errors: loi.n,
     do: 'tac-gia ' + NAMES.length + ' người/' + LIB.length + ' bộ · nhiều nhất ' + nhieuNhat + ' ' + cnt[nhieuNhat] +
       ' · ≥' + NGUONG + ' bộ: ' + nNhieu + ' · couple ' + CN.length + ' người/' + soBoCoCouple + ' bộ · nhiều nhất ' + ccnt[cNhieuNhat],
-    checked: 'vỏ nền tối + theme-color + hết script theme/#sprog/<style> nội tuyến; #ppSub aria-live; nút xoá .qclr; ' +
-      'kbd theo hệ điều hành; 3 nút sắp xếp aria-pressed + ?sort= lên URL (most/new/az, link chia sẻ, ?sort= rác); ' +
-      '2 nhóm theo ngưỡng dữ liệu + tiêu đề nhóm ẩn khi lọc hết; bìa xếp lớp min(3,số bộ); thẻ 1 bộ nêu tên truyện; ' +
-      'ô lọc hiện đúng ?q= lạ + không còn hai thông báo ngược nhau; phím tắt ⌘K/Ctrl K// không mở ô tìm kiếm site; ' +
-      'đổi hash sang một người thì ẩn lại ô lọc + nhóm sắp xếp, xoá hash thì hiện lại; ' +
-      '/couple/ cùng cải thiện và không tách nhóm (28/28 đột biến bị bắt)',
+    checked: 'vỏ nền tối + theme-color + hết script theme/#sprog/<style> nội tuyến; 4 thẻ og: + og:image có thật; ' +
+      '#ppSub aria-live; nút xoá .qclr; <kbd> khớp nhãn trên đầu trang (không tự đoán lại HĐH); ' +
+      '3 nút sắp xếp aria-pressed + ?sort= lên URL (most/new/az, link chia sẻ, ?sort= rác); ' +
+      '2 nhóm theo ngưỡng dữ liệu + nhãn nhóm là <h2> đứng sau h1 + 6 khai báo triệt luật reset h1..h4 + ' +
+      'tiêu đề nhóm ẩn khi lọc hết; bìa xếp lớp min(3,số bộ); thẻ 1 bộ nêu tên truyện; ' +
+      'ô lọc hiện đúng ?q= lạ + không còn hai thông báo ngược nhau; lọc ra 0 kết quả thì #ppEmpty mang ' +
+      '.empty wide (không style nội tuyến), nêu đúng chuỗi, ẩn hết thẻ và hết nhãn nhóm; ' +
+      'phím tắt ⌘K/Ctrl K// không mở ô tìm kiếm site; ' +
+      'đổi hash sang một người thì ẩn lại ô lọc + nhóm sắp xếp + hiện <h2> "Truyện" nhãn vùng lưới, xoá hash thì hiện lại; ' +
+      '/couple/ cùng cải thiện và không tách nhóm (36/36 đột biến bị bắt)',
   }, null, 1));
   process.exit(loi.n ? 1 : 0);
 })().catch((e) => { console.error('✗ lỗi chạy jsdom: ' + (e && e.stack)); process.exit(1); });
