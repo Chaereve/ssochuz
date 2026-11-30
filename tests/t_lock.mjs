@@ -117,7 +117,6 @@ await t('khóa / đổi / bỏ khóa xóa đúng cache slug, không dùng Respon
         'https://cms.test/api/registry',
         'https://cms.test/api/schedule',
         'https://cms.test/api/book/ma-duong-bi-khoa/toc',
-        'https://cms.test/feed.xml',
       ]);
     }
     deleted.length = 0;
@@ -247,10 +246,9 @@ await t('seed lại dữ liệu KHÔNG làm mất khóa', async () => {
   assert.ok(bj.lock, 'khóa bị mất sau khi seed!');
 });
 
-await t('feed RSS không chứa chương của bộ khóa (feed chung + feed riêng)', async () => {
+await t('feed RSS đã gỡ (trả 404)', async () => {
   const all = await call('GET', '/feed.xml');
-  assert.equal(all.status, 200);
-  assert.ok(!all.text.includes('NOI DUNG BI MAT'), 'feed chung lộ chương khóa!');
+  assert.equal(all.status, 404);
   const one = await call('GET', '/feed.xml?slug=ma-duong-bi-khoa');
   assert.equal(one.status, 404);
 });

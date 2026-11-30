@@ -129,9 +129,9 @@ const b64 = Buffer.from('524946462400000057454550565038201c000000080000003001000
   eq('hẹn giờ/registry: chapters = số đang hiện', regAfter.chapters, 1);
   eq('hẹn giờ/registry: nhãn đếm gồm cả chương chờ', regAfter.countLabel, '1/2');
 
-  /* RSS không được lộ chương chưa tới giờ */
+  /* RSS đã gỡ */
   const feed = await call('GET', '/feed.xml?slug=hb');
-  eq('hẹn giờ/RSS chỉ có 1 chương', (feed.text.match(/<item>/g) || []).length, 1);
+  eq('hẹn giờ/RSS đã gỡ (404)', feed.status, 404);
 
   /* ---------- 3. chương ẨN + hẹn giờ đã qua + hẹn giờ thiếu mốc ---------- */
   await call('PUT', '/api/book/hb/chapter', { headers: ADMH, body: { index: 2, chapter: { t: 'Chương 3', html: '<p>ẩn</p>', status: 'hidden' } } });

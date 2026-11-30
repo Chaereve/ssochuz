@@ -307,7 +307,6 @@ const handler = {
         return await edgeCached(req, cors, EDGE_TTL.schedule, () => getSchedule(env, ctx, cors));
       }
       if (p === '/api/stats' && req.method === 'GET') return await edgeCached(req, cors, EDGE_TTL.stats, () => getStats(env, cors));
-      if (p === '/feed.xml' && req.method === 'GET') return await edgeCached(req, cors, EDGE_TTL.feed, () => getFeed(req, env, cors), feedKeyOf);
 
       /* ---------- số liệu xếp hạng: đếm lượt đọc / bình chọn ----------
          Lượt đọc KHÔNG xoá cache (người đọc đông mà mỗi lượt lại xoá thì cache
@@ -388,7 +387,6 @@ const handler = {
           } else {
             await purgeChapterCache(org, mch[1], 0, true);
           }
-          await purgeFeed(org);
         }
         return r;
       }
@@ -409,7 +407,7 @@ const handler = {
         const r = await putKV(req, env, 'registry', cors, 'cập nhật thư viện (registry)');
         /* registry mang trạng thái xuất bản (visibility/pubStatus/cờ lock) —
            đổi ở đây phải hết bản lưu NỘI DUNG ở biên, không chỉ registry/feed */
-        if (r.ok) { await edgePurge(org + '/api/registry'); await edgePurgePrefix(org, '/api/book/'); await purgeFeed(org); }
+        if (r.ok) { await edgePurge(org + '/api/registry'); await edgePurgePrefix(org, '/api/book/'); }
         return r;
       }
       if (m && req.method === 'PUT') {
@@ -417,7 +415,6 @@ const handler = {
         if (r.ok) {
           await edgePurge(org + '/api/book/' + m[1], org + '/api/registry');
           await purgeChapterCache(org, m[1], 0, true);
-          await purgeFeed(org);
         }   /* m[1] còn nguyên mã hoá — đúng khoá cache lúc GET */
         return r;
       }
@@ -431,7 +428,6 @@ const handler = {
         await logAct(env, 'xoá bộ ' + slug, req, { kind: 'bo', target: slug });
         await edgePurge(org + '/api/book/' + m[1], org + '/api/registry');
         await purgeChapterCache(org, m[1], 0, true);
-        await purgeFeed(org);
         return json({ ok: true, deleted: slug }, { cors });
       }
       /* khóa / bỏ khóa / đổi mật mã truyện (card vẫn công khai, chương thì khóa) */
@@ -459,7 +455,7 @@ const handler = {
         if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
         if (!env.CZ_KV) return noKV(cors);
         const out = await healStaleUpdated(env, { all: true });
-        if (out && out.fixed) await edgePurge(org + '/api/registry', org + '/feed.xml');
+        if (out && out.fixed) await edgePurge(org + '/api/registry');
         return json(out || { ok: false }, { cors, headers: { 'cache-control': 'no-store' } });
       }
       if (p === '/api/admin/comments' && req.method === 'GET') return await adminComments(req, env, cors);
@@ -484,13 +480,12 @@ const handler = {
         if (r.ok) {
           await edgePurge(org + '/api/registry', org + '/api/stats');
           await edgePurgePrefix(org, '/api/book/');
-          await purgeFeed(org);
         }
         return r;
       }
       if (p === '/api/sync' && req.method === 'POST') {
         const r = await syncBlogger(req, env, cors);
-        if (r.ok) { await edgePurge(org + '/api/registry', org + '/api/stats'); await purgeFeed(org); }
+        if (r.ok) { await edgePurge(org + '/api/registry', org + '/api/stats'); }
         return r;
       }
       if (p === '/api/import' && req.method === 'POST') return await importPost(req, env, cors);
@@ -645,7 +640,6 @@ async function importPost(req, env, cors) {
   const iorg = new URL(req.url).origin;
   await edgePurge(iorg + '/api/book/' + encodeURIComponent(slug), iorg + '/api/registry');
   await purgeChapterCache(iorg, encodeURIComponent(slug), 0, true);
-  await purgeFeed(iorg);
   await enqueuePush(env, slug, book.chapters.length, chapTitle);   /* nhập từ Blogger cũng là chương mới */
   return json({ ok: true, added: chapTitle, chapters: book.chapters.length, url, title }, { cors });
 }
@@ -1441,11 +1435,6 @@ async function edgePurgePrefix(origin, prefix) {
     }
   }
 }
-/* feed RSS cũng lưu ở biên: xoá cả feed chung lẫn feed từng bộ khi truyện/chương đổi */
-async function purgeFeed(org) {
-  await edgePurge(org + '/feed.xml');
-  await edgePurgePrefix(org, '/feed.xml?');
-}
 /* Xoá bản lưu MỤC LỤC NHẸ + CHƯƠNG vừa đổi (bản 1.16.0).
    all = true khi vị trí các chương có thể đã đổi (xoá chương, đổi thứ tự, nạp
    lại cả bộ, chương hẹn giờ vừa lên sóng…) → xoá cả chùm /chapter/*. */
@@ -1462,135 +1451,6 @@ async function purgeChapterCache(org, rawSlug, idx, all) {
   });
   await edgePurge(...urls);
   if (all) for (const b of bases) if (b) await edgePurgePrefix(org, '/api/book/' + b + '/chapter/');
-}
-/* ==================== RSS 2.0: /feed.xml và /feed.xml?slug= ====================
-   Feed reader (Feedly/Inoreader/…) poll nhiều lần mỗi ngày nên Worker TỰ cache
-   10 phút ở biên. Mỗi lần làm mới feed chung chỉ đọc tối đa 13 khoá KV
-   (1 registry + 12 bộ mới cập nhật nhất) — khoảng 1.9k lượt đọc/ngày, nằm gọn
-   trong free tier. Mỗi lần ghi chương (PUT/DELETE/import/seed/sync/…) đều xoá
-   bản lưu nên chương mới lên feed ngay. */
-function feedKeyOf(req) {
-  /* khoá cache CHUẨN của feed: tối đa 63 mục (1 feed chung + 62 bộ), tham số rác
-     (?slug=x&utm=1,2,…) gộp hết về một khoá nên không bơm đầy cache được */
-  try {
-    const u = new URL(req.url);
-    const raw = u.searchParams.get('slug') || '';
-    const s = cleanSlug(raw);
-    if (raw && !s) return '';   /* slug bậy: không cache, để handler trả 400 */
-    return u.origin + '/feed.xml' + (s ? '?slug=' + s : '');
-  } catch (e) { return ''; }
-}
-function escXml(s) {
-  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
-}
-function rfc822(s) {
-  /* 'YYYY-MM-DD' là NGÀY theo giờ Việt Nam ⇒ đọc là 00:00 +07:00. Bản cũ để
-     JS hiểu là 00:00 UTC (tức 07:00 VN) nên RSS lùi/tiến lệch 7 tiếng so với
-     ngày trên web. */
-  const raw = String(s == null ? '' : s).trim();
-  const d = raw ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw + 'T00:00:00+07:00' : s) : new Date();
-  return isNaN(d.getTime()) ? new Date().toUTCString() : d.toUTCString();
-}
-function chapSnippet(html, len) {
-  const t = String(html || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ')
-    .replace(/\s+/g, ' ').trim();
-  if (t.length <= len) return t;
-  return t.slice(0, len).replace(/\s+\S*$/, '') + '…';
-}
-function feedChapTitle(c, i) {
-  return String((c && c.t) || '').trim() || ('Chương ' + (i + 1));
-}
-async function getFeed(req, env, cors) {
-  if (!env.CZ_KV) return noKV(cors);
-  const u = new URL(req.url);
-  const rawSlug = String(u.searchParams.get('slug') || '');
-  const slug = cleanSlug(rawSlug);
-  if (rawSlug && !slug) return json({ ok: false, error: 'slug không hợp lệ' }, { status: 400, cors });
-  const base = String(env.SITE_BASE || 'https://ssochuz.pages.dev').replace(/\/+$/, '') || 'https://ssochuz.pages.dev';
-  const reg = (await env.CZ_KV.get('registry', { type: 'json' })) || { lib: [] };
-  const lib = Array.isArray(reg.lib) ? reg.lib : [];
-  const bySlug = {};
-  lib.forEach((n) => { if (n && n.slug) bySlug[n.slug] = n; });
-  let chan, items = [];
-  if (slug) {
-    const nov = bySlug[slug];
-    /* chương của truyện khóa mật mã KHÔNG được lọt ra feed RSS */
-    if (nov && nov.lock) return json({ ok: false, error: 'bộ này đã được khóa mật mã — không có feed công khai' }, { status: 404, cors });
-    /* riêng tư / bản nháp / chưa tới giờ ra: không có feed công khai (F-002) */
-    if (nov && !isPubliclyListed(nov)) return json({ ok: false, error: 'bộ này chưa có chương nào' }, { status: 404, cors });
-    const book = await readBook(env, slug);
-    /* cờ registry có thể lệch (hai lần ghi không nguyên tử) — book.lock là sự
-       thật: kể cả khi cờ lock mất, feed vẫn chặn nội dung (F-001/F-002). */
-    if (book && book.lock) return json({ ok: false, error: 'bộ này đã được khóa mật mã — không có feed công khai' }, { status: 404, cors });
-    const chs = (book && Array.isArray(book.chapters)) ? book.chapters : [];
-    if (!chs.length) return json({ ok: false, error: 'bộ này chưa có chương nào' }, { status: 404, cors });
-    const title = (nov && nov.title) || (book && book.title) || slug;
-    chan = {
-      title: title + ' — ssochuz library',
-      link: base + '/truyen/' + slug + '/',
-      desc: (nov && nov.syn) || (book && book.syn) || ('Đọc truyện ' + title + ' trên ssochuz library.'),
-    };
-    const pub = rfc822((nov && nov.updated) || (reg && reg.rev));
-    /* chương hẹn giờ chưa tới mốc / đang Ẩn KHÔNG được lọt vào RSS (giữ đúng
-       số thứ tự chương: vị trí tính theo mảng gốc) */
-    items = chs.map((c, i) => ({ c, i })).filter((x) => !isChapterPending(x.c))
-      .map(({ c, i }) => ({
-        t: feedChapTitle(c, i),
-        link: base + '/truyen/' + slug + '/chuong-' + (i + 1) + '/',
-        pub, desc: chapSnippet(c.html, 300),
-      })).reverse().slice(0, 50);
-  } else {
-    /* bỏ luôn truyện khóa mật mã — feed chỉ dành cho nội dung công khai */
-    const cands = lib.filter((n) => n && n.slug && !n.lock && isPubliclyListed(n) && (parseInt(n.chapters, 10) || 0) > 0)
-      .sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || ''))).slice(0, 12);
-    const books = await Promise.all(cands.map((n) => readBook(env, n.slug).catch(() => null)));
-    cands.forEach((n, k) => {
-      const book = books[k];
-      if (!book || book.lock) return;   /* book.lock là sự thật khi cờ registry lệch */
-      const chs = (book && Array.isArray(book.chapters)) ? book.chapters : [];
-      /* 5 chương ĐANG HIỆN mới nhất (bỏ chương hẹn giờ chưa tới mốc / đang Ẩn) */
-      const take = chs.map((c, i) => ({ c, i })).filter((x) => !isChapterPending(x.c)).slice(-5);
-      take.forEach(({ c, i }) => {
-        const pos = i + 1;
-        items.push({
-          t: (n.title || n.slug) + ' — ' + feedChapTitle(c, pos - 1),
-          link: base + '/truyen/' + n.slug + '/chuong-' + pos + '/',
-          pub: rfc822(n.updated || (reg && reg.rev)),
-          desc: chapSnippet(c.html, 300),
-          date: String(n.updated || ''),
-        });
-      });
-    });
-    items.sort((a, b) => String(b.date).localeCompare(String(a.date))).splice(30);
-    chan = {
-      title: 'ssochuz library — Chương mới',
-      link: base + '/',
-      desc: 'Chương mới đăng trên ssochuz library — cập nhật mỗi 10 phút.',
-    };
-  }
-  const self = u.origin + '/feed.xml' + (slug ? '?slug=' + slug : '');
-  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n<channel>\n' +
-    '  <title>' + escXml(chan.title) + '</title>\n' +
-    '  <link>' + escXml(chan.link) + '</link>\n' +
-    '  <description>' + escXml(chan.desc) + '</description>\n' +
-    '  <language>vi-vn</language>\n' +
-    '  <lastBuildDate>' + new Date().toUTCString() + '</lastBuildDate>\n' +
-    '  <atom:link href="' + escXml(self) + '" rel="self" type="application/rss+xml" />\n' +
-    items.map((it) => '  <item>\n    <title>' + escXml(it.t) + '</title>\n' +
-      '    <link>' + escXml(it.link) + '</link>\n' +
-      '    <guid isPermaLink="true">' + escXml(it.link) + '</guid>\n' +
-      '    <pubDate>' + it.pub + '</pubDate>\n' +
-      '    <description>' + escXml(it.desc) + '</description>\n  </item>').join('\n') +
-    '\n</channel>\n</rss>\n';
-  return new Response(xml, {
-    headers: {
-      ...cors,
-      'content-type': 'application/rss+xml; charset=utf-8',
-      'cache-control': 'public, max-age=0, s-maxage=600',
-    },
-  });
 }
 async function getKV(env, key, cors, cacheSec, mode) {
   if (!env.CZ_KV) return noKV(cors);
@@ -1990,7 +1850,6 @@ async function setLock(req, env, cors, org) {
     await logAct(env, 'bỏ khóa ' + slug, req, { kind: 'bao-mat', target: slug });
     await edgePurge(org + '/api/book/' + encodeURIComponent(slug), org + '/api/registry');
     await purgeChapterCache(org, encodeURIComponent(slug), 0, true);
-    await purgeFeed(org);
     return json({ ok: true, slug: slug, locked: false }, { cors });
   }
   if (pw.length < 8 || pw.length > 256) {
@@ -2006,7 +1865,6 @@ async function setLock(req, env, cors, org) {
   await logAct(env, 'khóa/đổi mật mã ' + slug, req, { kind: 'bao-mat', target: slug });
   await edgePurge(org + '/api/book/' + encodeURIComponent(slug), org + '/api/registry');
   await purgeChapterCache(org, encodeURIComponent(slug), 0, true);
-  await purgeFeed(org);
   return json({ ok: true, slug: slug, locked: true }, { cors });
 }
 

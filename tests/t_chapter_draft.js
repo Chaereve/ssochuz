@@ -290,7 +290,7 @@ const ok = (cond, msg) => { n++; if (!cond) bad.push(msg); };
   ok(reg.lib[0].chapters === 1, 'worker: registry đếm số chương đang hiện, bỏ nháp (nhận ' + reg.lib[0].chapters + ')');
 
   const feed = await call('GET', '/feed.xml?slug=wbook');
-  ok((feed.text.match(/<item>/g) || []).length === 1, 'worker: RSS chỉ có chương đã xuất bản');
+  ok(feed.status === 404, 'worker: /feed.xml đã gỡ (404)');
 
   const chapter1 = await call('GET', '/api/book/wbook/chapter/1');
   ok(chapter1.status === 200 && /đã đăng/.test(chapter1.text), 'worker: đọc chương 1 công khai vẫn bình thường');
