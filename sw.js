@@ -12,7 +12,11 @@
    ⚠ MỖI LẦN ĐỔI ?v= TĨNH (cz.css/cz-*.js): sửa cả PRECACHE dưới đây + tăng
    CZ_SW_VER → trình duyệt tự tải SW mới, hiện “Đã có bản cập nhật — tải lại”.
    ========================================================================== */
-var CZ_SW_VER = '20261126v43';
+/* v45: nội dung cz.css + cz-people.js build đổi lần nữa trong §1.42 (bốn thẻ og: không
+   đổi bundle, nhưng nhãn nhóm <div> → <h2>, #ppEmpty bỏ style.gridColumn, và .plead thêm
+   năm khai báo inherit). ?v= TĨNH vẫn giữ 20261121r131 theo lệ §1.40–§1.41 nên PRECACHE
+   không đổi — chỉ tăng version để trình duyệt bỏ kho shell cũ. */
+var CZ_SW_VER = '20261126v45';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
