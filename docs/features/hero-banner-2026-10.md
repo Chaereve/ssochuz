@@ -1463,6 +1463,11 @@ Admin). Hai mục còn lại:
   Đo lại 10 khổ 1280→360: tràn 0, cắt nhãn 0, “+N” trong khung 100%, hàng meta
   17px một dòng ở mọi khổ ⇒ thẻ có/không thể loại cao bằng nhau. Thẻ trang truyện,
   My Space, tác giả, series dùng `CZ.card()` KHÔNG có `.meta` ⇒ không đổi.
+  **Sửa sau nhận xét chủ trang** (“2022·[Ngôn tình] [+1] kì”): trong hộp flex,
+  dấu cách đầu/cuối của chữ bị bỏ nên `<span class="sep"> · </span>` dính vào
+  cả năm lẫn nhãn. Đổi sang `gap: 5px` trên `.meta`, bỏ `margin: 0 1px` của nhãn
+  — năm · nhãn · +N cách nhau 5px mỗi bên dấu chấm; `t_home.js` khoá “.meta phải
+  là flex có gap > 0”. `?v=` cz.css + cz-reader.css `c9`, `CZ_SW_VER v64`.
 - Playwright: `/the-loai/` 1280 + 402 (9 thể loại trồng sẵn, 3 cột/1 cột, không
   lỗi JS); thẻ trang chủ 1280 + 402 với nhãn “Tương lai, không gian” + “+2”.
 - `?v=` cz-app `a8` (NAV + icon tag), cz.css + cz-reader.css `c8`, cz-genres `g1`,

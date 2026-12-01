@@ -1381,8 +1381,10 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
    trọn 2 nhãn nên không còn cắt “…” giữa tên thể loại. Một dòng, thừa thì “…” nên
    mọi thẻ trong một hàng vẫn bằng nhau. Hộp .meta là ANH EM của <a.card> (không
    nằm trong nó) vì hai nhãn là link riêng: thể loại → lọc thư viện, “+N” → tab
-   Thông tin của trang truyện. */
-.cardwrap .meta { display: flex; align-items: center; min-width: 0; font-size: 11px; line-height: 1.5; color: var(--dim);
+   Thông tin của trang truyện.
+   Khoảng cách giữa năm / dấu chấm / nhãn do `gap` lo — trong hộp flex, dấu cách
+   đầu/cuột của chữ bị bỏ nên viết “ · ” trong HTML sẽ dính thành “2022·” (sửa 01/12). */
+.cardwrap .meta { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 11px; line-height: 1.5; color: var(--dim);
   white-space: nowrap; overflow: hidden; margin-top: 1px; }
 .cardwrap .meta .sep { flex: none; }
 /* nhãn thể loại (dùng chung: dòng meta thẻ + trang thể loại) */
@@ -1392,7 +1394,7 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 .tag > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* ở thẻ: nhãn chính được CO khi hàng chật (mọi khổ máy) — tên cắt “…” trong nhãn,
    còn “+N” (flex: none) luôn nguyên vẹn; năm và dấu chấm không bao giờ bị co */
-.cardwrap .meta .tag { flex: 0 1 auto; min-width: 0; margin: 0 1px; }
+.cardwrap .meta .tag { flex: 0 1 auto; min-width: 0; }
 .cardwrap .meta .tag.more { flex: none; padding: 0 4px; color: var(--dim); font-variant-numeric: tabular-nums; }
 .cardwrap .meta .tag:hover { color: var(--txt); border-color: var(--bd2); }
 /* vòng focus vẽ BÊN TRONG nhãn: .meta có overflow:hidden nên vòng ngoài 2px+2px

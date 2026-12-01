@@ -250,6 +250,12 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
       more: { n: g$$('#grid .cardwrap .meta a.tag.more').length, mau: (metas.map(m => m.textContent.trim().replace(/\s+/g, ' ')).find(t => /\+/.test(t)) || '') }
     };
     if (metaSai.length) errors.push('dòng meta phải là “năm · [thể loại chính] [+N]” đúng theo registry: ' + metaSai.slice(0, 3).join(' | '));
+    { /* 01/12: trong hộp flex, dấu cách đầu/cuối của chữ bị bỏ ⇒ “2022 · [Ngôn tình]” dính
+         thành “2022·[Ngôn tình]” (ảnh chủ trang). Khoảng cách phải do gap của .meta lo. */
+      const css = fs.readFileSync(path.join(__dirname, '..', 'src', 'cz.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+      const rule = (css.match(/\.cardwrap \.meta \{([^}]*)\}/) || [])[1] || '';
+      if (!(/display:\s*flex/.test(rule) && /gap:\s*[1-9]\d*px/.test(rule))) errors.push('CSS .cardwrap .meta phải là flex có gap > 0 (năm · nhãn · +N cách nhau thật, không dựa vào dấu cách trong chữ) — thấy: ' + rule.replace(/\s+/g, ' ').trim().slice(0, 120));
+    }
     gclick('#fGenre'); await wait(120);
     out.theLoai.menu = { open: !g$('#fPopGenre').hidden, dong: g$$('#fPopGenreB .opt').map(o => o.textContent.trim().replace(/\s+/g, ' ')) };
     gclick(g$$('#fPopGenreB .opt').find(o => /Ngôn tình/.test(o.textContent))); await wait(220);
