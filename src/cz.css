@@ -459,6 +459,15 @@ body.nav-open { overflow: hidden; }
 .mnav-idtx span { display: block; font-size: 11px; color: var(--dim);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mnav nav { display: flex; flex-direction: column; gap: 2px; }
+/* 01/12/2026 · nhóm mục trong sidebar (xem NAV[].grp ở cz-app.js): chín mục
+   trộn mục trang chủ (Thư viện, Mới cập nhật, Ranking, Lịch — anchor /#…) với
+   trang riêng, người đọc không phân biệt được hai loại. Hai nhãn nhóm nhỏ
+   (--dim, 11px, chữ hoa thưa) chia danh sách theo ý định: Khám phá / Danh sách;
+   My Space đứng riêng trên cùng. Nhãn là <p> trong role="group" có
+   aria-labelledby nên máy đọc đọc tên nhóm khi đi vào nhóm. */
+.mnav .nav-grp { display: flex; flex-direction: column; gap: 2px; }
+.mnav .nav-cap { margin: 12px 10px 2px; font-size: 11px; font-weight: 600; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--dim); }
 /* kéo để đóng: tắt transition thì panel mới dính theo ngón tay thay vì trễ một nhịp */
 .mnav.drag { transition: none; }
 .mnav #czAuthMWrap { display: contents; }

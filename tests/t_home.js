@@ -163,6 +163,28 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
     click($('#hdr') || doc.body); await wait(60);
     out.menuBamNgoai = st();
     out.menuCo = { ariaControls: burger.getAttribute('aria-controls'), soLink: $$('#czMnav a').length, nhan: $$('#czNav a .nav-lbl').map(e => e.textContent.trim()) };
+
+    /* 01/12/2026 · sidebar chia NHÓM theo ý định: chín mục trộn mục trang chủ
+       (anchor /#…) với trang riêng; hai nhãn nhỏ “Khám phá” / “Danh sách” cho
+       người đọc biết mục nào để tìm gì. My Space đứng riêng trên cùng. Mục vẫn
+       là <a> trực tiếp trong nhóm nên số link, nhãn, thứ tự không đổi. */
+    const caps = $$('#czNav .nav-cap').map(e => e.textContent.trim());
+    const grpOf = (k) => { const a = $(`#czNav a[data-k="${k}"]`); const g = a && a.closest('.nav-grp'); return g && g.querySelector('.nav-cap') ? g.querySelector('.nav-cap').textContent.trim() : ''; };
+    out.navNhom = {
+      nhan: caps,
+      soLink: $$('#czNav a').length,
+      thuTu: $$('#czNav a').map(a => a.getAttribute('data-k')),
+      nhom: Object.fromEntries(['space', 'library', 'new', 'dice', 'rank', 'sched', 'authors', 'couples', 'series'].map(k => [k, grpOf(k)])),
+      roleGroup: $$('#czNav .nav-grp[role="group"]').length,
+      laybId: $$('#czNav .nav-grp[role="group"]').every(g => !!doc.getElementById(g.getAttribute('aria-labelledby'))),
+      mySpaceKhongNhan: grpOf('space') === ''
+    };
+    if (out.navNhom.soLink !== 9) errors.push('sidebar phải có đủ 9 mục (thấy ' + out.navNhom.soLink + ')');
+    if (caps.join('|') !== 'Khám phá|Danh sách') errors.push('hai nhãn nhóm sai: ' + caps.join('|'));
+    ['library', 'new', 'dice', 'rank', 'sched'].forEach(k => { if (grpOf(k) !== 'Khám phá') errors.push(k + ' phải thuộc nhóm Khám phá'); });
+    ['authors', 'couples', 'series'].forEach(k => { if (grpOf(k) !== 'Danh sách') errors.push(k + ' phải thuộc nhóm Danh sách'); });
+    if (!out.navNhom.mySpaceKhongNhan) errors.push('My Space đứng riêng, không thuộc nhóm có nhãn');
+    if (out.navNhom.roleGroup !== 2 || !out.navNhom.laybId) errors.push('nhóm có nhãn phải là role=group với aria-labelledby trỏ tới .nav-cap thật');
   }
 
   /* ---------- hero CHƯA cấu hình slide ⇒ chỉ nêu MỘT bộ (01/12/2026) ----------

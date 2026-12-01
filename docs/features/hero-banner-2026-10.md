@@ -1155,3 +1155,15 @@ tồn tại). `editorChoice` vẫn giữ nguyên — nó là danh sách riêng c
 test đều thấy `slides: 8` nên nhánh rớt không bao giờ chạy). `t_hero.js` dùng
 `slides:8`, `t_home.js` thêm phép `heroFallback`: 1 slide, `.fan[hidden]`,
 `[data-hb-play][hidden]`, `#newRail ≥ 8`.
+
+## 32. Nav 9 mục: gom hai nhóm “Khám phá” / “Danh sách” (01/12/2026)
+
+Chín mục trên thanh đầu trộn liên kết neo (`#thu-vien`, `#moi`) với trang
+(`/boc-bai/`, `/xep-hang/`…) nên người đọc không biết cái nào ở lại trang, cái nào
+rời đi. Không bỏ mục nào (quyết định chủ trang), chỉ **gom**: `NAV` thêm trường
+`grp` — `library/new/dice/rank/sched` → *Khám phá*; `authors/couples/series` →
+*Danh sách*. `mLinks()` bọc mỗi nhóm trong `<div class="nav-grp" role="group"
+aria-labelledby="navcap-{k}">` với `<p class="nav-cap" id="navcap-{k}">`; nhóm thứ
+hai có vạch trái`.mnav .nav-grp + .nav-grp`. Thứ tự 9 mục giữ nguyên.
+`t_home.js` `navNhom` khoá: 9 link, thứ tự, nhãn `["Khám phá","Danh sách"]`, đúng
+2 `role=group`, `aria-labelledby` trỏ về id có thật.

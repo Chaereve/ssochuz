@@ -2194,23 +2194,29 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
   }
   function mountHeader(host, active) {
     if (!host) return;
-    /* Một nhãn dùng chung cho header, menu mobile và tiêu đề khối trên trang. */
+    /* Một nhãn dùng chung cho header, menu mobile và tiêu đề khối trên trang.
+       `grp` (01/12/2026): nhãn NHÓM trong sidebar. Chín mục trộn mục của trang
+       chủ (Thư viện, Mới cập nhật, Ranking, Lịch — anchor /#…) với trang riêng
+       (Tác giả, Couple, Chuyển thể Series, Bốc bài); người đọc không có cách nào
+       biết mục nào là mục lăn trong trang, mục nào là trang khác. Chia theo Ý
+       ĐỊNH — “Khám phá” / “Danh sách” — còn My Space (cá nhân) đứng riêng trên
+       cùng, không cần nhãn. Thứ tự mục không đổi. */
     var NAV = [
       { k: 'space', label: 'My Space', i: 'shelf', h: '/my-space' },
-      { k: 'library', label: 'Thư viện', i: 'library', h: '/#thu-vien' },
-      { k: 'new', label: 'Mới cập nhật', i: 'sparkle', h: '/#moi-cap-nhat' },
+      { k: 'library', label: 'Thư viện', i: 'library', h: '/#thu-vien', grp: 'Khám phá' },
+      { k: 'new', label: 'Mới cập nhật', i: 'sparkle', h: '/#moi-cap-nhat', grp: 'Khám phá' },
       /* “Bốc bài” là TRANG RIÊNG nên chỉ có một lối vào: tab này. Trước đây
          trang chủ còn một nút “Hôm nay đọc gì?” nữa — hai chỗ cùng dẫn một
          đích, nay bỏ nút ấy. `tip` chỉ là tooltip: tên đọc lên vẫn đúng bằng
          chữ người dùng nhìn thấy (WCAG 2.5.3). */
-      { k: 'dice', label: 'Bốc bài', i: 'dice', h: '/boc-bai/', tip: 'Bốc bài — hôm nay đọc gì?' },
-      { k: 'rank', label: 'Ranking', i: 'trophy', h: '/#bxh' },
-      { k: 'sched', label: 'Lịch ra chương', i: 'calendar', h: '/#lich' },
-      { k: 'authors', label: 'Tác giả', i: 'pen', h: '/tac-gia/' },
-      { k: 'couples', label: 'Couple', i: 'users', h: '/couple/' },
+      { k: 'dice', label: 'Bốc bài', i: 'dice', h: '/boc-bai/', tip: 'Bốc bài — hôm nay đọc gì?', grp: 'Khám phá' },
+      { k: 'rank', label: 'Ranking', i: 'trophy', h: '/#bxh', grp: 'Khám phá' },
+      { k: 'sched', label: 'Lịch ra chương', i: 'calendar', h: '/#lich', grp: 'Khám phá' },
+      { k: 'authors', label: 'Tác giả', i: 'pen', h: '/tac-gia/', grp: 'Danh sách' },
+      { k: 'couples', label: 'Couple', i: 'users', h: '/couple/', grp: 'Danh sách' },
       /* Vòng 17: trang "Chuyển thể Series" trước chỉ vào được bằng nút Xem thêm
          ở trang chủ; nay có một lối riêng trong sidebar như các mục duyệt khác. */
-      { k: 'series', label: 'Chuyển thể Series', i: 'film', h: '/chuyen-the', tip: 'Chuyển thể Series — tuyển tập do chủ trang chọn' }
+      { k: 'series', label: 'Chuyển thể Series', i: 'film', h: '/chuyen-the', tip: 'Chuyển thể Series — tuyển tập do chủ trang chọn', grp: 'Danh sách' }
     ];
     /* Điều hướng bằng MỘT nút "Danh mục" thay cho dãy mục ngang: tám điểm đến
        nằm trong một bảng hai cột, mở tại chỗ. Dãy ngang cũ phải thu về icon ở
@@ -2223,10 +2229,23 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         ' title="' + esc(n.tip || n.label) + '" aria-label="' + esc(n.label) + '">' +
         icon(n.i, 'i-s') + '<span class="nav-lbl">' + esc(n.label) + '</span></a>';
     }
-    var mLinks = NAV.map(function (n) {
-      return '<a href="' + n.h + '" data-k="' + n.k + '"' + (n.k === active ? ' class="on"' : '') + ' aria-label="' + esc(n.label) + '">' +
+    /* Sidebar: gom các mục cùng `grp` vào một <div role="group"> có nhãn riêng
+       (aria-labelledby → .nav-cap) để máy đọc đọc được tên nhóm khi đi vào nhóm;
+       mục không có grp (My Space) nằm trong một nhóm không nhãn ở trên cùng. Mỗi
+       mục vẫn là <a> trực tiếp trong nhóm ⇒ mọi bộ chọn `#czNav a` giữ nguyên. */
+    var mLinks = '', grpOpen = false, lastGrp = null;
+    NAV.forEach(function (n) {
+      var g = n.grp || '';
+      if (g !== lastGrp) {
+        if (grpOpen) mLinks += '</div>';
+        mLinks += '<div class="nav-grp"' + (g ? ' role="group" aria-labelledby="navcap-' + n.k + '"' : '') + '>' +
+          (g ? '<p class="nav-cap" id="navcap-' + n.k + '">' + esc(g) + '</p>' : '');
+        grpOpen = true; lastGrp = g;
+      }
+      mLinks += '<a href="' + n.h + '" data-k="' + n.k + '"' + (n.k === active ? ' class="on"' : '') + ' aria-label="' + esc(n.label) + '">' +
         icon(n.i, 'i-s') + ' ' + esc(n.label) + '</a>';
-    }).join('');
+    });
+    mLinks += '</div>';
     host.className = 'hdr';
     var mn = d.querySelector('main');
     if (mn && !mn.id) mn.id = 'main';
