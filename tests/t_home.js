@@ -8,7 +8,9 @@
    ========================================================================== */
 const { page, dataFetch } = require('./mk');
 const fs = require('fs'), path = require('path');
-const p = page('index.html', { fetch: dataFetch() });
+/* Hero trong bài này dùng 8 slide ĐÃ CẤU HÌNH (trồng vào registry) để phép đổi
+   slide có nghĩa; nhánh fallback (chưa cấu hình ⇒ 1 slide) khoá ở mục CUỐI. */
+const p = page('index.html', { fetch: dataFetch({ slides: 8 }) });
 const { win, doc, errors } = p;
 const LS = win.localStorage;
 const $ = s => doc.querySelector(s), $$ = s => [...doc.querySelectorAll(s)];
@@ -161,6 +163,32 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
     click($('#hdr') || doc.body); await wait(60);
     out.menuBamNgoai = st();
     out.menuCo = { ariaControls: burger.getAttribute('aria-controls'), soLink: $$('#czMnav a').length, nhan: $$('#czNav a .nav-lbl').map(e => e.textContent.trim()) };
+  }
+
+  /* ---------- hero CHƯA cấu hình slide ⇒ chỉ nêu MỘT bộ (01/12/2026) ----------
+     Bản cũ lấy 8 bộ mới nhất làm fallback = TRÙNG HẾT dải “Mới cập nhật” ngay
+     bên dưới (16 ô bìa cho 8 truyện). Nay fallback = đúng 1 slide (bộ có chương
+     mới nhất), component tự ẩn quạt bìa + nút tạm dừng; muốn hero xoay thì chủ
+     trang cấu hình slide ở admin → CMS trang chủ. */
+  {
+    const pf = page('index.html', { fetch: dataFetch() });      /* registry thật: slides rỗng */
+    await wait(900);
+    const d = pf.doc, slidesF = pf.win.CZ.slides(pf.win.CZ._memo.reg);
+    const newest = LIB.filter(n => parseInt(n.chapters, 10) > 0).sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')))[0];
+    out.heroFallback = {
+      soSlide: [...d.querySelectorAll('#stage .slide')].length,
+      tieuDe: ((d.querySelector('#stage .slide.on h1') || {}).textContent || '').trim(),
+      quatAn: !!d.querySelector('#hero .fan[hidden]'),
+      tamDungAn: !!d.querySelector('#hero [data-hb-play][hidden]'),
+      soSlideTuCZ: slidesF.length,
+      newRail: [...d.querySelectorAll('#newRail a[href^="/truyen/"]')].length
+    };
+    if (out.heroFallback.soSlide !== 1) errors.push('hero chưa cấu hình slide phải đúng 1 slide (thấy ' + out.heroFallback.soSlide + ')');
+    if (out.heroFallback.tieuDe !== newest.title) errors.push('slide fallback phải là bộ có chương mới nhất “' + newest.title + '” (thấy “' + out.heroFallback.tieuDe + '”)');
+    if (!out.heroFallback.quatAn || !out.heroFallback.tamDungAn) errors.push('hero 1 slide phải ẩn quạt bìa + nút tạm dừng');
+    if (out.heroFallback.soSlideTuCZ !== 1) errors.push('CZ.slides() rỗng cấu hình phải trả 1 mục (thấy ' + out.heroFallback.soSlideTuCZ + ')');
+    if (out.heroFallback.newRail < 8) errors.push('dải Mới cập nhật vẫn phải đủ 8 mục');
+    pf.win.close();
   }
 
   out.errors1 = errors.slice(0, 6);

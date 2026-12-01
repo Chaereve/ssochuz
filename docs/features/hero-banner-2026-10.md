@@ -1138,3 +1138,20 @@ exit 0 · `audit:a11y` 25 màn 0 lỗi axe · `check_src`/`check_html`/`check_ve
 
 `sw.js`: PRECACHE còn ghi `cz-story.js?v=20261014feat1` trong khi 68 trang đã dùng
 `…unlock1` — đồng bộ lại (t_pwa canh đúng chỗ này).
+
+## 31. Hero chưa có slide: một bộ mới nhất, không lặp dải “Mới cập nhật” (01/12/2026)
+
+Đánh giá UI/UX nhận ra trang chủ đang lặp: khi CMS **chưa** cấu hình slide nào
+(`data/registry.json` → `slides: 0`), `CZ.slides()` rớt về *8 bộ mới nhất theo
+`byRecent`* — đúng 8 bộ của dải “Mới cập nhật” ngay bên dưới, cùng thứ tự ⇒ 16 ô
+bìa cho 8 truyện trong một màn hình đầu. Báo cáo đề xuất lấy `editorChoice` hoặc
+chia 4 bộ; chọn cách khác, gọn hơn: **chỉ một bộ — bộ có chương mới nhất** trong
+số bộ đọc được. Component hero đã có trạng thái 1 mục (ẩn quạt bìa + nút tạm dừng,
+không tự chuyển) nên ra một banner tĩnh “Nổi bật hôm nay”, không trùng gì cả. Muốn
+hero xoay thì chủ trang chọn slide ở admin → CMS trang chủ (đó là lý do khối này
+tồn tại). `editorChoice` vẫn giữ nguyên — nó là danh sách riêng cho mục khác.
+
+`tests/mk.js`: `dataFetch({slides:N})` cấy slide qua `plantSlides` (trước đây mọi
+test đều thấy `slides: 8` nên nhánh rớt không bao giờ chạy). `t_hero.js` dùng
+`slides:8`, `t_home.js` thêm phép `heroFallback`: 1 slide, `.fan[hidden]`,
+`[data-hb-play][hidden]`, `#newRail ≥ 8`.
