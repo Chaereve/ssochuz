@@ -886,10 +886,20 @@
       });
     }
     if (state.q) {
-      var q = state.q.toLowerCase();
+      /* 01/12/2026 (mục 2.2): ô tìm kiếm khớp thêm TÓM TẮT (n.syn) và thể loại/tag
+         khi registry có (n.genre / n.tags), và khớp KHÔNG DẤU nhờ CZ.fold — gõ
+         "vo hoanh hon" vẫn ra “Vợ Hoanh Hôn”. Tên/tác giả vẫn là các khớp chính;
+         thêm tóm tắt chỉ để cụm "hôn nhân hợp đồng" không ra 0 kết quả. */
+      /* Luôn so cả bản fold của CHUỖI NGUỒN: cụm gõ vào có thể đã không dấu sẵn
+         (“thuong”) trong khi tóm tắt có dấu (“thưởng”) — lúc đó qf === q nhưng vẫn
+         phải khớp, nên không được lấy “q đổi sau fold” làm điều kiện. */
+      var q = state.q.toLowerCase(), qf = CZ.fold ? CZ.fold(q) : q;
+      var hitTxt = function (v) { var t = String(v || '').toLowerCase(); return t.indexOf(q) >= 0 || (CZ.fold && CZ.fold(t).indexOf(qf) >= 0); };
       lib = lib.filter(function (n) {
-        return n.title.toLowerCase().indexOf(q) >= 0 || String(n.author || '').toLowerCase().indexOf(q) >= 0 ||
-          String(n.couple || '').toLowerCase().indexOf(q) >= 0 || String(n.year || '').indexOf(q) >= 0;
+        var tags = Array.isArray(n.genre) ? n.genre.join(' ') : (n.genre || '');
+        if (Array.isArray(n.tags)) tags += ' ' + n.tags.join(' ');
+        return hitTxt(n.title) || hitTxt(n.author) || hitTxt(n.couple) || String(n.year || '').indexOf(q) >= 0 ||
+          hitTxt(n.syn) || hitTxt(tags);
       });
     }
     var so = state.sort;
@@ -925,7 +935,13 @@
     grid.className = 'grid';
     grid.innerHTML =
       (slice.length ? slice.map(function (n) { return CZ.card(n); }).join('')
-      : '<div class="empty wide"><div class="big">Không có truyện nào khớp</div>Thử bỏ một vài tiêu chí lọc.' +
+      /* trạng thái trống (01/12/2026): nói rõ CỤM đang tìm, và chỉ lối đi tiếp —
+         cụm ấy có thể là tên tác giả/couple (hai trang danh sách có ô lọc ?q=),
+         hoặc để máy chọn (Bốc bài). Không có cụm tìm thì vẫn chỉ nhắc bỏ lọc. */
+      : '<div class="empty wide"><div class="big">Không có truyện nào khớp' + (state.q ? ' “' + esc(state.q) + '”' : '') + '</div>' +
+        (state.q
+          ? 'Thử ngắn cụm từ, hoặc tìm tên này ở <a href="/tac-gia/?q=' + encodeURIComponent(CZ.slugify(state.q)) + '">Tác giả</a> · <a href="/couple/?q=' + encodeURIComponent(CZ.slugify(state.q)) + '">Couple</a>, hoặc <a href="/boc-bai/">bốc một lá</a>.'
+          : 'Thử bỏ một vài tiêu chí lọc.') +
         '<div class="mt"><button class="btn ghost" id="clrAll">Xoá tất cả lọc</button></div></div>');
     stagger(grid);
     $('#pager').innerHTML = total > 1

@@ -105,6 +105,58 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
   doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(120);
   out.jumpClosedByEsc = !jb.classList.contains('on');
 
+  /* ---------- 01/12/2026 · mục 2.2: tìm KHÔNG DẤU + tìm trong TÓM TẮT + trống có lối đi ---------- */
+  {
+    const F = (t) => p.win.CZ.fold(t);
+    /* một từ có nghĩa (≥6 ký tự, CÓ DẤU) chỉ xuất hiện trong TÓM TẮT — không có trong
+       tên/tác giả/couple nào; dùng nó cho cả phép "không dấu" (tên truyện trong dữ
+       liệu mẫu gần như không có dấu) lẫn phép "tóm tắt" */
+    let coDau = null, khongDau = '';
+    const hay = (n) => F([n.title, n.author, n.couple].join(' '));
+    let tuTomTat = null, boTomTat = null;
+    for (const n of LIB) {
+      for (const w of String(n.syn || '').split(/[^\p{L}\p{N}]+/u)) {
+        if (w.length < 6 || !/[\u00C0-\u1EF9]/.test(w)) continue;
+        if (!LIB.some(m => hay(m).includes(F(w)))) { tuTomTat = w; boTomTat = n; break; }
+      }
+      if (tuTomTat) { coDau = n; khongDau = F(tuTomTat); break; }
+    }
+    if (!tuTomTat) errors.push('dữ liệu mẫu phải có ít nhất một từ chỉ nằm trong tóm tắt để kiểm phép tìm tóm tắt');
+    /* ô tìm kiếm thư viện */
+    const q2 = $('#q');
+    q2.value = khongDau; q2.dispatchEvent(new win.Event('input', { bubbles: true })); await wait(300);
+    out.tinhKhongDau = { tuCoDau: tuTomTat, cuum: khongDau, bo: coDau ? coDau.title : '', n: $$('#grid .card').length, co: !!(coDau && $('#grid a[href="/truyen/' + coDau.slug + '/"]')) };
+    if (!out.tinhKhongDau.co) errors.push('ô tìm kiếm phải khớp KHÔNG DẤU: “' + khongDau + '” (có dấu: “' + tuTomTat + '”)');
+    if (tuTomTat) {
+      q2.value = tuTomTat; q2.dispatchEvent(new win.Event('input', { bubbles: true })); await wait(300);
+      out.tomTat = { tu: tuTomTat, bo: boTomTat.title, n: $$('#grid .card').length, co: !!$('#grid a[href="/truyen/' + boTomTat.slug + '/"]') };
+      if (!out.tomTat.co) errors.push('ô tìm kiếm phải khớp TÓM TẮT: “' + tuTomTat + '” → ' + boTomTat.title);
+    } else out.tomTat = null;
+    q2.value = 'zzz-khong-co-truyen-nay'; q2.dispatchEvent(new win.Event('input', { bubbles: true })); await wait(300);
+    out.rong = { chu: txt('#grid'), link: $$('#grid .empty a').map(a => a.getAttribute('href')) };
+    if (!/Không có truyện nào khớp “zzz-khong-co-truyen-nay”/.test(out.rong.chu)) errors.push('trạng thái trống phải nhắc đúng cụm đang tìm');
+    if (!out.rong.link.some(h => h.indexOf('/tac-gia/?q=zzz-khong-co-truyen-nay') === 0) || !out.rong.link.some(h => h.indexOf('/couple/?q=') === 0) || !out.rong.link.some(h => h === '/boc-bai/'))
+      errors.push('trạng thái trống phải có lối đi: Tác giả · Couple · Bốc bài (thấy ' + out.rong.link.join(',') + ')');
+    if (!$('#clrAll')) errors.push('trạng thái trống vẫn phải có nút xoá lọc');
+    q2.value = ''; q2.dispatchEvent(new win.Event('input', { bubbles: true })); await wait(200);
+    /* bảng ⌘K */
+    click('#czJump'); await wait(150);
+    ji.value = khongDau; ji.dispatchEvent(new win.Event('input', { bubbles: true })); await wait(200);
+    out.jumpKhongDau = { n: jb.querySelectorAll('#czJumpRes a').length, co: !!(coDau && jb.querySelector('#czJumpRes a[href="/truyen/' + coDau.slug + '/"]')) };
+    if (!out.jumpKhongDau.co) errors.push('⌘K phải khớp KHÔNG DẤU: “' + khongDau + '”');
+    if (tuTomTat) {
+      ji.value = tuTomTat; ji.dispatchEvent(new win.Event('input', { bubbles: true })); await wait(200);
+      const row = jb.querySelector('#czJumpRes a[href="/truyen/' + boTomTat.slug + '/"]');
+      out.jumpTomTat = { co: !!row, doan: row ? row.querySelector('.tx span').textContent : '' };
+      if (!row) errors.push('⌘K phải khớp TÓM TẮT: “' + tuTomTat + '” → ' + boTomTat.title);
+      else if (!/“/.test(out.jumpTomTat.doan)) errors.push('dòng phụ bộ chỉ khớp qua tóm tắt phải hiện đoạn tóm tắt trong ngoặc');
+    }
+    ji.value = 'zzz-khong-co-truyen-nay'; ji.dispatchEvent(new win.Event('input', { bubbles: true })); await wait(200);
+    out.jumpRong = { link: $$('#czJumpRes .jem a').map(a => a.getAttribute('href')) };
+    if (out.jumpRong.link.length < 3) errors.push('⌘K trống phải có lối đi Tác giả · Couple · Bốc bài');
+    doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(120);
+  }
+
   /* ---------- Khám phá: 4 tab, mở đúng nội dung ---------- */
   out.exp = { tabs: $$('#expTabs button').map(b => b.textContent.trim()), visible: $$('#kham-pha > .expane:not(.hide)').map(d => d.id) };
   click($$('#expTabs button')[1]); await wait(120);

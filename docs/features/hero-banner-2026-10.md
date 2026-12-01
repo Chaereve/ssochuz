@@ -1196,3 +1196,41 @@ biết nav vẽ lúc nào). Nhánh `!on` **phải** gọi `renderRecommended()` 
 Trường hợp “có stats nhưng 0 phiếu” vẫn hiện khối + `.empty` như cũ.
 `t_ranking.js` (`css:true`) khoá ẩn/hiện `#bxh`, `body.rank-off`, `display:none` của
 link nav; `t_adult.js` đổi kỳ vọng `rankHiddenWhenEmpty` = `true`.
+
+## 35. Tìm kiếm: không dấu · tóm tắt · thẻ · lối đi khi trống (01/12/2026)
+
+Cả hai ô tìm (⌘K trong `cz-app.js`, ô tìm thư viện trong `cz-home.js`) chỉ so
+`toLowerCase().indexOf(q)` trên tên/tác giả/couple ⇒ gõ “thuong” không ra
+“thưởng”, gõ cụm trong tóm tắt không ra gì, và khi trống chỉ có câu “không có
+truyện nào”.
+
+- `CZ.fold(s)`: lowercase + NFD bỏ dấu + `đ→d`, giữ khoảng trắng — đặt cạnh
+  `slugify`, export để `cz-home.js` dùng chung. So **cả hai chiều**: chuỗi nguồn
+  fold theo cụm gõ vào; không lấy “q đổi sau fold” làm điều kiện (gõ “thuong” thì
+  `qf === q` nhưng “thưởng” vẫn phải khớp).
+- ⌘K `paint()`: điểm tên-đầu 6 / tên-giữa 4 / author 2 / couple 2 / năm 1 / **tóm
+  tắt 1**; bộ chỉ khớp qua tóm tắt (`synOnly`) có dòng phụ `— “…~70 ký tự quanh chỗ
+  khớp…”` để người đọc biết vì sao nó hiện. Trống → `.jlinks`: Tác giả · Couple ·
+  Bốc bài (`/tac-gia/?q=slugify(q)` cho hai link đầu).
+- Trang chủ `filtered()`: khớp thêm `n.syn`, `n.genre`/`n.tags` qua `hitTxt`.
+  `render()` trống ghi cụm `Không có truyện nào khớp “<q>”` + 3 link trên; không có
+  `q` (chỉ lọc) thì chỉ nhắc bỏ lọc. `#clrAll` giữ nguyên.
+- CSS: `.empty a, .jump .jem a` màu nhấn + gạch chân (trước đây link trong thông
+  báo trống trông như chữ thường), `.jlinks` xuống dòng.
+
+Chạy thật: `hometown romance -` → đúng 1 bộ; `thuong` → 8 bộ qua tóm tắt (khớp
+“thưởng”); trống → 3 link. `t_home.js` khoá `tinhKhongDau`, `tomTat`, `rong`,
+`jumpKhongDau`, `jumpTomTat`, `jumpRong`.
+
+Byte (cả 5 mục, 31–35): `cz-app.js` 116,5 → **117,7 kB** (94% trần 125), `cz-home.js`
+32,8 → **33,4 kB** (95% trần 35), `cz.css` 163,8 → **164,1 kB** (84%), `cz-react.js`
+**−16,6 kB** khỏi kho. `?v=` cz-app `a3`, cz-home `h2`, cz.css + cz-reader.css `c3`,
+`CZ_SW_VER v58`.
+
+**Kiểm:** `t_home`, `t_hero`, `t_adult`, `t_registry_dirty`, `t_dice`, `t_people`,
+`t_reader`, `t_mobile`, `t_focus_parity`, `t_skeleton`, `t_v16`, `t_react`,
+`t_sw_precache`, `t_pwa`, `t_ranking`, `t_stats`, `t_quiet_home`, `t_home_palette`,
+`t_people_uiux` exit 0 · `audit:a11y` 28 màn 0 lỗi axe · `check_src`/`check_html`/
+`check_version`/`check_secrets`/`check_og` sạch · `check_css.py` 12 thiếu / 78 không
+ai dùng (`rank-off` nằm cùng nhóm `rd-focus`/`nav-open`: lớp bật bằng JS, công cụ
+đọc bundle đã rút gọn nên không thấy — không phải CSS chết).

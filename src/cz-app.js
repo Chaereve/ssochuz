@@ -1533,6 +1533,13 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   }
+  /* fold(): chữ thường, BỎ DẤU tiếng Việt, đ→d, giữ nguyên khoảng trắng/dấu câu —
+     để so khớp "không dấu" (01/12/2026, mục 2.2): người đọc gõ "vo hoanh hon"
+     vẫn ra “Vợ Hoanh Hôn”. Khác slugify: không đổi thành chuỗi slug nên vị trí
+     khớp trong chuỗi gốc gần như nguyên vẹn (chỉ lệch số dấu đã bỏ). */
+  function fold(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  }
   function qs(name) {
     try { return new URLSearchParams(location.search).get(name); } catch (e) { return null; }
   }
@@ -2939,16 +2946,35 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     var box = d.getElementById('czJumpBox'); if (!box) return;
     var res = box.querySelector('#czJumpRes');
     var ql = String(q || '').trim().toLowerCase();
+    /* 01/12/2026 (mục 2.2): khớp thêm KHÔNG DẤU (fold) và TÓM TẮT. Thứ tự ưu
+       tiên giữ nguyên — tên truyện (đầu chuỗi > giữa chuỗi) > tác giả/couple >
+       năm; tóm tắt chỉ cộng 1 nên bộ chỉ khớp qua tóm tắt xếp cuối, không đẩy
+       truyện đúng tên xuống. Dòng phụ của những bộ ấy hiện đoạn tóm tắt khớp. */
+    /* so cả bản fold của chuỗi nguồn: cụm gõ vào có thể đã không dấu sẵn (“thuong”)
+       trong khi tên/tóm tắt có dấu (“thưởng”) ⇒ không lấy “q đổi sau fold” làm điều kiện */
+    var qf = fold(ql);
+    function hit(str) { var t = String(str || '').toLowerCase(); return t.indexOf(ql) >= 0 || fold(t).indexOf(qf) >= 0; }
+    function hitStart(str) { var t = String(str || '').toLowerCase(); return t.indexOf(ql) === 0 || fold(t).indexOf(qf) === 0; }
+    function synOnly(n) { return !hit(n.title) && !hit(n.author) && !hit(n.couple) && hit(n.syn); }
     var lib = libList();
     function score(n) {
-      var t = n.title.toLowerCase(), s = 0;
+      var s = 0;
       if (!ql) return 1;
-      if (t.indexOf(ql) === 0) s += 6;
-      else if (t.indexOf(ql) >= 0) s += 4;
-      if (String(n.author || '').toLowerCase().indexOf(ql) >= 0) s += 2;
-      if (String(n.couple || '').toLowerCase().indexOf(ql) >= 0) s += 2;
+      if (hitStart(n.title)) s += 6;
+      else if (hit(n.title)) s += 4;
+      if (hit(n.author)) s += 2;
+      if (hit(n.couple)) s += 2;
       if (String(n.year || '').indexOf(ql) >= 0) s += 1;
+      if (hit(n.syn)) s += 1;
       return s;
+    }
+    /* đoạn tóm tắt quanh chỗ khớp (~70 chữ) để người đọc hiểu vì sao bộ này ra */
+    function synSnippet(n) {
+      var syn = String(n.syn || ''), f = fold(syn), i = f.indexOf(qf);
+      if (i < 0) i = syn.toLowerCase().indexOf(ql);
+      if (i < 0) return syn.slice(0, 70);
+      var a = Math.max(0, i - 24), b = Math.min(syn.length, i + 50);
+      return (a > 0 ? '…' : '') + syn.slice(a, b).trim() + (b < syn.length ? '…' : '');
     }
     jumpList = lib.map(function (n) { return { n: n, s: score(n) }; })
       .filter(function (x) { return x.s > 0; })
@@ -2963,6 +2989,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       /* dòng phụ chỉ có tác giả · couple; số chương dồn sang cột phải để mắt
          quét tên trước, không phải đọc hết câu */
       var meta = [n.author, n.couple].filter(Boolean).map(esc).join(' · ');
+      if (ql && synOnly(n)) meta = (meta ? meta + ' — ' : '') + '“' + esc(synSnippet(n)) + '”';
       var ch = right != null ? right : ((parseInt(n.chapters, 10) || 0) > 0 ? countText(n) : '');
       return '<a href="' + esc(storyURL(n.slug)) + '" role="option" aria-selected="false">' +
         '<span class="th">' + (im ? '<img src="' + esc(im) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '') + '</span>' +
@@ -2973,7 +3000,8 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       if (cnt) cnt.textContent = '';
       if (ctx) ctx.textContent = 'Truyện';
       res.innerHTML = ql
-        ? '<div class="jem"><b>Không tìm thấy “' + esc(String(q).trim()) + '”</b><span>Thử tên khác, hoặc tìm theo tác giả / couple.</span></div>'
+        ? '<div class="jem"><b>Không tìm thấy “' + esc(String(q).trim()) + '”</b><span>Thử tên khác, hoặc tìm theo tác giả / couple.</span>' +
+          '<span class="jlinks">Tìm cụm này ở <a href="/tac-gia/?q=' + encodeURIComponent(slugify(q)) + '">Tác giả</a> · <a href="/couple/?q=' + encodeURIComponent(slugify(q)) + '">Couple</a>, hoặc <a href="/boc-bai/">bốc một lá</a></span></div>'
         : '<div class="jem"><b>Đang tải thư viện…</b></div>';
       jumpOpts = [];
       return;
@@ -3736,7 +3764,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     chapNextNo: nextMainChapterNo,
     chapEmpty: chapterIsEmpty,
     chapHasMedia: chapterHasMedia,
-    storyURL: storyURL, readURL: readURL, slugify: slugify, qs: qs, copy: copy, download: download,
+    storyURL: storyURL, readURL: readURL, slugify: slugify, fold: fold, qs: qs, copy: copy, download: download,
     card: card, skel: skel, coverFB: coverFB, coverSrc: coverSrc, bookCover: bookCover, mountRail: mountRail, reveal: reveal,
     scrollUI: scrollUI, slide: slide, pageFx: pageFx, pop: pop, setIcon: setIcon, shake: shake,
     msWait: function () { return ms('--t-close', 150); }, ink: ink, inkAll: inkAll,

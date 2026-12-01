@@ -305,6 +305,11 @@ kbd { background: var(--surf2); border: 1px solid var(--bd); border-bottom-width
 /* hai biến thể từng viết bằng style="" inline trong JS: lưới chương cần trải hết
    hàng, còn danh sách mục lục dọc thì không cần khung hộp riêng. */
 .empty.wide { grid-column: 1 / -1; }
+/* 01/12/2026: trạng thái trống có LINK đi tiếp (Tác giả · Couple · Bốc bài — xem
+   cz-home.js render() và bảng tìm ⌘K). a toàn cục là color:inherit, không gạch
+   chân ⇒ phải nêu rõ là link, nếu không người đọc không biết bấm được. */
+.empty a, .jump .jem a { color: var(--acc); text-decoration: underline; text-underline-offset: 2px; }
+.jump .jem .jlinks { display: block; margin-top: 4px; }
 /* trạng thái lỗi từng nhét màu thẳng vào style="" — nay là class dùng token */
 .empty.err { color: var(--err); }
 .empty.bare { border: 0; background: none; padding: 16px 10px; }
