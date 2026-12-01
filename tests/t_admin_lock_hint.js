@@ -214,6 +214,15 @@ async function confirmStrong() {
   await tick(4);
   ok(lockSets().length === mark3, 'bộ chưa khóa: saveLockHint() không POST /api/lock/set (tránh Worker hiểu là bỏ khóa)');
   ok(toastsText().indexOf('chưa khóa') >= 0, 'toast giải thích “chưa khóa” (thấy: ' + toastsText() + ')');
+  /* công tắc “Đang khóa bộ này” bật khi chưa gõ mật mã ⇒ không POST, và sau toast
+     công tắc trả về TẮT (vẽ lại theo KV) thay vì bật nhấp nháy sai sự thật */
+  const sw0 = w.document.querySelector('[data-role="lock-switch"]');
+  ok(!!sw0 && !sw0.checked, 'bộ chưa khóa: công tắc đang tắt');
+  if (sw0) { sw0.checked = true; sw0.dispatchEvent(new w.Event('change', { bubbles: true })); await tick(3); }
+  ok(lockSets().length === mark3, 'bật công tắc mà chưa gõ mật mã ⇒ không POST /api/lock/set');
+  ok(toastsText().indexOf('tối thiểu 8 ký tự') >= 0, 'toast bắt gõ mật mã (thấy: ' + toastsText() + ')');
+  const sw1 = w.document.querySelector('[data-role="lock-switch"]');
+  ok(!!sw1 && !sw1.checked, 'sau toast công tắc trả về TẮT theo trạng thái KV');
 
   /* ---- 6 · Bỏ khóa: vẫn {slug, password:''}; sau đó ô gợi ý rỗng ---- */
   w.selectBook(TARGET); w.render();

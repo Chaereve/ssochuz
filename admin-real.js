@@ -1476,8 +1476,10 @@
     var b = M.getBook(slug);
     if (v === 1) {
       var p1 = val('eb-pass'), p2 = val('eb-pass2'), hint = val('eb-hint');
-      if (p1.length < 8 || p1 !== p2) { say('Mật mã tối thiểu 8 ký tự và phải khớp nhau.', 'bad'); return; }
-      if (hint.length > 120) { say('Gợi ý tối đa 120 ký tự (hiện ' + hint.length + ').', 'bad'); return; }
+      /* công tắc "Đang khóa bộ này" cũng gọi đường này: sai validate phải vẽ lại
+         để công tắc bật nhấp nháy trả về đúng trạng thái KV (nó không có data-model) */
+      if (p1.length < 8 || p1 !== p2) { say('Mật mã tối thiểu 8 ký tự và phải khớp nhau.', 'bad'); redraw(); return; }
+      if (hint.length > 120) { say('Gợi ý tối đa 120 ký tự (hiện ' + hint.length + ').', 'bad'); redraw(); return; }
       /* gửi kèm `hint`: Worker lưu gợi ý cùng lúc với mật mã; ô để trống = xoá gợi ý cũ */
       M.openStrong('Đặt / đổi mật mã', 'Ghi mật mã mới lên KV cho bộ này.' + (hint ? ' Gợi ý khi quên: “' + hint + '”.' : ''), 'ĐẶT KHOÁ', function () {
         apiCall('/api/lock/set', { method: 'POST', body: { slug: slug, password: p1, hint: hint } })
