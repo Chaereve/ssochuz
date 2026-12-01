@@ -115,7 +115,7 @@ const pleadCss = (CSS.match(/\.people \.plead \{[^}]*\}/) || [''])[0];
 ok(/\.people #ppGrid\.pgrid \.pmeta \{[^}]*white-space: nowrap; overflow: hidden; text-overflow: ellipsis/.test(CSS),
   'dòng con .pmeta là MỘT dòng cắt ellipsis (tên truyện dài nhất 57 ký tự) — không còn .pmeta.one riêng');
 ok(!/\.pmeta\.one|\.pmeta \.sp|\.pmeta \.d\b/.test(CSS), 'hết chip đếm/chấm trạng thái trong .pmeta (bản rối mắt cũ)');
-/* 01/12/2026 · THẺ CÓ KHUNG (chủ trang chọn phương án 2 trên mockup/people-options/):
+/* 01/12/2026 · THẺ CÓ KHUNG (chủ trang chọn phương án 2 sau khi xem mockup — đã xoá):
    một bìa 40×60, thẻ viền --bd + nền --surf, hover --surf2 + viền --acc, mọi thẻ
    cùng min-height. Khoá số đo để khung chờ (.psk) và thẻ thật không lệch nhau. */
 const cardCss = (CSS.match(/\.people #ppGrid\.pgrid \.pcard \{[^}]*\}/) || [''])[0];

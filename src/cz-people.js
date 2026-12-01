@@ -90,7 +90,7 @@
   /* dòng con của thẻ — MỘT dòng, cắt bằng ellipsis (nguyên văn nằm ở title= của thẻ):
      nhiều bộ → “N truyện · tên bộ mới nhất”; một bộ → “tên bộ · trạng thái”.
      01/12/2026: chủ trang chọn phương án “Thẻ có khung” sau khi xem bốn cách vẽ
-     trên mockup/people-options/. Bản cũ ở đây là một hàng chip đếm (`.n` + `.sp` +
+     thử bốn cách vẽ — mockup đã xoá sau khi chọn). Bản cũ ở đây là hàng chip đếm (`.n` + `.sp` +
      chấm `.d`), tên truyện một bộ thì bọc trong ngoặc kép — nhiều màu, nhiều kích
      thước, thêm 1–3 bìa chồng lấn nên 40 thẻ trông rối. Nay chỉ chữ mờ một dòng:
      tên bộ là chữ trần trong .pmeta (cả dòng cắt ellipsis), chỉ .n/.sep/.st cần lớp. */

@@ -14,7 +14,7 @@
       CZ.skel(n, cls) trong cz-app.js và cả ba trang gọi nó.
 
    3. KHUNG CHỜ SAI SỐ ĐO THÌ CHỮ NHẢY. .pcard của lưới người là THẺ CÓ KHUNG
-      (01/12/2026, chủ trang chọn sau khi xem mockup/people-options/): một bìa
+      (01/12/2026, chủ trang chọn sau khi xem mockup — đã xoá): một bìa
       40×60 + gap 14px + padding 12px 14px 12px 12px + viền 1px, min-height 88px.
       Khung chờ phải đúng chừng đó, nếu không thì lúc thẻ thật thế chỗ, cột chữ
       dịch ngang một cái rất lộ. --skw cố định 40px ở CẢ HAI trang vì ô bìa nay luôn
