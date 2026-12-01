@@ -91,7 +91,21 @@ function gzipSize(relPath) {
 }
 
 (async () => {
-  const fetchPublic = dataFetch();
+  /* Màn /the-loai/ phải quét với dữ liệu CÓ thể loại: registry thật hiện 0/67 bộ
+     có n.genre nên trang chỉ ra dòng .gempty — axe chưa từng thấy thẻ .gcard,
+     bìa .gth hay dòng .gmeta. Gán thể loại mẫu cho một nhóm bộ ĐÃ có bìa (chỉ
+     trong bộ nhớ của bài audit, không đụng data/registry.json). */
+  const fetchPublic = (url, opt) => {
+    const r = dataFetch()(url, opt);
+    if (!url.startsWith('/data/registry.json')) return r;
+    return Promise.resolve(r).then((res) => {
+      const reg = JSON.parse(read('data/registry.json'));
+      const coAnh = reg.lib.filter((n) => n.thumb);
+      const chon = coAnh.slice(0, 12);
+      chon.forEach((n, i) => { n.genre = i % 3 === 0 ? ['Ngôn tình', 'Học đường', 'HEA'] : i % 3 === 1 ? ['Thanh xuân', 'Hài hước'] : ['Bí ẩn']; });
+      return Object.assign({}, res, { json: () => Promise.resolve(reg) });
+    });
+  };
   const axeReports = [];
   const metaIssues = [];
 

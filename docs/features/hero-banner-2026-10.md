@@ -1504,3 +1504,22 @@ Admin). Hai mục còn lại:
   được `:focus-visible` để phân biệt Tab với chuột; bỏ nhánh đó, mở lúc focus.
 - CSS nằm trong mockup (`mockup/ssochuz-admin-mockup.html`, khối §43) ⇒
   `build_admin.mjs` sinh lại `admin.html` + hash CSP; `admin-real.js?v=` đổi.
+
+### §44 — Rà soát toàn bộ 01/12 (sau nhận xét “2022·[Ngôn tình] kì”)
+
+- **Dòng meta thẻ** (đã sửa, `2cf0a2d`): `.cardwrap .meta` dùng `gap: 5px`; trong
+  hộp flex dấu cách đầu/cuối chữ bị bỏ nên ` · ` dính thành `2022·`.
+- **Dòng “mới nhất …” ở /the-loai/** thôi `text-overflow: ellipsis` (đuôi bị cắt ăn
+  mất chữ “mới nhất”); cột chữ vẫn `overflow: hidden`.
+- **`tools/audit_a11y.mjs`** trước đây quét /the-loai/ với registry thật (0/67 bộ có
+  thể loại) ⇒ chỉ thấy `.gempty`, chưa một lần thấy `.gcard`/`.gth img`/`.gmeta`.
+  Giờ `fetchPublic` gán thể loại mẫu cho 12 bộ có bìa **trong bộ nhớ bài audit**
+  (không sửa `data/registry.json`) ⇒ axe quét đúng lưới thật: 29 màn, 0 lỗi.
+- **Soát 10 trang × 2 khổ (1280/402) bằng Playwright**: 0 lỗi JS, tràn ngang 0
+  (chỉ phần tử off-screen có chủ đích), không tải hỏng. Ảnh ngoài `i.mydramalist.com`
+  / Supabase bị sandbox chặn mạng là giới hạn môi trường — ảnh hỏng 0 (đều có `onerror`).
+- **Luồng**: `?genre=<tên lạ>` bỏ qua êm (không lưới trống); bấm nhãn ở thẻ → lọc
+  tại chỗ + chip “Ngôn tình ×”; menu ☰ 402 có “Thể loại” → /the-loai/ (1 cột);
+  /the-loai/ ở 320 và 1920 không tràn, không cắt tên thể loại.
+- `?v=` cz.css + cz-reader.css `d0`, `CZ_SW_VER v65`.
+
