@@ -1528,3 +1528,53 @@ Admin). Hai mục còn lại:
 - `?v=` giữ nguyên: cz.css + cz-reader.css `c9` (chỉ đổi từ `c8` một lần ở mục trên),
   `CZ_SW_VER v64`.
 
+### §45 — Rà soát bảo mật + tính năng + giao diện (01/12, đêm)
+
+**Bảo mật (kiểm bằng script, không chỉ đọc code)**
+- 12 ca chèn nội dung thử vào `?q= ?genre= ?author= ?couple= ?s= ?u=`, slug lạ, hash,
+  tên truyện/thể loại/mô tả chứa `<script>`, `<img onerror>`, `"><svg onload>`:
+  **0 ca thực thi**, 0 phần tử chèn, 0 lỗi JS — mọi chỗ đi qua `esc()`.
+- Registry độc (genre = `<img src=x onerror=…>`, genre dài 50 ký tự, trùng hoa/thường
+  + khoảng trắng): hiển thị NGUYÊN VĂN dạng chữ, không tạo thẻ, không tràn ngang ở
+  1280/402/320; `genresOf` gộp đúng theo khoá không dấu.
+- CSP giữ nguyên `script-src 'self' + 6 hash`, `object-src 'none'`, `frame-ancestors
+  'self'`; `check_csp` [] sau các thay đổi. `tools/check_secrets.js` **được mở rộng**
+  quét thêm `cz-genres.js` + `the-loai/index.html` (trước đó 2 tệp mới không nằm
+  trong danh sách quét) — 20 tệp, 0 lỗi.
+- Worker `PUT /api/registry` vẫn đòi `X-Admin-Key`; `cleanRegistry` lọc dòng thiếu
+  slug. Rủi ro còn lại (ghi nhận, KHÔNG sửa vì ngoài phạm vi mục này): không giới
+  hạn độ dài từng trường metadata ⇒ một lần ghi ở admin có thể làm phình registry
+  (hiện 67 bộ, mỗi bộ ~0,3 kB).
+
+**Giao diện — 2 lỗi thật đã sửa**
+1. **Nhãn thể loại trên thẻ chưa đủ sàn vùng chạm** (WCAG 2.2 · 2.5.8): đo trên máy
+   chạm 402px chỉ **113×17px** (nhãn “+N” 21×17). Nay `@media (pointer: coarse)` nới
+   nhãn lên **24px cao**, `+N` rộng 25px; đo lại: **0 đích dưới 24px** ở 402 và 320;
+   chuột vẫn giữ hàng meta mảnh 17px như cũ (1280/1024 không đổi).
+2. **Truyện 0 chương: tab “Danh sách chương” trống trơn** — chỉ còn ô tìm + nút
+   “Cũ nhất” + “Tới chương”, không một lời giải thích (ảnh: `love-me-to-hurt-me`).
+   Nay ẩn `#chapBar`, hiện một dòng “Chưa có chương nào. Theo dõi truyện để nhận
+   thông báo khi chương đầu lên sóng.” (`.chnone`, cz-reader.css); `t_story.js`
+   khoá lại (`#chapBar` phải ẩn + có dòng `.chnone`).
+
+**Tính năng (đo bằng Playwright)**
+- `/the-loai/` → thẻ → lọc: 34 bộ, thêm thể loại thứ 2 (OR) = 45 bộ; đổi sắp xếp
+  “Tên A→Z” đổi thứ tự đúng; phân trang 25–34/34; menu đóng bằng Esc và **trả focus
+  về nút**; nút × trên chip: 18×18 + `::before` giãn 5px và bấm được bằng Enter/Space.
+- Nhãn ở `/chuyen-the` → về trang chủ + 1 chip; hàng “Thể loại” trong tab Thông tin
+  là 2 link `/?genre=…`; ⌘K gõ “thể thao” ra đúng 2 bộ kèm dòng “Thể loại: …”.
+- Khối in sẵn của `/the-loai/` (khi có thể loại — đã thử bằng registry mẫu) đọc được
+  **khi TẮT JavaScript**: 25 thẻ, tên khớp 100% với bản JS vẽ, 25 bìa ở bản JS.
+- 10 trang × 2 khổ: 0 lỗi JS, tràn ngang 0, ảnh hỏng 0.
+- `bundle_budget`: không tệp nào chạm ngưỡng cảnh báo (cz-app 30% trần, cz-story 27%).
+- Back/Forward: về đúng trang, chương + bộ lọc còn nguyên (lần đo trước thấy “0
+  chương” là do bộ đó thật sự 0 chương, không phải lỗi bfcache).
+
+**Còn tồn (chờ chủ trang quyết)**
+- Job `browser` của CI đỏ từ 25/11 (cả trên `main`): 3 bài viết cho admin CŨ
+  (`.v2book-table`) + cho dev server có bật `/api`; `continue-on-error` nên không
+  chặn merge. Đề xuất sửa ở PR riêng.
+- `/the-loai` (không gạch chéo) trả 200 với cùng nội dung — chưa có 301 về
+  `/the-loai/`; trùng với `/tac-gia`, `/couple`, `/boc-bai` nên để xử lý một lượt.
+- Mục 1.4 (H1 trang chủ) chưa trình bày; 1.2, 2.4, §3 chưa chọn.
+

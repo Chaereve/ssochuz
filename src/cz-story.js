@@ -746,10 +746,15 @@
      (mở/đóng bằng grid-template-rows nên chiều cao chạy mượt, không giật) */
   function renderChapters() {
     if (!N || !N.canRead) {
-      /* bộ chưa đăng chương: để lưới trống, không lặp lại câu “chưa có chương nào / Sắp ra mắt” */
-      $('#chapGrid').innerHTML = '';
+      /* Bộ chưa đăng chương: KHÔNG lặp lại câu “chưa có chương nào / Sắp ra mắt”
+         (nhãn trạng thái ở đầu trang đã nói) — nhưng tab “Danh sách chương” khi
+         đó chỉ còn ô tìm + 2 nút, trống trơn như hỏng (ảnh 01/12: Love Me To Hurt
+         Me). Vì vậy ẨN cả ô tìm/sắp xếp/Tới chương, chỉ để một dòng mời theo dõi. */
+      $('#chapGrid').innerHTML = '<p class="chnone">Chương đầu chưa lên sóng. Theo dõi truyện để nhận thông báo khi có chương mới.</p>';
+      var cb = $('#chapBar'); if (cb) cb.hidden = true;   /* không để ô tìm/2 nút rỗng trên đầu lời nhắn */
       return;
     }
+    var cb0 = $('#chapBar'); if (cb0) cb0.hidden = false;
     var prog = CZ.progress(N);
     var marks = CZ.marks(N);
     var q = chState.q.toLowerCase();

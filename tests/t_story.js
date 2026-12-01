@@ -144,6 +144,15 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     hasBlogLink: /blogspot\.com/.test(r3.doc.body.innerHTML),
     noContent: (r3.doc.querySelector('#rdText') || {}).innerHTML === ''
   };
+  /* 01/12: tab “Danh sách chương” của bộ 0 chương trước đây TRỐNG TRƠN (chỉ còn ô
+     tìm + nút Cũ nhất + Tới chương) — trông như hỏng. Nay .chapbar bị ẩn và chỉ
+     còn một dòng .chnone mời theo dõi (ảnh chủ trang báo). */
+  out.locked.zeroChap = {
+    barHidden: !!(r3.doc.querySelector('#chapBar') && r3.doc.querySelector('#chapBar').hidden),
+    noneLine: (r3.doc.querySelector('#chapGrid') || {}).textContent.replace(/\s+/g, ' ').trim()
+  };
+  if (!out.locked.zeroChap.barHidden) out.errors0.push('bộ 0 chương: #chapBar (tìm/sắp xếp/Tới chương) phải ẩn, đang hiện');
+  if (!/chưa lên sóng/.test(out.locked.zeroChap.noneLine)) out.errors0.push('bộ 0 chương: #chapGrid phải có dòng .chnone mời theo dõi, KHÔNG lặp “chưa có chương nào” (thấy “' + out.locked.zeroChap.noneLine + '”)');
   if (!out.locked.khongLapCauDai) out.errors0.push('trang truyện còn câu “chưa có chương nào — đang ở trạng thái Sắp ra mắt” (chủ trang yêu cầu bỏ)');
   if (!out.locked.saysSoon) out.errors0.push('bộ “Sắp ra mắt” không còn nhãn trạng thái nào trên trang truyện');
   r3.win.location.hash = '#chuong-1'; await wait(250);

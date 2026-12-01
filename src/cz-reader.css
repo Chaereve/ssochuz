@@ -1003,3 +1003,8 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 @media (max-width: 560px) {
   .sgrp h5 { font-size: 11px; }
   .ibo { height: 40px; } }
+
+/* Bộ CHƯA có chương (01/12/2026): tab “Danh sách chương” trước đây để trống —
+   chỉ còn ô tìm + nút Cũ nhất + Tới chương, trông như hỏng. Nay #chapBar bị ẩn
+   (xem renderChapters() trong src/cz-story.js) và chỉ còn một dòng mời theo dõi. */
+.chnone { margin: 18px 2px 6px; color: var(--mut); font-size: 14px; line-height: 1.6; }
