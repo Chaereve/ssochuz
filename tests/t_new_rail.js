@@ -21,6 +21,11 @@
      3. dữ liệu cũ chưa có `lastChapter` → “<N> chương” (một LƯỢNG — không bao
         giờ đoán một số chương, vì đó chính là chỗ gây hiểu nhầm)
      4. KHÔNG mục nào được in “Chương 2” khi bộ chỉ có 2 chương (mở đầu + 1)
+     5. (01/12/2026) NGOẠI TRUYỆN mang số (“Ngoại truyện 2”) in “Ngoại truyện 2”,
+        KHÔNG in “Chương 2” — bản cũ chỉ nhìn `has` nên gọi nhầm thành chương
+        chính; “Ngoại truyện 3: Tết ở quê” in “Ngoại truyện 3”. Nhãn đi qua
+        CZ.chapLabel (src/shared/chapters.js chapterShortLabel), cùng hợp đồng
+        với thẻ “Đọc tiếp” ở cz-home.js.
 
    Chạy:  node tests/t_new_rail.js
    Điều kiện đạt: errors0 rỗng, thoát mã 0.
@@ -48,6 +53,15 @@ const REG = {
       lastChapter: { t: 'Mở đầu', no: 0 } },
     { slug: 'du-lieu-cu', title: 'Bộ Dữ Liệu Cũ', chapters: 2, countLabel: '2/2',
       updated: '2026-11-21', updatedAt: iso(now - 7200e3) },
+    /* 01/12/2026 — chủ trang: “up ngoại truyện mà nó để chương bình thường”:
+       “Ngoại truyện 2” mang số (của NGOẠI TRUYỆN) nên bản cũ chỉ nhìn `has`
+       mà in “Chương 2”. */
+    { slug: 'ngoai-truyen-so', title: 'Bộ Vừa Lên Ngoại Truyện 2', chapters: 31, countLabel: '31/31',
+      updated: '2026-11-20', updatedAt: iso(now - 3 * 3600e3), pubStatus: 'published', visibility: 'public',
+      lastChapter: { t: 'Ngoại truyện 2', no: 2 } },
+    { slug: 'ngoai-truyen-ten', title: 'Bộ Ngoại Truyện Kèm Tên', chapters: 12, countLabel: '12/12',
+      updated: '2026-11-19', updatedAt: iso(now - 4 * 3600e3), pubStatus: 'published', visibility: 'public',
+      lastChapter: { t: 'Ngoại truyện 3: Tết ở quê', no: 3 } },
   ],
   slides: [],
 };
@@ -73,7 +87,7 @@ const api = (m) => {
     return el ? (el.getAttribute('title') || '') : '';
   };
 
-  ok(CZ.lib().length === 3, 'trang chủ nhận đúng 3 bộ mẫu', CZ.lib().length);
+  ok(CZ.lib().length === 5, 'trang chủ nhận đúng 5 bộ mẫu', CZ.lib().length);
 
   /* 1 · có lastChapter mang số → “Chương <no>” */
   ok(labelOf('mo-dau-chuong-1') === 'Chương 1',
@@ -93,11 +107,26 @@ const api = (m) => {
   const all = [...doc.querySelectorAll('#newRail .nchap')].map((e) => e.textContent.trim());
   ok(!all.some((t) => /^Chương 2$/.test(t)),
     '4) không mục nào in “Chương 2” — chỉ có chương 2 đang là NHÁP, chưa ai đọc được', all.join(' | '));
-  ok(all.length === 3, 'cả 3 bộ đều có nhãn chương', all.join(' | '));
+  ok(all.length === 5, 'cả 5 bộ đều có nhãn chương', all.join(' | '));
 
-  /* thẻ nêu bật + 2 dòng gọn vẫn đúng bố cục tạp chí */
+  /* 5 · NGOẠI TRUYỆN có số → in “Ngoại truyện 2”, KHÔNG in “Chương 2” (01/12) */
+  ok(labelOf('ngoai-truyen-so') === 'Ngoại truyện 2',
+    '5) “Ngoại truyện 2” phải in “Ngoại truyện 2”, không phải “Chương 2”', labelOf('ngoai-truyen-so'));
+  ok(/Chương mới nhất: Ngoại truyện 2/.test(titleOf('ngoai-truyen-so')),
+    '5) tooltip giữ nguyên tên đầy đủ', titleOf('ngoai-truyen-so'));
+  /* 6 · ngoại truyện kèm tên riêng → in đầu tiêu đề, cắt phần sau dấu ngăn cho ngắn */
+  ok(labelOf('ngoai-truyen-ten') === 'Ngoại truyện 3',
+    '6) “Ngoại truyện 3: Tết ở quê” in “Ngoại truyện 3” (bỏ tên riêng, không in “Chương 3”)', labelOf('ngoai-truyen-ten'));
+  ok(!all.some((t) => /^Chương 3$/.test(t)), '6) không mục nào in “Chương 3”', all.join(' | '));
+  /* 7 · hợp đồng của CZ.chapLabel (dùng chung cho Mới cập nhật + Đọc tiếp) */
+  ok(CZ.chapLabel && CZ.chapLabel('Chương 12: Gặp lại') === 'Chương 12', '7) chương chính vẫn in “Chương 12”', CZ.chapLabel && CZ.chapLabel('Chương 12: Gặp lại'));
+  ok(CZ.chapLabel && CZ.chapLabel('Side story: Tết') === 'Side story', '7) “Side story: Tết” in “Side story”', CZ.chapLabel && CZ.chapLabel('Side story: Tết'));
+  ok(CZ.chapLabel && CZ.chapLabel('Chương 15: Ngoại truyện Tết') === 'Chương 15', '7) chương chính mang số thì vẫn là “Chương 15” dù tên có “Ngoại truyện”', CZ.chapLabel && CZ.chapLabel('Chương 15: Ngoại truyện Tết'));
+  ok(CZ.chapLabel && CZ.chapLabel('Lời mở đầu') === 'Lời mở đầu', '7) “Lời mở đầu” in nguyên tên', CZ.chapLabel && CZ.chapLabel('Lời mở đầu'));
+
+  /* thẻ nêu bật + các dòng gọn vẫn đúng bố cục tạp chí */
   ok(doc.querySelectorAll('#newRail .nf').length === 1, 'vẫn đúng 1 thẻ nêu bật');
-  ok(doc.querySelectorAll('#newRail .nr').length === 2, '2 dòng gọn còn lại');
+  ok(doc.querySelectorAll('#newRail .nr').length === 4, '4 dòng gọn còn lại');
 
   /* nhãn không làm vỡ dòng meta: .nchap phải tự cắt “…” */
   const css = fs.readFileSync(path.join(ROOT, 'cz.css'), 'utf8');

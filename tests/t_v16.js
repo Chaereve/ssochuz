@@ -41,7 +41,14 @@ function openPage(file, reg) {
   assert.ok(idx.indexOf('id="dang-xem"') < idx.indexOf('</div><!-- /.rankpair -->'), '#dang-xem phải nằm trong .rankpair');
   assert.ok(/<a class="btm" href="\/chuyen-the">Xem thêm ›<\/a>/.test(idx), 'Chuyển thể Series thiếu nút Xem thêm');
   assert.ok(/<div class="announce" id="announce" role="note" hidden>/.test(idx), 'thiếu #announce ẩn mặc định');
-  assert.ok(idx.includes('?v=20261121r131'), 'đổi ?v= phải sửa PRECACHE + CZ_SW_VER (xem t_pwa.js)');
+  /* 01/12/2026: bản kiểm này từng khoá chuỗi '?v=20261121r131' — trong index.html
+     chuỗi đó CHỈ thuộc thẻ <script cz-dice.js>, mà trang chủ không có #czDiceBox nên
+     bundle bốc bài chạy vô dụng (13 kB chết). Đã bỏ thẻ đó; khoá lại bằng cách đúng
+     nghĩa: mọi tệp tĩnh cz-* phải mang ?v= (đổi ?v= → sửa PRECACHE + CZ_SW_VER). */
+  const idxAssets = [...idx.matchAll(/(?:src|href)="(\/cz[^"]*)"/g)].map((m) => m[1]);
+  assert.ok(idxAssets.length >= 5 && idxAssets.every((u) => /\?v=\d{8}/.test(u)),
+    'mọi tệp tĩnh cz-* trong index.html phải mang ?v= (đổi ?v= phải sửa PRECACHE + CZ_SW_VER — xem t_pwa.js)');
+  assert.ok(!idx.includes('cz-dice.js'), 'trang chủ không được nạp cz-dice.js — không có #czDiceBox, boot() không làm gì');
 
   assert.ok(exists('chuyen-the.html'), 'thiếu trang /chuyen-the');
   const series = read('chuyen-the.html');

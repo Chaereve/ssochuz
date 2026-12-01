@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const worker = (await import(pathToFileURL(path.join(ROOT, 'worker', 'cms.js')).href)).default;
@@ -270,6 +271,164 @@ await t('bỏ khóa (password rỗng): chương công khai, cờ registry biến
 await t('nhập mật mã cho bộ KHÔNG có khóa → 400 rõ ràng', async () => {
   const r = await call('POST', '/api/lock', { body: { slug: 'ma-duong-bi-khoa', password: 'matma-moi-456' } });
   assert.equal(r.status, 400);
+});
+
+/* ====================== 1b. ĐỢT 1.23.0 ==================================== */
+const LOCK_PW = 'goi-y-mat-ma-1';
+await t('1.23 khóa kèm gợi ý: hint được cắt/sạch, KHÔNG vào registry công khai', async () => {
+  const r = await call('POST', '/api/lock/set', { admin: true, body: { slug: 'ma-duong-bi-khoa', password: LOCK_PW, hint: '  tên nhân vật <chính>  viết thường \n' } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(r.body, { ok: true, slug: 'ma-duong-bi-khoa', locked: true });
+  const bj = JSON.parse(kv.m.get('book:ma-duong-bi-khoa').value);
+  assert.equal(bj.lock.hint, 'tên nhân vật chính viết thường', JSON.stringify(bj.lock.hint));
+  assert.ok(!JSON.stringify(kv.m.get('registry').value).includes('nhân vật'), 'gợi ý lộ vào registry!');
+  global.__hint = bj.lock.hint;
+});
+
+await t('1.23 vỏ khóa (cả bộ + mục lục + chương) kèm hint, không kèm salt/hash', async () => {
+  const full = await call('GET', '/api/book/ma-duong-bi-khoa');
+  assert.equal(full.body.locked, true);
+  assert.equal(full.body.hint, global.__hint);
+  assert.ok(!full.text.includes('"salt"') && !full.text.includes('"hash"'), 'lộ salt/hash!');
+  const toc = await call('GET', '/api/book/ma-duong-bi-khoa/toc');
+  assert.equal(toc.status, 403);
+  assert.equal(toc.body.locked, true);
+  assert.equal(toc.body.hint, global.__hint);
+  const ch = await call('GET', '/api/book/ma-duong-bi-khoa/chapter/1');
+  assert.equal(ch.status, 403);
+  assert.equal(ch.body.hint, global.__hint);
+  assert.match(ch.headers.get('cache-control'), /no-store/);
+});
+
+await t('1.23 mật mã dán kèm khoảng trắng/xuống dòng vẫn mở (trim) — trống → 400', async () => {
+  const padded = await call('POST', '/api/lock', { body: { slug: 'ma-duong-bi-khoa', password: '  ' + LOCK_PW + ' \n' } });
+  assert.equal(padded.status, 200, JSON.stringify(padded.body));
+  assert.ok(padded.body.token, 'thiếu token');
+  assert.equal(padded.body.remember, false);
+  assert.ok(padded.body.exp - Math.floor(Date.now() / 1000) <= 6 * 3600 + 5, 'không remember mà hạn dài hơn 6 giờ');
+  const blank = await call('POST', '/api/lock', { body: { slug: 'ma-duong-bi-khoa', password: '   \n' } });
+  assert.equal(blank.status, 400);
+  assert.match(blank.body.error, /Nhập mật mã/);
+});
+
+await t('1.23 sai mật mã → 403 kèm hint + số lượt còn lại của bộ', async () => {
+  const r = await call('POST', '/api/lock', { body: { slug: 'ma-duong-bi-khoa', password: 'sai-ma-roi-1' }, headers: { 'cf-connecting-ip': '10.9.0.1' } });
+  assert.equal(r.status, 403);
+  assert.equal(r.body.hint, global.__hint);
+  assert.ok(Number.isInteger(r.body.triesLeft) && r.body.triesLeft >= 1 && r.body.triesLeft < 40, 'triesLeft lạ: ' + r.body.triesLeft);
+});
+
+await t('1.23 remember:true → token 30 ngày, mở được bộ; không remember → 6 giờ', async () => {
+  const r = await call('POST', '/api/lock', { body: { slug: 'ma-duong-bi-khoa', password: LOCK_PW, remember: true }, headers: { 'cf-connecting-ip': '10.9.0.2' } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.remember, true);
+  const left = r.body.exp - Math.floor(Date.now() / 1000);
+  assert.ok(left > 29 * 86400 && left <= 30 * 86400 + 5, 'hạn remember phải ~30 ngày, thấy ' + left + 's');
+  const open = await call('GET', '/api/book/ma-duong-bi-khoa?token=' + encodeURIComponent(r.body.token));
+  assert.equal(open.status, 200);
+  assert.equal(open.body.chapters.length, 1, 'token 30 ngày không mở được bộ');
+  const plain = await call('POST', '/api/lock', { body: { slug: 'ma-duong-bi-khoa', password: LOCK_PW }, headers: { 'cf-connecting-ip': '10.9.0.3' } });
+  assert.ok(plain.body.exp - Math.floor(Date.now() / 1000) <= 6 * 3600 + 5, 'không remember mà quá 6 giờ');
+  /* Chữ ký ĐÚNG (tự ký bằng secret của bộ thử) nhưng exp quá xa: 20 ngày thì
+     nhận (trần 31 ngày), 40 ngày thì từ chối — client không tự kéo dài được. */
+  const ver = String(JSON.parse(kv.m.get('book:ma-duong-bi-khoa').value).lock.set || '');
+  const nowSec = Math.floor(Date.now() / 1000);
+  const forge = (exp) => crypto.createHmac('sha256', _env.SESSION_SECRET)
+    .update('ma-duong-bi-khoa|' + exp + '|' + ver).digest('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + '.' + exp;
+  const t20 = await call('GET', '/api/book/ma-duong-bi-khoa?token=' + encodeURIComponent(forge(nowSec + 20 * 86400)));
+  assert.equal(t20.status, 200, 'token đúng chữ ký, hạn 20 ngày mà bị từ chối');
+  const t40 = await call('GET', '/api/book/ma-duong-bi-khoa?token=' + encodeURIComponent(forge(nowSec + 40 * 86400)));
+  assert.equal(t40.body.locked, true, 'token exp 40 ngày (quá trần 31 ngày) vẫn mở được!');
+});
+
+await t('1.23 chỉ sửa gợi ý (không gửi password): mật mã giữ nguyên, hint đổi', async () => {
+  const before = JSON.parse(kv.m.get('book:ma-duong-bi-khoa').value).lock;
+  const r = await call('POST', '/api/lock/set', { admin: true, body: { slug: 'ma-duong-bi-khoa', hint: 'gợi ý mới <> thứ hai' } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(r.body, { ok: true, slug: 'ma-duong-bi-khoa', locked: true, hint: 'gợi ý mới thứ hai' });
+  const after = JSON.parse(kv.m.get('book:ma-duong-bi-khoa').value).lock;
+  assert.equal(after.hash.join(','), before.hash.join(','), 'sửa gợi ý mà đổi cả băm mật mã!');
+  assert.equal(after.set, before.set, 'sửa gợi ý mà đổi mốc `set` — token cũ sẽ vô hiệu oan');
+  const toc = await call('GET', '/api/book/ma-duong-bi-khoa/toc');
+  assert.equal(toc.body.hint, 'gợi ý mới thứ hai');
+  const old = await call('POST', '/api/lock', { body: { slug: 'ma-duong-bi-khoa', password: LOCK_PW }, headers: { 'cf-connecting-ip': '10.9.0.4' } });
+  assert.equal(old.status, 200, 'mật mã cũ không mở được sau khi chỉ sửa gợi ý');
+  /* đổi mật mã KHÔNG gửi hint → giữ gợi ý cũ */
+  const rot = await call('POST', '/api/lock/set', { admin: true, body: { slug: 'ma-duong-bi-khoa', password: 'matma-moi-789' } });
+  assert.equal(rot.status, 200);
+  assert.equal(JSON.parse(kv.m.get('book:ma-duong-bi-khoa').value).lock.hint, 'gợi ý mới thứ hai');
+  /* hint rỗng = xoá gợi ý */
+  const clr = await call('POST', '/api/lock/set', { admin: true, body: { slug: 'ma-duong-bi-khoa', hint: '' } });
+  assert.equal(clr.body.hint, '');
+  assert.ok(!('hint' in JSON.parse(kv.m.get('book:ma-duong-bi-khoa').value).lock), 'hint rỗng phải bị xoá khỏi bản ghi');
+  await call('POST', '/api/lock/set', { admin: true, body: { slug: 'ma-duong-bi-khoa', password: LOCK_PW, hint: global.__hint } });
+});
+
+await t('1.23 trần theo BỘ: đủ 40 lần sai (mọi IP cộng dồn) → 429, chặn cả mật mã ĐÚNG', async () => {
+  /* mỗi lần thử một IP mới để giới hạn theo IP (20/15 phút) không chặn trước */
+  let hits = 0, blocked = null, firstLeft = -1;
+  for (let i = 0; i < 60 && !blocked; i++) {
+    const r = await call('POST', '/api/lock', { body: { slug: 'ma-duong-bi-khoa', password: 'sai-' + i }, headers: { 'cf-connecting-ip': '10.11.' + Math.floor(i / 250) + '.' + (i % 250 + 1) } });
+    if (r.status === 429) blocked = r; else { assert.equal(r.status, 403, JSON.stringify(r.body)); if (firstLeft < 0) firstLeft = r.body.triesLeft; hits++; }
+  }
+  assert.ok(blocked, '60 lần sai mà vẫn chưa chặn theo bộ');
+  assert.match(blocked.body.error, /quá nhiều lần nhập sai/);
+  assert.ok(blocked.body.retryAfter >= 1 && blocked.body.retryAfter <= 900, 'retryAfter lạ: ' + blocked.body.retryAfter);
+  /* lần sai ĐẦU trong vòng lặp nói còn bao nhiêu lượt (SAU lần đó) → nhận đúng
+     bấy nhiêu lần nữa rồi chặn */
+  assert.ok(firstLeft >= 1 && firstLeft <= 40, 'triesLeft của lần sai đầu lạ: ' + firstLeft);
+  assert.equal(hits, firstLeft + 1, 'phải chặn đúng khi hết lượt của bộ (còn ' + firstLeft + ' sau lần đầu, thấy ' + hits + ' lần 403)');
+  /* KV chỉ ghi ở mốc 2/10/20/30/40 — giá trị cuối là 40 */
+  assert.equal(kv.m.get('rl:lockfail:ma-duong-bi-khoa').value, '40');
+  /* đang chặn thì mật mã ĐÚNG cũng không qua (chặn dò là chặn cả cửa) */
+  const right = await call('POST', '/api/lock', { body: { slug: 'ma-duong-bi-khoa', password: LOCK_PW }, headers: { 'cf-connecting-ip': '10.12.0.1' } });
+  assert.equal(right.status, 429);
+  /* nhật ký có đúng MỘT dòng cảnh báo dò mật mã cho bộ này */
+  const log = JSON.parse(kv.m.get('log').value).filter((x) => /nghi đang dò mật mã: ma-duong-bi-khoa/.test(x.text));
+  assert.equal(log.length, 1, 'thiếu/thừa dòng nhật ký cảnh báo: ' + log.length);
+  assert.equal(log[0].kind, 'bao-mat');
+  /* bộ KHÁC không bị ảnh hưởng */
+  await call('POST', '/api/lock/set', { admin: true, body: { slug: 'bo-khac', password: 'bo-khac-matma' } });
+  const other = await call('POST', '/api/lock', { body: { slug: 'bo-khac', password: 'bo-khac-matma' }, headers: { 'cf-connecting-ip': '10.12.0.2' } });
+  assert.equal(other.status, 200, 'bộ khác bị kéo theo chặn');
+});
+
+await t('1.23 GET /api/admin/lockfail: cần admin, liệt kê bộ đang bị nhập sai', async () => {
+  const no = await call('GET', '/api/admin/lockfail');
+  assert.equal(no.status, 401);
+  const r = await call('GET', '/api/admin/lockfail', { admin: true });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.limit, 40);
+  assert.equal(r.body.windowSec, 900);
+  const row = r.body.items.find((x) => x.slug === 'ma-duong-bi-khoa');
+  assert.ok(row && row.n === 40, JSON.stringify(r.body.items));
+  assert.ok(!r.body.items.some((x) => x.slug === 'bo-khac'), 'bộ không có lần sai nào vẫn bị liệt kê');
+  assert.match(r.headers.get('cache-control'), /no-store/);
+});
+
+await t('1.23 mở bằng token: cache-control private, no-store ở cả 3 đường đọc', async () => {
+  const got = await call('POST', '/api/lock', { body: { slug: 'bo-khac', password: 'bo-khac-matma' }, headers: { 'cf-connecting-ip': '10.13.0.1' } });
+  const tok = got.body.token;
+  for (const p of ['/api/book/bo-khac?token=', '/api/book/bo-khac/toc?token=', '/api/book/bo-khac/chapter/1?token=']) {
+    const r = await call('GET', p + encodeURIComponent(tok));
+    assert.equal(r.status, 200, p);
+    assert.match(r.headers.get('cache-control'), /^private, no-store$/, p + ': ' + r.headers.get('cache-control'));
+  }
+  /* chưa mở (không token) vẫn là vỏ 403/locked, không phải nội dung */
+  const shell = await call('GET', '/api/book/bo-khac/toc');
+  assert.equal(shell.status, 403);
+});
+
+await t('1.23 gửi password rỗng kèm hint vẫn là BỎ KHÓA (trường rỗng ≠ thiếu trường)', async () => {
+  const r = await call('POST', '/api/lock/set', { admin: true, body: { slug: 'ma-duong-bi-khoa', password: '', hint: 'khong-ghi-nua' } });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.deepEqual(r.body, { ok: true, slug: 'ma-duong-bi-khoa', locked: false });
+  assert.ok(!JSON.parse(kv.m.get('book:ma-duong-bi-khoa').value).lock, 'vẫn còn khóa!');
+  /* bỏ khóa xong: mục lục công khai trở lại */
+  const toc = await call('GET', '/api/book/ma-duong-bi-khoa/toc');
+  assert.equal(toc.status, 200);
+  assert.ok(Array.isArray(toc.body.chapters));
+  assert.ok(!('hint' in toc.body), 'bỏ khóa rồi mà vẫn còn hint');
 });
 
 /* ============================ 2. ẢNH TRONG CHƯƠNG =========================== */

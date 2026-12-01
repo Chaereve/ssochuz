@@ -121,7 +121,17 @@ export class AdminApi {
      thấy id đã có trong kho thì trả URL cũ, không ghi thêm bản sao — chỗ tiết
      kiệm dung lượng nhiều nhất khi dán lại cùng một tấm ảnh. */
   postImage(image) { return this.request('/api/img', { method: 'POST', body: { data: image.data, type: image.type, kind: image.kind || '', id: image.id || '' } }); }
-  lockSet(slug, password) { return this.request('/api/lock/set', { method: 'POST', body: { slug, password } }); }
+  /* 1.23.0: `hint` (gợi ý khi quên mật mã) gửi kèm khi đặt/đổi mật mã; KHÔNG gửi
+     trường hint khi bỏ khóa (password rỗng) — giữ đúng nghĩa "rỗng = bỏ khóa".
+     lockHint = chỉ sửa gợi ý (Worker: không có trường password + có hint). */
+  lockSet(slug, password, hint) {
+    const body = { slug, password: password || '' };
+    if (hint !== undefined && password) body.hint = String(hint || '');
+    return this.request('/api/lock/set', { method: 'POST', body });
+  }
+  lockHint(slug, hint) { return this.request('/api/lock/set', { method: 'POST', body: { slug, hint: String(hint || '') } }); }
+  /* bộ nào đang bị nhập sai mật mã nhiều trong 15 phút (đếm trên Worker, KV tự hết hạn) */
+  lockFails() { return this.request('/api/admin/lockfail'); }
   recount() { return this.request('/api/recount', { method: 'POST' }); }
   /* chuyển book/ảnh cũ trong KV sang overflow (Supabase/R2) — Worker xử theo lô,
      gọi lặp tới khi done:true. body: {limit?, only?: 'books'|'covers'|'images'} */

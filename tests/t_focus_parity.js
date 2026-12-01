@@ -28,7 +28,10 @@ const RCSS = strip(read('src/cz-reader.css'));
 
 /* ---------- 1. mọi điều khiển thứ cấp phải có :focus-visible ---------- */
 const PUB = ['#toTop', '#czJump', '.pg button', '.stab', '.tab', '.space-shelf',
-  '.space-history-row', '.ovchip', '.tile', '.lnk', 'a.u', 'summary',
+  '.space-history-row', '.lnk', 'a.u', 'summary',
+  /* 01/12/2026: bỏ '.ovchip', '.tile' — không markup/script công khai nào còn dựng
+     hai lớp đó nên đã xoá khỏi cz.css; thêm '.pcard' (thẻ người có khung, có hover). */
+  '.pcard',
   /* thẻ liên kết trang chủ (đợt 1.28) */
   '.nf', '.nr', '.wrank', '.rank', '.w3r', '.w3p', '.wcard', '.followbtn',
   '.personal-card-title'];

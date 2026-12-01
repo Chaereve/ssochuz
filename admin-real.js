@@ -947,6 +947,9 @@
       : 0;
     S.chapterBook = slug;
     delete S.models['chapter-title'];
+    /* gợi ý mật mã của bộ đang mở Sửa bộ: lấy từ bản trọn vừa tải (KV), không
+       phải từ registry (registry chỉ có cờ lock, không có gợi ý) */
+    if (slug === S.selectedBook) S.models['eb-hint'] = bookHint(slug);
     S.savedAt = '';
     syncChaptersToState();
     syncBookCountsInState(slug, arr);
@@ -1455,24 +1458,85 @@
     }, 'Xoá vĩnh viễn');
   }
 
+  /* Gợi ý mật mã đang lưu trên KV của bộ đang mở (GET /api/book với ADMIN_KEY
+     đọc trọn bộ, gồm lock.hint). Chưa tải bộ / bộ khác / chưa khóa ⇒ ''. */
+  function bookHint(slug) {
+    return (BOOK && BOOK_SLUG === slug && BOOK.lock && BOOK.lock.hint) ? String(BOOK.lock.hint) : '';
+  }
+  function setLocalLock(slug, locked, hint) {
+    if (!BOOK || BOOK_SLUG !== slug) return;
+    if (!locked) { delete BOOK.lock; return; }
+    if (!BOOK.lock || typeof BOOK.lock !== 'object') BOOK.lock = {};
+    if (hint) BOOK.lock.hint = hint; else delete BOOK.lock.hint;
+  }
   function realSetLock(v) {
     if (!ensureOnline()) return;
     var slug = S.selectedBook;
     if (!slug) return;
     var b = M.getBook(slug);
     if (v === 1) {
-      var p1 = val('eb-pass'), p2 = val('eb-pass2');
-      if (p1.length < 8 || p1 !== p2) { say('Mật mã tối thiểu 8 ký tự và phải khớp nhau.', 'bad'); return; }
-      M.openStrong('Đặt / đổi mật mã', 'Ghi mật mã mới lên KV cho bộ này.', 'ĐẶT KHOÁ', function () {
-        apiCall('/api/lock/set', { method: 'POST', body: { slug: slug, password: p1 } })
-          .then(function () { b.lock = true; say('Đã đặt mật mã trên KV.'); redraw(); }).catch(fail);
+      var p1 = val('eb-pass'), p2 = val('eb-pass2'), hint = val('eb-hint');
+      /* công tắc "Đang khóa bộ này" cũng gọi đường này: sai validate phải vẽ lại
+         để công tắc bật nhấp nháy trả về đúng trạng thái KV (nó không có data-model) */
+      if (p1.length < 8 || p1 !== p2) { say('Mật mã tối thiểu 8 ký tự và phải khớp nhau.', 'bad'); redraw(); return; }
+      if (hint.length > 120) { say('Gợi ý tối đa 120 ký tự (hiện ' + hint.length + ').', 'bad'); redraw(); return; }
+      /* gửi kèm `hint`: Worker lưu gợi ý cùng lúc với mật mã; ô để trống = xoá gợi ý cũ */
+      M.openStrong('Đặt / đổi mật mã', 'Ghi mật mã mới lên KV cho bộ này.' + (hint ? ' Gợi ý khi quên: “' + hint + '”.' : ''), 'ĐẶT KHOÁ', function () {
+        apiCall('/api/lock/set', { method: 'POST', body: { slug: slug, password: p1, hint: hint } })
+          .then(function () {
+            b.lock = true; setLocalLock(slug, true, hint); S.models['eb-hint'] = hint;
+            say('Đã đặt mật mã trên KV.' + (hint ? ' Đã lưu gợi ý.' : '')); redraw();
+          }).catch(fail);
       }, 'Đặt khoá');
     } else {
       M.openStrong('Bỏ khoá mật mã', 'Gỡ mật mã khỏi KV. Gõ đúng slug để xác nhận.', slug, function () {
         apiCall('/api/lock/set', { method: 'POST', body: { slug: slug, password: '' } })
-          .then(function () { b.lock = false; say('Đã bỏ khoá trên KV.'); redraw(); }).catch(fail);
+          .then(function () {
+            b.lock = false; setLocalLock(slug, false, ''); S.models['eb-hint'] = '';
+            say('Đã bỏ khoá trên KV.'); redraw();
+          }).catch(fail);
       }, 'Bỏ khoá');
     }
+  }
+  /* Chỉ sửa gợi ý, KHÔNG đổi mật mã: body {slug, hint} KHÔNG có trường password —
+     Worker 1.23.0 coi "thiếu password + có hint + bộ đang khóa" là sửa gợi ý.
+     Gửi password rỗng sẽ là BỎ KHÓA, nên không bao giờ thêm trường đó vào đây.
+     Bộ chưa khóa thì từ chối tại máy (Worker sẽ hiểu là bỏ khóa + ghi nhật ký oan). */
+  function realSaveLockHint() {
+    if (!ensureOnline()) return;
+    var slug = S.selectedBook;
+    if (!slug) return;
+    var b = M.getBook(slug);
+    if (!b.lock) { say('Bộ này chưa khóa — đặt mật mã trước, gợi ý lưu kèm lần đó.', 'bad'); return; }
+    var hint = val('eb-hint');
+    if (hint.length > 120) { say('Gợi ý tối đa 120 ký tự (hiện ' + hint.length + ').', 'bad'); return; }
+    apiCall('/api/lock/set', { method: 'POST', body: { slug: slug, hint: hint } })
+      .then(function (r) {
+        var h = (r && typeof r.hint === 'string') ? r.hint.replace(/\s+/g, ' ').trim() : hint;
+        setLocalLock(slug, true, h); S.models['eb-hint'] = h;
+        say(h ? 'Đã lưu gợi ý mật mã.' : 'Đã xoá gợi ý mật mã.');
+      })
+      .catch(fail);
+  }
+  /* Lượt nhập sai mật mã của bộ đang mở trong cửa sổ 15 phút (Worker ghi KV từ
+     lần sai thứ 2, nên 0 = chưa ghi nhận). Toạ độ lấy từ /api/admin/lockfail. */
+  function realLockFail() {
+    if (!ensureOnline()) return;
+    var slug = S.selectedBook;
+    if (!slug) return;
+    apiCall('/api/admin/lockfail')
+      .then(function (r) {
+        var items = (r && Array.isArray(r.items)) ? r.items : [];
+        var it = items.find(function (x) { return !!x && x.slug === slug; });
+        var n = it ? (Number(it.n) || 0) : 0;
+        var lim = (r && r.limit) ? Number(r.limit) : 40;
+        var win = (r && r.windowSec) ? Math.max(1, Math.round(Number(r.windowSec) / 60)) : 15;
+        var span = win + ' phút qua';
+        if (n >= lim) say('ĐANG TẠM CHẶN: ' + n + '/' + lim + ' lần nhập sai trong ' + span + '.', 'bad');
+        else if (n > 0) say(n + '/' + lim + ' lần nhập sai trong ' + span + '.', 'warn');
+        else say('Chưa ghi nhận lần nhập sai nào của bộ này trong ' + span + '.', 'ok');
+      })
+      .catch(fail);
   }
 
   function realCloneBook() {
@@ -2938,6 +3002,8 @@
   /* xuất để bài kiểm gọi trực tiếp (không có UI nào chạm tới hàm này) */
   window.mergeNewerUpdated = mergeNewerUpdated;
   window.setLock = realSetLock;
+  window.saveLockHint = realSaveLockHint;
+  window.lockFail = realLockFail;
   window.saveHomepage = realSaveHomepage;
   window.bloggerImport = realBloggerImport;
   window.exportBooks = realExport;
@@ -2967,6 +3033,7 @@
     S.models['eb-sum'] = meta.synFull || meta.syn || b.syn || '';
     S.models['eb-cover'] = meta.thumb || b.thumb || '';
     S.models['eb-pass'] = ''; S.models['eb-pass2'] = '';
+    S.models['eb-hint'] = bookHint(b.slug || b.id);
     S.couples.eb = String(b.c || '').split(/,\s*/).filter(Boolean);
     if (!S.couples.eb.length) S.couples.eb = [''];
   };

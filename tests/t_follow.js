@@ -1,6 +1,6 @@
 /* Personal home blocks + versioned guest follow/progress + async reader follow.
    Public TOCs are batched through one Worker endpoint; no per-story polling. */
-const { page, dataFetch, ROOT } = require('./mk');
+const { page, dataFetch, ROOT, read } = require('./mk');
 const fs = require('fs'), path = require('path');
 const REG = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/registry.json'), 'utf8'));
 const readBook = slug => JSON.parse(fs.readFileSync(path.join(ROOT, 'data/book', slug + '.json'), 'utf8'));
@@ -90,6 +90,13 @@ function supabaseStub(w) {
   /* r120: bộ bài là cả kho. Truyện này vừa được máy ghi tiến độ nên bị luật
      “bỏ truyện đọc trong 14 ngày” loại — chuyện đó KHÔNG được biến bộ bài
      thành “chỉ còn truyện đang theo dõi” như bản cũ. */
+  /* 01/12/2026: index.html KHÔNG còn nạp cz-dice.js (13 kB chết trên trang chủ —
+     nút bốc bài đã gỡ từ 1.20, #czDiceBox không có nên boot() không làm gì).
+     Bài này chỉ mượn phiên đăng nhập + tiến độ của trang chủ để hỏi bộ bài, nên
+     nạp thẳng bundle bốc bài vào trang sau khi cz-app.js đã chạy. */
+  if (!win.CZDice) win.eval(read('cz-dice.js'));
+  ok(!!win.CZDice, 'bundle bốc bài nạp được vào trang (CZDice có mặt)');
+  ok(!/[<]script[^>]*cz-dice\.js/.test(read('index.html')), 'trang chủ không được nạp cz-dice.js — không có gì dùng, 13 kB thừa');
   const candidates = win.CZDice.candidates();
   ok(candidates.length >= 4, 'bộ bài phải còn nhiều lá của cả kho để bốc');
   ok(candidates.some(item => item.slug !== story.slug),

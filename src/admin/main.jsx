@@ -574,11 +574,11 @@ function App() {
     return res;
   }
 
-  async function setBookLock(slug, password) {
+  async function setBookLock(slug, password, hint) {
     try {
       if (!state.online) throw new Error('Khóa mật mã cần nối Worker bằng ADMIN_KEY.');
       ensureQuota(4, password ? 'khóa/đổi mật mã' : 'bỏ khóa mật mã');
-      const res = await api.lockSet(slug, password || '');
+      const res = await api.lockSet(slug, password || '', hint);
       trackQuotaWrite(4, password ? 'khóa/đổi mật mã' : 'bỏ khóa mật mã');
       const registry = cloneRegistry(store.getState().registry || state.registry);
       const item = (registry.lib || []).find((book) => book.slug === slug);
@@ -587,6 +587,31 @@ function App() {
       toast(res && res.locked ? 'Đã đặt/đổi mật mã.' : 'Đã bỏ khóa mật mã.', 'ok');
       return res;
     } catch (error) { toast('Khóa mật mã lỗi: ' + (error.message || error), 'err'); throw error; }
+  }
+
+  /* 1.23.0: bộ nào đang bị nhập sai mật mã nhiều trong 15 phút (Worker đếm, KV
+     tự hết hạn). Chế độ tĩnh thì không hỏi — trả rỗng cho panel khỏi báo lỗi. */
+  function loadLockFails() {
+    if (!state.online) return Promise.resolve({ items: [] });
+    return api.lockFails().catch(() => ({ items: [] }));
+  }
+
+  /* 1.23.0: chỉ đổi gợi ý khi quên mật mã — mật mã và token đang phát giữ nguyên. */
+  async function setLockHint(slug, hint) {
+    try {
+      if (!state.online) throw new Error('Đổi gợi ý cần nối Worker bằng ADMIN_KEY.');
+      ensureQuota(4, 'đổi gợi ý mật mã');
+      const res = await api.lockHint(slug, hint);
+      trackQuotaWrite(4, 'đổi gợi ý mật mã');
+      const next = Object.assign({}, bookCache[slug] || {});
+      if (next && next.lock) {
+        if (res && res.hint) next.lock = Object.assign({}, next.lock, { hint: res.hint });
+        else { const l = Object.assign({}, next.lock); delete l.hint; next.lock = l; }
+        setBookCache((cur) => Object.assign({}, cur, { [slug]: next }));
+      }
+      toast(res && res.hint ? 'Đã lưu gợi ý.' : 'Đã xoá gợi ý.', 'ok');
+      return res;
+    } catch (error) { toast('Đổi gợi ý lỗi: ' + (error.message || error), 'err'); throw error; }
   }
 
   async function unlockBook(slug) {
@@ -1068,7 +1093,7 @@ function App() {
   if (activeTab === 'overview') pane = <Overview state={state} onReload={reload} onTodo={handleTodo} />;
   else if (activeTab === 'list') pane = <BookList registry={state.registry} selected={selected} onSelected={setSelected} onEdit={editSlug} onNew={() => setActiveTab('new')} onBulkUpdate={bulkUpdate} onDelete={deleteBook} apiBase={state.apiBase} initialQuery={listQuery} writeBlocked={writeBlocked} />;
   else if (activeTab === 'new') pane = <NewBook registry={state.registry} onCreate={createBook} onUploadImage={uploadImage} apiBase={state.apiBase} writeBlocked={writeBlocked} online={state.online} />;
-  else if (activeTab === 'edit') pane = <BookEditor registry={state.registry} slug={currentSlug} bookData={bookCache[currentSlug]} bookLoading={bookLoading} bookError={bookErrors[currentSlug]} apiBase={state.apiBase} onLoadBook={loadBookForEdit} onSave={saveMeta} onSaveBook={saveBookChapters} onSaveChapter={saveChapterKv} onDeleteChapter={deleteChapterKv} onMoveChapter={moveChapterKv} onUploadImage={uploadImage} onLock={setBookLock} onUnlock={unlockBook} onDuplicate={duplicateBook} onBack={() => setActiveTab('list')} onDelete={deleteBook} writeBlocked={writeBlocked} online={state.online} shortcuts={shortcutsApi} />;
+  else if (activeTab === 'edit') pane = <BookEditor registry={state.registry} slug={currentSlug} bookData={bookCache[currentSlug]} bookLoading={bookLoading} bookError={bookErrors[currentSlug]} apiBase={state.apiBase} onLoadBook={loadBookForEdit} onSave={saveMeta} onSaveBook={saveBookChapters} onSaveChapter={saveChapterKv} onDeleteChapter={deleteChapterKv} onMoveChapter={moveChapterKv} onUploadImage={uploadImage} onLock={setBookLock} onLockHint={setLockHint} onLockFails={loadLockFails} onUnlock={unlockBook} onDuplicate={duplicateBook} onBack={() => setActiveTab('list')} onDelete={deleteBook} writeBlocked={writeBlocked} online={state.online} shortcuts={shortcutsApi} />;
   else if (activeTab === 'chapters') pane = <ChaptersHub registry={state.registry} apiBase={state.apiBase} onEdit={editSlug} />;
   else if (activeTab === 'homepage') pane = <HomepageCMS registry={state.registry} apiBase={state.apiBase} onSave={saveHomepage} writeBlocked={writeBlocked} online={state.online} />;
   else if (activeTab === 'users') pane = <UsersPanel registry={state.registry} onEdit={editSlug} onFilterAuthor={(name) => { setListQuery(name); setActiveTab('list'); }} />;
