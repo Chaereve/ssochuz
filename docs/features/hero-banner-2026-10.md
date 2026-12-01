@@ -1509,10 +1509,12 @@ Admin). Hai mục còn lại:
 
 - **Dòng meta thẻ** (đã sửa, `2cf0a2d`): `.cardwrap .meta` dùng `gap: 5px`; trong
   hộp flex dấu cách đầu/cuối chữ bị bỏ nên ` · ` dính thành `2022·`.
-- **Dòng “mới nhất …” ở /the-loai/** đã thử bỏ `text-overflow: ellipsis` nhưng
-  Playwright cho thấy bỏ đi thì cột chữ phình quá lề khung (đo 1280/402/320: `metaW`
-  bằng nhau nhưng chữ lòi ra ngoài `.gbody`) ⇒ **giữ nguyên như cũ**, `ellipsis` cắt
-  cuối dòng là hành vi đúng (tên bộ dài thì “…” là chấp nhận được).
+- **Dòng “mới nhất …” ở /the-loai/** có nhận xét là tên bộ dài bị cắt “…” ngay sau
+  chữ “mới nhất” (ảnh 1280: “mới nhất Cô Vợ Hồ Đanh Đá Của …”). Đã cân nhắc bỏ
+  `text-overflow` cho dòng này nhưng **giữ nguyên**: bỏ đi thì chữ lòi khỏi khung
+  thẻ (cột chữ là `overflow: hidden`, không có chỗ xuống dòng), và cắt “…” ở cuối
+  tên bộ là cách gọn nhất. Muốn hết cắt thì phải đổi bố cục thẻ (2 dòng meta) —
+  việc đó cần chủ trang duyệt trước.
 - **`tools/audit_a11y.mjs`** trước đây quét /the-loai/ với registry thật (0/67 bộ có
   thể loại) ⇒ chỉ thấy `.gempty`, chưa một lần thấy `.gcard`/`.gth img`/`.gmeta`.
   Giờ `fetchPublic` gán thể loại mẫu cho 12 bộ có bìa **trong bộ nhớ bài audit**
