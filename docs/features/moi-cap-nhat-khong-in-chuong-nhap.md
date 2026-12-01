@@ -83,3 +83,38 @@ nó là chỗ gây hiểu nhầm.
   liệu cũ, và không mục nào in “Chương 2”.
 - `tests/t_home.js`: nhãn chương chấp nhận “Chương N” hoặc “N chương”; mẫu
   chưa có `lastChapter` thì phải là “N chương”.
+
+## 01/12/2026 — ngoại truyện bị gọi thành “Chương N”
+
+> “sửa lại phần hiển thị chương vừa up, t up ngoại truyện mà nó để chương bình
+> thường”
+
+Nguyên nhân: nhãn ở mục “Mới cập nhật” (và thẻ “Đọc tiếp” của người theo dõi)
+chỉ hỏi `parseChapterTitle(...).has` — *tiêu đề có mang số không* — rồi in
+`“Chương ” + no`. “Ngoại truyện 2” **có** số (số của ngoại truyện, `kind =
+'extra'`) nên bị in thành “Chương 2”: vừa sai loại chương, vừa trùng tên một
+chương chính khác của cùng bộ.
+
+Sửa (chỉ phía web — `lastChapter.t` trong registry vốn đã giữ nguyên tiêu đề,
+không cần deploy Worker hay ghi KV):
+
+- `src/shared/chapters.js`: thêm `chapterShortLabel(title)` — chương chính có
+  số → “Chương 12” / “Chương 12.5”; còn lại (ngoại truyện, lời mở đầu, lời kết,
+  lời tác giả, chương không số) → **đầu tiêu đề có từ khoá**, cắt phần tên riêng
+  sau dấu ngăn cho ngắn: “Ngoại truyện 2”, “Side story”, “Lời mở đầu”.
+  “Chương 15: Ngoại truyện Tết” vẫn là “Chương 15” (mang số chương chính).
+- `src/cz-app.js`: expose `CZ.chapLabel`.
+- `src/cz-home.js`: `railChapLabel()` (Mới cập nhật) và nhãn thẻ “Đọc tiếp”
+  dùng `CZ.chapLabel`.
+
+| Dữ liệu `lastChapter.t` | Trước | Sau |
+|---|---|---|
+| `Ngoại truyện 2` | Chương 2 ❌ | **Ngoại truyện 2** |
+| `Ngoại truyện 3: Tết ở quê` | Chương 3 ❌ | **Ngoại truyện 3** |
+| `Chương 12: Gặp lại` | Chương 12 | Chương 12 |
+| `Chương 15: Ngoại truyện Tết` | Chương 15 | Chương 15 |
+| `Lời mở đầu` / `Side story: Tết` | Lời mở đầu / Side story: Tết | Lời mở đầu / **Side story** |
+
+Test: `tests/t_new_rail.js` thêm hai bộ mẫu (ngoại truyện có số / kèm tên) và
+hợp đồng của `CZ.chapLabel` — 19 kiểm tra. `?v=` của `cz-app.js`/`cz-home.js`
+đổi, `CZ_SW_VER` → `20261201v55`.

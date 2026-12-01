@@ -9,7 +9,7 @@
      4. TIỆN ÍCH  : esc, định dạng ngày/số, đường dẫn truyện/đọc
    Mọi trang chỉ cần nạp 2 file:  cz-config.js  →  cz-app.js
    ========================================================================== */
-import { parseChapterTitle, nextMainChapterNo, chapterIsEmpty, chapterHasMedia } from './shared/chapters.js';
+import { parseChapterTitle, nextMainChapterNo, chapterIsEmpty, chapterHasMedia, chapterShortLabel } from './shared/chapters.js';
 import { mirrorPath, MIRROR_DIR } from './shared/cover-mirror.js';
 import COVER_MANIFEST from './shared/covers-manifest.json';
 var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
@@ -3707,6 +3707,9 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     /* bóc tên chương dùng chung (src/shared/chapters.js): trang truyện, mục
        lục, nhảy chương — và trang quản trị đều qua đây, khỏi lệch nhau */
     chapInfo: function (t) { return parseChapterTitle(t); },
+    /* nhãn ngắn “vừa lên chương nào” cho các danh sách ngoài trang truyện (Mới
+       cập nhật, Đọc tiếp): ngoại truyện in “Ngoại truyện 2”, KHÔNG in “Chương 2” */
+    chapLabel: function (t) { return chapterShortLabel(t); },
     chapNextNo: nextMainChapterNo,
     chapEmpty: chapterIsEmpty,
     chapHasMedia: chapterHasMedia,

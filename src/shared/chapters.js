@@ -143,6 +143,28 @@ export function parseChapterTitle(title) {
   return { no: 0, has: false, kind, group: chapterGroup(full), name: full, full };
 }
 
+/* Nhãn NGẮN để nói “vừa lên chương nào” ở các danh sách ngoài trang truyện
+   (Mới cập nhật, thẻ Đọc tiếp). Khác parseChapterTitle: đây là chữ để ĐỌC.
+     · chương chính có số  → “Chương 12” / “Chương 12.5” (bỏ tên riêng cho ngắn)
+     · chương chính không số, mở đầu, lời kết, lời tác giả, ngoại truyện
+                            → giữ nguyên ĐẦU tiêu đề có từ khoá (“Ngoại truyện 2”,
+                              “Lời mở đầu”, “Side story”), cắt phần tên riêng sau
+                              dấu ngăn để nhãn không dài.
+   Vì sao tách hàm: bản cũ của rail chỉ nhìn `has` — “Ngoại truyện 2” có số
+   (của ngoại truyện) nên in thành “Chương 2”, trùng tên chương chính và sai
+   hẳn loại chương (chủ trang báo 01/12: “up ngoại truyện mà nó để chương
+   bình thường”). */
+export function chapterShortLabel(title) {
+  const p = parseChapterTitle(title);
+  const full = String(p.full || '').trim();
+  if (!full) return '';
+  if (p.kind === 'main') return p.has ? ('Chương ' + p.no) : full;
+  /* “Chương 15: Ngoại truyện Tết” là chương chính mang số — vẫn in “Chương 15” */
+  if (p.has && CHAP_NUM_RE.test(full)) return 'Chương ' + p.no;
+  const head = full.split(/[:.\-–—]/)[0].replace(/\s+/g, ' ').trim();
+  return head.length <= 40 ? head : full.slice(0, 40);
+}
+
 /* Số chương CHÍNH tiếp theo để gợi ý khi thêm chương:
    · Bộ có “Lời mở đầu”/giới thiệu rồi mới tới chương số → lấy số chính lơn
      nhất + 1 (không tính phần mở đầu, không tính ngoại truyện).

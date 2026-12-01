@@ -150,9 +150,15 @@
      không bao giờ bị hiểu nhầm thành chương vừa ra. */
   function railChapLabel(n) {
     var last = n && n.lastChapter;
-    if (last && String(last.t || '').trim()) {
-      var info = CZ.chapInfo ? CZ.chapInfo(String(last.t)) : null;
-      return info && info.has ? ('Chương ' + info.no) : String(last.t).trim();
+    var t = last && String(last.t || '').trim();
+    if (t) {
+      /* CZ.chapLabel (src/shared/chapters.js): chương chính in “Chương 12”;
+         ngoại truyện / mở đầu / lời kết in đúng đầu tiêu đề (“Ngoại truyện 2”).
+         Bản cũ chỉ hỏi `has` nên “Ngoại truyện 2” (số của ngoại truyện) in thành
+         “Chương 2” — chủ trang báo 01/12. */
+      if (CZ.chapLabel) return CZ.chapLabel(t);
+      var info = CZ.chapInfo ? CZ.chapInfo(t) : null;
+      return info && info.has && info.kind === 'main' ? ('Chương ' + info.no) : t;
     }
     var c = parseInt((n && n.chapters) || 0, 10) || 0;
     return c > 0 ? (c + ' chương') : '';
@@ -298,8 +304,8 @@
         var last = item.toc.chapters && item.toc.chapters.length ? item.toc.chapters[item.toc.chapters.length - 1] : null;
         var index = Math.max(1, Number(last && last.index) || item.count);
         var rawTitle = last && String(last.title || '').trim();
-        var info = rawTitle && CZ.chapInfo ? CZ.chapInfo(rawTitle) : null;
-        var chapLabel = info && info.has ? ('Chương ' + info.no) : (rawTitle || ('Chương ' + index));
+        /* nhãn chương mới nhất: ngoại truyện in “Ngoại truyện 2”, không in “Chương 2” */
+        var chapLabel = rawTitle && CZ.chapLabel ? CZ.chapLabel(rawTitle) : (rawTitle || ('Chương ' + index));
         var url = item.story.locked ? CZ.storyURL(item.story.slug) : CZ.readURL(item.story.slug, index);
         var badge = chapLabel + ' · ' + item.unseen + ' chương mới';
         cards.push(personalCard(item.story, chapLabel, url, null, badge, {
