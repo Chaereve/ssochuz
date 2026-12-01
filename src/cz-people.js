@@ -87,33 +87,21 @@
     if (c.other) bits.push(c.other + ' khác');
     return bits.join(' · ');
   }
-  /* dòng meta của thẻ: nhiều bộ thì "6 truyện • 4 hoàn thành • 2 sắp ra mắt" */
+  /* dòng con của thẻ — MỘT dòng, cắt bằng ellipsis (nguyên văn nằm ở title= của thẻ):
+     nhiều bộ → “N truyện · tên bộ mới nhất”; một bộ → “tên bộ · trạng thái”.
+     01/12/2026: chủ trang chọn phương án “Thẻ có khung” sau khi xem bốn cách vẽ
+     trên mockup/people-options/. Bản cũ ở đây là một hàng chip đếm (`.n` + `.sp` +
+     chấm `.d`), tên truyện một bộ thì bọc trong ngoặc kép — nhiều màu, nhiều kích
+     thước, thêm 1–3 bìa chồng lấn nên 40 thẻ trông rối. Nay chỉ chữ mờ một dòng:
+     tên bộ là chữ trần trong .pmeta (cả dòng cắt ellipsis), chỉ .n/.sep/.st cần lớp. */
   function metaHTML(rows) {
-    /* MỘT bộ duy nhất là trường hợp PHỔ BIẾN NHẤT (đo bằng jsdom trên dữ liệu thật:
-       26/40 tác giả, 24/26 couple). Ở đó “1 truyện · 1 hoàn thành” chỉ là hai cách
-       nói cùng một điều và không cho biết người này VIẾT GÌ, nên thay bằng tên bộ
-       truyện + chấm trạng thái: đọc lướt danh sách là nhận ra ngay, khỏi bấm vào.
-       Tên dài nhất trong thư viện là 57 ký tự nên CSS cắt một dòng bằng ellipsis,
-       nguyên văn nằm ở title=. */
+    var latest = rows[0] || {}, t = String(latest.title || '');
     if (rows.length === 1) {
-      var n = rows[0], t = String(n.title || '');
-      var k = (n.statusCls === 'done' || n.statusCls === 'run' || n.statusCls === 'soon') ? n.statusCls : '';
-      var lab = k ? CZ.statusLabel(k) : '';
-      return '<span class="ti" title="' + esc(t) + '">“' + esc(t) + '”</span>' +
-        (lab ? '<span class="sp"><i class="d' + (k ? ' ' + k : '') + '"></i>' + esc(lab) + '</span>' : '');
+      var k = (latest.statusCls === 'done' || latest.statusCls === 'run' || latest.statusCls === 'soon') ? latest.statusCls : '';
+      var st = String(latest.status || (k ? CZ.statusLabel(k) : ''));
+      return esc(t) + (st ? '<span class="sep">·</span><span class="st">' + esc(st) + '</span>' : '');
     }
-    var c = { done: 0, run: 0, soon: 0, other: 0 };
-    rows.forEach(function (n) {
-      if (c[n.statusCls] == null) c.other++;
-      else c[n.statusCls]++;
-    });
-    var out = ['<span class="n">' + rows.length + ' truyện</span>'];
-    ['done', 'run', 'soon'].forEach(function (k) {
-      if (c[k]) out.push('<span class="sp"><i class="d ' + k + '"></i>' + c[k] + ' ' +
-        esc(CZ.statusLabel(k).toLowerCase()) + '</span>');
-    });
-    if (c.other) out.push('<span class="sp">' + c.other + ' khác</span>');
-    return out.join('');
+    return '<span class="n">' + rows.length + ' truyện</span><span class="sep">·</span>' + esc(t);
   }
   function setHead(title, desc) {
     try { document.title = title + ' · ssochuz library'; } catch (e) {}
@@ -237,8 +225,8 @@
         if (v) (by[v] = by[v] || []).push(n);
       });
     });
-    /* mỗi người một mục: các bộ đã xếp mới nhất trước (dùng cho cả bìa xếp lớp lẫn
-       mốc “mới hoạt động”) */
+    /* mỗi người một mục: các bộ đã xếp mới nhất trước (bìa + dòng con lấy bộ
+       đầu; mốc “mới hoạt động” cũng lấy từ đó) */
     var ents = names.map(function (name) {
       var rows = (by[name] || []).sort(function (a, b) {
         return String(b.updated || '').localeCompare(String(a.updated || ''));
@@ -277,20 +265,19 @@
         esc(kindLabel().toLowerCase()) + '</span><i aria-hidden="true"></i></h2>';
     }
     function cardHTML(e) {
-      var rows = e.rows, name = e.name;
-      /* BÌA XẾP LỚP: cz.css đã sẵn luật chồng −22px + z-index cho ba bìa, nhưng bản
-         cũ cắt `rows.slice(0, 1)` cho CẢ HAI trang nên 40/40 thẻ tác giả và 26/26 thẻ
-         couple đều một bìa, tức người viết 6 bộ trông y hệt người viết 1 bộ. Nay xếp
-         tối đa 3 bìa mới nhất — số lượng tự hiện ra bằng hình, không phải đọc số. */
-      var thumbs = rows.slice(0, 3).map(function (n) {
-        var im = n.thumb || n.slide || '';
-        return im ? '<img src="' + esc(im) + '"' + CZ.coverFB(n, im) + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '';
-      }).join('');
+      var rows = e.rows, name = e.name, latest = rows[0] || {}, im = latest.thumb || latest.slide || '';
+      /* MỘT bìa 40×60 của bộ MỚI NHẤT. Bản cũ xếp tối đa 3 bìa chồng lấn −22px:
+         ô bìa lúc 44px lúc 88px nên cột chữ của các thẻ không thẳng hàng, mà tên
+         bộ mới nhất đã nằm ở dòng con rồi — số bộ thì có ở title= (statusLine). */
+      var thumb = im
+        ? '<img src="' + esc(im) + '"' + CZ.coverFB(latest, im) + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
+        : '<span class="pnoimg" aria-hidden="true"></span>';
+      var full = statusLine(rows) + (latest.title ? ' · mới nhất: ' + latest.title : '');
       return '<a class="pcard" href="' + personURL(name) + '" data-name="' + esc(CZ.slugify(name)) +
-        '" title="' + esc(name) + '">' +
-        '<span class="pth">' + thumbs + '</span>' +
+        '" title="' + esc(full) + '">' +
+        '<span class="pth">' + thumb + '</span>' +
         '<span class="pbody"><b>' + esc(name) + '</b>' +
-        '<span class="pmeta' + (rows.length === 1 ? ' one' : '') + '">' + metaHTML(rows) + '</span></span></a>';
+        '<span class="pmeta">' + metaHTML(rows) + '</span></span></a>';
     }
     document.querySelector('#ppGrid').innerHTML =
       (missQ ? '<div class="empty wide" id="ppMiss">Không tìm thấy “' + esc(missQ) + '” — hiện tất cả ' + kindLabel().toLowerCase() + '.</div>' : '') +

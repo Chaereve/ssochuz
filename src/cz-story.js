@@ -75,7 +75,6 @@
     var q = parseInt(CZ.qs('ch') || CZ.qs('chuong') || '0', 10);
     return q > 0 ? q : 0;
   }
-  function chapterWanted() { return chapterFromPath() || chapterFromHash() || chapterFromQuery(); }
   function storyPath() { return '/truyen/' + encodeURIComponent(SLUG) + '/'; }
   function chapterPath(ch) { return storyPath() + 'chuong-' + ch + '/'; }
   /* đưa thanh địa chỉ về đúng URL chương (không thêm mục lịch sử) — dùng sau khi
@@ -449,16 +448,6 @@
     return '<a class="btn pri lg" href="' + chapterPath(ch || 1) + '" title="' +
       (ch > 1 ? 'Mở đúng chỗ bạn đang đọc dở' : 'Bắt đầu từ chương đầu') + '">' + ic('play', 'i-s') +
       (ch > 1 ? 'Đọc tiếp' : 'Đọc từ đầu') + '</a>';
-  }
-  /* số liệu thật (Worker đếm, lưu trên KV): chỉ hiện khi có, không đoán số */
-  function statChip() {
-    var st = CZ.statsOf(N);
-    if (!st) return '';
-    var bits = [];
-    if (st.views) bits.push(num(st.views) + ' lượt đọc');
-    if (st.votes) bits.push(num(st.votes) + ' phiếu');
-    if (!bits.length) return '';
-    return '<span title="lượt đọc/bình chọn thật, lưu trên Cloudflare KV">' + ic('eye', 'i-s') + ' ' + bits.join(' · ') + '</span>';
   }
   /* Editable rating with an adjacent value, matching the requested Rating API.
      Keep the native JS stack and persist changes through the existing Worker. */

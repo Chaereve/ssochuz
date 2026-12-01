@@ -13,15 +13,15 @@
       file — cùng một đoạn HTML ba chỗ, sửa một chỗ là lệch hai chỗ kia. Nay có
       CZ.skel(n, cls) trong cz-app.js và cả ba trang gọi nó.
 
-   3. KHUNG CHỜ SAI SỐ ĐO THÌ CHỮ NHẢY. .pcard của lưới người là thẻ NGANG: bìa xếp
-      lớp 44×66 + gap 13px + padding 9px 12px 9px 0. Khung chờ phải đúng chừng đó, nếu
-      không thì lúc thẻ thật thế chỗ, cột chữ dịch ngang một cái rất lộ. §1.42 đo lại
-      bằng jsdom trên dữ liệu thật: 26/40 tác giả và 24/26 couple chỉ có ĐÚNG 1 bộ, nên
-      bề rộng phổ biến của khối bìa là 44px ở CẢ HAI trang. Luật cũ dành riêng couple
-      66px (“2 bìa chồng −22px”) trong khi cz-people.js cắt `rows.slice(0, 1)` cho cả hai
-      loại, thành ra /couple/ nhảy ngang 22px trên 24/26 thẻ. data-kind vẫn do
-      CZPeople.init() gắn lên lưới trước khi vẽ, nhưng nay chỉ là móc soát lỗi — CSS
-      không còn đổi --skw theo nó.
+   3. KHUNG CHỜ SAI SỐ ĐO THÌ CHỮ NHẢY. .pcard của lưới người là THẺ CÓ KHUNG
+      (01/12/2026, chủ trang chọn sau khi xem mockup/people-options/): một bìa
+      40×60 + gap 14px + padding 12px 14px 12px 12px + viền 1px, min-height 88px.
+      Khung chờ phải đúng chừng đó, nếu không thì lúc thẻ thật thế chỗ, cột chữ
+      dịch ngang một cái rất lộ. --skw cố định 40px ở CẢ HAI trang vì ô bìa nay luôn
+      đúng một ảnh (bản cũ 1–3 bìa chồng lấn −22px: ô bìa lúc 44 lúc 88px, và luật
+      riêng couple 66px làm /couple/ nhảy 22px trên 24/26 thẻ). data-kind vẫn do
+      CZPeople.init() gắn lên lưới trước khi vẽ nhưng chỉ là móc soát lỗi — CSS
+      không đổi --skw theo nó.
 
    4. CỠ CHỮ LỬNG — 185 chỗ trong cz.css + cz-reader.css (12.5px ×62, 13.5 ×40,
       11.5 ×33, 10.5 ×24, 14.5 ×17, 15.5 ×7, 16.5 ×2, 17.5 ×1) và 49 chỗ nữa trong họ
@@ -95,18 +95,18 @@ for (const f of LIVE) {
 }
 
 /* ---------- 3. khung chờ lưới người khớp số đo .pcard thật ---------- */
-ok(/\.people #ppGrid \{ --skw: 44px; \}/.test(CSS),
-  'lưới người phải khai --skw: 44px (một bìa 44×66 — trường hợp phổ biến đã đo: 26/40 tác giả và 24/26 couple chỉ có 1 bộ)');
+ok(/\.people #ppGrid \{ --skw: 40px; \}/.test(CSS),
+  'lưới người phải khai --skw: 40px (thẻ có khung: MỘT bìa 40×60 cho mọi người)');
 ok(!/data-kind="couple"\]\s*\{[^}]*--skw/.test(CSS),
-  'KHÔNG được dành --skw riêng cho couple: 24/26 couple chỉ có 1 bìa nên 66px làm cột chữ nhảy ngang 22px khi thẻ thật thế chỗ');
-ok(/rows\.slice\(0, 3\)/.test(PEOPLE),
-  'thẻ người phải xếp tối đa 3 bìa — CSS đã sẵn luật chồng −22px + z-index cho 3 bìa, còn bản cũ cắt 1 bìa nên 40/40 thẻ tác giả trông y hệt nhau');
+  'KHÔNG được dành --skw riêng cho couple: ô bìa nay cố định 40×60 cho mọi thẻ, riêng hóa chỉ làm cột chữ nhảy');
+ok(!/rows\.slice\(0, 3\)/.test(PEOPLE) && /latest\.thumb \|\| latest\.slide/.test(PEOPLE),
+  'thẻ người chỉ dựng MỘT bìa của bộ mới nhất (bỏ 1–3 bìa chồng lấn làm cột chữ lệch)');
 ok(/\.psk \{ display: grid; grid-template-columns: var\(--skw\) minmax\(0, 1fr\)/.test(CSS),
   'cột lưới của .psk phải theo var(--skw)');
-ok(/\.psk \.skth \{[^}]*width: var\(--skw\); height: 66px;\s*aspect-ratio: auto/.test(CSS),
-  'khối bìa chờ phải rộng var(--skw), cao 66px và TẮT aspect-ratio 2/3 của .skcard .skth');
-ok(/#ppGrid\.pgrid \.pth \{[^}]*height: 66px/.test(CSS),
-  'bìa .pth thật phải cao 66px — khung chờ lấy đúng số đó thì không nhảy');
+ok(/\.psk \.skth \{[^}]*width: var\(--skw\); height: 60px;\s*aspect-ratio: auto/.test(CSS),
+  'khối bìa chờ phải rộng var(--skw), cao 60px và TẮT aspect-ratio 2/3 của .skcard .skth');
+ok(/#ppGrid\.pgrid \.pth \{[^}]*height: 60px/.test(CSS),
+  'bìa .pth thật phải cao 60px — khung chờ lấy đúng số đó thì không nhảy');
 ok(/setAttribute\('data-kind', KIND\)/.test(PEOPLE),
   'CZPeople.init() phải gắn data-kind lên lưới TRƯỚC khi vẽ khung chờ');
 ok(/CZ\.skel\(12, 'psk'\)/.test(PEOPLE), 'lưới người phải vẽ 12 khung chờ biến thể psk');

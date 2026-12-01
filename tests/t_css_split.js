@@ -95,7 +95,10 @@ for (const c of READER_ONLY) {
   ok(re.test(builtReader), 'cz-reader.css thiếu ' + c + ' (mất kiểu trang đọc)');
 }
 /* lớp dùng chung — phải ở lại cz.css, không được hút sang tệp trang đọc */
-const SHARED = ['.mnav', '.hero', '.tile', '.crumb', '.rank', '.space-hero', '.fchip', '.nchap'];
+/* 01/12/2026: bỏ '.tile' khỏi danh sách — không trang/script công khai nào còn
+   dựng lớp `tile` (thẻ số liệu cũ của trang chủ, thay bằng .space-stat-grid /
+   .rankbox), luật của nó đã xoá khỏi cz.css cùng đợt dọn CSS admin di sản. */
+const SHARED = ['.mnav', '.hero', '.crumb', '.rank', '.space-hero', '.fchip', '.nchap'];
 for (const c of SHARED) {
   const re = new RegExp('\\' + c + '(?![\\w-])');
   ok(re.test(builtCss), 'cz.css thiếu luật dùng chung ' + c);

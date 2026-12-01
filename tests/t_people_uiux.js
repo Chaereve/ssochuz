@@ -95,8 +95,8 @@ ok(/\.people \{ max-width: 1120px/.test(CSS), 'cz.css phải giữ đúng bề r
 ok(/\.people \.phead \{/.test(CSS) && /\.people \.ptools \{/.test(CSS), 'vỏ .phead/.ptools phải nằm trong cz.css chứ không dán ở shell');
 ok(!/\.people \.pcard \.pth \{ min-width/.test(CSS), 'luật .people .pcard .pth { min-width } là di sản thẻ dọc, đã bị #ppGrid.pgrid .pth { min-width: 0 } đè');
 ok(!/\.people \.pcard \{ min-width/.test(CSS), 'luật .people .pcard { min-width/align-items } cũng là di sản thẻ dọc');
-ok(/\.people #ppGrid\.pgrid \.pbody b \{[^}]*overflow-wrap: anywhere/.test(CSS),
-  'khai báo sống duy nhất của khối cũ (overflow-wrap: anywhere cho tên dài) phải được gộp vào luật .pbody b');
+ok(/\.people #ppGrid\.pgrid \.pbody b \{[^}]*white-space: nowrap; overflow: hidden; text-overflow: ellipsis/.test(CSS),
+  'tên người là MỘT dòng cắt ellipsis (01/12/2026 · thẻ có khung) — tên dài nhất 23 ký tự vẫn vừa cột');
 ok(!/\.people \.crumb a \{/.test(CSS), 'breadcrumb phải dùng .crumb toàn cục (--mut/hover --acc), không đè bằng --dim riêng cho trang người');
 ok(/\.people \.crumb \{ white-space: normal; overflow-wrap: anywhere; \}/.test(CSS),
   'chỉ giữ phần .crumb toàn cục chưa lo: tên dài phải xuống dòng chứ không tràn ngang');
@@ -112,8 +112,21 @@ const pleadCss = (CSS.match(/\.people \.plead \{[^}]*\}/) || [''])[0];
  ['letter-spacing', /letter-spacing: inherit/], ['line-height', /line-height: inherit/], ['text-wrap', /text-wrap: inherit/]]
   .forEach(([k, re]) => ok(re.test(pleadCss),
     '.people .plead phải tự đặt ' + k + ' để triệt luật reset h1..h4 — thiếu thì <h2> nhãn nhóm đổi hình dạng so với <div> cũ'));
-ok(/\.pmeta\.one \{ flex-wrap: nowrap/.test(CSS), 'dòng meta một bộ phải nowrap thì tên truyện mới cắt bằng ellipsis');
-ok(/\.pmeta \.ti \{[^}]*text-overflow: ellipsis/.test(CSS), 'tên truyện trong .ti phải có ellipsis (tên truyện dài nhất 57 ký tự)');
+ok(/\.people #ppGrid\.pgrid \.pmeta \{[^}]*white-space: nowrap; overflow: hidden; text-overflow: ellipsis/.test(CSS),
+  'dòng con .pmeta là MỘT dòng cắt ellipsis (tên truyện dài nhất 57 ký tự) — không còn .pmeta.one riêng');
+ok(!/\.pmeta\.one|\.pmeta \.sp|\.pmeta \.d\b/.test(CSS), 'hết chip đếm/chấm trạng thái trong .pmeta (bản rối mắt cũ)');
+/* 01/12/2026 · THẺ CÓ KHUNG (chủ trang chọn phương án 2 trên mockup/people-options/):
+   một bìa 40×60, thẻ viền --bd + nền --surf, hover --surf2 + viền --acc, mọi thẻ
+   cùng min-height. Khoá số đo để khung chờ (.psk) và thẻ thật không lệch nhau. */
+const cardCss = (CSS.match(/\.people #ppGrid\.pgrid \.pcard \{[^}]*\}/) || [''])[0];
+[['grid 40px', /grid-template-columns: 40px minmax\(0, 1fr\)/], ['min-height', /min-height: 88px/],
+ ['nền', /background: var\(--surf\)/], ['viền', /border: 1px solid var\(--bd\)/]]
+  .forEach(([k, re]) => ok(re.test(cardCss), 'thẻ người phải khai ' + k + ' (thẻ có khung)'));
+ok(/\.people #ppGrid\.pgrid \.pcard:hover \{ background: var\(--surf2\); border-color: var\(--acc\); \}/.test(CSS),
+  'hover thẻ người: nâng nền --surf2 + viền --acc');
+ok(/\.people #ppGrid\.pgrid \.pth img \{ width: 40px; height: 60px/.test(CSS) && /\.people #ppGrid\.pgrid \.pnoimg \{[^}]*40px; height: 60px/.test(CSS),
+  'bìa 40×60 và khung thay bìa .pnoimg cùng số đo');
+ok(!/\.pth img \+ img|\.pth img:nth-child/.test(CSS), 'hết luật xếp lớp 1–3 bìa (ô bìa lúc 44 lúc 88px làm cột chữ lệch)');
 /* C: vòng tiêu điểm. Nút sắp xếp và nút xoá KHÔNG có luật focus-visible riêng —
    chúng dựa vào `:focus-visible` toàn cục (outline 2px --ring, offset 2px), đúng
    chủ trương §1.26 “cả kho chỉ có MỘT kiểu vòng focus”. Khoá để không ai reset
@@ -122,8 +135,6 @@ ok(/:focus-visible \{ outline: 2px solid var\(--ring\); outline-offset: 2px; \}/
   'luật :focus-visible toàn cục phải còn — nút sắp xếp và nút xoá dựa vào nó');
 ok(!/\.seg button[^{]*\{[^}]*outline:\s*(?:0|none)/.test(CSS), '.seg button không được tắt outline (mất vòng focus)');
 ok(!/\.qclr[^{]*\{[^}]*outline:\s*(?:0|none)/.test(CSS), '.qclr không được tắt outline (mất vòng focus)');
-ok(/\.pth img \+ img \{ margin-left: -22px/.test(CSS) && /\.pth img:nth-child\(3\)/.test(CSS),
-  'cz.css phải còn luật xếp lớp cho TỐI ĐA 3 bìa (chồng −22px + z-index)');
 
 /* ---------------- hành vi thật trong jsdom ---------------- */
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -160,36 +171,48 @@ const NGUONG = 3;   /* phải khớp NGUONG trong cz-people.js */
   ok(sub() === NAMES.length + ' tác giả · ' + LIB.length + ' truyện',
     'dòng đếm phải nêu cả hai vế "' + NAMES.length + ' tác giả · ' + LIB.length + ' truyện" (thay: "' + sub() + '")');
 
-  /* ---- E1: bìa xếp lớp theo số bộ ---- */
+  /* ---- E1: MỘT bìa của bộ mới nhất (thẻ có khung, 01/12/2026) ---- */
+  const moiCua = {};   /* tên người → bộ có `updated` lớn nhất */
+  LIB.forEach((n) => { const a = n.author; if (!a) return; const u = String(n.updated || '');
+    if (!moiCua[a] || u > String(moiCua[a].updated || '')) moiCua[a] = n; });
   const loiBia = [];
   cards().forEach((c) => {
-    const n = c.querySelectorAll('.pth img').length, mong = Math.min(3, cnt[ten(c)]);
-    if (n !== mong) loiBia.push(ten(c) + ' ' + n + '≠' + mong);
+    const t = ten(c), n = moiCua[t], imgs = c.querySelectorAll('.pth img'), pno = c.querySelectorAll('.pth .pnoimg');
+    const im = n ? (n.thumb || n.slide || '') : '';
+    if (imgs.length + pno.length !== 1) loiBia.push(t + ': ' + imgs.length + ' ảnh + ' + pno.length + ' khung trống');
+    if (im && (!imgs.length || imgs[0].getAttribute('src') !== im)) loiBia.push(t + ': sai ảnh bìa');
+    if (!im && (imgs.length || pno.length !== 1)) loiBia.push(t + ': thiếu .pnoimg');
   });
-  ok(loiBia.length === 0, 'số bìa phải = min(3, số bộ) — sai: ' + loiBia.slice(0, 5).join(', '));
-  ok(cards().filter((c) => c.querySelectorAll('.pth img').length > 1).length === NAMES.filter((k) => cnt[k] > 1).length,
-    'người có hơn 1 bộ phải xếp nhiều bìa (bản cũ 40/40 thẻ đều 1 bìa nên không ai khác ai)');
-  ok(Math.max(...cards().map((c) => c.querySelectorAll('.pth img').length)) === 3,
-    'người nhiều bộ nhất (' + cnt[nhieuNhat] + ' bộ) phải xếp đúng trần 3 bìa');
+  ok(loiBia.length === 0, 'mỗi thẻ đúng MỘT ô bìa = bộ mới nhất (hoặc .pnoimg) — sai: ' + loiBia.slice(0, 5).join(', '));
+  ok(cards().every((c) => c.querySelectorAll('.pth img, .pth .pnoimg').length === 1),
+    'ô bìa luôn đúng 1 phần tử → cột chữ mọi thẻ thẳng hàng (bản cũ 1–3 bìa chồng lấn)');
 
-  /* ---- E2: thẻ một bộ nêu TÊN truyện ---- */
+  /* ---- E2: dòng con — một bộ “tên · trạng thái”, nhiều bộ “N truyện · tên mới nhất” ---- */
   const loiMeta = [];
-  NAMES.filter((k) => cnt[k] === 1).forEach((t) => {
-    const c = cards().find((x) => ten(x) === t);
-    const m = c.querySelector('.pmeta');
-    const tieuDe = String((LIB.find((n) => n.author === t) || {}).title || '');
-    if (!m.classList.contains('one')) loiMeta.push(t + ': thiếu lớp .one');
-    const ti = m.querySelector('.ti');
-    if (!ti || ti.textContent.indexOf(tieuDe) < 0) loiMeta.push(t + ': thiếu tên truyện');
-    if (ti && ti.getAttribute('title') !== tieuDe) loiMeta.push(t + ': title phải giữ nguyên văn tên truyện');
-    if (/\b1 truyện\b/.test(m.textContent)) loiMeta.push(t + ': vẫn còn chữ "1 truyện" thừa');
-    if (!m.querySelector('.sp .d')) loiMeta.push(t + ': thiếu chấm trạng thái');
+  NAMES.forEach((t) => {
+    const c = cards().find((x) => ten(x) === t), m = c.querySelector('.pmeta');
+    const n = moiCua[t], tieuDe = String((n && n.title) || '');
+    if (m.textContent.indexOf(tieuDe) < 0 || m.querySelector('.ti')) loiMeta.push(t + ': dòng con phải chứa tên bộ mới nhất “' + tieuDe + '” (chữ trần, không bọc .ti)');
+    if (c.getAttribute('title').indexOf(tieuDe) < 0) loiMeta.push(t + ': title thẻ phải giữ nguyên văn tên bộ');
+    if (m.children.length > 3) loiMeta.push(t + ': dòng con chỉ .n/.sep/.st');
+    if (cnt[t] === 1) {
+      const st = String((n && n.status) || '');
+      if (/\b1 truyện\b/.test(m.textContent)) loiMeta.push(t + ': vẫn còn chữ "1 truyện" thừa');
+      const el = m.querySelector('.st');
+      if (!m.querySelector('.sep') || !el || el.textContent !== st) loiMeta.push(t + ': thiếu trạng thái “' + st + '”');
+    } else {
+      const nn = m.querySelector('.n');
+      if (!nn || nn.textContent !== cnt[t] + ' truyện') loiMeta.push(t + ': thiếu “' + cnt[t] + ' truyện”');
+      if (!m.querySelector('.sep')) loiMeta.push(t + ': thiếu dấu chấm giữa');
+      if (m.querySelector('.st')) loiMeta.push(t + ': nhiều bộ không có .st');
+    }
   });
-  ok(loiMeta.length === 0, 'thẻ MỘT bộ phải nêu tên bộ đó thay vì "1 truyện" — sai: ' + loiMeta.slice(0, 5).join(', '));
+  ok(loiMeta.length === 0, 'dòng con mỗi thẻ: một bộ “tên · trạng thái”, nhiều bộ “N truyện · tên mới nhất” — sai: ' + loiMeta.slice(0, 5).join(', '));
   const cNhieu = cards().find((x) => ten(x) === nhieuNhat);
-  ok(cNhieu.querySelector('.pmeta .n').textContent === cnt[nhieuNhat] + ' truyện',
-    'thẻ NHIỀU bộ phải giữ dòng đếm "N truyện" (thay: ' + cNhieu.querySelector('.pmeta').textContent + ')');
-  ok(!cNhieu.querySelector('.pmeta').classList.contains('one'), 'thẻ nhiều bộ không được mang lớp .one');
+  { const tt = cNhieu.getAttribute('title');
+    ok(tt.indexOf(cnt[nhieuNhat] + ' truyện') === 0 && tt.slice(-('mới nhất: ' + moiCua[nhieuNhat].title).length) === 'mới nhất: ' + moiCua[nhieuNhat].title,
+      'title thẻ nhiều bộ = “N truyện · … · mới nhất: …” (thay: ' + tt + ')'); }
+  ok(cards().every((c) => c.getAttribute('href').indexOf('?q=') > 0), 'mọi thẻ vẫn là link sang trang một người');
 
   /* ---- D: sắp xếp + phản ánh lên URL ---- */
   ok(btn('az').classList.contains('on') && btn('az').getAttribute('aria-pressed') === 'true', 'nút A–Z phải sáng sẵn');
@@ -420,8 +443,8 @@ const NGUONG = 3;   /* phải khớp NGUONG trong cz-people.js */
     'couple không được tách nhóm (không ai tới ' + NGUONG + ' bộ) — ngưỡng phải lấy THEO DỮ LIỆU chứ không rẽ nhánh theo KIND');
   ok(cten(ccards()[0]) === cNhieuNhat, 'sort=most của couple phải đưa ' + cNhieuNhat + ' lên đầu (thay: ' + cten(ccards()[0]) + ')');
   ok(CW.location.search.indexOf('sort=most') >= 0, 'couple cũng phải ghi ?sort= lên URL (thay: "' + CW.location.search + '")');
-  ok(ccards().every((x) => x.querySelectorAll('.pth img').length === Math.min(3, ccnt[cten(x)])),
-    'số bìa của couple cũng phải = min(3, số bộ)');
+  ok(ccards().every((x) => x.querySelectorAll('.pth img, .pth .pnoimg').length === 1),
+    'couple cũng đúng MỘT ô bìa mỗi thẻ (thẻ có khung)');
   const cq = CD.querySelector('#ppQ');
   cq.value = 'zzz'; cq.dispatchEvent(new CW.Event('input', { bubbles: true }));
   await wait(80);
