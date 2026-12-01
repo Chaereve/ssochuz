@@ -36,9 +36,9 @@ PUBLIC_JS = [
     'cz-app.js', 'cz-home.js', 'cz-hero.js', 'cz-story.js', 'cz-space.js',
     'cz-personal.js', 'cz-people.js', 'cz-dice.js', 'cz-auth.js',
     'cz-stickers.js', 'cz-series.js', 'cz-config.js',
-    # cz-react.js CỐ Ý không nằm ở đây: khối cảm xúc đã gỡ khỏi trang đọc từ
-    # r89e/r90 và KHÔNG trang nào nạp tệp này nữa (tests/t_react.js khoá điều đó,
-    # sw.js cũng bỏ khỏi PRECACHE). Đưa vào sẽ báo 14 lớp .rx-*/.pop-* "chưa định
+    # cz-react.js đã XOÁ khỏi kho ngày 01/12/2026 (khối cảm xúc gỡ từ r89e/r90,
+    # không trang nào nạp, tests/t_react.js khoá điều đó) — không còn gì để soi.
+    # Trước đó tệp này CỐ Ý không nằm ở đây: đưa vào sẽ báo 14 lớp .rx-*/.pop-* "chưa định
     # nghĩa" trong khi chúng là mã chết của tính năng đã tháo — nhiễu khiến người
     # ta bỏ qua cả bảng. cz-dice.js thì vẫn được /boc-bai/ nạp thật.
 ]

@@ -15,7 +15,6 @@ export const BUNDLE_BUDGETS = {
   'cz-space.js':     { warnKb: 34,  maxKb: 42 },
   /* 1.19.0 — bộ tương tác (reaction sticker, vòng quay). Hai tệp này
      chỉ nạp ở trang thật sự dùng nên vẫn có trần riêng, khá chặt. */
-  'cz-react.js':     { warnKb: 19,  maxKb: 22 },
   'cz-dice.js':      { warnKb: 13,  maxKb: 18 },
   /* 2026-10-29 — hero banner dùng chung (src/cz-hero.js). Chỉ trang chủ nạp,
      nhưng vẫn có trần: component này đã “ăn” phần markup/animation trước đây

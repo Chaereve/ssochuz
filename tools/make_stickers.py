@@ -11,8 +11,9 @@ CHẠY TAY, KHÔNG chạy trong build (npm run build / CI đều không cần m�
 Sản phẩm đã commit sẵn trong assets/stickers/*.webp — chỉ chạy lại khi muốn
 đổi/thêm sticker. Cần: Python 3 + Pillow (có libwebp).
 
-Muốn đổi sticker của một reaction: sửa STICKERS dưới đây rồi chạy lại, sau đó
-khai `asset`/`asset_dark` mới trong src/cz-react.js (khối REACTIONS).
+Muốn đổi sticker: sửa STICKERS dưới đây rồi chạy lại; registry sticker dùng chung
+cho UI và Worker nằm ở src/shared/stickers.js (khối reaction cz-react.js đã gỡ
+từ r89e/r90 và xoá khỏi kho 01/12/2026).
 """
 import argparse
 import base64

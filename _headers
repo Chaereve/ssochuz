@@ -7,9 +7,6 @@
 /cz-personal.js
   Cache-Control: no-cache
 
-/cz-react.js
-  Cache-Control: no-cache
-
 /cz-config.js
   Cache-Control: no-store, max-age=0
 

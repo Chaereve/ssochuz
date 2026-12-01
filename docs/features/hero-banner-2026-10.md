@@ -1167,3 +1167,18 @@ aria-labelledby="navcap-{k}">` với `<p class="nav-cap" id="navcap-{k}">`; nhó
 hai có vạch trái`.mnav .nav-grp + .nav-grp`. Thứ tự 9 mục giữ nguyên.
 `t_home.js` `navNhom` khoá: 9 link, thứ tự, nhãn `["Khám phá","Danh sách"]`, đúng
 2 `role=group`, `aria-labelledby` trỏ về id có thật.
+
+## 33. Gỡ bundle chết: `cz-react.js` xoá, `cz-stickers.js` rời trang chủ (01/12/2026)
+
+`cz-react.js` (16,6 kB) không trang nào nạp từ r89e/r90 nhưng vẫn nằm trong kho,
+`build_site.mjs` vẫn build, `bundle_budget` vẫn đo. Báo cáo 26/11 viết “GIỮ” vì
+`t_react.js` cần tệp để khoá “không trang nào tải” — xem lại: test chỉ cần **tên
+tệp** trong danh sách, không cần tệp tồn tại. Xoá `cz-react.js` + `src/cz-react.js`,
+bỏ khỏi `JS` list của `build_site.mjs`/`check_src.js`, bỏ dòng ngân sách, bỏ dòng
+`src/README.md`, sửa comment `check_css.py` + docstring `make_stickers.py`.
+`t_react.js` giữ nguyên (rc=0).
+
+`cz-stickers.js` (2,6 kB) chỉ phục vụ khối bình luận (`CZStickers` trong `head()`
+và form CMT) — `index.html` không có bình luận. Gỡ `<script>` khỏi `index.html`
+nhưng **vẫn build + vẫn precache** (`sw.js`), vì `truyen.html`, `boc-bai/index.html`,
+`truyen/chain/index.html` còn nạp.
