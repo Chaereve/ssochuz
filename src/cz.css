@@ -173,6 +173,11 @@ section[id], [id^="pane-"] { scroll-margin-top: 16px; }
      gọi nó chuyển sang --font-mono là token phông mono chính thức. */
   --err: #e58b8b;      /* = --bad: 7,52:1 trên --bg */
   --gold: #c9a227;     /* chốt mật mã / bản khoá: 7,78:1 trên --bg */
+  /* sao ĐÃ chấm của widget đánh giá (.stars .st.on, hàng sao trang truyện). Trước
+     đây nằm literal #f3b23d ở .stars .st.on::after; trang truyện lấy qua
+     var(--rd-star) chỉ có trên body[data-rd] của TRANG ĐỌC nên sao đã chấm ở đó
+     rơi về fill đen (01/12/2026). Một token chung cho mọi nơi chấm sao. */
+  --star: #f3b23d;
   /* Màu thương hiệu MoMo của popup ủng hộ (.dn-*): hai màu này là của MoMo, không
      thuộc bảng màu của web — nhưng vẫn phải là token để khối CSS không giữ màu
      literal (t_v16 khoá "khối sau VÒNG 16 không có màu literal"). */
@@ -682,7 +687,7 @@ body.rank-off #czNav a[data-k="rank"] { display: none; }
   -webkit-mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 17.75l-6.172 3.245 1.179-6.873-5-4.867 6.9-1 3.086-6.253 3.086 6.253 6.9 1-5 4.867 1.179 6.873z"/></svg>') center/contain no-repeat;
   -webkit-mask-size: 100% 100%; mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 17.75l-6.172 3.245 1.179-6.873-5-4.867 6.9-1 3.086-6.253 3.086 6.253 6.9 1-5 4.867 1.179 6.873z"/></svg>') center/contain no-repeat;
   mask-size: 100% 100%; background: var(--bd-ui); transition: background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease); }
-.stars .st.on::after { background: #f3b23d; }
+.stars .st.on::after { background: var(--star); }
 .stars.act .st { pointer-events: auto; cursor: pointer; transform: scale(1); }
 .stars.act .st:hover { transform: scale(1.18); }
 .stars.act .st:hover::after { background: #e8a92f; }

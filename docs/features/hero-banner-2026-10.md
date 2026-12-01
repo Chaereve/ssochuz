@@ -1156,6 +1156,10 @@ test đều thấy `slides: 8` nên nhánh rớt không bao giờ chạy). `t_he
 `slides:8`, `t_home.js` thêm phép `heroFallback`: 1 slide, `.fan[hidden]`,
 `[data-hb-play][hidden]`, `#newRail ≥ 8`.
 
+**Đã trả lại cùng ngày (xem §39):** hero 1 mục tự ẩn cả sạp báo (quạt bìa) lẫn
+nút tạm dừng — chủ trang xem bản thật thì thấy mất sạp báo. Fallback về lại 8 bộ
+mới nhất như trước; phép `heroFallback` nay khoá 8 slide + quạt bìa còn.
+
 ## 32. Nav 9 mục: gom hai nhóm “Khám phá” / “Danh sách” (01/12/2026)
 
 Chín mục trên thanh đầu trộn liên kết neo (`#thu-vien`, `#moi`) với trang
@@ -1310,3 +1314,26 @@ chê rối; chốt **thẻ G + bộ lọc vòng 7**. Tham khảo `glvietsub.org`
 - `?v=` cz-app `a4`, cz-home `h3`, cz.css + cz-reader.css `c4`, `CZ_SW_VER v59`.
   cz-home gzip 33,7/35 kB (96% trần) — lần sau thêm tính năng cho trang chủ nên
   tách phần bộ lọc sang tệp riêng.
+
+## 39. Trả lại sạp báo hero + sao đã chấm trang truyện hết fill đen (01/12/2026)
+
+Hai lỗi chủ trang chỉ ra khi xem bản thật sau §38:
+
+- **Mất sạp báo (quạt bìa) ở hero.** Không phải do §38: §31 đổi fallback của
+  `CZ.slides()` (chưa cấu hình slide ở CMS) từ 8 bộ mới nhất về đúng 1 bộ; hero
+  chỉ 1 mục thì `cz-hero.js` tự ẩn `.fan` + nút tạm dừng nên trang chủ chỉ còn
+  một banner tĩnh. Trả lại đúng quy tắc cũ (8 bộ đọc được mới nhất theo
+  `byRecent`); trùng dải “Mới cập nhật” là cái giá đã có từ trước và chủ trang
+  chưa từng phàn nàn. `t_home.js` `heroFallback` khoá 8 slide, `.fan` không ẩn,
+  có nút bìa, nút tạm dừng hiện.
+- **Sao đã chấm ở trang truyện ra màu đen.** `.editable-rating` (cz-reader.css)
+  lấy `--rating-fill: var(--rd-star)` / `--rating-empty: var(--rd-star-off)` —
+  hai token chỉ khai báo trên `body[data-rd]` của TRANG ĐỌC; `/truyen/<slug>/`
+  không có `data-rd` ⇒ `var()` rỗng ⇒ `fill` rơi về giá trị đầu `black`, sao đã
+  chấm thành đen trên nền tối (đo headless: `rgb(0, 0, 0)`). Có từ trước nhánh
+  này (đã có ở `d36bfa1`). Sửa: token chung `--star: #f3b23d` ở `:root` (chỗ
+  `.stars .st.on::after` trước giữ literal), `.editable-rating` dùng
+  `var(--rd-star, var(--star))` / `var(--rd-star-off, var(--bd-ui))` — trang
+  đọc giữ vàng riêng, trang truyện có dự phòng, đo lại `rgb(243, 178, 61)`.
+- `?v=` cz-app `a5`, cz.css + cz-reader.css `c5` (cz-home giữ `h3`),
+  `CZ_SW_VER v60`.

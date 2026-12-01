@@ -340,11 +340,10 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
     if (out.navNhom.roleGroup !== 2 || !out.navNhom.laybId) errors.push('nhóm có nhãn phải là role=group với aria-labelledby trỏ tới .nav-cap thật');
   }
 
-  /* ---------- hero CHƯA cấu hình slide ⇒ chỉ nêu MỘT bộ (01/12/2026) ----------
-     Bản cũ lấy 8 bộ mới nhất làm fallback = TRÙNG HẾT dải “Mới cập nhật” ngay
-     bên dưới (16 ô bìa cho 8 truyện). Nay fallback = đúng 1 slide (bộ có chương
-     mới nhất), component tự ẩn quạt bìa + nút tạm dừng; muốn hero xoay thì chủ
-     trang cấu hình slide ở admin → CMS trang chủ. */
+  /* ---------- hero CHƯA cấu hình slide ⇒ 8 bộ mới nhất, SẠP BÁO vẫn còn (01/12/2026) ----------
+     Bản cũ lấy 8 bộ mới nhất; đầu 01/12/2026 đổi về 1 bộ cho đỡ trùng dải “Mới cập
+     nhật” nhưng hero 1 mục tự ẩn quạt bìa (sạp báo) + nút tạm dừng ⇒ chủ trang thấy
+     mất sạp báo. Trả lại 8 bộ; quạt bìa và nút tạm dừng phải hiện. */
   {
     const pf = page('index.html', { fetch: dataFetch() });      /* registry thật: slides rỗng */
     await wait(900);
@@ -354,14 +353,16 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
       soSlide: [...d.querySelectorAll('#stage .slide')].length,
       tieuDe: ((d.querySelector('#stage .slide.on h1') || {}).textContent || '').trim(),
       quatAn: !!d.querySelector('#hero .fan[hidden]'),
+      quatCo: !!d.querySelector('#hero .fan .coverbtn'),
       tamDungAn: !!d.querySelector('#hero [data-hb-play][hidden]'),
       soSlideTuCZ: slidesF.length,
       newRail: [...d.querySelectorAll('#newRail a[href^="/truyen/"]')].length
     };
-    if (out.heroFallback.soSlide !== 1) errors.push('hero chưa cấu hình slide phải đúng 1 slide (thấy ' + out.heroFallback.soSlide + ')');
-    if (out.heroFallback.tieuDe !== newest.title) errors.push('slide fallback phải là bộ có chương mới nhất “' + newest.title + '” (thấy “' + out.heroFallback.tieuDe + '”)');
-    if (!out.heroFallback.quatAn || !out.heroFallback.tamDungAn) errors.push('hero 1 slide phải ẩn quạt bìa + nút tạm dừng');
-    if (out.heroFallback.soSlideTuCZ !== 1) errors.push('CZ.slides() rỗng cấu hình phải trả 1 mục (thấy ' + out.heroFallback.soSlideTuCZ + ')');
+    if (out.heroFallback.soSlide !== 8) errors.push('hero chưa cấu hình slide phải lấy 8 bộ mới nhất (thấy ' + out.heroFallback.soSlide + ')');
+    if (out.heroFallback.tieuDe !== newest.title) errors.push('slide đầu phải là bộ có chương mới nhất “' + newest.title + '” (thấy “' + out.heroFallback.tieuDe + '”)');
+    if (out.heroFallback.quatAn || !out.heroFallback.quatCo) errors.push('hero fallback phải GIỮ sạp báo (quạt bìa có nút bìa, không ẩn)');
+    if (out.heroFallback.tamDungAn) errors.push('hero fallback 8 slide phải có nút tạm dừng');
+    if (out.heroFallback.soSlideTuCZ !== 8) errors.push('CZ.slides() rỗng cấu hình phải trả 8 mục (thấy ' + out.heroFallback.soSlideTuCZ + ')');
     if (out.heroFallback.newRail < 8) errors.push('dải Mới cập nhật vẫn phải đủ 8 mục');
     pf.win.close();
   }

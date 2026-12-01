@@ -687,7 +687,10 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 .space-dialog .space-dialog-lead { margin: 14px 0 0; font-size: 13px; }
 /* Editable star rating + showValue. Solid icons, no decorative loop/bounce. */
 /* nền đọc chỉ còn TỐI nên cặp luật sáng/tối cũ gộp làm một; màu sao vào token */
-.editable-rating { display: block; margin: 18px 0; --rating-empty: var(--rd-star-off); --rating-fill: var(--rd-star); }
+/* Sao đã chấm / chưa chấm: trang đọc có bộ token --rd-* trên body[data-rd]; TRANG
+   TRUYỆN thì KHÔNG (token rỗng ⇒ fill rơi về đen, 01/12/2026) nên lấy token chung
+   --star của web làm dự phòng — sao đã chấm luôn vàng ở cả hai nơi. */
+.editable-rating { display: block; margin: 18px 0; --rating-empty: var(--rd-star-off, var(--bd-ui)); --rating-fill: var(--rd-star, var(--star)); }
 .rating-main { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
 .rating-main .rl { order: 2; flex-basis: 100%; }
 .rating-control { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }

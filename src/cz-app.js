@@ -3682,14 +3682,15 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       return n;
     }).filter(Boolean).map(norm);
     if (s.length) return s;
-    /* 01/12/2026: CHƯA có slide nào trong CMS thì chỉ nêu MỘT bộ — bộ có chương
-       mới nhất. Bản cũ lấy 8 bộ mới nhất, tức TRÙNG HẾT dải “Mới cập nhật” ngay
-       bên dưới (cùng byRecent, cùng 8): 16 ô bìa cho 8 truyện trong một màn hình.
-       Component hero đã đoạn trạng thái 1 mục (ẩn quạt bìa + nút tạm dừng, không
-       tự chuyển) nên một banner tĩnh “Nổi bật hôm nay” là đủ; muốn hero xoay thì
-       chủ trang chọn slide ở admin → CMS trang chủ. */
-    var newest = rows.map(norm).filter(function (n) { return n.canRead; }).sort(byRecent)[0];
-    return newest ? [newest] : [];
+    /* CHƯA có slide nào trong CMS ⇒ 8 bộ đọc được mới nhất làm slide (đúng quy
+       tắc cũ, chủ trang thấy quen). 01/12/2026 từng đổi về đúng 1 bộ cho đỡ
+       trùng dải “Mới cập nhật”, nhưng hero 1 mục tự ẩn cả SẠP BÁO (quạt bìa) lẫn
+       nút tạm dừng ⇒ trang chủ mất sạp báo — chủ trang không muốn, trả lại. Muốn
+       hero xoay theo ý mình thì chọn slide ở admin → CMS trang chủ. */
+    return rows.map(norm)
+      .filter(function (n) { return n.canRead; })
+      .sort(byRecent)
+      .slice(0, 8);
   }
   function editorChoice(reg) {
     reg = reg || memo.reg || {};
