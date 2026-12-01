@@ -1264,3 +1264,49 @@ theo timestamp). `title` nút “Đăng nhập” trên thanh đầu cũng kể 
 `tests/t_login_copy.js` khoá câu chữ ở cả hai trạng thái cấu hình (có / chưa có
 Supabase), `<b>` nhấn, 2 nút Google/email, `role=dialog` + `aria-modal`.
 `?v=` cz-auth.js `20261012n` → `20261201a1`.
+
+## 38. Thư viện: thẻ in “năm • thể loại” + ba bộ lọc tách nút (01/12/2026, mục 2.1)
+
+Người đọc muốn biết thể loại ngay trên thẻ và lọc theo thể loại. Thiết kế đã duyệt
+qua 7 vòng mockup (`docs/mockups/genre-tag-r129`, đã xoá sau khi chốt): bản 3
+(A/B/C/F1/F2) bị loại, bộ lọc facet (vòng 5) và 3 ô viền + số hồng (vòng 6) bị
+chê rối; chốt **thẻ G + bộ lọc vòng 7**. Tham khảo `glvietsub.org`: một dòng mờ
+“2026 • Kinh dị, Bí ẩn” dưới tên; lọc ở đó chọn-một theo sidebar — ở đây đổi thành
+**ba nút menu chọn-nhiều** vì người đọc không thích cột facet.
+
+- **Thẻ** (`CZ.card()` → `cardMeta()`, `.card .meta` 11px `--dim`, một dòng “…”):
+  “2026 • Ngôn tình, Học đường”. Năm luôn có trong registry nên dòng luôn in ⇒
+  mọi thẻ cùng cao; thể loại chỉ in khi đã nhập. `CZ.genresOf(n)` nhận cả mảng
+  lẫn chuỗi “A, B”, bỏ trùng theo `CZ.fold`, giữ thứ tự nhập (chính đứng đầu).
+- **Thanh công cụ** (`index.html`, `cz-home.js`, `cz.css`): bỏ nút “Bộ lọc” gộp +
+  số son. Ba nút `.dd.fdd` kiểu chữ (Tình trạng · Thể loại · Năm), mỗi nút mở MỘT
+  menu `.fpop` (header + ×, thân `.opt[role=menuitemcheckbox]` 34px với ô vuông
+  `.bx` + số đếm tính trên TOÀN thư viện, chân “Xoá” nhóm + “Xong”); vạch `.sep`
+  rồi Sắp xếp (listbox như cũ). Trong một menu = HOẶC, giữa menu = VÀ. Nút đang có
+  điều kiện = chữ sáng + mũi tên son (`.on`), **không gắn số** — điều kiện chỉ báo
+  ở một chỗ: hàng chip (`#fpick`) + “Xoá tất cả”. Menu chỉ mở một lúc một; Esc/Tab
+  đóng và trả focus về nút, mũi tên/Home/End đi trong menu, bấm ra ngoài đóng.
+  Chưa bộ nào có thể loại ⇒ nút Thể loại ẩn (không để nút chết). Lọc “chỉ 18+”
+  của bản popover cũ **không có trong thanh đã duyệt** nên không giữ (cờ 18+ trên
+  bìa và cổng tuổi vẫn nguyên).
+- **Mọi thiết bị** (đo thật bằng chromium headless ở 1280/1024/768/402/360):
+  ≥861 một hàng: ô tìm trái, cụm nút phải. ≤860 **hai hàng**: ô tìm (co giãn) +
+  Sắp xếp sát phải, ba nút lọc sát trái hàng dưới — một hàng 4 nút + ô tìm không
+  vừa màn 360 (đo 353 > 313 chỗ trống). Menu bung dưới nút, mép phải thẳng nút,
+  luôn kẹp trong khung nhìn (`placePop`), rộng ≤ `100vw − 32`. Hàng chip cuộn
+  ngang (không xuống dòng văng “Xoá tất cả”), ≤620 bỏ nhãn “Đang lọc”, chip 30px.
+- **Admin** (`mockup/ssochuz-admin-mockup.html` → `admin.html`, `admin-real.js`):
+  ô “Thể loại” ở form Thêm bộ / Sửa bộ (mẹo: phân cách dấu phẩy, chính đứng đầu),
+  nạp lại từ registry, `metaFromForm()` lưu **mảng** (rỗng ⇒ bỏ khoá), CSV xuất
+  thêm cột `genre`. Registry thật hiện 0/67 bộ có thể loại — chủ trang nhập.
+- `state.status/genre/year` là mảng; `n.status` sau `norm()` là nhãn chuỗi nên
+  lọc tình trạng dùng `n.statusCls`. Menu dựng từ `registry` thật (số đếm không
+  hardcode), cache theo `dataset.sig`.
+- **Test** (`tests/t_home.js` viết lại phần lọc + mục THỂ LOẠI trồng thể loại vào
+  registry): mở/đóng từng menu, role, tick ⇒ đúng số bộ (đọc “1–24 / N”), HOẶC
+  trong nhóm, VÀ giữa nhóm, chip từng điều kiện + thứ tự, bỏ 1 chip, “Xoá” chỉ
+  xoá nhóm, “Xong”/Esc trả focus, “Xoá tất cả”, nút `.on`, nút Thể loại ẩn khi
+  rỗng, dòng meta “năm • thể loại”. `t_people.js` (chip + link tác giả) vẫn đạt.
+- `?v=` cz-app `a4`, cz-home `h3`, cz.css + cz-reader.css `c4`, `CZ_SW_VER v59`.
+  cz-home gzip 33,7/35 kB (96% trần) — lần sau thêm tính năng cho trang chủ nên
+  tách phần bộ lọc sang tệp riêng.

@@ -1650,6 +1650,23 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     });
     return out;
   }
+  /* Thể loại của một bộ (mục 2.1, 01/12/2026): admin nhập "Ngôn tình, Học đường"
+     và registry lưu `genre` là MẢNG chuỗi. Bản cũ có thể còn chuỗi "A, B" nên
+     nhận cả hai dạng; lọc trống và trùng nhau (so không dấu) rồi giữ đúng thứ
+     tự nhập — thể loại chính luôn đứng đầu. Chưa nhập ⇒ mảng rỗng, mọi nơi
+     (thẻ, bộ lọc, ô tìm) phải chịu được rỗng. */
+  function genresOf(n) {
+    var raw = n && n.genre;
+    var arr = Array.isArray(raw) ? raw : (raw ? String(raw).split(',') : []);
+    var out = [], seen = {};
+    arr.forEach(function (g) {
+      g = String(g == null ? '' : g).replace(/\s+/g, ' ').trim();
+      if (!g) return;
+      var k = fold(g);
+      if (!seen[k]) { seen[k] = 1; out.push(g); }
+    });
+    return out;
+  }
   /* chuẩn hoá 1 bộ trong registry thành dạng dùng chung cho mọi trang */
   function norm(n) {
     var o = Object.assign({}, n || {});
@@ -1936,7 +1953,16 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       '<h3>' + esc(n.title) + '</h3>' +
       /* dòng dưới tên truyện là TÁC GIẢ; couple có chỗ riêng ở bộ lọc, hero và trang truyện. */
       '<div class="cb">' + esc(n.author || n.couple || '') + '</div>' +
+      cardMeta(n) +
       '</a></div>';
+  }
+  /* dòng "2026 • Ngôn tình, Học đường" (mục 2.1): năm luôn có trong registry
+     nên dòng này luôn in — mọi thẻ cùng cao; thể loại chỉ in khi đã nhập. Hết
+     chỗ thì một dòng "…" (coi .meta trong cz.css), không bao giờ xuống dòng. */
+  function cardMeta(n) {
+    var y = n.year ? String(n.year) : '', g = genresOf(n);
+    if (!y && !g.length) return '';
+    return '<div class="meta">' + esc(y) + (g.length ? (y ? '<span class="sep" aria-hidden="true"> • </span>' : '') + esc(g.join(', ')) : '') + '</div>';
   }
   /* xem dạng danh sách: mỗi bộ một hàng, đủ thông tin để quyết định mở hay không */
   function mountRail(el, list, opts) {
@@ -3765,7 +3791,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     chapEmpty: chapterIsEmpty,
     chapHasMedia: chapterHasMedia,
     storyURL: storyURL, readURL: readURL, slugify: slugify, fold: fold, qs: qs, copy: copy, download: download,
-    card: card, skel: skel, coverFB: coverFB, coverSrc: coverSrc, bookCover: bookCover, mountRail: mountRail, reveal: reveal,
+    card: card, cardMeta: cardMeta, genresOf: genresOf, skel: skel, coverFB: coverFB, coverSrc: coverSrc, bookCover: bookCover, mountRail: mountRail, reveal: reveal,
     scrollUI: scrollUI, slide: slide, pageFx: pageFx, pop: pop, setIcon: setIcon, shake: shake,
     msWait: function () { return ms('--t-close', 150); }, ink: ink, inkAll: inkAll,
     mountShell: mountShell, mountHeader: mountHeader, mountFooter: mountFooter,

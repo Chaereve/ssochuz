@@ -1370,6 +1370,10 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 .card:hover h3, .card:focus-visible h3 { color: var(--acc); }
 .card .cb { font-size: 12px; line-height: 1.5; letter-spacing: .004em; color: var(--mut);
   display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+/* dòng meta dưới tác giả (mục 2.1): “2026 • Ngôn tình, Học đường” — cùng họ chữ
+   với .cb nhưng nhỏ và mờ hơn một bậc để tác giả vẫn là dòng chính; một dòng,
+   thừa thì “…” nên mọi thẻ trong một hàng vẫn bằng nhau. */
+.card .meta { font-size: 11px; line-height: 1.5; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 @media (max-width: 900px) {
 /* hai cột thì dòng tiêu đề cột không còn nghĩa */
 }
@@ -1428,9 +1432,11 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
    thư viện nên không nhảy loạn khi bật bộ lọc khác. */
 /* ==================== THƯ VIỆN · THANH CÔNG CỤ + POPOVER ==============
    · ô tìm đứng riêng, chỉ nó có “mặt” (viền + nền), cao 40px;
-   · lọc ít dùng (tình trạng, năm, 18+) gom vào nút “Bộ lọc” + số son;
-     sắp xếp chỉ là chữ + mũi tên;
-   · popover chia nhóm bằng kẻ tóc, mỗi dòng có ✓ và số đếm;
+   · ba bộ lọc TÁCH NÚT (01/12/2026, mục 2.1): Tình trạng · Thể loại · Năm,
+     mỗi nút là chữ + mũi tên (cùng .dd với Sắp xếp) mở MỘT menu chọn-nhiều
+     (checkbox, có số đếm); 18+ là công tắc chữ; sắp xếp tách bằng vạch mảnh;
+   · trong 1 menu = HOẶC, giữa các menu = VÀ; nút đang có điều kiện thì
+     chữ sáng, mũi tên son (không gắn số — điều kiện đã nằm ở hàng chip);
    · đang lọc thì hiện hàng chip điều kiện xoá được ngay dưới thanh.
    ===================================================================== */
 .libd { min-width: 0; }
@@ -1451,18 +1457,13 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 .srch kbd, .search kbd { display: inline-flex; align-items: center; height: 19px; padding: 0 5px; flex: none;
   border: 1px solid var(--bd); border-radius: 4px; background: transparent;
   color: var(--dim); font-family: var(--font-mono); font-size: 10px; font-weight: 600; white-space: nowrap; }
-/* cụm phải: nút Bộ lọc + sắp xếp, không hộp nào thừa */
+/* cụm phải: 3 nút lọc · vạch mảnh · sắp xếp — không ô nào thừa. Sắp xếp là con
+   TRỰC TIẾP của .lbtool (sau .lbtools) để máy hẹp xếp nó lên hàng với ô tìm. */
 .lbtools { margin-left: auto; display: flex; align-items: center; gap: 6px; }
-.lbf { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px;
-  border: 1px solid var(--bd); border-radius: 8px; background: none; color: var(--mut);
-  font: inherit; font-size: 13px; font-weight: 500; letter-spacing: -.005em;
-  transition: color var(--t-fast), border-color var(--t-fast), background var(--t-fast); }
-.lbf .i { width: 14px; height: 14px; }
-.lbf:hover, .lbf[aria-expanded="true"] { border-color: var(--bd2); color: var(--txt); background: var(--surf); }
-.lbf .n { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px;
-  padding: 0 4px; border-radius: 8px; background: var(--acc); color: #2a1016;
-  font-family: var(--font-mono); font-size: 10px; font-weight: 700; line-height: 1; }
-.lbf .n[hidden] { display: none; }
+.lbtools .sep { width: 1px; height: 14px; flex: none; background: var(--bd); margin: 0 4px; }
+/* nút lọc dùng đúng .dd (chữ + mũi tên); đang có điều kiện thì chữ sáng + mũi tên son */
+.fdd.on { color: var(--txt); }
+.fdd.on .cv { color: var(--acc); }
 /* sắp xếp: chỉ chữ + mũi tên, mở ra menu tự vẽ (đồng bộ với popover Bộ lọc) */
 .dd { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 4px 0 8px;
   border: 0; border-radius: 7px; background: none; color: var(--mut);
@@ -1479,6 +1480,8 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 /* ---- popover lọc ---- */
 /* bung ra ngay dưới nút “Bộ lọc” (không dạt sang phải, không rời khỏi nút) */
 .lbwrap { position: relative; display: inline-flex; }
+/* nút Thể loại ẩn khi registry chưa có thể loại nào (xem renderMenus trong cz-home.js) */
+.lbwrap[hidden] { display: none; }
 .fpop { position: absolute; left: 0; top: calc(100% + 8px); z-index: 60;
   width: 320px; max-width: calc(100vw - 32px); border: 1px solid var(--bd2); border-radius: 12px;
   background: var(--surf); box-shadow: var(--sh-lg); overflow: hidden; text-align: left; }
@@ -1494,7 +1497,7 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 .fpop-b .grp + .grp { border-top: 1px solid var(--bd); margin-top: 4px; padding-top: 10px; }
 .fpop-b .gl { font-size: 10.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
   color: var(--dim); padding: 0 2px 6px; }
-.fpop-b .opt { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 8px;
+.fpop-b .opt { display: flex; align-items: center; gap: 8px; width: 100%; height: 34px; padding: 0 8px;
   border: 0; border-radius: 6px; background: none; color: var(--mut);
   font: inherit; font-size: 13px; text-align: left; }
 .fpop-b .opt:hover { background: var(--surf2); color: var(--txt); }
@@ -1503,6 +1506,12 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
   font-weight: 600; color: var(--dim); font-variant-numeric: tabular-nums; }
 .fpop-b .opt[aria-checked="true"] { color: var(--txt); font-weight: 600; }
 .fpop-b .opt[aria-checked="true"] .tick { opacity: 1; }
+/* menu chọn-nhiều: ô vuông thay dấu ✓ để khác nhóm chọn-một (tình trạng cũ) */
+.fpop-b .opt .bx { width: 14px; height: 14px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  border: 1.5px solid var(--dim); border-radius: 4px; color: #2a1016; }
+.fpop-b .opt .bx .i { width: 10px; height: 10px; opacity: 0; }
+.fpop-b .opt[aria-checked="true"] .bx { background: var(--acc); border-color: var(--acc); }
+.fpop-b .opt[aria-checked="true"] .bx .i { opacity: 1; }
 .fpop-b .opt[aria-checked="true"] .c, .fpop-b .opt:hover .c { color: var(--mut); }
 .fpop-b .opt:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
 .fpop-f { display: flex; align-items: center; justify-content: space-between;
@@ -1515,7 +1524,6 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 /* menu sắp xếp: cùng ngôn ngữ với popover lọc nhưng gọn hơn (không đầu/đuôi) */
 .lpop { width: 232px; }
 .lpop .fpop-b { padding: 6px; max-height: none; overflow: visible; }
-.lpop .opt { height: 34px; }
 .lpop .opt[aria-selected="true"] { color: var(--txt); font-weight: 600; }
 .lpop .opt[aria-selected="true"] .tick { opacity: 1; }
 /* ---- hàng chip điều kiện đang bật ---- */
@@ -1532,21 +1540,30 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 .fpick .lnk { padding: 0 2px; border: 0; background: none; font-size: 12px; font-weight: 600;
   color: var(--dim); text-decoration: none; }
 .fpick .lnk:hover { color: var(--txt); }
+.fpick > * { flex: none; }
+.fpick #clrAll2 { margin-left: auto; }
 .lcount { font-family: var(--font-mono); font-size: 11px; font-weight: 600; letter-spacing: 0;
   color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lcount b { color: var(--mut); font-weight: 700; }
 .libd .grid { margin-top: 20px; }
 @media (max-width: 860px) {
-/* máy hẹp: ô tìm một hàng, Bộ lọc + sắp xếp hai đầu hàng dưới — cùng cấu
-     trúc, chỉ hẹp lại; chip điều kiện rớt xuống hàng cuối */
+/* máy hẹp: HAI hàng — hàng 1 = ô tìm (co giãn) + Sắp xếp sát phải, hàng 2 = ba
+     nút lọc sát trái. Một hàng 4 nút + ô tìm không vừa màn 360px (thử đo:
+     353px > 313px chỗ trống) nên tách hẳn bằng order cho mọi máy hẹp như nhau;
+     vạch mảnh hết ý nghĩa vì khác hàng ⇒ ẩn. Hàng chip CUỘN NGANG (không xuống
+     dòng làm văng “Xoá tất cả” thành hàng mồ côi). */
   .lbtool { gap: 8px; }
-.lbtool .srch { flex: 1 1 100%; max-width: none; }
-.lbtools { width: 100%; margin-left: 0; justify-content: space-between; }
+.lbtool .srch { flex: 1 1 0; min-width: 0; max-width: none; order: 1; }
+.lbtool .lbsort { order: 2; margin-left: auto; }
+.lbtools { order: 3; width: 100%; margin-left: 0; justify-content: flex-start; }
+.lbtools .sep { display: none; }
+.fpick { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.fpick::-webkit-scrollbar { display: none; }
+.fpick #clrAll2 { margin-left: 0; padding-right: 4px; }
 }
 @media (max-width: 620px) {
 .lbtool .srch { height: 44px; }
 .lbtool .srch kbd { display: none; }
-.lbf { height: 38px; }
 .dd { height: 38px; }
 .fpick { gap: 6px; margin-top: 10px; }
 /* máy hẹp: bỏ nhãn “Đang lọc” để chip + Xoá tất cả nằm gọn một hàng */
