@@ -22,7 +22,10 @@
   }
   paintIcons();
 
-  var state = { tab: 'all', adult: false, year: '', author: '', couple: '', q: '', sort: 'new', page: 1, per: 24 };
+  /* 01/12/2026 (mục 2.1): tình trạng / thể loại / năm là MẢNG (mỗi menu chọn-nhiều);
+     trong một nhóm = HOẶC, giữa các nhóm = VÀ. Lọc “chỉ 18+” của bản popover cũ
+     không còn trong thanh đã duyệt (ảnh bìa vẫn có cờ 18+ và cổng tuổi vẫn chặn). */
+  var state = { status: [], genre: [], year: [], author: '', couple: '', q: '', sort: 'new', page: 1, per: 24 };
   /* Thanh lọc không còn ô chọn tác giả/couple (mỗi couple tối đa 2 bộ), nhưng
      liên kết chia sẻ ?author=… / ?couple=… vẫn phải lọc được — nhận cả tên
      nguyên bản lẫn dạng slug trong /tac-gia/?q=… · /couple/?q=… */
@@ -394,7 +397,18 @@
   }
   function renderRank() {
     var on = statsOn(), tabs = rankTabs();
-    $('#bxh').hidden = false;
+    /* 01/12/2026: chưa có số liệu (máy chủ chưa bật /api/stats, hoặc tải lỗi) thì
+       ẨN CẢ KHỐI — bản cũ để lại tiêu đề + hai hàng nút mode/kỳ với dòng lý do
+       chỉ nằm trong .sr-only, người nhìn thấy chỉ thấy một cụm nút trống "trông
+       như hỏng". Khối "Đáng xem" (#worthRail) đã làm vậy sẵn. Mục nav “Ranking”
+       ẩn theo qua lớp .rank-off trên <body> (nav dựng lại nhiều lần, lớp trên
+       body sống lâu hơn link). Khi số liệu về sau (notifyStats) thì hiện lại.
+       Riêng trường hợp CÓ số liệu nhưng CHƯA có phiếu nào vẫn giữ khối hiện với
+       thông báo .empty (t_adult, t_ranking khoá) — đó là "trống", không phải "tắt". */
+    $('#bxh').hidden = !on;
+    document.body.classList.toggle('rank-off', !on);
+    /* dải “Đáng xem” (cuối hàm này) vẫn phải được vẽ lại để tự ẩn/hiện theo số liệu */
+    if (!on) { $('#rank').innerHTML = ''; $('#rankSummary').textContent = 'Chưa có số liệu để xếp hạng'; renderRecommended(); return; }
     $('#rankModes').querySelectorAll('button').forEach(function (b) {
       var active = b.dataset.mode === rankMode;
       b.classList.toggle('on', active); b.setAttribute('aria-pressed', String(active));
@@ -775,58 +789,56 @@
   }
 
   /* ======================= THƯ VIỆN ==================================== */
-  var yearList = [];          /* [{ v: '2026', c: 18 }] — popover dựng từ đây */
+  var yearList = [];          /* [{ v: '2026', c: 18 }] — menu Năm dựng từ đây */
+  var genreList = [];         /* [{ k: 'ngon tinh', l: 'Ngôn tình', c: 31 }] — menu Thể loại */
   var sortList = [['new', 'Mới nhất']];   /* [[khoá, nhãn]] — menu sắp xếp dựng từ đây */
   function buildFilters() {
-    var lib = CZ.lib();
-    var uniq = function (a) { var seen = {}; return a.filter(function (v) { if (!v || seen[v]) return false; seen[v] = 1; return true; }); };
-    var years = uniq(lib.map(function (n) { return n.year; })).sort(function (a, b) { return b - a; });
-    var yearCount = {};
-    lib.forEach(function (n) { if (n.year) yearCount[n.year] = (yearCount[n.year] || 0) + 1; });
+    var lib = CZ.lib(), years = [], yearCount = {}, gc = {}, gl = {};
+    lib.forEach(function (n) {
+      if (n.year) { if (!yearCount[n.year]) years.push(n.year); yearCount[n.year] = (yearCount[n.year] || 0) + 1; }
+      CZ.genresOf(n).forEach(function (g) { var k = CZ.fold(g); gc[k] = (gc[k] || 0) + 1; if (!gl[k]) gl[k] = g; });
+    });
     /* Năm kèm số bộ: chọn năm nào là biết ngay còn bao nhiêu truyện, không phải
-       bấm rồi mới thấy lưới trống. Năm không còn ô chọn riêng trên thanh —
-       nó là một nhóm trong popover “Bộ lọc”. */
-    yearList = years.map(function (y) { return { v: String(y), c: yearCount[y] }; });
+       bấm rồi mới thấy lưới trống. */
+    yearList = years.sort(function (a, b) { return b - a; }).map(function (y) { return { v: String(y), c: yearCount[y] }; });
+    /* Thể loại (mục 2.1): khoá là tên KHÔNG DẤU để “Học đường” / “học đường”
+       trong registry gộp làm một; nhãn lấy bản gặp trước. Nhiều bộ xếp trước,
+       rồi theo tên. Registry chưa có thể loại nào ⇒ danh sách rỗng ⇒ nút ẩn. */
+    genreList = Object.keys(gc).map(function (k) { return { k: k, l: gl[k], c: gc[k] }; })
+      .sort(function (a, b) { return (b.c - a.c) || a.l.localeCompare(b.l, 'vi'); });
     var sorts = [['new', 'Mới nhất'], ['year-desc', 'Năm mới nhất'], ['year-asc', 'Năm cũ nhất'],
       ['chap-desc', 'Nhiều chương nhất'], ['az', 'Tên A → Z']];
     if (statsOn()) sorts.push(['views', 'Đọc nhiều nhất']);   /* chỉ khi có số thật */
     sortList = sorts;
     renderSort();
-    renderPop();
+    renderMenus();
   }
-  /* Chips lọc: tình trạng là một nhóm chọn-một, 18+ là công tắc riêng — hai thứ
-     GHÉP ĐƯỢC với nhau và với Năm, nên “Hoàn thành + 18+” ra đúng 4 bộ chứ
-     không phải thay thế lẫn nhau như dãy tab cũ. Số trên chip luôn là số của
-     toàn thư viện (không co theo bộ lọc đang bật) để người đọc không bị đếm
-     trượt. */
-  function adultCount() {
-    return CZ.lib().filter(function (n) { return n.is18; }).length;
-  }
-  /* Popover “Bộ lọc”: hai nhóm — Tình trạng (chọn một + công tắc 18+) và Năm ra
-     mắt (chọn một). Mỗi dòng có dấu ✓ (chỉ hiện khi đang chọn) và số đếm lấy
-     trên toàn thư viện, nên bấm là biết ngay còn bao nhiêu bộ. */
-  function renderPop() {
-    var box = $('#fPopB');
-    if (!box) return;
-    var defs = tabDefs().map(function (t) { return { k: t.k, l: t.l, c: t.c }; });
-    var n18 = adultCount();
-    var row = function (g, v, label, c) {
-      return '<button class="opt" type="button" role="menuitemradio" aria-checked="false" data-g="' + g +
-        '" data-v="' + esc(v) + '"><span class="tick">' + ic('check') + '</span>' + esc(label) +
-        (c == null ? '' : '<span class="c">' + c + '</span>') + '</button>';
+  /* Ba menu lọc (Tình trạng · Thể loại · Năm, 01/12/2026): mỗi dòng là ô vuông
+     CHỌN-NHIỀU (role=menuitemcheckbox) + số đếm tính trên TOÀN thư viện — số
+     không co theo bộ lọc đang bật để người đọc không bị đếm trượt. Trong một
+     menu = HOẶC (Ngôn tình ∨ Học đường), ghép giữa các menu = VÀ. Chưa bộ nào
+     có thể loại thì nút Thể loại được ẩn khỏi thanh (không để nút chết). */
+  function renderMenus() {
+    var row = function (g, k, label, c) {
+      return '<button class="opt" type="button" role="menuitemcheckbox" aria-checked="false" data-g="' + g + '" data-k="' + esc(k) + '">' +
+        '<span class="bx" aria-hidden="true">' + ic('check') + '</span>' + esc(label) +
+        (c == null ? '' : ' <span class="c">' + c + '</span>') + '</button>';
     };
-    var st = defs.map(function (t) { return row('tab', t.k, t.l, t.c); }).join('');
-    if (n18) st += row('adult', '1', '18+', n18);
-    var yr = row('year', '', 'Tất cả năm', CZ.lib().length) +
-      yearList.map(function (y) { return row('year', y.v, y.v, y.c); }).join('');
-    var sig = st + '|' + yr;
-    if (box.dataset.sig === sig) return;      /* số liệu đọc về sau chỉ đổi số đếm */
-    box.dataset.sig = sig;
-    box.innerHTML = '<div class="grp"><div class="gl">Tình trạng</div>' + st + '</div>' +
-      '<div class="grp"><div class="gl">Năm ra mắt</div>' + yr + '</div>';
+    var fill = function (box, html) {
+      if (!box || box.dataset.sig === html) return;     /* số liệu đọc về sau chỉ đổi số đếm */
+      box.dataset.sig = html;
+      box.innerHTML = html;
+    };
+    var st = tabDefs().filter(function (t) { return t.k !== 'all'; }).map(function (t) { return row('status', t.k, t.l, t.c); }).join('');
+    fill($('#fPopStatusB'), st);
+    fill($('#fPopGenreB'), genreList.map(function (g) { return row('genre', g.k, g.l, g.c); }).join(''));
+    fill($('#fPopYearB'), yearList.map(function (y) { return row('year', y.v, y.v, y.c); }).join(''));
+    var gb = $('#fGenre');
+    if (gb && gb.parentNode) gb.parentNode.hidden = !genreList.length;
+    syncFilterUI();
   }
   /* Menu sắp xếp tự vẽ: danh sách xổ của <select> do hệ điều hành vẽ nên không
-     theo được nền tối — thay bằng listbox cùng ngôn ngữ với popover Bộ lọc. */
+     theo được nền tối — thay bằng listbox cùng ngôn ngữ với các menu lọc. */
   function renderSort() {
     var box = $('#fSortBody');
     if (!box) return;
@@ -843,7 +855,6 @@
     var hit = tabDefs().filter(function (t) { return t.k === k; })[0];
     return hit ? hit.l : k;
   }
-  /* chip tình trạng (chọn một) — nhãn 18+ là chip riêng, ghép được với nhau */
   function tabDefs() {
     var lib = CZ.lib();
     var byStatus = function (k) { return lib.filter(function (n) { return n.statusCls === k; }).length; };
@@ -856,10 +867,14 @@
     return TABS.filter(function (t) { return t.k === 'all' || t.c > 0; });
   }
   function filtered() {
-    var lib = CZ.lib().slice(), s = state.tab;
-    if (s === 'done' || s === 'run' || s === 'soon') lib = lib.filter(function (n) { return n.statusCls === s; });
-    if (state.adult) lib = lib.filter(function (n) { return n.is18; });
-    if (state.year) lib = lib.filter(function (n) { return String(n.year) === state.year; });
+    var lib = CZ.lib().slice();
+    /* ba nhóm chọn-nhiều: TRONG nhóm là HOẶC, GIỮA các nhóm (và với từ khoá,
+       tác giả/couple) là VÀ — xem renderMenus() */
+    if (state.status.length) lib = lib.filter(function (n) { return state.status.indexOf(n.statusCls) >= 0; });
+    if (state.year.length) lib = lib.filter(function (n) { return state.year.indexOf(String(n.year)) >= 0; });
+    if (state.genre.length) lib = lib.filter(function (n) {
+      return CZ.genresOf(n).some(function (g) { return state.genre.indexOf(CZ.fold(g)) >= 0; });
+    });
     if (state.author) {
       var auWant = CZ.slugify(state.author);
       lib = lib.filter(function (n) {
@@ -875,10 +890,20 @@
       });
     }
     if (state.q) {
-      var q = state.q.toLowerCase();
+      /* 01/12/2026 (mục 2.2): ô tìm kiếm khớp thêm TÓM TẮT (n.syn) và thể loại/tag
+         khi registry có (n.genre / n.tags), và khớp KHÔNG DẤU nhờ CZ.fold — gõ
+         "vo hoanh hon" vẫn ra “Vợ Hoanh Hôn”. Tên/tác giả vẫn là các khớp chính;
+         thêm tóm tắt chỉ để cụm "hôn nhân hợp đồng" không ra 0 kết quả. */
+      /* Luôn so cả bản fold của CHUỖI NGUỒN: cụm gõ vào có thể đã không dấu sẵn
+         (“thuong”) trong khi tóm tắt có dấu (“thưởng”) — lúc đó qf === q nhưng vẫn
+         phải khớp, nên không được lấy “q đổi sau fold” làm điều kiện. */
+      var q = state.q.toLowerCase(), qf = CZ.fold ? CZ.fold(q) : q;
+      var hitTxt = function (v) { var t = String(v || '').toLowerCase(); return t.indexOf(q) >= 0 || (CZ.fold && CZ.fold(t).indexOf(qf) >= 0); };
       lib = lib.filter(function (n) {
-        return n.title.toLowerCase().indexOf(q) >= 0 || String(n.author || '').toLowerCase().indexOf(q) >= 0 ||
-          String(n.couple || '').toLowerCase().indexOf(q) >= 0 || String(n.year || '').indexOf(q) >= 0;
+        var tags = Array.isArray(n.genre) ? n.genre.join(' ') : (n.genre || '');
+        if (Array.isArray(n.tags)) tags += ' ' + n.tags.join(' ');
+        return hitTxt(n.title) || hitTxt(n.author) || hitTxt(n.couple) || String(n.year || '').indexOf(q) >= 0 ||
+          hitTxt(n.syn) || hitTxt(tags);
       });
     }
     var so = state.sort;
@@ -914,7 +939,13 @@
     grid.className = 'grid';
     grid.innerHTML =
       (slice.length ? slice.map(function (n) { return CZ.card(n); }).join('')
-      : '<div class="empty wide"><div class="big">Không có truyện nào khớp</div>Thử bỏ một vài tiêu chí lọc.' +
+      /* trạng thái trống (01/12/2026): nói rõ CỤM đang tìm, và chỉ lối đi tiếp —
+         cụm ấy có thể là tên tác giả/couple (hai trang danh sách có ô lọc ?q=),
+         hoặc để máy chọn (Bốc bài). Không có cụm tìm thì vẫn chỉ nhắc bỏ lọc. */
+      : '<div class="empty wide"><div class="big">Không có truyện nào khớp' + (state.q ? ' “' + esc(state.q) + '”' : '') + '</div>' +
+        (state.q
+          ? 'Thử ngắn cụm từ, hoặc tìm tên này ở <a href="/tac-gia/?q=' + encodeURIComponent(CZ.slugify(state.q)) + '">Tác giả</a> · <a href="/couple/?q=' + encodeURIComponent(CZ.slugify(state.q)) + '">Couple</a>, hoặc <a href="/boc-bai/">bốc một lá</a>.'
+          : 'Thử bỏ một vài tiêu chí lọc.') +
         '<div class="mt"><button class="btn ghost" id="clrAll">Xoá tất cả lọc</button></div></div>');
     stagger(grid);
     $('#pager').innerHTML = total > 1
@@ -941,14 +972,18 @@
       if (total > 1) { pager.setAttribute('role', 'navigation'); pager.setAttribute('aria-label', 'Trang thư viện'); }
       else { pager.removeAttribute('role'); pager.removeAttribute('aria-label'); }
     }
-    /* Chip trên thanh lọc đã hiện tình trạng và nhãn 18+, nên hàng này chỉ
-       còn những điều kiện KHÔNG nhìn thấy được: từ khoá, năm, tác giả/couple
-       (hai cái sau đi vào bằng liên kết chia sẻ). Bật bất cứ bộ lọc nào là
-       hàng này xuất hiện kèm nút xoá nhanh. */
+    /* Hàng chip dưới thanh công cụ = câu trả lời “tôi đang xem cái gì”: MỖI điều
+       kiện đang bật một chip (từng tình trạng, từng thể loại, từng năm, 18+, từ
+       khoá, tác giả/couple vào bằng liên kết chia sẻ), xoá được từng chip, cuối
+       hàng là “Xoá tất cả”. Trước đây nút lọc còn gắn số điều kiện — bỏ, một
+       điều kiện chỉ báo ở MỘT chỗ cho đỡ rối (01/12/2026). */
     var picked = [];
-    if (state.tab !== 'all') picked.push(['tab', state.tab, 'Tình trạng: ' + statusLabel(state.tab)]);
-    if (state.year) picked.push(['year', state.year, 'Năm: ' + state.year]);
-    if (state.adult) picked.push(['adult', '1', '18+']);
+    state.status.forEach(function (k) { picked.push(['status', k, statusLabel(k)]); });
+    state.genre.forEach(function (k) {
+      var g = genreList.filter(function (x) { return x.k === k; })[0];
+      picked.push(['genre', k, g ? g.l : k]);
+    });
+    state.year.forEach(function (y) { picked.push(['year', y, 'Năm: ' + y]); });
     if (state.q) picked.push(['q', state.q, '“' + state.q + '”']);
     if (state.author) picked.push(['author', state.author, 'Tác giả: ' + state.author]);
     if (state.couple) picked.push(['couple', state.couple, 'Couple: ' + state.couple]);
@@ -972,11 +1007,10 @@
     $('#fcount').innerHTML = list.length ? '<b>' + from + '–' + to + '</b> / ' + list.length : '0 / 0';
     $$('[data-rm]', $('#fpick')).forEach(function (b) {
       var drop = function () {
-        var k = picked[+b.dataset.rm][0];
-        if (k === 'tab') state.tab = 'all';
-        else if (k === 'adult') state.adult = false;
-        else if (k === 'q') { state.q = ''; $('#q').value = ''; }
-        else state[k] = '';
+        var p = picked[+b.dataset.rm], k = p[0];
+        if (k === 'q') { state.q = ''; $('#q').value = ''; }
+        else if (k === 'author' || k === 'couple') state[k] = '';
+        else state[k] = state[k].filter(function (x) { return x !== p[1]; });   /* bỏ đúng MỘT giá trị trong nhóm */
         state.page = 1; render();
       };
       b.addEventListener('click', drop);
@@ -984,8 +1018,8 @@
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); drop(); }
       });
     });
-    var clr = $('#clrAll') || $('#clrAll2');
-    if (clr) clr.addEventListener('click', clearAll);
+    /* hai chỗ đều có “xoá tất cả”: cuối hàng chip, và trong ô trống */
+    ['#clrAll2', '#clrAll'].forEach(function (id) { var c = $(id); if (c) c.addEventListener('click', clearAll); });
     $$('#pager [data-go]').forEach(function (b) {
       b.addEventListener('click', function () {
         var p = +b.dataset.go;
@@ -1003,27 +1037,20 @@
     });
   }
   function clearAll() {
-    state.tab = 'all'; state.adult = false; state.year = state.author = state.couple = state.q = '';
-    $('#q').value = ''; syncFilterUI(); state.page = 1; render();
-    if ($('#fBtn')) $('#fBtn').focus({ preventScroll: true });
+    state.status = []; state.genre = []; state.year = []; state.author = state.couple = state.q = '';
+    $('#q').value = ''; closeMenus(null); state.page = 1; render();
+    if ($('#fStatus')) $('#fStatus').focus({ preventScroll: true });
   }
-  /* số điều kiện đang bật HIỆN TRONG POPOVER (tình trạng / năm / 18+) — con số
-     trên nút “Bộ lọc”; từ khoá có nút xoá riêng trong ô tìm nên không tính */
-  function filterCount() {
-    return (state.tab !== 'all' ? 1 : 0) + (state.year ? 1 : 0) + (state.adult ? 1 : 0);
-  }
+  /* nút lọc đang có điều kiện thì chữ sáng + mũi tên son (không gắn số); ô
+     vuông trong menu chạy theo trạng thái; nhãn sắp xếp chỉ đổi khi lựa chọn
+     đang giữ còn tồn tại, tránh hiện một kiểu đã bị gỡ */
   function syncFilterUI() {
-    $$('#fPopB .opt').forEach(function (b) {
-      var g = b.dataset.g, v = b.dataset.v, on;
-      if (g === 'tab') on = v === state.tab;
-      else if (g === 'adult') on = !!state.adult;
-      else on = String(state.year || '') === v;
-      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    $$('.fpop-b .opt[data-g]').forEach(function (b) {
+      b.setAttribute('aria-checked', state[b.dataset.g].indexOf(b.dataset.k) >= 0 ? 'true' : 'false');
     });
-    var n = filterCount(), nb = $('#fBtnN');
-    if (nb) { nb.textContent = n; nb.hidden = !n; }
-    /* danh sách sắp xếp đổi theo việc có số liệu thật hay không — chỉ đổi nhãn
-       khi lựa chọn đang giữ còn tồn tại, tránh hiện một kiểu đã bị gỡ */
+    [['#fStatus', state.status], ['#fGenre', state.genre], ['#fYear', state.year]].forEach(function (p) {
+      var el = $(p[0]); if (el) el.classList.toggle('on', p[1].length > 0);
+    });
     if (sortList.some(function (o) { return o[0] === state.sort; })) {
       var sv = $('#fSortVal');
       if (sv) sv.textContent = sortLabel(state.sort);
@@ -1039,14 +1066,13 @@
     qTimer = setTimeout(function () { state.q = v.trim(); state.page = 1; render(); }, 160);
   });
   $('#q').addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.target.value = ''; state.q = ''; state.page = 1; render(); } });
-  /* ---- hai menu (Bộ lọc + Sắp xếp): cùng cách bung ra, cùng cách đóng ---- */
-  var fBtn = $('#fBtn'), fPop = $('#fPop');
-  var sBtn = $('#fSort'), sPop = $('#fSortList');
+  /* ---- bốn menu (Tình trạng · Thể loại · Năm · Sắp xếp): cùng cách bung ra, cùng cách đóng ---- */
+  var MENUS = [['#fStatus', '#fPopStatus'], ['#fGenre', '#fPopGenre'], ['#fYear', '#fPopYear'], ['#fSort', '#fSortList']]
+    .map(function (m) { return { btn: $(m[0]), pop: $(m[1]) }; }).filter(function (m) { return m.btn && m.pop; });
   /* Bung ra đúng dưới nút: mép phải menu thẳng với mép phải nút, nhưng luôn kẹp
      trong khung nhìn — nút sát lề phải thì menu trượt sang trái, máy hẹp thì
      căn trái theo nút. */
   function placePop(pop, btn) {
-    if (!pop || !btn) return;
     var vw = document.documentElement.clientWidth;
     var w = Math.min(+(pop.dataset.w || 320), vw - 32);
     var r = btn.getBoundingClientRect();
@@ -1056,85 +1082,89 @@
     pop.style.width = w + 'px';
     pop.style.left = Math.round(l) + 'px';
   }
-  function setMenu(pop, btn, open, focusSel) {
-    if (!pop || !btn) return;
-    if (open) placePop(pop, btn);
-    pop.hidden = !open;
-    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  function setMenu(m, open, focusSel) {
+    if (open) placePop(m.pop, m.btn);
+    m.pop.hidden = !open;
+    m.btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open && focusSel) {
-      var cur = pop.querySelector('[aria-checked="true"], [aria-selected="true"]') || pop.querySelector('.opt');
+      var cur = m.pop.querySelector('[aria-checked="true"], [aria-selected="true"]') || m.pop.querySelector('.opt');
       if (cur) cur.focus({ preventScroll: true });
     }
   }
   function closeMenus(except) {
-    if (fPop && fPop !== except && !fPop.hidden) setMenu(fPop, fBtn, false);
-    if (sPop && sPop !== except && !sPop.hidden) setMenu(sPop, sBtn, false);
+    MENUS.forEach(function (m) { if (m.pop !== except && !m.pop.hidden) setMenu(m, false); });
+  }
+  function menuOf(el) {
+    for (var i = 0; i < MENUS.length; i++) {
+      if (MENUS[i].btn.contains(el) || MENUS[i].pop.contains(el)) return MENUS[i];
+    }
+    return null;
   }
   /* focusSel: chỉ dồn focus vào mục đang chọn khi mở bằng BÀN PHÍM — mở bằng
      chuột mà cướp focus sẽ hiện vòng son như đang tab tới */
-  function togglePop(open, focusSel) { closeMenus(fPop); setMenu(fPop, fBtn, open, focusSel); }
-  function toggleSort(open, focusSel) { closeMenus(sPop); setMenu(sPop, sBtn, open, focusSel); }
   window.addEventListener('resize', function () {
-    if (fPop && !fPop.hidden) placePop(fPop, fBtn);
-    if (sPop && !sPop.hidden) placePop(sPop, sBtn);
+    MENUS.forEach(function (m) { if (!m.pop.hidden) placePop(m.pop, m.btn); });
   });
-
-  fBtn.addEventListener('click', function () { togglePop(fPop.hidden, false); });
-  fBtn.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); togglePop(true, true); }
+  MENUS.forEach(function (m) {
+    m.btn.addEventListener('click', function () { closeMenus(m.pop); setMenu(m, m.pop.hidden, false); });
+    m.btn.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); closeMenus(m.pop); setMenu(m, true, true); }
+    });
+    /* chân menu: “Xoá” chỉ xoá NHÓM của menu đó (tình trạng hay thể loại vẫn
+       giữ), “Xong” và nút × đóng menu rồi trả focus về nút */
+    $$('[data-close], [data-clr]', m.pop).forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (b.dataset.clr) { state[b.dataset.clr] = []; state.page = 1; render(); }
+        else { setMenu(m, false); m.btn.focus({ preventScroll: true }); }
+      });
+    });
   });
-  $('#fPopX').addEventListener('click', function () { togglePop(false, false); fBtn.focus({ preventScroll: true }); });
-  $('#fPopOk').addEventListener('click', function () { togglePop(false, false); fBtn.focus({ preventScroll: true }); });
-  $('#fPopClr').addEventListener('click', clearAll);
-  /* Một chỗ duy nhất xử lý cả nhóm: tình trạng chọn-một, năm chọn-một, 18+ là
-     công tắc riêng — cả ba ghép được với nhau và với từ khoá. Popover giữ
-     nguyên trạng thái mở để chọn tiếp như Linear. */
-  $('#fPopB').addEventListener('click', function (e) {
-    var b = e.target.closest('.opt'); if (!b) return;
-    var g = b.dataset.g;
-    if (g === 'tab') state.tab = b.dataset.v;
-    else if (g === 'adult') state.adult = !state.adult;
-    else state.year = b.dataset.v;
-    state.page = 1; render();
+  /* ba menu lọc: dòng nào cũng là ô vuông tích/bỏ — menu giữ nguyên trạng thái
+     mở để tích tiếp như Linear; chọn xong bấm “Xong” hay bấm ra ngoài */
+  MENUS.forEach(function (m) {
+    if (m.btn.id === 'fSort') return;
+    m.pop.addEventListener('click', function (e) {
+      var b = e.target.closest('.opt'); if (!b || !b.dataset.g) return;
+      var g = b.dataset.g, i = state[g].indexOf(b.dataset.k);
+      if (i < 0) state[g].push(b.dataset.k); else state[g].splice(i, 1);
+      state.page = 1; render();
+    });
   });
-
-  /* ---- sắp xếp: nút chữ mở listbox tự vẽ ---- */
-  sBtn.addEventListener('click', function () { toggleSort(sPop.hidden, false); });
-  sBtn.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); toggleSort(true, true); }
-  });
-  $('#fSortBody').addEventListener('click', function (e) {
+  /* ---- sắp xếp: nút chữ mở listbox tự vẽ, chọn xong tự đóng ---- */
+  var sortM = MENUS.filter(function (m) { return m.btn.id === 'fSort'; })[0];
+  if (sortM) $('#fSortBody').addEventListener('click', function (e) {
     var b = e.target.closest('.opt'); if (!b) return;
     state.sort = b.dataset.v; state.page = 1;
-    toggleSort(false, false);
-    sBtn.focus({ preventScroll: true });
+    setMenu(sortM, false);
+    sortM.btn.focus({ preventScroll: true });
     render();
   });
-  /* điều hướng bằng bàn phím trong cả hai menu */
-  function menuKey(e, pop, btn) {
-    if (pop.hidden || e.target === btn) return false;   /* phím mở menu do nút xử lý */
-    var items = $$('.opt', pop);
+  /* điều hướng bằng bàn phím: Esc/Tab đóng menu ĐANG MỞ (bất kể focus ở đâu,
+     vì phím Esc thường bắn trên document); mũi tên/Home/End đi trong menu đang
+     có focus. Chỉ một menu mở tại một thời điểm nên bắt menu đầu tiên là đủ. */
+  function menuKey(e) {
+    var open = MENUS.filter(function (m) { return !m.pop.hidden; })[0];
+    if (!open) return false;
+    if (e.key === 'Escape' || e.key === 'Tab') {
+      setMenu(open, false);
+      if (e.key === 'Escape') { e.preventDefault(); open.btn.focus({ preventScroll: true }); }
+      return true;
+    }
+    if (e.target === open.btn || !open.pop.contains(e.target)) return false;   /* phím mở menu do nút xử lý */
+    var items = $$('.opt', open.pop);
     var i = items.indexOf(document.activeElement);
     if (e.key === 'ArrowDown') { e.preventDefault(); (items[i + 1] || items[0]).focus(); return true; }
     if (e.key === 'ArrowUp') { e.preventDefault(); (items[i - 1] || items[items.length - 1]).focus(); return true; }
     if (e.key === 'Home') { e.preventDefault(); items[0].focus(); return true; }
     if (e.key === 'End') { e.preventDefault(); items[items.length - 1].focus(); return true; }
-    if (e.key === 'Escape' || e.key === 'Tab') {
-      setMenu(pop, btn, false);
-      if (e.key === 'Escape') { e.preventDefault(); btn.focus({ preventScroll: true }); }
-      return true;
-    }
     return false;
   }
-  document.addEventListener('keydown', function (e) {
-    if (menuKey(e, fPop, fBtn)) return;
-    menuKey(e, sPop, sBtn);
-  });
+  document.addEventListener('keydown', function (e) { menuKey(e); });
   document.addEventListener('click', function (e) {
-    /* bấm vào chính nút thì để handler của nút lo (đừng đóng ngay sau khi mở) */
-    if (e.target.closest('#fBtn') || e.target.closest('#fSort')) return;
-    if (e.target.closest('#fPop')) { closeMenus(fPop); return; }
-    if (e.target.closest('#fSortList')) { closeMenus(sPop); return; }
+    /* bấm vào nút thì handler của nút lo (đừng đóng ngay sau khi mở); bấm trong
+       một menu thì chỉ đóng các menu KHÁC; bấm nơi khác thì đóng hết */
+    var m = menuOf(e.target);
+    if (m) { if (m.btn.contains(e.target)) return; closeMenus(m.pop); return; }
     closeMenus(null);
   });
   $('#qClr').addEventListener('click', function () {

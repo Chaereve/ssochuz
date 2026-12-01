@@ -100,7 +100,18 @@ function page(file, { url = 'https://ssochuz.pages.dev/', fetch, config = {}, fi
 }
 
 /* fetch giả: phục vụ /data/*.json thật, tuỳ chọn thêm /api/* */
-function dataFetch({ api = null, apiBase = 'https://cms.test', stats = null, log = null } = {}) {
+/* slides: N → nếu registry chưa có slides (hero rơi nhánh fallback) thì TRỒNG N slug
+   của N bộ có chương, mới nhất trước, để bài kiểm mô tả hero ĐÃ CẤU HÌNH. Từ
+   01/12/2026 fallback chỉ còn 1 bộ (xem CZ.slides) nên bài cũ muốn 8 slide phải
+   trồng sẵn — gọi dataFetch({ slides: 8 }). */
+function plantSlides(reg, n) {
+  if (!n || (Array.isArray(reg.slides) && reg.slides.length)) return reg;
+  var lib = (reg.lib || []).filter(function (x) { return parseInt(x.chapters, 10) > 0; })
+    .sort(function (a, b) { return String(b.updated || '').localeCompare(String(a.updated || '')); });
+  reg.slides = lib.slice(0, n).map(function (x) { return x.slug; });
+  return reg;
+}
+function dataFetch({ api = null, apiBase = 'https://cms.test', stats = null, log = null, slides = 0 } = {}) {
   return (url, opt = {}) => {
     url = String(url); opt = opt || {};
     if (log) log.push((opt.method || 'GET') + ' ' + url);
@@ -117,7 +128,7 @@ function dataFetch({ api = null, apiBase = 'https://cms.test', stats = null, log
         if (api) { const r = api(m, opt); if (r !== undefined) return r; }
         return ret({ ok: false, error: 'chưa cấu hình api trong test' }, false, 404);
       }
-      if (url.startsWith('/data/registry.json')) return ret(JSON.parse(read('data/registry.json')));
+      if (url.startsWith('/data/registry.json')) return ret(plantSlides(JSON.parse(read('data/registry.json')), slides));
       const m2 = url.match(/\/data\/book\/([\w.\-]+)\.json/);
       if (m2) {
         const p = path.join(ROOT, 'data/book', decodeURIComponent(m2[1]) + '.json');

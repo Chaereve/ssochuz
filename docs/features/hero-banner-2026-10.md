@@ -1138,3 +1138,202 @@ exit 0 · `audit:a11y` 25 màn 0 lỗi axe · `check_src`/`check_html`/`check_ve
 
 `sw.js`: PRECACHE còn ghi `cz-story.js?v=20261014feat1` trong khi 68 trang đã dùng
 `…unlock1` — đồng bộ lại (t_pwa canh đúng chỗ này).
+
+## 31. Hero chưa có slide: một bộ mới nhất, không lặp dải “Mới cập nhật” (01/12/2026)
+
+Đánh giá UI/UX nhận ra trang chủ đang lặp: khi CMS **chưa** cấu hình slide nào
+(`data/registry.json` → `slides: 0`), `CZ.slides()` rớt về *8 bộ mới nhất theo
+`byRecent`* — đúng 8 bộ của dải “Mới cập nhật” ngay bên dưới, cùng thứ tự ⇒ 16 ô
+bìa cho 8 truyện trong một màn hình đầu. Báo cáo đề xuất lấy `editorChoice` hoặc
+chia 4 bộ; chọn cách khác, gọn hơn: **chỉ một bộ — bộ có chương mới nhất** trong
+số bộ đọc được. Component hero đã có trạng thái 1 mục (ẩn quạt bìa + nút tạm dừng,
+không tự chuyển) nên ra một banner tĩnh “Nổi bật hôm nay”, không trùng gì cả. Muốn
+hero xoay thì chủ trang chọn slide ở admin → CMS trang chủ (đó là lý do khối này
+tồn tại). `editorChoice` vẫn giữ nguyên — nó là danh sách riêng cho mục khác.
+
+`tests/mk.js`: `dataFetch({slides:N})` cấy slide qua `plantSlides` (trước đây mọi
+test đều thấy `slides: 8` nên nhánh rớt không bao giờ chạy). `t_hero.js` dùng
+`slides:8`, `t_home.js` thêm phép `heroFallback`: 1 slide, `.fan[hidden]`,
+`[data-hb-play][hidden]`, `#newRail ≥ 8`.
+
+**Đã trả lại cùng ngày (xem §39):** hero 1 mục tự ẩn cả sạp báo (quạt bìa) lẫn
+nút tạm dừng — chủ trang xem bản thật thì thấy mất sạp báo. Fallback về lại 8 bộ
+mới nhất như trước; phép `heroFallback` nay khoá 8 slide + quạt bìa còn.
+
+## 32. Nav 9 mục: gom hai nhóm “Khám phá” / “Danh sách” (01/12/2026)
+
+Chín mục trên thanh đầu trộn liên kết neo (`#thu-vien`, `#moi`) với trang
+(`/boc-bai/`, `/xep-hang/`…) nên người đọc không biết cái nào ở lại trang, cái nào
+rời đi. Không bỏ mục nào (quyết định chủ trang), chỉ **gom**: `NAV` thêm trường
+`grp` — `library/new/dice/rank/sched` → *Khám phá*; `authors/couples/series` →
+*Danh sách*. `mLinks()` bọc mỗi nhóm trong `<div class="nav-grp" role="group"
+aria-labelledby="navcap-{k}">` với `<p class="nav-cap" id="navcap-{k}">`; nhóm thứ
+hai có vạch trái`.mnav .nav-grp + .nav-grp`. Thứ tự 9 mục giữ nguyên.
+`t_home.js` `navNhom` khoá: 9 link, thứ tự, nhãn `["Khám phá","Danh sách"]`, đúng
+2 `role=group`, `aria-labelledby` trỏ về id có thật.
+
+## 33. Gỡ bundle chết: `cz-react.js` xoá, `cz-stickers.js` rời trang chủ (01/12/2026)
+
+`cz-react.js` (16,6 kB) không trang nào nạp từ r89e/r90 nhưng vẫn nằm trong kho,
+`build_site.mjs` vẫn build, `bundle_budget` vẫn đo. Báo cáo 26/11 viết “GIỮ” vì
+`t_react.js` cần tệp để khoá “không trang nào tải” — xem lại: test chỉ cần **tên
+tệp** trong danh sách, không cần tệp tồn tại. Xoá `cz-react.js` + `src/cz-react.js`,
+bỏ khỏi `JS` list của `build_site.mjs`/`check_src.js`, bỏ dòng ngân sách, bỏ dòng
+`src/README.md`, sửa comment `check_css.py` + docstring `make_stickers.py`.
+`t_react.js` giữ nguyên (rc=0).
+
+`cz-stickers.js` (2,6 kB) chỉ phục vụ khối bình luận (`CZStickers` trong `head()`
+và form CMT) — `index.html` không có bình luận. Gỡ `<script>` khỏi `index.html`
+nhưng **vẫn build + vẫn precache** (`sw.js`), vì `truyen.html`, `boc-bai/index.html`,
+`truyen/chain/index.html` còn nạp.
+
+## 34. Chưa có số liệu thì ẩn cả khối xếp hạng lẫn mục nav (01/12/2026)
+
+`renderRank()` cũ: máy chủ chưa có stats → `#bxh` hiện một dòng “Chưa có dữ liệu
+xếp hạng” giữa trang, trong khi nav vẫn có mục “Xếp hạng” dẫn tới trang cũng chỉ
+nói “chưa có”. Giờ `on = !!stats` → `$('#bxh').hidden = !on`,
+`body.classList.toggle('rank-off', !on)`; CSS `body.rank-off #czNav a[data-k="rank"]
+{display:none}` ẩn cả mục nav (nav dựng lại nhiều lần, lớp trên body nên không cần
+biết nav vẽ lúc nào). Nhánh `!on` **phải** gọi `renderRecommended()` — nếu không,
+`#worthRail` giữ nguyên nội dung lần trước (t_ranking bắt được lỗi này).
+
+Trường hợp “có stats nhưng 0 phiếu” vẫn hiện khối + `.empty` như cũ.
+`t_ranking.js` (`css:true`) khoá ẩn/hiện `#bxh`, `body.rank-off`, `display:none` của
+link nav; `t_adult.js` đổi kỳ vọng `rankHiddenWhenEmpty` = `true`.
+
+## 35. Tìm kiếm: không dấu · tóm tắt · thẻ · lối đi khi trống (01/12/2026)
+
+Cả hai ô tìm (⌘K trong `cz-app.js`, ô tìm thư viện trong `cz-home.js`) chỉ so
+`toLowerCase().indexOf(q)` trên tên/tác giả/couple ⇒ gõ “thuong” không ra
+“thưởng”, gõ cụm trong tóm tắt không ra gì, và khi trống chỉ có câu “không có
+truyện nào”.
+
+- `CZ.fold(s)`: lowercase + NFD bỏ dấu + `đ→d`, giữ khoảng trắng — đặt cạnh
+  `slugify`, export để `cz-home.js` dùng chung. So **cả hai chiều**: chuỗi nguồn
+  fold theo cụm gõ vào; không lấy “q đổi sau fold” làm điều kiện (gõ “thuong” thì
+  `qf === q` nhưng “thưởng” vẫn phải khớp).
+- ⌘K `paint()`: điểm tên-đầu 6 / tên-giữa 4 / author 2 / couple 2 / năm 1 / **tóm
+  tắt 1**; bộ chỉ khớp qua tóm tắt (`synOnly`) có dòng phụ `— “…~70 ký tự quanh chỗ
+  khớp…”` để người đọc biết vì sao nó hiện. Trống → `.jlinks`: Tác giả · Couple ·
+  Bốc bài (`/tac-gia/?q=slugify(q)` cho hai link đầu).
+- Trang chủ `filtered()`: khớp thêm `n.syn`, `n.genre`/`n.tags` qua `hitTxt`.
+  `render()` trống ghi cụm `Không có truyện nào khớp “<q>”` + 3 link trên; không có
+  `q` (chỉ lọc) thì chỉ nhắc bỏ lọc. `#clrAll` giữ nguyên.
+- CSS: `.empty a, .jump .jem a` màu nhấn + gạch chân (trước đây link trong thông
+  báo trống trông như chữ thường), `.jlinks` xuống dòng.
+
+Chạy thật: `hometown romance -` → đúng 1 bộ; `thuong` → 8 bộ qua tóm tắt (khớp
+“thưởng”); trống → 3 link. `t_home.js` khoá `tinhKhongDau`, `tomTat`, `rong`,
+`jumpKhongDau`, `jumpTomTat`, `jumpRong`.
+
+Byte (cả 5 mục, 31–35): `cz-app.js` 116,5 → **117,7 kB** (94% trần 125), `cz-home.js`
+32,8 → **33,4 kB** (95% trần 35), `cz.css` 163,8 → **164,1 kB** (84%), `cz-react.js`
+**−16,6 kB** khỏi kho. `?v=` cz-app `a3`, cz-home `h2`, cz.css + cz-reader.css `c3`,
+`CZ_SW_VER v58`.
+
+**Kiểm:** `t_home`, `t_hero`, `t_adult`, `t_registry_dirty`, `t_dice`, `t_people`,
+`t_reader`, `t_mobile`, `t_focus_parity`, `t_skeleton`, `t_v16`, `t_react`,
+`t_sw_precache`, `t_pwa`, `t_ranking`, `t_stats`, `t_quiet_home`, `t_home_palette`,
+`t_people_uiux` exit 0 · `audit:a11y` 28 màn 0 lỗi axe · `check_src`/`check_html`/
+`check_version`/`check_secrets`/`check_og` sạch · `check_css.py` 12 thiếu / 78 không
+ai dùng (`rank-off` nằm cùng nhóm `rd-focus`/`nav-open`: lớp bật bằng JS, công cụ
+đọc bundle đã rút gọn nên không thấy — không phải CSS chết).
+
+## 36. Trang đọc: prefetch chương kế — đã có, giờ khoá bằng test (01/12/2026)
+
+Đánh giá UI/UX đề xuất “prefetch chương kế trong reader (qua 50% hoặc
+`requestIdleCallback`)”. Soi lại mã thì việc này **đã có từ 1.16.0** và không cần
+thêm code: `paintChapter()` gọi `ensureChapter(cur+1)` ngay khi vẽ xong chương
+hiện tại (đường nhẹ: hỏi đúng 1 chương ~18 KB qua `/api/book/<slug>/chapter/<n>`,
+`CZ.chapter` memo theo `slug#n` nên không hỏi lại); cuộn quá **50%** (hoặc 5 giây
+sau khi vẽ) → `preNextFire()` dựng sẵn HTML sạch của chương kế (`PRE.html`) và tải
+trước ≤12 ảnh của nó (`navigator.connection.saveData` thì bỏ ảnh) — bấm Tiếp là
+hiện ngay. Chỉ **đúng 1 chương kế**, không tải xa hơn (tốn băng thông di động).
+
+Thứ chưa có là test: thêm `tests/t_preload_next.js` (Worker giả kiểu đường nhẹ:
+`/toc` chỉ có tiêu đề, nội dung phải hỏi riêng) khoá: vẽ chương 2 ⇒ đã hỏi 3 + 1,
+không hỏi 4, chương 3 chỉ hỏi một lần; cuộn quá 50% ⇒ ảnh chương 3 được tải trước;
+bấm Tiếp ⇒ chương 3 hiện mà không hỏi lại `/chapter/3`, chỉ hỏi thêm chương 4 (kế
+mới). Không đổi mã nguồn, không đổi `?v=`.
+
+## 37. Hộp thoại Đăng nhập: nói rõ đồng bộ tủ truyện + tiến độ (01/12/2026)
+
+Đoạn giới thiệu cũ chỉ kể bình luận / thích / danh tính, còn câu “tủ truyện vẫn
+lưu trong máy kể cả khi chưa đăng nhập” đứng cuối — người đọc không thấy lý do
+đăng nhập ngoài bình luận. Bản mới đặt lợi ích lên đầu: “Đăng nhập để **đồng bộ tủ
+truyện và tiến độ đọc trên mọi thiết bị**, bình luận, thích từng chương và giữ danh
+tính của bạn trên web. Chưa đăng nhập thì tủ truyện và tiến độ chỉ lưu trong máy
+này.” (đúng gì `cz-personal.js` làm: nguồn thật khi đăng nhập là Supabase, hợp nhất
+theo timestamp). `title` nút “Đăng nhập” trên thanh đầu cũng kể cùng thứ.
+`tests/t_login_copy.js` khoá câu chữ ở cả hai trạng thái cấu hình (có / chưa có
+Supabase), `<b>` nhấn, 2 nút Google/email, `role=dialog` + `aria-modal`.
+`?v=` cz-auth.js `20261012n` → `20261201a1`.
+
+## 38. Thư viện: thẻ in “năm • thể loại” + ba bộ lọc tách nút (01/12/2026, mục 2.1)
+
+Người đọc muốn biết thể loại ngay trên thẻ và lọc theo thể loại. Thiết kế đã duyệt
+qua 7 vòng mockup (`docs/mockups/genre-tag-r129`, đã xoá sau khi chốt): bản 3
+(A/B/C/F1/F2) bị loại, bộ lọc facet (vòng 5) và 3 ô viền + số hồng (vòng 6) bị
+chê rối; chốt **thẻ G + bộ lọc vòng 7**. Tham khảo `glvietsub.org`: một dòng mờ
+“2026 • Kinh dị, Bí ẩn” dưới tên; lọc ở đó chọn-một theo sidebar — ở đây đổi thành
+**ba nút menu chọn-nhiều** vì người đọc không thích cột facet.
+
+- **Thẻ** (`CZ.card()` → `cardMeta()`, `.card .meta` 11px `--dim`, một dòng “…”):
+  “2026 • Ngôn tình, Học đường”. Năm luôn có trong registry nên dòng luôn in ⇒
+  mọi thẻ cùng cao; thể loại chỉ in khi đã nhập. `CZ.genresOf(n)` nhận cả mảng
+  lẫn chuỗi “A, B”, bỏ trùng theo `CZ.fold`, giữ thứ tự nhập (chính đứng đầu).
+- **Thanh công cụ** (`index.html`, `cz-home.js`, `cz.css`): bỏ nút “Bộ lọc” gộp +
+  số son. Ba nút `.dd.fdd` kiểu chữ (Tình trạng · Thể loại · Năm), mỗi nút mở MỘT
+  menu `.fpop` (header + ×, thân `.opt[role=menuitemcheckbox]` 34px với ô vuông
+  `.bx` + số đếm tính trên TOÀN thư viện, chân “Xoá” nhóm + “Xong”); vạch `.sep`
+  rồi Sắp xếp (listbox như cũ). Trong một menu = HOẶC, giữa menu = VÀ. Nút đang có
+  điều kiện = chữ sáng + mũi tên son (`.on`), **không gắn số** — điều kiện chỉ báo
+  ở một chỗ: hàng chip (`#fpick`) + “Xoá tất cả”. Menu chỉ mở một lúc một; Esc/Tab
+  đóng và trả focus về nút, mũi tên/Home/End đi trong menu, bấm ra ngoài đóng.
+  Chưa bộ nào có thể loại ⇒ nút Thể loại ẩn (không để nút chết). Lọc “chỉ 18+”
+  của bản popover cũ **không có trong thanh đã duyệt** nên không giữ (cờ 18+ trên
+  bìa và cổng tuổi vẫn nguyên).
+- **Mọi thiết bị** (đo thật bằng chromium headless ở 1280/1024/768/402/360):
+  ≥861 một hàng: ô tìm trái, cụm nút phải. ≤860 **hai hàng**: ô tìm (co giãn) +
+  Sắp xếp sát phải, ba nút lọc sát trái hàng dưới — một hàng 4 nút + ô tìm không
+  vừa màn 360 (đo 353 > 313 chỗ trống). Menu bung dưới nút, mép phải thẳng nút,
+  luôn kẹp trong khung nhìn (`placePop`), rộng ≤ `100vw − 32`. Hàng chip cuộn
+  ngang (không xuống dòng văng “Xoá tất cả”), ≤620 bỏ nhãn “Đang lọc”, chip 30px.
+- **Admin** (`mockup/ssochuz-admin-mockup.html` → `admin.html`, `admin-real.js`):
+  ô “Thể loại” ở form Thêm bộ / Sửa bộ (mẹo: phân cách dấu phẩy, chính đứng đầu),
+  nạp lại từ registry, `metaFromForm()` lưu **mảng** (rỗng ⇒ bỏ khoá), CSV xuất
+  thêm cột `genre`. Registry thật hiện 0/67 bộ có thể loại — chủ trang nhập.
+- `state.status/genre/year` là mảng; `n.status` sau `norm()` là nhãn chuỗi nên
+  lọc tình trạng dùng `n.statusCls`. Menu dựng từ `registry` thật (số đếm không
+  hardcode), cache theo `dataset.sig`.
+- **Test** (`tests/t_home.js` viết lại phần lọc + mục THỂ LOẠI trồng thể loại vào
+  registry): mở/đóng từng menu, role, tick ⇒ đúng số bộ (đọc “1–24 / N”), HOẶC
+  trong nhóm, VÀ giữa nhóm, chip từng điều kiện + thứ tự, bỏ 1 chip, “Xoá” chỉ
+  xoá nhóm, “Xong”/Esc trả focus, “Xoá tất cả”, nút `.on`, nút Thể loại ẩn khi
+  rỗng, dòng meta “năm • thể loại”. `t_people.js` (chip + link tác giả) vẫn đạt.
+- `?v=` cz-app `a4`, cz-home `h3`, cz.css + cz-reader.css `c4`, `CZ_SW_VER v59`.
+  cz-home gzip 33,7/35 kB (96% trần) — lần sau thêm tính năng cho trang chủ nên
+  tách phần bộ lọc sang tệp riêng.
+
+## 39. Trả lại sạp báo hero + sao đã chấm trang truyện hết fill đen (01/12/2026)
+
+Hai lỗi chủ trang chỉ ra khi xem bản thật sau §38:
+
+- **Mất sạp báo (quạt bìa) ở hero.** Không phải do §38: §31 đổi fallback của
+  `CZ.slides()` (chưa cấu hình slide ở CMS) từ 8 bộ mới nhất về đúng 1 bộ; hero
+  chỉ 1 mục thì `cz-hero.js` tự ẩn `.fan` + nút tạm dừng nên trang chủ chỉ còn
+  một banner tĩnh. Trả lại đúng quy tắc cũ (8 bộ đọc được mới nhất theo
+  `byRecent`); trùng dải “Mới cập nhật” là cái giá đã có từ trước và chủ trang
+  chưa từng phàn nàn. `t_home.js` `heroFallback` khoá 8 slide, `.fan` không ẩn,
+  có nút bìa, nút tạm dừng hiện.
+- **Sao đã chấm ở trang truyện ra màu đen.** `.editable-rating` (cz-reader.css)
+  lấy `--rating-fill: var(--rd-star)` / `--rating-empty: var(--rd-star-off)` —
+  hai token chỉ khai báo trên `body[data-rd]` của TRANG ĐỌC; `/truyen/<slug>/`
+  không có `data-rd` ⇒ `var()` rỗng ⇒ `fill` rơi về giá trị đầu `black`, sao đã
+  chấm thành đen trên nền tối (đo headless: `rgb(0, 0, 0)`). Có từ trước nhánh
+  này (đã có ở `d36bfa1`). Sửa: token chung `--star: #f3b23d` ở `:root` (chỗ
+  `.stars .st.on::after` trước giữ literal), `.editable-rating` dùng
+  `var(--rd-star, var(--star))` / `var(--rd-star-off, var(--bd-ui))` — trang
+  đọc giữ vàng riêng, trang truyện có dự phòng, đo lại `rgb(243, 178, 61)`.
+- `?v=` cz-app `a5`, cz.css + cz-reader.css `c5` (cz-home giữ `h3`),
+  `CZ_SW_VER v60`.

@@ -118,7 +118,10 @@ function api(p, opt, statsItems) {
   eq('Ranking giữ đúng tên dù không có phiếu', out.rankTitle, 'Ranking');
   eq('Ranking luôn có hai kỳ (Tháng + Tất cả)', out.rankTabs, 2);
   eq('Không lấy tổng view thay view kỳ còn thiếu', out.rankRows, 0);
-  eq('Ranking rỗng vẫn cho chọn hạng mục', out.rankHiddenWhenEmpty, false);
+  /* 01/12/2026 đổi hành vi: máy chủ trả /api/stats không có phiếu nào ⇒ CZ.stats()
+     coi là KHÔNG bật số liệu (on:false) ⇒ ẩn cả khối Ranking thay vì để tiêu đề +
+     hai hàng nút trống (t_ranking khoá thêm mục nav ẩn theo). */
+  eq('Ranking ẩn khi máy chủ chưa có số liệu', out.rankHiddenWhenEmpty, true);
 
   out.fail = errs;
   console.log(JSON.stringify(out, null, 1));

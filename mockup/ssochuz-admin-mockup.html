@@ -1385,6 +1385,7 @@ function newBookHTML(){
       field('Slug *','nb-slug',v('nb-slug'),{ph:'truyen-mau-19',hint:'Chữ thường, gạch ngang.'})+
       field('Tác giả gốc *','nb-a',v('nb-a'),{ph:'Tác giả mẫu A'})+
       field('Năm','nb-year',v('nb-year','2026'))+
+      field('Thể loại','nb-genre',v('nb-genre'),{ph:'Ngôn tình, Học đường',hint:'Phân cách bằng dấu phẩy; thể loại chính đứng đầu.'})+
       field('Tình trạng','nb-st',v('nb-st','Đang cập nhật'),{type:'select',options:stOpts})+
       field('Trạng thái xuất bản','nb-pub',v('nb-pub','draft'),{type:'select',options:pubOpts})+
       field('Hiển thị','nb-vis',v('nb-vis','public'),{type:'select',options:visOpts})+
@@ -1408,7 +1409,7 @@ function newBookHTML(){
 /* ---------- 4 · Sửa bộ ---------- */
 function initEditModels(b){
   state.models['eb-t']=b.t;state.models['eb-slug']=slugOf(b);state.models['eb-a']=b.a;state.models['eb-c']=b.c;
-  state.models['eb-st']=b.st;state.models['eb-pub']=b.pub;state.models['eb-year']='2026';
+  state.models['eb-st']=b.st;state.models['eb-pub']=b.pub;state.models['eb-year']='2026';state.models['eb-genre']=b.genre||'';
   state.models['eb-vis']=b.vis||'public';state.models['eb-18']=!!b.adult;
   state.models['eb-sum']='Tóm tắt mẫu cho '+b.t+'.';state.models['eb-pass']='';state.models['eb-pass2']='';state.models['eb-hint']=b.hint||'';
   state.couples.eb=b.c?String(b.c).split(/,\s*/).filter(Boolean):[''];
@@ -1429,6 +1430,7 @@ function editBookHTML(){
       field('Slug *','eb-slug',slug,{ph:'truyen-mau-01',hint:'Đổi slug cần xác nhận.'})+
       field('Tác giả gốc *','eb-a',m['eb-a'],{ph:'Tác giả mẫu'})+
       field('Năm','eb-year',m['eb-year'],{ph:'2026'})+
+      field('Thể loại','eb-genre',m['eb-genre']||'',{ph:'Ngôn tình, Học đường',hint:'Phân cách bằng dấu phẩy; thể loại chính đứng đầu.'})+
       field('Tình trạng hoàn thành','eb-st',m['eb-st'],{type:'select',options:stOpts})+
       field('Trạng thái xuất bản','eb-pub',m['eb-pub']||b.pub,{type:'select',options:pubOpts})+
       field('Hiển thị','eb-vis',m['eb-vis']||'public',{type:'select',options:visOpts})+
@@ -2854,7 +2856,7 @@ function lockFail(){
 function commitEdit(){
   var b=getBook(state.selectedBook),m=state.models;
   b.t=m['eb-t'];b.slug=m['eb-slug'];b.a=m['eb-a'];b.c=m['eb-c'];b.st=m['eb-st'];b.pub=m['eb-pub'];
-  b.year=m['eb-year'];b.vis=m['eb-vis']||'public';b.adult=!!m['eb-18'];b.d='03/11/2026';
+  b.year=m['eb-year'];b.genre=m['eb-genre']||'';b.vis=m['eb-vis']||'public';b.adult=!!m['eb-18'];b.d='03/11/2026';
   toast('Đã lưu thay đổi cho '+b.t+' (mô phỏng).');
   render();
 }
@@ -2881,7 +2883,7 @@ function submitNew(){
   var id='b'+(state.books.length+1);
   var b={id:id,t:val('nb-t'),slug:sl,a:val('nb-a'),c:val('nb-c'),st:state.models['nb-st']||'Đang cập nhật',
     pub:state.models['nb-pub']||'draft',lock:false,adult:!!state.models['nb-18'],
-    year:val('nb-year')||'2026',vis:state.models['nb-vis']||'public',
+    year:val('nb-year')||'2026',genre:val('nb-genre')||'',vis:state.models['nb-vis']||'public',
     ch:val('nb-chapter')?1:0,d:'03/11/2026',cv:(state.books.length%6)+1,miss:false};
   state.books.unshift(b);
   Object.keys(state.models).forEach(function(k){if(k.indexOf('nb-')===0)delete state.models[k];});

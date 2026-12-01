@@ -1391,6 +1391,10 @@ cùng một chuỗi; `tests/t_sw_precache.js` sẽ đỏ ngay nếu hai bên l�
    được. `tests/t_react.js` đang khoá đúng điều cần khoá: “trang đọc **không** tải `cz-react.js`”, tức
    là khoá tình trạng mồ côi chứ không khoá việc nó phải được dùng. Khi nào chắc chắn không bật lại
    tính năng đó thì xoá cả ba (`src/cz-react.js`, `cz-dice`, `t_react.js`) trong một lần.
+   **ĐÃ XOÁ 2026-12-01** (đợt đánh giá UI/UX, mục 1.5 — chủ trang duyệt): `cz-react.js` + `src/cz-react.js`
+   bỏ khỏi kho, khỏi `JS` list của `build_site.mjs`/`check_src.js`, khỏi `bundle_budget.mjs`.
+   `t_react.js` **giữ** — nó chỉ cần tên tệp để khoá “không trang nào nạp”, chạy rc=0. `cz-dice` không
+   đụng (`/boc-bai/` còn nạp thật). Chi tiết: `docs/features/hero-banner-2026-10.md` §33.
 10. ~~Đối chiếu số liệu `tools/check_css.py` với văn bản báo cáo~~ — **ĐÃ SỬA 2026-11-26**: báo cáo
     từng ghi “14 lớp thiếu định nghĩa” ở bốn chỗ (§1.14 tiêu đề + bảng + đoạn rà tay + đoạn `cz-react`,
     §2, §4-mục-5) trong khi công cụ cho **12**. Đã chạy lại và sửa cả năm chỗ cho khớp; bảng kê trong

@@ -29,7 +29,21 @@
    bỏ hai hàm chết → đổi ?v= cz.css, cz-reader.css (t_css_split khoá bằng nhau),
    cz-people.js, cz-story.js. index.html cũng bỏ cz-dice.js (không trang chủ nào
    dùng) nhưng tệp vẫn precache cho /boc-bai/. */
-var CZ_SW_VER = '20261201v57';
+/* v58 (01/12/2026): đợt đánh giá UI/UX — nav 9 mục gom 2 nhóm (cz-app.js), ⌘K +
+   ô tìm thư viện khớp không dấu/tóm tắt/thẻ + lối đi khi trống (cz-app.js,
+   cz-home.js, cz.css), ẩn khối xếp hạng khi chưa có số liệu (cz-home.js, cz.css),
+   hero fallback 1 bộ mới nhất (cz-app.js), index.html bỏ cz-stickers.js (tệp vẫn
+   precache: /truyen, /boc-bai, khối bình luận còn nạp). Đổi ?v= cz-app.js,
+   cz-home.js, cz.css, cz-reader.css (t_css_split khoá hai ?v= css bằng nhau). */
+/* v59 (01/12/2026): mục 2.1 — thẻ truyện in dòng “năm • thể loại” (.card .meta,
+   cz-app.js cardMeta + cz.css), thanh thư viện đổi sang ba nút lọc TÁCH BIỆT
+   Tình trạng · Thể loại · Năm, mỗi nút một menu chọn-nhiều (cz-home.js, index.html,
+   cz.css). Đổi ?v= cz-app.js, cz-home.js, cz.css, cz-reader.css (bằng nhau). */
+/* v60 (01/12/2026): trả lại SẠP BÁO cho hero chưa cấu hình slide (fallback 8 bộ
+   mới nhất như trước — 1 bộ làm hero ẩn quạt bìa), token --star cho sao đã chấm
+   (trang truyện từng fill đen vì --rd-star chỉ có ở trang đọc). Đổi ?v= cz-app.js,
+   cz.css, cz-reader.css (bằng nhau). */
+var CZ_SW_VER = '20261201v60';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -58,17 +72,17 @@ var PRECACHE = [
   '/cz-space.js?v=20261012n',
   '/manifest.webmanifest',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261201c2',
+  '/cz.css?v=20261201c5',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261201c2',
-  '/cz-app.js?v=20261201a2',
-  '/cz-home.js?v=20261201h1',
+  '/cz-reader.css?v=20261201c5',
+  '/cz-app.js?v=20261201a5',
+  '/cz-home.js?v=20261201h3',
   '/cz-story.js?v=20261201s2',
   '/cz-people.js?v=20261201p1',
   '/cz-config.js?v=20261012n',
   '/cz-stickers.js?v=20261012n',
-  '/cz-auth.js?v=20261012n',
+  '/cz-auth.js?v=20261201a1',
   '/cz-personal.js?v=20261013notif1',
   /* bộ tính năng tương tác — giữ trong shell để đọc offline vẫn có
      vòng bốc bài. (cz-react.js đã bỏ khỏi PRECACHE: khối cảm xúc gỡ từ r90,

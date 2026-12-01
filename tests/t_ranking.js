@@ -14,7 +14,8 @@ const items = {
 };
 const J = body => Promise.resolve({ok:true,json:async()=>body,text:async()=>JSON.stringify(body)});
 (async()=>{
- const p=page('index.html',{config:{CZ_API:'https://cms.test'},fetch:dataFetch({api:path=>path==='/api/registry'?J(reg):path==='/api/stats'?J({ok:true,items}):undefined})});
+ /* css:true để phép kiểm display:none của mục nav khi tắt số liệu tính được thật */
+ const p=page('index.html',{config:{CZ_API:'https://cms.test'},css:true,fetch:dataFetch({api:path=>path==='/api/registry'?J(reg):path==='/api/stats'?J({ok:true,items}):undefined})});
  await wait(450);
  const click=s=>p.doc.querySelector(s).click();
  const first=()=>p.doc.querySelector('#rank .rank').getAttribute('href');
@@ -42,6 +43,15 @@ const J = body => Promise.resolve({ok:true,json:async()=>body,text:async()=>JSON
  p.win.CZ._memo.stats.on=false;p.win.CZ.notifyStats();
  assert.equal(p.doc.querySelector('#rank').textContent,'');
  assert.equal(p.doc.querySelector('#worthRail').textContent,'');
+ /* 01/12/2026: máy chủ KHÔNG bật số liệu ⇒ ẩn cả khối + mục nav “Ranking” (bản cũ
+    để tiêu đề + hai hàng nút trống); còn "có số liệu nhưng 0 phiếu" (ở trên) vẫn
+    hiện khối với thông báo .empty. */
+ assert.equal(p.doc.querySelector('#bxh').hidden,true);
+ assert.ok(p.doc.body.classList.contains('rank-off'));
+ assert.equal(p.win.getComputedStyle(p.doc.querySelector('#czNav a[data-k="rank"]')).display,'none');
+ p.win.CZ._memo.stats.on=true;p.win.CZ.notifyStats();
+ assert.equal(p.doc.querySelector('#bxh').hidden,false);
+ assert.ok(!p.doc.body.classList.contains('rank-off'));
  assert.deepEqual(p.errors,[]);p.dom.window.close();
  console.log('Ranking: Tháng + Tất cả (all-time dùng counter trọn đời), exact counters, rating ties, live updates, keyboard focus and empty/offline states passed.');
 })().catch(e=>{console.error(e);process.exit(1)});

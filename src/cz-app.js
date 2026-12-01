@@ -1533,6 +1533,13 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   }
+  /* fold(): chữ thường, BỎ DẤU tiếng Việt, đ→d, giữ nguyên khoảng trắng/dấu câu —
+     để so khớp "không dấu" (01/12/2026, mục 2.2): người đọc gõ "vo hoanh hon"
+     vẫn ra “Vợ Hoanh Hôn”. Khác slugify: không đổi thành chuỗi slug nên vị trí
+     khớp trong chuỗi gốc gần như nguyên vẹn (chỉ lệch số dấu đã bỏ). */
+  function fold(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  }
   function qs(name) {
     try { return new URLSearchParams(location.search).get(name); } catch (e) { return null; }
   }
@@ -1640,6 +1647,23 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       if (!s) return;
       var k = s.toLowerCase();
       if (!seen[k]) { seen[k] = 1; out.push(s); }
+    });
+    return out;
+  }
+  /* Thể loại của một bộ (mục 2.1, 01/12/2026): admin nhập "Ngôn tình, Học đường"
+     và registry lưu `genre` là MẢNG chuỗi. Bản cũ có thể còn chuỗi "A, B" nên
+     nhận cả hai dạng; lọc trống và trùng nhau (so không dấu) rồi giữ đúng thứ
+     tự nhập — thể loại chính luôn đứng đầu. Chưa nhập ⇒ mảng rỗng, mọi nơi
+     (thẻ, bộ lọc, ô tìm) phải chịu được rỗng. */
+  function genresOf(n) {
+    var raw = n && n.genre;
+    var arr = Array.isArray(raw) ? raw : (raw ? String(raw).split(',') : []);
+    var out = [], seen = {};
+    arr.forEach(function (g) {
+      g = String(g == null ? '' : g).replace(/\s+/g, ' ').trim();
+      if (!g) return;
+      var k = fold(g);
+      if (!seen[k]) { seen[k] = 1; out.push(g); }
     });
     return out;
   }
@@ -1929,7 +1953,16 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       '<h3>' + esc(n.title) + '</h3>' +
       /* dòng dưới tên truyện là TÁC GIẢ; couple có chỗ riêng ở bộ lọc, hero và trang truyện. */
       '<div class="cb">' + esc(n.author || n.couple || '') + '</div>' +
+      cardMeta(n) +
       '</a></div>';
+  }
+  /* dòng "2026 • Ngôn tình, Học đường" (mục 2.1): năm luôn có trong registry
+     nên dòng này luôn in — mọi thẻ cùng cao; thể loại chỉ in khi đã nhập. Hết
+     chỗ thì một dòng "…" (coi .meta trong cz.css), không bao giờ xuống dòng. */
+  function cardMeta(n) {
+    var y = n.year ? String(n.year) : '', g = genresOf(n);
+    if (!y && !g.length) return '';
+    return '<div class="meta">' + esc(y) + (g.length ? (y ? '<span class="sep" aria-hidden="true"> • </span>' : '') + esc(g.join(', ')) : '') + '</div>';
   }
   /* xem dạng danh sách: mỗi bộ một hàng, đủ thông tin để quyết định mở hay không */
   function mountRail(el, list, opts) {
@@ -2194,23 +2227,29 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
   }
   function mountHeader(host, active) {
     if (!host) return;
-    /* Một nhãn dùng chung cho header, menu mobile và tiêu đề khối trên trang. */
+    /* Một nhãn dùng chung cho header, menu mobile và tiêu đề khối trên trang.
+       `grp` (01/12/2026): nhãn NHÓM trong sidebar. Chín mục trộn mục của trang
+       chủ (Thư viện, Mới cập nhật, Ranking, Lịch — anchor /#…) với trang riêng
+       (Tác giả, Couple, Chuyển thể Series, Bốc bài); người đọc không có cách nào
+       biết mục nào là mục lăn trong trang, mục nào là trang khác. Chia theo Ý
+       ĐỊNH — “Khám phá” / “Danh sách” — còn My Space (cá nhân) đứng riêng trên
+       cùng, không cần nhãn. Thứ tự mục không đổi. */
     var NAV = [
       { k: 'space', label: 'My Space', i: 'shelf', h: '/my-space' },
-      { k: 'library', label: 'Thư viện', i: 'library', h: '/#thu-vien' },
-      { k: 'new', label: 'Mới cập nhật', i: 'sparkle', h: '/#moi-cap-nhat' },
+      { k: 'library', label: 'Thư viện', i: 'library', h: '/#thu-vien', grp: 'Khám phá' },
+      { k: 'new', label: 'Mới cập nhật', i: 'sparkle', h: '/#moi-cap-nhat', grp: 'Khám phá' },
       /* “Bốc bài” là TRANG RIÊNG nên chỉ có một lối vào: tab này. Trước đây
          trang chủ còn một nút “Hôm nay đọc gì?” nữa — hai chỗ cùng dẫn một
          đích, nay bỏ nút ấy. `tip` chỉ là tooltip: tên đọc lên vẫn đúng bằng
          chữ người dùng nhìn thấy (WCAG 2.5.3). */
-      { k: 'dice', label: 'Bốc bài', i: 'dice', h: '/boc-bai/', tip: 'Bốc bài — hôm nay đọc gì?' },
-      { k: 'rank', label: 'Ranking', i: 'trophy', h: '/#bxh' },
-      { k: 'sched', label: 'Lịch ra chương', i: 'calendar', h: '/#lich' },
-      { k: 'authors', label: 'Tác giả', i: 'pen', h: '/tac-gia/' },
-      { k: 'couples', label: 'Couple', i: 'users', h: '/couple/' },
+      { k: 'dice', label: 'Bốc bài', i: 'dice', h: '/boc-bai/', tip: 'Bốc bài — hôm nay đọc gì?', grp: 'Khám phá' },
+      { k: 'rank', label: 'Ranking', i: 'trophy', h: '/#bxh', grp: 'Khám phá' },
+      { k: 'sched', label: 'Lịch ra chương', i: 'calendar', h: '/#lich', grp: 'Khám phá' },
+      { k: 'authors', label: 'Tác giả', i: 'pen', h: '/tac-gia/', grp: 'Danh sách' },
+      { k: 'couples', label: 'Couple', i: 'users', h: '/couple/', grp: 'Danh sách' },
       /* Vòng 17: trang "Chuyển thể Series" trước chỉ vào được bằng nút Xem thêm
          ở trang chủ; nay có một lối riêng trong sidebar như các mục duyệt khác. */
-      { k: 'series', label: 'Chuyển thể Series', i: 'film', h: '/chuyen-the', tip: 'Chuyển thể Series — tuyển tập do chủ trang chọn' }
+      { k: 'series', label: 'Chuyển thể Series', i: 'film', h: '/chuyen-the', tip: 'Chuyển thể Series — tuyển tập do chủ trang chọn', grp: 'Danh sách' }
     ];
     /* Điều hướng bằng MỘT nút "Danh mục" thay cho dãy mục ngang: tám điểm đến
        nằm trong một bảng hai cột, mở tại chỗ. Dãy ngang cũ phải thu về icon ở
@@ -2223,10 +2262,23 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         ' title="' + esc(n.tip || n.label) + '" aria-label="' + esc(n.label) + '">' +
         icon(n.i, 'i-s') + '<span class="nav-lbl">' + esc(n.label) + '</span></a>';
     }
-    var mLinks = NAV.map(function (n) {
-      return '<a href="' + n.h + '" data-k="' + n.k + '"' + (n.k === active ? ' class="on"' : '') + ' aria-label="' + esc(n.label) + '">' +
+    /* Sidebar: gom các mục cùng `grp` vào một <div role="group"> có nhãn riêng
+       (aria-labelledby → .nav-cap) để máy đọc đọc được tên nhóm khi đi vào nhóm;
+       mục không có grp (My Space) nằm trong một nhóm không nhãn ở trên cùng. Mỗi
+       mục vẫn là <a> trực tiếp trong nhóm ⇒ mọi bộ chọn `#czNav a` giữ nguyên. */
+    var mLinks = '', grpOpen = false, lastGrp = null;
+    NAV.forEach(function (n) {
+      var g = n.grp || '';
+      if (g !== lastGrp) {
+        if (grpOpen) mLinks += '</div>';
+        mLinks += '<div class="nav-grp"' + (g ? ' role="group" aria-labelledby="navcap-' + n.k + '"' : '') + '>' +
+          (g ? '<p class="nav-cap" id="navcap-' + n.k + '">' + esc(g) + '</p>' : '');
+        grpOpen = true; lastGrp = g;
+      }
+      mLinks += '<a href="' + n.h + '" data-k="' + n.k + '"' + (n.k === active ? ' class="on"' : '') + ' aria-label="' + esc(n.label) + '">' +
         icon(n.i, 'i-s') + ' ' + esc(n.label) + '</a>';
-    }).join('');
+    });
+    mLinks += '</div>';
     host.className = 'hdr';
     var mn = d.querySelector('main');
     if (mn && !mn.id) mn.id = 'main';
@@ -2363,7 +2415,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         btn.classList.remove('hasuser');
         if (ic0) ic0.innerHTML = icon('user', 'i-s');
         if (txt) txt.textContent = 'Đăng nhập';
-        btn.title = 'Đăng nhập để bình luận và thích từng chương';
+        btn.title = 'Đăng nhập để đồng bộ tủ truyện và tiến độ đọc trên mọi thiết bị, bình luận và thích từng chương';
         if (menu) menu.innerHTML = '';
         if (mwrap) {
           mwrap.innerHTML = '<button id="czAuthM">' + icon('user', 'i-s') +
@@ -2920,16 +2972,35 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     var box = d.getElementById('czJumpBox'); if (!box) return;
     var res = box.querySelector('#czJumpRes');
     var ql = String(q || '').trim().toLowerCase();
+    /* 01/12/2026 (mục 2.2): khớp thêm KHÔNG DẤU (fold) và TÓM TẮT. Thứ tự ưu
+       tiên giữ nguyên — tên truyện (đầu chuỗi > giữa chuỗi) > tác giả/couple >
+       năm; tóm tắt chỉ cộng 1 nên bộ chỉ khớp qua tóm tắt xếp cuối, không đẩy
+       truyện đúng tên xuống. Dòng phụ của những bộ ấy hiện đoạn tóm tắt khớp. */
+    /* so cả bản fold của chuỗi nguồn: cụm gõ vào có thể đã không dấu sẵn (“thuong”)
+       trong khi tên/tóm tắt có dấu (“thưởng”) ⇒ không lấy “q đổi sau fold” làm điều kiện */
+    var qf = fold(ql);
+    function hit(str) { var t = String(str || '').toLowerCase(); return t.indexOf(ql) >= 0 || fold(t).indexOf(qf) >= 0; }
+    function hitStart(str) { var t = String(str || '').toLowerCase(); return t.indexOf(ql) === 0 || fold(t).indexOf(qf) === 0; }
+    function synOnly(n) { return !hit(n.title) && !hit(n.author) && !hit(n.couple) && hit(n.syn); }
     var lib = libList();
     function score(n) {
-      var t = n.title.toLowerCase(), s = 0;
+      var s = 0;
       if (!ql) return 1;
-      if (t.indexOf(ql) === 0) s += 6;
-      else if (t.indexOf(ql) >= 0) s += 4;
-      if (String(n.author || '').toLowerCase().indexOf(ql) >= 0) s += 2;
-      if (String(n.couple || '').toLowerCase().indexOf(ql) >= 0) s += 2;
+      if (hitStart(n.title)) s += 6;
+      else if (hit(n.title)) s += 4;
+      if (hit(n.author)) s += 2;
+      if (hit(n.couple)) s += 2;
       if (String(n.year || '').indexOf(ql) >= 0) s += 1;
+      if (hit(n.syn)) s += 1;
       return s;
+    }
+    /* đoạn tóm tắt quanh chỗ khớp (~70 chữ) để người đọc hiểu vì sao bộ này ra */
+    function synSnippet(n) {
+      var syn = String(n.syn || ''), f = fold(syn), i = f.indexOf(qf);
+      if (i < 0) i = syn.toLowerCase().indexOf(ql);
+      if (i < 0) return syn.slice(0, 70);
+      var a = Math.max(0, i - 24), b = Math.min(syn.length, i + 50);
+      return (a > 0 ? '…' : '') + syn.slice(a, b).trim() + (b < syn.length ? '…' : '');
     }
     jumpList = lib.map(function (n) { return { n: n, s: score(n) }; })
       .filter(function (x) { return x.s > 0; })
@@ -2944,6 +3015,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       /* dòng phụ chỉ có tác giả · couple; số chương dồn sang cột phải để mắt
          quét tên trước, không phải đọc hết câu */
       var meta = [n.author, n.couple].filter(Boolean).map(esc).join(' · ');
+      if (ql && synOnly(n)) meta = (meta ? meta + ' — ' : '') + '“' + esc(synSnippet(n)) + '”';
       var ch = right != null ? right : ((parseInt(n.chapters, 10) || 0) > 0 ? countText(n) : '');
       return '<a href="' + esc(storyURL(n.slug)) + '" role="option" aria-selected="false">' +
         '<span class="th">' + (im ? '<img src="' + esc(im) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '') + '</span>' +
@@ -2954,7 +3026,8 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       if (cnt) cnt.textContent = '';
       if (ctx) ctx.textContent = 'Truyện';
       res.innerHTML = ql
-        ? '<div class="jem"><b>Không tìm thấy “' + esc(String(q).trim()) + '”</b><span>Thử tên khác, hoặc tìm theo tác giả / couple.</span></div>'
+        ? '<div class="jem"><b>Không tìm thấy “' + esc(String(q).trim()) + '”</b><span>Thử tên khác, hoặc tìm theo tác giả / couple.</span>' +
+          '<span class="jlinks">Tìm cụm này ở <a href="/tac-gia/?q=' + encodeURIComponent(slugify(q)) + '">Tác giả</a> · <a href="/couple/?q=' + encodeURIComponent(slugify(q)) + '">Couple</a>, hoặc <a href="/boc-bai/">bốc một lá</a></span></div>'
         : '<div class="jem"><b>Đang tải thư viện…</b></div>';
       jumpOpts = [];
       return;
@@ -3609,9 +3682,14 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       return n;
     }).filter(Boolean).map(norm);
     if (s.length) return s;
+    /* CHƯA có slide nào trong CMS ⇒ 8 bộ đọc được mới nhất làm slide (đúng quy
+       tắc cũ, chủ trang thấy quen). 01/12/2026 từng đổi về đúng 1 bộ cho đỡ
+       trùng dải “Mới cập nhật”, nhưng hero 1 mục tự ẩn cả SẠP BÁO (quạt bìa) lẫn
+       nút tạm dừng ⇒ trang chủ mất sạp báo — chủ trang không muốn, trả lại. Muốn
+       hero xoay theo ý mình thì chọn slide ở admin → CMS trang chủ. */
     return rows.map(norm)
       .filter(function (n) { return n.canRead; })
-      .sort(function (a, b) { return String(b.updated || '').localeCompare(String(a.updated || '')); })
+      .sort(byRecent)
       .slice(0, 8);
   }
   function editorChoice(reg) {
@@ -3713,8 +3791,8 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     chapNextNo: nextMainChapterNo,
     chapEmpty: chapterIsEmpty,
     chapHasMedia: chapterHasMedia,
-    storyURL: storyURL, readURL: readURL, slugify: slugify, qs: qs, copy: copy, download: download,
-    card: card, skel: skel, coverFB: coverFB, coverSrc: coverSrc, bookCover: bookCover, mountRail: mountRail, reveal: reveal,
+    storyURL: storyURL, readURL: readURL, slugify: slugify, fold: fold, qs: qs, copy: copy, download: download,
+    card: card, cardMeta: cardMeta, genresOf: genresOf, skel: skel, coverFB: coverFB, coverSrc: coverSrc, bookCover: bookCover, mountRail: mountRail, reveal: reveal,
     scrollUI: scrollUI, slide: slide, pageFx: pageFx, pop: pop, setIcon: setIcon, shake: shake,
     msWait: function () { return ms('--t-close', 150); }, ink: ink, inkAll: inkAll,
     mountShell: mountShell, mountHeader: mountHeader, mountFooter: mountFooter,

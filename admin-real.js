@@ -100,6 +100,7 @@
       st: m.status || 'Đang cập nhật', pub: m.pubStatus || 'published', vis: m.visibility || 'public',
       lock: !!m.lock, adult: !!m.is18, ch: Number(m.chapters) || 0, d: m.updated || '',
       cv: (i % 6) + 1, miss: !m.thumb, thumb: m.thumb || '', year: m.year || '',
+      genre: Array.isArray(m.genre) ? m.genre.join(', ') : (m.genre || ''),
       syn: m.synFull || m.syn || ''
     };
   }
@@ -1228,7 +1229,14 @@
     out.slide = out.thumb;
     out.synFull = m.synopsis || '';
     out.syn = teaser(m.synopsis || out.synFull || out.syn || '', 220);
-    out.genre = String(m.genre || out.genre || '').trim();
+    /* Thể loại (01/12/2026, mục 2.1): form là MỘT ô chữ “Ngôn tình, Học đường”
+       nhưng registry lưu MẢNG chuỗi. Rỗng ⇒ bỏ khoá (không ghi [] cho cả thư
+       viện); cắt khoảng trắng thừa, bỏ trùng, giữ thứ tự nhập (chính đứng đầu). */
+    var graw = m.genre != null ? m.genre : (out.genre != null ? out.genre : '');
+    if (Array.isArray(graw)) graw = graw.join(', ');
+    var gl = [];
+    String(graw).split(/[,;]+/).forEach(function (x) { x = x.replace(/\s+/g, ' ').trim(); if (x && gl.indexOf(x) < 0) gl.push(x); });
+    if (gl.length) out.genre = gl; else delete out.genre;
     out.pubStatus = m.pubStatus || out.pubStatus || 'published';
     out.visibility = m.visibility || out.visibility || 'public';
     out.publishedAt = m.publishedAt || out.publishedAt || '';
@@ -1321,7 +1329,7 @@
        countLabel đếm theo chương ĐANG HIỆN nên bộ mới = 0/1, không phải 1/1. */
     var chapters = first ? [{ t: 'Chương 1', html: textToHtml(first), status: 'draft' }] : [];
     var meta = metaFromForm({}, {
-      title: t, slug: sl, author: a, year: val('nb-year') || String(new Date().getFullYear()),
+      title: t, slug: sl, author: a, year: val('nb-year') || String(new Date().getFullYear()), genre: val('nb-genre'),
       status: S.models['nb-st'] || 'Đang cập nhật', countLabel: chapters.length ? '0/1' : '0/—',
       is18: checked('nb-18'), synopsis: val('nb-sum'), pubStatus: S.models['nb-pub'] || 'draft',
       visibility: S.models['nb-vis'] || 'public', thumb: S.models['nb-cover'] || ''
@@ -1360,7 +1368,7 @@
        form, không quay lại couple cũ, nếu không clear couple không生效. */
     if (!couples.length && !Array.isArray(S.couples.eb)) couples = String(base.couple || '').split(/,\s*/).filter(Boolean);
     var meta = metaFromForm(base, {
-      title: t, slug: sl, author: a, year: val('eb-year') || base.year || '',
+      title: t, slug: sl, author: a, year: val('eb-year') || base.year || '', genre: val('eb-genre'),
       status: S.models['eb-st'] || base.status, countLabel: base.countLabel,
       is18: checked('eb-18'), synopsis: val('eb-sum'), pubStatus: S.models['eb-pub'] || base.pubStatus || 'published',
       visibility: S.models['eb-vis'] || base.visibility || 'public', thumb: S.models['eb-cover'] || base.thumb || '',
@@ -2019,9 +2027,9 @@
     var arr = S.books.filter(function (b) { return S.sel.has(b.id); });
     if (!arr.length) { say('Chọn ít nhất một bộ để xuất.', 'warn'); return; }
     if (type === 'csv') {
-      var head = 'title,slug,author,couple,status,pubStatus,visibility,year,is18,chapters,updated';
+      var head = 'title,slug,author,couple,status,pubStatus,visibility,year,genre,is18,chapters,updated';
       var rows = arr.map(function (b) {
-        return [b.t, b.slug, b.a, b.c, b.st, b.pub, b.vis, b.year, b.adult ? 1 : 0, b.ch, b.d]
+        return [b.t, b.slug, b.a, b.c, b.st, b.pub, b.vis, b.year, b.genre, b.adult ? 1 : 0, b.ch, b.d]
           .map(function (x) { return '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"'; }).join(',');
       });
       M.download('ssochuz-thu-vien-' + today() + '.csv', [head].concat(rows).join('\n'), 'text/csv;charset=utf-8');
@@ -3029,6 +3037,7 @@
     S.models['eb-a'] = b.a; S.models['eb-c'] = b.c;
     S.models['eb-st'] = b.st; S.models['eb-pub'] = b.pub;
     S.models['eb-year'] = meta.year || '';
+    S.models['eb-genre'] = Array.isArray(meta.genre) ? meta.genre.join(', ') : (meta.genre || '');
     S.models['eb-vis'] = b.vis || 'public'; S.models['eb-18'] = !!b.adult;
     S.models['eb-sum'] = meta.synFull || meta.syn || b.syn || '';
     S.models['eb-cover'] = meta.thumb || b.thumb || '';

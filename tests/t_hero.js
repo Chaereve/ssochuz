@@ -32,7 +32,9 @@ const ok = (cond, msg, extra) => { if (!cond) bad.push(msg + (extra ? ' → ' + 
 
 (async () => {
   const out = {};
-  const p = page('index.html', { fetch: dataFetch() });
+  /* 8 slide dưới đây là slide ĐÃ CẤU HÌNH (trồng vào registry): từ 01/12/2026
+     registry không có slides thì hero chỉ nêu 1 bộ mới nhất (t_home khoá riêng). */
+  const p = page('index.html', { fetch: dataFetch({ slides: 8 }) });
   const { win, doc, errors } = p;
   const $ = s => doc.querySelector(s);
   const $$ = s => [...doc.querySelectorAll(s)];
