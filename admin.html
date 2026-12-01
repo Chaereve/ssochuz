@@ -1072,7 +1072,7 @@ function field(label,id,val,opts){
   var ctl;
   if(opts.type==='textarea') ctl='<textarea class="inp'+(state.errors[id]?' invalid':'')+'" id="'+id+'" data-model="'+id+'" rows="'+(opts.rows||4)+'" placeholder="'+esc(opts.ph||'')+'">'+esc(val)+'</textarea>';
   else if(opts.type==='select') ctl='<span class="sel"><select class="inp'+(state.errors[id]?' invalid':'')+'" id="'+id+'" data-model="'+id+'">'+opts.options.map(function(o){var v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return '<option value="'+esc(v)+'"'+(String(val)===String(v)?' selected':'')+'>'+esc(l)+'</option>';}).join('')+'</select></span>';
-  else ctl='<input class="inp'+(state.errors[id]?' invalid':'')+'" id="'+id+'" data-model="'+id+'"'+(opts.role?' data-role="'+esc(opts.role)+'"':'')+' type="'+(opts.type||'text')+'" value="'+esc(val)+'" placeholder="'+esc(opts.ph||'')+'"'+(opts.readonly?' readonly':'')+'>';
+  else ctl='<input class="inp'+(state.errors[id]?' invalid':'')+'" id="'+id+'" data-model="'+id+'"'+(opts.role?' data-role="'+esc(opts.role)+'"':'')+' type="'+(opts.type||'text')+'" value="'+esc(val)+'" placeholder="'+esc(opts.ph||'')+'"'+(opts.readonly?' readonly':'')+(opts.maxlength?' maxlength="'+opts.maxlength+'"':'')+'>';
   return '<div class="field"><label for="'+id+'">'+esc(label)+'</label>'+ctl+hint+err+'</div>';
 }
 /* Nhiều dòng Couple theo NewBook.jsx / BookEditor.jsx: Enter thêm dòng, × xoá,
@@ -1406,7 +1406,7 @@ function initEditModels(b){
   state.models['eb-t']=b.t;state.models['eb-slug']=slugOf(b);state.models['eb-a']=b.a;state.models['eb-c']=b.c;
   state.models['eb-st']=b.st;state.models['eb-pub']=b.pub;state.models['eb-year']='2026';
   state.models['eb-vis']=b.vis||'public';state.models['eb-18']=!!b.adult;
-  state.models['eb-sum']='Mô tả cho '+b.t+'.';state.models['eb-pass']='';state.models['eb-pass2']='';
+  state.models['eb-sum']='Mô tả cho '+b.t+'.';state.models['eb-pass']='';state.models['eb-pass2']='';state.models['eb-hint']=b.hint||'';
   state.couples.eb=b.c?String(b.c).split(/,\s*/).filter(Boolean):[''];
 }
 function editBookHTML(){
@@ -1441,8 +1441,11 @@ function editBookHTML(){
       '<label class="sw"><input type="checkbox" data-role="lock-switch"'+(b.lock?' checked':'')+'><span class="track"></span><span>Đang khóa bộ này</span></label>'+
       field('Mật mã (tối thiểu 8 ký tự)','eb-pass',m['eb-pass'],{type:'password',ph:'•••••••• (nhập ADMIN_KEY của Worker)'})+
       field('Nhập lại mật mã','eb-pass2',m['eb-pass2'],{type:'password',ph:'••••••••'})+
+      field('Gợi ý khi quên mật mã (tuỳ chọn)','eb-hint',m['eb-hint']||'',{ph:'VD: tên nhân vật chính',maxlength:120,hint:'Độc giả thấy gợi ý này sau lần nhập sai đầu tiên. Tối đa 120 ký tự; để trống là không gợi ý.'})+
       '<div class="row mt"><button class="btn sm" data-act="set-lock" data-value="1">'+icon('lock','s')+'Đặt / đổi mật mã</button>'+
       '<button class="btn danger sm" data-act="set-lock" data-value="0">'+icon('unlock','s')+'Bỏ khóa</button></div>'+
+      (b.lock?'<div class="row mt"><button class="btn sm" data-act="save-lock-hint">'+icon('save','s')+'Lưu gợi ý</button>'+
+      '<button class="btn sm ghost" data-act="lock-fail">'+icon('shield','s')+'Lượt nhập sai 15 phút qua</button></div>':'')+
       '<p class="xs dim mt">Bỏ khóa gõ đúng slug.</p></div></div>'+
     '<div class="card"><div class="card-hd"><h3>Nhân bản bộ</h3></div><div class="card-bd">'+
       '<button class="btn sm" data-act="clone-book">'+icon('copy','s')+'Nhân bản bộ</button></div></div>'+
@@ -2517,6 +2520,15 @@ function setLock(v){
   if(v===1) openStrong('Đặt khóa mật mã','Khóa "'+b.t+'" với độc giả.','ĐẶT KHÓA',function(){b.lock=true;toast('Đã đặt khóa.');render();},'Đặt khóa');
   else openStrong('Bỏ khóa mật mã','Gỡ khóa "'+b.t+'". Gõ slug để xác nhận.',slugOf(b),function(){b.lock=false;toast('Đã bỏ khóa.');render();},'Bỏ khóa');
 }
+function saveLockHint(){
+  var b=getBook(state.selectedBook);
+  if(!b.lock){toast('Bộ này chưa khóa — đặt mật mã trước, gợi ý lưu kèm lần đó.','bad');return;}
+  b.hint=String(state.models['eb-hint']||'').trim();
+  toast(b.hint?'Đã lưu gợi ý mật mã.':'Đã xoá gợi ý mật mã.');render();
+}
+function lockFail(){
+  toast('0/40 lần nhập sai trong 15 phút qua.','info');
+}
 function commitEdit(){
   var b=getBook(state.selectedBook),m=state.models;
   b.t=m['eb-t'];b.slug=m['eb-slug'];b.a=m['eb-a'];b.c=m['eb-c'];b.st=m['eb-st'];b.pub=m['eb-pub'];
@@ -2757,6 +2769,8 @@ document.addEventListener('click',function(e){
       clearErrors(['nb-t','nb-slug','nb-a']);render();break;
     case 'save-edit':saveEdit();break;
     case 'set-lock':setLock(Number(el.dataset.value));break;
+    case 'save-lock-hint':saveLockHint();break;
+    case 'lock-fail':lockFail();break;
     case 'clone-book':
       var src=getBook(state.selectedBook);
       openStrong('Nhân bản bộ','Tạo bản sao của "'+src.t+'".','NHÂN BẢN',function(){
@@ -3176,6 +3190,6 @@ window.CZ_MOCKUP = {
   SAMPLE_NOTIFS: SAMPLE_NOTIFS, SAMPLE_LOGS: SAMPLE_LOGS
 };
 </script>
-<script src="/admin-real.js?v=5c762fc6eb"></script>
+<script src="/admin-real.js?v=cd449cc6f2"></script>
 </body>
 </html>

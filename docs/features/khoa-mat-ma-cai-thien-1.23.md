@@ -51,7 +51,7 @@ mỗi máy, mà mỗi lần thử là một lần PBKDF2 100.000 vòng (CPU Work
 | Bộ đếm | RAM của isolate (`_lockFail`) + KV `rl:lockfail:<slug>` (TTL 15 phút, tự biến mất) để isolate khác cộng vào |
 | Ngân sách KV | Chỉ ghi KV ở lần sai thứ **2** và các mốc 10/20/30/40 — một lần gõ nhầm của độc giả bình thường **không** tốn thêm lượt ghi nào (xem `src/shared/kv-budget.js`) |
 | Nhật ký | Chạm trần → **một** dòng `/api/admin/log`: “nghi đang dò mật mã: <slug> — 40 lần nhập sai trong 15 phút” (`kind: bao-mat`) |
-| Xem | `GET /api/admin/lockfail` (cần `X-Admin-Key`) → `{items:[{slug,n}], limit, windowSec}`; tab *Sửa bộ → Khóa mật mã* hiện “Lần nhập sai trong 15 phút gần nhất: n/40 · đang tạm chặn” |
+| Xem | `GET /api/admin/lockfail` (cần `X-Admin-Key`) → `{items:[{slug,n}], limit, windowSec}`; tab *Sửa bộ → Khóa mật mã* (bộ đang khóa) có nút **Lượt nhập sai 15 phút qua** → toast “n/40 lần nhập sai trong 15 phút qua”, chạm trần thì “ĐANG TẠM CHẶN” (Worker chỉ ghi KV từ lần sai thứ 2 nên 0 = chưa ghi nhận) |
 
 ### 4. Gợi ý khi quên mật mã (hint)
 
@@ -67,6 +67,14 @@ lưu ở `book.lock.hint` — **không** vào registry công khai.
   không có trường `password` + có `hint`) — mật mã, băm, mốc `set` giữ nguyên nên
   token đang phát không bị vô hiệu. Gợi ý rỗng = xoá. **Gửi `password: ''` kèm
   `hint` vẫn là BỎ KHÓA** như trước (trường rỗng ≠ thiếu trường).
+- Ở đâu trong admin: trang `/admin` phát hành là **`admin.html` (sinh từ
+  `mockup/ssochuz-admin-mockup.html`) + `admin-real.js`** — ô gợi ý, nút *Lưu gợi
+  ý* (chỉ vẽ khi bộ đang khóa) và nút *Lượt nhập sai* nằm trong thẻ *Khóa mật mã*
+  của *Sửa bộ* ở đây. Ô khởi từ `lock.hint` của bản trọn `GET /api/book/<slug>`
+  (registry chỉ có cờ `lock`, không có gợi ý). Bộ chưa khóa: không có 2 nút, và
+  `saveLockHint()` từ chối tại máy (không POST — Worker sẽ hiểu là bỏ khóa).
+  Bản Preact `src/admin/` → `admin.js` cũng có khung này nhưng là bundle DI SẢN,
+  `admin.html` không nạp (`tools/build_admin.mjs`).
 
 ### 5. Ghi nhớ trên thiết bị này (30 ngày)
 
@@ -96,9 +104,11 @@ ngân sách ghi và không đổi hình dạng bản ghi `book:<slug>` (chỉ th
 | `tests/t_lock.mjs` §1b (10 bài mới) | hint lưu/cắt/sạch, không vào registry; vỏ 403 kèm hint không kèm salt/hash; trim; `remember` 30 ngày vs 6 giờ, token tự ký 20 ngày nhận / 40 ngày từ chối; chỉ sửa hint giữ nguyên hash + `set`; trần theo bộ: 60 lần sai từ 60 IP → chặn đúng lúc hết lượt, `retryAfter`, KV = 40, một dòng nhật ký, bộ khác không bị kéo theo; `/api/admin/lockfail` (401 / liệt kê); `private, no-store` ở 3 đường đọc; `password:''` + `hint` vẫn bỏ khóa |
 | `tests/t_lock_gate.js` (F2/G/G3) | gợi ý hiện sau lần sai, ô ghi nhớ mặc định tắt, 5 lớp CSS mới có luật thật + 0 mã màu thẳng; trim trước khi gửi + `remember:true` + token ở cả hai kho + toast đúng; token chết → cổng vẽ lại có “Quên mật mã?”, bấm thì hiện gợi ý, token bị xoá |
 | `tests/t_sw_fresh.mjs` (mục 10) | URL `?token=` đi thẳng mạng, không vào `ssochuz-api` (kể cả `cache:'no-store'`), lần hai vẫn đi mạng; URL thường vẫn vào kho |
+| `tests/t_admin_lock_hint.js` (01/12 bổ sung) | ADMIN THẬT (`admin.html` + `admin-real.js`, Worker giả): thẻ *Khóa mật mã* có `#eb-hint` (maxlength 120) khởi đúng `lock.hint` từ `GET /api/book`; *Đặt / đổi mật mã* gửi `{slug,password,hint}`; *Lưu gợi ý* gửi `{slug,hint}` KHÔNG có `password` và hash giữ nguyên; *Lượt nhập sai* → `GET /api/admin/lockfail` → toast “3/40 … 15 phút”; bộ chưa khóa không có nút và `saveLockHint()` không POST; *Bỏ khóa* vẫn `{slug,password:''}` rồi ô gợi ý rỗng |
 
 Kết quả: `node tests/t_lock.mjs` 36/36, `t_lock_gate.js` 0 lỗi, `t_sw_fresh.mjs`
-0 lỗi. Kèm theo đợt này hai bài đang đỏ trên `main` vì lệch `?v=` được sửa
+0 lỗi, `t_admin_lock_hint.js` 0 lỗi (bài này ĐỎ trên bản trước khi bổ sung: không
+có `#eb-hint`). Kèm theo đợt này hai bài đang đỏ trên `main` vì lệch `?v=` được sửa
 (`t_pwa.js`, `t_css_split.js`: `chuyen-the.html`/`404.html` còn `cz.css?v=20261121r131`,
 `cz-reader.css?v=` lệch `cz.css?v=`); `CZ_SW_VER` → `20261201v54`.
 
