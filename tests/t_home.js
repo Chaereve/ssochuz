@@ -224,12 +224,30 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
     const gt = s => { const e = g$(s); return e ? e.textContent.trim().replace(/\s+/g, ' ') : '<null>'; };
     const gclick = (s) => { const e = typeof s === 'string' ? g$(s) : s; if (e) e.dispatchEvent(new w.MouseEvent('click', { bubbles: true })); };
     const co = (g) => reg.lib.filter(n => (n.genre || []).includes(g)).length;
+    /* dòng meta = “năm · [thể loại chính] [+N]”: năm là chữ, thể loại chính là nhãn
+       .tag, các thể loại còn lại gộp trong .tag.more “+N” (+ .sr-only), đủ danh sách
+       trong title của “+N”. So với đúng dữ liệu registry của từng thẻ (data-t). */
+    const byTitle = Object.fromEntries(reg.lib.map(n => [n.title, n]));
+    const metas = g$$('#grid .card .meta');
+    const metaSai = g$$('#grid .card').filter(c => {
+      const m = c.querySelector('.meta'), n = byTitle[c.dataset.t];
+      if (!m || !n) return true;
+      const tags = [...m.querySelectorAll('.tag')], g = n.genre || [];
+      const nam = m.firstChild && m.firstChild.nodeType === 3 && /^\d{4}$/.test(m.firstChild.textContent.trim());
+      const chinh = tags[0] && tags[0].textContent.trim() === g[0];
+      const more = m.querySelector('.tag.more');
+      const moreDung = g.length > 1 ? !!more && more.textContent.trim() === '+' + (g.length - 1) + ' thể loại khác' &&
+        more.title === 'Còn ' + (g.length - 1) + ' thể loại: ' + g.slice(1).join(', ') : !more;
+      return !(nam && chinh && moreDung && tags.length === Math.min(g.length, 2));
+    }).map(c => (c.dataset.t || '?') + ' → ' + ((c.querySelector('.meta') || {}).textContent || '').trim());
     out.theLoai = {
       nutHien: !g$('#fGenre').parentNode.hidden,
       meta: gt('#grid .card .meta'),
-      metaDung: g$$('#grid .card .meta').length === g$$('#grid .card').length && g$$('#grid .card .meta').every(m => /^\d{4}( • .+)?$/.test(m.textContent.trim())),
-      sepAn: g$$('#grid .card .meta .sep[aria-hidden="true"]').length > 0
+      metaDung: metas.length === g$$('#grid .card').length && !metaSai.length,
+      sepAn: g$$('#grid .card .meta .sep[aria-hidden="true"]').length > 0,
+      more: { n: g$$('#grid .card .meta .tag.more').length, mau: (metas.map(m => m.textContent.trim().replace(/\s+/g, ' ')).find(t => /\+/.test(t)) || '') }
     };
+    if (metaSai.length) errors.push('dòng meta phải là “năm · [thể loại chính] [+N]” đúng theo registry: ' + metaSai.slice(0, 3).join(' | '));
     gclick('#fGenre'); await wait(120);
     out.theLoai.menu = { open: !g$('#fPopGenre').hidden, dong: g$$('#fPopGenreB .opt').map(o => o.textContent.trim().replace(/\s+/g, ' ')) };
     gclick(g$$('#fPopGenreB .opt').find(o => /Ngôn tình/.test(o.textContent))); await wait(220);
@@ -246,7 +264,7 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
     gclick(chipNgon && chipNgon.querySelector('[data-rm]')); await wait(200);
     out.theLoai.botChip = { chips: g$$('#fpick .fchip').map(c => c.textContent.trim()).join('|'), n: gTong() };
     if (!out.theLoai.nutHien) errors.push('registry có thể loại thì nút Thể loại phải hiện');
-    if (!out.theLoai.metaDung || !out.theLoai.sepAn) errors.push('thẻ phải in dòng meta “năm • thể loại” (năm luôn có, thể loại khi có dữ liệu): ' + out.theLoai.meta);
+    if (!out.theLoai.metaDung || !out.theLoai.sepAn) errors.push('thẻ phải in dòng meta “năm · [thể loại] [+N]” (năm luôn có, thể loại khi có dữ liệu): ' + out.theLoai.meta);
     if (!out.theLoai.menu.open) errors.push('bấm Thể loại phải mở menu');
     if (out.theLoai.menu.dong.length !== 3 || !/Ngôn tình/.test(out.theLoai.menu.dong[0])) errors.push('menu Thể loại: 3 thể loại, nhiều bộ nhất xếp trước: ' + out.theLoai.menu.dong.join('|'));
     if (!/Ngôn tình \d+$/.test(out.theLoai.menu.dong[0]) || !new RegExp('\\s' + co('Ngôn tình') + '$').test(out.theLoai.menu.dong[0])) errors.push('dòng thể loại phải kèm số đếm đúng: ' + out.theLoai.menu.dong[0]);

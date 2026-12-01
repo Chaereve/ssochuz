@@ -1337,3 +1337,26 @@ Hai lỗi chủ trang chỉ ra khi xem bản thật sau §38:
   đọc giữ vàng riêng, trang truyện có dự phòng, đo lại `rgb(243, 178, 61)`.
 - `?v=` cz-app `a5`, cz.css + cz-reader.css `c5` (cz-home giữ `h3`),
   `CZ_SW_VER v60`.
+
+## 40. Thẻ: thể loại in thành nhãn “[Ngôn tình] [+2]” (01/12/2026, tiếp mục 2.1)
+
+Chủ trang xem lại §38 và thấy dòng meta chưa ổn: ở thẻ 182px chuỗi
+“2026 • Ngôn tình, Học đường, HEA” không đủ chỗ nên đo headless **4/6 thẻ cắt
+“…”** — cắt đúng vào tên thể loại phụ (“Ngôn tình, Học đư…”). Đã dựng 5 phương án
+(`docs/mockups/genre-tag-r130`, đã xoá sau khi chốt): A hiện tại, B “chính +N”,
+B2 hai tông, C nhãn viền, D chỉ thể loại chính — chốt **C**.
+
+- `cardMeta()` (`cz-app.js`): “năm `<span class=sep> · </span>` `<span class=tag>`
+  thể_loại_chính `</span>` `<span class="tag more" title="Còn N thể loại: …">+N
+  <span class="sr-only"> thể loại khác</span></span>`”. Dấu chấm giữa đổi từ “•”
+  sang “·” cho bớt nặng khi cạnh nhãn. Rê chuột vào “+N” thấy đủ danh sách còn
+  lại; máy đọc đọc “+2 thể loại khác”. Chưa nhập thể loại ⇒ chỉ in năm (test
+  `theLoaiRong` giữ nguyên). Thẻ vẫn một dòng “…” khi quá dài.
+- `.card .meta .tag` (`cz.css`): `inline-flex` cao 17px, viền `--bd`, bo 4px, chữ
+  11px `--mut` (sáng hơn năm `--dim` một bậc), `vertical-align` baseline nên chữ
+  trong nhãn thẳng hàng với chữ năm; `> span` co được + “…” khi tên thể loại dài.
+  Nhãn chiếm nguyên hộp 17px của dòng meta (trước 16,5px) ⇒ thẻ cao hơn 0,5px,
+  mọi thẻ vẫn bằng nhau. Đo 1280 (6 cột) và 402 (2 cột): 0 thẻ cắt.
+- Test `t_home.js` mục THỂ LOẠI: với từng thẻ so năm, nhãn chính = thể loại đầu
+  trong registry, “+N” đúng số và đúng `title`, không có “+N” khi chỉ 1 thể loại.
+- `?v=` cz-app `a6`, cz.css + cz-reader.css `c6` (cz-home giữ `h3`), `CZ_SW_VER v61`.

@@ -1956,13 +1956,24 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       cardMeta(n) +
       '</a></div>';
   }
-  /* dòng "2026 • Ngôn tình, Học đường" (mục 2.1): năm luôn có trong registry
-     nên dòng này luôn in — mọi thẻ cùng cao; thể loại chỉ in khi đã nhập. Hết
-     chỗ thì một dòng "…" (coi .meta trong cz.css), không bao giờ xuống dòng. */
+  /* dòng "2026 · [Ngôn tình] [+2]" (mục 2.1; 01/12 đổi từ chuỗi "A, B, C" sang
+     nhãn — thẻ 182px không đủ chỗ cho 3 tên nên cắt "…" giữa thể loại phụ):
+     năm luôn có trong registry nên dòng này luôn in — mọi thẻ cùng cao. Thể loại
+     CHÍNH in làm nhãn viền `.tag`; các thể loại còn lại gộp thành nhãn "+N"
+     `.tag.more` — rê chuột vào "+N" thấy đủ danh sách (title), máy đọc đọc
+     "+N thể loại khác" (.sr-only). Chưa nhập thể loại ⇒ chỉ in năm. Hết chỗ thì
+     một dòng "…" (coi .meta trong cz.css), không bao giờ xuống dòng. */
   function cardMeta(n) {
     var y = n.year ? String(n.year) : '', g = genresOf(n);
     if (!y && !g.length) return '';
-    return '<div class="meta">' + esc(y) + (g.length ? (y ? '<span class="sep" aria-hidden="true"> • </span>' : '') + esc(g.join(', ')) : '') + '</div>';
+    var h = esc(y);
+    if (g.length) {
+      if (y) h += '<span class="sep" aria-hidden="true"> · </span>';
+      h += '<span class="tag"><span>' + esc(g[0]) + '</span></span>';
+      if (g.length > 1) h += '<span class="tag more" title="Còn ' + (g.length - 1) + ' thể loại: ' +
+        esc(g.slice(1).join(', ')) + '">+' + (g.length - 1) + '<span class="sr-only"> thể loại khác</span></span>';
+    }
+    return '<div class="meta">' + h + '</div>';
   }
   /* xem dạng danh sách: mỗi bộ một hàng, đủ thông tin để quyết định mở hay không */
   function mountRail(el, list, opts) {

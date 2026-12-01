@@ -1375,10 +1375,16 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 .card:hover h3, .card:focus-visible h3 { color: var(--acc); }
 .card .cb { font-size: 12px; line-height: 1.5; letter-spacing: .004em; color: var(--mut);
   display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-/* dòng meta dưới tác giả (mục 2.1): “2026 • Ngôn tình, Học đường” — cùng họ chữ
-   với .cb nhưng nhỏ và mờ hơn một bậc để tác giả vẫn là dòng chính; một dòng,
-   thừa thì “…” nên mọi thẻ trong một hàng vẫn bằng nhau. */
+/* dòng meta dưới tác giả (mục 2.1; 01/12 đổi sang nhãn): “2026 · [Ngôn tình] [+2]”
+   — năm là chữ mờ cùng họ với .cb, thể loại chính là NHÃN VIỀN nhỏ (cùng 11px, chữ
+   --mut sáng hơn năm một bậc), thể loại còn lại gộp ở nhãn “+N”. Thẻ 182px in
+   trọn 2 nhãn nên không còn cắt “…” giữa tên thể loại. Một dòng, thừa thì “…” nên
+   mọi thẻ trong một hàng vẫn bằng nhau. */
 .card .meta { font-size: 11px; line-height: 1.5; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.card .meta .tag { display: inline-flex; align-items: center; max-width: 100%; height: 17px; padding: 0 5px; margin: 0 1px;
+  border: 1px solid var(--bd); border-radius: 4px; color: var(--mut); font-size: 11px; line-height: 15px; white-space: nowrap; }
+.card .meta .tag > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.card .meta .tag.more { padding: 0 4px; color: var(--dim); font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) {
 /* hai cột thì dòng tiêu đề cột không còn nghĩa */
 }
