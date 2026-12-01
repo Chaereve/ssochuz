@@ -69,11 +69,94 @@
       })[0];
       return g;
     }).sort(function (a, b) { return (b.c - a.c) || a.name.localeCompare(b.name, 'vi'); });
-  }  function fillGenreDatalist() {
+  }
+  function fillGenreDatalist() {
     var dl = D.getElementById('dl-genre');
     if (!dl) return;
     var html = genreCatalog().map(function (g) { return '<option value="' + esc(g.name) + '"></option>'; }).join('');
     if (dl.dataset.sig !== html) { dl.dataset.sig = html; dl.innerHTML = html; }
+  }
+  /* ĐỀ XUẤT THỂ LOẠI (§43, 01/12/2026) — “nhập lẹ”: ô Thể loại có nút “Đề xuất” ở góc
+     nhãn; bấm ra BẢNG POPUP bên dưới ô với ba hàng nút: “Đã chọn” (đang có trong ô),
+     “Đã dùng trong thư viện” (lấy từ dữ liệu thật, nhiều bộ trước, kèm số) và “Gợi ý”
+     (danh sách sẵn, chỉ tên chưa có trong thư viện). Bấm một nút = THÊM vào ô (hoặc BỎ
+     nếu đang có) — không phải gõ; gõ vẫn có datalist. Ô vẫn là nguồn thật (lưu qua
+     metaFromForm), nút chỉ đổi giá trị ô rồi bắn 'change' như người gõ. Các phần người
+     đang gõ dở được giữ nguyên, chỉ thêm/bớt theo khoá genreKey. Bảng đóng khi gõ chữ
+     (tránh chồng với datalist), khi rời ô, khi bấm ngoài hoặc Esc. Hàng dài hơn 10 nút
+     thu gọn còn “＋N khác”. Bảng mở khi vào ô (focus) hoặc bấm nút “Đề xuất”. */
+  var GENRE_PRESETS = ['Ngôn tình', 'Học đường', 'Thanh xuân', 'Hài hước', 'HEA', 'BE', 'Tổng tài', 'Cổ trang', 'Đô thị', 'Văn phòng',
+    'Showbiz', 'Thể thao', 'Gia đình', 'Tâm lý', 'Bí ẩn', 'Kinh dị', 'Hành động', 'Phiêu lưu', 'Học viện', 'Ma thuật', 'Tương lai',
+    'Không tưởng', 'Nữ cường', 'Sủng', 'Ngược', 'Trùng sinh', 'Xuyên không', 'Mạt thế', 'Hệ thống', 'Truyện tranh'];
+  var SG_CAP = 10;
+  function genreFieldOf(el) { return el && el.id && /^(nb|eb)-genre$/.test(el.id) && el.tagName === 'INPUT' ? el : null; }
+  function splitGenres(v) {
+    return String(v == null ? '' : v).split(/[,;]+/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+  }
+  function genreSuggestBox(input, create) {
+    var field = input.closest('.field'); if (!field) return null;
+    var box = field.querySelector('.sg');
+    if (!box && create) {
+      field.style.position = 'relative';
+      box = D.createElement('div'); box.className = 'sg'; box.id = 'sg-' + input.id; box.dataset.for = input.id; box.hidden = true;
+      field.appendChild(box);
+      var btn = D.createElement('button'); btn.type = 'button'; btn.className = 'sgt'; btn.dataset.for = input.id;
+      btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', box.id);
+      btn.innerHTML = (typeof CZ !== 'undefined' && CZ.icon ? CZ.icon('tag') : '') + 'Đề xuất';
+      btn.title = 'Đề xuất thể loại — bấm để thêm/bỏ khỏi ô';
+      field.appendChild(btn);
+    }
+    return box;
+  }
+  function genreSuggestOpen(input, open) {
+    var box = genreSuggestBox(input, false); if (!box) return;
+    var show = !!open && !!box.innerHTML;
+    box.hidden = !show;
+    var btn = box.closest('.field').querySelector('.sgt');
+    if (btn) btn.setAttribute('aria-expanded', show ? 'true' : 'false');
+  }
+  function renderGenreSuggest(input) {
+    var box = genreSuggestBox(input, true); if (!box) return;
+    var opened = String(box.dataset.open || '').split('|');
+    var cur = splitGenres(input.value), curK = cur.map(genreKey);
+    var used = genreCatalog();
+    var usedK = used.map(function (g) { return g.k; });
+    var presets = GENRE_PRESETS.filter(function (p) { var k = genreKey(p); return usedK.indexOf(k) < 0 && curK.indexOf(k) < 0; })
+      .sort(function (a, b) { return a.localeCompare(b, 'vi'); });
+    var chip = function (name, c, on) {
+      return '<button type="button" class="sgc' + (on ? ' on' : '') + '" data-g="' + esc(name) + '" aria-pressed="' + (on ? 'true' : 'false') + '"' +
+        (on ? ' title="Bấm để bỏ khỏi ô"' : ' title="Bấm để thêm vào ô"') + '>' + esc(name) + (c ? '<span class="c">' + c + '</span>' : '') + '</button>';
+    };
+    var row = function (label, chips) {
+      if (!chips.length) return '';
+      var isOpen = opened.indexOf(label) >= 0;
+      var shown = chips.length > SG_CAP && !isOpen ? chips.slice(0, SG_CAP) : chips;
+      var more = chips.length - shown.length;
+      return '<div class="sgr" data-row="' + esc(label) + '"><span class="sgl">' + label + (chips.length > SG_CAP ? ' · ' + chips.length : '') + '</span><span class="sgb">' +
+        shown.join('') + (chips.length > SG_CAP ? '<button type="button" class="sgx" data-x="' + esc(label) + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '">' +
+          (isOpen ? 'Thu gọn' : '＋' + more + ' khác') + '</button>' : '') + '</span></div>';
+    };
+    var html = row('Đã chọn', cur.map(function (n) { return chip(n, 0, true); }));
+    html += row('Đã dùng trong thư viện', used.filter(function (g) { return curK.indexOf(g.k) < 0; }).map(function (g) { return chip(g.name, g.c, false); }));
+    html += row('Gợi ý', presets.map(function (p) { return chip(p, 0, false); }));
+    if (box.dataset.sig !== html) { box.dataset.sig = html; box.innerHTML = html; }
+    if (box.hidden && box.dataset.show) genreSuggestOpen(input, true);
+  }
+  function toggleGenreInField(input, name) {
+    var k = genreKey(name), parts = String(input.value || '').split(/[,;]+/).map(function (x) { return x.trim(); });
+    /* giữ nguyên các phần người gõ dở (không trùng khoá), bỏ phần trùng, rồi thêm mới vào CUỐI */
+    var keep = parts.filter(function (x) { return x && genreKey(x) !== k; });
+    if (!parts.some(function (x) { return x && genreKey(x) === k; })) keep.push(name);
+    input.value = keep.join(', ');
+    renderGenreSuggest(input);
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function genreSuggestToggle(input, force) {
+    var box = genreSuggestBox(input, true); if (!box) return;
+    var open = force == null ? !!box.hidden : !!force;   /* tính TRƯỚC khi vẽ lại (vẽ lại có thể tự mở) */
+    box.dataset.show = open ? '1' : '';
+    renderGenreSuggest(input);
+    genreSuggestOpen(input, open);
   }
   window.__czGenreCatalog = genreCatalog;
   window.__czMetaFromForm = metaFromForm;
@@ -3536,12 +3619,71 @@
   }, true);
 
   D.addEventListener('focusin', function (e) {
-    if (e.target && /^(nb|eb)-genre$/.test(e.target.id)) fillGenreDatalist();   /* gợi ý luôn mới nhất */
+    var gi = genreFieldOf(e.target);
+    if (gi) {
+      fillGenreDatalist();   /* gợi ý luôn mới nhất */
+      genreSuggestToggle(gi, true);   /* vào ô là mở bảng (bấm chuột vào ô rỗng Chrome không bật datalist; gõ chữ thì đóng bảng bên dưới) */
+    }
     var ed = e.target && e.target.id === 'editor' ? e.target : null;
     if (!ed) return;
     try { if (D.execCommand) D.execCommand('defaultParagraphSeparator', false, 'p'); } catch (err) {}
     saveEditorSelection(); updateToolbarActiveState();
   });
+  /* ô Thể loại: gõ thì tô lại nút đang khớp (và đóng bảng — datalist lo phần gõ);
+     nút “Đề xuất” mở/đóng; nút trong bảng thêm/bỏ khỏi ô; “＋N khác” mở rộng hàng */
+  D.addEventListener('input', function (e) {
+    var gi = genreFieldOf(e.target); if (!gi) return;
+    var gb = genreSuggestBox(gi, false);
+    if (gb && gi.value.trim()) gb.dataset.show = '';   /* đang gõ ⇒ datalist lo, bảng đóng hẳn */
+    renderGenreSuggest(gi);
+    if (gi.value.trim()) genreSuggestOpen(gi, false);
+  });
+  D.addEventListener('mousedown', function (e) {
+    var sg = e.target && e.target.closest ? e.target.closest('.sg') : null;
+    if (sg) e.preventDefault();   /* giữ tiêu điểm trong ô (không nháy off) */
+  });
+  D.addEventListener('click', function (e) {
+    var t = e.target; if (!t || !t.closest) return;
+    var tb = t.closest('.sgt[data-for]');
+    if (tb) { var ti = D.getElementById(tb.dataset.for); if (ti) { e.preventDefault(); genreSuggestToggle(ti); } return; }
+    var xb = t.closest('.sg .sgx[data-x]');
+    if (xb) {
+      var xi = D.getElementById(xb.closest('.sg').dataset.for); if (!xi) return;
+      e.preventDefault();
+      var xb2 = genreSuggestBox(xi, false), lab = xb.dataset.x, op = String(xb2.dataset.open || '').split('|').filter(Boolean);
+      xb2.dataset.open = op.indexOf(lab) >= 0 ? op.filter(function (l) { return l !== lab; }).join('|') : op.concat(lab).join('|');
+      renderGenreSuggest(xi); genreSuggestOpen(xi, true);
+      return;
+    }
+    var b = t.closest('.sg .sgc[data-g]');
+    if (!b) return;
+    var input = D.getElementById(b.closest('.sg').dataset.for);
+    if (!input) return;
+    e.preventDefault();
+    toggleGenreInField(input, b.dataset.g);
+    input.focus({ preventScroll: true });
+  });
+  D.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var inSg = e.target && e.target.closest ? e.target.closest('.sg') : null;
+    var gi = genreFieldOf(e.target) || (inSg ? D.getElementById(inSg.dataset.for) : null);
+    if (gi && !genreSuggestBox(gi, false).hidden) { genreSuggestOpen(gi, false); gi.focus({ preventScroll: true }); e.stopPropagation(); }
+  });
+  D.addEventListener('focusout', function (e) {
+    var gi = genreFieldOf(e.target); if (!gi) return;
+    var box = genreSuggestBox(gi, false); if (!box || box.hidden) return;
+    var rel = e.relatedTarget, field = gi.closest('.field');
+    setTimeout(function () { if (!rel || !(box.contains(rel) || field.contains(rel))) { box.dataset.show = ''; genreSuggestOpen(gi, false); } }, 0);
+  });
+  D.addEventListener('pointerdown', function (e) {
+    var t = e.target; if (!t || !t.closest) return;
+    var sg = t.closest('.sg'), fd = t.closest('.field');
+    D.querySelectorAll('.sg:not([hidden])').forEach(function (box) {
+      var gi = D.getElementById(box.dataset.for); if (!gi) return;
+      if (sg === box || (fd && fd === gi.closest('.field'))) return;
+      box.dataset.show = ''; genreSuggestOpen(gi, false);
+    });
+  }, true);
   ['keyup', 'mouseup'].forEach(function (evName) {
     D.addEventListener(evName, function (e) {
       if (e.target && e.target.closest && e.target.closest('#editor')) { saveEditorSelection(); updateToolbarActiveState(); }

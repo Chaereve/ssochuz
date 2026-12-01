@@ -12,6 +12,7 @@ export const BUNDLE_BUDGETS = {
   'cz-home.js':      { warnKb: 28,  maxKb: 35 },
   'cz-story.js':     { warnKb: 78,  maxKb: 90 },
   'cz-people.js':    { warnKb: 10,  maxKb: 15 },
+  'cz-genres.js':    { warnKb: 4,   maxKb: 8 },   /* §42: /the-loai/ — danh sách thể loại */
   'cz-space.js':     { warnKb: 34,  maxKb: 42 },
   /* 1.19.0 — bộ tương tác (reaction sticker, vòng quay). Hai tệp này
      chỉ nạp ở trang thật sự dùng nên vẫn có trần riêng, khá chặt. */

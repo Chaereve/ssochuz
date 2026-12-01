@@ -261,6 +261,28 @@ select.inp{appearance:none;padding-right:32px;cursor:pointer}
 .tone-acc{background:var(--acc-soft);color:var(--acc)}
 .tags{display:flex;flex-wrap:wrap;gap:5px}
 .tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border:1px solid var(--bd);border-radius:99px;background:var(--surf2);color:var(--mut);font-size:11px;white-space:nowrap}
+/* §43 — bảng đề xuất thể loại (admin-real.js renderGenreSuggest): popup dưới ô nhập,
+   ba hàng nhãn nhỏ + nút bấm; nút đang có trong ô = .on (viền hồng, nền hồng nhạt).
+   Nút “Đề xuất” (.sgt) nằm góc phải hàng nhãn của .field (field có position:relative). */
+.sg{position:absolute;left:0;top:calc(100% + 4px);z-index:60;width:max(100%,460px);max-width:min(620px,calc(100vw - 48px));max-height:min(62vh,440px);overflow:auto;display:grid;gap:10px;padding:12px;border:1px solid var(--bd2);border-radius:var(--r12);background:var(--surf2);box-shadow:0 18px 44px -14px #000C;scrollbar-width:thin}
+.sg[hidden]{display:none}
+.sgr{display:grid;gap:6px;min-width:0}
+.sgl{font:600 10px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.sgb{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.sgc{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--bd);border-radius:99px;background:var(--surf);color:var(--txt);font-size:12px;line-height:1;white-space:nowrap;cursor:pointer;transition:border-color .15s,color .15s,background-color .15s}
+.sgc:hover{border-color:var(--acc);color:var(--acc)}
+.sgc .c{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.sgc.on{border-color:var(--acc);background:var(--acc-soft)}
+.sgc.on::before{content:'✓';font-size:10px;color:var(--acc)}
+.sgc.on .c{color:var(--mut)}
+.sgc:focus-visible,.sgx:focus-visible,.sgt:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.sgx{display:inline-flex;align-items:center;height:28px;padding:0 10px;border:1px dashed var(--bd2);border-radius:99px;background:transparent;color:var(--mut);font-size:11px;line-height:1;cursor:pointer}
+.sgx:hover{color:var(--acc);border-color:var(--acc)}
+.sgt{position:absolute;right:0;top:-3px;display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border:1px solid var(--bd);border-radius:99px;background:var(--surf2);color:var(--acc);font-size:11px;font-weight:600;line-height:1;cursor:pointer;transition:border-color .15s,background-color .15s}
+.sgt:hover{border-color:var(--acc)}
+.sgt[aria-expanded="true"]{border-color:var(--acc);background:var(--acc-soft)}
+.sgt svg{width:12px;height:12px}
+@media (max-width:640px){.sg{width:100%;max-width:calc(100vw - 32px);padding:10px;gap:8px}.sgt{padding:0 8px}}
 .badges{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;vertical-align:middle;max-width:100%}
 [data-tip]{position:relative}
 [data-tip]:hover::after,[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:70;white-space:nowrap;padding:6px 9px;border:1px solid var(--bd2);border-radius:var(--r6);background:var(--surf3);color:var(--txt);font:500 11px/1.3 var(--mono);pointer-events:none}

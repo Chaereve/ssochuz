@@ -64,7 +64,8 @@ try {
     await writeFile(path.join(books, slug + '.json'), prior);
   }
   await mkdir(path.join(tmp, 'tools'));
-  for (const rel of ['truyen.html', '_redirects', 'tools/build_og.mjs', 'tools/build_sitemap.py', 'tools/pull_from_kv.py']) {
+  for (const rel of ['truyen.html', '_redirects', 'tools/build_og.mjs', 'tools/build_sitemap.py', 'tools/pull_from_kv.py', 'the-loai/index.html']) {
+    await mkdir(path.dirname(path.join(tmp, rel)), { recursive: true });   /* §42: the-loai/ là thư mục con */
     await cp(path.join(ROOT, rel), path.join(tmp, rel));
   }
   const script = path.join(tmp, 'tools/pull_from_kv.py');

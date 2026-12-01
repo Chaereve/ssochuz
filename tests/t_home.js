@@ -388,15 +388,15 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
       nhan: caps,
       soLink: $$('#czNav a').length,
       thuTu: $$('#czNav a').map(a => a.getAttribute('data-k')),
-      nhom: Object.fromEntries(['space', 'library', 'new', 'dice', 'rank', 'sched', 'authors', 'couples', 'series'].map(k => [k, grpOf(k)])),
+      nhom: Object.fromEntries(['space', 'library', 'new', 'dice', 'rank', 'sched', 'authors', 'couples', 'genres', 'series'].map(k => [k, grpOf(k)])),
       roleGroup: $$('#czNav .nav-grp[role="group"]').length,
       laybId: $$('#czNav .nav-grp[role="group"]').every(g => !!doc.getElementById(g.getAttribute('aria-labelledby'))),
       mySpaceKhongNhan: grpOf('space') === ''
     };
-    if (out.navNhom.soLink !== 9) errors.push('sidebar phải có đủ 9 mục (thấy ' + out.navNhom.soLink + ')');
+    if (out.navNhom.soLink !== 10) errors.push('sidebar phải có đủ 10 mục (thấy ' + out.navNhom.soLink + ')');
     if (caps.join('|') !== 'Khám phá|Danh sách') errors.push('hai nhãn nhóm sai: ' + caps.join('|'));
     ['library', 'new', 'dice', 'rank', 'sched'].forEach(k => { if (grpOf(k) !== 'Khám phá') errors.push(k + ' phải thuộc nhóm Khám phá'); });
-    ['authors', 'couples', 'series'].forEach(k => { if (grpOf(k) !== 'Danh sách') errors.push(k + ' phải thuộc nhóm Danh sách'); });
+    ['authors', 'couples', 'genres', 'series'].forEach(k => { if (grpOf(k) !== 'Danh sách') errors.push(k + ' phải thuộc nhóm Danh sách'); });
     if (!out.navNhom.mySpaceKhongNhan) errors.push('My Space đứng riêng, không thuộc nhóm có nhãn');
     if (out.navNhom.roleGroup !== 2 || !out.navNhom.laybId) errors.push('nhóm có nhãn phải là role=group với aria-labelledby trỏ tới .nav-cap thật');
   }

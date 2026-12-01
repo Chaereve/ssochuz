@@ -272,6 +272,63 @@ function confirmStrong(phrase) {
     'tải bìa Tạo bộ ⇒ model nb-cover = URL Worker thật (thấy ' + S().models['nb-cover'] + ')');
   ok(calls.filter(c => c.p === '/api/registry' && c.method === 'PUT').length === 0,
     'CHƯA có PUT registry trước khi bấm Tạo bộ');
+  /* ---- 3b · đề xuất thể loại (§43): nút “Đề xuất” mở bảng popup, bấm nút = thêm/bỏ, ô vẫn là nguồn ---- */
+  {
+    const gi = $('#nb-genre');
+    gi.dispatchEvent(new w.FocusEvent('focusin', { bubbles: true }));
+    await tick(2);
+    const field = gi.closest('.field'), sg = field.querySelector('.sg'), sgt = field.querySelector('.sgt');
+    ok(!!sg && !!sgt && sgt.type === 'button' && sgt.getAttribute('aria-controls') === sg.id, 'focus ô Thể loại ⇒ .field có nút .sgt (aria-controls) + bảng .sg');
+    ok(!sg.hidden && sgt.getAttribute('aria-expanded') === 'true', 'vào ô (focusin) ⇒ bảng mở, aria-expanded=true');
+    sgt.click(); await tick(2);
+    ok(sg.hidden && sgt.getAttribute('aria-expanded') === 'false', 'bấm “Đề xuất” khi đang mở ⇒ đóng, aria-expanded=false');
+    sgt.click(); await tick(2);
+    ok(!sg.hidden && sgt.getAttribute('aria-expanded') === 'true', 'bấm “Đề xuất” lần nữa ⇒ mở lại');
+    const usedRow = sg.querySelector('.sgr[data-row="Đã dùng trong thư viện"]');
+    const usedNames = [...usedRow.querySelectorAll('.sgc')].map(b => b.dataset.g);
+    ok(usedNames.indexOf('Ngôn tình') >= 0 && usedNames.indexOf('Học đường') >= 0, 'hàng “Đã dùng trong thư viện” lấy từ thư viện (thấy ' + JSON.stringify(usedNames) + ')');
+    ok(usedNames.indexOf('Tổng tài') < 0, 'tên CHƯA có trong thư viện không nằm vào hàng “Đã dùng”');
+    const usedChip = usedRow.querySelector('.sgc[data-g="Ngôn tình"]');
+    ok(!!usedChip && !!usedChip.querySelector('.c'), 'nút thể loại đã dùng kèm số bộ (.c)');
+    const rowsOf = () => [...sg.querySelectorAll('.sgr')].map(r => r.dataset.row + ':' + r.querySelectorAll('.sgc').length);
+    ok(rowsOf().length === 2, 'chưa chọn gì ⇒ chỉ 2 hàng (không có hàng “Đã chọn”): ' + rowsOf().join(' | '));
+    const gyp = sg.querySelector('.sgr[data-row="Gợi ý"]');
+    const gypNames = () => [...gyp.querySelectorAll('.sgc')].map(b => b.dataset.g);
+    ok(!!gyp && gyp.querySelectorAll('.sgc').length === 10 && /khác$/.test(gyp.querySelector('.sgx').textContent), 'hàng “Gợi ý” dài hơn 10 ⇒ thu gọn còn 10 + nút “＋N khác” (' + (gyp ? gyp.querySelector('.sgx').textContent : 'không có') + ')');
+    ok(gypNames().every(n => usedNames.indexOf(n) < 0), 'hàng “Gợi ý” chỉ gồm tên chưa có trong thư viện: ' + JSON.stringify(gypNames()));
+    const gypQ = () => sg.querySelector('.sgr[data-row="Gợi ý"]');
+    gyp.querySelector('.sgx').click(); await tick(2);
+    ok(gypQ() && gypQ().querySelectorAll('.sgc').length > 10 && gypQ().querySelector('.sgx').textContent === 'Thu gọn', 'bấm “＋N khác” ⇒ hiện đủ, nút đổi thành “Thu gọn” (' + (gypQ() ? gypQ().querySelectorAll('.sgc').length : 0) + ' nút)');
+    ok([...gypQ().querySelectorAll('.sgc')].map(b => b.dataset.g).indexOf('Tổng tài') >= 0, 'danh sách sẵn có Tổng tài: ' + JSON.stringify([...gypQ().querySelectorAll('.sgc')].map(b => b.dataset.g)));
+    gypQ().querySelector('.sgx').click(); await tick(2);
+    ok(gypQ().querySelectorAll('.sgc').length === 10, 'bấm “Thu gọn” ⇒ về 10 nút');
+    const clickChip = (name) => { const b = sg.querySelector('.sgc[data-g="' + name + '"]'); if (b) b.click(); return !!b; };
+    clickChip('Ngôn tình'); await tick(2);
+    ok(gi.value === 'Ngôn tình' && S().models['nb-genre'] === 'Ngôn tình', 'bấm “Ngôn tình” ⇒ ô = “Ngôn tình”, model cập nhật theo (thấy ' + JSON.stringify([gi.value, S().models['nb-genre']]) + ')');
+    ok(!sg.hidden, 'bấm nút trong bảng ⇒ bảng vẫn mở (mousedown preventDefault giữ tiêu điểm)');
+    clickChip('Học đường'); await tick(2);
+    ok(gi.value === 'Ngôn tình, Học đường', 'bấm tiếp “Học đường” ⇒ thêm vào cuối: “Ngôn tình, Học đường” (thấy “' + gi.value + '”)');
+    ok(rowsOf()[0] === 'Đã chọn:2' && [...sg.querySelectorAll('.sgr[data-row="Đã chọn"] .sgc')].every(b => b.classList.contains('on') && b.getAttribute('aria-pressed') === 'true'),
+      'hàng “Đã chọn” có 2 nút .on + aria-pressed=true (thấy ' + rowsOf().join(' | ') + ')');
+    const ur2 = sg.querySelector('.sgr[data-row="Đã dùng trong thư viện"]');
+    ok(usedNames.length === 2 ? !ur2 : ur2.querySelectorAll('.sgc').length === usedNames.length - 2, '“Ngôn tình”, “Học đường” rời hàng “Đã dùng” (đang có trong ô) ⇒ hàng còn ' + (ur2 ? ur2.querySelectorAll('.sgc').length : 0) + ' nút, thiếu đúng 2');
+    clickChip('Ngôn tình'); await tick(2);
+    ok(gi.value === 'Học đường', 'bấm lại nút đang chọn ⇒ BỎ khỏi ô (thấy “' + gi.value + '”)');
+    gi.value = 'học đường, Cổ trang'; gi.dispatchEvent(new w.Event('input', { bubbles: true })); await tick(2);
+    ok(sg.hidden, 'gõ chữ ⇒ bảng đóng (datalist lo phần gõ)');
+    ok(sg.querySelector('.sgc[data-g="học đường"]') && sg.querySelector('.sgc[data-g="học đường"]').classList.contains('on') && sg.querySelector('.sgc[data-g="Cổ trang"]').classList.contains('on'),
+      'nội dung bảng vẫn đồng bộ: phần đang gõ dở “học đường” (thường) + “Cổ trang” thành nút .on (so khoá không dấu, KHÔNG sửa chữ trong ô)');
+    sgt.click(); await tick(2);
+    ok(!sg.hidden, 'bấm “Đề xuất” lần nữa ⇒ mở lại');
+    gi.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await tick(1);
+    ok(sg.hidden, 'Esc ⇒ đóng bảng');
+    sgt.click(); await tick(2);
+    gi.dispatchEvent(new w.FocusEvent('focusout', { bubbles: true, relatedTarget: null })); await tick(3);
+    ok(sg.hidden, 'rời ô (focusout ra ngoài) ⇒ đóng bảng');
+    sgt.click(); await tick(2);
+    gi.value = ''; gi.dispatchEvent(new w.Event('change', { bubbles: true })); gi.dispatchEvent(new w.Event('input', { bubbles: true })); await tick(2);
+    ok(S().models['nb-genre'] === '' && !sg.querySelector('.sgc.on') && !sg.hidden, 'xoá hết ⇒ không còn nút .on, bảng vẫn mở, model rỗng (bộ QA tạo ra không mang thể loại)');
+  }
   click('[data-act="submit-new"]');
   await tick(12);
   ok(!!KV.books['bo-qa-vong-10'], 'PUT /api/book/<slug> tạo book thật');

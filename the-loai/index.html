@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thể loại · ssochuz library</title>
+<meta name="description" content="Mọi thể loại truyện trên ssochuz library kèm số bộ — bấm vào một thể loại để xem danh sách truyện thuộc thể loại đó.">
+<meta name="theme-color" content="#14110e">
+<link rel="icon" type="image/png" href="/ssochuz.png?v=1">
+<link rel="apple-touch-icon" href="/ssochuz.png?v=1">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="canonical" href="https://ssochuz.pages.dev/the-loai/">
+<meta property="og:title" content="Thể loại · ssochuz library">
+<meta property="og:description" content="Mọi thể loại truyện kèm số bộ — bấm vào một thể loại để xem danh sách.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://ssochuz.pages.dev/ssochuz.png">
+<link rel="stylesheet" href="/cz.css?v=20261201c8">
+<!-- §42 (01/12/2026): trang Thể loại. Kiểu nằm trong cz.css (mục TRANG THỂ LOẠI);
+     cz-genres.js (chỉ trang này nạp) vẽ lại danh sách từ registry — xem đầu file đó.
+     Khối GENRES:START/END là danh sách LƯỢC in sẵn lúc build (tools/build_og.mjs):
+     máy tìm và trình duyệt không chạy JS vẫn đọc được; ĐỪNG sửa tay trong khối. -->
+</head>
+<body>
+<header id="hdr"></header>
+<main class="genres" id="the-loai">
+  <nav class="crumb" id="crumb"><a href="/">Trang chủ</a> <span>›</span> <b>Thể loại</b></nav>
+  <header class="phead">
+    <div class="pname">
+      <h1 id="gTitle">Thể loại</h1>
+      <p class="sub" id="gSub" aria-live="polite" aria-atomic="true">Chưa có thể loại nào được phân loại</p>
+    </div>
+  </header>
+  <ul class="glist" id="genreList" aria-labelledby="gTitle">
+<!--GENRES:START-->
+    <li class="gempty">Chưa bộ nào được phân loại. Thể loại được nhập trong trang quản trị — quay lại sau nhé.</li>
+<!--GENRES:END-->
+  </ul>
+</main>
+<footer id="ftr"></footer><button id="toTop" aria-label="Lên đầu trang"></button>
+<script src="/cz-config.js?v=20261012n"></script><script src="/cz-app.js?v=20261201a8"></script><script src="/cz-genres.js?v=20261201g1"></script>
+</body></html>

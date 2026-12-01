@@ -1382,12 +1382,18 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
    mọi thẻ trong một hàng vẫn bằng nhau. Hộp .meta là ANH EM của <a.card> (không
    nằm trong nó) vì hai nhãn là link riêng: thể loại → lọc thư viện, “+N” → tab
    Thông tin của trang truyện. */
-.cardwrap .meta { font-size: 11px; line-height: 1.5; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
-.cardwrap .meta .tag { display: inline-flex; align-items: center; max-width: 100%; height: 17px; padding: 0 5px; margin: 0 1px;
-  border: 1px solid var(--bd); border-radius: 4px; color: var(--mut); font-size: 11px; line-height: 15px; white-space: nowrap;
+.cardwrap .meta { display: flex; align-items: center; min-width: 0; font-size: 11px; line-height: 1.5; color: var(--dim);
+  white-space: nowrap; overflow: hidden; margin-top: 1px; }
+.cardwrap .meta .sep { flex: none; }
+/* nhãn thể loại (dùng chung: dòng meta thẻ + trang thể loại) */
+.tag { display: inline-flex; align-items: center; height: 17px; padding: 0 5px; border: 1px solid var(--bd); border-radius: 4px;
+  color: var(--mut); font-size: 11px; line-height: 15px; white-space: nowrap;
   transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
-.cardwrap .meta .tag > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.cardwrap .meta .tag.more { padding: 0 4px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.tag > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* ở thẻ: nhãn chính được CO khi hàng chật (mọi khổ máy) — tên cắt “…” trong nhãn,
+   còn “+N” (flex: none) luôn nguyên vẹn; năm và dấu chấm không bao giờ bị co */
+.cardwrap .meta .tag { flex: 0 1 auto; min-width: 0; margin: 0 1px; }
+.cardwrap .meta .tag.more { flex: none; padding: 0 4px; color: var(--dim); font-variant-numeric: tabular-nums; }
 .cardwrap .meta .tag:hover { color: var(--txt); border-color: var(--bd2); }
 /* vòng focus vẽ BÊN TRONG nhãn: .meta có overflow:hidden nên vòng ngoài 2px+2px
    của luật toàn cục bị cắt mất; nhãn cao 17px nên vòng trong vẫn rõ */
@@ -2548,6 +2554,51 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 }
 @media(max-width: 680px) {
 .people #ppGrid.pgrid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}
+/* ====================== TRANG THỂ LOẠI (/the-loai/) — §42, 01/12/2026 =======
+   Trang anh em của /tac-gia/ + /couple/ (cùng nhóm “Danh sách” ở sidebar) nên vẽ
+   y hệt vỏ trang người: tiêu đề + dòng phụ đếm, rồi lưới THẺ NGANG có khung — một
+   bìa 40×60 của bộ MỚI NHẤT thuộc thể loại, tên thể loại 15px, một dòng con
+   “N bộ · mới nhất …”. Mọi số đo chép từ .pcard (padding 12/14/12/12, bo 12,
+   min-height 88, 3 → 2 → 1 cột) để hai trang đặt cạnh nhau không lệch nhịp.
+   Danh sách in sẵn lúc build dùng đúng markup này (không có bìa — bìa chỉ thêm
+   bằng JS khi registry về) nên khung chờ không cần thiết: khối tĩnh đã có chữ. */
+.genres { max-width: 1120px; margin: auto; padding: 0 24px 72px; }
+.genres .phead { display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 14px 28px; padding: 10px 0 16px; margin: 0 0 22px; border-bottom: 1px solid var(--bd); }
+.genres .pname { min-width: 0; }
+.genres #gTitle { font-family: var(--font-head); font-weight: 600; letter-spacing: -.022em;
+  font-size: clamp(28px, 3.4vw, 38px); line-height: 1.06; margin: 0; overflow-wrap: anywhere; }
+.genres .sub { color: var(--mut); font-size: 13px; line-height: 1.5; margin: 7px 0 0; }
+.genres .glist { list-style: none; margin: 0; padding: 0; display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 14px; }
+.genres .gcard { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; align-items: center;
+  padding: 12px 14px 12px 12px; border-radius: 12px; min-width: 0; min-height: 88px;
+  background: var(--surf); border: 1px solid var(--bd); color: var(--txt);
+  transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
+.genres .gcard:hover { background: var(--surf2); border-color: var(--acc); }
+.genres .gcard:focus-visible { outline: 2px solid var(--acc); outline-offset: 4px; }
+.genres .gth { display: block; width: 40px; height: 60px; min-width: 0; }
+.genres .gth img { display: block; width: 40px; height: 60px; border-radius: 4px; object-fit: cover; }
+.genres .gnoimg { display: block; width: 40px; height: 60px; border-radius: 4px; background: var(--surf3); }
+.genres .gbody { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; overflow: hidden; }
+.genres .gbody b { display: block; font-family: var(--font-head); font-size: 15px; font-weight: 600; line-height: 1.3;
+  letter-spacing: -.006em; color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.genres .gmeta { display: block; font-size: 13px; line-height: 1.45; color: var(--mut);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.genres .gmeta .n { color: var(--txt); font-weight: 500; }
+.genres .gmeta .sep { color: var(--dim); margin: 0 6px; }
+/* chưa có thể loại nào: một dòng thôi, không vẽ ô trống */
+.genres .gempty { grid-column: 1 / -1; padding: 22px 4px; color: var(--mut); font-size: 14px; line-height: 1.6; }
+@media (max-width: 1080px) {
+  .genres .glist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .genres { padding: 0 16px 56px; }
+  .genres .phead { padding-bottom: 14px; }
+}
+@media (max-width: 680px) {
+  .genres .glist { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 }
 /* Quiet motion: no entry cascade, bounce, image zoom or decorative movement. */
 :root { --t-fast: 180ms; --t: 260ms; --t-mid: 320ms; --t-slow: 400ms; --ease-spring: cubic-bezier(.2,.65,.3,1); }

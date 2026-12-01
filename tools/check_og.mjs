@@ -22,7 +22,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const INPUTS = ['tools/build_og.mjs', 'data/registry.json', 'truyen.html', '_redirects'];
+const INPUTS = ['tools/build_og.mjs', 'data/registry.json', 'truyen.html', '_redirects', 'the-loai/index.html'];
 
 /* các trường đáng báo tên khi lệch — giúp biết ngay là "đổi tên bộ" hay "đổi bìa" */
 const FIELDS = [
@@ -78,6 +78,11 @@ try {
     const rdGot = readFileSync(path.join(ROOT, '_redirects'), 'utf8');
     const rdExp = readFileSync(path.join(tmp, '_redirects'), 'utf8');
     if (rdGot !== rdExp) errors0.push('_redirects: khối luật OG-BEGIN/OG-END lệch registry — chạy npm run og');
+    /* §42: khối thể loại in sẵn trong /the-loai/ phải khớp registry (bot đọc HTML tĩnh) */
+    checked++;
+    const glGot = readFileSync(path.join(ROOT, 'the-loai/index.html'), 'utf8');
+    const glExp = readFileSync(path.join(tmp, 'the-loai/index.html'), 'utf8');
+    if (glGot !== glExp) errors0.push('the-loai/index.html: khối GENRES:START/END (hoặc #gSub) lệch registry — chạy npm run og');
   }
 } finally {
   rmSync(tmp, { recursive: true, force: true });

@@ -38,7 +38,8 @@ for (const dir of ['data/book', 'truyen']) {
    (trang truyện + trình đọc) dùng, trang chủ không nạp nữa. */
 const JS = ['cz-app.js', 'cz-auth.js', 'cz-stickers.js', 'cz-personal.js', 'cz-home.js', 'cz-story.js', 'cz-people.js', 'cz-space.js',
   'cz-dice.js', /* 2026-10-29: hero banner dùng chung (chỉ trang chủ nạp) */
-  'cz-hero.js', 'cz-series.js'];
+  'cz-hero.js', 'cz-series.js', /* §42: chỉ /the-loai/ nạp */
+  'cz-genres.js'];
 /* cz-reader.css (2026-11-26): phần CSS chỉ phục vụ /truyen và /truyen/<slug>/,
    tách khỏi cz.css để tệp dùng chung khỏi chạm trần 215 kB. Chỉ trang truyện
    nạp nó — xem ghi chú đầu src/cz-reader.css. */
