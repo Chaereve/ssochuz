@@ -1509,8 +1509,10 @@ Admin). Hai mục còn lại:
 
 - **Dòng meta thẻ** (đã sửa, `2cf0a2d`): `.cardwrap .meta` dùng `gap: 5px`; trong
   hộp flex dấu cách đầu/cuối chữ bị bỏ nên ` · ` dính thành `2022·`.
-- **Dòng “mới nhất …” ở /the-loai/** thôi `text-overflow: ellipsis` (đuôi bị cắt ăn
-  mất chữ “mới nhất”); cột chữ vẫn `overflow: hidden`.
+- **Dòng “mới nhất …” ở /the-loai/** đã thử bỏ `text-overflow: ellipsis` nhưng
+  Playwright cho thấy bỏ đi thì cột chữ phình quá lề khung (đo 1280/402/320: `metaW`
+  bằng nhau nhưng chữ lòi ra ngoài `.gbody`) ⇒ **giữ nguyên như cũ**, `ellipsis` cắt
+  cuối dòng là hành vi đúng (tên bộ dài thì “…” là chấp nhận được).
 - **`tools/audit_a11y.mjs`** trước đây quét /the-loai/ với registry thật (0/67 bộ có
   thể loại) ⇒ chỉ thấy `.gempty`, chưa một lần thấy `.gcard`/`.gth img`/`.gmeta`.
   Giờ `fetchPublic` gán thể loại mẫu cho 12 bộ có bìa **trong bộ nhớ bài audit**
@@ -1521,5 +1523,6 @@ Admin). Hai mục còn lại:
 - **Luồng**: `?genre=<tên lạ>` bỏ qua êm (không lưới trống); bấm nhãn ở thẻ → lọc
   tại chỗ + chip “Ngôn tình ×”; menu ☰ 402 có “Thể loại” → /the-loai/ (1 cột);
   /the-loai/ ở 320 và 1920 không tràn, không cắt tên thể loại.
-- `?v=` cz.css + cz-reader.css `d0`, `CZ_SW_VER v65`.
+- `?v=` giữ nguyên: cz.css + cz-reader.css `c9` (chỉ đổi từ `c8` một lần ở mục trên),
+  `CZ_SW_VER v64`.
 
