@@ -21,7 +21,10 @@
    đồng thời PRECACHE chốt URL `token=` đi thẳng mạng — xem fetch handler. */
 /* v55: “Mới cập nhật”/“Đọc tiếp” gọi đúng ngoại truyện (cz-home.js + cz-app.js
    mang CZ.chapLabel) — đổi ?v= của hai tệp đó. */
-var CZ_SW_VER = '20261201v55';
+/* v56: popup ủng hộ MoMo (.dn-*) hết màu literal + hết cỡ chữ lửng (t_v16,
+   t_skeleton xanh lại) — cz.css đổi nên ?v= cz.css + cz-reader.css đổi theo
+   (t_css_split khoá hai ?v= này bằng nhau). */
+var CZ_SW_VER = '20261201v56';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -50,10 +53,10 @@ var PRECACHE = [
   '/cz-space.js?v=20261012n',
   '/manifest.webmanifest',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261130dn3',
+  '/cz.css?v=20261201c1',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261130dn3',
+  '/cz-reader.css?v=20261201c1',
   '/cz-app.js?v=20261201a2',
   '/cz-home.js?v=20261201h1',
   '/cz-story.js?v=20261201s1',

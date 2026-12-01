@@ -173,6 +173,11 @@ section[id], [id^="pane-"] { scroll-margin-top: 16px; }
      gọi nó chuyển sang --font-mono là token phông mono chính thức. */
   --err: #e58b8b;      /* = --bad: 7,52:1 trên --bg */
   --gold: #c9a227;     /* chốt mật mã / bản khoá: 7,78:1 trên --bg */
+  /* Màu thương hiệu MoMo của popup ủng hộ (.dn-*): hai màu này là của MoMo, không
+     thuộc bảng màu của web — nhưng vẫn phải là token để khối CSS không giữ màu
+     literal (t_v16 khoá "khối sau VÒNG 16 không có màu literal"). */
+  --momo: #a50064;
+  --momo-hi: #bd0a75;
   /* ---- SÀN CỠ CHỮ = 10px ---------------------------------------------------
      Material Design 3 đặt mốc nhỏ nhất của type scale ở 12sp; Apple HIG không
      xuống dưới 11pt; Refactoring UI nhắc chữ IN HOA + giãn chữ phải LỚN hơn
@@ -4189,7 +4194,14 @@ img.cmt-ava { border: 0; background: transparent; }
   .series-page .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 }
 
-/* Popup ủng hộ MoMo */
+/* Popup ủng hộ MoMo
+   Sửa 01/12/2026 (t_v16 + t_skeleton đang đỏ trên main): khối này là khối DUY
+   NHẤT sau mốc VÒNG 16 còn màu literal (`var(--ink, <hex>` — mà --ink chưa
+   bao giờ được khai báo, nghĩa là màu thật nằm ngoài bảng màu) và cỡ chữ lửng
+   (13.5px / 12.5px). Nay: mọi màu qua token (--surf/--mut/--txt/--bd/--tx-inv),
+   hai màu thương hiệu MoMo là token --momo/--momo-hi ở :root, nền mã QR giữ
+   trắng tuyệt đối qua --tx-inv (máy quét cần nền trắng — không theo theme),
+   chữ 14px/13px/12px. Hình dạng giữ nguyên như cũ. */
 .dn-modal {
   position: fixed; inset: 0; z-index: 9990;
   display: grid; place-items: center; padding: 20px;
@@ -4198,45 +4210,44 @@ img.cmt-ava { border: 0; background: transparent; }
 }
 .dn-box {
   position: relative; width: 100%; max-width: 380px;
-  background: var(--surf, #1b1714);
-  border: 1px solid var(--bd, rgba(255, 240, 224, 0.12));
+  background: var(--surf);
+  border: 1px solid var(--bd);
   border-radius: 14px; padding: 26px 22px 22px;
   text-align: center; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
 }
 .dn-x {
   position: absolute; top: 10px; right: 12px;
   width: 30px; height: 30px; border: 0; border-radius: 8px;
-  background: transparent; color: var(--mut, #a89b8c);
+  background: transparent; color: var(--mut);
   font-size: 20px; line-height: 1; cursor: pointer;
 }
-.dn-x:hover { background: rgba(255, 255, 255, 0.08); color: var(--ink, #f4ece1); }
+.dn-x:hover { background: color-mix(in srgb, var(--txt) 8%, transparent); color: var(--txt); }
 .dn-box h3 {
   font-family: var(--font-head, 'Literata', Georgia, serif);
-  font-size: 21px; font-weight: 600; margin: 0 0 6px; color: var(--ink, #f4ece1);
+  font-size: 21px; font-weight: 600; margin: 0 0 6px; color: var(--txt);
 }
-.dn-sub { margin: 0 0 18px; font-size: 13.5px; line-height: 1.5; color: var(--mut, #a89b8c); }
-.dn-qr { margin: 0 auto 16px; width: fit-content; padding: 8px; background: #fff; border-radius: 8px; }
+.dn-sub { margin: 0 0 18px; font-size: 14px; line-height: 1.5; color: var(--mut); }
+.dn-qr { margin: 0 auto 16px; width: fit-content; padding: 8px; background: var(--tx-inv); border-radius: 8px; }
 .dn-qr img { display: block; width: 188px; height: 188px; object-fit: contain; }
-.dn-owner { margin: 0 0 12px; font-size: 13.5px; font-weight: 500; color: var(--ink, #f4ece1); }
+.dn-owner { margin: 0 0 12px; font-size: 14px; font-weight: 500; color: var(--txt); }
 .dn-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   width: 100%; padding: 11px 16px; border-radius: 9px;
-  background: #a50064; color: #fff; font-weight: 600; font-size: 14px;
+  background: var(--momo); color: var(--tx-inv); font-weight: 600; font-size: 14px;
   text-decoration: none; transition: background 0.15s ease;
 }
-.dn-btn:hover { background: #bd0a75; color: #fff; }
+.dn-btn:hover { background: var(--momo-hi); color: var(--tx-inv); }
 .dn-btn.is-off { opacity: 0.45; pointer-events: none; }
 .dn-momo { width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0; display: block; }
 .dn-copy {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   margin-top: 10px; padding: 7px 10px; border-radius: 8px;
-  background: rgba(0, 0, 0, 0.24); border: 1px solid var(--bd, rgba(255, 240, 224, 0.08));
-  font-size: 12.5px;
+  background: color-mix(in srgb, var(--bg) 60%, transparent); border: 1px solid var(--bd);
+  font-size: 13px;
 }
-.dn-copy-v { color: var(--mut, #b5a89a); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dn-copy-v { color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dn-copy-b {
   flex-shrink: 0; background: none; border: 0; padding: 2px 6px;
-  font-size: 12px; font-weight: 600; color: var(--ink, #f4ece1); cursor: pointer;
+  font-size: 12px; font-weight: 600; color: var(--txt); cursor: pointer;
 }
 .dn-copy-b:hover { text-decoration: underline; }
-
