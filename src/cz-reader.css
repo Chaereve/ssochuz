@@ -261,7 +261,7 @@ body.spage .wrap { max-width: 1080px; }
 .cha { content-visibility: auto; contain-intrinsic-size: auto 38px; }
 .cha .no { color: var(--dim); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
   text-align: right; letter-spacing: .01em; }
-.cha .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cha .nm { line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cha .done { color: var(--ok); display: inline-flex; align-items: center; width: 16px; height: 16px; }
 .cha .done .i { width: 13px; height: 13px; }
 .cha .done.marked { color: var(--acc); }
@@ -307,7 +307,7 @@ body.spage .wrap { max-width: 1080px; }
   border: 0; border-bottom: 1px solid var(--bd); font-size: 11px; font-weight: 700;
   letter-spacing: .09em; text-transform: uppercase; color: var(--mut);
   text-align: left; grid-column: 1 / -1; transition: color var(--t-fast) var(--ease); }
-.cvol .cv-lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cvol .cv-lbl { min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
 .cvol .cv-n { flex: none; padding: 1px 6px; border-radius: 99px; background: var(--surf2);
   font: 600 10px/1.5 var(--font-mono); letter-spacing: .02em; color: var(--dim); }
 .cvol:hover { color: var(--txt); }
@@ -350,8 +350,8 @@ body.reading #rd { display: block; }
 body.rd-hide .rdbar { transform: translateY(-100%); }
 .rdbar .in { max-width: 1080px; margin: 0 auto; padding: 9px 20px; display: flex; align-items: center; gap: 12px; }
 .rdbar .ttl { min-width: 0; flex: 1; }
-.rdbar .ttl b { display: block; font-family: var(--font-head); font-size: 15px; font-weight: 600; overflow: hidden;
-  text-overflow: ellipsis; white-space: nowrap; }
+.rdbar .ttl b { display: block; font-family: var(--font-head); font-size: 15px; font-weight: 600;
+  line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rdbar .ttl span { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase;
   color: var(--rd-mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rdbar .tools { display: flex; gap: 3px; align-items: center; }
@@ -396,8 +396,8 @@ body.rd-hide .rdbar { transform: translateY(-100%); }
 .rnav .k { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700;
   letter-spacing: .1em; text-transform: uppercase; color: var(--rd-mut); }
 .rnav .k .i { width: 14px; height: 14px; }
-.rnav .v { font-family: var(--font-head); font-size: 17px; font-weight: 650; line-height: 1.3;
-  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rnav .v { font-family: var(--font-head); font-size: 17px; font-weight: 650; line-height: 1.35;
+  max-width: 100%; overflow-wrap: anywhere; }
 .rnav .nx { align-items: flex-end; text-align: right; margin: 0 -8px 0 0; }
 .rnav .nx .k { justify-content: flex-end; }
 .rnav button:hover .v { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
@@ -561,14 +561,14 @@ body[data-rd] .rskel { background-color: color-mix(in srgb, var(--rd-tx) 6%, var
 .toc-grp i { font-style: normal; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
 .toc-grp:first-child { margin-top: 0; }
 /* chân khung: đang ở đâu trong truyện */
-.toc-foot { flex: 0 0 auto; display: flex; align-items: center; gap: 10px;
+.toc-foot { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
   padding: 10px 20px 14px; border-top: 1px solid var(--rd-bd); font-size: 12px; color: var(--rd-mut); }
 .toc-foot .pos { font-variant-numeric: tabular-nums; }
 .toc-foot .bar { flex: 1; height: 3px; border-radius: 2px; background: var(--rd-surf2); overflow: hidden; }
 .toc-foot .bar i { display: block; height: 100%; background: var(--rd-acc); border-radius: 2px;
   transition: width var(--t-slow) var(--ease-out); }
-.toc-foot b { color: var(--rd-tx); font-weight: 650; font-size: 12px; max-width: 52%;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toc-foot b { flex: 1 0 100%; color: var(--rd-tx); font-weight: 650; font-size: 12px; line-height: 1.35;
+  overflow-wrap: anywhere; }
 .srow2 { display: flex; align-items: center; gap: 12px; padding: 14px 10px; border-bottom: 1px solid var(--rd-bd, var(--bd)); }
 .srow2 > span { flex: 1; font-size: 13px; font-weight: 650; }
 .lightbox { position: fixed; inset: 0; z-index: 90; display: none; place-items: center; background: rgba(10, 7, 5, .93);
