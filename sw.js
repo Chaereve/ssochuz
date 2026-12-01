@@ -16,7 +16,7 @@
    đổi bundle, nhưng nhãn nhóm <div> → <h2>, #ppEmpty bỏ style.gridColumn, và .plead thêm
    năm khai báo inherit). ?v= TĨNH vẫn giữ 20261121r131 theo lệ §1.40–§1.41 nên PRECACHE
    không đổi — chỉ tăng version để trình duyệt bỏ kho shell cũ. */
-var CZ_SW_VER = '20261130v52';
+var CZ_SW_VER = '20261130v53';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -50,7 +50,7 @@ var PRECACHE = [
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
   '/cz-reader.css?v=20261121r131',
   '/cz-app.js?v=20261130dn4',
-  '/cz-home.js?v=20261121r131',
+  '/cz-home.js?v=20261130fu1',
   '/cz-story.js?v=20261101r99',
   '/cz-people.js?v=20261012n',
   '/cz-config.js?v=20261012n',

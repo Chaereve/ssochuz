@@ -501,6 +501,7 @@ body.nav-open { overflow: hidden; }
 .nf:focus-visible, .nr:focus-visible, .wrank:focus-visible, .rank:focus-visible,
 .w3r:focus-visible, .w3p:focus-visible, .wcard:focus-visible,
 .followbtn:focus-visible, .personal-card-title:focus-visible,
+.personal-follow:focus-visible, .personal-cover:focus-visible,
 #toTop:focus-visible, #czJump:focus-visible, .pg button:focus-visible,
 .stab:focus-visible, .tab:focus-visible, .space-shelf:focus-visible,
 .space-history-row:focus-visible, .ovchip:focus-visible, .tile:focus-visible,
@@ -922,8 +923,7 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
      tên dài hiếm khi quá 3 dòng và chỉ đẩy mọi thứ xuống đúng 1 dòng.
      KHÔNG dồn chữ xuống đáy hộp: làm vậy thành lỗ hổng giữa nhãn trạng thái và tên. */
   min-height: 2.36em; }
-.hero h1 .hb-t { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
-  overflow: hidden; padding-bottom: .12em; }
+.hero h1 .hb-t { display: block; overflow-wrap: anywhere; padding-bottom: .08em; }
 .hero h1 a { color: inherit; }
 .hero h1 a:hover { color: var(--hb-acc); }
 /* ---- 5.3 “KỆ NHÃN”: badge trạng thái + lưới 4 ô -----------------------------
@@ -1361,11 +1361,10 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 .card .th.noimg { background: linear-gradient(160deg, var(--surf3), var(--surf2)); }
 .card .th.noimg::after { content: "ssochuz"; position: absolute; inset: 0; display: grid; place-items: center;
   font: 800 10.5px/1 var(--font); letter-spacing: .22em; text-transform: uppercase; color: var(--mut); }
-/* Tiêu đề giữ chỗ đúng 2 dòng (min-height 2.8em) để đáy mọi thẻ trong một hàng
-   thẳng nhau; trỏ vào chỉ ĐỔI MÀU, không nhấc chữ khỏi dòng tác giả. */
+/* Tiêu đề giữ chỗ tối thiểu 2 dòng (min-height 2.8em) để thẻ ngắn vẫn thẳng hàng,
+   nhưng không cắt đuôi tiêu đề dài; trỏ vào chỉ ĐỔI MÀU. */
 .card h3 { font-family: var(--font-head); font-size: 14px; font-weight: 600; line-height: 1.4;
-  letter-spacing: -.006em; margin: 10px 0 4px; min-height: 2.8em;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  letter-spacing: -.006em; margin: 10px 0 4px; min-height: 2.8em; overflow-wrap: anywhere;
   transition: color var(--t-fast) var(--ease); }
 .card:hover h3, .card:focus-visible h3 { color: var(--acc); }
 .card .cb { font-size: 12px; line-height: 1.5; letter-spacing: .004em; color: var(--mut);
@@ -1393,8 +1392,8 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 .rank:hover .rk-th { transform: translateY(-2px); box-shadow: var(--sh-card); }
 .rank .rk-th img { width: 100%; height: 100%; object-fit: cover; }
 .rank .tt { min-width: 0; }
-.rank .tt b { display: block; font-size: 14px; font-weight: 650; line-height: 1.35; letter-spacing: -.004em;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rank .tt b { display: block; font-size: 14px; font-weight: 650; line-height: 1.4; letter-spacing: -.004em;
+  white-space: normal; overflow-wrap: anywhere; }
 .rank .tt span { display: block; font-size: 12px; line-height: 1.5; color: var(--mut); margin-top: 2px; }
 .rank .v { font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* 8 thanh cùng lớn lên lúc vẽ bảng xếp hạng (--w là tỉ lệ 0–1, không phải %):
@@ -1774,7 +1773,7 @@ mark.hit { background: var(--acc-soft); color: var(--acc); padding: 0 2px; borde
   scrollbar-width: thin; scrollbar-color: var(--bd2) transparent; }
 .jump .res::-webkit-scrollbar { width: 0; height: 0; }
 .jump .res a { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 11px; align-items: center;
-  min-height: 52px; padding: 5px 11px; border-radius: 9px; color: var(--txt); }
+  min-height: 52px; padding: 8px 11px; border-radius: 9px; color: var(--txt); }
 .jump .res a:hover { background: var(--surf2); }
 /* Dòng đang chọn: nền --acc-soft (đúng token đang dùng cho ô nhập khi focus) +
    viền son 1px ôm trọn hàng. Không vạch kẻ (vạch chui vào góc bìa), không khối
@@ -1785,8 +1784,8 @@ mark.hit { background: var(--acc-soft); color: var(--acc); padding: 0 2px; borde
 .jump .res .th { width: 30px; height: 40px; border-radius: 5px; overflow: hidden; background: var(--surf2); }
 .jump .res .th img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .jump .res .tx { min-width: 0; }
-.jump .res b { display: block; font-size: 13px; font-weight: 650; line-height: 1.3;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jump .res b { display: block; font-size: 13px; font-weight: 650; line-height: 1.38;
+  overflow-wrap: anywhere; }
 .jump .res .tx > span { display: block; margin-top: 1px; font-size: 11px; color: var(--mut);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jump .res .ch { font-family: var(--font-mono); font-size: 10.5px; color: var(--mut);
@@ -1812,14 +1811,14 @@ mark.hit { background: var(--acc-soft); color: var(--acc); padding: 0 2px; borde
 }
 .toc { display: flex; flex-direction: column; }
 .toc a { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center;
-  min-height: 48px; padding: 0 16px 0 20px; border-radius: 0; font-size: 14px; color: var(--rd-tx);
+  min-height: 48px; padding: 8px 16px 8px 20px; border-radius: 0; font-size: 14px; color: var(--rd-tx);
   transition: background var(--t) var(--ease); }
 .toc a:hover { background: var(--rd-surf2); }
 .toc a.on { background: color-mix(in srgb, var(--rd-acc) 10%, transparent);
   box-shadow: inset 2px 0 0 var(--rd-acc); font-weight: 700; }
 .toc .no { text-align: right; font-size: 11px; color: var(--rd-mut); font-variant-numeric: tabular-nums; }
 .toc a.on .no { color: var(--rd-acc); }
-.toc .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toc .nm { line-height: 1.4; overflow-wrap: anywhere; }
 .toc .now { font-size: var(--fs-kick); font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
   color: var(--rd-acc); }
 .opts { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -2266,7 +2265,7 @@ html { scroll-behavior: auto; }
   border: 1px solid var(--bd); background: var(--surf2); }
 .nmenu .nth img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .nmenu .ntx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.nmenu .ntx b { font-size: 13px; font-weight: 650; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nmenu .ntx b { font-size: 13px; font-weight: 650; line-height: 1.38; overflow-wrap: anywhere; }
 .nmenu .nsub { font-size: 11px; color: var(--mut); }
 .nmenu .nnum { flex: none; font-size: 12px; font-weight: 700; color: var(--acc);
   padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--acc) 14%, transparent);
@@ -2635,9 +2634,8 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .people #ppGrid.pgrid .pth img:nth-child(2) { z-index: 3; }
 .people #ppGrid.pgrid .pth img:nth-child(3) { z-index: 2; }
 .people #ppGrid.pgrid .pbody { flex: 1; min-width: 0; gap: 4px; overflow: hidden; }
-.people #ppGrid.pgrid .pbody b { font-family: var(--font-head); font-size: 17px; font-weight: 600;
-  line-height: 1.32; letter-spacing: -.006em; color: var(--txt); overflow-wrap: anywhere;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+.people #ppGrid.pgrid .pbody b { display: block; font-family: var(--font-head); font-size: 17px; font-weight: 600;
+  line-height: 1.38; letter-spacing: -.006em; color: var(--txt); overflow-wrap: anywhere;
   transition: color var(--t-fast) var(--ease); }
 .people #ppGrid.pgrid .pcard:hover .pbody b { color: var(--acc); }
 .people #ppGrid.pgrid .pmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px;
@@ -2880,7 +2878,7 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .space-dialog-foot .btn { flex: 1 1 0; }
 }
 /* Keep profile names readable beside the avatar, even at 320px. */
-.space-wrap .card h3 { font-family: var(--font); font-size: 14px; font-weight: 650; line-height: 1.5; letter-spacing: 0; overflow-wrap: anywhere; -webkit-line-clamp: 3; max-height: 4.5em; margin: 10px 0 5px; }
+.space-wrap .card h3 { font-family: var(--font); font-size: 14px; font-weight: 650; line-height: 1.5; letter-spacing: 0; overflow-wrap: anywhere; margin: 10px 0 5px; }
 /* Quiet transitions across the reading UI: opacity, not bounce or zoom. */
 @keyframes quiet-reveal { from { opacity: 0; } to { opacity: 1; } }
 .fade.in { animation: quiet-reveal 360ms ease-out both !important; animation-delay: 0ms !important; }
@@ -3556,19 +3554,22 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 /* ===================== KHÔNG GIAN CÁ NHÂN TRANG CHỦ ===================== */
 .personal-rail { display: flex; gap: 14px; overflow-x: auto; padding: 2px 2px 12px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
 .personal-card { display: flex; flex: 0 0 min(310px, 86vw); min-width: 0; gap: 12px; padding: 10px; border: 1px solid var(--bd); border-radius: var(--r-lg); background: var(--surf); scroll-snap-align: start; }
-.personal-cover { display: grid; place-items: center; width: 80px; height: 112px; flex: 0 0 auto; overflow: hidden; border-radius: var(--r); background: var(--surf2); }
+.personal-cover { position: relative; display: grid; place-items: center; width: 80px; height: 112px; flex: 0 0 auto; overflow: hidden; border-radius: var(--r); background: var(--surf2); }
 .personal-cover img { width: 100%; height: 100%; object-fit: cover; }
+.personal-new { position: absolute; top: 6px; left: 6px; padding: 2px 6px; border-radius: var(--r-sm); background: var(--new-deep); color: var(--tx-inv); font-size: var(--fs-min); font-weight: 700; line-height: 1.2; letter-spacing: .02em; }
 .personal-cover-fallback { display: grid; place-items: center; height: 100%; color: var(--mut); }
 .personal-cover-fallback .i { width: 26px; height: 26px; min-width: 26px; }
 .personal-card-body { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; flex: 1; gap: 6px; }
-.personal-card-title { display: -webkit-box; overflow: hidden; color: var(--txt); font-weight: 750; line-height: 1.35; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.personal-card-title { display: block; color: var(--txt); font-weight: 750; line-height: 1.38; overflow-wrap: anywhere; }
 .personal-card-title:hover { color: var(--acc); }
 .personal-card-badge { max-width: 100%; overflow: hidden; color: var(--mut); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .personal-progress { display: block; width: 100%; height: 5px; overflow: hidden; border-radius: 99px; background: var(--surf2); }
 .personal-progress i { display: block; height: 100%; border-radius: inherit; background: var(--acc); }
 .personal-card-actions { display: flex; align-items: center; gap: 8px; margin-top: auto; }
 .personal-follow { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--bd); border-radius: 50%; color: var(--mut); background: var(--surf2); cursor: pointer; }
+.personal-follow:hover { border-color: var(--bd-ui); color: var(--txt); }
 .personal-follow.on { color: var(--acc); border-color: color-mix(in srgb, var(--acc) 40%, var(--bd)); }
+.personal-follow.on:hover { border-color: color-mix(in srgb, var(--acc) 65%, var(--bd)); color: var(--acc); }
 .personal-follow .i { width: 18px; height: 18px; }
 /* ===== Sticker picker Sso tích hợp comment/reply hiện có ================= */
 .cmt-sticker-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
@@ -3677,9 +3678,8 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .nf-tag { display: inline-block; margin: 1px 0 8px; padding: 2px 8px; border: 1px solid var(--acc);
   border-radius: 4px; color: var(--acc); font: 700 var(--fs-kick)/1.6 var(--font-mono);
   letter-spacing: .13em; text-transform: uppercase; }
-.nf-tt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
-  overflow: hidden; font: 700 21px/1.25 var(--font-head); letter-spacing: -.012em;
-  transition: color var(--t-fast) var(--ease); }
+.nf-tt { display: block; font: 700 21px/1.3 var(--font-head); letter-spacing: -.012em;
+  overflow-wrap: anywhere; transition: color var(--t-fast) var(--ease); }
 .nf:hover .nf-tt { color: var(--acc); }
 .nwho { display: block; margin-top: 6px; font-size: 12px; color: var(--mut);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -3707,9 +3707,8 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
   transition: background-color var(--t-fast) var(--ease); }
 .nr:hover { background: color-mix(in srgb, var(--surf2) 60%, transparent); }
 .nr .ncv { width: 40px; border-radius: 5px; }
-.nr-tt { display: block; font-size: 13px; font-weight: 650; line-height: 1.35;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  transition: color var(--t-fast) var(--ease); }
+.nr-tt { display: block; font-size: 13px; font-weight: 650; line-height: 1.4;
+  overflow-wrap: anywhere; transition: color var(--t-fast) var(--ease); }
 .nr:hover .nr-tt { color: var(--acc); }
 .nr .nwho { margin-top: 1px; font-size: 11px; }
 .nr .nmeta { margin-top: 4px; font-size: 12px; }
@@ -3721,13 +3720,12 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
   object-position: center 26%; transition: transform .4s var(--ease); }
 .wcard:hover img { transform: scale(1.04); }
 .wsh { position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(10, 7, 5, 0) 32%, rgba(10, 7, 5, .86)); }
+  background: linear-gradient(180deg, rgba(10, 7, 5, 0) 20%, rgba(10, 7, 5, .88)); }
 .wt { position: absolute; left: 9px; right: 9px; bottom: 7px; }
 .wk { display: block; font-size: var(--fs-min); font-weight: 800; letter-spacing: .1em;
   text-transform: uppercase; color: var(--acc); }
-.wn { display: -webkit-box; margin-top: 4px; font-size: 12px; font-weight: 650; line-height: 1.3;
-  color: #fff; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  overflow-wrap: anywhere; text-shadow: 0 1px 10px rgba(0, 0, 0, .6); }
+.wn { display: block; margin-top: 4px; font-size: 12px; font-weight: 650; line-height: 1.35;
+  color: #fff; overflow-wrap: anywhere; text-shadow: 0 1px 10px rgba(0, 0, 0, .6); }
 .wm { display: block; margin-top: 3px; font-size: var(--fs-kick); color: rgba(255, 255, 255, .78); }
 /* ================= LỊCH RA CHƯƠNG · TIÊU ĐIỂM HÔM NAY ==================
    30/10/2026 (phương án 3B đã chốt): bên trái là bộ ra hôm nay — nền là chính bìa
@@ -3752,10 +3750,9 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 #sched .w3txt { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
 #sched .w3k { font-family: var(--font-mono); font-size: var(--fs-kick); font-weight: 800; line-height: 1;
   letter-spacing: .14em; text-transform: uppercase; color: var(--acc); }
-#sched .w3n { display: -webkit-box; margin-top: 9px; font-family: var(--font-head); font-size: 22px;
-  font-weight: 700; line-height: 1.22; letter-spacing: -.012em; color: #fff;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, .55);
-  -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+#sched .w3n { display: block; margin-top: 9px; font-family: var(--font-head); font-size: 22px;
+  font-weight: 700; line-height: 1.28; letter-spacing: -.012em; color: #fff;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, .55); overflow-wrap: anywhere; }
 #sched .w3m { display: block; margin-top: 9px; font-family: var(--font-mono); font-size: 10.5px;
   line-height: 1.4; color: rgba(255, 255, 255, .72); }
 #sched .w3go { display: inline-flex; align-items: center; margin-top: 15px;
@@ -3791,9 +3788,9 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 #sched .w3p-cv img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }
 #sched .w3p-ph { display: block; width: 100%; aspect-ratio: 2 / 3; background: rgba(255, 255, 255, .08); }
 #sched .w3p-tx { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
-#sched .w3p-n { display: -webkit-box; font-family: var(--font-head); font-size: 21px; font-weight: 700;
-  line-height: 1.24; letter-spacing: -.012em; color: #fff; text-shadow: 0 2px 16px rgba(0, 0, 0, .62);
-  -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+#sched .w3p-n { display: block; font-family: var(--font-head); font-size: 21px; font-weight: 700;
+  line-height: 1.3; letter-spacing: -.012em; color: #fff; text-shadow: 0 2px 16px rgba(0, 0, 0, .62);
+  overflow-wrap: anywhere; }
 #sched .w3p-st { margin-top: 5px; font-family: var(--font-mono); font-size: 10.5px;
   line-height: 1.4; color: rgba(255, 255, 255, .66); }
 #sched .w3p-nt { margin-top: 4px; font-size: 12px; font-weight: 650; line-height: 1.4; color: var(--acc); }
@@ -3807,7 +3804,7 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
   padding: 10px; border-top: 0; border-radius: 10px; background: rgba(10, 7, 5, .38);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
 #sched[data-hero-style="a"] .w3p-cv { width: 86px; }
-#sched[data-hero-style="a"] .w3p-n { font-size: 17px; -webkit-line-clamp: 3; }
+#sched[data-hero-style="a"] .w3p-n { font-size: 17px; }
 #sched[data-hero-style="a"] .w3p-arrow { display: none; }
 #sched[data-hero-style="a"] .w3p-st, #sched[data-hero-style="a"] .w3p-nt { font-size: 10px; }
 
@@ -3821,7 +3818,7 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
   #sched .w3feat-multi { padding: 14px; }
   #sched .w3p { grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 11px 0; }
   #sched .w3p-cv { width: 60px; }
-  #sched .w3p-n { font-size: 16px; -webkit-line-clamp: 2; }
+  #sched .w3p-n { font-size: 16px; }
   #sched .w3p-arrow { display: none; }
   #sched .w3m-hd { margin-bottom: 8px; }
 }
@@ -3848,8 +3845,8 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 #sched .w3r img, #sched .w3ph { width: 28px; aspect-ratio: 2/3; object-fit: cover;
   border-radius: 4px; background: var(--surf2); }
 #sched .w3t { min-width: 0; }
-#sched .w3t b { display: block; font-size: 12px; font-weight: 650; line-height: 1.35;
-  color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+#sched .w3t b { display: block; font-size: 12px; font-weight: 650; line-height: 1.4;
+  color: var(--txt); overflow-wrap: anywhere;
   transition: color var(--t-fast) var(--ease); }
 #sched .w3r:hover .w3t b { color: var(--acc); }
 #sched .w3t span { display: block; margin-top: 2px; font-size: 10.5px; color: var(--dim);
@@ -3954,8 +3951,8 @@ img.cmt-ava { border: 0; background: transparent; }
   .wcard:hover img { transform: none; border-color: var(--bd2); }
   .wcard .wsh, .wcard .wk { display: none; }
   .wcard .wt { position: static; margin-top: 8px; }
-  .wcard .wn { margin-top: 0; font-size: 12px; line-height: 1.35;
-    color: var(--txt); text-shadow: none; -webkit-line-clamp: 2; }
+  .wcard .wn { margin-top: 0; font-size: 12px; line-height: 1.38;
+    color: var(--txt); text-shadow: none; }
   .wcard .wm { margin-top: 2px; font-size: 10px; color: var(--dim); }
 }
 @media (max-width: 380px) {
@@ -4063,9 +4060,8 @@ img.cmt-ava { border: 0; background: transparent; }
 .rankpair .rank .n.t1 { font-size: 34px; }
 .rankpair .rank .n.top { color: var(--acc); }
 .rankpair .rank .rk-th { width: 52px; height: 76px; border-radius: 4px; }
-.rankpair .rank .tt b { display: -webkit-box; -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2; overflow: hidden; white-space: normal;
-  font-size: 13px; line-height: 1.35; }
+.rankpair .rank .tt b { display: block; overflow: visible; white-space: normal;
+  overflow-wrap: anywhere; font-size: 13px; line-height: 1.4; }
 .rankpair .rank .tt span { font-size: 11px; }
 .rankpair .rank .v { font-size: 11px; }
 /* bỏ thanh hồng chạy dài dưới mỗi hàng: thay bằng một đường tóc ngăn hàng */

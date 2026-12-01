@@ -197,36 +197,31 @@
 
   /* ===================== KHÔNG GIAN CÁ NHÂN ============================ */
   var personalRenderId = 0;
-  function personalCard(n, title, href, progressPct, badge) {
+  function personalCard(n, title, href, progressPct, badge, opts) {
+    opts = opts || {};
     var image = CZ.coverSrc(n);
     var percent = Math.max(0, Math.min(100, Number(progressPct) || 0));
+    var unseen = Number(opts.unseen) || 0;
+    var cta = opts.cta || 'Đọc tiếp';
+    var ctaLabel = opts.ctaLabel || title;
     return '<article class="personal-card">' +
-      '<a class="personal-cover" href="' + esc(href) + '" aria-label="' + esc(title) + '">' +
+      '<a class="personal-cover" href="' + esc(href) + '" aria-label="' + esc(ctaLabel) + '">' +
       (image ? '<img src="' + esc(image) + '"' + CZ.coverFB(n, image) + ' alt="' + esc(n.title) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '<span class="personal-cover-fallback" aria-hidden="true">' + CZ.icon('book') + '</span>') +
+      (unseen > 0 ? '<span class="personal-new">+' + unseen + ' mới</span>' : '') +
       '</a><div class="personal-card-body"><a class="personal-card-title" href="' + esc(href) + '">' + esc(n.title) + '</a>' +
-      (badge ? '<span class="personal-card-badge">' + esc(badge) + '</span>' : '') +
+      (badge ? '<span class="personal-card-badge"' + (opts.badgeTitle ? ' title="' + esc(opts.badgeTitle) + '"' : '') + '>' + esc(badge) + '</span>' : '') +
       (progressPct == null ? '' : '<span class="personal-progress"><i style="width:' + percent.toFixed(0) + '%"></i></span>') +
-      '<div class="personal-card-actions"><a class="btn primary sm" href="' + esc(href) + '">' + esc(badge && badge.indexOf('mới') >= 0 ? 'Đọc chương mới' : 'Đọc tiếp') + '</a>' +
+      '<div class="personal-card-actions"><a class="btn primary sm" href="' + esc(href) + '" aria-label="' + esc(ctaLabel) + '">' + esc(cta) + '</a>' +
       CZ.followBtn(n, 'personal-follow') + '</div></div></article>';
   }
-  /* Ô “Đọc tiếp” của bento: phần nào chưa có dữ liệu thì ẩn HẲN (không bày
-     khung rỗng), cả hai đều rỗng thì ô đổi thành “bắt đầu từ đâu” — nhờ vậy ô
-     không bao giờ trống mà cũng không cao lêu nghêu vì dòng “chưa có…”. */
-  function setPersonalParts(hasResume, hasFollow, showStarter, resumeCount) {
-    var r = $('#resumeSec'), f = $('#followUpdatesSec'), st = $('#starterBox');
-    if (r) r.hidden = !hasResume;
-    if (f) f.hidden = !hasFollow;
+  /* Ô “Đọc tiếp”: gộp chung truyện đang đọc dở và truyện theo dõi có chương mới
+     vào một dải duy nhất; rỗng hoàn toàn thì đổi thành “Bắt đầu từ đâu?”. */
+  function setPersonalParts(hasItems, showStarter) {
+    var r = $('#resumeSec'), st = $('#starterBox');
+    if (r) r.hidden = !hasItems;
     if (st) { st.hidden = !showStarter; if (showStarter) renderStarter(); }
-    /* Vòng 17: ô này từng giữ min-height 400px cho MỌI trạng thái để chống nhảy
-       bố cục, nhưng khi đã có thẻ "Đọc tiếp" (nội dung chỉ ~200px) thì phần thừa
-       biến thành khoảng trống lớn trước "Mới cập nhật". Nay chỉ chừa chiều cao
-       cho trạng thái "Bắt đầu từ đâu?" (khối cao thật); có thẻ đọc tiếp thì để
-       nội dung tự quyết định chiều cao. */
     var dt = $('#doc-tiep');
     if (dt) dt.classList.toggle('is-starter', !!showStarter);
-    /* Người mới chưa đọc gì: khối này KHÔNG còn là “Đọc tiếp” nữa, nên đầu mục
-       đổi theo chứ không để tiêu đề “Đọc tiếp” đứng trên lời mời bắt đầu. Link
-       bên phải cũng đổi: tủ còn trống thì “My Space” chẳng có gì để xem. */
     var t = $('#resumeTitle'), a = $('#doc-tiep .sechead a.btm');
     if (t) t.textContent = showStarter ? 'Bắt đầu từ đâu?' : 'Đọc tiếp';
     if (a) {
@@ -264,35 +259,62 @@
   }
   function renderPersonalBlocks() {
     var service = window.CZPersonal;
-    var resumeSection = $('#resumeSec'), followSection = $('#followUpdatesSec');
-    if (!resumeSection || !followSection) return;
-    if (!service) { setPersonalParts(false, false, true); return; }
+    var resumeSection = $('#resumeSec');
+    if (!resumeSection) return;
+    if (!service) { setPersonalParts(false, true); return; }
     var requestId = ++personalRenderId;
     var mode = service.mode();
-    var resumeRail = $('#resumeRail'), followRail = $('#followUpdatesRail');
+    var resumeRail = $('#resumeRail');
     /* Đang đồng bộ / lỗi: ô vẫn phải có nội dung — hiện “bắt đầu từ đâu” thay vì
        một ô trống chỉ có cái nhãn (vừa xấu vừa làm trang nhảy khi dữ liệu về). */
-    if (mode === 'loading' || mode === 'error') { setPersonalParts(false, false, true); return; }
+    if (mode === 'loading' || mode === 'error') { setPersonalParts(false, true); return; }
     var library = CZ.lib();
     var known = Object.create(null);
     library.forEach(function (story) { known[story.slug] = story; });
     var progressRows = service.progressRows().filter(function (row) {
       return row && row.chapterIndex > 0 && known[row.storyId];
     }).sort(function (a, b) { return String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')); }).slice(0, 3);
-    resumeRail.innerHTML = progressRows.map(function (row) {
-      var story = known[row.storyId];
-      var url = CZ.readURL(story.slug, row.chapterIndex);
-      var progress = Number(row.scrollPercent) || 0;
-      var chapterLabel = 'Chương ' + row.chapterIndex + (row.completedAt ? ' · đã đọc' : '');
-      return personalCard(story, chapterLabel, url, progress, chapterLabel);
-    }).join('');
-    var hasResume = progressRows.length > 0;
-    var follows = service.followRows().filter(function (row) { return row && known[row.storyId]; });
-    if (!follows.length) {
-      followRail.innerHTML = '';
-      setPersonalParts(hasResume, false, !hasResume, progressRows.length);
-      return;
+    function renderMerged(updateList) {
+      var updateBySlug = Object.create(null);
+      (updateList || []).forEach(function (item) { updateBySlug[item.story.slug] = item; });
+      var seen = Object.create(null);
+      var cards = progressRows.map(function (row) {
+        var story = known[row.storyId];
+        seen[story.slug] = true;
+        var upd = updateBySlug[story.slug];
+        var url = CZ.readURL(story.slug, row.chapterIndex);
+        var progress = Number(row.scrollPercent) || 0;
+        var baseLabel = 'Chương ' + row.chapterIndex + (row.completedAt ? ' · đã đọc' : '');
+        var badge = upd ? ('Chương ' + row.chapterIndex + ' · ' + upd.unseen + ' chương mới') : baseLabel;
+        return personalCard(story, baseLabel, url, progress, badge, {
+          unseen: upd ? upd.unseen : 0,
+          cta: 'Đọc tiếp',
+          ctaLabel: 'Đọc tiếp ' + story.title
+        });
+      });
+      (updateList || []).forEach(function (item) {
+        if (seen[item.story.slug] || cards.length >= 6) return;
+        seen[item.story.slug] = true;
+        var last = item.toc.chapters && item.toc.chapters.length ? item.toc.chapters[item.toc.chapters.length - 1] : null;
+        var index = Math.max(1, Number(last && last.index) || item.count);
+        var rawTitle = last && String(last.title || '').trim();
+        var info = rawTitle && CZ.chapInfo ? CZ.chapInfo(rawTitle) : null;
+        var chapLabel = info && info.has ? ('Chương ' + info.no) : (rawTitle || ('Chương ' + index));
+        var url = item.story.locked ? CZ.storyURL(item.story.slug) : CZ.readURL(item.story.slug, index);
+        var badge = chapLabel + ' · ' + item.unseen + ' chương mới';
+        cards.push(personalCard(item.story, chapLabel, url, null, badge, {
+          unseen: item.unseen,
+          cta: item.story.locked ? 'Mở khóa' : 'Đọc mới',
+          ctaLabel: (item.story.locked ? 'Mở khóa ' : 'Đọc chương mới · ') + item.story.title,
+          badgeTitle: rawTitle ? ('Chương mới nhất: ' + rawTitle) : ''
+        }));
+      });
+      resumeRail.innerHTML = cards.join('');
+      setPersonalParts(cards.length > 0, !cards.length);
     }
+    var follows = service.followRows().filter(function (row) { return row && known[row.storyId]; });
+    renderMerged([]);
+    if (!follows.length) return;
     service.fetchTocs(follows.map(function (row) { return row.storyId; })).then(function (tocRows) {
       if (requestId !== personalRenderId) return;
       var bySlug = Object.create(null);
@@ -309,16 +331,9 @@
         return { story: story, toc: toc, count: count, unseen: unseen };
       }).filter(function (item) { return item.unseen > 0; })
         .sort(function (a, b) { return b.unseen - a.unseen || String(b.toc.updatedAt || '').localeCompare(String(a.toc.updatedAt || '')); });
-      followRail.innerHTML = updates.slice(0, 3).map(function (item) {
-        var last = item.toc.chapters && item.toc.chapters.length ? item.toc.chapters[item.toc.chapters.length - 1] : null;
-        var index = Math.max(1, Number(last && last.index) || item.count);
-        var title = last && last.title ? last.title : 'Chương ' + index;
-        var url = item.story.locked ? CZ.storyURL(item.story.slug) : CZ.readURL(item.story.slug, index);
-        return personalCard(item.story, title, url, null, item.unseen + ' chương mới');
-      }).join('');
-      setPersonalParts(hasResume, updates.length > 0, !hasResume && !updates.length, progressRows.length);
+      renderMerged(updates.slice(0, 3));
     }).catch(function () {
-      if (requestId === personalRenderId) { followRail.innerHTML = ''; setPersonalParts(hasResume, false, !hasResume, progressRows.length); }
+      if (requestId === personalRenderId) renderMerged([]);
     });
   }
   var personalRenderTimer = 0;

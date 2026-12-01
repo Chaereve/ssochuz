@@ -48,6 +48,8 @@ function supabaseStub(w) {
   const log = [];
   const story = REG.lib.find(item => item && item.slug && item.status === 'Đang cập nhật' && fs.existsSync(path.join(ROOT, 'data/book', item.slug + '.json')));
   if (!story) throw new Error('fixture cần ít nhất một truyện đang cập nhật có book tĩnh');
+  const followOnly = REG.lib.find(item => item && item.slug && item.slug !== story.slug && Number(item.chapters) > 0 && fs.existsSync(path.join(ROOT, 'data/book', item.slug + '.json')));
+  if (!followOnly) throw new Error('fixture cần thêm một truyện khác có book tĩnh');
   const chapterCount = readBook(story.slug).chapters.length;
   const stamp = new Date(Date.now() - 60_000).toISOString();
   const home = page('index.html', {
@@ -59,21 +61,26 @@ function supabaseStub(w) {
       w.localStorage.setItem('ssochuz:progress:v1', JSON.stringify([{
         storyId: story.slug, chapterId: 'ch-1', chapterIndex: Math.min(1, chapterCount || 1), scrollPercent: 42, updatedAt: stamp,
       }]));
-      w.localStorage.setItem('ssochuz:follows:v1', JSON.stringify([{
-        storyId: story.slug, lastSeenChapterIndex: 0, createdAt: stamp, lastSeenAt: stamp,
-      }]));
+      w.localStorage.setItem('ssochuz:follows:v1', JSON.stringify([
+        { storyId: story.slug, lastSeenChapterIndex: 0, createdAt: stamp, lastSeenAt: stamp },
+        { storyId: followOnly.slug, lastSeenChapterIndex: 0, createdAt: stamp, lastSeenAt: stamp },
+      ]));
       w.localStorage.setItem('ssochuz:dice:options:v1', JSON.stringify({ run: true, done: true, adult: true, genre: '' }));
     },
   });
   await wait(1300);
   const { win, doc } = home;
-  const resume = doc.querySelector('#resumeSec'), updates = doc.querySelector('#followUpdatesSec');
+  const resume = doc.querySelector('#resumeSec');
   ok(resume && !resume.hidden, 'trang chủ phải có khối Đọc tiếp');
-  ok(updates && !updates.hidden, 'trang chủ phải có khối truyện theo dõi có chương mới');
+  ok(!doc.querySelector('#followUpdatesSec'), 'truyện theo dõi có chương mới đã gộp chung vào dải Đọc tiếp, không còn hàng thứ 2');
+  const cards = [...doc.querySelectorAll('#resumeRail .personal-card')];
+  ok(cards.length === 2, 'dải Đọc tiếp phải gộp truyện đang đọc (không nhân đôi) + truyện theo dõi có chương mới');
   ok(doc.querySelector('#resumeRail .personal-card a[href*="chuong-"]'), 'tiến độ phải hiện link Đọc tiếp tới chương đã lưu');
   ok(doc.querySelector('#resumeRail .personal-progress'), 'Đọc tiếp hiển thị % tiến độ scroll');
-  const fresh = doc.querySelector('#followUpdatesRail .personal-card');
-  ok(fresh && /chương mới/i.test(fresh.textContent), 'follow baseline cũ phải hiện số chương mới');
+  ok(cards[0] && cards[0].querySelector('.personal-new') && /chương mới/i.test(cards[0].textContent),
+    'truyện vừa đang đọc vừa có chương mới phải gắn nhãn mới ngay trên thẻ Đọc tiếp');
+  ok(cards[1] && cards[1].querySelector('.personal-new') && /chương mới/i.test(cards[1].textContent) && /Đọc mới|Mở khóa/.test((cards[1].querySelector('.btn.primary') || {}).textContent || ''),
+    'truyện chỉ theo dõi có chương mới phải gộp vào cùng dải Đọc tiếp với nhãn mới và nút Đọc mới');
   const tocRequests = log.filter(row => row.route === '/api/community/tocs');
   ok(tocRequests.length <= 1 && tocRequests.every(row => JSON.parse(row.options.body).storyIds.length <= 20),
     'homepage gọi TOC theo batch, không phát sinh N+1 request');
