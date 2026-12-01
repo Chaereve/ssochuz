@@ -28,6 +28,19 @@
    ngang hàng nên trên điện thoại chồng thành ba hàng, và nút phụ nhìn ngang
    hàng với hành động chính), cùng lời nhắc Caps Lock — mật mã phân biệt hoa
    thường mà chữ thì bị che kín, đó là lý do gõ sai phổ biến nhất.
+
+   Đợt 1.23.0 (cải thiện khóa mật mã) thêm năm nhóm F2/G/G3:
+     5. GỢI Ý. Worker trả `hint` ở vỏ khóa và ở 403; cổng hiện "Gợi ý từ chủ
+     web: …" sau lần sai đầu, hoặc khi bấm "Quên mật mã?" (nút chỉ vẽ khi đã
+     biết hint). Gợi ý là chữ công khai, vẽ bằng textContent.
+     6. GHI NHỚ THIẾT BỊ. Checkbox mặc định TẮT; tick thì thân yêu cầu mang
+     remember:true và token phải nằm thêm trong localStorage (30 ngày).
+     7. TRIM. Mật mã dán kèm khoảng trắng/xuống dòng phải được trim trước khi
+     gửi — bản cũ gửi nguyên, Worker cũng không trim, gõ đúng vẫn báo sai.
+     8. TOKEN CHẾT. Token trong sessionStorage bị Worker từ chối (đổi mật mã,
+     hết hạn) → cổng vẽ lại, token phải bị XOÁ khỏi máy, không gửi đi gửi lại.
+     9. CSS năm lớp mới (.lg-tip/.lg-rem/.lg-lrow/.lg-forgot/.lg-rem-t) có luật
+     thật, không mã màu thẳng.
    Chạy: node tests/t_lock_gate.js
    ========================================================================== */
 const { page, read } = require('./mk');
@@ -54,6 +67,7 @@ const FULL = {
     { t: 'Chương 2', html: '<p>Nội dung bí mật hai.</p>' },
   ],
 };
+const HINT = 'tên nhân vật chính, viết thường';
 function gateFetch(log) {
   return (url, opt = {}) => {
     url = String(url); opt = opt || {};
@@ -69,12 +83,17 @@ function gateFetch(log) {
       if (u.pathname === '/api/book/locked-story') {
         const tok = u.searchParams.get('token') || '';
         if (tok === 'good-token') return ret(Object.assign({}, FULL, { locked: true, lockUntil: Math.floor(Date.now() / 1000) + 3600 }));
-        return ret({ title: 'Truyện Có Mật Mã', slug: 'locked-story', locked: true, chapters: [] });
+        /* vỏ khóa kèm hint (1.23.0) — Worker trả hint ở mọi vỏ 403/locked */
+        return ret({ title: 'Truyện Có Mật Mã', slug: 'locked-story', locked: true, chapters: [], hint: HINT });
+      }
+      if (u.pathname === '/api/book/locked-story/toc') {
+        return ret({ ok: false, locked: true, error: 'Truyện đang khoá mật mã.', slug: 'locked-story', hint: HINT }, false, 403);
       }
       if (u.pathname === '/api/lock' && method === 'POST') {
         const body = JSON.parse(opt.body || '{}');
-        if (body.password === 'mat-ma-dung') return ret({ ok: true, token: 'good-token', exp: Math.floor(Date.now() / 1000) + 21600 });
-        return ret({ ok: false, error: 'Mật mã không đúng.' }, false, 403);
+        log.push('BODY ' + JSON.stringify(body));
+        if (body.password === 'mat-ma-dung') return ret({ ok: true, token: 'good-token', exp: Math.floor(Date.now() / 1000) + (body.remember ? 30 * 86400 : 21600), remember: !!body.remember });
+        return ret({ ok: false, error: 'Mật mã không đúng.', hint: HINT, triesLeft: 39 }, false, 403);
       }
       if (u.pathname === '/api/stats') return ret({ ok: true, items: {} });
       if (u.pathname === '/api/schedule') return ret({ ok: true, items: [] });
@@ -229,12 +248,69 @@ function gateFetch(log) {
   inp.dispatchEvent(evOff);
   ok(hint.hasAttribute('hidden'), 'Caps Lock tắt thì lời nhắc phải ẩn lại');
 
-  /* ---------- G. mật mã đúng: mở khoá ---------- */
-  inp.value = 'mat-ma-dung';
+  /* ---------- F2. 1.23.0: gợi ý hiện sau lần sai, ô ghi nhớ mặc định tắt ---------- */
+  const tip = $(doc, '#unlockTip'), rem = $(doc, '#unlockRem');
+  ok(!!tip, 'thiếu #unlockTip — chỗ hiện gợi ý mật mã');
+  ok(!!tip && !tip.hasAttribute('hidden') && tip.textContent.indexOf(HINT) >= 0,
+    'sai mật mã mà Worker có gợi ý thì phải hiện gợi ý ngay, thấy: ' + (tip ? tip.textContent : '<null>'));
+  ok(!!tip && /^Gợi ý từ chủ web:/.test(tip.textContent), 'gợi ý phải nói rõ là của chủ web, không phải mật mã');
+  ok(!!rem && rem.type === 'checkbox' && !rem.checked, 'ô "Ghi nhớ trên thiết bị này" phải là checkbox và MẶC ĐỊNH TẮT (máy dùng chung)');
+  ok(desc.split(/\s+/).indexOf('unlockTip') >= 0, 'ô mật mã phải nối thêm #unlockTip để đọc màn hình đọc được gợi ý');
+  ok(!$(doc, '#unlockForgot'), 'cổng vẽ khi chưa biết gợi ý (chưa gọi API) thì KHÔNG có nút "Quên mật mã?" chết');
+  ok(/\.lockgate \.lg-tip\s*\{/.test(rc) && /\.lockgate \.lg-rem\s*\{/.test(rc) && /\.lockgate \.lg-lrow\s*\{/.test(rc),
+    'cz-reader.css phải định nghĩa .lg-tip / .lg-rem / .lg-lrow');
+  ok(/\.lockgate \.lg-tip\[hidden\]\s*\{[^}]*display:\s*none/.test(rc), '.lg-tip[hidden] phải display:none — đây không phải live region');
+  ['.lg-tip', '.lg-rem', '.lg-lrow', '.lg-forgot', '.lg-rem-t'].forEach((c) => {
+    const d = (rc.match(new RegExp('\\.lockgate ' + c + '[^{]*\\{([^}]*)\\}')) || [])[1] || '';
+    ok(!!d, 'thiếu luật CSS .lockgate .' + c);
+    d.split(';').map((x) => x.trim()).filter(Boolean).forEach((dc) => {
+      ok(!/#[0-9a-fA-F]{3,8}\b/.test(dc) && !/rgba?\(/.test(dc), 'mã màu thẳng trong ' + c + ' — phải dùng token: ' + dc);
+    });
+  });
+  ok(read('cz-reader.css').replace(/\s+/g, '').indexOf('.lg-tip') >= 0 && read('cz-reader.css').replace(/\s+/g, '').indexOf('.lg-rem') >= 0,
+    'bản build rơi mất .lg-tip/.lg-rem');
+
+  /* ---------- G. mật mã đúng (dán kèm khoảng trắng + tick ghi nhớ): mở khoá ---------- */
+  const toasts = [];
+  const realToast = win.CZ.toast;
+  win.CZ.toast = function (m, k) { toasts.push(String(m)); return realToast.call(win.CZ, m, k); };
+  inp.value = '  mat-ma-dung \n';
+  if (rem) rem.checked = true;
   submit();
   await wait(1600);
   ok(!$(doc, '#lockGate'), 'mật mã đúng mà cổng vẫn còn');
   ok($$(doc, '#chapGrid .cha').length === 2, 'mở khoá rồi phải thấy 2 chương, thấy ' + $$(doc, '#chapGrid .cha').length);
+  const sent = log.filter((l) => l.indexOf('BODY ') === 0).pop() || '';
+  ok(/"password":"mat-ma-dung"/.test(sent), 'mật mã phải được TRIM trước khi gửi (dán kèm xuống dòng là gõ đúng vẫn báo sai), gửi: ' + sent);
+  ok(/"remember":true/.test(sent), 'tick ghi nhớ mà thân yêu cầu không có remember:true, gửi: ' + sent);
+  const tokSes = win.sessionStorage.getItem('ssochuz-lock-locked-story') || '';
+  const tokLoc = win.localStorage.getItem('ssochuz-lock-locked-story') || '';
+  ok(tokSes.includes('good-token'), 'token phải nằm trong sessionStorage như cũ');
+  ok(tokLoc.includes('good-token'), 'tick ghi nhớ thì token phải nằm thêm trong localStorage (mở tab mới không phải nhập lại)');
+  ok(toasts.some((m) => /đã ghi nhớ trên thiết bị này trong 30 ngày/.test(m)), 'thông báo (toast) sau khi mở phải nói rõ đã ghi nhớ trên thiết bị trong 30 ngày, thấy: ' + JSON.stringify(toasts));
+  ok(toasts.every((m) => !/hết hạn sau 6 giờ/.test(m)), 'đã tick ghi nhớ thì thông báo không được nói "6 giờ"');
+
+  /* ---------- G3. token chết (hết hạn/đổi mật mã): cổng vẽ lại có "Quên mật mã?", token bị xoá ---------- */
+  {
+    const log3 = [];
+    const p3 = page('truyen.html', {
+      url: 'https://ssochuz.pages.dev/truyen/locked-story/',
+      fetch: gateFetch(log3), config: { CZ_API: 'https://cms.test' },
+      setup: (w) => { w.sessionStorage.setItem('ssochuz-lock-locked-story', JSON.stringify({ token: 'stale-token', exp: Math.floor(Date.now() / 1000) + 3600 })); },
+    });
+    await wait(1600);
+    const d3 = p3.doc, w3 = p3.win;
+    ok(!!$(d3, '#lockGate'), 'token chết phải vẽ lại cổng mật mã');
+    ok(!!$(d3, '#unlockForgot'), 'vỏ khóa có hint thì phải có nút "Quên mật mã?"');
+    const tip3 = $(d3, '#unlockTip');
+    ok(!!tip3 && tip3.hasAttribute('hidden'), 'gợi ý phải ẩn cho tới khi bấm (không hiện sẵn)');
+    const f3 = $(d3, '#unlockForgot');
+    if (f3) f3.dispatchEvent(new w3.MouseEvent('click', { bubbles: true }));
+    ok(!!tip3 && !tip3.hasAttribute('hidden') && tip3.textContent.indexOf(HINT) >= 0, 'bấm "Quên mật mã?" mà gợi ý không hiện');
+    ok(/stale-token/.test(log3.join(' ')), 'token cũ phải được GỬI đi kiểm tra trước khi vẽ cổng (không vẽ mò)');
+    ok(!(w3.sessionStorage.getItem('ssochuz-lock-locked-story') || '').includes('stale-token'), 'token chết phải bị xoá khỏi sessionStorage, để lần sau không gửi đi gửi lại');
+    ok(errors.length === 0 && p3.errors.length === 0, 'jsdom báo lỗi ở trang token chết: ' + p3.errors.slice(0, 3).join(' · '));
+  }
 
   ok(errors.length === 0, 'jsdom báo lỗi: ' + errors.slice(0, 3).join(' · '));
 
@@ -284,7 +360,9 @@ function gateFetch(log) {
         + ' .btn[aria-disabled] được làm mờ như .off và trạng thái chờ mờ ít hơn nút chết,'
         + ' ô nhập + nút Mở là MỘT thanh .lg-bar (input-group), vòng focus ôm cả thanh,'
         + ' cổng căn trái không quầng vàng không huy hiệu tròn,'
-        + ' ẩn mắt bẩm sinh ::-ms-reveal (hai con mắt), .lg-msg:empty chiếm 0 chiều cao, nền thanh --surf2',
+        + ' ẩn mắt bẩm sinh ::-ms-reveal (hai con mắt), .lg-msg:empty chiếm 0 chiều cao, nền thanh --surf2,'
+        + ' 1.23.0: gợi ý hiện sau lần sai + nút Quên mật mã? khi vỏ có hint, ô ghi nhớ mặc định tắt,'
+        + ' trim mật mã, remember → localStorage, token chết bị xoá khỏi máy',
     };
     console.log(JSON.stringify(out, null, 1));
     if (errors0.length) { errors0.forEach((e) => console.error('✗ ' + e)); process.exit(1); }

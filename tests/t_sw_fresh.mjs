@@ -9,6 +9,7 @@
                                 chạy nốt và tự cập nhật kho
      5. bản lưu cũ + mất mạng  → trả bản cũ (đọc offline vẫn sống)
      6. ghi API xong (PUT)     → xoá kho API + báo các tab khác CZ_DATA_CHANGED
+     7. URL có ?token= (truyện khoá mật mã đã mở) → thẳng mạng, KHÔNG vào kho
    ========================================================================== */
 import vm from 'node:vm';
 import fs from 'node:fs';
@@ -173,6 +174,31 @@ posted.length = 0;
 const before9 = apiCache._map.size;
 await fire('https://ssochuz.pages.dev/api/registry', { cache: 'no-store', headers: { 'x-admin-key': 'K' } });
 ok(apiCache._map.size === before9, '9: no-store + x-admin-key KHÔNG ghi vào kho (' + before9 + ' → ' + apiCache._map.size + ')');
+
+/* 10 — URL mang token= (truyện khoá mật mã ĐÃ MỞ, 1.23.0): nội dung chỉ dành cho
+   người vừa nhập đúng mật mã — phải đi thẳng mạng và KHÔNG được chép vào kho,
+   kể cả khi request có cache:'no-store' (toc) hay không có (chapter). Bản cũ
+   gộp theo đường dẫn nên bản đầy đủ của bộ khoá nằm lại trong ssochuz-api sau
+   khi chủ web đổi mật mã, offline vẫn đọc được không cần token. */
+const TOK_URL = 'https://ssochuz.pages.dev/api/book/ma-duong-bi-khoa/chapter/1?token=abc.1700000000';
+const TOK_TOC = 'https://ssochuz.pages.dev/api/book/ma-duong-bi-khoa/toc?token=abc.1700000000';
+const before10 = apiCache._map.size;
+net.calls = 0; net.next = ['bí mật'];
+res = await fire(TOK_URL);
+body = await res.json();
+ok(net.calls === 1, '10a: token= đi thẳng mạng (calls=' + net.calls + ')');
+ok(body.chapters[0] === 'bí mật', '10b: vẫn trả đúng bản mạng');
+ok(!apiCache._map.has(TOK_URL) && apiCache._map.size === before10, '10c: chương mở bằng token KHÔNG bị chép vào kho');
+await fire(TOK_TOC, { cache: 'no-store' });
+ok(!apiCache._map.has(TOK_TOC) && apiCache._map.size === before10, '10d: mục lục mở bằng token (no-store) cũng không vào kho');
+/* gọi lại lần hai vẫn đi mạng — không có bản lưu nào để trả cả */
+net.calls = 0; await fire(TOK_URL);
+ok(net.calls === 1, '10e: lần hai vẫn đi mạng, không có bản lưu (calls=' + net.calls + ')');
+/* URL không token vẫn vào kho như cũ (đường thường không bị ảnh hưởng) */
+net.calls = 0; net.next = ['x'];
+const PLAIN = 'https://ssochuz.pages.dev/api/book/ma-duong-bi-khoa/chapter/2';
+await fire(PLAIN);
+ok(apiCache._map.has(PLAIN), '10f: chương KHÔNG token vẫn được chép vào kho như cũ');
 
 console.log(JSON.stringify({ bai: 't_sw_fresh.mjs', kiemTra: checks, loi: bad.length, errors0: bad }, null, 1));
 process.exit(bad.length ? 1 : 0);

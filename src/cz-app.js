@@ -223,23 +223,37 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       });
     });
   }
-  /* -- token mở truyện khóa mật mã (bản 1.10.0) --------------------------
+  /* -- token mở truyện khóa mật mã (bản 1.10.0; 1.23.0 thêm "ghi nhớ thiết bị") --
      Worker trả token 6 giờ khi nhập đúng mật mã (POST /api/lock). Cất vào
      sessionStorage (không phải localStorage): đóng tab là mất — khóa truyện
-     vẫn là khóa, không để mật mã "ở lại máy" qua nhiều phiên như đăng nhập. */
+     vẫn là khóa, không để mật mã "ở lại máy" qua nhiều phiên như đăng nhập.
+     1.23.0: độc giả TỰ tick "Ghi nhớ trên thiết bị này" thì Worker cấp token
+     30 ngày, lưu thêm ở localStorage (khoá cùng tên) — lần sau mở tab mới không
+     phải nhập lại. Token phiên luôn được ưu tiên (mới hơn); không tick thì
+     bản ghi nhớ cũ trên máy bị xoá (lựa chọn sau cùng thắng). */
   var LOCK_PFX = 'ssochuz-lock-';
-  function lockToken(slug) {
+  function readLockStore(store, slug) {
     try {
-      var v = JSON.parse(sessionStorage.getItem(LOCK_PFX + slug) || 'null');
-      if (v && v.token && v.exp * 1000 > Date.now()) return v.token;
+      var v = JSON.parse(store.getItem(LOCK_PFX + slug) || 'null');
+      if (v && v.token && v.exp * 1000 > Date.now()) return v;
     } catch (e) {}
-    return '';
+    return null;
   }
-  function setLockToken(slug, token, exp) {
-    try { sessionStorage.setItem(LOCK_PFX + slug, JSON.stringify({ token: String(token || ''), exp: Number(exp) || 0 })); } catch (e) {}
+  function lockToken(slug) {
+    var v = readLockStore(sessionStorage, slug) || readLockStore(localStorage, slug);
+    return v ? v.token : '';
+  }
+  function setLockToken(slug, token, exp, remember) {
+    var v = JSON.stringify({ token: String(token || ''), exp: Number(exp) || 0 });
+    try { sessionStorage.setItem(LOCK_PFX + slug, v); } catch (e) {}
+    try {
+      if (remember) localStorage.setItem(LOCK_PFX + slug, v);
+      else localStorage.removeItem(LOCK_PFX + slug);
+    } catch (e) {}
   }
   function clearLockToken(slug) {
     try { sessionStorage.removeItem(LOCK_PFX + slug); } catch (e) {}
+    try { localStorage.removeItem(LOCK_PFX + slug); } catch (e) {}
   }
   /* bỏ nhớ bộ đang mở — dùng sau khi mở khóa thành công để tải lại từ API */
   function forgetBook(slug) {

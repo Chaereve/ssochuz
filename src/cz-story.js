@@ -2110,9 +2110,16 @@
   /* ======================= 3b. CHỐT MẬT MÃ (bản 1.10.0) ===================
      Truyện có `lock:1` trong registry: hero + giới thiệu VẪN công khai (thẻ ở
      trang chủ cũng vậy), nhưng phần chương thay bằng hộp nhập mật mã. Nhập
-     đúng → Worker cấp token 6 giờ (sessionStorage, đóng tab là hết) → loadBook
-     lại và trang tự biến về bản đọc bình thường, kể cả đang đứng ở URL chương. */
-  function renderLockGate(meta) {
+     đúng → Worker cấp token 6 giờ (sessionStorage, đóng tab là hết) — hoặc 30
+     ngày + localStorage khi độc giả tick "Ghi nhớ trên thiết bị này" (1.23.0)
+     → loadBook lại và trang tự biến về bản đọc bình thường, kể cả đang đứng ở
+     URL chương. `hint` = gợi ý chủ web đặt (công khai), chỉ để nhớ lại mật mã. */
+  function renderLockGate(meta, hint) {
+    hint = String(hint || '').trim();
+    /* vẽ cổng = KHÔNG có token hợp lệ: token hết hạn/bị đổi mật mã vô hiệu thì
+       xoá luôn (kể cả bản ghi nhớ 30 ngày trong localStorage) để lần sau không
+       gửi đi gửi lại một token chết. */
+    CZ.clearLockToken(SLUG);
     N = CZ.norm(Object.assign({}, meta || {}, { title: (meta && meta.title) || SLUG, slug: SLUG }));
     N.url = CZ.storyURL(SLUG);
     N.canRead = false;
@@ -2135,12 +2142,16 @@
           '<p class="lg-sub">Mật mã do chủ web cấp. Giới thiệu vẫn mở công khai.</p>' +
           (CZ.API ? '' : '<p class="lg-warn">Chưa có mạng nên chưa kiểm tra được mật mã.</p>') +
           '<form id="unlockForm" novalidate>' +
-            '<label class="fl" for="unlockPw">Mật mã</label>' +
+            /* hàng nhãn: "Mật mã" bên trái, "Quên mật mã?" bên phải — chỉ khi chủ
+               web có đặt gợi ý; bấm mới hiện gợi ý (#unlockTip), không hiện sẵn. */
+            '<div class="lg-lrow"><label class="fl" for="unlockPw">Mật mã</label>' +
+              (hint ? '<button class="lg-forgot" type="button" id="unlockForgot">Quên mật mã?</button>' : '') +
+            '</div>' +
             /* ô nhập + nút hiện/ẩn + nút Mở là MỘT thanh (.lg-bar): mắt không phải
                tự nối hai hộp rời nhau thành một hành động. */
             '<div class="lg-bar">' +
               '<span class="lg-field">' +
-                '<input class="inp" id="unlockPw" type="password" placeholder="Nhập mật mã" autocomplete="off" spellcheck="false" required maxlength="256" aria-describedby="unlockMsg unlockHint">' +
+                '<input class="inp" id="unlockPw" type="password" placeholder="Nhập mật mã" autocomplete="off" spellcheck="false" required maxlength="256" aria-describedby="unlockMsg unlockHint unlockTip">' +
                 '<button class="lg-eye" type="button" id="unlockReveal" aria-pressed="false" title="Hiện mật mã để dò lại trước khi bấm Mở">' + ic('eye', 'i-s') + '<span class="lg-eye-t">Hiện</span></button>' +
               '</span>' +
               /* icon và nhãn TÁCH HAI span: bản cũ gán btn.textContent = 'Đang mở…'
@@ -2148,11 +2159,16 @@
                  nghĩa là sau lần bấm hụt ĐẦU TIÊN icon biến mất vĩnh viễn. */
               '<button class="lg-go" type="submit" id="unlockGo"><span class="lg-ico">' + ic('lock_open', 'i-s') + '</span><span class="lg-lbl">Mở truyện</span></button>' +
             '</div>' +
+            /* 1.23.0: tick thì token sống 30 ngày (localStorage), không tick thì 6 giờ
+               (đóng tab là mất). Mặc định KHÔNG tick — máy dùng chung đừng để lộ. */
+            '<label class="lg-rem"><input type="checkbox" id="unlockRem"><span>Ghi nhớ trên thiết bị này <span class="lg-rem-t">· 30 ngày</span></span></label>' +
             '<p class="lg-hint" id="unlockHint" hidden></p>' +
           '</form>' +
+          /* gợi ý mật mã (chủ web đặt): hiện sau lần sai đầu hoặc khi bấm "Quên mật mã?" */
+          '<p class="lg-tip" id="unlockTip" hidden></p>' +
           '<p class="lg-msg" id="unlockMsg" role="status"></p>' +
         '</div>');
-      bindGate();
+      bindGate(hint);
     }
     /* bình luận chưa được xem trước khi mở khóa — tránh lộ nội dung qua comment */
     var cmtTab = $('#storyTabs [data-tab="cmt"]');
@@ -2163,13 +2179,26 @@
     CZ.reveal();
     try { document.querySelector('meta[name="description"]').setAttribute('content', (N.syn || N.title).slice(0, 180)); } catch (e) {}
   }
-  function bindGate() {
+  function bindGate(hint) {
     var form = $('#unlockForm');
     if (!form) return;
     var inp = $('#unlockPw'), msgEl = $('#unlockMsg'), hintEl = $('#unlockHint');
     var go = $('#unlockGo'), goLbl = go && go.querySelector('.lg-lbl');
     var rv = $('#unlockReveal'), rvLbl = rv && rv.querySelector('.lg-eye-t');
+    var rem = $('#unlockRem'), tip = $('#unlockTip'), forgot = $('#unlockForgot');
     var busy = false;
+
+    /* gợi ý mật mã: chỉ là chữ CÔNG KHAI chủ web đặt (tên nhân vật, ngày ra mắt…),
+       không bao giờ là mật mã — vẽ bằng textContent nên không thể chèn HTML. */
+    function showTip(text) {
+      if (!tip || !text) return;
+      tip.textContent = 'Gợi ý từ chủ web: ' + text;
+      tip.removeAttribute('hidden');
+    }
+    if (forgot && hint) forgot.addEventListener('click', function () {
+      showTip(hint);
+      if (inp) inp.focus();
+    });
 
     /* GẮN LỖI VÀO Ô (WCAG 3.3.1). Bản cũ chỉ ghi chữ vào #unlockMsg — đó là
        live region, đọc một lần lúc lỗi xảy ra; người dùng Tab quay lại ô nhập
@@ -2232,10 +2261,15 @@
       e.preventDefault();
       if (busy) return;
       if (!CZ.API) { fail('Chưa kết nối máy chủ. Chưa mở khoá được.', false); return; }
+      /* 1.23.0: TRIM hai đầu — dán từ Zalo/Telegram hay kèm một xuống dòng mà
+         báo "không đúng" là lỗi người đọc không tài nào tự phát hiện. Worker
+         cũng trim, nhưng bỏ trống sau khi trim thì phải báo tại đây. */
+      var pw = inp ? String(inp.value || '').trim() : '';
       /* bản cũ: mật mã trống thì chỉ inp.focus() rồi return — KHÔNG nói gì cả.
          Với người nhìn thì còn đoán được, với người dùng đọc màn hình đó là một
          cú bấm rơi vào im lặng tuyệt đối. */
-      if (!inp || !inp.value) { fail('Nhập mật mã để mở truyện.', true); if (inp) inp.focus(); return; }
+      if (!pw) { fail('Nhập mật mã để mở truyện.', true); if (inp) inp.focus(); return; }
+      var remember = !!(rem && rem.checked);
       setBusy(true);
       if (msgEl) { msgEl.textContent = ''; msgEl.className = 'lg-msg'; }
       if (inp) inp.removeAttribute('aria-invalid');
@@ -2250,18 +2284,30 @@
       fetch(CZ.API + '/api/lock', {
         method: 'POST', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined,
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ slug: SLUG, password: inp.value })
+        body: JSON.stringify({ slug: SLUG, password: pw, remember: remember })
       }).then(function (r) {
-        return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; });
+        return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, j: j }; });
       }).then(function (o) {
-        if (!o.ok || !o.j || !o.j.ok || !o.j.token) throw new Error((o.j && o.j.error) || 'Không mở được — kiểm tra lại mật mã.');
-        CZ.setLockToken(SLUG, o.j.token, o.j.exp);
+        if (!o.ok || !o.j || !o.j.ok || !o.j.token) {
+          var bad = new Error((o.j && o.j.error) || 'Không mở được — kiểm tra lại mật mã.');
+          bad.data = o.j || null;          /* để catch lấy hint / retryAfter */
+          throw bad;
+        }
+        CZ.setLockToken(SLUG, o.j.token, o.j.exp, remember);
         CZ.forgetBook(SLUG);
-        CZ.toast('Đã mở khoá · hết hạn sau 6 giờ hoặc khi đóng tab.', 'ok');
+        CZ.toast(remember
+          ? 'Đã mở khoá · đã ghi nhớ trên thiết bị này trong 30 ngày.'
+          : 'Đã mở khoá · hết hạn sau 6 giờ hoặc khi đóng tab.', 'ok');
         loadBook();
       }).catch(function (err) {
         stop(); setBusy(false);
-        fail((err && err.message) || 'Không mở được — kiểm tra lại mật mã.', true);
+        var d = err && err.data;
+        var msg = (err && err.message) || 'Không mở được — kiểm tra lại mật mã.';
+        /* bị chặn tạm (429): nói rõ còn bao lâu, đừng để người đọc bấm mò */
+        if (d && Number(d.retryAfter) > 0) msg += ' (còn khoảng ' + Math.max(1, Math.round(Number(d.retryAfter) / 60)) + ' phút)';
+        fail(msg, true);
+        /* sai mật mã mà chủ web có đặt gợi ý → hiện ngay, khỏi phải bấm "Quên mật mã?" */
+        if (d && d.hint) showTip(d.hint);
         if (inp) inp.focus();
       });
     });
@@ -2285,7 +2331,7 @@
     /* ĐƯỜNG NHẸ (1.16.0): mục lục vài KB + đúng 1 chương cho mỗi lượt mở, thay
        vì tải cả bộ 334 KB. Worker cũ chưa có /toc → rớt về đường cũ y như trước. */
     CZ.toc(SLUG).then(function (head) {
-      if (head && head.locked) { renderLockGate(meta); return; }
+      if (head && head.locked) { renderLockGate(meta, head.hint); return; }
       if (!head || !head.ok || !Array.isArray(head.chapters)) return loadFull(meta, isLocked, null);
       BOOK = null;
       CHS = head.chapters.map(function (c, i) {
@@ -2320,9 +2366,11 @@
         return;
       }
       /* truyện khóa mật mã mà chưa có token hợp lệ: CZ.book trả về vỏ
-         {locked:true, chapters:[]} (không rớt về file tĩnh) → chốt nhập mật mã */
+         {locked:true, chapters:[], hint} (không rớt về file tĩnh) → chốt nhập
+         mật mã. vỏ không có API (không token → không gọi) thì không có hint —
+         gợi ý chỉ hiện sau lần sai đầu (403 kèm hint). */
       if (isLocked && !(bk && bk.chapters && bk.chapters.length)) {
-        renderLockGate(meta);
+        renderLockGate(meta, bk && bk.hint);
         return;
       }
       if (!bk || !bk.chapters) {

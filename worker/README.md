@@ -208,7 +208,14 @@ curl -X POST -H "x-admin-key: $ADMIN_KEY" \
   https://chuseoz-cms.kimtong1906.workers.dev/api/admin/heal-updated
 ```
 
-## 0. Deploy bản 1.22.0 — CMS cũ + Worker community riêng
+## 0. Deploy bản 1.23.0 — CMS cũ + Worker community riêng
+
+Bản 1.23.0 đổi Worker ở phần **khóa mật mã** (xem `docs/features/khoa-mat-ma-cai-thien-1.23.md`):
+`POST /api/lock` nhận thêm `remember` (token 30 ngày), trim mật mã, trả `hint` +
+`triesLeft` ở 403, chặn theo bộ (40 lần sai/15 phút, mọi IP) với `retryAfter`;
+`POST /api/lock/set` nhận `hint` (không `password` + `hint` = chỉ sửa gợi ý);
+`GET /api/admin/lockfail` (mới); phản hồi đã mở bằng `token` → `cache-control: private, no-store`.
+Không cần biến mới, không cần migration.
 
 ### A. Cập nhật code CMS hiện có (giữ nguyên config)
 
@@ -232,7 +239,7 @@ npx wrangler d1 migrations apply ssochuz-community --remote
 npx wrangler deploy
 ```
 
-CMS `/api/health` vẫn trả `"version": "1.22.0"` (bản này: `1.22.0`); Community Worker `https://ssochuz-community.<account-subdomain>.workers.dev/api/health` phải có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. Reaction summary kiểm tra qua Worker mới:
+CMS `/api/health` vẫn trả `"version": "1.23.0"` (bản này: `1.23.0`); Community Worker `https://ssochuz-community.<account-subdomain>.workers.dev/api/health` phải có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. Reaction summary kiểm tra qua Worker mới:
 
 ```bash
 curl -i -X POST https://ssochuz-community.<account-subdomain>.workers.dev/api/community/reactions \

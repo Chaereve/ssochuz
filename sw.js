@@ -16,7 +16,10 @@
    đổi bundle, nhưng nhãn nhóm <div> → <h2>, #ppEmpty bỏ style.gridColumn, và .plead thêm
    năm khai báo inherit). ?v= TĨNH vẫn giữ 20261121r131 theo lệ §1.40–§1.41 nên PRECACHE
    không đổi — chỉ tăng version để trình duyệt bỏ kho shell cũ. */
-var CZ_SW_VER = '20261130v53';
+/* v54 (1.23.0 — cổng mật mã): đổi ?v= của cz-app.js (token ghi nhớ 30 ngày),
+   cz-story.js (gợi ý, ô ghi nhớ, trim) và cz-reader.css (.lg-tip/.lg-rem/.lg-lrow);
+   đồng thời PRECACHE chốt URL `token=` đi thẳng mạng — xem fetch handler. */
+var CZ_SW_VER = '20261201v54';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -48,10 +51,10 @@ var PRECACHE = [
   '/cz.css?v=20261130dn3',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261121r131',
-  '/cz-app.js?v=20261130dn4',
+  '/cz-reader.css?v=20261130dn3',
+  '/cz-app.js?v=20261201a1',
   '/cz-home.js?v=20261130fu1',
-  '/cz-story.js?v=20261101r99',
+  '/cz-story.js?v=20261201s1',
   '/cz-people.js?v=20261012n',
   '/cz-config.js?v=20261012n',
   '/cz-stickers.js?v=20261012n',
@@ -447,6 +450,14 @@ self.addEventListener('fetch', function (e) {
      ⚠ KHÔNG lưu khi request mang khoá quản trị: GET /api/registry của /admin
      trả registry đầy đủ (kể cả trường riêng), cất vào kho chung là người đọc
      sau đó trên cùng máy có thể nhận nhầm bản đó. */
+  /* URL mang `token=` là truyện khoá mật mã ĐÃ MỞ (1.23.0): nội dung chỉ dành cho
+     người vừa nhập đúng mật mã — KHÔNG chép vào kho, mạng trực tiếp. Bản cũ gộp
+     theo ĐƯỜNG DẪN nên /api/book/<slug>?token=… đi vào freshFirst và bị lưu vào
+     ssochuz-api: sau khi chủ web đổi mật mã, bản đầy đủ vẫn nằm trong Cache
+     Storage của máy; offline lại đọc được nội dung không cần token. Worker nay
+     cũng trả cache-control: private, no-store cho các phản hồi này. */
+  if (url.searchParams.has('token')) { e.respondWith(fetch(req, { cache: 'no-store' })); return; }
+
   if (req.cache === 'no-store') {
     var keyed = !!(req.headers && (req.headers.has('authorization') || req.headers.has('x-admin-key')));
     e.respondWith(isApiRead(url.pathname) && !keyed ? netAndStore(req, C_API) : fetch(req));

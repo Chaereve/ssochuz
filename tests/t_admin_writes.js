@@ -53,10 +53,13 @@ function input(win, el, value) {
     }
     if (u.pathname === '/api/lock/set') {
       const b = bodyOf(opt);
+      /* 1.23.0: không có trường password + có hint = chỉ sửa gợi ý (không đổi khóa) */
+      if (!('password' in b)) return response({ ok: true, slug: b.slug, locked: true, hint: b.hint || '' });
       const meta = registry.lib.find((item) => item.slug === b.slug);
       if (meta) { if (b.password) meta.lock = 1; else delete meta.lock; }
       return response({ ok: true, slug: b.slug, locked: !!b.password });
     }
+    if (u.pathname === '/api/admin/lockfail') return response({ ok: true, items: [{ slug: targetSlug, n: 3 }], limit: 40, windowSec: 900 });
     if (u.pathname === '/api/comments/' + encodeURIComponent(targetSlug) + '/c1' && method === 'DELETE') return response({ ok: true, deleted: 'c1', deletedCount: 1 });
     if (u.pathname === '/api/admin/voters') return response({ ok: true, slug: u.searchParams.get('slug'), total: voters.length, counted: voters.length, base: 0, voters: voters.length, book: { count: voters.length, voters }, chapters: {}, chapVotes: {} });
     if (u.pathname === '/api/admin/vote-remove') {
@@ -107,11 +110,27 @@ function input(win, el, value) {
   const pwInputs = [...doc.querySelectorAll('#pane-edit input[type="password"]')];
   input(win, pwInputs[0], 'matma-test-123');
   input(win, pwInputs[1], 'matma-test-123');
+  /* 1.23.0: gợi ý khi quên mật mã đi kèm lượt đặt mật mã */
+  const hintInput = [...doc.querySelectorAll('#pane-edit .v2lock-panel input[type="text"]')][0];
+  input(win, hintInput, 'tên nhân vật chính');
   await wait(100);
   click(win, [...doc.querySelectorAll('#pane-edit button')].find((el) => /Đặt \/ đổi mật mã/.test(el.textContent)));
   await wait(600);
   const lockCall = calls.find((c) => c.path === '/api/lock/set');
   assert.ok(lockCall && lockCall.body.slug === targetSlug && lockCall.body.password === 'matma-test-123', 'không gọi lock/set đúng slug/password');
+  assert.ok(lockCall && lockCall.body.hint === 'tên nhân vật chính', 'gợi ý phải gửi kèm mật mã, thấy: ' + JSON.stringify(lockCall && lockCall.body));
+  /* bộ đang khóa → panel hỏi số lần nhập sai gần nhất và hiện ra */
+  await wait(600);
+  assert.ok(calls.some((c) => c.path === '/api/admin/lockfail'), 'không hỏi /api/admin/lockfail cho bộ đang khóa');
+  const lockPanel = doc.querySelector('#pane-edit .v2lock-panel');
+  assert.ok(lockPanel && /Lần nhập sai trong 15 phút gần nhất:\s*3\/40/.test(lockPanel.textContent.replace(/\s+/g, ' ')), 'panel không hiện số lần nhập sai, thấy: ' + (lockPanel ? lockPanel.textContent.replace(/\s+/g, ' ').slice(0, 300) : '<null>'));
+  /* "Lưu gợi ý" chỉ sửa gợi ý: thân yêu cầu KHÔNG có trường password */
+  input(win, hintInput, 'tên nhân vật chính, viết thường');
+  await wait(50);
+  click(win, [...doc.querySelectorAll('#pane-edit button')].find((el) => /^Lưu gợi ý$/.test(el.textContent.trim())));
+  await wait(600);
+  const hintCall = calls.filter((c) => c.path === '/api/lock/set').pop();
+  assert.ok(hintCall && !('password' in hintCall.body) && hintCall.body.hint === 'tên nhân vật chính, viết thường', 'Lưu gợi ý phải gửi {slug, hint} không có password, thấy: ' + JSON.stringify(hintCall && hintCall.body));
 
   click(win, doc.querySelector('button[data-tab="cmts"]'));
   await wait(250);

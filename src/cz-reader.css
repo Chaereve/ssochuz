@@ -833,6 +833,29 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 .lockgate .lg-ico .i { width: 15px; height: 15px; }
 .lockgate .lg-hint { margin: 8px 0 0; font-size: 12px; color: var(--warn); text-align: left; }
 .lockgate .lg-hint[hidden] { display: none; }
+/* 1.23.0 — hàng nhãn: "Mật mã" bên trái, "Quên mật mã?" bên phải; nút sau chỉ
+   hiện khi chủ web có đặt gợi ý. Nút chữ trần (không viền/nền) cho lệch với nút
+   Mở — đây là lối phụ, không phải hành động chính. */
+.lockgate .lg-lrow { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.lockgate .lg-lrow .fl { margin: 0 0 6px; }
+.lockgate .lg-forgot { border: 0; background: transparent; padding: 0 0 6px; cursor: pointer;
+  color: var(--acc); font-family: inherit; font-size: 12px; font-weight: 650; line-height: 1.2;
+  white-space: nowrap; }
+.lockgate .lg-forgot:hover { text-decoration: underline; }
+.lockgate .lg-forgot:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 4px; }
+/* ô "Ghi nhớ trên thiết bị này": một hàng, ô tick 16px (≥ 24px theo 2.5.8 tính
+   cả nhãn — cả label là vùng bấm), chữ phụ đổi màu muted. Mặc định KHÔNG tick. */
+.lockgate .lg-rem { display: flex; align-items: center; gap: 8px; min-height: 24px; margin: 10px 0 0;
+  font-size: 13px; color: var(--txt); cursor: pointer; user-select: none; }
+.lockgate .lg-rem input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--acc); cursor: pointer; }
+.lockgate .lg-rem-t { color: var(--mut); }
+/* gợi ý mật mã do chủ web đặt: hiện sau lần sai đầu hoặc khi bấm "Quên mật mã?".
+   Cùng ngôn ngữ với .lg-warn (gạch trái) nhưng màu vàng của ổ khoá để hiểu là
+   "trợ giúp", không phải cảnh báo. */
+.lockgate .lg-tip { margin: 12px 0 0; padding: 6px 10px; font-size: 13px; line-height: 1.5;
+  color: var(--txt); text-align: left; border-left: 2px solid var(--gold);
+  background: color-mix(in srgb, var(--gold) 9%, transparent); overflow-wrap: anywhere; }
+.lockgate .lg-tip[hidden] { display: none; }
 .lockgate .lg-msg { min-height: 1.2em; margin: 10px 0 0; font-size: 13px; color: var(--mut); }
 /* chưa có thông báo thì dòng thông báo chiếm 0 chiều cao: để min-height thường trực
    là dưới thanh luôn hụt một khoảng trống vô chủ (cũng là một chỗ "kì" trong ảnh).
