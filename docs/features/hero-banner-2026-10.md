@@ -1251,3 +1251,16 @@ Thứ chưa có là test: thêm `tests/t_preload_next.js` (Worker giả kiểu �
 không hỏi 4, chương 3 chỉ hỏi một lần; cuộn quá 50% ⇒ ảnh chương 3 được tải trước;
 bấm Tiếp ⇒ chương 3 hiện mà không hỏi lại `/chapter/3`, chỉ hỏi thêm chương 4 (kế
 mới). Không đổi mã nguồn, không đổi `?v=`.
+
+## 37. Hộp thoại Đăng nhập: nói rõ đồng bộ tủ truyện + tiến độ (01/12/2026)
+
+Đoạn giới thiệu cũ chỉ kể bình luận / thích / danh tính, còn câu “tủ truyện vẫn
+lưu trong máy kể cả khi chưa đăng nhập” đứng cuối — người đọc không thấy lý do
+đăng nhập ngoài bình luận. Bản mới đặt lợi ích lên đầu: “Đăng nhập để **đồng bộ tủ
+truyện và tiến độ đọc trên mọi thiết bị**, bình luận, thích từng chương và giữ danh
+tính của bạn trên web. Chưa đăng nhập thì tủ truyện và tiến độ chỉ lưu trong máy
+này.” (đúng gì `cz-personal.js` làm: nguồn thật khi đăng nhập là Supabase, hợp nhất
+theo timestamp). `title` nút “Đăng nhập” trên thanh đầu cũng kể cùng thứ.
+`tests/t_login_copy.js` khoá câu chữ ở cả hai trạng thái cấu hình (có / chưa có
+Supabase), `<b>` nhấn, 2 nút Google/email, `role=dialog` + `aria-modal`.
+`?v=` cz-auth.js `20261012n` → `20261201a1`.

@@ -769,8 +769,12 @@
     var m = w.CZ.modal('czLogin',
       '<div class="mh"><h4>Đăng nhập</h4></div>' + why +
       '<div class="mb">' +
-        '<p class="sm muted">Đăng nhập để bình luận, thích từng chương và giữ danh tính của bạn trên web. ' +
-        'Truyện đang đọc và tủ truyện vẫn lưu trong máy kể cả khi chưa đăng nhập.</p>' +
+        /* 01/12/2026: lợi ích ĐẦU TIÊN là thứ người đọc không đoán được — đăng nhập
+           thì tủ truyện + tiến độ đọc theo tài khoản sang máy khác (cz-personal đồng
+           bộ lên Supabase). Bản cũ chỉ nói bình luận/thích, câu “vẫn lưu trong máy”
+           lại đứng cuối nên đọc như khuyên đừng cần đăng nhập. */
+        '<p class="sm muted">Đăng nhập để <b>đồng bộ tủ truyện và tiến độ đọc trên mọi thiết bị</b>, bình luận, thích từng chương và giữ danh tính của bạn trên web. ' +
+        'Chưa đăng nhập thì tủ truyện và tiến độ chỉ lưu trong máy này.</p>' +
         (sbReady()
           ? '<div class="row mt"><button class="btn pri" id="czLgGoogle">Tiếp tục với Google</button>' +
             '<button class="btn ghost" id="czLgEmail">Link qua email</button></div>' +

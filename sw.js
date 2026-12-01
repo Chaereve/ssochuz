@@ -74,7 +74,7 @@ var PRECACHE = [
   '/cz-people.js?v=20261201p1',
   '/cz-config.js?v=20261012n',
   '/cz-stickers.js?v=20261012n',
-  '/cz-auth.js?v=20261012n',
+  '/cz-auth.js?v=20261201a1',
   '/cz-personal.js?v=20261013notif1',
   /* bộ tính năng tương tác — giữ trong shell để đọc offline vẫn có
      vòng bốc bài. (cz-react.js đã bỏ khỏi PRECACHE: khối cảm xúc gỡ từ r90,

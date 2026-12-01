@@ -2389,7 +2389,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         btn.classList.remove('hasuser');
         if (ic0) ic0.innerHTML = icon('user', 'i-s');
         if (txt) txt.textContent = 'Đăng nhập';
-        btn.title = 'Đăng nhập để bình luận và thích từng chương';
+        btn.title = 'Đăng nhập để đồng bộ tủ truyện và tiến độ đọc trên mọi thiết bị, bình luận và thích từng chương';
         if (menu) menu.innerHTML = '';
         if (mwrap) {
           mwrap.innerHTML = '<button id="czAuthM">' + icon('user', 'i-s') +
