@@ -1234,3 +1234,20 @@ Byte (cả 5 mục, 31–35): `cz-app.js` 116,5 → **117,7 kB** (94% trần 125
 `check_version`/`check_secrets`/`check_og` sạch · `check_css.py` 12 thiếu / 78 không
 ai dùng (`rank-off` nằm cùng nhóm `rd-focus`/`nav-open`: lớp bật bằng JS, công cụ
 đọc bundle đã rút gọn nên không thấy — không phải CSS chết).
+
+## 36. Trang đọc: prefetch chương kế — đã có, giờ khoá bằng test (01/12/2026)
+
+Đánh giá UI/UX đề xuất “prefetch chương kế trong reader (qua 50% hoặc
+`requestIdleCallback`)”. Soi lại mã thì việc này **đã có từ 1.16.0** và không cần
+thêm code: `paintChapter()` gọi `ensureChapter(cur+1)` ngay khi vẽ xong chương
+hiện tại (đường nhẹ: hỏi đúng 1 chương ~18 KB qua `/api/book/<slug>/chapter/<n>`,
+`CZ.chapter` memo theo `slug#n` nên không hỏi lại); cuộn quá **50%** (hoặc 5 giây
+sau khi vẽ) → `preNextFire()` dựng sẵn HTML sạch của chương kế (`PRE.html`) và tải
+trước ≤12 ảnh của nó (`navigator.connection.saveData` thì bỏ ảnh) — bấm Tiếp là
+hiện ngay. Chỉ **đúng 1 chương kế**, không tải xa hơn (tốn băng thông di động).
+
+Thứ chưa có là test: thêm `tests/t_preload_next.js` (Worker giả kiểu đường nhẹ:
+`/toc` chỉ có tiêu đề, nội dung phải hỏi riêng) khoá: vẽ chương 2 ⇒ đã hỏi 3 + 1,
+không hỏi 4, chương 3 chỉ hỏi một lần; cuộn quá 50% ⇒ ảnh chương 3 được tải trước;
+bấm Tiếp ⇒ chương 3 hiện mà không hỏi lại `/chapter/3`, chỉ hỏi thêm chương 4 (kế
+mới). Không đổi mã nguồn, không đổi `?v=`.
