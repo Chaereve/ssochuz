@@ -394,7 +394,18 @@
   }
   function renderRank() {
     var on = statsOn(), tabs = rankTabs();
-    $('#bxh').hidden = false;
+    /* 01/12/2026: chưa có số liệu (máy chủ chưa bật /api/stats, hoặc tải lỗi) thì
+       ẨN CẢ KHỐI — bản cũ để lại tiêu đề + hai hàng nút mode/kỳ với dòng lý do
+       chỉ nằm trong .sr-only, người nhìn thấy chỉ thấy một cụm nút trống "trông
+       như hỏng". Khối "Đáng xem" (#worthRail) đã làm vậy sẵn. Mục nav “Ranking”
+       ẩn theo qua lớp .rank-off trên <body> (nav dựng lại nhiều lần, lớp trên
+       body sống lâu hơn link). Khi số liệu về sau (notifyStats) thì hiện lại.
+       Riêng trường hợp CÓ số liệu nhưng CHƯA có phiếu nào vẫn giữ khối hiện với
+       thông báo .empty (t_adult, t_ranking khoá) — đó là "trống", không phải "tắt". */
+    $('#bxh').hidden = !on;
+    document.body.classList.toggle('rank-off', !on);
+    /* dải “Đáng xem” (cuối hàm này) vẫn phải được vẽ lại để tự ẩn/hiện theo số liệu */
+    if (!on) { $('#rank').innerHTML = ''; $('#rankSummary').textContent = 'Chưa có số liệu để xếp hạng'; renderRecommended(); return; }
     $('#rankModes').querySelectorAll('button').forEach(function (b) {
       var active = b.dataset.mode === rankMode;
       b.classList.toggle('on', active); b.setAttribute('aria-pressed', String(active));

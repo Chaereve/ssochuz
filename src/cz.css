@@ -468,6 +468,9 @@ body.nav-open { overflow: hidden; }
 .mnav .nav-grp { display: flex; flex-direction: column; gap: 2px; }
 .mnav .nav-cap { margin: 12px 10px 2px; font-size: 11px; font-weight: 600; letter-spacing: .08em;
   text-transform: uppercase; color: var(--dim); }
+/* 01/12/2026: chưa có /api/stats ⇒ khối Ranking ẩn (cz-home.js renderRank) và
+   mục nav “Ranking” ẩn theo — không đưa người đọc tới một mục không có gì. */
+body.rank-off #czNav a[data-k="rank"] { display: none; }
 /* kéo để đóng: tắt transition thì panel mới dính theo ngón tay thay vì trễ một nhịp */
 .mnav.drag { transition: none; }
 .mnav #czAuthMWrap { display: contents; }

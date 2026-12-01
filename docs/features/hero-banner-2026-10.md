@@ -1182,3 +1182,17 @@ bỏ khỏi `JS` list của `build_site.mjs`/`check_src.js`, bỏ dòng ngân s�
 và form CMT) — `index.html` không có bình luận. Gỡ `<script>` khỏi `index.html`
 nhưng **vẫn build + vẫn precache** (`sw.js`), vì `truyen.html`, `boc-bai/index.html`,
 `truyen/chain/index.html` còn nạp.
+
+## 34. Chưa có số liệu thì ẩn cả khối xếp hạng lẫn mục nav (01/12/2026)
+
+`renderRank()` cũ: máy chủ chưa có stats → `#bxh` hiện một dòng “Chưa có dữ liệu
+xếp hạng” giữa trang, trong khi nav vẫn có mục “Xếp hạng” dẫn tới trang cũng chỉ
+nói “chưa có”. Giờ `on = !!stats` → `$('#bxh').hidden = !on`,
+`body.classList.toggle('rank-off', !on)`; CSS `body.rank-off #czNav a[data-k="rank"]
+{display:none}` ẩn cả mục nav (nav dựng lại nhiều lần, lớp trên body nên không cần
+biết nav vẽ lúc nào). Nhánh `!on` **phải** gọi `renderRecommended()` — nếu không,
+`#worthRail` giữ nguyên nội dung lần trước (t_ranking bắt được lỗi này).
+
+Trường hợp “có stats nhưng 0 phiếu” vẫn hiện khối + `.empty` như cũ.
+`t_ranking.js` (`css:true`) khoá ẩn/hiện `#bxh`, `body.rank-off`, `display:none` của
+link nav; `t_adult.js` đổi kỳ vọng `rankHiddenWhenEmpty` = `true`.
