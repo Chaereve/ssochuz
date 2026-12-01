@@ -1953,8 +1953,11 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       '<h3>' + esc(n.title) + '</h3>' +
       /* dòng dưới tên truyện là TÁC GIẢ; couple có chỗ riêng ở bộ lọc, hero và trang truyện. */
       '<div class="cb">' + esc(n.author || n.couple || '') + '</div>' +
-      cardMeta(n) +
-      '</a></div>';
+      '</a>' +
+      /* dòng meta nằm NGOÀI liên kết thẻ (01/12): nhãn thể loại là link riêng
+         (không lồng <a> trong <a>) — bấm để lọc thư viện; “+N” mở tab Thông tin
+         của trang truyện. Năm không còn là một phần liên kết — chấp nhận. */
+      cardMeta(n) + '</div>';
   }
   /* dòng "2026 · [Ngôn tình] [+2]" (mục 2.1; 01/12 đổi từ chuỗi "A, B, C" sang
      nhãn — thẻ 182px không đủ chỗ cho 3 tên nên cắt "…" giữa thể loại phụ):
@@ -1969,9 +1972,13 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     var h = esc(y);
     if (g.length) {
       if (y) h += '<span class="sep" aria-hidden="true"> · </span>';
-      h += '<span class="tag"><span>' + esc(g[0]) + '</span></span>';
-      if (g.length > 1) h += '<span class="tag more" title="Còn ' + (g.length - 1) + ' thể loại: ' +
-        esc(g.slice(1).join(', ')) + '">+' + (g.length - 1) + '<span class="sr-only"> thể loại khác</span></span>';
+      /* link thật (trang chủ bắt click để lọc tại chỗ, trang khác thì về /?genre=);
+         data-genre = tên nguyên bản để không phải giải mã từ href */
+      h += '<a class="tag" href="/?genre=' + encodeURIComponent(g[0]) + '" data-genre="' + esc(g[0]) + '" data-inpage' +
+        ' title="Xem mọi truyện thể loại ' + esc(g[0]) + '"><span>' + esc(g[0]) + '</span></a>';
+      if (g.length > 1) h += '<a class="tag more" href="' + esc(storyURL(n.slug)) + '#thong-tin" title="Còn ' +
+        (g.length - 1) + ' thể loại: ' + esc(g.slice(1).join(', ')) + '">+' + (g.length - 1) +
+        '<span class="sr-only"> thể loại khác — xem ở phần Thông tin</span></a>';
     }
     return '<div class="meta">' + h + '</div>';
   }
@@ -1981,8 +1988,8 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     opts = opts || {};
     if (!list.length) { el.innerHTML = ''; return; }
     el.innerHTML = list.map(function (n) { return card(n, opts); }).join('');
-    if (!reduce) Array.prototype.forEach.call(el.querySelectorAll('.card'), function (c, i) {
-      c.style.setProperty('--d', Math.min(i, 12) * 24 + 'ms');
+    if (!reduce) Array.prototype.forEach.call(el.querySelectorAll('.cardwrap'), function (c, i) {
+      c.style.setProperty('--d', Math.min(i, 12) * 24 + 'ms');   /* --d kế thừa xuống cả .card lẫn .meta */
     });
   }
   /* ---- ảnh hỏng (bị chặn hotlink, mạng yếu) → khung vẫn đẹp, không hiện icon vỡ ----
@@ -2181,6 +2188,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       if (hit) ripple(hit, e);
       var link = el.closest('a[href]');
       if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+      if (link.hasAttribute('data-inpage')) return;   /* trang tự xử lý tại chỗ (vd. nhãn thể loại ở trang chủ) */
       var href = link.getAttribute('href') || '';
       if (!href || href.charAt(0) === '#' || /^(mailto:|tel:)/i.test(href)) return;
       var u; try { u = new URL(link.href, w.location.href); } catch (err) { return; }
@@ -3003,8 +3011,12 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       if (hit(n.couple)) s += 2;
       if (String(n.year || '').indexOf(ql) >= 0) s += 1;
       if (hit(n.syn)) s += 1;
+      /* gõ tên thể loại (“ngon tinh”) cũng ra mọi bộ thuộc thể loại đó — dưới
+         tên/số (4–6), ngang tác giả (2–3) để bộ đúng tên vẫn đứng đầu */
+      if (genresOf(n).some(hit)) s += 3;
       return s;
     }
+    function genreOnly(n) { return !hit(n.title) && !hit(n.author) && !hit(n.couple) && !hit(n.syn) && genresOf(n).some(hit); }
     /* đoạn tóm tắt quanh chỗ khớp (~70 chữ) để người đọc hiểu vì sao bộ này ra */
     function synSnippet(n) {
       var syn = String(n.syn || ''), f = fold(syn), i = f.indexOf(qf);
@@ -3027,6 +3039,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
          quét tên trước, không phải đọc hết câu */
       var meta = [n.author, n.couple].filter(Boolean).map(esc).join(' · ');
       if (ql && synOnly(n)) meta = (meta ? meta + ' — ' : '') + '“' + esc(synSnippet(n)) + '”';
+      if (ql && genreOnly(n)) meta = (meta ? meta + ' — ' : '') + 'Thể loại: ' + esc(genresOf(n).join(', '));
       var ch = right != null ? right : ((parseInt(n.chapters, 10) || 0) > 0 ? countText(n) : '');
       return '<a href="' + esc(storyURL(n.slug)) + '" role="option" aria-selected="false">' +
         '<span class="th">' + (im ? '<img src="' + esc(im) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '') + '</span>' +
@@ -3037,7 +3050,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       if (cnt) cnt.textContent = '';
       if (ctx) ctx.textContent = 'Truyện';
       res.innerHTML = ql
-        ? '<div class="jem"><b>Không tìm thấy “' + esc(String(q).trim()) + '”</b><span>Thử tên khác, hoặc tìm theo tác giả / couple.</span>' +
+        ? '<div class="jem"><b>Không tìm thấy “' + esc(String(q).trim()) + '”</b><span>Thử tên khác, hoặc tìm theo tác giả / couple / thể loại.</span>' +
           '<span class="jlinks">Tìm cụm này ở <a href="/tac-gia/?q=' + encodeURIComponent(slugify(q)) + '">Tác giả</a> · <a href="/couple/?q=' + encodeURIComponent(slugify(q)) + '">Couple</a>, hoặc <a href="/boc-bai/">bốc một lá</a></span></div>'
         : '<div class="jem"><b>Đang tải thư viện…</b></div>';
       jumpOpts = [];

@@ -691,10 +691,17 @@
        không thêm trang mới; toàn bộ ô bấm được, không chỉ chữ. */
     var authorURL = n.author ? '/tac-gia/?q=' + encodeURIComponent(CZ.slugify(n.author)) : '';
     var coupleURL = n.couple ? '/couple/?q=' + encodeURIComponent(CZ.slugify(n.couple)) : '';
+    /* Thể loại (01/12, mục 2.1): mỗi tên là link về thư viện đã lọc /?genre=… —
+       nơi này cũng là đích của nhãn “+N” trên thẻ (hash #thong-tin). Nhiều link
+       trong một ô nên KHÔNG dùng lớp phủ cả ô (.has-lnk) của Tác giả/Couple. */
+    var genres = CZ.genresOf(n);
     var cells = [
       ['Tác giả', n.author || '—', '', authorURL],
       ['Couple', n.couple || '—', '', coupleURL],
       ['Năm', n.year || '—', ''],
+      ['Thể loại', genres.length ? genres.map(function (g) {
+        return { t: g, u: '/?genre=' + encodeURIComponent(g) };
+      }) : '—', ''],
       ['Tình trạng', CZ.statusLabel(n.statusCls || n.status), ''],
       /* nhãn đã nói “chương” nên giá trị chỉ còn con số (bản cũ in “39 chương”) */
       ['Số chương', n.canRead ? String(n.chapters) : '0', 'num'],
@@ -707,7 +714,9 @@
     var info = $('#storyInfo');
     if (!info) return;
     info.innerHTML = '<dl class="igrid">' + cells.map(function (c) {
-      var val = esc(String(c[1]));
+      var val = Array.isArray(c[1]) ? c[1].map(function (l) {
+        return '<a class="glink" href="' + esc(l.u) + '" title="Xem mọi truyện thể loại ' + esc(l.t) + '">' + esc(l.t) + '</a>';
+      }).join('<span class="sep" aria-hidden="true"> · </span>') : esc(String(c[1]));
       if (c[3] && c[1] !== '—') {
         val = '<a class="lnk" href="' + esc(c[3]) + '" title="Xem mọi truyện của ' +
           esc(String(c[1])) + '">' + val + ic('right', 'i-s') + '</a>';

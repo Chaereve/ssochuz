@@ -1379,12 +1379,19 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
    — năm là chữ mờ cùng họ với .cb, thể loại chính là NHÃN VIỀN nhỏ (cùng 11px, chữ
    --mut sáng hơn năm một bậc), thể loại còn lại gộp ở nhãn “+N”. Thẻ 182px in
    trọn 2 nhãn nên không còn cắt “…” giữa tên thể loại. Một dòng, thừa thì “…” nên
-   mọi thẻ trong một hàng vẫn bằng nhau. */
-.card .meta { font-size: 11px; line-height: 1.5; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
-.card .meta .tag { display: inline-flex; align-items: center; max-width: 100%; height: 17px; padding: 0 5px; margin: 0 1px;
-  border: 1px solid var(--bd); border-radius: 4px; color: var(--mut); font-size: 11px; line-height: 15px; white-space: nowrap; }
-.card .meta .tag > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.card .meta .tag.more { padding: 0 4px; color: var(--dim); font-variant-numeric: tabular-nums; }
+   mọi thẻ trong một hàng vẫn bằng nhau. Hộp .meta là ANH EM của <a.card> (không
+   nằm trong nó) vì hai nhãn là link riêng: thể loại → lọc thư viện, “+N” → tab
+   Thông tin của trang truyện. */
+.cardwrap .meta { font-size: 11px; line-height: 1.5; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.cardwrap .meta .tag { display: inline-flex; align-items: center; max-width: 100%; height: 17px; padding: 0 5px; margin: 0 1px;
+  border: 1px solid var(--bd); border-radius: 4px; color: var(--mut); font-size: 11px; line-height: 15px; white-space: nowrap;
+  transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
+.cardwrap .meta .tag > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cardwrap .meta .tag.more { padding: 0 4px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.cardwrap .meta .tag:hover { color: var(--txt); border-color: var(--bd2); }
+/* vòng focus vẽ BÊN TRONG nhãn: .meta có overflow:hidden nên vòng ngoài 2px+2px
+   của luật toàn cục bị cắt mất; nhãn cao 17px nên vòng trong vẫn rõ */
+.cardwrap .meta .tag:focus-visible { outline-offset: -2px; }
 @media (max-width: 900px) {
 /* hai cột thì dòng tiêu đề cột không còn nghĩa */
 }
@@ -2069,10 +2076,10 @@ body.page-in main { animation: pageIn var(--t-slow) var(--ease-out) both; }
 .pop, .pop .i { animation: none; }
 }
 /* thẻ truyện hiện ra lần lượt khi lọc/đổi trang (JS đặt --d theo thứ tự) */
-.grid .card, .rail .card { animation: cardIn var(--t-mid) var(--ease-out) both; animation-delay: var(--d, 0ms); }
+.grid .card, .rail .card, .grid .cardwrap > .meta, .rail .cardwrap > .meta { animation: cardIn var(--t-mid) var(--ease-out) both; animation-delay: var(--d, 0ms); }
 @keyframes cardIn{ from { opacity: 0; transform: translateY(9px); } }
 @media (prefers-reduced-motion: reduce) {
-.grid .card, .rail .card, .skel, .rskel, .skcard .skth, .skcard .skl { animation: none; }
+.grid .card, .rail .card, .grid .cardwrap > .meta, .rail .cardwrap > .meta, .skel, .rskel, .skcard .skth, .skcard .skl { animation: none; }
 }
 /* khối có thể mở/đóng mượt (JS: CZ.slide) */
 .slid { max-height: 0; overflow: hidden; opacity: 0;

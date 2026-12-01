@@ -1360,3 +1360,52 @@ B2 hai tông, C nhãn viền, D chỉ thể loại chính — chốt **C**.
 - Test `t_home.js` mục THỂ LOẠI: với từng thẻ so năm, nhãn chính = thể loại đầu
   trong registry, “+N” đúng số và đúng `title`, không có “+N” khi chỉ 1 thể loại.
 - `?v=` cz-app `a6`, cz.css + cz-reader.css `c6` (cz-home giữ `h3`), `CZ_SW_VER v61`.
+
+## 41. Thể loại — nối các đầu còn hở: bấm để lọc, xem ở trang truyện, tìm được, gợi ý ở Admin (01/12/2026, tiếp mục 2.1)
+
+Sau §40 chủ trang nói “còn thiếu nhiều thứ”. Soi hết đường đi của một thể loại
+(thẻ → trang chủ → trang truyện → ô tìm → Admin) thì còn bốn chỗ đứt:
+
+- **Nhãn trên thẻ là chữ chết.** `.meta` nằm trong `<a class="card">` nên không
+  lồng link được. Đổi cấu trúc: `.cardwrap` = `<a.card>` (bìa, tên, tác giả) +
+  `.meta` là ANH EM của nó (ngoài link — năm không còn bấm mở truyện được, chấp
+  nhận). Nhãn thể loại = `<a class="tag" href="/?genre=…" data-genre data-inpage>`,
+  “+N” = `<a class="tag more" href="/truyện/<slug>/#thong-tin">`. Ở trang chủ
+  `cz-home.js` bắt click (`document`, bubbling) ⇒ `applyGenre()`: cộng vào nhóm
+  HOẶC như tích menu, về trang 1, kéo `#thu-vien` lên đầu khung nhìn; Ctrl/chuột
+  giữa vẫn mở tab mới. `pageFx()` (cz-app) bỏ qua link `data-inpage` — không thì
+  nó `preventDefault` + `location.href` trước (đo jsdom thấy `defaultPrevented`
+  đúng ở thời điểm handler chạy). Trang khác thì đi href như link thường.
+  `--d` (nhịp thẻ hiện lần lượt) chuyển set lên `.cardwrap` để `.card` lẫn `.meta`
+  cùng kế thừa; luật `cardIn` thêm `.grid/.rail .cardwrap > .meta`. Vòng focus
+  nhãn vẽ `outline-offset: -2px` (`.meta` có `overflow:hidden` cắt vòng ngoài).
+  Test đo lại: thẻ 362,19px (như §40), mọi thẻ bằng nhau.
+- **Trang truyện không hiện thể loại nào** (mobile không rê chuột xem “+N”).
+  `renderInfo()` thêm hàng “Thể loại” sau Năm: mỗi tên là `<a class="glink">` →
+  `/?genre=…`; nhiều link một ô nên KHÔNG dùng lớp phủ cả ô `.has-lnk` (vì `::after`
+  absolute của `.lnk` sẽ phủ theo tổ tiên được định vị khác); `.glink` gạch chân
+  chấm `--bd2`, hover/focus `--acc`. `#thong-tin` mở đúng tab Thông tin (đã có từ
+  trước) — “+N” trên thẻ trỏ về đó. JSON-LD của 67 trang tĩnh thêm `genre`
+  (`build_og.mjs`, cùng quy tắc với `CZ.genresOf`).
+- **`/?genre=` chưa ai đọc.** `cz-home.js` nhận `?genre=<tên>` như `?author=`
+  (cộng vào `state.genre` sau khi `buildFilters()` có danh sách, khớp theo
+  `CZ.fold`), rồi `replaceState` xoá khỏi thanh địa chỉ — bỏ chip rồi tải lại
+  không bị dán lại điều kiện cũ; tên không khớp thể loại nào ⇒ bỏ qua, không lưới
+  trống oan.
+- **⌘K không tìm theo thể loại.** `score()` cộng 3 cho bộ có thể loại khớp
+  (dưới tên 4–6, trên tóm tắt 1); bộ chỉ khớp qua thể loại có dòng phụ
+  “Thể loại: A, B”; câu “Không tìm thấy” nhắc thêm thể loại.
+- **Admin gõ thể loại dễ ra trùng chữ** (“Học đường”/“học đường” thành hai tag
+  trong bộ lọc). `admin-real.js`: `genreCatalog()` gom mọi cách viết theo khoá
+  không dấu `genreKey()` (như `CZ.fold`), tên đại diện = cách viết gặp nhiều nhất,
+  hoà thì ưu tiên bản có chữ hoa; đổ vào `<datalist id="dl-genre">` (mockup:
+  `field()` nhận `opts.list`, cả ô Thêm bộ lẫn Sửa bộ) khi nạp registry và mỗi
+  lần focus ô; `metaFromForm()` khi lưu đổi chữ về bản đại diện, bỏ trùng theo
+  khoá. Hook cho test: `window.__czGenreCatalog`, `window.__czMetaFromForm`.
+- Test: `t_home.js` (thẻ in link đúng href/`data-genre`, `.meta` ngoài `<a>`,
+  bấm nhãn lọc tại chỗ + HOẶC, `/?genre=` mở đã lọc rồi xoá URL, tên lạ bỏ qua),
+  `t_story.js` (hàng Thể loại 3 link, `#thong-tin` mở tab), `t_admin_real.js`
+  (datalist một khoá một tên, lưu chuẩn hoá chữ). Hash CSP của admin.html +
+  mockup đổi theo (sửa inline ở mockup ⇒ `check_csp` đỏ ⇒ cập nhật 2 hash).
+- `?v=` cz-app `a7`, cz-home `h4`, cz-story `s3`, cz.css + cz-reader.css `c7`,
+  `CZ_SW_VER v62`.

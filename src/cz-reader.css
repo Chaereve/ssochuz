@@ -296,6 +296,11 @@ body.spage .wrap { max-width: 1080px; }
    giá trị) là vùng bấm nhờ lớp phủ ::after — đích to hơn chữ, không thêm hộp, không thêm nút. Mũi tên nhỏ nói trước là bấm được, rê vào mới sáng lên. */
 .info .ikv.has-lnk { position: relative; }
 .info .ikv.has-lnk:hover dt { color: var(--mut); }
+/* Thể loại: nhiều link trong một ô nên không dùng lớp phủ cả ô của .has-lnk —
+   gạch chân chấm mảnh nói “bấm được”, rê vào/focus mới sáng. */
+.info dd .glink { color: inherit; text-decoration: underline dotted; text-decoration-color: var(--bd2);
+  text-underline-offset: 3px; transition: color var(--t-fast) var(--ease), text-decoration-color var(--t-fast) var(--ease); }
+.info dd .glink:hover, .info dd .glink:focus-visible { color: var(--acc); text-decoration-color: currentColor; }
 @media (max-width: 860px) {
 .info .igrid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; row-gap: 18px;
     padding-bottom: 16px; }

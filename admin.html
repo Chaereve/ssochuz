@@ -892,6 +892,7 @@ body.sim360 .gate-card{padding:20px}
 <div id="palette" class="palette" hidden></div>
 
 
+<datalist id="dl-genre"></datalist>
 <div id="modalRoot"></div>
 <div id="toasts" aria-live="polite" aria-atomic="false"></div>
 
@@ -1072,7 +1073,7 @@ function field(label,id,val,opts){
   var ctl;
   if(opts.type==='textarea') ctl='<textarea class="inp'+(state.errors[id]?' invalid':'')+'" id="'+id+'" data-model="'+id+'" rows="'+(opts.rows||4)+'" placeholder="'+esc(opts.ph||'')+'">'+esc(val)+'</textarea>';
   else if(opts.type==='select') ctl='<span class="sel"><select class="inp'+(state.errors[id]?' invalid':'')+'" id="'+id+'" data-model="'+id+'">'+opts.options.map(function(o){var v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return '<option value="'+esc(v)+'"'+(String(val)===String(v)?' selected':'')+'>'+esc(l)+'</option>';}).join('')+'</select></span>';
-  else ctl='<input class="inp'+(state.errors[id]?' invalid':'')+'" id="'+id+'" data-model="'+id+'"'+(opts.role?' data-role="'+esc(opts.role)+'"':'')+' type="'+(opts.type||'text')+'" value="'+esc(val)+'" placeholder="'+esc(opts.ph||'')+'"'+(opts.readonly?' readonly':'')+(opts.maxlength?' maxlength="'+opts.maxlength+'"':'')+'>';
+  else ctl='<input class="inp'+(state.errors[id]?' invalid':'')+'" id="'+id+'" data-model="'+id+'"'+(opts.role?' data-role="'+esc(opts.role)+'"':'')+' type="'+(opts.type||'text')+'" value="'+esc(val)+'" placeholder="'+esc(opts.ph||'')+'"'+(opts.readonly?' readonly':'')+(opts.maxlength?' maxlength="'+opts.maxlength+'"':'')+(opts.list?' list="'+esc(opts.list)+'"':'')+'>';
   return '<div class="field"><label for="'+id+'">'+esc(label)+'</label>'+ctl+hint+err+'</div>';
 }
 /* Nhiều dòng Couple theo NewBook.jsx / BookEditor.jsx: Enter thêm dòng, × xoá,
@@ -1381,7 +1382,7 @@ function newBookHTML(){
       field('Slug *','nb-slug',v('nb-slug'),{ph:'ten-bo-moi',hint:'Chữ thường, gạch ngang.'})+
       field('Tác giả gốc *','nb-a',v('nb-a'),{ph:'Tác giả gốc'})+
       field('Năm','nb-year',v('nb-year','2026'))+
-      field('Thể loại','nb-genre',v('nb-genre'),{ph:'Ngôn tình, Học đường',hint:'Phân cách bằng dấu phẩy; thể loại chính đứng đầu.'})+
+      field('Thể loại','nb-genre',v('nb-genre'),{ph:'Ngôn tình, Học đường',list:'dl-genre',hint:'Phân cách bằng dấu phẩy, thể loại chính đứng đầu; gõ vài chữ rồi chọn gợi ý để không lệch chữ hoa/thường.'})+
       field('Tình trạng','nb-st',v('nb-st','Đang cập nhật'),{type:'select',options:stOpts})+
       field('Trạng thái xuất bản','nb-pub',v('nb-pub','draft'),{type:'select',options:pubOpts})+
       field('Hiển thị','nb-vis',v('nb-vis','public'),{type:'select',options:visOpts})+
@@ -1427,7 +1428,7 @@ function editBookHTML(){
       field('Slug *','eb-slug',slug,{ph:'slug-bo-truyen',hint:'Đổi slug cần xác nhận.'})+
       field('Tác giả gốc *','eb-a',m['eb-a'],{ph:'Tác giả gốc'})+
       field('Năm','eb-year',m['eb-year'],{ph:'2026'})+
-      field('Thể loại','eb-genre',m['eb-genre']||'',{ph:'Ngôn tình, Học đường',hint:'Phân cách bằng dấu phẩy; thể loại chính đứng đầu.'})+
+      field('Thể loại','eb-genre',m['eb-genre']||'',{ph:'Ngôn tình, Học đường',list:'dl-genre',hint:'Phân cách bằng dấu phẩy, thể loại chính đứng đầu; gõ vài chữ rồi chọn gợi ý để không lệch chữ hoa/thường.'})+
       field('Tình trạng hoàn thành','eb-st',m['eb-st'],{type:'select',options:stOpts})+
       field('Trạng thái xuất bản','eb-pub',m['eb-pub']||b.pub,{type:'select',options:pubOpts})+
       field('Hiển thị','eb-vis',m['eb-vis']||'public',{type:'select',options:visOpts})+
@@ -3192,6 +3193,6 @@ window.CZ_MOCKUP = {
   SAMPLE_NOTIFS: SAMPLE_NOTIFS, SAMPLE_LOGS: SAMPLE_LOGS
 };
 </script>
-<script src="/admin-real.js?v=633e706a95"></script>
+<script src="/admin-real.js?v=d6e6130a8a"></script>
 </body>
 </html>

@@ -41,6 +41,18 @@ function short(s, n) {
   const cut = s.slice(0, n).replace(/\s+\S*$/, '');
   return (cut || s.slice(0, n)) + '…';
 }
+/* thể loại của một bộ: registry lưu mảng; bản cũ/chuỗi "A, B" vẫn nhận — cùng
+   quy tắc hiển thị với CZ.genresOf ở cz-app.js (bỏ trống, bỏ trùng, giữ thứ tự) */
+function genresOf(n) {
+  const raw = n && n.genre;
+  const arr = Array.isArray(raw) ? raw : (raw ? String(raw).split(',') : []);
+  const out = [];
+  for (let g of arr) {
+    g = String(g == null ? '' : g).replace(/\s+/g, ' ').trim();
+    if (g && !out.includes(g)) out.push(g);
+  }
+  return out;
+}
 function absImg(u) {
   u = String(u || '').trim();
   if (/^https?:\/\//i.test(u)) return u;
@@ -70,6 +82,8 @@ for (const n of lib) {
   const author = String(n.author || '').trim();
   const ld = { '@context': 'https://schema.org', '@type': 'Book', name: title, inLanguage: 'vi', url, image: img, description: desc };
   if (author) ld.author = { '@type': 'Person', name: author };
+  const genres = genresOf(n);                       /* schema.org Book.genre */
+  if (genres.length) ld.genre = genres;
   /* JSON-LD nằm trong <script>: thoát < để mô tả có "</script>" cũng không phá trang */
   const ldJson = JSON.stringify(ld).replace(/</g, '\\u003c');
 

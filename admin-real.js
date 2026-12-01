@@ -33,6 +33,50 @@
     return String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   }
+  /* khoá thể loại: thường + bỏ dấu (đ→d) + gộp khoảng trắng — “Học đường”,
+     “học đường”, “Hoc duong” cùng một khoá, giống CZ.fold ở cz-app.js */
+  function genreKey(x) {
+    return String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
+  }
+  /* Thể loại đã có trong thư viện (01/12, mục 2.1): [{ k, name, c }] — nhiều bộ
+     xếp trước, rồi theo tên. Dùng để (1) gợi ý trong ô nhập qua datalist
+     #dl-genre, (2) sửa lại chữ khi lưu: gõ “học đường” mà thư viện đã có “Học
+     đường” thì lưu đúng “Học đường”, nếu không bộ lọc ở trang chủ sẽ hiện hai
+     thể loại nhìn giống hệt nhau. exceptSlug = bộ đang sửa (không tự làm chuẩn
+     theo chính nó cũng chẳng sao, bỏ đi cho gọn). */
+  function genreCatalog(exceptSlug) {
+    /* mỗi khoá nhớ MỌI cách viết gặp được kèm số lần; tên đại diện = cách viết
+       gặp nhiều nhất, hoà thì ưu tiên bản có chữ hoa (“Ngôn tình” > “ngôn tình”),
+       vẫn hoà thì lấy bản gặp trước */
+    var map = {}, out = [];
+    (S.books || []).forEach(function (b) {
+      if (exceptSlug && b.id === exceptSlug) return;
+      String(b.genre || '').split(/[,;]+/).forEach(function (x) {
+        x = x.replace(/\s+/g, ' ').trim();
+        if (!x) return;
+        var k = genreKey(x);
+        if (!map[k]) { map[k] = { k: k, c: 0, seen: 0, vars: {} }; out.push(map[k]); }
+        map[k].c++;
+        if (!map[k].vars[x]) map[k].vars[x] = { n: 0, first: map[k].seen++ };
+        map[k].vars[x].n++;
+      });
+    });
+    return out.map(function (g) {
+      g.name = Object.keys(g.vars).sort(function (a, b) {
+        var va = g.vars[a], vb = g.vars[b];
+        return (vb.n - va.n) || ((b.match(/[A-Z]/g) || []).length - (a.match(/[A-Z]/g) || []).length) || (va.first - vb.first);
+      })[0];
+      return g;
+    }).sort(function (a, b) { return (b.c - a.c) || a.name.localeCompare(b.name, 'vi'); });
+  }  function fillGenreDatalist() {
+    var dl = D.getElementById('dl-genre');
+    if (!dl) return;
+    var html = genreCatalog().map(function (g) { return '<option value="' + esc(g.name) + '"></option>'; }).join('');
+    if (dl.dataset.sig !== html) { dl.dataset.sig = html; dl.innerHTML = html; }
+  }
+  window.__czGenreCatalog = genreCatalog;
+  window.__czMetaFromForm = metaFromForm;
   function touch(reg, note) {
     reg.rev = nowStamp();
     reg.source = { synced: new Date().toISOString(), note: note || 'sửa từ admin ssochuz (giao diện mới)' };
@@ -172,6 +216,7 @@
     });
     REG.lib = lib;      /* findMeta/titleOf đọc REG.lib — để nguyên dòng rác là ném lỗi */
     S.books = lib.map(metaToBook);
+    fillGenreDatalist();
     var choice = (Array.isArray(REG.editorChoice) && REG.editorChoice.length)
       ? REG.editorChoice
       : ((REG.settings && Array.isArray(REG.settings.editorChoice)) ? REG.settings.editorChoice : []);
@@ -1234,8 +1279,16 @@
        viện); cắt khoảng trắng thừa, bỏ trùng, giữ thứ tự nhập (chính đứng đầu). */
     var graw = m.genre != null ? m.genre : (out.genre != null ? out.genre : '');
     if (Array.isArray(graw)) graw = graw.join(', ');
-    var gl = [];
-    String(graw).split(/[,;]+/).forEach(function (x) { x = x.replace(/\s+/g, ' ').trim(); if (x && gl.indexOf(x) < 0) gl.push(x); });
+    /* chữ hoa/thường của tên thể loại lấy theo bản đã có trong thư viện (cùng
+       khoá genreKey) — xem genreCatalog(); trùng khoá thì chỉ giữ lần đầu */
+    var canon = {}, gl = [];
+    genreCatalog(base && base.slug).forEach(function (g) { canon[g.k] = g.name; });
+    String(graw).split(/[,;]+/).forEach(function (x) {
+      x = x.replace(/\s+/g, ' ').trim();
+      if (!x) return;
+      x = canon[genreKey(x)] || x;
+      if (!gl.some(function (y) { return genreKey(y) === genreKey(x); })) gl.push(x);
+    });
     if (gl.length) out.genre = gl; else delete out.genre;
     out.pubStatus = m.pubStatus || out.pubStatus || 'published';
     out.visibility = m.visibility || out.visibility || 'public';
@@ -3483,6 +3536,7 @@
   }, true);
 
   D.addEventListener('focusin', function (e) {
+    if (e.target && /^(nb|eb)-genre$/.test(e.target.id)) fillGenreDatalist();   /* gợi ý luôn mới nhất */
     var ed = e.target && e.target.id === 'editor' ? e.target : null;
     if (!ed) return;
     try { if (D.execCommand) D.execCommand('defaultParagraphSeparator', false, 'p'); } catch (err) {}

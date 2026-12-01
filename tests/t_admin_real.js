@@ -26,6 +26,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------------- Worker giả: KV trong RAM ---------------- */
 const registry = JSON.parse(R('data/registry.json'));
+/* thể loại (01/12, mục 2.1): registry thật chưa nhập — trồng ở HAI BỘ CUỐI để thử
+   gợi ý + chuẩn hoá chữ khi lưu mà không đụng bộ nào bài này ghi/sửa */
+(function () {
+  const n = registry.lib.length;
+  registry.lib[n - 1].genre = ['Ngôn tình', 'Học đường'];
+  registry.lib[n - 2].genre = 'ngôn tình';
+})();
 const bookSeed = JSON.parse(R('data/book/bake-love-feelings.json'));
 const KV = {
   registry: JSON.parse(JSON.stringify(registry)),
@@ -200,6 +207,19 @@ function confirmStrong(phrase) {
   const libCount = registry.lib.length;
   ok(w.CZ_MOCKUP.SAMPLE_METRICS[0].n === String(libCount), 'Dashboard hiện đúng ' + libCount + ' bộ từ KV');
   ok(S().books.length === libCount && S().books.some(b => b.t === registry.lib[0].title), 'state.books = registry.lib thật');
+  /* ---- 2b · thể loại: datalist gợi ý + lưu lấy chữ theo bản đã có (§40) ---- */
+  {
+    const dl = $('#dl-genre');
+    const opts = dl ? [...dl.querySelectorAll('option')].map(o => o.value) : [];
+    ok(opts.indexOf('Ngôn tình') >= 0 && opts.indexOf('Học đường') >= 0 && opts.indexOf('ngôn tình') < 0,
+      '#dl-genre gợi ý thể loại có trong thư viện, một khoá một tên (thấy ' + JSON.stringify(opts) + ')');
+    ok(/opts\.list\?' list="'/.test(R('mockup/ssochuz-admin-mockup.html')) && (R('mockup/ssochuz-admin-mockup.html').match(/list:'dl-genre'/g) || []).length === 2,
+      'ô Thể loại (thêm bộ + sửa bộ) gắn list="dl-genre"');
+    let mg = null;
+    try { mg = w.__czMetaFromForm({}, { title: 'Bộ Mới', slug: 'bo-moi', genre: 'ngôn tình, Ngôn Tình, học đường, Cổ trang' }, []); } catch (e) { mg = { err: String(e) }; }
+    ok(!!mg && Array.isArray(mg.genre) && mg.genre.join('|') === 'Ngôn tình|Học đường|Cổ trang',
+      'lưu thể loại: chữ theo bản đã có (cùng khoá không dấu), bỏ trùng, thể loại mới giữ nguyên chữ (thấy ' + JSON.stringify(mg && (mg.genre || mg.err)) + ')');
+  }
   ok(!/DỮ LIỆU MẪU|MẪU|mẫu|mô phỏng/.test(w.document.getElementById('view').textContent), '#view không còn nhãn prototype');
   ok(S().comments.length === 2 && S().comments[0].r === 'Độc giả A', 'bình luận từ /api/admin/comments');
   ok(S().reports.length === 3 && S().reports[0].by === 'Bạn đọc B', 'báo lỗi từ /api/admin/reports');
