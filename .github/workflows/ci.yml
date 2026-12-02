@@ -110,7 +110,7 @@ jobs:
       - name: Khởi động dev_server (8000 tĩnh + 8001 có API) và chờ sẵn sàng
         run: |
           nohup python3 tools/dev_server.py --port 8000 > /tmp/dev_server.log 2>&1 &
-          nohup python3 tools/dev_server.py --port 8001 --api http://localhost:8001 > /tmp/dev_server_api.log 2>&1 &
+          nohup python3 tools/dev_server.py --port 8001 --api http://127.0.0.1:8001 > /tmp/dev_server_api.log 2>&1 &
           for i in $(seq 1 60); do
             if curl -fsS -o /dev/null http://127.0.0.1:8000/ && curl -fsS -o /dev/null http://127.0.0.1:8001/; then echo "dev_server sẵn sàng"; exit 0; fi
             sleep 1
@@ -141,6 +141,6 @@ jobs:
             fi
           }
           run_one docx  node tests/t_docx_browser.js
-          run_one layout env LAYOUT_BROWSER_BASE=http://localhost:8001 node tests/t_layout_browser.js
-          run_one space  env SPACE_BROWSER_BASE=http://localhost:8001 node tests/t_space_browser.js
+          run_one layout env LAYOUT_BROWSER_BASE=http://127.0.0.1:8001 node tests/t_layout_browser.js
+          run_one space  env SPACE_BROWSER_BASE=http://127.0.0.1:8001 node tests/t_space_browser.js
           exit "$fail"
