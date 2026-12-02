@@ -195,3 +195,33 @@ Bài kiểm **mới**: `t_registry_validate.mjs`, `t_vote_queue.mjs`,
 Hành vi người đọc **không đổi**: cùng số phiếu, cùng thời điểm phiếu có hiệu
 lực (chỉ khác là nó tới KV theo nhịp gộp thay vì từng cú bấm), cùng trung bình
 sao, cùng giao diện.
+
+---
+
+## 7 · Sau khi push: bốn lỗi CI tự bắt được (02/12 chiều)
+
+Push nhánh lần đầu thì CI đỏ. Nguyên nhân **không** nằm trong mã người đọc —
+cả bốn đều ở đường kiểm thử / build:
+
+1. **CSS `.sgf` chỉ nằm trong tệp sinh.** `admin.html` sinh ra từ
+   `mockup/ssochuz-admin-mockup.html`; khối CSS gợi ý sửa chính tả viết tay
+   thẳng vào bản sinh nên `npm run build` xoá mất, và bước “Kiểm bản build tái
+   lập” (`git diff --exit-code`) sẽ đỏ. Đưa khối về nguồn, build lại — kèm
+   `?v=` mới (`7c7adbbdaa`, trước là hash cũ từ `ad4d1cf`).
+2. **Hai lỗi kiểu Worker** (`npm run check:worker`): `rec` gán trong callback
+   `forEach` bị `tsc` coi là vẫn `null`; `parseInt(prev.s)` khi `prev.s` đã là
+   `number`. Sửa bằng vòng `for` và `Math.trunc` — không đổi hành vi.
+3. **`tests/docx_fixture.js` mượn `jszip` qua `mammoth` của gói GỐC.** Job
+   `browser` chỉ `npm ci` trong `tests/` ⇒ runner không có `mammoth`, bài DOCX
+   đỏ ngay dòng nạp fixture. Đây là lý do **job `browser` chưa từng xanh trong
+   CI** dù ở máy vẫn đạt. Nay `jszip` là devDependency của `tests/`.
+4. **`localhost` vs `127.0.0.1`.** `dev_server.py` nghe IPv4; nếu `localhost`
+   phân giải ra `::1` trước (chuyện thường trên runner) thì cổng 8001 không trả
+   lời. Đổi `--api` và `BASE` của hai bài sang `127.0.0.1`.
+
+Thêm: bước chạy 3 bài browser nay **chạy hết cả 3** rồi mới báo lỗi (bản trước
+`set -e` dừng ngay bài đầu), và phát `::error` cho từng bài hỏng — annotation
+đọc được qua `api.github.com` trong khi log thô nằm ở host khác.
+
+Lưu ý về thời điểm: chiều 02/12 GitHub Actions có sự cố toàn hệ thống
+(`major_outage`, 16:26–…), nên các commit sau `f3ca335` phải chờ mới có run.
