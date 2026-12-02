@@ -3933,7 +3933,9 @@ async function postVote(req, env, cors) {
      được phiếu cũ, nếu không lại là bệnh “bỏ thích mà số không giảm”. */
   const idsWant = want ? [who] : ids;
   let rec = null;
-  idsWant.forEach((x) => { rec = queueVote(slug, ch, x, want); });
+  /* vòng for thay cho forEach: trình kiểm kiểu theo dõi được phép gán trong
+     thân vòng (gán trong callback thì nó coi `rec` vẫn là null). */
+  for (const x of idsWant) rec = queueVote(slug, ch, x, want);
   const changed = (want === 1) !== hasBefore;
   if (_vq.size > VOTEQ_MAX) await flushStats(env);
   else scheduleFlush(env, { waitUntil() {} });
@@ -4136,7 +4138,7 @@ async function postRate(req, env, cors) {
         const all = await rateAggOf(env, true);        /* tổng của MỌI bộ: 1 khoá duy nhất */
         const vals = await rateValsOf(env);            /* điểm từng người: CÙNG blob */
         const agg = all[slug] || (all[slug] = { sum: 0, n: 0 });
-        const prevStar = Math.max(1, Math.min(5, parseInt(prev.s, 10) || 5));
+        const prevStar = Math.max(1, Math.min(5, Math.trunc(prev.s) || 5));
         if (prev.s) { agg.sum = Math.max(0, (agg.sum || 0) - prevStar); agg.n = Math.max(0, (agg.n || 0) - 1); }
         if (want > 0) { agg.sum = (agg.sum || 0) + want; agg.n = (agg.n || 0) + 1; }
         mine = { sum: Math.max(0, agg.sum || 0), n: Math.max(0, agg.n || 0) };
