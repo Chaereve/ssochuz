@@ -155,13 +155,23 @@ const { makeDocx } = require('./docx_fixture');
       'đậm/nghiêng phải còn sau sanitizer (nhận: ' + JSON.stringify(writes[0].body.chapters.map((c) => String(c.html || '').slice(0, 70))) + ')'
     );
 
-    /* “Thay thế”: DOCX ngắn thay cả bộ, không để lại nháp cũ */
+    /* “Thay thế”: DOCX ngắn thay cả bộ, không để lại nháp cũ.
+       PHẢI chờ modal mới thay modal cũ (dùng nội dung tệp làm dấu): bản trước
+       chỉ `waitFor('.modal')` — modal cũ còn trên màn hình thì nó “đạt” NGAY,
+       còn trên runner chậm modal cũ đã đóng mà modal mới chưa mở thì đỏ oan. */
     await input.setInputFiles({
       name: 'replace.docx',
       mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       buffer: await makeDocx(['Chương 9', [{ t: 'Mới hoàn toàn', b: true, i: true }]]),
     });
-    await page.locator('#modalRoot .modal').first().waitFor({ timeout: 60000 });
+    await page.waitForFunction(
+      () => {
+        const m = document.querySelector('#modalRoot .modal');
+        return !!m && m.innerText.includes('replace.docx');
+      },
+      null,
+      { timeout: 60000 }
+    );
     await page.locator('#importModeSel').selectOption('replace');
     page.once('dialog', (d) => d.accept());
     const before = writes.length;
