@@ -120,9 +120,27 @@ jobs:
       # Ba bài chạy TUẦN TỰ và dừng ngay khi một bài đỏ: trước đây `run:` nhiều
       # dòng vẫn tiếp tục sau lỗi, log cuối chỉ còn lỗi của bài cuối nên rất khó
       # biết bài nào hỏng thật.
+      # Ghi log từng bài ra tệp rồi gom lỗi thành ANNOTATION: annotation đọc được
+      # qua api.github.com, còn log thô của job thì nằm ở results-receiver (có nơi
+      # chặn host đó ⇒ không xem được). Nhờ vậy khi đỏ vẫn thấy nguyên nhân ngay
+      # trong phần tóm tắt của lần chạy.
       - name: Chạy 3 bài browser (DOCX, layout, My Space)
         run: |
-          set -e
-          echo "── t_docx_browser"; node tests/t_docx_browser.js
-          echo "── t_layout_browser"; LAYOUT_BROWSER_BASE=http://localhost:8001 node tests/t_layout_browser.js
-          echo "── t_space_browser"; SPACE_BROWSER_BASE=http://localhost:8001 node tests/t_space_browser.js
+          mkdir -p /tmp/blog
+          fail=0
+          run_one() {
+            name="$1"; shift
+            if "$@" > /tmp/blog/"$name".log 2>&1; then
+              echo "── $name: ĐẠT"; tail -2 /tmp/blog/"$name".log
+            else
+              echo "── $name: HỎNG"
+              tail -40 /tmp/blog/"$name".log
+              msg=$(tail -12 /tmp/blog/"$name".log | sed 's/%/%25/g; s/\r//g' | sed ':a;N;$!ba;s/\n/%0A/g')
+              echo "::error title=browser $name::${msg}"
+              fail=1
+            fi
+          }
+          run_one docx  node tests/t_docx_browser.js
+          run_one layout env LAYOUT_BROWSER_BASE=http://localhost:8001 node tests/t_layout_browser.js
+          run_one space  env SPACE_BROWSER_BASE=http://localhost:8001 node tests/t_space_browser.js
+          exit "$fail"
