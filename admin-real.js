@@ -115,6 +115,60 @@
     var btn = box.closest('.field').querySelector('.sgt');
     if (btn) btn.setAttribute('aria-expanded', show ? 'true' : 'false');
   }
+  /* §43+ (02/12/2026) · hai hàng lấy từ DỮ LIỆU THẬT, không tốn lượt đọc KV:
+     · coOccur: thể loại thường ĐI CÙNG những gì đang có trong ô (đếm trên
+       S.books, bỏ chính bộ đang sửa);
+     · nearMiss: phần gõ chưa khớp thư viện → gợi ý chữ đúng (“Hoc duong” →
+       “Học đường”, ≤2 phép sửa trên khoá bỏ dấu). */
+  /* slug của BỘ ĐANG SỬA (#eb-genre) để coOccur bỏ chính nó khi đếm */
+  function genreFieldSlug(input) {
+    if (!input) return '';
+    if (input.id === 'eb-genre') return String((S.models && S.models['eb-slug']) || '');
+    return input.dataset && input.dataset.slug ? String(input.dataset.slug) : '';
+  }
+  function coOccur(input) {
+    var cur = splitGenres(input.value).map(genreKey);
+    if (!cur.length) return [];                 /* ô trống ⇒ rỗng (xem ghi chú đầu mục) */
+    var self = genreFieldSlug(input), have = {};
+    (S.books || []).forEach(function (b) {
+      if (!b || (self && (b.id === self || b.slug === self))) return;
+      var gs = splitGenres(b.genre), gk = gs.map(genreKey);
+      if (!gk.some(function (k) { return cur.indexOf(k) >= 0; })) return;
+      gk.forEach(function (k, i) {
+        if (cur.indexOf(k) >= 0) return;
+        if (!have[k]) have[k] = { k: k, name: gs[i], c: 0 };
+        have[k].c++;
+      });
+    });
+    return Object.keys(have).map(function (k) { return have[k]; })
+      .sort(function (a, b) { return (b.c - a.c) || a.name.localeCompare(b.name, 'vi'); });
+  }
+  function editDist(a, b, max) {                 /* Levenshtein trên chuỗi bỏ dấu */
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var p = [], c, i, j;
+    for (j = 0; j <= b.length; j++) p[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      c = [i];
+      for (j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      p = c;
+    }
+    return p[b.length];
+  }
+  function nearMiss(input) {
+    var names = splitGenres(input.value), used = genreCatalog(), out = [];
+    names.forEach(function (n) {
+      var k = genreKey(n), best = null;
+      if (used.some(function (g) { return g.name === n; })) return;   /* đúng chữ rồi */
+      used.forEach(function (g) {
+        /* cùng khoá, khác chữ ⇒ gợi ý một bấm cho đúng chữ thư viện */
+        if (g.k === k) { if (g.name !== n && (!best || best.d > 0)) best = { d: 0, g: g, kind: 'chữ' }; return; }
+        var d = editDist(k, g.k, 2);
+        if (d <= 2 && (!best || d < best.d || (d === best.d && !best.kind && g.c > best.g.c))) best = { d: d, g: g, kind: 'typo' };
+      });
+      if (best) out.push({ from: n, to: best.g.name, d: best.d, kind: best.kind });
+    });
+    return out;
+  }
   function renderGenreSuggest(input) {
     var box = genreSuggestBox(input, true); if (!box) return;
     var opened = String(box.dataset.open || '').split('|');
@@ -136,11 +190,44 @@
         shown.join('') + (chips.length > SG_CAP ? '<button type="button" class="sgx" data-x="' + esc(label) + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '">' +
           (isOpen ? 'Thu gọn' : '＋' + more + ' khác') + '</button>' : '') + '</span></div>';
     };
+    /* “Cùng xuất hiện” đứng đầu để bấm tiếp */
+    /* lọc theo KHOÁ (bỏ dấu): “ngôn tình” đã chọn thì “Ngôn tình” không gợi lại */
+    var co = coOccur(input).filter(function (g) { return curK.indexOf(g.k) < 0; });
+    var coK = co.map(function (g) { return g.k; });            /* tránh một tên nằm hai hàng */
+    var near = nearMiss(input), nearTo = near.map(function (x) { return genreKey(x.to); });
+    /* hàng “Có thể là…”: chỉ hiện khi người gõ CÓ gì đó chưa trùng thư viện */
+    var typoRow = near.length
+      ? '<div class="sgr" data-row="Có thể là…"><span class="sgl">Có thể là…</span><span class="sgb">' +
+        near.map(function (x) {
+          return '<button type="button" class="sgf" data-from="' + esc(x.from) + '" data-g="' + esc(x.to) +
+            '"><s>' + esc(x.from) + '</s> → ' + esc(x.to) + '</button>';
+        }).join('') + '</span></div>'
+      : '';
     var html = row('Đã chọn', cur.map(function (n) { return chip(n, 0, true); }));
-    html += row('Đã dùng trong thư viện', used.filter(function (g) { return curK.indexOf(g.k) < 0; }).map(function (g) { return chip(g.name, g.c, false); }));
+    html += typoRow;
+    html += row('Cùng xuất hiện', co.map(function (g) { return chip(g.name, g.c, false); }));
+    html += row('Đã dùng trong thư viện', used.filter(function (g) {
+      return curK.indexOf(g.k) < 0 && coK.indexOf(g.k) < 0 && nearTo.indexOf(g.k) < 0;
+    }).map(function (g) { return chip(g.name, g.c, false); }));
     html += row('Gợi ý', presets.map(function (p) { return chip(p, 0, false); }));
     if (box.dataset.sig !== html) { box.dataset.sig = html; box.innerHTML = html; }
     if (box.hidden && box.dataset.show) genreSuggestOpen(input, true);
+  }
+  /* bấm gợi ý sửa chính tả: thay đúng phần sai, giữ phần khác */
+  function fixGenreInField(input, from, to) {
+    var fk = genreKey(from), parts = String(input.value || '').split(/[,;]+/);
+    var out = [], seen = {};
+    parts.forEach(function (x) {
+      var t = x.replace(/\s+/g, ' ').trim();
+      if (!t) return;
+      if (genreKey(t) === fk) t = to;
+      var k = genreKey(t);
+      if (seen[k]) return;
+      seen[k] = 1; out.push(t);
+    });
+    input.value = out.join(', ');
+    renderGenreSuggest(input);
+    input.dispatchEvent(new Event('change', { bubbles: true }));
   }
   function toggleGenreInField(input, name) {
     var k = genreKey(name), parts = String(input.value || '').split(/[,;]+/).map(function (x) { return x.trim(); });
@@ -3653,6 +3740,15 @@
       var xb2 = genreSuggestBox(xi, false), lab = xb.dataset.x, op = String(xb2.dataset.open || '').split('|').filter(Boolean);
       xb2.dataset.open = op.indexOf(lab) >= 0 ? op.filter(function (l) { return l !== lab; }).join('|') : op.concat(lab).join('|');
       renderGenreSuggest(xi); genreSuggestOpen(xi, true);
+      return;
+    }
+    /* gợi ý sửa chính tả (.sgf) phải xử lý TRƯỚC .sgc vì cùng mang data-g */
+    var fb = t.closest('.sg .sgf[data-from]');
+    if (fb) {
+      var fi = D.getElementById(fb.closest('.sg').dataset.for); if (!fi) return;
+      e.preventDefault();
+      fixGenreInField(fi, fb.dataset.from, fb.dataset.g);
+      fi.focus({ preventScroll: true });
       return;
     }
     var b = t.closest('.sg .sgc[data-g]');

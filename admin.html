@@ -276,6 +276,12 @@ select.inp{appearance:none;padding-right:32px;cursor:pointer}
 .sgc.on{border-color:var(--acc);background:var(--acc-soft)}
 .sgc.on::before{content:'✓';font-size:10px;color:var(--acc)}
 .sgc.on .c{color:var(--mut)}
+/* §43+ (02/12/2026): gợi ý SỬA CHÍNH TẢ — “Hoc duong → Học đường”; viền đứt để
+   không lẫn với chip chọn/bỏ (.sgc). Bấm là ĐỔI, không phải thêm. */
+.sgf{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:99px;background:none;color:var(--txt);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;border:1px dashed var(--warn,#b7791f)}
+.sgf s{color:var(--dim)}
+.sgf:hover{border-style:solid;border-color:var(--acc);color:var(--acc)}
+.sgf:hover s,.sgf:focus-visible{color:var(--mut);outline:2px solid var(--ring);outline-offset:2px}
 .sgc:focus-visible,.sgx:focus-visible,.sgt:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .sgx{display:inline-flex;align-items:center;height:28px;padding:0 10px;border:1px dashed var(--bd2);border-radius:99px;background:transparent;color:var(--mut);font-size:11px;line-height:1;cursor:pointer}
 .sgx:hover{color:var(--acc);border-color:var(--acc)}

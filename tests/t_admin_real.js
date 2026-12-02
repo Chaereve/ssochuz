@@ -328,6 +328,69 @@ function confirmStrong(phrase) {
     sgt.click(); await tick(2);
     gi.value = ''; gi.dispatchEvent(new w.Event('change', { bubbles: true })); gi.dispatchEvent(new w.Event('input', { bubbles: true })); await tick(2);
     ok(S().models['nb-genre'] === '' && !sg.querySelector('.sgc.on') && !sg.hidden, 'xoá hết ⇒ không còn nút .on, bảng vẫn mở, model rỗng (bộ QA tạo ra không mang thể loại)');
+    /* ---- 3c · NÂNG CẤP 02/12/2026: “Cùng xuất hiện” + gợi ý sửa chính tả ----
+       §43 chỉ có hàng “Gợi ý” cố định 30 tên. Nay bảng còn đọc DỮ LIỆU THẬT:
+       thể loại thường đi cùng thể loại đang chọn (hàng “Cùng xuất hiện”) và
+       gợi ý chuẩn/sửa chữ cho phần người đang gõ (hàng “Có thể là…”). */
+    gi.dispatchEvent(new w.FocusEvent('focusin', { bubbles: true })); await tick(2);
+    /* Dữ liệu thật của bài này: chỉ 2 bộ có thể loại, cả hai đều là
+       ["Ngôn tình", "Học đường"]. Đang có “Ngôn tình” trong ô ⇒ “Học đường” bị
+       loại (đã chọn), và KHÔNG còn thể loại nào khác đi cùng ⇒ hàng “Cùng xuất
+       hiện” phải RỖNG chứ không được bịa. Đây chính là điều cần khoá: hàng này
+       chỉ hiện khi dữ liệu thật có gì để nói. */
+    /* bắn CẢ 'input' (người gõ) — 'change' một mình không vẽ lại bảng gợi ý */
+    const typeGenre = async (v) => {
+      gi.value = v;
+      gi.dispatchEvent(new w.Event('input', { bubbles: true }));
+      gi.dispatchEvent(new w.Event('change', { bubbles: true }));
+      await tick(2);
+      if (sg.hidden) { sgt.click(); await tick(2); }
+    };
+    await typeGenre('Ngôn tình');
+    if (sg.hidden) { sgt.click(); await tick(2); }
+    const coRow1 = sg.querySelector('.sgr[data-row="Cùng xuất hiện"]');
+    const coNames1 = coRow1 ? [...coRow1.querySelectorAll('.sgc')].map(b => b.dataset.g) : [];
+    ok(coNames1.indexOf('Ngôn tình') < 0, 'không gợi ý lại thể loại ĐANG có trong ô');
+    /* “Học đường” KHÔNG nằm trong ô ở lượt này; dòng dưới kiểm đúng điều cần:
+       thể loại đã có trong ô (dù khác chữ) không được gợi ý lại. */
+    ok(coNames1.indexOf('ngôn tình') < 0, 'không gợi ý lại thể loại đã có trong ô ở dạng khác chữ');
+    /* Đổi sang “Học đường”: hai bộ trong dữ liệu là
+         · love-in-the-fast-lane = [Ngôn tình, Học đường]
+         · nakira-la-mot-ke-nhan-tam = ngôn tình
+       Đang CÓ “Học đường” trong ô ⇒ chỉ bộ love… khớp, mà bộ này cũng có
+       “Ngôn tình” ⇒ hàng phải gợi ý “Ngôn tình”. */
+    await typeGenre('Học đường');
+    const coRow = sg.querySelector('.sgr[data-row="Cùng xuất hiện"]');
+    if (!coRow) {
+      console.log('DEBUG S.books =', JSON.stringify((S().books || []).map(b => ({ id: b.id, genre: b.genre }))));
+    }
+    ok(!!coRow, 'chọn “Học đường” ⇒ có hàng “Cùng xuất hiện” (bộ love… có cả “Ngôn tình”)');
+    if (coRow) {
+      const coNames = [...coRow.querySelectorAll('.sgc')].map(b => b.dataset.g);
+      ok(coNames.indexOf('Ngôn tình') >= 0, '“Ngôn tình” đi cùng “Học đường” trong thư viện ⇒ phải được gợi ý (thấy ' + JSON.stringify(coNames) + ')');
+      ok(coNames.indexOf('Học đường') < 0, 'không gợi ý lại thể loại đang có trong ô');
+      const dupWith = [...sg.querySelectorAll('.sgr[data-row="Đã dùng trong thư viện"] .sgc')].map(b => b.dataset.g)
+        .filter(n => coNames.indexOf(n) >= 0);
+      ok(dupWith.length === 0, 'một tên không nằm ở CẢ “Cùng xuất hiện” lẫn “Đã dùng trong thư viện”: ' + JSON.stringify(dupWith));
+    }
+    /* ô TRỐNG ⇒ hàng “Cùng xuất hiện” phải biến mất, nhường chỗ cho “Đã dùng
+       trong thư viện” giữ đủ tên (hồi quy 02/12: hàng này nuốt sạch tên khác). */
+    await typeGenre('');
+    ok(!sg.querySelector('.sgr[data-row="Cùng xuất hiện"]'), 'ô trống ⇒ không có hàng “Cùng xuất hiện”');
+    ok(!!sg.querySelector('.sgr[data-row="Đã dùng trong thư viện"]'), 'ô trống ⇒ “Đã dùng trong thư viện” vẫn đủ tên');
+    /* gõ sai dấu ⇒ hàng “Có thể là…” gợi ý chuẩn chữ, bấm MỘT lần là đổi xong */
+    gi.value = 'học đừong'; gi.dispatchEvent(new w.Event('input', { bubbles: true }));
+    sgt.click(); await tick(2); if (sg.hidden) { sgt.click(); await tick(2); }
+    const typoRow = sg.querySelector('.sgr[data-row="Có thể là…"]');
+    const typoBtn = typoRow && typoRow.querySelector('.sgf[data-from]');
+    ok(!!typoBtn, 'gõ lệch dấu ⇒ có nút sửa chính tả .sgf (' + (typoRow ? typoRow.textContent.trim().slice(0, 40) : 'không có hàng') + ')');
+    if (typoBtn) {
+      ok(typoBtn.dataset.g === 'Học đường', 'gợi ý đúng chữ thư viện “Học đường” (thấy “' + typoBtn.dataset.g + '”)');
+      typoBtn.click(); await tick(2);
+      ok(gi.value === 'Học đường', 'bấm gợi ý sửa ⇒ ô đổi sang “Học đường” (thấy “' + gi.value + '”)');
+      ok(S().models['nb-genre'] === 'Học đường', 'model theo ô sau khi sửa (thấy “' + S().models['nb-genre'] + '”)');
+      ok(!sg.querySelector('.sgr[data-row="Có thể là…"]'), 'sửa xong ⇒ hàng “Có thể là…” biến mất');
+    }
   }
   click('[data-act="submit-new"]');
   await tick(12);

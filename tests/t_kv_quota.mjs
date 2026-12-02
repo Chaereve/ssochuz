@@ -143,6 +143,9 @@ const errors = [];
     const r0 = await call('POST', '/api/vote', { body: { slug: 'quota-truyen', vote: 1, vid: 'may-vote' } });
     const r1 = await call('POST', '/api/vote', { body: { slug: 'quota-truyen', vote: 1, vid: 'may-vote' } });
     ck('bầu/phiếu đầu ghi số liệu', !!(r0.body && r0.body.changed), r0.body && r0.body.changed, true);
+    /* 02/12/2026: phiếu vào HÀNG ĐỢI RAM, không ghi KV mỗi cú bấm (xem
+       t_vote_queue.mjs). “Không đổi” vẫn đúng nghĩa: `changed:false`; còn số
+       lượt ghi phải là 0 cho dữ liệu (chỉ bộ đếm chống spam `rl:` mới ghi). */
     ck('bầu/bầu lại không đổi → không ghi thêm', !!(r1.body && r1.body.changed === false), r1.body && r1.body.changed, false);
     ck('bầu/2 lượt chỉ tốn ≤4 lượt ghi KV', kv.writes <= 4, kv.writes, '≤ 4');
   }
@@ -160,7 +163,10 @@ const errors = [];
     eq('gộp khoá cũ/điểm bộ B giữ nguyên', [(it0['legacy-b'] || {}).rating, (it0['legacy-b'] || {}).ratingCount], [4, 2]);
     eq('gộp khoá cũ/chỉ 1 lượt LIST cho cả lần gộp', kv.lists, 1);
     const blob = JSON.parse((kv.m.get('rateagg') || {}).value || '{}');
-    eq('gộp khoá cũ/đánh dấu đã gộp (m:1)', [blob.v, blob.m], [1, 1]);
+    /* v:2 (02/12/2026) = blob có thêm `u` (điểm của từng người) — nhờ vậy một
+       cú chấm sao chỉ tốn MỘT lượt ghi thay vì hai. `m:1` giữ nguyên nghĩa
+       “đã gộp khoá rateagg:<slug> cũ”. */
+    eq('gộp khoá cũ/đánh dấu đã gộp (m:1)', [blob.v, blob.m], [2, 1]);
     const listsAfter = kv.lists;
     const readsAfter = kv.reads;
     for (let i = 0; i < 5; i++) await call('GET', '/api/stats');
@@ -221,14 +227,18 @@ const errors = [];
 
     /* E2. Worker đếm thật */
     b.resetReadMeter();
-    const h1 = await call('GET', '/api/health');
+    /* ?fresh=1 cho CẢ hai lần: health() giờ cache 20 giây trong RAM (02/12/2026);
+       không bỏ cache thì h1 có thể là bản của lượt trước (đo được delta -97). */
+    const h1 = await call('GET', '/api/health?fresh=1');
     const st1 = (h1.body || {}).stats || {};
     ck('health/có readsToday (A2)', typeof st1.readsToday === 'number', st1.readsToday, 'number');
     eq('health/có trần đọc 100.000', st1.readBudget, 100000);
     await call('GET', '/api/registry');
     await call('GET', '/api/registry');
     await call('GET', '/api/stats');
-    const h2 = await call('GET', '/api/health');
+    /* health() có cache RAM 20 giây (02/12/2026) — lần đọc thứ hai PHẢI bỏ cache
+       để thấy bộ đếm mới; nếu không, delta = 0 và bài kiểm tưởng Worker không đếm. */
+    const h2 = await call('GET', '/api/health?fresh=1');
     const st2 = (h2.body || {}).stats || {};
     ck('đọc/3 lượt gọi thật làm bộ đếm tăng ≥ 3', st2.readsToday - st1.readsToday >= 3, st2.readsToday - st1.readsToday, '≥ 3');
 

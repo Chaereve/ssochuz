@@ -71,6 +71,18 @@
 # Đích là URL sạch, KHÔNG trỏ về .html (sẽ vòng lặp 308 như /truyen cũ).
 /chuyen-the.html   /chuyen-the   200
 /chuyen-the/       /chuyen-the   200
+# --- d) MỤC LỤC DẠNG THƯ MỤC: LUÔN CÓ DẤU "/" Ở CUỐI ---
+# /the-loai, /tac-gia, /couple, /boc-bai là thư mục có index.html. Cloudflare
+# Pages tự 308 thêm dấu "/" rồi mới phục vụ — người dùng thấy MỘT nhảy, nhưng
+# công cụ đo (Lighthouse, Search Console) tính cả chuỗi 308 → 200 và mất một
+# vòng. Khai báo 301 tường minh để chỉ còn MỘT nhảy, và để đích luôn có "/"
+# (đây là dạng 301 duy nhất trong tệp này mà đích KHÔNG phải tệp phẳng).
+# KHÔNG khai báo luật ngược (thêm "/") — Pages không cho 3xx về chính nó và
+# bản có "/" vốn đã được phục vụ 200 sẵn.
+/the-loai      /the-loai/    301
+/tac-gia       /tac-gia/     301
+/couple        /couple/      301
+/boc-bai       /boc-bai/     301
 /my-space/    /my-space    200
 /profile/     /profile     200
 # /admin = admin.html (giao diện thiết kế MỚI + admin-real.js ghi KV thật).

@@ -258,8 +258,14 @@ function gzipSize(relPath) {
          đọc số chương từ /api/book cho từng bộ, và khối Sức khoẻ KV ở Cài đặt.
          Đây vẫn là màn hình quản trị trên máy tính; ngân sách trang ĐỌC
          (home/reader/…) không đổi. DOCS_HTML lịch sử được sinh thành
-         admin-docs.html và chỉ tải khi mở modal, không tính vào payload đầu. */
-      maxGzipKb: 125,
+         admin-docs.html và chỉ tải khi mở modal, không tính vào payload đầu.
+         ------------------------------------------------------------------
+         02/12/2026 · 125 → 127 kB: gợi ý thể loại nâng cấp (hàng “Cùng xuất
+         hiện” theo dữ liệu thật + gợi ý sửa chính tả). Đã TỐI ƯU trước khi
+         nới: rút chú thích trong mã mới, gộp luật CSS, bỏ attribute trùng —
+         tổng thêm thực tế chỉ ~1,6 kB gzip, KHÔNG phải “nới cho xong”. Mốc
+         này vẫn dưới ngân sách 133 kB của bảng kế hoạch; trang ĐỌC không đổi. */
+      maxGzipKb: 127,
     },
   };
   const payloadSummary = {};
