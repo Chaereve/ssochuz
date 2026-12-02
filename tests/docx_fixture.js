@@ -1,6 +1,8 @@
-/* Tạo DOCX thật tại runtime, không đưa file Word lớn vào Git. */
-const { createRequire } = require('module');
-const JSZip = createRequire(require.resolve('mammoth'))('jszip');
+/* Tạo DOCX thật tại runtime, không đưa file Word lớn vào Git.
+   `jszip` là devDependency của CHÍNH tests/ (không mượn qua `mammoth` của gói
+   gốc): job `browser` trong CI chỉ `npm ci` ở tests/, không cài gói gốc ⇒ mượn
+   kiểu cũ thì `Cannot find module 'mammoth'` và bài DOCX đỏ ngay từ dòng đầu. */
+const JSZip = require('jszip');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 async function makeDocx(paragraphs, { imageBytes = 0, compression = 'DEFLATE' } = {}) {
   const zip = new JSZip();
