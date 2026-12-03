@@ -2296,6 +2296,64 @@
       return loadAuthCfg();
     }).catch(fail);
   }
+  /* CHUYỂN DỮ LIỆU NGƯỜI DÙNG → 3 bước ở worker/uid-migrate.js. Bước 2/3 bị
+     khoá cho tới khi `uidmap.ready`: chạy khi còn người chưa ánh xạ là mất
+     dữ liệu của đúng người đó, mà không ai thấy. */
+
+  function loadUidStatus() {
+    if (!CFG.base) return Promise.resolve(null);
+    return apiCall('/api/admin/uidmap', { auth: true }).catch(function () { return null; }).then(function (r) {
+      if (r && r.status) S.uidStatus = r.status;
+      else if (r && r.uidmap === undefined && r.status === undefined) S.uidStatus = r;
+      redraw();
+      return S.uidStatus;
+    });
+  }
+  function uidSay(r, fallback) {
+    S.uidResult = (r && r.error) ? ('Chưa làm được: ' + r.error) : fallback;
+    redraw();
+  }
+  function realUidMap() {
+    if (!ensureOnline()) return;
+    say('Đang dựng bảng ánh xạ uid…');
+    apiCall('/api/admin/uidmap', { method: 'POST', body: { dryRun: false }, timeout: 29000 })
+      .then(function (r) {
+        if (!r || r.ok === false) return uidSay(r, '');
+        S.uidStatus = null;
+        uidSay(r, 'Ánh xạ ' + r.mapped + '/' + r.total + ' người'
+          + (r.missing && r.missing.length
+            ? '. Còn ' + r.missing.length + ' người chưa có mã Google — họ đăng nhập Google một lần rồi bấm lại.'
+            : '. Xong bước 1 — bấm bước 2.'));
+        return loadUidStatus();
+      }).catch(fail);
+  }
+  function realUidMigrate() {
+    if (!ensureOnline()) return;
+    say('Đang chép tủ truyện + tiến độ…');
+    apiCall('/api/admin/uid-migrate', { method: 'POST', body: { limit: 40 }, timeout: 29000 })
+      .then(function (r) {
+        if (!r || r.ok === false) return uidSay(r, '');
+        uidSay(r, 'Đã chép ' + r.written + ' người mới, gộp ' + r.merged + ' người'
+          + (r.upcoming ? '. Còn ' + r.upcoming + ' — bấm tiếp.' : '. Xong bước 2 — bấm bước 3.'));
+        return loadUidStatus();
+      }).catch(fail);
+  }
+  function realUidRewrite() {
+    if (!ensureOnline()) return;
+    apiCall('/api/admin/uid-rewrite', { method: 'POST', body: { dryRun: true }, timeout: 29000 })
+      .then(function (d) {
+        if (!d || d.ok === false) return uidSay(d, '');
+        var line = 'Sẽ đổi: ' + d.comments + ' bình luận, ' + d.rates + ' điểm đánh giá, ' + d.voters + ' phiếu.';
+        M.openSimple('Đổi chủ dữ liệu cũ', line + ' Không xoá gì ở Supabase. Bấm để làm thật.', function () {
+          apiCall('/api/admin/uid-rewrite', { method: 'POST', body: { dryRun: false }, timeout: 29000 })
+            .then(function (r) {
+              if (!r || r.ok === false) return uidSay(r, '');
+              uidSay(r, 'Đã đổi chủ ' + r.comments + ' bình luận, ' + r.rates + ' điểm, ' + r.voters + ' phiếu. Xong bước 3.');
+              return loadUidStatus();
+            }).catch(fail);
+        });
+      }).catch(fail);
+  }
   function realMigrate(only, label) {
     if (!ensureOnline()) return;
     M.openSimple('Chuyển ' + label + ' sang Supabase/R2', 'KV chỉ còn stub; bản đầy đủ nằm ở Supabase/R2.', function () {
@@ -2894,6 +2952,9 @@
       if (typeof window.syncSeriesCount === 'function') { try { window.syncSeriesCount(); } catch (e) {} }
     },
     'recount': realRecount,
+    'uid-map': realUidMap,
+    'uid-migrate': realUidMigrate,
+    'uid-rewrite': realUidRewrite,
     'auth-provider': function (el) { realAuthProvider(String(el.dataset.id || '')); },
     'auth-save': realAuthSave,
     'load-auth': function () { loadAuthCfg(); },
@@ -3048,6 +3109,7 @@
         /* đọc trạng thái kho ngay khi nối, khỏi đợi mở tab */
         try { loadHealth(); } catch (e) {}
         try { loadAuthCfg(); } catch (e) {}
+        try { loadUidStatus(); } catch (e) {}
         return loadAll();
       })
       .then(function () { say('Đã nối Worker · dữ liệu thật từ Cloudflare KV.'); go('dashboard'); })

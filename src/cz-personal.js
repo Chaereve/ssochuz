@@ -286,6 +286,8 @@
   }
   function hydrate(uid, gen) {
     if (followOnly) return hydrateFollows(uid, gen);
+    /* Google trực tiếp ⇒ không có Supabase để hỏi. Đi KV, xem kvHydrate(). */
+    if (kvMode()) return kvHydrate(uid, gen);
     return supabaseSession(uid).then(function (ctx) {
       var cached = readUserCache(uid);
       var guest = guestData();
@@ -444,6 +446,9 @@
   }
   function persistProgressRow(row, uid) {
     if (!uid || !row) return Promise.resolve(false);
+    if (kvMode()) {
+      return kvRequest('/api/personal/progress', { row: row }).then(function () { return true; });
+    }
     return supabaseSession(uid).then(function (ctx) {
       var client = ctx.client;
       return client.from('reading_progress').upsert([{
@@ -541,7 +546,11 @@
     var uid = active.uid;
     emit('follow', { storyId: slug, following: on });
     var job;
-    if (on) {
+    if (kvMode()) {
+      /* TikTok-style một đường cho cả thêm lẫn bỏ: gửi `on` + nguyên row, Worker
+         tự ghi/xoá — tránh hai nhánh Supabase phải sửa đôi chỗ. */
+      job = kvRequest('/api/personal/follow', { slug: slug, on: on, row: on ? active.follows[slug] : null });
+    } else if (on) {
       var row = active.follows[slug];
       job = supabaseSession(uid).then(function (ctx) {
         return ctx.client.from('story_follows').insert({
@@ -587,6 +596,17 @@
     if (active.mode === 'guest') { saveGuest(); emit('follow-seen', { storyId: slug }); return Promise.resolve(true); }
     if (active.mode !== 'server') return Promise.resolve(false);
     var uid = active.uid;
+    if (kvMode()) {
+      return kvRequest('/api/personal/follow', { slug: slug, on: true, row: next }).then(function () {
+        if (active.mode === 'server' && active.uid === uid) saveUserCache(uid, active.progress, active.follows);
+        emit('follow-seen', { storyId: slug });
+        return true;
+      }).catch(function (error) {
+        if (active.uid === uid) active.follows[slug] = before;
+        emit('error', { error: String(error && error.message || error), operation: 'follow-seen', storyId: slug });
+        return false;
+      });
+    }
     return supabaseSession(uid).then(function (ctx) {
       return ctx.client.from('story_follows').update({
         last_seen_chapter_index: next.lastSeenChapterIndex,
@@ -608,6 +628,11 @@
     return Promise.race([promise, new Promise(function (resolve) { setTimeout(function () { resolve(active); }, Number(timeoutMs)); })]);
   }
   function authToken() {
+    /* Chế độ Google (KV): mã xác thực là phiên Worker tự ký (30 ngày), KHÔNG
+       phải access_token Supabase — gọi getClient() ở đây sẽ ném lỗi và làm mọi
+       thao tác cần đăng nhập (bình luận, phiếu) hỏng. Trả rỗng để lớp trên
+       thoái lui về chế độ khách thay vì hỏng hẳn. */
+    if (kvMode()) return Promise.resolve((AUTH.token && AUTH.token()) || '');
     return supabaseSession(active.uid || (AUTH.current && AUTH.current() && AUTH.current().uid)).then(function (ctx) {
       return ctx.session.access_token;
     });
@@ -632,7 +657,7 @@
       ? authToken()
       : ((!visibleUser || active.mode === 'guest' || active.mode === 'loading' || active.mode === 'error') ? Promise.resolve('') : authToken().catch(function () { return ''; }));
     return tokenJob.then(function (token) {
-      if (options.requireAuth && !token) throw new Error('Cần đăng nhập bằng Supabase để thực hiện thao tác này');
+      if (options.requireAuth && !token) throw new Error(kvMode() ? 'Bạn chưa đăng nhập — đăng nhập rồi thử lại' : 'Cần đăng nhập bằng Supabase để thực hiện thao tác này');
       return send(token).then(function (result) {
         if (result.response.status === 401 && token && !options.requireAuth && !options._retried) {
           return send('').then(function (retry) {
@@ -645,6 +670,67 @@
       });
     });
   }
+  /* ================= ĐƯỜNG KV: BỎ HẲN SUPABASE KHỎI TỦ TRUYỆN ==============
+     (05/12/2026) Khi chủ trang đổi provider sang Google trực tiếp, `getClient()`
+     không còn dùng được (không có Supabase thì không có client). Nhưng tủ
+     truyện + tiến độ đọc KHÔNG cần Supabase: Worker đã có KV và đã chép dữ
+     liệu cũ sang `pdata:<uid>` (xem worker/uid-migrate.js). Vì vậy đường đọc/
+     ghi được tách ra theo `AUTH.provider()`:
+
+        'supabase' → giữ nguyên đường cũ (không đụng gì, đang chạy thật)
+        'google'   → đi KV qua 3 endpoint /api/personal/*
+
+     Vì sao KHÔNG dùng chung một hàm: đường Supabase đang chạy production cho
+     người dùng thật; viết lại nó để "gọn" là rủi ro không đáng. Hai đường
+     song song, chọn bằng một biến, dễ lùi (đổi provider về supabase là xong).
+
+     Hợp đồng dữ liệu KV (khớp worker/cms.js):
+       GET  /api/personal        → { ok, follows: {slug: row}, progress: {slug: row} }
+       POST /api/personal/follow { slug, on, row? } → { ok, follows }
+       POST /api/personal/progress { row }          → { ok, progress }
+     Dùng cùng dạng row với Supabase (normalizeFollow/normalizeProgress đã có),
+     nên phần còn lại của tệp không phải biết dữ liệu nằm đâu. */
+  function kvMode() { return !!(AUTH.provider && AUTH.provider() === 'google' && (CZ.COMMUNITY_API || CZ.API)); }
+  function kvRequest(path, body) {
+    var base = CZ.COMMUNITY_API || CZ.API;
+    if (!base) return Promise.reject(new Error('Chưa kết nối Worker'));
+    var token = (AUTH.token && AUTH.token()) || '';
+    var headers = { 'content-type': 'application/json' };
+    if (token) headers.authorization = 'Bearer ' + token;
+    var opt = { method: body ? 'POST' : 'GET', headers: headers, cache: 'no-store' };
+    if (body) opt.body = JSON.stringify(body);
+    return w.fetch(base + path, opt).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        if (!response.ok || !data || data.ok === false) throw apiError(response, data);
+        return data;
+      });
+    });
+  }
+  function kvHydrate(uid, gen) {
+    return kvRequest('/api/personal').then(function (data) {
+      if (gen !== generation || authUid !== uid) return active;
+      active = {
+        mode: 'server', uid: uid,
+        progress: serverProgress(objectValues(data.progress || {})),
+        follows: serverFollows(objectValues(data.follows || {})),
+      };
+      saveUserCache(uid, active.progress, active.follows);
+      safeRemove(KEY_FOLLOWS); safeRemove(LEGACY_FOLLOWS);
+      emit('ready');
+      return active;
+    }).catch(function (error) {
+      /* KHÔNG rơi về 'guest' một cách im lặng: người dùng đã đăng nhập mà tủ
+         truyện trống thì họ tưởng mất dữ liệu. Giữ cache của chính uid đó và
+         báo lỗi để lớp trên hiện thông báo. */
+      if (gen !== generation || authUid !== uid) return active;
+      var cached = readUserCache(uid);
+      active = { mode: 'server', uid: uid, error: String(error && error.message || error), progress: cached.progress, follows: cached.follows };
+      emit('ready');
+      emit('error', { error: active.error, operation: 'hydrate' });
+      return active;
+    });
+  }
+
   function apiError(response, data) {
     var error = new Error((data && data.error) || ('HTTP ' + (response && response.status || 0)));
     error.status = response && response.status || 0;

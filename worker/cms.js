@@ -1,5 +1,8 @@
 import { pushTopics, pushAudience } from './push-audience.js';
 import { profileId } from './member-spaces.js';
+/* Chuyển dữ liệu người dùng ra khỏi Supabase (05/12/2026) — 3 bước, xem đầu
+   worker/uid-migrate.js. Tách tệp cho dễ đọc và để test gọi thẳng. */
+import { buildUidMap, readUidMap, learnUidMapping, migratePersonal, rewriteOwners, migrationStatus } from './uid-migrate.js';
 import { handleCommunityTocs } from '../community-worker/community.js';
 import { STICKER_BY_ID } from '../src/shared/stickers.js';
 export { MemberSpaces } from './member-spaces.js';
@@ -312,6 +315,68 @@ const handler = {
       }
       if (p === '/api/stats' && req.method === 'GET') return await edgeCached(req, cors, EDGE_TTL.stats, () => getStats(env, cors));
 
+      /* ---------- TỦ TRUYỆN + TIẾN ĐỘ ĐỌC TRÊN KV (05/12/2026) -----------
+         Đường thay thế Supabase khi chủ trang đổi provider sang Google trực
+         tiếp (xem worker/uid-migrate.js). BA điều bắt buộc:
+           · uid LẤY TỪ PHIÊN ĐÃ XÁC THỰC, không đọc từ body — nếu tin body thì
+             ai cũng sửa được tủ truyện của người khác bằng một cURL.
+           · KHÔNG cache biên (dữ liệu riêng của từng người).
+           · mỗi người một khoá `pdata:<uid>` nên không phải quét KV. */
+      if (p === '/api/personal' || p === '/api/personal/follow' || p === '/api/personal/progress') {
+        const au = (await userFromReq(req, env)).user;
+        if (!au || !au.uid) return json({ ok: false, error: 'cần đăng nhập' }, { status: 401, cors });
+        if (!env.CZ_KV) return noKV(cors);
+        const key = 'pdata:' + au.uid;
+        let doc = null;
+        try { doc = await env.CZ_KV.get(key, { type: 'json' }); } catch (e) { doc = null; }
+        doc = doc || { v: 1, follows: {}, progress: {} };
+        doc.follows = doc.follows || {}; doc.progress = doc.progress || {};
+
+        if (p === '/api/personal' && req.method === 'GET') {
+          return json({ ok: true, follows: doc.follows, progress: doc.progress }, { cors, headers: { 'cache-control': 'no-store' } });
+        }
+        if (p === '/api/personal/follow' && req.method === 'POST') {
+          const b = await req.json().catch(() => ({}));
+          const slug = cleanSlug(b && b.slug);
+          if (!slug) return json({ ok: false, error: 'slug không hợp lệ' }, { status: 400, cors });
+          if (b.on) {
+            const r = (b.row && typeof b.row === 'object') ? b.row : {};
+            doc.follows[slug] = {
+              storyId: slug,
+              lastSeenChapterIndex: Math.max(0, Math.min(100000, parseInt(r.lastSeenChapterIndex, 10) || 0)),
+              createdAt: String(r.createdAt || new Date().toISOString()),
+              lastSeenAt: String(r.lastSeenAt || new Date().toISOString()),
+            };
+          } else {
+            delete doc.follows[slug];
+          }
+          doc.at = new Date().toISOString();
+          await env.CZ_KV.put(key, JSON.stringify(doc));
+          return json({ ok: true, follows: doc.follows }, { cors, headers: { 'cache-control': 'no-store' } });
+        }
+        if (p === '/api/personal/progress' && req.method === 'POST') {
+          const b = await req.json().catch(() => ({}));
+          const r = (b && b.row) || {};
+          const slug = cleanSlug(r.storyId);
+          const ch = Math.max(0, Math.min(100000, parseInt(r.chapterIndex, 10) || 0));
+          if (!slug || !ch) return json({ ok: false, error: 'thiếu storyId/chapterIndex' }, { status: 400, cors });
+          doc.progress[slug] = {
+            storyId: slug,
+            chapterId: String(r.chapterId || ('ch-' + ch)).slice(0, 40),
+            chapterIndex: ch,
+            scrollPercent: Math.max(0, Math.min(100, Number(r.scrollPercent) || 0)),
+            completedAt: r.completedAt || null,
+            updatedAt: String(r.updatedAt || new Date().toISOString()),
+          };
+          doc.at = new Date().toISOString();
+          await env.CZ_KV.put(key, JSON.stringify(doc));
+          /* Trả CẢ follows: client dùng phản hồi này để thay state, thiếu
+             follows là nó tưởng vừa mất tủ truyện (test bắt được). */
+          return json({ ok: true, follows: doc.follows, progress: doc.progress }, { cors, headers: { 'cache-control': 'no-store' } });
+        }
+        return json({ ok: false, error: 'phương thức không hỗ trợ' }, { status: 405, cors });
+      }
+
       /* ---------- số liệu xếp hạng: đếm lượt đọc / bình chọn ----------
          Lượt đọc KHÔNG xoá cache (người đọc đông mà mỗi lượt lại xoá thì cache
          vô nghĩa — số đọc trễ tối đa 60 giây là chấp nhận được); bình chọn thì
@@ -441,6 +506,54 @@ const handler = {
       if (p === '/api/admin/migrate-overflow' && req.method === 'POST') {
         /* từng GET book/img vẫn materialize đúng nên không cần purge cache biên */
         return await migrateOverflowRun(req, env, cors);
+      }
+      /* ---- CHUYỂN DỮ LIỆU NGƯỜI DÙNG RA KHỎI SUPABASE (05/12/2026) ------
+         Ba bước tách rời, mỗi bước gọi được nhiều lượt và có dryRun. Chủ
+         trang bấm nút trong /admin → tab Kiểm tra dữ liệu, không gõ lệnh.
+         Lý do phải có: uid do Supabase cấp (UUID) KHÁC sub Google, nên đổi
+         provider mà không chuyển là bình luận mất chủ, phiếu bầu lại được,
+         tủ truyện trống. tests/t_uid_switch.mjs chứng minh sự khác nhau đó. */
+      if (p === '/api/admin/uidmap' && req.method === 'POST') {
+        if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
+        const b = await req.json().catch(() => ({}));
+        try {
+          const r = await buildUidMap(env, { dryRun: !!(b && b.dryRun), perPage: 200 });
+          await logAct(env, 'dựng bảng ánh xạ uid: ' + r.mapped + '/' + r.total + ' người'
+            + (r.missing.length ? ', ' + r.missing.length + ' người chưa ánh xạ' : ' · sẵn sàng'), req, { kind: 'he-thong' });
+          return json(r, { cors, headers: { 'cache-control': 'no-store' } });
+        } catch (e) { return json({ ok: false, error: e.message }, { status: 409, cors }); }
+      }
+      if (p === '/api/admin/uidmap' && req.method === 'GET') {
+        if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
+        return json({ ok: true, status: await migrationStatus(env), map: await readUidMap(env) }, { cors, headers: { 'cache-control': 'no-store' } });
+      }
+      if (p === '/api/admin/uid-migrate' && req.method === 'POST') {
+        if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
+        const b = await req.json().catch(() => ({}));
+        try {
+          const r = await migratePersonal(env, { dryRun: !!(b && b.dryRun), limit: Number(b && b.limit) || 40, force: !!(b && b.force) });
+          if (r.ok && !r.dryRun) {
+            await logAct(env, 'chép tủ truyện + tiến độ: ' + r.written + ' người mới, ' + r.merged + ' gộp'
+              + (r.upcoming ? ' · còn ' + r.upcoming : ' · xong'), req, { kind: 'he-thong' });
+          }
+          return json(r, { cors: cors, status: r.ok ? 200 : 409, headers: { 'cache-control': 'no-store' } });
+        } catch (e) { return json({ ok: false, error: e.message }, { status: 409, cors }); }
+      }
+      if (p === '/api/admin/uid-rewrite' && req.method === 'POST') {
+        if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
+        const b = await req.json().catch(() => ({}));
+        try {
+          const r = await rewriteOwners(env, { dryRun: !!(b && b.dryRun), only: String((b && b.only) || ''), force: !!(b && b.force) });
+          /* đổi chủ phiếu/đánh giá ⇒ số trên trang chủ phải tính lại */
+          if (r.ok && !r.dryRun && (r.voters || r.rates)) {
+            await edgePurge(org + '/api/stats');
+            await edgePurge(org + '/api/registry');
+          }
+          if (r.ok && !r.dryRun) {
+            await logAct(env, 'đổi chủ dữ liệu cũ: ' + r.comments + ' bình luận, ' + r.rates + ' điểm, ' + r.voters + ' phiếu', req, { kind: 'he-thong' });
+          }
+          return json(r, { cors: cors, status: r.ok ? 200 : 409, headers: { 'cache-control': 'no-store' } });
+        } catch (e) { return json({ ok: false, error: e.message }, { status: 409, cors }); }
       }
       if (p === '/api/admin/mirror-images' && req.method === 'POST') {
         /* sao lưu ảnh NGOÀI về kho của mình (1.17.0). Đổi link bìa trong
@@ -4659,6 +4772,8 @@ async function verifySupabaseToken(tok, env) {
 }
 /* payload Supabase → user của web */
 function userFromSupabase(p) {
+  /* `uid` = `p.sub` = UUID nội bộ Supabase (KHÔNG phải sub Google — xem chú
+     thích dài ở userFromGoogle; test tests/t_uid_switch.mjs chứng minh). */
   const md = p.user_metadata || {};
   const am = p.app_metadata || {};
   const email = p.email || md.email || '';
@@ -4674,10 +4789,22 @@ function userFromSupabase(p) {
     exp: Number(p.exp) || 0,
   };
 }
-/* Dựng user từ payload id_token của Google. `uid` = `sub` của Google — ĐÚNG
-   cùng giá trị mà Supabase dùng (`userFromSupabase` cũng lấy `p.sub`), nên
-   bình luận/phiếu/thông báo đã đăng ký trước đây vẫn thuộc về đúng người khi
-   chủ trang chuyển hẳn sang Google trực tiếp. */
+/* Dựng user từ payload id_token của Google. `uid` = `sub` của Google.
+
+   ⚠ SỬA 05/12/2026 — chú thích cũ ở đây khẳng định "Supabase cũng lấy `p.sub`"
+   và kết luận "đổi sang Google không làm mồ côi bình luận". VẾ SAU ĐÚNG, VẾ
+   TRƯỚC SAI, và cái sai đó nguy hiểm vì nó trấn an người đọc.
+   Sự thật (test tests/t_uid_switch.mjs chạy cả hai cửa để chứng minh):
+     · access_token của GoTrue mang `sub` = **UUID nội bộ trong auth.users**;
+     · `sub` của Google chỉ nằm ở `user_metadata.sub`/`identities`.
+   Nên khi provider = 'supabase', uid của người dùng là UUID; khi đổi sang
+   Google trực tiếp, uid là `google-sub-…`. HAI GIÁ TRỊ KHÁC NHAU với cùng một
+   người ⇒ bình luận/phiếu đã đăng bằng UUID sẽ mồ côi (người viết không sửa
+   được câu của mình nữa), hồ sơ thành viên đổi chủ, bầu lại được lần hai.
+
+   Vì vậy KHÔNG được đổi provider khi còn dữ liệu đang gắn với uid cũ. Bước
+   chuyển phải kèm ánh xạ uid (bảng `uid_map` trong KV) — chỉ khi đó mới giữ
+   nguyên chủ sở hữu. Đừng tin phiên bản trước của chú thích này. */
 function userFromGoogle(p) {
   const email = p.email || '';
   return {
@@ -4784,6 +4911,11 @@ async function authGoogle(req, env, cors) {
   const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30;
   const user = { uid: payload.sub, email: payload.email || '', name: payload.name || payload.email || 'Bạn đọc', picture: payload.picture || '', exp, provider: 'google' };
   const token = await signSession(user, secret);
+  /* Người vừa đăng nhập Google lần đầu có thể là người còn nằm trong danh sách
+     "chưa ánh xạ uid" (đăng nhập email OTP trước đây). Email khớp là điền được
+     vào bảng ánh xạ ⇒ bước chuyển dữ liệu bớt phụ thuộc vào việc chủ trang
+     phải đi hỏi từng người. Chạy nền, lỗi không được làm hỏng đăng nhập. */
+  if (env.CZ_KV) learnUidMapping(env, user).catch(() => {});
   return json({ ok: true, token, user: publicUser(user, env), admin: isAdminUser(user, env) }, { cors });
 }
 /* POST /api/auth/supabase { accessToken } — đổi access_token Supabase lấy session

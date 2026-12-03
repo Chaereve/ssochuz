@@ -1068,7 +1068,7 @@ const state = {
   chapterTab:'draft', commentTab:'all', reportTab:'all', editorPreview:false, savedAt:'',
   chapterStatus:'draft', chapterAt:'', chapterBook:null, voteSel:new Set(), hpPreview:'desktop', repBook:'',
   cmtQ:'', cmtBook:'', hpNote:'',
-  couples:{nb:[''],eb:['']}, migrateResult:'', mirrorResult:'', overflow:null, authCfg:null, healthAuth:null,
+  couples:{nb:[''],eb:['']}, migrateResult:'', mirrorResult:'', overflow:null, authCfg:null, healthAuth:null, uidStatus:null, uidResult:'',
   models:{}, errors:{}, notifOpen:false, accountOpen:false, suggestOpen:false, suggestQuery:'',
   paletteOpen:false, paletteQuery:'', paletteIndex:0,
   modal:null, docsOpen:false, pendingDelete:null,
@@ -2265,6 +2265,44 @@ function migrationCard(){
     (blocked?'<p class="xs dim mt">Đang khoá · chưa nối Worker hoặc hết quota.</p>':'')+
     (state.migrateResult?'<div class="state-note mt">'+icon('check','s')+' '+esc(state.migrateResult)+'</div>':'')+
     (state.mirrorResult?'<div class="state-note mt">'+icon('check','s')+' '+esc(state.mirrorResult)+'</div>':'')+
+    '</div></div>'+
+    uidCard();
+}
+
+/* ── CHUYỂN DỮ LIỆU NGƯỜI DÙNG RA KHỎI SUPABASE (05/12/2026) ──────────────
+   Vì sao cần card này: uid do Supabase cấp là UUID, còn uid Google là `sub`
+   — khác nhau. Đổi nhà cung cấp đăng nhập mà không chuyển dữ liệu thì bình
+   luận mất chủ, phiếu bầu lại được, tủ truyện trống. Ba bước dưới đây chép
+   sang KV rồi đổi chủ, theo đúng thứ tự; mỗi bước tự chặn nếu thiếu người.
+   Chủ trang chỉ bấm — không gõ lệnh. */
+function uidCard(){
+  var blocked=state.conn!=='online'||state.quota==='blocked';
+  var st=state.uidStatus||null;
+  var um=st&&st.uidmap||null;
+  var prog=st&&st.progress||null;
+  var steps=st&&st.steps||{};
+  function mark(k){ return steps[k]==='done'?'<span style="color:var(--ok)">xong</span>':(steps[k]==='blocked'?'<span style="color:var(--bad)">vướng</span>':(steps[k]==='partial'?'<span style="color:var(--warn)">một phần</span>':'<span class="dim">chưa</span>')); }
+  var head=!st
+    ? '<p class="sm mut">Đang đọc trạng thái từ Worker…</p>'
+    : '<p class="sm mut">Người dùng Supabase: <b>'+esc(um?um.total:0)+'</b> · ánh xạ được: <b>'+esc(um?um.mapped:0)+'</b>'+
+      (um&&um.missing?' · <b style="color:var(--bad)">'+esc(um.missing)+' chưa ánh xạ</b>':'')+'</p>'+
+      '<p class="xs dim" style="margin:2px 0 0">Bước 1 '+mark('one')+' · Bước 2 '+mark('two')+' · Bước 3 '+mark('three')+'</p>';
+  var warn=(um&&um.missing)
+    ? '<div class="warnbox mt">'+icon('alert','s')+'<span><b>'+esc(um.missing)+' người chưa ánh xạ được uid.</b> Họ đăng nhập email OTP nên chưa có mã Google. Bước 2–3 bị chặn tới khi họ đăng nhập Google một lần (web tự điền khi có người đăng nhập). Đừng ép chạy — chạy là mất dữ liệu của đúng những người đó.</span></div>'
+    : '';
+  return '<div class="card mt"><div class="card-hd"><h3>Chuyển dữ liệu người dùng</h3><span class="right">Supabase → Cloudflare</span></div><div class="card-bd">'+
+    head+
+    '<p class="xs dim mt">Tủ truyện, tiến độ, chủ bình luận/phiếu. <b>Không xoá gì ở Supabase</b> — chỉ đọc.</p>'+
+    warn+
+    '<div class="row wrap mt" style="gap:8px">'+
+      '<button class="btn sm" data-act="uid-map"'+(blocked?' disabled':'')+'>'+icon('refresh','s')+'1. Dựng bảng ánh xạ</button>'+
+      '<button class="btn sm" data-act="uid-migrate"'+(blocked||!(um&&um.ready)?' disabled':'')+'>'+icon('download','s')+'2. Chép tủ truyện + tiến độ</button>'+
+      '<button class="btn sm" data-act="uid-rewrite"'+(blocked||!(um&&um.ready)?' disabled':'')+'>'+icon('check','s')+'3. Đổi chủ bình luận/phiếu</button>'+
+    '</div>'+
+    '<p class="xs dim" style="margin-top:8px">Bấm <b>1</b> trước; còn người chưa ánh xạ thì bảo họ đăng nhập Google rồi bấm lại. Bấm <b>2</b> tới khi báo <b>xong</b>, sau cùng <b>3</b>.</p>'+
+    (prog&&prog.personalDone?'<p class="xs dim">Đã chép: '+esc(prog.personalDone)+'/'+esc(prog.personalTotal||'?')+' người'+(prog.personalFinished?' · <b>xong</b>':' · còn nữa')+'</p>':'')+
+    (state.uidResult?'<div class="state-note mt">'+icon('check','s')+' '+esc(state.uidResult)+'</div>':'')+
+    (blocked?'<p class="xs dim mt">Đang khoá · chưa nối Worker.</p>':'')+
     '</div></div>';
 }
 
@@ -3301,6 +3339,6 @@ window.CZ_MOCKUP = {
   SAMPLE_NOTIFS: SAMPLE_NOTIFS, SAMPLE_LOGS: SAMPLE_LOGS
 };
 </script>
-<script src="/admin-real.js?v=1eac879a4b"></script>
+<script src="/admin-real.js?v=a52dafe05a"></script>
 </body>
 </html>

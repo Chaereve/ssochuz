@@ -278,8 +278,15 @@ function gzipSize(relPath) {
          cz-config.js rồi deploy lại (chủ trang không gõ lệnh được). Đã TỐI
          ƯU trước: rút 4 khối chú thích dài + gộp 2 request /api/health &
          /api/registry thành 1 ⇒ thêm thực tế 0,6 kB, chạm đúng 129,0/129
-         nên nới 1 kB để còn biên. Trang ĐỌC (home/reader) không đổi. */
-      maxGzipKb: 130,
+         nên nới 1 kB để còn biên. Trang ĐỌC (home/reader) không đổi.
+         ------------------------------------------------------------------
+         05/12/2026 · 130 → 132 kB: card CHUYỂN DỮ LIỆU NGƯỜI DÙNG (3 bước
+         Supabase → KV) trong tab Kiểm tra dữ liệu. Bắt buộc phải có: uid do
+         Supabase cấp KHÁC sub Google, nên đổi provider mà không chuyển là
+         bình luận mất chủ + phiếu bầu lại được. Đã TỐI ƯU trước: rút 3 khối
+         chú thích, gọn 4 câu hướng dẫn ⇒ thêm thực tế 0,8 kB. Trang ĐỌC
+         không đổi. */
+      maxGzipKb: 132,
     },
   };
   const payloadSummary = {};
