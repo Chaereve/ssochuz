@@ -15,6 +15,42 @@ gia hạn kết thúc **02/01/2027**, sau đó project trả **402 cho mọi req
 không xoá dữ liệu, nhưng không phục vụ. Với website thì 402 = ảnh vỡ, đăng nhập
 mới hỏng. Dung lượng không phải vấn đề (storage 0,003/1 GB); **egress** mới là.
 
+### 1a. Con số 8,9 GB sẽ KHÔNG biến mất — và điều đó không sao
+
+Câu hỏi thật của chủ trang (03/12/2026): *"làm sao để phần dung lượng egress đã
+tràn đó biến mất"*. Trả lời theo [tài liệu Supabase — Manage Egress][egress] và
+[What happens when I go over my egress quota][kb-egress]:
+
+> "Egress accumulates over the billing cycle and resets at the start of the next
+> cycle. **Usage that has already been served cannot be reduced retroactively**,
+> so the optimizations below lower future egress only."
+
+Nghĩa là:
+
+| Việc | Có làm con số 8,9 GB nhỏ lại? |
+|---|---|
+| Xoá ảnh / dữ liệu khỏi Supabase | **Không** — byte đã gửi đi rồi thì không thu lại được |
+| Pause project | **Không** — tài liệu ghi rõ "does not remove usage that already occurred" |
+| Nâng Pro rồi hạ lại | **Không** — chỉ mở khoá restriction, không xoá lịch sử |
+| Chờ hết kỳ (14/12/2026) | **Có** — bộ đếm về 0 khi chu kỳ mới bắt đầu |
+
+Và quan trọng nhất: **con số đó không gây hại gì cả.** Egress vượt mức **không
+bị tính tiền trên gói Free** (không có thẻ, không có hoá đơn — cột "Over-Usage
+per month" của gói Free là dấu `-`). Nó chỉ là một bộ đếm đã vượt ngưỡng.
+
+Việc **duy nhất** còn phải lo là cái *hộp thư cảnh báo* trên dashboard: tài liệu
+ghi "grace period doesn't renew right away" — nếu vượt lần nữa trước khi ở dưới
+hạn vài chu kỳ thì bị chặn **không có gia hạn lần hai**. Nói cách khác: đừng để
+vượt lần nữa. Đó chính là việc §2–§3 làm — chuyển ảnh sang R2 để các kỳ sau
+không còn byte nào đi qua Supabase.
+
+**Việc cần làm ngay: KHÔNG có.** Chỉ cần: (1) bấm sao lưu ảnh về R2 (§3a), và
+(2) ngồi yên. Không xoá project, không pause, không đụng gì tới Supabase cho tới
+khi cả ba điều kiện ở §5 đúng.
+
+[egress]: https://supabase.com/docs/guides/platform/manage-your-usage/egress
+[kb-egress]: https://supabase.com/kb/faqs/platform/exceed-egress-quota
+
 Ba vai trò Supabase đang gánh, và nay thay bằng gì:
 
 | Vai trò | Trước | Sau | Chi phí |
