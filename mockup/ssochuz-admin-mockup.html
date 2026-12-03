@@ -1084,7 +1084,7 @@ const state = {
   chapterTab:'draft', commentTab:'all', reportTab:'all', editorPreview:false, savedAt:'20:40:12',
   chapterStatus:'draft', chapterAt:'', chapterBook:null, voteSel:new Set(), hpPreview:'desktop', repBook:'',
   cmtQ:'', cmtBook:'', hpNote:'Lịch có thể thay đổi nếu có việc đột xuất.',
-  couples:{nb:[''],eb:['']}, migrateResult:'', mirrorResult:'', overflow:null,
+  couples:{nb:[''],eb:['']}, migrateResult:'', mirrorResult:'', overflow:null, authCfg:null, healthAuth:null,
   models:{}, errors:{}, notifOpen:false, accountOpen:false, suggestOpen:false, suggestQuery:'',
   paletteOpen:false, paletteQuery:'', paletteIndex:0,
   demoOpen:false, specOpen:false, modal:null, docsOpen:false, pendingDelete:null,
@@ -2362,7 +2362,46 @@ function settingsHTML(){
       '<button class="btn ghost" data-act="go" data-id="kiem-tra-du-lieu">'+icon('pulse','s')+'Đếm lại số chương ở tab Kiểm tra dữ liệu</button></div>'+
     '<p class="xs dim" style="margin:0">Ghi số đang đệm ra KV. “Đếm lại” chỉ có ở <b>Kiểm tra dữ liệu</b> — một chỗ, tránh nhầm.</p>'+
     '</div></div>';
-  return '<div class="grid2">'+backup+blogger+'</div><div class="mt grid2">'+health+maint+'</div>';
+  return '<div class="grid2">'+backup+blogger+'</div><div class="mt grid2">'+health+maint+'</div>'+authCard();
+}
+/* ---------- KHỐI ĐĂNG NHẬP (04/12/2026) ----------
+   Vì sao có: để "rời Supabase" (đổi sang đăng nhập Google trực tiếp) trước đây
+   phải sửa cz-config.js rồi deploy lại — chủ trang không làm được. Nay đổi ngay
+   trong tab Cài đặt: Worker lưu vào registry.settings.auth, web đọc qua
+   applySettings() (cz-auth.js) nên KHÔNG cần deploy lại trang.
+   Cái bẫy phải chặn: đặt 'google' khi Worker chưa có GOOGLE_CLIENT_ID (secret)
+   ⇒ khách bấm đăng nhập là hỏng, không ai vào được. Nên nút Lưu CHỈ bật khi
+   /api/health báo auth.google === true, và nói rõ phải chạy lệnh nào nếu chưa.
+   Không bao giờ cho lưu 'google' mà chưa qua kiểm này. */
+function authCard(){
+  var cur=(state.authCfg&&state.authCfg.provider)||'supabase';
+  var h=state.healthAuth||null;
+  var gReady=h?!!h.google:null;
+  var sbReady=h?!!h.supabase:null;
+  var blocked=state.conn!=='online'||state.quota==='blocked';
+  var note=!h
+    ? '<p class="sm mut">Đang đọc trạng thái đăng nhập từ Worker…</p>'
+    : '<p class="sm mut">Supabase '+(sbReady?'có':'thiếu')+' · Google '
+      +(gReady?'có':'<b style="color:var(--bad)">THIẾU</b>')+' · phiên '
+      +(h.session?'ok':'<b style="color:var(--warn)">thiếu SESSION_SECRET</b>')+'</p>';
+  var warn=(cur==='google'&&gReady===false)
+    ? '<div class="warnbox">'+icon('alert','s')+'<span>Chọn Google nhưng Worker CHƯA có GOOGLE_CLIENT_ID — không ai đăng nhập được. Đặt <b>npx wrangler secret put GOOGLE_CLIENT_ID</b> rồi bấm Đọc lại.</span></div>'
+    : '';
+  var canSave=!blocked&&(cur!=='google'||gReady===true);
+  return '<div class="card mt"><div class="card-hd"><h3>Đăng nhập</h3><span class="right">đổi không cần deploy lại</span></div><div class="card-bd stack">'+
+    note+
+    '<div class="field"><label>Nhà cung cấp</label>'+
+      '<div class="row wrap" style="gap:8px">'+
+        [['supabase','Supabase (cũ)'],['google','Google trực tiếp']].map(function(o){
+          return '<button class="btn sm'+(cur===o[0]?' pri':' ghost')+'" data-act="auth-provider" data-id="'+o[0]+'">'+esc(o[1])+'</button>';
+        }).join('')+
+      '</div><span class="hint">Google trực tiếp = bỏ Supabase khỏi đường đăng nhập. Bình luận/phiếu cũ vẫn đúng người (cùng <b>sub</b>).</span></div>'+
+    field('Google Client ID (OAuth Web app)','auth-gid',(state.authCfg&&state.authCfg.googleClientId)||'164350528370-3jmoj701gt07kl4v832vpb25qsfd3qh2.apps.googleusercontent.com',{ph:'…apps.googleusercontent.com'})+
+    warn+
+    '<div class="row wrap"><button class="btn pri" data-act="auth-save"'+(canSave?'':' disabled')+'>'+icon('check','s')+'Lưu cấu hình đăng nhập</button>'+
+      '<button class="btn ghost" data-act="load-auth">Đọc lại</button></div>'+
+    '<p class="xs dim" style="margin:0">Lưu vào KV (registry.settings.auth) — web đọc lúc tải, KHÔNG cần deploy lại. Chỉ đổi sang Google khi dòng trên báo Google “đã cấu hình”.</p>'+
+    '</div></div>';
 }
 
 /* ---------- Đăng nhập / nối Worker ---------- */

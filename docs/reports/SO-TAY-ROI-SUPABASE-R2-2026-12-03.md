@@ -183,7 +183,27 @@ Chỉ sau khi **cả ba** điều này đúng:
 2. `migrate-overflow` trả `done: true` và `failed: []`.
 3. Đã mở thử vài trang có bìa cũ + đăng nhập thử một lần.
 
-Sau đó, gỡ theo thứ tự **secret trước, project sau**:
+Sau đó, gỡ theo thứ tự **đổi đăng nhập trước, secret sau, project cuối**:
+
+**Bước 1 — đổi đường đăng nhập sang Google, bấm nút (không cần sửa mã):**
+
+1. Mở `/admin` → tab **Cài đặt** → cuộn xuống card **Đăng nhập**.
+2. Xem dòng trạng thái: nếu **Google** đang ghi *THIẾU* thì **đừng đổi** — cần
+   đặt secret trước (một lệnh duy nhất, xem dưới).
+3. Bấm nút **Google trực tiếp** → bấm **Lưu cấu hình đăng nhập**.
+4. Mở trang chủ ở cửa sổ ẩn danh, đăng nhập thử một lần.
+
+Cấu hình ghi vào KV (`registry.settings.auth`), `cz-auth.js` đọc lúc tải trang
+⇒ **không phải deploy lại**. Ba chốt an toàn đã cài:
+nút **Lưu** tự tắt nếu Google chưa cấu hình; lệnh ghi từ chối `google` khi
+`/api/health` báo `auth.google:false`; Client ID phải kết thúc
+`.apps.googleusercontent.com`.
+
+> Nếu dòng trạng thái báo Google *THIẾU*, chạy một lần:
+> `npx wrangler secret put GOOGLE_CLIENT_ID` rồi quay lại bấm **Đọc lại**.
+
+**Bước 2 — gỡ secret (vẫn bấm được trên trang Cloudflare: Worker → Settings →
+Variables and Secrets → xoá từng secret):**
 
 ```bash
 npx wrangler secret delete SUPABASE_SERVICE_ROLE   # Worker thôi đẩy ảnh lên Storage
@@ -191,9 +211,7 @@ npx wrangler secret delete SUPABASE_URL
 npx wrangler secret delete SUPABASE_JWT_SECRET     # sau khi mọi người đã đăng nhập lại bằng Google
 ```
 
-Đặt `CZ_AUTH_PROVIDER = 'google'` trong `cz-config.js` **sau khi** xác nhận
-đăng nhập Google trực tiếp chạy được — không đặt trước, kẻo khoá mọi người ra
-ngoài. Cuối cùng mới xoá project trên Supabase.
+**Bước 3** — cuối cùng mới xoá project trên Supabase.
 
 > Đừng xoá project Supabase trước bước 2. Nếu ảnh chưa chép xong mà project bị
 > xoá thì ảnh đó **mất thật**, không cứu được.

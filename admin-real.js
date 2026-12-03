@@ -2249,6 +2249,53 @@
         });
       }, 'Sao lưu');
   }
+  /* ================= KHỐI ĐĂNG NHẬP ======================================
+     Ghi registry.settings.auth; cz-auth.js đọc bằng applySettings().
+     CHỐT AN TOÀN: không lưu provider='google' khi Worker chưa có
+     GOOGLE_CLIENT_ID — lọt là mọi khách bấm đăng nhập đều hỏng. Trạng thái
+     lấy từ /api/health (auth.google), tức lời khai của chính Worker. */
+  function loadAuthCfg() {
+    if (!CFG.base) return Promise.resolve(null);
+    return apiCall('/api/health', { auth: false }).catch(function () { return null; }).then(function (h) {
+      var a = (h && h.auth) || null;
+      var cfg = (REG && REG.settings && REG.settings.auth) || {};
+      S.healthAuth = a;
+      S.authCfg = {
+        provider: String(cfg.provider || (a && a.supabase ? 'supabase' : 'google') || 'supabase'),
+        googleClientId: String(cfg.googleClientId || window.CZ_GOOGLE_CLIENT_ID || '')
+      };
+      redraw();
+      return S.authCfg;
+    });
+  }
+  function realAuthProvider(id) {
+    if (!S.authCfg) S.authCfg = { provider: 'supabase', googleClientId: '' };
+    S.authCfg.provider = (id === 'google') ? 'google' : 'supabase';
+    redraw();
+  }
+  function realAuthSave() {
+    if (!ensureOnline()) return;
+    var a = S.authCfg || {};
+    var gid = String(val('auth-gid') || '').trim();
+    var h = S.healthAuth || {};
+    if (a.provider === 'google' && !h.google) {
+      /* Chặn cứng: nói ĐÚNG việc cần làm, không chỉ "không lưu được". */
+      say('Chưa lưu: Worker chưa có GOOGLE_CLIENT_ID. Đặt "npx wrangler secret put GOOGLE_CLIENT_ID" rồi bấm Đọc lại.', 'bad');
+      return;
+    }
+    if (a.provider === 'google' && !/\.apps\.googleusercontent\.com$/.test(gid)) {
+      say('Google Client ID phải kết thúc bằng .apps.googleusercontent.com', 'bad');
+      return;
+    }
+    var next = clone(REG);
+    next.settings = next.settings || {};
+    next.settings.auth = { provider: a.provider };
+    if (gid) next.settings.auth.googleClientId = gid;
+    writeRegistry(next).then(function () {
+      say('Đã lưu: đăng nhập bằng ' + (a.provider === 'google' ? 'Google trực tiếp' : 'Supabase') + '. Web nhận ở lần tải kế tiếp, không cần deploy lại.');
+      return loadAuthCfg();
+    }).catch(fail);
+  }
   function realMigrate(only, label) {
     if (!ensureOnline()) return;
     M.openSimple('Chuyển ' + label + ' sang Supabase/R2', 'KV chỉ còn stub; bản đầy đủ nằm ở Supabase/R2.', function () {
@@ -2847,6 +2894,9 @@
       if (typeof window.syncSeriesCount === 'function') { try { window.syncSeriesCount(); } catch (e) {} }
     },
     'recount': realRecount,
+    'auth-provider': function (el) { realAuthProvider(String(el.dataset.id || '')); },
+    'auth-save': realAuthSave,
+    'load-auth': function () { loadAuthCfg(); },
     'mirror-images': function (el) {
       var ch = el.dataset.only === 'chapters';
       realMirrorImages(ch ? 'chapters' : 'covers', ch ? 'ảnh chương' : 'bìa');
@@ -2997,6 +3047,7 @@
         setConn('online');
         /* đọc trạng thái kho ngay khi nối, khỏi đợi mở tab */
         try { loadHealth(); } catch (e) {}
+        try { loadAuthCfg(); } catch (e) {}
         return loadAll();
       })
       .then(function () { say('Đã nối Worker · dữ liệu thật từ Cloudflare KV.'); go('dashboard'); })

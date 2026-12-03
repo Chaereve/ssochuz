@@ -271,8 +271,15 @@ function gzipSize(relPath) {
          card đọc trạng thái kho THẬT từ /api/health thay câu ghi cứng sai.
          Đã TỐI ƯU trước khi nới: rút 6 khối chú thích dài, gộp handler, bỏ
          biến thừa — 127,9 → 127,3 kB; phần nới thêm chỉ 0,3 kB. Trang ĐỌC
-         (home/reader) không đổi. */
-      maxGzipKb: 129,
+         (home/reader) không đổi.
+         ------------------------------------------------------------------
+         04/12/2026 · 129 → 130 kB: card ĐĂNG NHẬP trong Cài đặt — đổi nhà
+         cung cấp (Supabase ⇄ Google) bằng nút bấm, không phải sửa
+         cz-config.js rồi deploy lại (chủ trang không gõ lệnh được). Đã TỐI
+         ƯU trước: rút 4 khối chú thích dài + gộp 2 request /api/health &
+         /api/registry thành 1 ⇒ thêm thực tế 0,6 kB, chạm đúng 129,0/129
+         nên nới 1 kB để còn biên. Trang ĐỌC (home/reader) không đổi. */
+      maxGzipKb: 130,
     },
   };
   const payloadSummary = {};

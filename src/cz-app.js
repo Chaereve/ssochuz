@@ -64,6 +64,10 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
 
   /* ======================= 1. DỮ LIỆU ================================== */
   var memo = { reg: null, src: '', books: {}, stats: null, sched: null };
+  /* Lệnh registry() đang bay — không gộp thì trang dựng khung và cz-auth (đọc
+     cấu hình đăng nhập từ KV lúc boot) bắn HAI request /api/registry mỗi lần mở
+     trang: t_fallback N13 + t_chapter_light (≤6 request) đỏ cùng lúc. */
+  var regFlight = null;
   /* Worker lỗi/chặn một lần trong phiên ⇒ các lần sau đi thẳng vào /data (khỏi chờ 9 giây mỗi trang) */
   var apiDown = false;
   /* N13 — phao cứu sinh: nhớ việc đã rớt về dữ liệu tĩnh để 10 phút sau không đập cửa
@@ -190,6 +194,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
        chỉ đúng nhờ purgeRegistry() dọn memo trước — gọi CZ.registry(true) trực
        tiếp thì không có tác dụng gì. Giờ force là force. */
     if (!force && memo.reg) return Promise.resolve({ reg: memo.reg, src: memo.src });
+    if (!force && regFlight) return regFlight;
     var cached = force ? null : lsGet('ssochuz-reg', TTL_REG);
     /* force cũng dỡ cờ cấm Worker 10 phút — người đọc đã bấm “Thử lại” nghĩa là
        muốn thử thật, không phải để web lặng lẽ quay về bản tĩnh cũ. */
@@ -197,7 +202,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     /* URL ổn định (không ?_=…) để trúng cache biên của Worker — dữ liệu vẫn mới
        nhờ hạn dùng 60 giây + Worker tự xoá cache mỗi lần ghi. */
     var p = useApiNow ? jgetApi(API + '/api/registry', 9000) : Promise.resolve(null);
-    return p.then(function (api) {
+    var run = p.then(function (api) {
       if (hasLib(api)) {
         clearFallback();
         setReg(api, 'kv');
@@ -222,6 +227,13 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         return { reg: reg, src: 'static' };
       });
     });
+    /* CZ.registry(true) là “đọc lại từ đầu” nên không gộp. Xong (kể cả lỗi)
+       là nhả ô. */
+    if (!force) {
+      regFlight = run;
+      run.catch(function () {}).then(function () { if (regFlight === run) regFlight = null; });
+    }
+    return run;
   }
   /* -- token mở truyện khóa mật mã (bản 1.10.0; 1.23.0 thêm "ghi nhớ thiết bị") --
      Worker trả token 6 giờ khi nhập đúng mật mã (POST /api/lock). Cất vào

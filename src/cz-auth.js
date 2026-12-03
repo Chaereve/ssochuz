@@ -129,7 +129,6 @@
   function getToken() { return token; }
   function state() { return user ? 'in' : (settled ? 'out' : 'checking'); }
   function settle() {
-    if (w.__DBG) w.__DBG.push('settle:'+new Error().stack.split('\n')[2]);
     if (settled) return;
     settled = true;
     settleWaiters.splice(0).forEach(function (fn) { try { fn(user); } catch (e) {} });
@@ -895,6 +894,11 @@
     if (s.supabaseUrl && !sbURL()) w.CZ_SUPABASE_URL = String(s.supabaseUrl).trim().replace(/\/+$/, '');
     if (s.supabaseAnonKey && !sbKey()) w.CZ_SUPABASE_ANON_KEY = String(s.supabaseAnonKey).trim();
     if (s.googleClientId && !googleId()) w.CZ_GOOGLE_CLIENT_ID = String(s.googleClientId).trim();
+    /* Chủ trang đổi nhà cung cấp ngay trong /admin (04/12/2026) ⇒ cấu hình lưu
+       trong KV PHẢI thắng câu gán cứng trong cz-config.js, nếu không thì "đổi
+       sang Google" sẽ không có tác dụng cho tới lần deploy sau. Chỉ `provider`
+       được ưu tiên như vậy: URL/khoá Supabase vẫn KHÔNG đè giá trị sẵn có để
+       không phá cấu hình đang chạy. */
     if (s.provider) w.CZ_AUTH_PROVIDER = s.provider;
     /* adminEmails cố ý không đọc từ cấu hình công khai; quyền chỉ do Worker cấp. */
     if (sbReady() && !sb) syncFromSession(true);
@@ -922,11 +926,16 @@
   };
 
   function boot() {
-    if (w.__DBG) w.__DBG.push('boot');
-    /* cấu hình đăng nhập có thể nằm trong KV (dán ở trang /admin): đọc rồi áp dụng.
-       Đã cấu hình sẵn trong cz-config.js thì bỏ qua để không ghi đè ngược. */
+    /* Cấu hình đăng nhập có thể nằm trong KV (đặt ở /admin → Cài đặt).
+       PHẢI đọc cả khi cz-config.js đã cấu hình sẵn: chủ trang đổi nhà cung cấp
+       ngay trong /admin (04/12/2026) thì cấu hình KV mới là cái quyết định.
+       Bản cũ bỏ qua khi `configured()` đúng ⇒ đổi sang Google trong admin
+       KHÔNG có tác dụng gì, mà lỗi kiểu đó im lặng nên rất khó lần ra.
+       Không tốn thêm request: CZ.registry() đã được trang gọi sẵn và có nhớ
+       kết quả; applySettings chỉ đè `provider`, còn URL/khoá vẫn giữ giá trị
+       sẵn có để không phá cấu hình đang chạy. */
     var first = Promise.resolve();
-    if (w.CZ && w.CZ.registry && !configured()) {
+    if (w.CZ && w.CZ.registry) {
       first = w.CZ.registry().then(function (o) {
         var s = o && o.reg && o.reg.settings && o.reg.settings.auth;
         if (s) applySettings(s);
@@ -950,7 +959,6 @@
        SDK, xem `sb` trong hasSupabaseHint). */
     if (sbReady()) {
       first = first.then(function () {
-        if (w.__DBG) w.__DBG.push('chain!');
         if (!hasSupabaseHint()) return null;
         return syncFromSession(false);
       }).then(function () { settle(); });
