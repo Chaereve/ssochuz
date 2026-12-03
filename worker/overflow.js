@@ -692,19 +692,44 @@ export async function mirrorImages(env, opts) {
   /* id theo băm URL → chạy lại không tạo bản sao */
   const idOf = async (u) => 'm' + (await sha256Hex(u)).slice(0, 32);
   const plan = [];   /* { url, kind, slug? } */
-  if (only !== 'chapters') remoteCoverRefs(reg).forEach((u) => { if (!isOwnStorageUrl(u, sbUrl(env))) plan.push({ url: u, kind: 'cover' }); });
+  if (only !== 'chapters') remoteCoverRefs(reg).forEach((u) => { if (!isOwnStorageUrl(u)) plan.push({ url: u, kind: 'cover' }); });
   if (only !== 'covers') {
-    /* quét HTML chương theo lô: đọc book là tốn, nên dừng khi đủ `limit` ảnh */
-    const slugs = ((reg.lib) || []).map((n) => n && n.slug).filter(Boolean).slice(0, Math.max(limit, 10));
+    /* Quét HTML chương theo lô. Đọc book là tốn (subrequest) nên không thể quét
+       hết 67 bộ trong một lượt — nhưng LÔ PHẢI TIẾN, không được quét lại 10 bộ
+       đầu mãi.
+       ---------------------------------------------------------------------
+       Bản cũ: `slugs.slice(0, Math.max(limit, 10))` ⇒ lượt nào cũng chỉ xét 10
+       bộ ĐẦU danh sách. Đo trên dữ liệu thật: bộ `co-vo-ho-danh-da-cua-toi` ở vị
+       trí **47/67** nên KHÔNG BAO GIỜ được quét, dù nó là bộ duy nhất còn ảnh
+       Supabase. Chủ trang bấm mirror-images bao nhiêu lần cũng ra `scanned: 0`
+       và tưởng "đã sao lưu xong" — trong khi 3 ảnh vẫn nằm ở Supabase.
+       Nay: `after` ghi nhớ bộ cuối đã xét (KV khoá `mir:cur`), lượt sau đi tiếp
+       từ đó và quay vòng về đầu khi hết danh sách. Muốn quét lại từ đầu thì
+       truyền `from: '<slug>'` hoặc `reset: true`. */
+    const allSlugs = ((reg.lib) || []).map((n) => n && n.slug).filter(Boolean);
+    let cursor = String(opts.from || '');
+    if (!cursor && !opts.reset) cursor = await env.CZ_KV.get('mir:cur', { type: 'text' }).catch(() => null) || '';
+    cursor = String(cursor || '');
+    let start = cursor ? allSlugs.indexOf(cursor) : 0;
+    if (start < 0) start = 0;   /* slug đã bị xoá khỏi registry ⇒ quay về đầu */
+    const window = Math.max(limit, 10);
+    const slugs = [];
+    for (let i = 0; i < Math.min(window, allSlugs.length); i++) slugs.push(allSlugs[(start + i) % allSlugs.length]);
     for (const slug of slugs) {
       if (plan.length >= limit) break;
       const book = await readBook(env, slug).catch(() => null);
       if (!book || !Array.isArray(book.chapters)) continue;
       book.chapters.forEach((c, i) => {
         remoteImgSrcs(c && c.html).forEach((u) => {
-          if (!isOwnStorageUrl(u, sbUrl(env)) && plan.length < limit * 4) plan.push({ url: u, kind: 'chapter', slug, index: i });
+          if (!isOwnStorageUrl(u) && plan.length < limit * 4) plan.push({ url: u, kind: 'chapter', slug, index: i });
         });
       });
+    }
+    /* ghi con trỏ: bộ đầu của lượt SAU (bỏ qua phần đã xét) */
+    if (allSlugs.length && !dryRun) {
+      const nextIdx = (start + Math.min(window, allSlugs.length)) % allSlugs.length;
+      out.next = allSlugs[nextIdx];
+      await env.CZ_KV.put('mir:cur', out.next).catch(() => {});
     }
   }
   out.scanned = plan.length;

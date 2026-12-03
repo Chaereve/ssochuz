@@ -83,6 +83,12 @@ var PRECACHE = [
   '/cz-people.js?v=20261201p1',
   '/cz-genres.js?v=20261201g1',
   '/cz-config.js?v=20261012n',
+  /* 03/12/2026: trang chủ rơi về bản TĨNH khi Worker lỗi (/api/registry hỏng,
+     Worker chạm trần 100k request/ngày rồi trả 1027, hoặc Supabase trả 402 từ
+     02/01/2027). Bản tĩnh đó nằm ở /data/registry.json, mà tệp này TRƯỚC ĐÂY
+     không precache ⇒ máy chưa từng tải thì lần đầu gặp sự cố vẫn thấy trang
+     trống. 65 kB, tải một lần lúc cài, sau đó đọc offline được luôn. */
+  '/data/registry.json',
   '/cz-stickers.js?v=20261012n',
   '/cz-auth.js?v=20261201a1',
   '/cz-personal.js?v=20261013notif1',

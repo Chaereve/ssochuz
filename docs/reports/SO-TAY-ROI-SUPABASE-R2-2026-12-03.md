@@ -60,6 +60,43 @@ curl -s https://chuseoz-cms.kimtong1906.workers.dev/api/health | grep -o '"overf
 
 ## 3. Chép dữ liệu cũ sang R2
 
+### 3a. ẢNH ĐANG NẰM TRONG SUPABASE — ưu tiên số một
+
+Có **3 ảnh chương** (bộ *Cô Vợ Hờ Đanh Đá Của Tôi*, chương 6 và 14) nằm ở bucket
+`images` của Supabase, cộng 6 bìa ở bucket `covers`. Đây là byte thật sự đi qua
+Supabase mỗi lượt có người đọc — đúng thứ đã đẩy egress lên 179%.
+
+Hai lỗi khiến chúng **không bao giờ** được sao lưu (đã sửa 03/12/2026):
+
+| Lỗi | Hậu quả | Nay |
+|---|---|---|
+| `isOwnStorageUrl` coi `<SUPABASE_URL>/storage/…` là "ảnh của mình" | `mirror-images` bỏ qua vĩnh viễn | chỉ `/api/img/…` và `data:` mới là của mình |
+| `mirror-images` chỉ quét 10 bộ ĐẦU registry | bộ ở vị trí **47/67** không bao giờ tới lượt; bấm bao nhiêu lần vẫn `scanned: 0` | con trỏ `mir:cur` đi tiếp mỗi lượt, quay vòng khi hết |
+
+Chạy (lặp nhiều lần — mỗi lượt đi tiếp một đoạn danh sách):
+
+```bash
+# ảnh chương
+curl -s -X POST https://chuseoz-cms.kimtong1906.workers.dev/api/admin/mirror-images \
+  -H "x-admin-key: $ADMIN_KEY" -H 'content-type: application/json' \
+  -d '{"only":"chapters","limit":25}'
+
+# bìa (6 bìa Supabase + các link ngoài còn lại)
+curl -s -X POST https://chuseoz-cms.kimtong1906.workers.dev/api/admin/mirror-images \
+  -H "x-admin-key: $ADMIN_KEY" -H 'content-type: application/json' \
+  -d '{"only":"covers","limit":25}'
+```
+
+Phản hồi có `next` (bộ bắt đầu lượt sau). Lặp tới khi `next` quay lại mốc đầu.
+Muốn nhảy thẳng tới một bộ: thêm `"from":"<slug>"`. Muốn quét lại từ đầu:
+`"reset":true`.
+
+Kết quả đúng: HTML chương được viết lại thành `/api/img/…` (Worker trả 302 sang
+R2), nên **không còn request nào tới Supabase** khi đọc truyện. Đây là thay đổi
+dữ liệu thật — chạy xong mở thử chương 6 của bộ đó xem ảnh còn hiện không.
+
+### 3b. Dữ liệu trong KV → R2
+
 Endpoint có sẵn, chỉ chủ trang gọi được (admin key). Chạy theo lô, lặp tới khi
 `done: true`:
 
@@ -139,7 +176,15 @@ ngoài. Cuối cùng mới xoá project trên Supabase.
 
 ---
 
-## 7. Việc còn lại (chưa làm)
+## 7. Trang chủ khi Worker chết
+
+Đã kiểm bằng trình duyệt thật (chặn toàn bộ `/api/**`): trang chủ vẫn hiện **57
+thẻ truyện**, 0 lỗi JS. Đường rơi về `/data/registry.json` có từ trước và vẫn
+chạy. Đợt này chỉ vá một lỗ: tệp đó **không nằm trong precache của service
+worker**, nên máy chưa từng tải nó mà gặp sự cố ngay lần đầu thì thấy trang
+trống. Nay đã thêm vào `PRECACHE` (65 kB, tải một lần lúc cài).
+
+## 8. Việc còn lại (chưa làm)
 
 - **Đo hạn mức toàn tài khoản**: `tools/check_quota.mjs` cần token Cloudflare
   quyền *Account Analytics: Read*. Chưa viết được vì thiếu token.

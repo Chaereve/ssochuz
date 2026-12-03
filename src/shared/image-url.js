@@ -28,14 +28,29 @@ export function isRemoteHttpUrl(u) {
   return /^https?:\/\//i.test(String(u || '').trim());
 }
 
-/* Ảnh đã nằm trong kho của mình? (không cần sao lưu lần nữa) */
-export function isOwnStorageUrl(u, supabaseUrl) {
+/* Ảnh đã nằm trong kho BỀN của mình? (không cần sao lưu lần nữa)
+   ----------------------------------------------------------------------------
+   CHỈ `/api/img/…` và base64 nhúng sẵn mới tính là "của mình".
+
+   02/12/2026 — BỎ nhánh Supabase Storage khỏi đây. Bản cũ:
+       if (sb && s.indexOf(sb + '/storage/v1/') === 0) return true;
+   Hậu quả đo được: 3 ảnh chương của bộ `co-vo-ho-danh-da-cua-toi` (chương 6 và
+   14) nằm ở bucket `images` của Supabase ⇒ bị coi là "ảnh của mình" ⇒
+   `POST /api/admin/mirror-images` BỎ QUA, không bao giờ sao lưu. Mà Supabase
+   trả 402 cho mọi request từ 02/01/2027 ⇒ ảnh đó chết hẳn, trong khi lẽ ra chỉ
+   cần sao lưu một lần là xong.
+
+   Đánh đổi đã cân nhắc: ảnh `/api/img/…` khi Worker trả 302 sang Supabase thì
+   nay vẫn bị coi là ảnh ngoài, chạy mirror-images có thể tải lại. Nhưng
+   `putStorageImage`/`persistImage` dùng băm URL làm id nên lần chạy thứ hai
+   thấy `img:<id>` đã có ⇒ `already++`, KHÔNG sinh bản sao. Còn tải lại một
+   lần 3 ảnh rồi có bản R2 vĩnh viễn thì rẻ hơn nhiều so với ảnh chết.
+   ========================================================================== */
+export function isOwnStorageUrl(u) {
   const s = String(u || '').trim();
   if (!s) return false;
   if (/^\/api\/img\//.test(s)) return true;                 /* KV / stub của Worker */
   if (/^data:/i.test(s)) return true;                       /* base64 nhúng sẵn */
-  const sb = String(supabaseUrl || '').replace(/\/+$/, '');
-  if (sb && s.indexOf(sb + '/storage/v1/') === 0) return true;   /* Supabase Storage */
   return false;
 }
 
