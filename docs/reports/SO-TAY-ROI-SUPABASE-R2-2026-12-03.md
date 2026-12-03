@@ -1,0 +1,151 @@
+# Rời Supabase sang Cloudflare R2 + Google — sổ tay vận hành
+
+Cập nhật: 03/12/2026 · Trạng thái: **mã đã xong, chờ chủ trang bấm 3 lệnh**
+
+Tài liệu này là phần "làm gì tiếp" của báo cáo
+[`PHAN-TICH-DANG-NHAP-SUPABASE-VA-TRAN-CLOUDFLARE-2026-12-03.md`](./PHAN-TICH-DANG-NHAP-SUPABASE-VA-TRAN-CLOUDFLARE-2026-12-03.md).
+Báo cáo trả lời *vì sao*; tài liệu này trả lời *bấm gì, theo thứ tự nào, kiểm ra sao*.
+
+---
+
+## 1. Vì sao phải đi
+
+Supabase đã dùng **8,9 GB / 5 GB egress** trong kỳ 14/11–14/12/2026. Thời gian
+gia hạn kết thúc **02/01/2027**, sau đó project trả **402 cho mọi request** —
+không xoá dữ liệu, nhưng không phục vụ. Với website thì 402 = ảnh vỡ, đăng nhập
+mới hỏng. Dung lượng không phải vấn đề (storage 0,003/1 GB); **egress** mới là.
+
+Ba vai trò Supabase đang gánh, và nay thay bằng gì:
+
+| Vai trò | Trước | Sau | Chi phí |
+|---|---|---|---|
+| Ảnh bìa + ảnh chương | Supabase Storage | **R2 `ssochuz-blobs`** | $0 (egress $0) |
+| Dữ liệu tràn (book JSON) | Postgres `ssochuz_blobs` | **R2** | $0 |
+| Đăng nhập | Supabase Auth (Google OAuth) | **Google `id_token` trực tiếp** | $0 |
+
+Hạn mức R2 Free: 10 GB lưu, 1 triệu Class A, 10 triệu Class B, **egress không
+tính tiền**. Kho hiện tại 27,5 MB + 1,97 MB ảnh ⇒ còn thừa hơn 9,7 GB.
+
+---
+
+## 2. Ba lệnh của chủ trang
+
+Chạy trong thư mục `worker/`, sau khi `npx wrangler login`.
+
+```bash
+# 1) Tạo bucket (một lần trong đời project). Tên phải khớp wrangler.toml.
+npx wrangler r2 bucket create ssochuz-blobs
+
+# 2) Deploy Worker đã bật ràng buộc CZ_R2.
+npm run worker:deploy
+
+# 3) Đặt secret cho đăng nhập Google trực tiếp (nếu chưa có).
+#    Giá trị lấy ở Google Cloud Console › OAuth client › Client secret.
+npx wrangler secret put GOOGLE_CLIENT_ID
+npx wrangler secret put SESSION_SECRET     # nếu chưa đặt; đổi là mọi phiên cũ hết hiệu lực
+```
+
+`GOOGLE_CLIENT_ID` phải **trùng** giá trị `CZ_GOOGLE_CLIENT_ID` trong
+`cz-config.js`, và origin của site phải nằm trong "Authorized JavaScript
+origins" của OAuth client.
+
+Kiểm ngay sau khi deploy:
+
+```bash
+curl -s https://chuseoz-cms.kimtong1906.workers.dev/api/health | grep -o '"overflow":{[^}]*}'
+# phải thấy "r2":true  — nếu false: chưa deploy lại sau khi bật [[r2_buckets]], hoặc sai tên bucket
+```
+
+---
+
+## 3. Chép dữ liệu cũ sang R2
+
+Endpoint có sẵn, chỉ chủ trang gọi được (admin key). Chạy theo lô, lặp tới khi
+`done: true`:
+
+```bash
+curl -s -X POST https://chuseoz-cms.kimtong1906.workers.dev/api/admin/migrate-overflow \
+  -H "x-admin-key: $ADMIN_KEY" -H 'content-type: application/json' \
+  -d '{"limit":25}'
+```
+
+Thứ tự nên làm:
+
+1. `{"limit":25}` lặp tới `done` — chép book + ảnh, mỗi lô ≤ 25 mục.
+2. `{"limit":25,"only":"covers"}` — chỉ bìa, nếu muốn chắc chắn bìa xong trước.
+3. `{"limit":25,"only":"images"}` — chỉ ảnh chương.
+
+Đọc kỹ `moved` / `already` / `failed` trong phản hồi. `failed` rỗng mới là xong;
+mục lỗi giữ nguyên base64 trong KV (không mất dữ liệu), chạy lại lô đó là được.
+
+> **Đã sửa trong đợt này:** bản cũ của `migrateOverflow` chỉ chép bìa/ảnh chương
+> khi `st.supabase` bật. Nếu chủ trang gỡ Supabase trước khi chép (đúng ý muốn),
+> `moved.covers` luôn bằng 0 và ảnh không bao giờ sang R2. Nay nhánh chỉ-R2 cũng
+> chép và **đếm đúng**. Bài kiểm `tests/t_r2_overflow.mjs` khoá lại.
+
+---
+
+## 4. Kiểm chứng không hồi quy trải nghiệm
+
+| Việc | Cách kiểm | Kỳ vọng |
+|---|---|---|
+| Ảnh bìa cũ | mở vài trang truyện | ảnh hiện, URL `/api/img/…` hoặc R2, **không** còn `supabase.co` |
+| Ảnh bìa mới | admin › tải bìa | 200, ảnh hiện ngay, KV chỉ còn stub `{"overflow":"r2",…}` |
+| Đăng nhập | Google login | vào được, `/api/auth/me` trả `uid` **trùng** uid cũ |
+| Bình luận cũ | đăng nhập rồi mở truyện đã bình luận | bình luận cũ vẫn gắn đúng tên mình |
+| Thông báo theo tài khoản | bật thông báo | thành công (bản cũ hỏng khi rời Supabase) |
+| Đọc truyện | mở 1 bộ bất kỳ | chương tải bình thường |
+
+`uid` trùng là điều kiện sống còn: `userFromSupabase.uid = String(p.sub)` và
+`userFromGoogle.uid = p.sub` — cùng một `sub` Google. Bình luận, phiếu chấm sao
+và đăng ký thông báo đều khoá theo `uid`, nên **không mồ côi**.
+
+---
+
+## 5. Khi nào được gỡ Supabase
+
+Chỉ sau khi **cả ba** điều này đúng:
+
+1. `/api/health` báo `overflow.r2: true`.
+2. `migrate-overflow` trả `done: true` và `failed: []`.
+3. Đã mở thử vài trang có bìa cũ + đăng nhập thử một lần.
+
+Sau đó, gỡ theo thứ tự **secret trước, project sau**:
+
+```bash
+npx wrangler secret delete SUPABASE_SERVICE_ROLE   # Worker thôi đẩy ảnh lên Storage
+npx wrangler secret delete SUPABASE_URL
+npx wrangler secret delete SUPABASE_JWT_SECRET     # sau khi mọi người đã đăng nhập lại bằng Google
+```
+
+Đặt `CZ_AUTH_PROVIDER = 'google'` trong `cz-config.js` **sau khi** xác nhận
+đăng nhập Google trực tiếp chạy được — không đặt trước, kẻo khoá mọi người ra
+ngoài. Cuối cùng mới xoá project trên Supabase.
+
+> Đừng xoá project Supabase trước bước 2. Nếu ảnh chưa chép xong mà project bị
+> xoá thì ảnh đó **mất thật**, không cứu được.
+
+---
+
+## 6. Van thoát hiểm
+
+- `OVERFLOW_BOTH="1"` — bật lại ghi kép R2 + Supabase trong lúc di trú. Mặc định
+  tắt vì ghi kép chính là thứ đốt egress. Chỉ dùng khi cần chạy song song tạm thời.
+- Storage Supabase từ chối (402/500) **vẫn ném lỗi** (POST `/api/img` → 502) —
+  cố ý, xem chú thích trong `worker/overflow.js`. Nuốt lỗi rồi ghi KV sẽ khiến
+  quản trị tưởng bìa đã lên Storage trong khi KV âm thầm đầy 1 GB.
+- Muốn quay lại hoàn toàn: gỡ `[[r2_buckets]]` khỏi `wrangler.toml` là mọi thứ
+  trở về đường cũ (đọc KV → Supabase Storage), dữ liệu R2 vẫn nằm đó.
+
+---
+
+## 7. Việc còn lại (chưa làm)
+
+- **Đo hạn mức toàn tài khoản**: `tools/check_quota.mjs` cần token Cloudflare
+  quyền *Account Analytics: Read*. Chưa viết được vì thiếu token.
+  Đây là trần nguy hiểm nhất: 100.000 request/ngày **dùng chung** cho
+  `chuseoz-cms` + `ssochuz-community`.
+- **Giảm lượt gọi Auth**: `cz-auth.js` đang `autoRefreshToken: true` và khởi tạo
+  SDK sớm. Đặt `false` + khởi tạo lười sẽ bớt request mỗi lần tải trang.
+- **Trang chủ rơi về tĩnh**: khi Worker lỗi, trang chủ nên đọc `/data/registry.json`
+  thay vì hiện khung trống.
