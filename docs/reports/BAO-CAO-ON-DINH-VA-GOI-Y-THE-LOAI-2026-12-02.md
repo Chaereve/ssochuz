@@ -225,3 +225,23 @@ Thêm: bước chạy 3 bài browser nay **chạy hết cả 3** rồi mới bá
 
 Lưu ý về thời điểm: chiều 02/12 GitHub Actions có sự cố toàn hệ thống
 (`major_outage`, 16:26–…), nên các commit sau `f3ca335` phải chờ mới có run.
+
+### 7.1 · Kết quả CI sau khi sửa (03/12)
+
+```
+run 47054643285 · test: success (13m23s) · browser: success
+annotation “browser tổng kết”:
+    docx:   ĐẠT 66s
+    layout: ĐẠT 6s
+    space:  ĐẠT 22s
+```
+
+Đây là **lần đầu job `browser` xanh trong CI** — trước đó nó đỏ ở mọi lần chạy
+và chỉ được `continue-on-error` che. Hai lỗi ẩn phải sửa mới xanh được:
+
+- bài DOCX không nạp nổi fixture (`jszip` mượn qua `mammoth` của gói gốc),
+- bước “Thay thế” chờ nhầm modal cũ, rồi trên runner chậm thì chờ mãi.
+
+Bài DOCX chậm hơn hẳn ở CI (66 s so với 3,5 s ở máy) vì runner dựng Chromium
+bằng **SwiftShader** (không GPU). Bài kiểm nay tự gửi lại một lần rồi mới báo
+hỏng, nên hết kiểu đỏ oan vì một lần worker im lặng.
