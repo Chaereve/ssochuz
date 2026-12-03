@@ -2,7 +2,7 @@ import { pushTopics, pushAudience } from './push-audience.js';
 import { profileId } from './member-spaces.js';
 /* Chuyển dữ liệu người dùng ra khỏi Supabase (05/12/2026) — 3 bước, xem đầu
    worker/uid-migrate.js. Tách tệp cho dễ đọc và để test gọi thẳng. */
-import { buildUidMap, readUidMap, learnUidMapping, migratePersonal, rewriteOwners, migrationStatus } from './uid-migrate.js';
+import { buildUidMap, readUidMap, learnUidMapping, migratePersonal, rewriteOwners, migrateSpaces, migrationStatus, supabaseDeps } from './uid-migrate.js';
 import { handleCommunityTocs } from '../community-worker/community.js';
 import { STICKER_BY_ID } from '../src/shared/stickers.js';
 export { MemberSpaces } from './member-spaces.js';
@@ -525,7 +525,7 @@ const handler = {
       }
       if (p === '/api/admin/uidmap' && req.method === 'GET') {
         if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
-        return json({ ok: true, status: await migrationStatus(env), map: await readUidMap(env) }, { cors, headers: { 'cache-control': 'no-store' } });
+        return json({ ok: true, status: await migrationStatus(env), deps: await supabaseDeps(env), map: await readUidMap(env) }, { cors, headers: { 'cache-control': 'no-store' } });
       }
       if (p === '/api/admin/uid-migrate' && req.method === 'POST') {
         if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
@@ -551,6 +551,19 @@ const handler = {
           }
           if (r.ok && !r.dryRun) {
             await logAct(env, 'đổi chủ dữ liệu cũ: ' + r.comments + ' bình luận, ' + r.rates + ' điểm, ' + r.voters + ' phiếu', req, { kind: 'he-thong' });
+          }
+          return json(r, { cors: cors, status: r.ok ? 200 : 409, headers: { 'cache-control': 'no-store' } });
+        } catch (e) { return json({ ok: false, error: e.message }, { status: 409, cors }); }
+      }
+      if (p === '/api/admin/uid-spaces' && req.method === 'POST') {
+        if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
+        const b = await req.json().catch(() => ({}));
+        try {
+          const r = await migrateSpaces(env, { dryRun: !!(b && b.dryRun), limit: Number(b && b.limit) || 40, force: !!(b && b.force) });
+          if (r.ok && !r.dryRun) {
+            await logAct(env, 'chuyển hồ sơ thành viên: ' + r.moved + ' người'
+              + (r.empty ? ', ' + r.empty + ' chưa có hồ sơ' : '')
+              + (r.failed.length ? ', ' + r.failed.length + ' lỗi' : '') + (r.done ? ' · xong' : ' · còn'), req, { kind: 'he-thong' });
           }
           return json(r, { cors: cors, status: r.ok ? 200 : 409, headers: { 'cache-control': 'no-store' } });
         } catch (e) { return json({ ok: false, error: e.message }, { status: 409, cors }); }
@@ -962,8 +975,11 @@ async function pushSub(req, env, cors) {
     /* Nhận CẢ HAI nguồn: `session` (token Worker tự ký — đường chính, sống 30
        ngày) và `supabase` (access token Supabase). Bản cũ chỉ nhận `supabase`
        ⇒ khi bỏ Supabase (chủ trang chuyển sang Google trực tiếp) thì bật thông
-       báo đẩy theo tài khoản sẽ hỏng mà không ai thấy ngay. uid ở hai đường là
-       CÙNG một giá trị (sub của Google) nên chủ sở hữu đăng ký cũ vẫn khớp. */
+       báo đẩy theo tài khoản sẽ hỏng mà không ai thấy ngay.
+       ⚠ SỬA 05/12/2026: câu cũ ở đây nói "uid ở hai đường là CÙNG một giá trị
+       (sub của Google)" — SAI. Đường Supabase trả UUID nội bộ. Vì vậy đăng ký
+       cũ mang UUID sẽ không khớp sau khi đổi provider; bước 3 của
+       worker/uid-migrate.js chép lại `ownerId` cho đúng. */
     if (!auth.user || !auth.user.uid || (auth.source !== 'session' && auth.source !== 'supabase')) {
       return json({ ok: false, error: 'Cần đăng nhập để bật thông báo theo tài khoản' }, { status: 401, cors });
     }

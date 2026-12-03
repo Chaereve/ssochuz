@@ -214,10 +214,16 @@ export async function migratePersonal(env, opts) {
   if (!kv) throw new Error('thiếu KV');
   const doc = await readUidMap(env);
   if (!doc) return { ok: false, error: 'Chưa dựng bảng ánh xạ uid (chạy bước 1 trước)' };
-  if (!doc.ready && !opts.force) {
+  /* KHÔNG chặn cả lượt vì một vài người chưa ánh xạ (05/12/2026).
+     Bản đầu chặn hết — đúng về an toàn nhưng sai về dùng được: một người đăng
+     nhập bằng email OTP là cả trăm người khác không chép được gì, mà người đó
+     có khi chẳng còn dùng web. Nay chép những người ĐÃ ánh xạ, bỏ qua người
+     chưa (dữ liệu của họ vẫn nằm nguyên ở Supabase, không mất gì), và báo rõ
+     còn ai. Chỉ khi KHÔNG ai ánh xạ được mới coi là vướng. */
+  if (!doc.ready && !opts.force && !Object.keys(doc.map || {}).length) {
     return {
       ok: false,
-      error: 'Còn ' + (doc.missing || []).length + ' người dùng chưa ánh xạ được uid — chép bây giờ sẽ mất dữ liệu của họ',
+      error: 'Chưa ai ánh xạ được uid — không chép được gì. Xem danh sách người cần đăng nhập Google.',
       missing: (doc.missing || []).slice(0, 20),
     };
   }
@@ -285,6 +291,10 @@ export async function migratePersonal(env, opts) {
     followRows: follows.length, progressRows: progress.length,
     written, merged, skipped,
     orphanUids: [...orphans],
+    /* người có dữ liệu nhưng CHƯA ánh xạ được — không chép, không mất, chờ họ
+       đăng nhập Google một lần */
+    waitingForLogin: (doc.missing || []).map((m) => ({ email: m.email || '', name: m.name || '' })).slice(0, 20),
+    waitingCount: (doc.missing || []).length,
     done: todo.length >= uids.length,
     details: details.slice(0, 20),
   };
@@ -315,8 +325,10 @@ export async function rewriteOwners(env, opts) {
   if (!kv) throw new Error('thiếu KV');
   const doc = await readUidMap(env);
   if (!doc) return { ok: false, error: 'Chưa dựng bảng ánh xạ uid (chạy bước 1 trước)' };
-  if (!doc.ready && !opts.force) {
-    return { ok: false, error: 'Còn ' + (doc.missing || []).length + ' người chưa ánh xạ — đổi chủ bây giờ là gán sai', missing: (doc.missing || []).slice(0, 20) };
+  /* đổi chủ cho những người ĐÃ ánh xạ; người chưa ánh xạ giữ nguyên chủ cũ
+     (vẫn đúng, vì họ chưa đổi uid) — không cần chặn cả lượt */
+  if (!doc.ready && !opts.force && !Object.keys(doc.map || {}).length) {
+    return { ok: false, error: 'Chưa ai ánh xạ được uid — không đổi chủ được', missing: (doc.missing || []).slice(0, 20) };
   }
   const map = doc.map || {};
   /* bảng 'who cũ' → 'who mới' cho phiếu/đánh giá */
@@ -325,7 +337,7 @@ export async function rewriteOwners(env, opts) {
     whoMap[voteWho(oldUid)] = voteWho(map[oldUid].uid);
   }
 
-  const res = { ok: true, dryRun: !!opts.dryRun, comments: 0, rates: 0, voters: 0, profiles: 0, details: [] };
+  const res = { ok: true, dryRun: !!opts.dryRun, comments: 0, rates: 0, voters: 0, profiles: 0, pushSubs: 0, details: [] };
 
   /* ── 3a. bình luận ──────────────────────────────────────────────────── */
   if (opts.only !== 'votes') {
@@ -403,14 +415,179 @@ export async function rewriteOwners(env, opts) {
     }
   }
 
+  /* ── 3d. thông báo đẩy: ownerId của từng thiết bị ─────────────────────
+     Không đổi khoá `push:<hash>:<tail>` (khoá đó suy từ endpoint, không phải
+     uid) — chỉ đổi `ownerId`. Nếu bỏ sót, người dùng đã đăng ký nhận thông
+     báo theo tài khoản sẽ thôi nhận tin mà không có lỗi nào hiện ra. */
+  if (opts.only !== 'votes' && opts.only !== 'comments') {
+    const pl = await kv.list({ prefix: 'push:', limit: 1000 });
+    let pushHit = 0;
+    for (const k of pl.keys || []) {
+      let rec = null;
+      try { rec = await kv.get(k.name, { type: 'json' }); } catch (e) { rec = null; }
+      const m = rec && rec.ownerId ? map[String(rec.ownerId)] : null;
+      if (m && m.uid && m.uid !== rec.ownerId) {
+        pushHit++;
+        if (!opts.dryRun) {
+          rec.ownerId = m.uid;
+          await kv.put(k.name, JSON.stringify(rec));
+        }
+      }
+    }
+    res.pushSubs = pushHit;
+  }
+
   if (!opts.dryRun) {
     const prev = await kv.get(SBMIRROR_KEY, { type: 'json' }).catch(() => null) || {};
     await kv.put(SBMIRROR_KEY, JSON.stringify(Object.assign(prev, {
       ownersAt: new Date().toISOString(), ownersComments: res.comments,
-      ownersRates: res.rates, ownersVoters: res.voters,
+      ownersRates: res.rates, ownersVoters: res.voters, ownersPush: res.pushSubs || 0,
     })));
   }
   return res;
+}
+
+/* ── BƯỚC 4: chuyển HỒ SƠ THÀNH VIÊN (Durable Object) ──────────────────── */
+/* Hồ sơ (tên, ảnh, bio) + tủ sách công khai nằm trong Durable Object
+   MEMBER_SPACES, mỗi người một "phòng" đặt tên bằng `profileId(uid)`. Đổi
+   provider ⇒ đổi uid ⇒ ĐỔI TÊN PHÒNG, nên hồ sơ thành "người mới" và tủ sách
+   công khai biến mất khỏi trang người đọc. Đường vào đã có sẵn:
+       GET  https://members.internal/owner   (không gửi seed) → { profile, shelves }
+   Đọc phòng CŨ rồi PUT sang phòng MỚI qua đúng cửa /api/me/space của Worker.
+   Không xoá phòng cũ (lùi được), chỉ tạo bản ở phòng mới. */
+export async function migrateSpaces(env, opts) {
+  opts = opts || {};
+  const kv = env && env.CZ_KV;
+  if (!kv) throw new Error('thiếu KV');
+  if (!env.MEMBER_SPACES) return { ok: false, error: 'Worker chưa bật MEMBER_SPACES' };
+  const doc = await readUidMap(env);
+  if (!doc) return { ok: false, error: 'Chưa dựng bảng ánh xạ uid (chạy bước 1 trước)' };
+  if (!doc.ready && !opts.force && !Object.keys(doc.map || {}).length) {
+    return { ok: false, error: 'Chưa ai ánh xạ được uid — không chuyển được hồ sơ nào' };
+  }
+  const map = doc.map || {};
+  const olds = Object.keys(map);
+  const limit = Math.max(1, Math.min(200, opts.limit || 40));
+
+  /* đánh dấu ai đã chuyển, để bấm nhiều lượt không làm lại việc cũ */
+  const doneKey = 'sbmirror:spaces';
+  let done = {};
+  try { done = (await kv.get(doneKey, { type: 'json' })) || {}; } catch (e) { done = {}; }
+  const todo = olds.filter((o) => !done[o]).slice(0, limit);
+
+  const res = { ok: true, dryRun: !!opts.dryRun, people: olds.length, doneThisRun: todo.length, moved: 0, empty: 0, failed: [] };
+  for (const oldUid of todo) {
+    const newUid = map[oldUid].uid;
+    if (!newUid) { res.failed.push({ uid: oldUid, error: 'thiếu uid mới' }); continue; }
+    const oldId = await profileIdOf(oldUid), newId = await profileIdOf(newUid);
+    if (oldId === newId) { done[oldUid] = 'same'; continue; }
+    let cur;
+    try {
+      const stub = env.MEMBER_SPACES.get(env.MEMBER_SPACES.idFromName(oldId));
+      const r = await stub.fetch(new Request('https://members.internal/owner'));
+      cur = await r.json();
+      if (!r.ok || !cur || !cur.profile) { done[oldUid] = 'empty'; res.empty++; continue; }
+    } catch (e) {
+      res.failed.push({ uid: oldUid, error: String(e && e.message || e) });
+      continue;
+    }
+    if (opts.dryRun) { res.moved++; continue; }
+    try {
+      /* Đọc phòng MỚI trước: nếu người đó đã dùng web sau khi đổi provider và
+         đã có hồ sơ mới thì KHÔNG ghi đè — hồ sơ mới là ý muốn hiện tại của họ. */
+      const nstub = env.MEMBER_SPACES.get(env.MEMBER_SPACES.idFromName(newId));
+      const nr = await nstub.fetch(new Request('https://members.internal/owner'));
+      const ncur = await nr.json().catch(() => null);
+      if (nr.ok && ncur && ncur.profile && ncur.profile.name) { done[oldUid] = 'kept-new'; continue; }
+      const payload = JSON.stringify({ profile: cur.profile, shelves: cur.shelves || [] });
+      const put = await nstub.fetch(new Request('https://members.internal/owner', {
+        method: 'PUT', body: payload, headers: { 'content-type': 'application/json' },
+      }));
+      if (!put.ok) { res.failed.push({ uid: oldUid, error: 'ghi hồ sơ mới thất bại (' + put.status + ')' }); continue; }
+      done[oldUid] = 'moved';
+      res.moved++;
+    } catch (e) {
+      res.failed.push({ uid: oldUid, error: String(e && e.message || e) });
+    }
+  }
+  if (!opts.dryRun) {
+    await kv.put(doneKey, JSON.stringify(done));
+    const prev = await kv.get(SBMIRROR_KEY, { type: 'json' }).catch(() => null) || {};
+    const moved = Object.keys(done).length;
+    await kv.put(SBMIRROR_KEY, JSON.stringify(Object.assign(prev, {
+      spacesAt: new Date().toISOString(), spacesDone: moved, spacesTotal: olds.length,
+      spacesFinished: moved >= olds.length,
+    })));
+  }
+  /* xong = mọi người đã có kết luận (chuyển / phòng trống / giữ bản mới) */
+  res.done = Object.keys(done).length >= olds.length;
+  res.upcoming = olds.filter((o) => !done[o]).length;
+  return res;
+}
+
+/* ── BẢN ĐỒ PHỤ THUỘC SUPABASE ───────────────────────────────────────────
+   Câu hỏi chủ trang thật sự cần trả lời: "còn cái gì dính Supabase?". Liệt kê
+   theo TỪNG chỗ dùng, kèm trạng thái — không phải một chữ "xong" chung chung.
+   Mỗi mục có `con` = còn phụ thuộc hay không, và `cach` = cách gỡ nếu còn. */
+export async function supabaseDeps(env) {
+  const kv = env && env.CZ_KV;
+  const doc = await readUidMap(env);
+  const prog = kv ? await kv.get(SBMIRROR_KEY, { type: 'json' }).catch(() => null) : null;
+  const reg = kv ? await kv.get('registry', { type: 'json' }).catch(() => null) : null;
+  const authCfg = (reg && reg.settings && reg.settings.auth) || {};
+
+  /* đếm ảnh còn trỏ Supabase trong registry + sách */
+  let coverSb = 0;
+  for (const it of (reg && reg.lib) || []) {
+    if (/^https:\/\/[a-z0-9-]+\.supabase\.(co|in|net)\//i.test(String(it && (it.cover || it.coverUrl) || ''))) coverSb++;
+  }
+
+  /* đếm hồ sơ đã chuyển */
+  const spacesDone = (prog && prog.spacesDone) || 0;
+  const spacesTotal = (prog && prog.spacesTotal) || 0;
+
+  const items = [
+    {
+      id: 'images', name: 'Ảnh bìa còn trỏ Supabase', con: coverSb > 0,
+      chiTiet: coverSb ? coverSb + ' bìa' : 'không còn',
+      cach: 'Bấm “Sao lưu bìa về R2” trong card Kho ảnh ở trên, bấm tới khi báo xong.',
+    },
+    {
+      id: 'auth', name: 'Đăng nhập đi qua Supabase', con: authCfg.provider !== 'google',
+      chiTiet: 'provider = ' + (authCfg.provider || 'supabase'),
+      cach: 'Làm xong 4 bước trên, rồi card Đăng nhập → Google trực tiếp → Lưu.',
+    },
+    {
+      id: 'personal', name: 'Tủ truyện + tiến độ đọc', con: !(prog && prog.personalFinished),
+      chiTiet: prog && prog.personalTotal ? (prog.personalDone || 0) + '/' + prog.personalTotal + ' người' : 'chưa chép',
+      cach: 'Bấm bước 2 trong card Chuyển dữ liệu người dùng, bấm tới khi báo xong.',
+    },
+    {
+      id: 'owners', name: 'Chủ sở hữu bình luận / phiếu / đánh giá', con: !(prog && prog.ownersAt),
+      chiTiet: prog && prog.ownersAt ? 'đã đổi (' + (prog.ownersComments || 0) + ' bình luận)' : 'chưa đổi',
+      cach: 'Bấm bước 3.',
+    },
+    {
+      id: 'spaces', name: 'Hồ sơ thành viên (tên, ảnh, tủ sách)', con: spacesTotal ? spacesDone < spacesTotal : true,
+      chiTiet: spacesTotal ? spacesDone + '/' + spacesTotal + ' người' : 'chưa chuyển',
+      cach: 'Bấm bước 4.',
+    },
+    {
+      id: 'push', name: 'Thông báo đẩy (tra tủ truyện mỗi lần gửi)', con: !(prog && prog.ownersAt),
+      chiTiet: 'đọc KV trước, Supabase chỉ là đường lùi',
+      cach: 'Tự hết khi bước 3 xong — không cần bấm gì thêm.',
+    },
+    {
+      id: 'secrets', name: 'Secret Supabase trên Worker', con: !!(env.SUPABASE_SERVICE_ROLE || env.SUPABASE_URL || env.SUPABASE_JWT_SECRET),
+      chiTiet: [env.SUPABASE_SERVICE_ROLE && 'SERVICE_ROLE', env.SUPABASE_URL && 'URL', env.SUPABASE_JWT_SECRET && 'JWT_SECRET'].filter(Boolean).join(' · ') || 'đã gỡ',
+      cach: 'chủ trang tự gỡ trong Cloudflare → Worker → Settings → Variables and Secrets (sau khi mọi mục trên hết đỏ).',
+    },
+  ];
+  return {
+    items,
+    conLai: items.filter((x) => x.con).length,
+    sanSangXoa: items.every((x) => !x.con),
+  };
 }
 
 /* ── trạng thái tổng cho /admin ─────────────────────────────────────────── */
@@ -427,6 +604,7 @@ export async function migrationStatus(env) {
       one: doc ? (doc.ready ? 'done' : 'blocked') : 'todo',
       two: prog && prog.personalFinished ? 'done' : (prog && prog.personalDone ? 'partial' : 'todo'),
       three: prog && prog.ownersAt ? 'done' : 'todo',
+      four: prog && prog.spacesFinished ? 'done' : (prog && prog.spacesAt ? 'partial' : 'todo'),
     },
   };
 }

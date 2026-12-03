@@ -2303,6 +2303,7 @@
   function loadUidStatus() {
     if (!CFG.base) return Promise.resolve(null);
     return apiCall('/api/admin/uidmap', { auth: true }).catch(function () { return null; }).then(function (r) {
+      if (r && r.deps) S.uidDeps = r.deps;
       if (r && r.status) S.uidStatus = r.status;
       else if (r && r.uidmap === undefined && r.status === undefined) S.uidStatus = r;
       redraw();
@@ -2349,6 +2350,23 @@
             .then(function (r) {
               if (!r || r.ok === false) return uidSay(r, '');
               uidSay(r, 'Đã đổi chủ ' + r.comments + ' bình luận, ' + r.rates + ' điểm, ' + r.voters + ' phiếu. Xong bước 3.');
+              return loadUidStatus();
+            }).catch(fail);
+        });
+      }).catch(fail);
+  }
+  function realUidSpaces() {
+    if (!ensureOnline()) return;
+    apiCall('/api/admin/uid-spaces', { method: 'POST', body: { dryRun: true }, timeout: 29000 })
+      .then(function (d) {
+        if (!d || d.ok === false) return uidSay(d, '');
+        M.openSimple('Chuyển hồ sơ thành viên', 'Sẽ chuyển ' + d.moved + ' hồ sơ (tên, ảnh, tủ sách công khai) sang tài khoản mới. Không xoá bản cũ.', function () {
+          apiCall('/api/admin/uid-spaces', { method: 'POST', body: { limit: 40 }, timeout: 29000 })
+            .then(function (r) {
+              if (!r || r.ok === false) return uidSay(r, '');
+              uidSay(r, 'Đã chuyển ' + r.moved + ' hồ sơ'
+                + (r.empty ? ', ' + r.empty + ' người chưa tạo hồ sơ' : '')
+                + (r.done ? '. Xong bước 4.' : '. Còn ' + r.upcoming + ' — bấm tiếp.'));
               return loadUidStatus();
             }).catch(fail);
         });
@@ -2955,6 +2973,7 @@
     'uid-map': realUidMap,
     'uid-migrate': realUidMigrate,
     'uid-rewrite': realUidRewrite,
+    'uid-spaces': realUidSpaces,
     'auth-provider': function (el) { realAuthProvider(String(el.dataset.id || '')); },
     'auth-save': realAuthSave,
     'load-auth': function () { loadAuthCfg(); },

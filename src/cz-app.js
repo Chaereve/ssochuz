@@ -849,12 +849,20 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     var topics = (mode === 'guest' || mode === 'server') ? Object.keys(followMap()).sort() : [];
     var account = mode === 'server';
     var body = { endpoint: endpoint, keys: (j && j.keys) || {}, scopeVersion: 2, topics: topics, account: account };
-    var getToken = account && w.CZ_AUTH && w.CZ_AUTH.getClient
+    /* Lấy mã xác thực cho /api/push-sub. Trước đây LUÔN đòi client Supabase ⇒
+       khi bỏ Supabase thì bật thông báo theo tài khoản hỏng mà không có lỗi rõ
+       ràng. Nay dùng phiên Worker tự ký nếu có (đường chính, 30 ngày), chỉ
+       rơi về Supabase khi chưa có phiên đó. */
+    var sessionTok = '';
+    try { sessionTok = (w.CZ_AUTH && w.CZ_AUTH.token && w.CZ_AUTH.token()) || ''; } catch (e) { sessionTok = ''; }
+    var getToken = !account ? Promise.resolve('')
+      : (sessionTok ? Promise.resolve(sessionTok)
+      : (w.CZ_AUTH && w.CZ_AUTH.getClient
       ? Promise.resolve(w.CZ_AUTH.getClient()).then(function (client) { return client.auth.getSession(); }).then(function (r) {
           var session = r && r.data && r.data.session;
           if (!session || !session.access_token) throw Error('Phiên đăng nhập chưa sẵn sàng');
           return session.access_token;
-        }) : Promise.resolve('');
+        }) : Promise.resolve('')));
     return getToken.then(function (token) {
       if (account && !token) throw Error('Thiếu phiên tài khoản');
       var identity = account && w.CZ_AUTH.current ? w.CZ_AUTH.current() : null;

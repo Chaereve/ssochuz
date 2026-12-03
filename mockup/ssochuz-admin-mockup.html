@@ -1084,7 +1084,7 @@ const state = {
   chapterTab:'draft', commentTab:'all', reportTab:'all', editorPreview:false, savedAt:'20:40:12',
   chapterStatus:'draft', chapterAt:'', chapterBook:null, voteSel:new Set(), hpPreview:'desktop', repBook:'',
   cmtQ:'', cmtBook:'', hpNote:'Lịch có thể thay đổi nếu có việc đột xuất.',
-  couples:{nb:[''],eb:['']}, migrateResult:'', mirrorResult:'', overflow:null, authCfg:null, healthAuth:null, uidStatus:null, uidResult:'',
+  couples:{nb:[''],eb:['']}, migrateResult:'', mirrorResult:'', overflow:null, authCfg:null, healthAuth:null, uidStatus:null, uidDeps:null, uidResult:'',
   models:{}, errors:{}, notifOpen:false, accountOpen:false, suggestOpen:false, suggestQuery:'',
   paletteOpen:false, paletteQuery:'', paletteIndex:0,
   demoOpen:false, specOpen:false, modal:null, docsOpen:false, pendingDelete:null,
@@ -2277,7 +2277,7 @@ function uidCard(){
     ? '<p class="sm mut">Đang đọc trạng thái từ Worker…</p>'
     : '<p class="sm mut">Người dùng Supabase: <b>'+esc(um?um.total:0)+'</b> · ánh xạ được: <b>'+esc(um?um.mapped:0)+'</b>'+
       (um&&um.missing?' · <b style="color:var(--bad)">'+esc(um.missing)+' chưa ánh xạ</b>':'')+'</p>'+
-      '<p class="xs dim" style="margin:2px 0 0">Bước 1 '+mark('one')+' · Bước 2 '+mark('two')+' · Bước 3 '+mark('three')+'</p>';
+      '<p class="xs dim" style="margin:2px 0 0">Bước 1 '+mark('one')+' · Bước 2 '+mark('two')+' · Bước 3 '+mark('three')+' · Bước 4 '+mark('four')+'</p>';
   var warn=(um&&um.missing)
     ? '<div class="warnbox mt">'+icon('alert','s')+'<span><b>'+esc(um.missing)+' người chưa ánh xạ được uid.</b> Họ đăng nhập email OTP nên chưa có mã Google. Bước 2–3 bị chặn tới khi họ đăng nhập Google một lần (web tự điền khi có người đăng nhập). Đừng ép chạy — chạy là mất dữ liệu của đúng những người đó.</span></div>'
     : '';
@@ -2289,12 +2289,33 @@ function uidCard(){
       '<button class="btn sm" data-act="uid-map"'+(blocked?' disabled':'')+'>'+icon('refresh','s')+'1. Dựng bảng ánh xạ</button>'+
       '<button class="btn sm" data-act="uid-migrate"'+(blocked||!(um&&um.ready)?' disabled':'')+'>'+icon('download','s')+'2. Chép tủ truyện + tiến độ</button>'+
       '<button class="btn sm" data-act="uid-rewrite"'+(blocked||!(um&&um.ready)?' disabled':'')+'>'+icon('check','s')+'3. Đổi chủ bình luận/phiếu</button>'+
+      '<button class="btn sm" data-act="uid-spaces"'+(blocked||!(um&&um.ready)?' disabled':'')+'>'+icon('users','s')+'4. Chuyển hồ sơ thành viên</button>'+
     '</div>'+
     '<p class="xs dim" style="margin-top:8px">Bấm <b>1</b> trước; còn người chưa ánh xạ thì bảo họ đăng nhập Google rồi bấm lại. Bấm <b>2</b> tới khi báo <b>xong</b>, sau cùng <b>3</b>.</p>'+
     (prog&&prog.personalDone?'<p class="xs dim">Đã chép: '+esc(prog.personalDone)+'/'+esc(prog.personalTotal||'?')+' người'+(prog.personalFinished?' · <b>xong</b>':' · còn nữa')+'</p>':'')+
     (state.uidResult?'<div class="state-note mt">'+icon('check','s')+' '+esc(state.uidResult)+'</div>':'')+
     (blocked?'<p class="xs dim mt">Đang khoá · chưa nối Worker.</p>':'')+
+    depsBlock()+
     '</div></div>';
+}
+
+/* ── BẢN ĐỒ PHỤ THUỘC: còn gì dính Supabase ───────────────────────────────
+   Câu hỏi thật của chủ trang là "còn cái gì?", không phải một chữ "xong".
+   Mỗi dòng nói rõ: tên, đang thế nào, và cách gỡ. Dòng nào còn đỏ thì chưa
+   được xoá project. */
+function depsBlock(){
+  var d=state.uidDeps; if(!d||!d.items) return '';
+  var row=d.items.map(function(x){
+    return '<tr><td>'+esc(x.name)+'</td>'+
+      '<td>'+(x.con?'<span style="color:var(--bad)">còn</span>':'<span style="color:var(--ok)">hết</span>')+'</td>'+
+      '<td class="xs dim">'+esc(x.chiTiet||'')+'</td></tr>';
+  }).join('');
+  return '<div class="mt" style="border-top:1px solid var(--line);padding-top:12px">'+
+    '<p class="sm"><b>Còn '+esc(d.conLai)+' chỗ phụ thuộc Supabase</b>'+
+      (d.sanSangXoa?' — <span style="color:var(--ok)">đã sẵn sàng xoá project</span>':'')+'</p>'+
+    '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Phần</th><th>Trạng thái</th><th>Chi tiết</th></tr></thead><tbody>'+row+'</tbody></table></div>'+
+    (d.sanSangXoa?'':'<p class="xs dim mt">Còn dòng “còn” thì <b>chưa</b> xoá project Supabase. Project pause thì dữ liệu vẫn còn (Resume 1 nút), nhưng xoá thì mất thật.</p>')+
+    '</div>';
 }
 
 /* ---------- 14 · Nhật ký ---------- */

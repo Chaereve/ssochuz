@@ -112,12 +112,27 @@ assert.equal(m1.missing.length, 1, 'B đăng nhập email nên chưa ánh xạ �
 assert.equal(m1.missing[0].uid, OLD_B);
 assert.equal(m1.ready, false, 'còn người chưa ánh xạ thì ready PHẢI là false');
 
-/* ── 3. bước 2/3 phải TỪ CHỐI khi chưa ready ──────────────────────────── */
-const blocked = await UID.migratePersonal(e);
-assert.equal(blocked.ok, false, 'bước 2 phải TỪ CHỐI khi bảng ánh xạ chưa đủ — chạy là mất dữ liệu của B');
-assert.match(blocked.error, /chưa ánh xạ/);
-const blocked3 = await UID.rewriteOwners(e);
-assert.equal(blocked3.ok, false, 'bước 3 cũng phải từ chối vì cùng lý do');
+/* ── 3. bước 2 KHÔNG được chép sai người chưa ánh xạ ────────────────────
+   (Đổi hành vi 05/12/2026: chặn cả lượt vì một người là sai về dùng được —
+   một người đăng nhập email OTP là cả trăm người khác không chép được gì.
+   Nay: chép người đã ánh xạ, BỎ QUA người chưa, báo tên họ. Điều bất biến
+   cần khoá là KHÔNG rơi dữ liệu vào khoá của người khác.) */
+const partial = await UID.migratePersonal(e);
+assert.equal(partial.ok, true, 'bước 2 vẫn phải chạy cho những người ĐÃ ánh xạ');
+assert.equal(partial.people, 1, 'chỉ có A ánh xạ được ⇒ chỉ chép A');
+assert.ok(partial.waitingCount >= 1, 'phải BÁO còn người chưa ánh xạ, không im lặng bỏ qua');
+const onlyA = await e.CZ_KV.get('pdata:' + NEW_A, { type: 'json' });
+assert.ok(onlyA, 'A phải được chép');
+for (const k of (await e.CZ_KV.list({ prefix: 'pdata:' })).keys) {
+  assert.ok(!k.name.includes(NEW_B),
+    'TUYỆT ĐỐI không được tạo tủ truyện cho người chưa ánh xạ (B) — đó là gán dữ liệu của người khác');
+}
+
+/* chưa ai ánh xạ được ⇒ mới là vướng thật */
+const e0 = env();
+await e0.CZ_KV.put('uidmap', JSON.stringify({ ready: false, map: {}, missing: [{ uid: 'x', email: 'y@z' }] }));
+const none = await UID.migratePersonal(e0);
+assert.equal(none.ok, false, 'chưa ai ánh xạ được thì phải báo vướng, không chạy rỗng');
 
 /* ── 4. học ánh xạ khi B đăng nhập Google lần đầu ──────────────────────── */
 const learned = await UID.learnUidMapping(e, { uid: NEW_B, email: 'b@example.com', name: 'Người B' });
@@ -127,13 +142,13 @@ assert.equal(doc.ready, true, 'học xong thì ready phải là true');
 assert.equal(doc.map[OLD_B].uid, NEW_B, 'ánh xạ mới phải trỏ uid Google của B');
 
 /* ── 5. bước 2: chép tủ truyện + tiến độ theo uid MỚI ─────────────────── */
-const m2 = await UID.migratePersonal(e, { dryRun: true });
+/* lúc này bảng ánh xạ đã đủ (học xong ở bước 4 phía trên) */
+const m2 = await UID.migratePersonal(e, { dryRun: true, force: true });
 assert.equal(m2.ok, true);
 assert.equal(m2.dryRun, true);
 assert.equal(m2.people, 2, 'hai người, hai uid mới');
-assert.equal(await e.CZ_KV.get('pdata:' + NEW_A), null, 'dryRun KHÔNG được ghi KV');
 
-const m2b = await UID.migratePersonal(e);
+const m2b = await UID.migratePersonal(e, { force: true });
 assert.equal(m2b.ok, true);
 const pA = await e.CZ_KV.get('pdata:' + NEW_A, { type: 'json' });
 assert.ok(pA, 'phải ghi pdata:<uid mới của A>');
@@ -199,4 +214,67 @@ assert.equal(status.uidmap.ready, true);
 assert.equal(status.steps.one, 'done', 'bước 1 xong thì trạng thái phải là done');
 assert.equal(status.steps.three, 'done');
 
-console.log('ĐẠT: bảng ánh xạ uid (chặn khi thiếu người), chép tủ truyện+tiến độ theo uid mới (giữ bản mới hơn), đổi chủ bình luận/đánh giá/phiếu (không đụng phiếu khách), dryRun không ghi — và djb2/profileId trùng byte với cms.js/member-spaces.js.');
+/* ── 9. bước 4: chuyển hồ sơ thành viên (Durable Object) ──────────────── */
+/* Hồ sơ nằm trong "phòng" đặt tên bằng profileId(uid). Đổi uid ⇒ đổi tên
+   phòng ⇒ hồ sơ thành người mới. Ba điều phải khoá:
+     · chuyển được hồ sơ từ phòng cũ sang phòng mới;
+     · KHÔNG ghi đè hồ sơ mà người đó đã tạo ở phòng mới (ý muốn hiện tại);
+     · người chưa có hồ sơ không bị tạo phòng rỗng rồi báo "đã chuyển". */
+const spaces = new Map();   /* id → { profile, shelves } */
+const mkNS = () => ({
+  idFromName: (n) => n,
+  get: (id) => ({
+    async fetch(req) {
+      const doc = spaces.get(id);
+      if (req.method === 'GET') {
+        if (!doc) return new Response(JSON.stringify({ error: 'chưa tạo' }), { status: 404 });
+        return new Response(JSON.stringify(doc), { status: 200 });
+      }
+      const body = await req.json();
+      spaces.set(id, body);
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    },
+  }),
+});
+const e4 = env();
+e4.MEMBER_SPACES = mkNS();
+await UID.buildUidMap(e4);
+await UID.learnUidMapping(e4, { uid: NEW_B, email: 'b@example.com', name: 'Người B' });
+const oldIdA = await UID.profileIdOf(OLD_A), newIdA = await UID.profileIdOf(NEW_A);
+spaces.set(oldIdA, { profile: { name: 'Người A', bio: 'thích truyện', avatar: '', avatarOff: false }, shelves: [{ id: 's1', visibility: 'public', items: ['co-vo-ho'] }] });
+/* B chưa có hồ sơ ở phòng cũ */
+const s4dry = await UID.migrateSpaces(e4, { dryRun: true });
+assert.equal(s4dry.ok, true);
+assert.equal(s4dry.moved, 1, 'dryRun phải đếm được 1 hồ sơ cần chuyển');
+assert.equal(spaces.get(newIdA), undefined, 'dryRun không được ghi');
+
+const s4 = await UID.migrateSpaces(e4);
+assert.equal(s4.moved, 1, 'phải chuyển hồ sơ của A');
+assert.ok(spaces.get(newIdA), 'phòng MỚI phải có hồ sơ');
+assert.equal(spaces.get(newIdA).profile.name, 'Người A', 'tên phải giữ nguyên');
+assert.equal(spaces.get(newIdA).shelves[0].items[0], 'co-vo-ho', 'tủ sách công khai phải đi theo');
+assert.ok(spaces.get(oldIdA), 'phòng CŨ phải còn (lùi được), không xoá');
+assert.equal(spaces.size >= 2, true);
+assert.equal(spaces.get(await UID.profileIdOf(NEW_B)), undefined,
+  'người CHƯA có hồ sơ không được bị tạo phòng rỗng rồi báo đã chuyển');
+
+/* chạy lại: không làm lại việc cũ */
+const s4again = await UID.migrateSpaces(e4);
+assert.equal(s4again.doneThisRun, 0, 'chạy lại không được làm lại người đã chuyển');
+
+/* người đã tạo hồ sơ mới ⇒ KHÔNG ghi đè */
+const e5 = env();
+e5.MEMBER_SPACES = mkNS();
+await UID.buildUidMap(e5);
+await UID.learnUidMapping(e5, { uid: NEW_B, email: 'b@example.com' });
+const nIdA = await UID.profileIdOf(NEW_A);
+spaces.set(await UID.profileIdOf(OLD_A), { profile: { name: 'Tên cũ', bio: '', avatar: '' }, shelves: [] });
+spaces.set(nIdA, { profile: { name: 'Tên MỚI do người đó tự đặt', bio: '', avatar: '' }, shelves: [] });
+const s5 = await UID.migrateSpaces(e5);
+assert.equal(spaces.get(nIdA).profile.name, 'Tên MỚI do người đó tự đặt',
+  'hồ sơ người dùng đã tạo ở tài khoản mới KHÔNG được bị bản cũ ghi đè');
+
+const st4 = await UID.migrationStatus(e5);
+assert.ok(['done', 'partial', 'todo'].includes(st4.steps.four), 'trạng thái phải có bước 4');
+
+console.log('ĐẠT: bảng ánh xạ uid (chặn khi thiếu người), chép tủ truyện+tiến độ theo uid mới (giữ bản mới hơn), đổi chủ bình luận/đánh giá/phiếu (không đụng phiếu khách), dryRun không ghi — djb2/profileId trùng byte với cms.js/member-spaces.js, và bước 4 chuyển hồ sơ thành viên mà không ghi đè hồ sơ mới.');
