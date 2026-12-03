@@ -2434,6 +2434,15 @@ function authCard(){
   var warn=(cur==='google'&&gReady===false)
     ? '<div class="warnbox">'+icon('alert','s')+'<span>Chọn Google nhưng Worker CHƯA có GOOGLE_CLIENT_ID — không ai đăng nhập được. Đặt <b>npx wrangler secret put GOOGLE_CLIENT_ID</b> rồi bấm Đọc lại.</span></div>'
     : '';
+  /* Còn một chốt nữa: khi đang là Supabase mà muốn đổi SANG Google thì bước
+     chuyển dữ liệu phải xong (worker/uid-migrate.js). Không chặn thì kịch bản
+     rất dễ xảy ra: bấm đổi provider trước, thấy web vẫn chạy, rồi mới phát
+     hiện bình luận mất chủ và tủ truyện trống — lúc đó uid cũ không còn ai
+     dùng để đối chiếu. */
+  var uidOk=!(state.uidStatus&&state.uidStatus.uidmap&&state.uidStatus.uidmap.ready===false);
+  var switchWarn=(cur==='google'&&!uidOk&&state.uidStatus)
+    ? '<div class="warnbox">'+icon('alert','s')+'<span>Còn người chưa ánh xạ uid — <b>đừng</b> đổi sang Google vội. Xuống mục “Chuyển dữ liệu người dùng” làm xong 3 bước trước.</span></div>'
+    : '';
   var canSave=!blocked&&(cur!=='google'||gReady===true);
   return '<div class="card mt"><div class="card-hd"><h3>Đăng nhập</h3><span class="right">đổi không cần deploy lại</span></div><div class="card-bd stack">'+
     note+
@@ -2444,7 +2453,7 @@ function authCard(){
         }).join('')+
       '</div><span class="hint">Google trực tiếp = bỏ Supabase khỏi đường đăng nhập. Bình luận/phiếu cũ vẫn đúng người (cùng <b>sub</b>).</span></div>'+
     field('Google Client ID (OAuth Web app)','auth-gid',(state.authCfg&&state.authCfg.googleClientId)||'164350528370-3jmoj701gt07kl4v832vpb25qsfd3qh2.apps.googleusercontent.com',{ph:'…apps.googleusercontent.com'})+
-    warn+
+    warn+switchWarn+
     '<div class="row wrap"><button class="btn pri" data-act="auth-save"'+(canSave?'':' disabled')+'>'+icon('check','s')+'Lưu cấu hình đăng nhập</button>'+
       '<button class="btn ghost" data-act="load-auth">Đọc lại</button></div>'+
     '<p class="xs dim" style="margin:0">Lưu vào KV (registry.settings.auth) — web đọc lúc tải, KHÔNG cần deploy lại. Chỉ đổi sang Google khi dòng trên báo Google “đã cấu hình”.</p>'+
