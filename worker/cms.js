@@ -846,7 +846,14 @@ async function pushSub(req, env, cors) {
   let ownerId = '';
   if (body.account === true) {
     const auth = await userFromReq(req, env);
-    if (!auth.user || !auth.user.uid || auth.source !== 'supabase') return json({ ok: false, error: 'Cần phiên Supabase hợp lệ' }, { status: 401, cors });
+    /* Nhận CẢ HAI nguồn: `session` (token Worker tự ký — đường chính, sống 30
+       ngày) và `supabase` (access token Supabase). Bản cũ chỉ nhận `supabase`
+       ⇒ khi bỏ Supabase (chủ trang chuyển sang Google trực tiếp) thì bật thông
+       báo đẩy theo tài khoản sẽ hỏng mà không ai thấy ngay. uid ở hai đường là
+       CÙNG một giá trị (sub của Google) nên chủ sở hữu đăng ký cũ vẫn khớp. */
+    if (!auth.user || !auth.user.uid || (auth.source !== 'session' && auth.source !== 'supabase')) {
+      return json({ ok: false, error: 'Cần đăng nhập để bật thông báo theo tài khoản' }, { status: 401, cors });
+    }
     ownerId = auth.user.uid;
   }
   const keys = body.keys || {};
@@ -4650,6 +4657,32 @@ function userFromSupabase(p) {
     exp: Number(p.exp) || 0,
   };
 }
+/* Dựng user từ payload id_token của Google. `uid` = `sub` của Google — ĐÚNG
+   cùng giá trị mà Supabase dùng (`userFromSupabase` cũng lấy `p.sub`), nên
+   bình luận/phiếu/thông báo đã đăng ký trước đây vẫn thuộc về đúng người khi
+   chủ trang chuyển hẳn sang Google trực tiếp. */
+function userFromGoogle(p) {
+  const email = p.email || '';
+  return {
+    uid: String(p.sub || ''),
+    email,
+    name: p.name || email || 'Bạn đọc',
+    picture: p.picture || '',
+    provider: 'google',
+    role: '',
+    aud: p.aud,
+    iss: String(p.iss || ''),
+    exp: Number(p.exp) || 0,
+  };
+}
+/* Lấy `alg` trong header JWT mà KHÔNG ném lỗi (token rác thì trả ''). */
+function algOf(tok) {
+  try {
+    const parts = String(tok || '').split('.');
+    if (parts.length !== 3) return '';
+    return String(JSON.parse(_dec(_b64.toBytes(parts[0], true))).alg || '').toUpperCase();
+  } catch (e) { return ''; }
+}
 /* ai được coi là quản trị: ADMIN_EMAILS trong Worker, hoặc app_metadata.role */
 function adminEmails(env) {
   return String((env && env.ADMIN_EMAILS) || '').split(',')
@@ -4674,6 +4707,18 @@ async function userFromReq(req, env) {
   if (secret) {
     const s = await verifySession(tok, secret);
     if (s) return { user: s, err: '', source: 'session' };
+  }
+  /* Chưa phải session của Worker. Thử tiếp theo thứ tự ưu tiên: Google trực
+     tiếp (khi chủ trang đã rời Supabase) rồi Supabase.
+     Vì sao thêm nhánh Google: `CZ_AUTH_PROVIDER = 'google'` đổi được ngay, và
+     người đã đăng nhập bằng Google trực tiếp đang giữ `id_token` trong
+     `ssochuz-auth-token` — thiếu nhánh này thì mọi endpoint cần đăng nhập
+     (bình luận, phiếu, tủ truyện) trả 401 dù người dùng đã đăng nhập. */
+  if (env.GOOGLE_CLIENT_ID && algOf(tok) === 'RS256') {
+    try {
+      const p = await verifyGoogleIdToken(tok, env.GOOGLE_CLIENT_ID);
+      return { user: userFromGoogle(p), err: '', source: 'google' };
+    } catch (e) { /* rơi xuống Supabase, rồi mới báo lỗi */ }
   }
   /* chưa phải session của Worker → thử luôn access_token Supabase
      (để bình luận chạy được kể cả khi web chưa đổi token kịp) */

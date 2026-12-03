@@ -195,13 +195,24 @@ export async function putOverflow(env, key, value, mime) {
   const st = overflowStatus(env);
   const text = typeof value === 'string' ? value : JSON.stringify(value);
   const out = { ok: false, via: '', errors: [] };
+  /* GHI MỘT KHO, KHÔNG GHI CẢ HAI (02/12/2026).
+     Trước đây ghi cả R2 lẫn Supabase khi cả hai đang bật. Hậu quả: mỗi lần lưu
+     một bộ/ảnh là một lượt egress sang Supabase — đúng thứ đang vượt hạn mức và
+     sắp bị khoá (402 từ 02/01/2027). Đọc thì đã ưu tiên R2 từ trước
+     (getOverflowChecked), nên bản ghi kép kia chỉ tốn egress chứ không ai dùng.
+     Nay: R2 có thì chỉ R2; R2 lỗi mới thử Supabase. Muốn ghi kép để di trú
+     từng bước thì đặt biến `OVERFLOW_BOTH = "1"` (van thoát hiểm, mặc định tắt). */
+  const both = String((env && env.OVERFLOW_BOTH) || '') === '1';
   if (st.r2) {
-    try { await putR2(env, key, text, mime); out.ok = true; out.via = out.via ? out.via + '+r2' : 'r2'; }
+    try { await putR2(env, key, text, mime); out.ok = true; out.via = 'r2'; }
     catch (e) { out.errors.push('r2: ' + (e.message || e)); }
   }
-  if (st.supabase) {
-    try { await putSupabase(env, key, text, mime); out.ok = true; out.via = out.via ? out.via + '+supabase' : 'supabase'; }
-    catch (e) { out.errors.push('supabase: ' + (e.message || e)); }
+  if (st.supabase && (both || !st.r2 || !out.ok)) {
+    try {
+      await putSupabase(env, key, text, mime);
+      out.ok = true;
+      out.via = out.via ? out.via + '+supabase' : 'supabase';
+    } catch (e) { out.errors.push('supabase: ' + (e.message || e)); }
   }
   return out;
 }
@@ -393,7 +404,17 @@ async function putStorageImage(env, bucket, id, data, type) {
    Storage từ chối → ném lỗi, không báo đã lưu. */
 export async function persistCover(env, id, data, type) {
   env = await resolveEnv(env);
+  /* R2 TRƯỚC Supabase Storage (02/12/2026). Lý do: Supabase đã vượt egress và
+     sẽ trả 402; R2 có egress $0 nên đọc bìa bao nhiêu cũng không tốn. Bật R2
+     là bìa mới đi thẳng vào R2, không chạm Storage nữa. Vẫn giữ nhánh Supabase
+     làm dự phòng khi chưa kịp tạo bucket R2 (hành vi cũ nguyên vẹn). */
+  if (hasR2(env)) return persistImage(env, id, data, type);
   if (!sbUrl(env) || !sbKey(env)) return persistImage(env, id, data, type);
+  /* Storage từ chối thì NÉM ra ngoài (POST /api/img trả 502) — hợp đồng có từ
+     trước: KHÔNG âm thầm ghi KV thay thế, vì quản trị sẽ tưởng bìa đã lên
+     Storage trong khi thật ra vẫn nằm trong KV (đầy 1 GB là hỏng cả kho).
+     Đường thoát khỏi tình trạng 402 của Supabase là BẬT R2 (nhánh trên), chứ
+     không phải nuốt lỗi ở đây. */
   return putStorageImage(env, 'covers', id, data, type);
 }
 
@@ -404,6 +425,9 @@ export async function persistCover(env, id, data, type) {
    đường cũ (blobs/KV) chứ không làm hỏng thao tác upload của người dùng. */
 export async function persistChapterImage(env, id, data, type) {
   env = await resolveEnv(env);
+  /* R2 trước, cùng lý do như persistCover: ảnh chương là thứ nặng nhất, đọc
+     nhiều nhất, và R2 không tính egress. */
+  if (hasR2(env)) return persistImage(env, id, data, type);
   if (!sbUrl(env) || !sbKey(env)) return persistImage(env, id, data, type);
   try {
     return await putStorageImage(env, 'images', id, data, type);
@@ -520,13 +544,20 @@ export async function migrateOverflow(env, opts) {
         const id = (() => { try { return decodeURIComponent(k.name.slice('img:'.length)); } catch (e) { return k.name.slice('img:'.length); } })();
         const type = (k.metadata && k.metadata.type) || 'image/webp';
         try {
+          /* Bìa + ảnh chương: LUÔN đi qua persistImage/persistChapterImage để
+             được chép vào MỌI kho overflow đang bật (R2 và/hoặc Supabase) và
+             ghi stub `img:` — nhờ vậy đọc về sau lấy được từ R2.
+             Bản cũ: khi `st.supabase` bật thì gọi persistCover/persistChapterImage
+             ⇒ ảnh nằm ở Storage Supabase và stub trỏ `supabase-storage`; nếu
+             chủ trang chỉ bật R2 (để thoát Supabase) thì ảnh **không** được chép
+             sang R2 và vẫn phải tải từ Supabase ⇒ đúng thứ đang muốn cắt. */
           if (coverIds[id] && st.supabase) { await persistCover(env, id, value, type); out.moved.covers++; }
           else if (st.supabase) {
-            /* ảnh chương → Storage bucket `images` (rơi về blobs nếu Storage chối) */
             const r = await persistChapterImage(env, id, value, type);
             if (r && r.fallbackFrom) out.failed.push({ key: k.name, error: 'Storage chối, giữ ở blobs: ' + r.fallbackFrom });
             out.moved.images++;
-          } else { await persistImage(env, id, value, type); out.moved.images++; }
+          } else if (coverIds[id]) { await persistCover(env, id, value, type); out.moved.covers++; }
+          else { await persistChapterImage(env, id, value, type); out.moved.images++; }
           out.writes++;
         } catch (e) { out.failed.push({ key: k.name, error: String((e && e.message) || e).slice(0, 160) }); }
       }
@@ -546,6 +577,16 @@ export async function readImage(env, id) {
     try {
       const stub = JSON.parse(value);
       if (stub && stub.overflow === 'supabase-storage' && stub.url) {
+        /* Ảnh cũ nằm ở Supabase Storage. Nếu đã chép sang R2 (migrate) thì DÙNG
+           R2 — nếu không, khi Supabase trả 402 (từ 02/01/2027) ảnh này vỡ và
+           người đọc thấy khung trống, dù bản sao R2 vẫn còn. Thử R2 trước, chỉ
+           khi R2 không có mới trả URL Supabase (giữ đúng hành vi cũ). */
+        if (hasR2(env)) {
+          try {
+            const got = await getR2(env, 'img:' + id);
+            if (got) return { data: got.value, type: stub.type || (metadata && metadata.type) || got.mime || 'image/webp', metadata };
+          } catch (e) { /* R2 lỗi thì rơi xuống URL Supabase */ }
+        }
         return { data: null, url: stub.url, type: stub.type || (metadata && metadata.type) || 'image/webp', metadata };
       }
       if (stub && stub.overflow) {
