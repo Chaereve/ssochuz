@@ -128,13 +128,21 @@ jobs:
         run: |
           mkdir -p /tmp/blog
           fail=0
+          summary=""
           run_one() {
             name="$1"; shift
+            t0=$(date +%s)
             if "$@" > /tmp/blog/"$name".log 2>&1; then
-              echo "── $name: ĐẠT"; tail -2 /tmp/blog/"$name".log
+              dt=$(( $(date +%s) - t0 ))
+              echo "── $name: ĐẠT (${dt}s)"; tail -2 /tmp/blog/"$name".log
+              summary="$summary
+              $name: ĐẠT ${dt}s"
             else
-              echo "── $name: HỎNG"
+              dt=$(( $(date +%s) - t0 ))
+              echo "── $name: HỎNG (${dt}s)"
               tail -40 /tmp/blog/"$name".log
+              summary="$summary
+              $name: HỎNG ${dt}s"
               msg=$(tail -12 /tmp/blog/"$name".log | sed 's/%/%25/g; s/\r//g' | sed ':a;N;$!ba;s/\n/%0A/g')
               echo "::error title=browser $name::${msg}"
               fail=1
@@ -143,4 +151,9 @@ jobs:
           run_one docx  node tests/t_docx_browser.js
           run_one layout env LAYOUT_BROWSER_BASE=http://127.0.0.1:8001 node tests/t_layout_browser.js
           run_one space  env SPACE_BROWSER_BASE=http://127.0.0.1:8001 node tests/t_space_browser.js
+          # Canary: LUÔN phát một annotation ghi kết quả + thời gian từng bài.
+          # Log thô của job nằm ở host khác (có nơi chặn), còn annotation thì
+          # đọc được — nhờ vậy xác nhận được là 3 bài THẬT SỰ đã chạy.
+          stamp=$(printf '%s' "$summary" | sed 's/%/%25/g; s/\r//g' | sed ':a;N;$!ba;s/\n/%0A/g')
+          echo "::notice title=browser tổng kết::${stamp}"
           exit "$fail"
