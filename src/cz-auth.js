@@ -873,10 +873,22 @@
        do `/api/auth/me` lo, không cần Supabase). Nay chỉ đi đường Supabase khi
        thật sự có dấu hiệu phiên Supabase; người dùng token thô của Supabase thì
        `tokenIsSupabase()` đã bắt được. */
+    /* ĐỔI PROVIDER SANG GOOGLE (05/12/2026) — lỗi im lặng đã sửa:
+       Bản cũ đặt CẢ việc xác minh phiên Worker bên trong `if (sbReady() && …)`.
+       Nghĩa là khi provider = 'google', không có đường nào gọi `/api/auth/me`;
+       người vừa đăng nhập Google trực tiếp vẫn có token nhưng web KHÔNG xác
+       minh, và nếu họ còn phiên Supabase cũ trong máy thì `hasSupabaseHint()`
+       trả true ⇒ rơi vào `syncFromSession` không tồn tại ⇒ không đăng nhập
+       được, không có thông báo lỗi nào.
+       Nay: chỉ đi đường Supabase khi THẬT SỰ đang dùng Supabase. Còn lại thì
+       xác minh phiên Worker — đó mới là đường chính (30 ngày). */
     if (sbReady() && (hasSupabaseHint() || tokenIsSupabase())) {
       return syncFromSession(true).then(function (u) { settle(); return u; });
     }
     if (!token || !api()) { settle(); return Promise.resolve(user); }
+    /* Phiên Worker (Google trực tiếp hoặc Supabase đã đổi token) — xác minh ở
+       đây. Không có nhánh này thì sau khi đổi provider, token Google nằm trong
+       máy mà web không bao giờ hỏi Worker xem còn hạn không. */
     return fetch(api() + '/api/auth/me', { headers: { authorization: 'Bearer ' + token } })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
