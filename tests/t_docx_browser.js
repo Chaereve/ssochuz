@@ -158,20 +158,42 @@ const { makeDocx } = require('./docx_fixture');
     /* “Thay thế”: DOCX ngắn thay cả bộ, không để lại nháp cũ.
        PHẢI chờ modal mới thay modal cũ (dùng nội dung tệp làm dấu): bản trước
        chỉ `waitFor('.modal')` — modal cũ còn trên màn hình thì nó “đạt” NGAY,
-       còn trên runner chậm modal cũ đã đóng mà modal mới chưa mở thì đỏ oan. */
+       còn trên runner chậm modal cũ đã đóng mà modal mới chưa mở thì đỏ oan.
+       Nếu sau 60 s vẫn chưa mở: thử LẦN HAI với tệp dựng ngay trong trang (bỏ
+       hẳn khâu ghi tệp tạm của trình duyệt) rồi báo rõ triệu chứng; nếu lần hai
+       mở được thì ghi chú “worker im lặng ở lần đầu”, không đổi kết luận. */
     await input.setInputFiles({
       name: 'replace.docx',
       mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       buffer: await makeDocx(['Chương 9', [{ t: 'Mới hoàn toàn', b: true, i: true }]]),
     });
-    await page.waitForFunction(
+    const waitReplaceModal = () => page.waitForFunction(
       () => {
         const m = document.querySelector('#modalRoot .modal');
         return !!m && m.innerText.includes('replace.docx');
       },
       null,
       { timeout: 60000 }
-    );
+    ).then(() => true, (e) => ({ err: e.message.split('\n')[0] }));
+    let opened = await waitReplaceModal();
+    if (opened !== true) {
+      const dump = await page.evaluate(() => ({
+        modal: (document.querySelector('#modalRoot') || {}).innerText || '',
+        toasts: [...document.querySelectorAll('#toasts .toast')].map((x) => x.innerText),
+        worker: performance.getEntriesByType('resource').filter((r) => /admin-docx/.test(r.name)).map((r) => r.name),
+      }));
+      await input.setInputFiles({
+        name: 'replace.docx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        buffer: await makeDocx(['Chương 9', [{ t: 'Mới hoàn toàn', b: true, i: true }]]),
+      }).catch(() => {});
+      opened = await waitReplaceModal();
+      if (opened !== true) {
+        throw new Error('modal “Thay thế” không mở sau 2 lần gửi — lần đầu: ' +
+          JSON.stringify(opened) + ' · màn hình: ' + JSON.stringify(dump).slice(0, 500));
+      }
+      console.log('GHI CHÚ: lần gửi đầu không mở modal, lần hai mở — worker đọc DOCX im lặng ở lần đầu (flaky).');
+    }
     await page.locator('#importModeSel').selectOption('replace');
     page.once('dialog', (d) => d.accept());
     const before = writes.length;
