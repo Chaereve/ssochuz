@@ -3136,7 +3136,7 @@
     var chFilter = String(S.chapterFilter || 'all');
     var filterBar = '<div class="ch-tools mb">' +
       '<div class="search">' + window.icon('search', 'xs') +
-        '<input class="inp" type="search" id="chapterQuery" data-role="chapter-q" value="' + esc(S.chapterQuery || '') + '" placeholder="Tìm chương theo tên hoặc số…" aria-label="Tìm chương">' +
+        '<input class="inp" type="search" id="chapterQuery" data-role="chapter-q" value="' + esc(S.chapterQuery || '') + '" placeholder="Tìm chương theo tên hoặc số…" autocomplete="off" aria-label="Tìm chương">' +
       '</div>' +
       '<div class="tabs" role="group" aria-label="Lọc chương theo trạng thái">' +
         CH_FILTERS.map(function (f) {
@@ -3193,7 +3193,7 @@
     var editor = '<div class="card" id="editorCard"><div class="card-hd"><h3>Trình soạn chương</h3>' +
       '<span class="right" id="saveNote" aria-live="polite">' + saveNoteHtml + '</span></div><div class="card-bd">' +
       '<div class="field mb"><label for="chapterTitle">Tên chương</label>' +
-        '<div class="row title-case"><input class="inp" id="chapterTitle" data-role="chapter-title" value="' + esc(curTitle) + '" placeholder="Chương 1: Tiêu đề chương…">' +
+        '<div class="row title-case"><input class="inp" id="chapterTitle" data-role="chapter-title" value="' + esc(curTitle) + '" placeholder="Chương 1: Tiêu đề chương…" autocomplete="off">' +
           '<span class="sel"><select class="inp" data-role="case-mode" aria-label="Đổi kiểu chữ tên chương">' +
           '<option value="">Đổi kiểu chữ tên…</option><option value="upper">CHỮ HOA</option><option value="lower">chữ thường</option>' +
           '<option value="title">Chữ Hoa Mỗi Từ</option><option value="sentence">Định dạng câu</option></select></span></div>' +

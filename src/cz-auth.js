@@ -129,6 +129,7 @@
   function getToken() { return token; }
   function state() { return user ? 'in' : (settled ? 'out' : 'checking'); }
   function settle() {
+    if (w.__DBG) w.__DBG.push('settle:'+new Error().stack.split('\n')[2]);
     if (settled) return;
     settled = true;
     settleWaiters.splice(0).forEach(function (fn) { try { fn(user); } catch (e) {} });
@@ -597,6 +598,37 @@
       return new Promise(function (res) { setTimeout(res, 450); }).then(function () { return awaitSession(c, tries - 1); });
     });
   }
+  /* Có dấu hiệu người này ĐÃ từng đăng nhập Supabase chưa?
+     ---------------------------------------------------------------------
+     Vì sao cần (03/12/2026): `syncFromSession` gọi `client()` ⇒ nạp SDK
+     supabase-js (250 kB) và `getSession()` ⇒ một request tới `auth/v1`. Việc này
+     chạy trên MỌI lần tải trang, kể cả với khách chưa bao giờ đăng nhập — đúng
+     là byte đi qua Supabase và góp phần đẩy egress lên 179%.
+     Chỉ đồng bộ khi thật sự có lý do:
+       · vừa quay về từ Supabase (?code=… / ?token_hash=…) — bắt buộc phải đổi;
+       · đang giữ token của Supabase (không phải session Worker) — cần gia hạn;
+       · supabase-js đã từng lưu phiên dưới storageKey của nó;
+       · đã đăng nhập bằng Supabase trước đó (via === 'supabase').
+     Người dùng đã đăng nhập bằng session Worker: KHÔNG bị đụng tới, `refresh()`
+     lo phần đó, hành vi y như cũ. */
+  function hasSupabaseHint() {
+    if (justCameBack()) return true;
+    /* Session của Worker (chưa hết hạn) là chắc chắn nhất: người này đã đăng
+       nhập và việc xác minh do /api/auth/me lo — KHÔNG cần Supabase. */
+    if (verified()) return false;
+    /* Đang giữ token thô của Supabase ⇒ cần gia hạn qua Supabase. */
+    if (token && tokenIsSupabase()) return true;
+    if (via === 'supabase') return true;
+    /* supabase-js đã lưu phiên dưới storageKey của nó ⇒ chắc chắn có phiên. */
+    try { if (w.localStorage && w.localStorage.getItem(SB_STORAGE)) return true; } catch (e) {}
+    /* Không có token gì cả: khách. Không có gì để đồng bộ — đây là ca chiếm
+       phần lớn lượt tải trang, chặn ở đây là tiết kiệm thật.
+       CÒN nếu CÓ token mà không phải session Worker đã xác minh: không nhận ra
+       nguồn (token Worker cũ đã hết hạn? phiên Supabase của SDK không ghi
+       localStorage vì trình duyệt chặn lưu trữ?) ⇒ vẫn đồng bộ như trước.
+       Thà tốn một request hơn đá người đang đăng nhập ra ngoài. */
+    return !!token;
+  }
   function syncFromSession(silent) {
     var urlErr = urlAuthError();
     return client().then(function (c) {
@@ -836,7 +868,15 @@
      khi My Space bấm "Kiểm tra lại phiên". Trả Promise để nơi gọi biết lúc nào
      dữ liệu đã mới (nút bấm cần tắt/bật cho đúng). */
   function refresh() {
-    if (sbReady()) return syncFromSession(true).then(function (u) { settle(); return u; });
+    /* `refresh` chạy mỗi lần tải trang khi có token. Bản cũ hễ cấu hình
+       Supabase là gọi `syncFromSession` ⇒ tạo client + 1 request `auth/v1`,
+       kể cả với người đăng nhập bằng SESSION CỦA WORKER (việc xác minh của họ
+       do `/api/auth/me` lo, không cần Supabase). Nay chỉ đi đường Supabase khi
+       thật sự có dấu hiệu phiên Supabase; người dùng token thô của Supabase thì
+       `tokenIsSupabase()` đã bắt được. */
+    if (sbReady() && (hasSupabaseHint() || tokenIsSupabase())) {
+      return syncFromSession(true).then(function (u) { settle(); return u; });
+    }
     if (!token || !api()) { settle(); return Promise.resolve(user); }
     return fetch(api() + '/api/auth/me', { headers: { authorization: 'Bearer ' + token } })
       .then(function (r) {
@@ -882,6 +922,7 @@
   };
 
   function boot() {
+    if (w.__DBG) w.__DBG.push('boot');
     /* cấu hình đăng nhập có thể nằm trong KV (dán ở trang /admin): đọc rồi áp dụng.
        Đã cấu hình sẵn trong cz-config.js thì bỏ qua để không ghi đè ngược. */
     var first = Promise.resolve();
@@ -895,10 +936,24 @@
     /* Cờ admin trong localStorage đã bị xoá ở load(); hỏi Worker trước để phiên cũ
        chỉ mở lại menu quản trị sau khi máy chủ xác nhận. */
     if (token && api()) first = first.then(function () { return refresh(); });
+    /* ĐỒNG BỘ PHIÊN SUPABASE — chỉ khi thật sự có lý do.
+       ---------------------------------------------------------------------
+       Vị trí phép kiểm là thứ dễ sai nhất ở đây, nên ghi lại cho người sau:
+         · `sbReady()` PHẢI nằm NGOÀI chuỗi như bản gốc, để giữ đúng thời điểm
+           `boot()` chạy. Đưa vào trong chuỗi ⇒ lúc chạy cấu hình chưa nạp ⇒
+           không bao giờ đồng bộ (đã vấp hai lần).
+         · `hasSupabaseHint()` phải nằm TRONG chuỗi: đến lúc đó cấu hình đã nạp
+           xong nên nó thấy được `ssochuz-sb` trong localStorage.
+       Thêm điều kiện này chặn ca phổ biến nhất — khách chưa từng đăng nhập vẫn
+       tốn 1 request `auth/v1` + 250 kB SDK mỗi lần mở trang — mà vẫn giữ nguyên
+       hành vi cho mọi ca có dấu hiệu phiên (kể cả phiên chỉ nằm trong bộ nhớ
+       SDK, xem `sb` trong hasSupabaseHint). */
     if (sbReady()) {
-      /* trang vừa quay về từ Supabase (?code=…) hay mở lại tab: đồng bộ phiên.
-         Chờ `first` để cấu hình đọc từ KV kịp áp dụng trước khi tạo client. */
-      first = first.then(function () { return syncFromSession(false); }).then(function () { settle(); });
+      first = first.then(function () {
+        if (w.__DBG) w.__DBG.push('chain!');
+        if (!hasSupabaseHint()) return null;
+        return syncFromSession(false);
+      }).then(function () { settle(); });
       d.addEventListener('visibilitychange', function () { if (!d.hidden && sb) syncFromSession(true); });
     }
     if (gisReadyCfg()) { try { ensureGIS(); } catch (e) {} }

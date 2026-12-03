@@ -1098,12 +1098,24 @@ function field(label,id,val,opts){
   opts=opts||{};
   var err = state.errors[id] ? '<span class="err" id="err-'+id+'">'+esc(state.errors[id])+'</span>' : '<span class="err" id="err-'+id+'"></span>';
   var hint = opts.hint ? '<span class="hint">'+esc(opts.hint)+'</span>' : '';
+  /* autocomplete — 03/12/2026.
+     Ô mật mã của admin KHÔNG có gì để trình duyệt nhớ giúp, nhưng thiếu thuộc
+     tính này thì Chrome/Safari tưởng đây là form đăng nhập ⇒ tự điền ADMIN_KEY
+     của Worker vào ô "Mật mã" và điền mật mã vào ô email/tên. Người dùng thấy ô
+     mật mã đã có sẵn chữ, bấm "Đặt / đổi mật mã" là vô tình đặt mật mã truyện
+     thành khoá quản trị. Mọi input của admin đều là dữ liệu KV, không phải thông
+     tin đăng nhập ⇒ chặn hết.
+       · type=password ⇒ new-password (Chrome phớt lờ "off" với ô mật khẩu)
+       · còn lại       ⇒ off
+     Phải khai báo `var ac` TRƯỚC chuỗi if/else bên dưới. */
+  var ac = (opts.type||'text')==='password' ? 'new-password' : 'off';
   var ctl;
-  if(opts.type==='textarea') ctl='<textarea class="inp'+(state.errors[id]?' invalid':'')+'" id="'+id+'" data-model="'+id+'" rows="'+(opts.rows||4)+'" placeholder="'+esc(opts.ph||'')+'">'+esc(val)+'</textarea>';
+  if(opts.type==='textarea') ctl='<textarea class="inp'+(state.errors[id]?' invalid':'')+'" id="'+id+'" data-model="'+id+'" rows="'+(opts.rows||4)+'" placeholder="'+esc(opts.ph||'')+'" autocomplete="'+ac+'">'+esc(val)+'</textarea>';
   else if(opts.type==='select') ctl='<span class="sel"><select class="inp'+(state.errors[id]?' invalid':'')+'" id="'+id+'" data-model="'+id+'">'+opts.options.map(function(o){var v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return '<option value="'+esc(v)+'"'+(String(val)===String(v)?' selected':'')+'>'+esc(l)+'</option>';}).join('')+'</select></span>';
-  else ctl='<input class="inp'+(state.errors[id]?' invalid':'')+'" id="'+id+'" data-model="'+id+'"'+(opts.role?' data-role="'+esc(opts.role)+'"':'')+' type="'+(opts.type||'text')+'" value="'+esc(val)+'" placeholder="'+esc(opts.ph||'')+'"'+(opts.readonly?' readonly':'')+(opts.maxlength?' maxlength="'+opts.maxlength+'"':'')+(opts.list?' list="'+esc(opts.list)+'"':'')+'>';
+  else ctl='<input class="inp'+(state.errors[id]?' invalid':'')+'" id="'+id+'" data-model="'+id+'"'+(opts.role?' data-role="'+esc(opts.role)+'"':'')+' type="'+(opts.type||'text')+'" value="'+esc(val)+'" placeholder="'+esc(opts.ph||'')+'" autocomplete="'+ac+'"'+(opts.readonly?' readonly':'')+(opts.maxlength?' maxlength="'+opts.maxlength+'"':'')+(opts.list?' list="'+esc(opts.list)+'"':'')+'>';
   return '<div class="field"><label for="'+id+'">'+esc(label)+'</label>'+ctl+hint+err+'</div>';
 }
+
 /* Nhiều dòng Couple theo NewBook.jsx / BookEditor.jsx: Enter thêm dòng, × xoá,
    giá trị gộp bằng ", " và ghi vào state.models['nb-c' | 'eb-c']. */
 function syncCouples(form){
@@ -1118,7 +1130,10 @@ function coupleBlock(form){
       '<span class="lb">Couple</span><span class="row" style="gap:6px"><button class="btn ghost sm" data-act="couple-add" data-form="'+form+'">+ Thêm couple</button><button class="btn ghost sm" data-act="couple-clear" data-form="'+form+'">Không có couple</button></span></div>'+
     '<datalist id="'+form+'-couples">'+known.map(function(x){return '<option value="'+esc(x)+'"></option>';}).join('')+'</datalist>'+
     '<div class="stack" style="gap:6px">'+arr.map(function(v,i){
-      return '<div class="row" style="gap:6px"><input class="inp" style="flex:1 1 auto" data-role="couple-row" data-form="'+form+'" data-idx="'+i+'" list="'+form+'-couples" value="'+esc(v)+'" placeholder="'+(i?'Couple tiếp theo…':'VD: Nhân vật A × B')+'" aria-label="Couple '+(i+1)+'">'+
+      /* autocomplete="off": ô này nằm sát ô mật mã trong cùng form "Thông tin
+         bộ"; để trống thuộc tính thì trình duyệt hay nhét email/tên đăng nhập
+         vào đây (thấy được qua việc couple tự có chữ lạ sau khi mở trang). */
+      return '<div class="row" style="gap:6px"><input class="inp" style="flex:1 1 auto" data-role="couple-row" data-form="'+form+'" data-idx="'+i+'" list="'+form+'-couples" value="'+esc(v)+'" placeholder="'+(i?'Couple tiếp theo…':'VD: Nhân vật A × B')+'" autocomplete="off" aria-label="Couple '+(i+1)+'">'+
         ((arr.length>1||v)?'<button class="btn icon ghost sm" data-act="couple-remove" data-form="'+form+'" data-idx="'+i+'" aria-label="Xoá couple '+(i+1)+'">'+icon('x','s')+'</button>':'')+'</div>';
     }).join('')+'</div><span class="hint">Enter thêm dòng · bấm “Không có couple” để giữ trống.</span></div>';
 }
@@ -1239,7 +1254,7 @@ function renderPalette(){
   box.hidden=!state.paletteOpen;
   if(!state.paletteOpen){box.innerHTML='';return;}
   box.innerHTML='<div class="palette-box" role="dialog" aria-modal="true" aria-label="Bảng lệnh Ctrl+K">'+
-    '<div class="palette-top">'+icon('search','s')+'<input id="paletteInput" data-role="palette-input" placeholder="Tìm tab hoặc bộ…" value="'+esc(state.paletteQuery)+'" aria-label="Tìm trong bảng lệnh"><kbd class="mono xs dim">ESC</kbd></div>'+
+    '<div class="palette-top">'+icon('search','s')+'<input id="paletteInput" data-role="palette-input" placeholder="Tìm tab hoặc bộ…" value="'+esc(state.paletteQuery)+'" aria-label="Tìm trong bảng lệnh" autocomplete="off"><kbd class="mono xs dim">ESC</kbd></div>'+
     '<div class="palette-list" role="listbox">'+paletteRows(state.paletteQuery)+'</div>'+
     '<div class="palette-ft">↑↓ chọn · Enter mở · Esc đóng</div></div>';
 }
@@ -1363,7 +1378,7 @@ function libraryHTML(){
   var rows=arr.slice((page-1)*per,page*per);
   var opts=function(list,cur){return list.map(function(o){return '<option value="'+esc(o[0])+'"'+(cur===o[0]?' selected':'')+'>'+esc(o[1])+'</option>';}).join('');};
   var toolbar='<div class="toolbar">'+
-    '<div class="search">'+icon('search','xs')+'<input class="inp" data-role="lib-q" type="search" placeholder="Tìm tên, tác giả…" value="'+esc(state.lib.q)+'" aria-label="Tìm trong thư viện"></div>'+
+    '<div class="search">'+icon('search','xs')+'<input class="inp" data-role="lib-q" type="search" placeholder="Tìm tên, tác giả…" value="'+esc(state.lib.q)+'" aria-label="Tìm trong thư viện" autocomplete="off"></div>'+
     '<span class="sel"><select class="inp" data-role="lib-status" aria-label="Lọc tình trạng hoàn thành">'+opts([['all','Mọi tình trạng'],['Hoàn thành','Hoàn thành'],['Đang cập nhật','Đang cập nhật'],['Sắp ra mắt','Sắp ra mắt']],state.lib.status)+'</select></span>'+
     '<span class="sel"><select class="inp" data-role="lib-pub" aria-label="Lọc trạng thái xuất bản">'+opts([['','Mọi xuất bản'],['draft','Nháp'],['pending_review','Chờ duyệt'],['scheduled','Hẹn giờ'],['published','Xuất bản'],['archived','Lưu trữ']],state.lib.pub)+'</select></span>'+
     '<span class="sel"><select class="inp" data-role="lib-vis" aria-label="Lọc chế độ hiển thị">'+opts([['','Mọi hiển thị'],['public','Công khai'],['unlisted','Không liệt kê'],['private','Riêng tư']],state.lib.vis)+'</select></span>'+
@@ -1537,7 +1552,7 @@ function commentsHTML(){
     '<button class="tab'+(state.commentTab==='all'?' on':'')+'" data-act="comment-tab" data-tab="all">Tất cả</button>'+
     '<button class="tab'+(state.commentTab==='spam'?' on':'')+'" data-act="comment-tab" data-tab="spam">Chỉ nghi spam · '+state.comments.filter(function(c){return c.spam;}).length+'</button></div>'+
     '<span class="right" id="cmtCount">'+state.comments.length+' bình luận</span></div><div class="card-bd">'+
-    '<div class="toolbar mb"><div class="search">'+icon('search','xs')+'<input class="inp" data-role="cmt-q" placeholder="Tìm nội dung, người gửi, bộ…" value="'+esc(state.cmtQ)+'" aria-label="Tìm bình luận"></div>'+
+    '<div class="toolbar mb"><div class="search">'+icon('search','xs')+'<input class="inp" data-role="cmt-q" placeholder="Tìm nội dung, người gửi, bộ…" value="'+esc(state.cmtQ)+'" aria-label="Tìm bình luận" autocomplete="off"></div>'+
     /* Vòng 18d: trước chỉ 8 bộ đầu (8 bộ mới cập nhật) ⇒ không lọc được bình
        luận của 59 bộ còn lại. Nay đủ thư viện, sắp A–Z (bản phát hành dùng
        bookOptions() của admin-real; mockup tự dựng danh sách tương đương). */
@@ -1640,7 +1655,7 @@ function votesHTML(){
       '<td class="sm mut">'+esc(v.d||'—')+'</td></tr>';}).join('')+
     '</tbody></table></div>':'<div class="state" style="min-height:120px;border:0"><h3>Bộ này không còn phiếu</h3><p>Chọn bộ khác ở ô phía trên.</p></div>')+
     '<div class="row wrap mt" style="gap:8px;padding:0 16px 14px"><button class="btn danger sm" data-act="remove-votes">'+icon('trash','s')+'Gỡ phiếu đã chọn</button><span class="grow"></span>'+
-      '<input class="inp sm" style="width:150px;max-width:100%" data-role="reset-ch" placeholder="chương? (trống = cả bộ)" aria-label="Số chương cần reset phiếu">'+
+      '<input class="inp sm" style="width:150px;max-width:100%" data-role="reset-ch" placeholder="chương? (trống = cả bộ)" aria-label="Số chương cần reset phiếu" autocomplete="off">'+
       '<button class="btn danger sm" data-act="reset-votes">Reset phiếu bộ đang chọn</button></div>'+
     '</div></div>'+pagination(list.length,page,pages,'page-votes',6);
 }
@@ -1705,7 +1720,7 @@ function openSeriesPage(){
   host.innerHTML=
     '<div class="series-page-hd"><button class="btn sm" data-act="series-close">← Quay lại Homepage CMS</button>'+
     '<div><h2>Chuyển thể Series</h2><div class="sub">Toàn bộ bộ trong KV · chọn bao nhiêu cũng được · đang chọn <b id="seriesPageCount">'+state.picked.length+'</b> / '+state.books.length+' bộ</div></div></div>'+
-    '<div class="series-page-tools"><span class="search"><input class="inp" data-role="series-q" placeholder="Tìm tên bộ, tác giả, slug…" aria-label="Tìm bộ chuyển thể"></span>'+
+    '<div class="series-page-tools"><span class="search"><input class="inp" data-role="series-q" placeholder="Tìm tên bộ, tác giả, slug…" aria-label="Tìm bộ chuyển thể" autocomplete="off"></span>'+
     '<button class="btn sm" data-act="series-all">Chọn tất cả</button><button class="btn sm" data-act="series-none">Bỏ chọn tất cả</button>'+
     '<span class="xs dim">Đang hiện <b data-series-visible>'+state.books.length+'</b> / '+state.books.length+' bộ</span></div>'+
     '<div class="series-page-body">'+
@@ -1765,7 +1780,7 @@ function homepageHTML(){
         '</div>'+
         '<span class="hp-row-m">'+esc(meta)+'</span>'+
         '<span class="hp-row-f"><span class="hp-row-lb">Lý do chọn</span>'+
-          '<input class="inp hp-row-in" data-role="slide-reason" data-idx="'+i+'" value="'+esc(x.r)+'" placeholder="Lý do chọn slide" aria-label="Lý do chọn slide '+(i+1)+'"></span>'+
+          '<input class="inp hp-row-in" data-role="slide-reason" data-idx="'+i+'" value="'+esc(x.r)+'" placeholder="Lý do chọn slide" aria-label="Lý do chọn slide '+(i+1)+'" autocomplete="off"></span>'+
       '</div>'+
       '<div class="hp-row-act">'+
         '<button class="btn icon sm" type="button" data-act="slide-move" data-idx="'+i+'" data-dir="-1"'+(i===0?' disabled':'')+' aria-label="Đưa slide lên trước" title="Lên trước">'+icon('arrowup','s')+'</button>'+
@@ -1846,7 +1861,7 @@ function homepageHTML(){
       '</div>'+
       (!b&&x.t?'<p class="hp-warn">'+icon('alert','xs')+'Dòng cũ chỉ còn tên “'+esc(x.t)+'” — chọn lại bộ cho chắc.</p>':'')+
       '<div class="hp-days" role="group" aria-label="Thứ ra chương của dòng '+(i+1)+'"><span class="hp-days-lb">Ra chương vào</span>'+chips+'</div>'+
-      '<input class="inp hp-sched-note" data-role="sched-ch" data-idx="'+i+'" value="'+esc(x.c)+'" placeholder="Ghi chú (tuỳ chọn) — vd: ra chương 19" aria-label="Ghi chú lịch dòng '+(i+1)+'">'+
+      '<input class="inp hp-sched-note" data-role="sched-ch" data-idx="'+i+'" value="'+esc(x.c)+'" placeholder="Ghi chú (tuỳ chọn) — vd: ra chương 19" aria-label="Ghi chú lịch dòng '+(i+1)+'" autocomplete="off">'+
       (days.length?'':'<p class="hp-warn">'+icon('alert','xs')+'Chưa chọn thứ — bấm ít nhất một chip.</p>')+
       (shared.length?'<p class="hp-share">'+icon('info','xs')+'Trùng lịch: '+esc(shared.join(', '))+' đã có dòng khác — ngày đó sẽ ra '+shared.map(function(d){return dayCount[d]+' bộ';}).join(', ')+'.</p>':'')+
     '</div>';
@@ -2177,7 +2192,7 @@ function doctorHTML(){
     ['registry lệch book',String(all.filter(function(x){return x.note;}).length)]
   ];
   var filter='<div class="hp-add" style="border-top:0;margin:0 0 10px;padding:0 0 2px">'+
-      '<span class="search">'+icon('search','xs')+'<input class="inp" type="search" data-role="issue-q" value="'+esc(state.issueQ||'')+'" placeholder="Tìm theo tên bộ, slug hoặc vấn đề…" aria-label="Tìm vấn đề"></span>'+
+      '<span class="search">'+icon('search','xs')+'<input class="inp" type="search" data-role="issue-q" value="'+esc(state.issueQ||'')+'" placeholder="Tìm theo tên bộ, slug hoặc vấn đề…" aria-label="Tìm vấn đề" autocomplete="off"></span>'+
       '<span class="sel" style="flex:0 0 190px"><select class="inp" data-role="issue-filter" aria-label="Lọc theo mức độ">'+
         [['all','Mọi mức độ'],['bad','Chỉ lỗi nặng'],['warn','Chỉ cảnh báo']].map(function(o){
           return '<option value="'+o[0]+'"'+((state.issueLv||'all')===o[0]?' selected':'')+'>'+o[1]+'</option>';
@@ -2276,7 +2291,7 @@ function logsHTML(){
       '<span class="right" id="logCount">'+rows.length+'/'+list.length+' dòng</span></div>'+
     '<div class="card-bd" style="padding:12px 16px 0"><div class="ch-tools">'+
       '<div class="search">'+icon('search','xs')+
-        '<input class="inp" type="search" id="logQuery" data-role="log-q" value="'+esc(state.logQ||'')+'" placeholder="Tìm theo hành động, slug, người…" aria-label="Tìm trong nhật ký">'+
+        '<input class="inp" type="search" id="logQuery" data-role="log-q" value="'+esc(state.logQ||'')+'" placeholder="Tìm theo hành động, slug, người…" aria-label="Tìm trong nhật ký" autocomplete="off">'+
       '</div>'+
       '<div class="tabs" role="group" aria-label="Lọc nhật ký theo loại">'+chips+'</div>'+
     '</div></div>'+
@@ -3221,6 +3236,6 @@ window.CZ_MOCKUP = {
   SAMPLE_NOTIFS: SAMPLE_NOTIFS, SAMPLE_LOGS: SAMPLE_LOGS
 };
 </script>
-<script src="/admin-real.js?v=7c7adbbdaa"></script>
+<script src="/admin-real.js?v=ca9dbe5ca6"></script>
 </body>
 </html>

@@ -4483,7 +4483,19 @@ async function verifyGoogleIdToken(idToken, clientId) {
   const ok = await crypto.subtle.verify({ name: 'RSASSA-PKCS1-v1_5' }, key, sig, data);
   if (!ok) throw new Error('chữ ký idToken không hợp lệ');
   const now = Math.floor(Date.now() / 1000);
-  if (payload.exp && payload.exp < now) throw new Error('idToken đã hết hạn');
+  /* Thiếu `exp` KHÔNG được bỏ qua kiểm hạn (03/12/2026). Bản cũ:
+       if (payload.exp && payload.exp < now) throw ...
+     Token không có `exp` hoặc `exp` không phải số sẽ lọt qua và sống mãi.
+     Google luôn đặt `exp` (1 giờ), nên thiếu nó = token dựng tay ⇒ từ chối. */
+  const exp = Number(payload.exp);
+  if (!(exp > 0)) throw new Error('idToken thiếu hạn dùng (exp)');
+  if (exp < now) throw new Error('idToken đã hết hạn');
+  /* token phát hành ở tương lai (lệch đồng hồ > 5 phút) ⇒ dấu hiệu bất thường */
+  const iat = Number(payload.iat);
+  if (iat > 0 && iat > now + 300) throw new Error('idToken có thời điểm phát hành ở tương lai');
+  /* `sub` là khoá liên kết bình luận/phiếu/thông báo (uid) — thiếu là không
+     dùng được, mà nhận vào rồi mới hỏng thì khó lần. */
+  if (!payload.sub) throw new Error('idToken thiếu sub');
   const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
   if (!aud.includes(clientId)) throw new Error('idToken sai audience (cần khớp GOOGLE_CLIENT_ID)');
   if (payload.iss !== 'accounts.google.com' && payload.iss !== 'https://accounts.google.com') throw new Error('idToken sai issuer');
@@ -4512,7 +4524,12 @@ async function verifySession(token, secret) {
   if (!ok) return null;
   try {
     const p = JSON.parse(_dec(_b64.toBytes(parts[1], true)));
-    if (p.exp && p.exp < Math.floor(Date.now() / 1000)) return null;
+    /* Thiếu `exp` phải bị TỪ CHỐI (03/12/2026). Bản cũ `if (p.exp && …)` cho
+       một session không có hạn dùng đi qua và sống mãi; `signSession` luôn đặt
+       exp 30 ngày nên token hợp lệ không bao giờ rơi vào nhánh này. */
+    const exp = Number(p && p.exp);
+    if (!(exp > 0) || exp < Math.floor(Date.now() / 1000)) return null;
+    if (!p.uid) return null;
     return p;
   } catch (e) { return null; }
 }

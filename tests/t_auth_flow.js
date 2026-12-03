@@ -27,6 +27,17 @@ function fakeSDK(win, state) {
   win.supabase = {
     createClient(url, key, opts) {
       state.clientOpts = opts;
+      /* supabase-js THẬT với persistSession:true ghi phiên vào storageKey NGAY
+         khi tạo client / đổi phiên. SDK giả bản đầu bỏ qua việc này nên các bài
+         kiểm "khách có tải SDK không" đo sai: một trang có phiên trông y hệt
+         trang của khách. Mô phỏng lại cho khớp — dùng đúng storageKey của mã
+         (ssochuz-sb) để phép kiểm ý nghĩa giữ nguyên. */
+      try {
+        if (opts && opts.auth && opts.auth.storageKey) {
+          win.localStorage.setItem(opts.auth.storageKey,
+            JSON.stringify({ currentSession: state.session || null }));
+        }
+      } catch (e) {}
       return { auth: {
         async verifyOtp(p) { state.verifyOtp = p; return { data: { user: { id: 'u9', email: 'a@b.c' } }, error: null }; },
         async getSession() { return { data: { session: state.session || null } }; },
@@ -73,7 +84,18 @@ function ok(name, cond, extra) { if (!cond) { console.error('LỖI:', name, extr
         : Promise.resolve(new Response('{}'))),
       config: { CZ_API: 'https://api.test' },
       files: ['cz-config.js', 'cz-app.js', 'cz-auth.js', 'cz-space.js'],
-      setup(w) { fakeSDK(w, state); state.session = sbSession(); },
+      setup(w) {
+        fakeSDK(w, state);
+        state.session = sbSession();
+        /* Trang đã đăng nhập Supabase THẬT LUÔN có dấu vết trong localStorage:
+           supabase-js lưu phiên theo storageKey ('ssochuz-sb'). Bản test đầu chỉ
+           đặt phiên trong BỘ NHỚ SDK, tức kịch bản không tồn tại ngoài đời —
+           và từ 03/12/2026 web cố ý không tải SDK khi không có dấu hiệu phiên
+           nào (khách không tốn 250 kB + 1 request). Ghi dấu vết cho đúng thực
+           tế thì bài kiểm vẫn kiểm đúng điều nó muốn kiểm: Worker từ chối đổi
+           token ⇒ vẫn giữ phiên dự phòng. */
+        w.localStorage.setItem('ssochuz-sb', JSON.stringify({ currentSession: sbSession() }));
+      },
     });
     await new Promise((r) => setTimeout(r, 250));
     const cur = win.CZ_AUTH.current();

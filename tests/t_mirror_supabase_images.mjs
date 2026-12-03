@@ -156,4 +156,37 @@ assert.equal(isOwnStorageUrl('data:image/png;base64,xx'), true, 'base64 nhúng s
   assert.equal(o2.mirrored, 1, 'phải sao lưu được ảnh đó (lỗi: ' + JSON.stringify(o2.failed) + ')');
 }
 
+/* ── 6. ngân sách subrequest: KHÔNG được vượt 50 (hạn Worker Free) ──────── */
+/* Đo được trước bản sửa: limit=25 ⇒ đọc 25 book + 2 lần thử mỗi ảnh × 25 + ghi
+   25 = 100 subrequest ⇒ lô chết giữa đường. Sổ tay lại hướng dẫn đúng limit 25. */
+{
+  const kv = new FakeKV();
+  const r2 = new FakeR2();
+  const env = { CZ_KV: kv, CZ_R2: r2 };
+  const lib = [];
+  for (let i = 0; i < 30; i++) {
+    const slug = 'bo-' + i;
+    lib.push({ slug, thumb: '/api/img/x' });
+    kv.m.set('book:' + slug, { value: JSON.stringify({ chapters: [{ t: 'c', html: '<img src="https://ngoai.test/' + i + '.webp">' }] }) });
+  }
+  await kv.put('registry', JSON.stringify({ lib }));
+
+  let fetchCount = 0;
+  let kvReads = 0;
+  const realGet = kv.get.bind(kv);
+  kv.get = async (k, o) => { kvReads++; return realGet(k, o); };
+  globalThis.fetch = async () => { fetchCount++; return new Response(PX, { status: 200, headers: { 'content-type': 'image/png' } }); };
+
+  const out = await ov.mirrorImages(env, { only: 'chapters', limit: 25 });
+  const total = fetchCount + kvReads + r2.puts;
+  assert.ok(typeof out.subs === 'number', 'phải báo số subrequest đã dùng (`subs`)');
+  assert.ok(total <= 50, 'KHÔNG được vượt 50 subrequest (thực tế: ' + total + ' — fetch ' + fetchCount + ', KV đọc ' + kvReads + ', R2 ghi ' + r2.puts + ')');
+  assert.equal(out.stopped, 'budget', 'phải dừng vì ngân sách và báo `stopped` (thực tế: ' + out.stopped + ')');
+  assert.ok(out.mirrored > 0, 'vẫn phải sao lưu được ít nhất 1 ảnh trong ngân sách (thực tế: ' + out.mirrored + ')');
+
+  /* và `budget` phải chỉnh được để lần sau đi tiếp */
+  const out2 = await ov.mirrorImages(env, { only: 'chapters', limit: 5 });
+  assert.ok(out2.mirrored >= 1, 'lượt nhỏ hơn phải chạy tiếp được (thực tế: ' + out2.mirrored + ')');
+}
+
 console.log('ĐẠT: ảnh + bìa trong Supabase được sao lưu, HTML chương viết lại sang /api/img (R2), chạy lại không nhân bản, con trỏ quét đi hết danh sách.');

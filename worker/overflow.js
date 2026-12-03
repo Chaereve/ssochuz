@@ -13,11 +13,20 @@ function hasR2(env) { return !!(env && env.CZ_R2 && typeof env.CZ_R2.put === 'fu
 
 export function overflowStatus(env) {
   const supabase = !!(sbUrl(env) && sbKey(env));
+  const r2 = hasR2(env);
   return {
     supabase,
-    covers: supabase, /* bìa → Supabase Storage bucket `covers` (1 GB free, không unlimited) */
-    images: supabase, /* ảnh chương → bucket `images` (để dành 500 MB Postgres cho book/nội dung) */
-    r2: hasR2(env),
+    r2,
+    /* `covers`/`images` = "ảnh MỚI có được ghi ra khỏi KV không", KHÔNG phải
+       "có Supabase không". Trước 03/12/2026 hai cờ này bằng `supabase` ⇒ khi chỉ
+       bật R2 (đúng cấu hình để thoát Supabase) thì /api/health báo covers:false,
+       images:false, làm người vận hành tưởng ảnh vẫn nằm trong KV. Thứ tự ghi
+       thật nằm ở persistCover/persistChapterImage: R2 trước, Supabase sau. */
+    covers: r2 || supabase,
+    images: r2 || supabase,
+    /* cờ riêng để biết ảnh đang theo đường nào (chẩn đoán egress) */
+    coversVia: r2 ? 'r2' : (supabase ? 'supabase' : 'kv'),
+    imagesVia: r2 ? 'r2' : (supabase ? 'supabase' : 'kv'),
   };
 }
 
@@ -82,8 +91,18 @@ export async function resolveEnv(env) {
    "thiếu biến nào" thay vì "không đọc được dữ liệu bộ (overflow?)". */
 export function missingOverflowVars(env) {
   const out = [];
-  if (!sbUrl(env)) out.push('SUPABASE_URL');
-  if (!sbKey(env)) out.push('SUPABASE_SERVICE_ROLE');
+  /* Nếu R2 đã bind thì KHÔNG báo thiếu Supabase nữa (03/12/2026). Bản cũ luôn
+     liệt kê SUPABASE_URL + SUPABASE_SERVICE_ROLE, nên đúng lúc chủ trang gỡ
+     Supabase xong (mục tiêu của cả đợt việc) /api/health lại hiện
+     missing: ['SUPABASE_URL','SUPABASE_SERVICE_ROLE'] — đọc như "cấu hình hỏng,
+     điền lại đi", trong khi đó chính là trạng thái mong muốn. */
+  if (!hasR2(env)) {
+    if (!sbUrl(env)) out.push('SUPABASE_URL');
+    if (!sbKey(env)) out.push('SUPABASE_SERVICE_ROLE');
+  } else if (!sbUrl(env) || !sbKey(env)) {
+    /* R2 là kho chính; Supabase chỉ còn là đường lui ⇒ ghi rõ mức độ */
+    out.push('(không bắt buộc) SUPABASE_URL/SUPABASE_SERVICE_ROLE — chỉ cần khi muốn giữ đường lui');
+  }
   return out;
 }
 
@@ -141,8 +160,11 @@ async function getSupabaseChecked(env, key) {
   if (!res.ok) {
     const t = String(await res.text()).slice(0, 140);
     return {
-      hit: null, code: 'sb-http',
-      why: 'supabase: HTTP ' + res.status + (res.status === 401 || res.status === 403 ? ' (SUPABASE_SERVICE_ROLE sai/hết hạn?)' : '') + (t ? ' ' + t : ''),
+      hit: null, code: res.status === 402 ? 'sb-payment-required' : 'sb-http',
+      why: 'supabase: HTTP ' + res.status +
+        (res.status === 402 ? ' — ĐÃ VƯỢT HẠN MỨC, Supabase khoá project. Bật R2 ([[r2_buckets]] CZ_R2) rồi chạy POST /api/admin/migrate-overflow để đọc từ R2 thay vì Supabase.' : '') +
+        (res.status === 401 || res.status === 403 ? ' (SUPABASE_SERVICE_ROLE sai/hết hạn?)' : '') +
+        (t ? ' ' + t : ''),
     };
   }
   let rows;
@@ -482,7 +504,12 @@ export async function migrateOverflow(env, opts) {
   opts = opts || {};
   env = await resolveEnv(env);
   const st = overflowStatus(env);
-  const limit = Math.max(1, Math.min(25, parseInt(opts.limit, 10) || 8));
+  /* Trần 20 thay vì 25 (03/12/2026). Mỗi mục tốn 1 KV get + 1 lần ghi kho
+     (R2/Supabase), cộng 1 lần `list` mở lô ⇒ limit 25 là **51 subrequest**,
+     vượt hạn 50 của Worker Free; lô 25 sẽ chết ở mục cuối với lỗi mơ hồ mà
+     người vận hành không hiểu vì sao "còn 1 mục mãi không xong".
+     20 ⇒ 1 + 40 = 41, còn dư cho cú trả kết quả. */
+  const limit = Math.max(1, Math.min(20, parseInt(opts.limit, 10) || 8));
   const only = String(opts.only || '').toLowerCase();
   const out = {
     ok: true, status: st, limit,
@@ -685,6 +712,15 @@ export async function mirrorImages(env, opts) {
     scanned: 0, mirrored: 0, already: 0, failed: [], items: [],
     bytesIn: 0, bytesOut: 0, done: false, rewrites: 0,
   };
+  /* NGÂN SÁCH SUBREQUEST (03/12/2026).
+     Worker Free cho 50 subrequest mỗi lượt gọi. Trước bản này `mirrorImages`
+     không đếm gì: `limit: 25` ⇒ đọc tới 25 book (25) + tải ảnh tối đa 2 lần thử
+     mỗi ảnh (50) + ghi R2 (25) = **100 subrequest** ⇒ lô chết giữa đường với lỗi
+     mơ hồ, mà chính sổ tay lại hướng dẫn dùng limit 25. Nay đếm và dừng trước
+     khi chạm trần (`SUB_BUDGET`), trả `stopped: 'budget'` để biết còn việc. */
+  const SUB_BUDGET = Math.max(10, parseInt(opts.budget, 10) || 40);
+  let subs = 1;                                  /* lượt đọc registry ở dưới */
+  const spent = (n) => { subs += (n || 1); return subs > SUB_BUDGET; };
   if (!env || !env.CZ_KV) { out.ok = false; out.error = 'chưa bind CZ_KV'; return out; }
   const reg = await env.CZ_KV.get('registry', { type: 'json' });
   if (!reg) { out.ok = false; out.error = 'chưa có registry trong KV'; return out; }
@@ -717,6 +753,7 @@ export async function mirrorImages(env, opts) {
     for (let i = 0; i < Math.min(window, allSlugs.length); i++) slugs.push(allSlugs[(start + i) % allSlugs.length]);
     for (const slug of slugs) {
       if (plan.length >= limit) break;
+      if (spent(1)) { out.stopped = 'budget'; break; }   /* đọc book = 1 subrequest */
       const book = await readBook(env, slug).catch(() => null);
       if (!book || !Array.isArray(book.chapters)) continue;
       book.chapters.forEach((c, i) => {
@@ -749,6 +786,8 @@ export async function mirrorImages(env, opts) {
       continue;
     }
     const small = shrinkRemoteImageUrl(t.url, edge);
+    /* tải ảnh có thể thử 2 URL + ghi kho 1 lần ⇒ tính 3 cho chắc */
+    if (spent(3)) { out.stopped = 'budget'; break; }
     const got = await fetchRemoteImage(t.url, small);
     if (!got.bytes) { out.failed.push({ url: t.url, error: (got.tried || []).join(' · ').slice(0, 220) }); continue; }
     out.bytesIn += got.bytes.length;
@@ -772,7 +811,9 @@ export async function mirrorImages(env, opts) {
       out.failed.push({ url: t.url, error: String((e && e.message) || e).slice(0, 220) });
     }
   }
-  out.done = (out.mirrored + out.failed.length + out.already) >= plan.length;
+  out.subs = subs;
+  out.budget = SUB_BUDGET;
+  out.done = !out.stopped && (out.mirrored + out.failed.length + out.already) >= plan.length;
 
   /* ---- viết lại link: registry (bìa) rồi HTML chương ---- */
   if (!dryRun && out.mirrored && Object.keys(map).length) {
