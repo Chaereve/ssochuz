@@ -2184,6 +2184,71 @@
       }).catch(fail);
     }, 'Đếm lại');
   }
+  /* Trạng thái kho ảnh THẬT — /api/health đã trả `overflow`. */
+  function loadHealth() {
+    if (!CFG.base) return Promise.resolve(null);
+    return apiCall('/api/health', { auth: false }).then(function (h) {
+      S.overflow = (h && h.overflow) || null;
+      redraw();
+      return S.overflow;
+    }).catch(function () { return null; });
+  }
+  /* Nút "Sao lưu bìa/ảnh chương về R2": server dừng trước hạn 50 subrequest
+     (SUB_BUDGET) nên client phải lặp tới `done`. Bấm chồng thì bỏ qua. */
+  var mirrorBusy = false;
+  function realMirrorImages(only, label) {
+    if (!ensureOnline()) return;
+    if (mirrorBusy) { say('Đang sao lưu ' + label + ' — chờ lượt này xong đã.', 'warn'); return; }
+    /* openSimple (KHÔNG phải openStrong: cái đó bắt gõ cụm xác nhận). */
+    M.openSimple('Sao lưu ' + label + ' về R2',
+      'Chép ' + label + ' đang nằm ở Supabase (hoặc host ngoài) về kho R2 của mình, '
+      + 'rồi viết lại link trong dữ liệu sang /api/img. Xong thì người đọc KHÔNG còn '
+      + 'tải byte nào từ Supabase — đây là bước dọn egress. Ảnh đã sao lưu rồi thì '
+      + 'không tải lại, nên bấm nhiều lần cũng không nhân bản.',
+      function () {
+        mirrorBusy = true;
+        var rounds = 0, totMirror = 0, totRewrite = 0, failed = [], stopped = '';
+        /* Trần lượt phải nằm TRONG vòng lặp: bản đầu kiểm sau khi thoát nên
+           server trả `done` falsy là lặp vô hạn (đo được 40 lượt/6 giây). */
+        var MAX_ROUNDS = 8;
+        function oneRound() {
+          if (rounds >= MAX_ROUNDS) return Promise.resolve(null);
+          rounds += 1;
+          return apiCall('/api/admin/mirror-images', {
+            method: 'POST', body: { only: only }, timeout: 29000
+          }).then(function (r) {
+            totMirror += (r && r.mirrored) || 0;
+            totRewrite += (r && r.rewrites) || 0;
+            if (r && Array.isArray(r.failed) && r.failed.length) failed = failed.concat(r.failed);
+            S.mirrorResult = 'Lượt ' + rounds + ': +' + ((r && r.mirrored) || 0) + ' ảnh · '
+              + ((r && r.subs) || 0) + '/' + ((r && r.budget) || 40) + ' subrequest'
+              + ((r && r.done) ? ' · đã xong' : ' · còn nữa');
+            redraw();
+            if (r && r.done) return null;
+            /* 0 ảnh + 0 lỗi + 0 viết lại ⇒ không tiến triển, dừng hẳn. */
+            if (r && !r.mirrored && !r.rewrites && !(r.failed && r.failed.length)) return null;
+            /* Chưa xong ⇒ còn ảnh. Nghỉ ngắn rồi lượt kế. */
+            return new Promise(function (res) { setTimeout(res, (r && r.stopped === 'budget') ? 700 : 150); })
+              .then(function () { return oneRound(); });
+          });
+        }
+        oneRound().then(function () {
+          mirrorBusy = false;
+          if (rounds >= MAX_ROUNDS) stopped = ' (đã dừng ở ' + MAX_ROUNDS + ' lượt — bấm lại để làm tiếp)';
+          S.mirrorResult = 'Xong ' + rounds + ' lượt: sao lưu ' + totMirror + ' ' + label
+            + ', viết lại ' + totRewrite + ' link'
+            + (failed.length ? ', ' + failed.length + ' lỗi' : '') + stopped + '.';
+          say('Sao lưu ' + label + ' xong: ' + totMirror + ' ảnh về R2.', failed.length ? 'warn' : 'ok');
+          redraw();
+          return loadHealth(); /* cập nhật "còn N ảnh ở Supabase" ngay */
+        }).catch(function (e) {
+          mirrorBusy = false;
+          S.mirrorResult = 'Dừng ở lượt ' + rounds + ' — đã sao lưu ' + totMirror + ' ' + label + '. ' + (e && e.message ? e.message : '');
+          redraw();
+          fail(e);
+        });
+      }, 'Sao lưu');
+  }
   function realMigrate(only, label) {
     if (!ensureOnline()) return;
     M.openSimple('Chuyển ' + label + ' sang Supabase/R2', 'KV chỉ còn stub; bản đầy đủ nằm ở Supabase/R2.', function () {
@@ -2782,6 +2847,10 @@
       if (typeof window.syncSeriesCount === 'function') { try { window.syncSeriesCount(); } catch (e) {} }
     },
     'recount': realRecount,
+    'mirror-images': function (el) {
+      var ch = el.dataset.only === 'chapters';
+      realMirrorImages(ch ? 'chapters' : 'covers', ch ? 'ảnh chương' : 'bìa');
+    },
     'migrate': function (el) {
       var only = el.dataset.only || '';
       realMigrate(only, only === 'books' ? 'chỉ book' : only === 'covers' ? 'chỉ bìa' : 'book + bìa + ảnh chương');
@@ -2925,7 +2994,10 @@
       .then(function () { return apiCall('/api/whoami'); })
       .then(function () {
         lsSet('cz_kv_api', CFG.base); ssSet('cz_kv_key', CFG.key);
-        setConn('online'); return loadAll();
+        setConn('online');
+        /* đọc trạng thái kho ngay khi nối, khỏi đợi mở tab */
+        try { loadHealth(); } catch (e) {}
+        return loadAll();
       })
       .then(function () { say('Đã nối Worker · dữ liệu thật từ Cloudflare KV.'); go('dashboard'); })
       .catch(function (e) { setConn(classify(e)); fail(e); });

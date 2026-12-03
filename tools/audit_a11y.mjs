@@ -264,8 +264,15 @@ function gzipSize(relPath) {
          hiện” theo dữ liệu thật + gợi ý sửa chính tả). Đã TỐI ƯU trước khi
          nới: rút chú thích trong mã mới, gộp luật CSS, bỏ attribute trùng —
          tổng thêm thực tế chỉ ~1,6 kB gzip, KHÔNG phải “nới cho xong”. Mốc
-         này vẫn dưới ngân sách 133 kB của bảng kế hoạch; trang ĐỌC không đổi. */
-      maxGzipKb: 127,
+         này vẫn dưới ngân sách 133 kB của bảng kế hoạch; trang ĐỌC không đổi.
+         ------------------------------------------------------------------
+         03/12/2026 · 127 → 129 kB: nút SAO LƯU ẢNH về R2 trong tab Kiểm tra
+         dữ liệu (bước dọn egress Supabase, chủ trang không gõ curl được) +
+         card đọc trạng thái kho THẬT từ /api/health thay câu ghi cứng sai.
+         Đã TỐI ƯU trước khi nới: rút 6 khối chú thích dài, gộp handler, bỏ
+         biến thừa — 127,9 → 127,3 kB; phần nới thêm chỉ 0,3 kB. Trang ĐỌC
+         (home/reader) không đổi. */
+      maxGzipKb: 129,
     },
   };
   const payloadSummary = {};

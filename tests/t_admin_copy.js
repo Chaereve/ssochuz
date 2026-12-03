@@ -34,7 +34,7 @@ const MOI = [
   'Link chỉ nhận “/…” nội bộ hoặc https://',
   'Ghi số đang đệm ra KV.', 'Trang chủ ẩn khối “Chuyển thể Series” tới khi',
   'KV chưa có slide;', 'URL Worker nhớ trên máy;', 'Thiếu ở thẻ & trang truyện',
-  'Bìa và ảnh chương đang nằm ở KV.', 'Đổi từ khoá hoặc bộ lọc.',
+  'bấm tới khi dòng kết quả báo', 'Ba nút trên chuyển', 'Đổi từ khoá hoặc bộ lọc.',
   '. Link cũ sẽ hỏng; lưu sẽ hỏi xác nhận.', 'Dán URL ảnh bìa; tải ảnh lên sẽ ghi đè.',
   'Xoá <b>vĩnh viễn trên KV</b>, gồm cả câu trả lời bên dưới',
   'hero hiện tối đa 12 slide', 'Đủ 8 slide — trần của hero.',

@@ -1068,7 +1068,7 @@ const state = {
   chapterTab:'draft', commentTab:'all', reportTab:'all', editorPreview:false, savedAt:'',
   chapterStatus:'draft', chapterAt:'', chapterBook:null, voteSel:new Set(), hpPreview:'desktop', repBook:'',
   cmtQ:'', cmtBook:'', hpNote:'',
-  couples:{nb:[''],eb:['']}, migrateResult:'',
+  couples:{nb:[''],eb:['']}, migrateResult:'', mirrorResult:'', overflow:null,
   models:{}, errors:{}, notifOpen:false, accountOpen:false, suggestOpen:false, suggestQuery:'',
   paletteOpen:false, paletteQuery:'', paletteIndex:0,
   modal:null, docsOpen:false, pendingDelete:null,
@@ -1332,7 +1332,15 @@ function dashboardHTML(){
     '<div class="sysrow"><span class="dot'+(state.conn==='workererr'||state.conn==='badkey'?' bad':state.conn==='checking'?' warn':'')+'"></span><div><b>Worker: '+esc((CONN[state.conn]||CONN.online)[0])+'</b><span>Sửa ở đây sẽ đi qua API tập trung.</span></div></div>'+
     '<div class="sysrow"><span class="dot '+(state.quota==='ok'?'':'warn')+'"></span><div><b>Quota ghi KV: '+nfmt(state.kvWrites||0)+'/1000</b><span>Worker trả writesToday/lastReset.</span></div></div>'+
     '<div class="sysrow"><span class="dot"></span><div><b>Quota đọc KV: '+nfmt(SAMPLE_METRICS[5].n)+'/100.000</b><span>Worker trả readsToday / readWarn.</span></div></div>'+
-    '<div class="sysrow"><span class="dot '+(state.quota==='blocked'?'bad':'')+'"></span><div><b>Lưu trữ tràn (tuỳ chọn)</b><span>Bìa và ảnh chương đang nằm ở KV.</span></div></div>'+
+    /* Đợt 03/12/2026: trước đây dòng này ghi cứng trạng thái kho (chữ "unavail…")
+       ⇒ người dùng thấy thông tin SAI (họ tưởng R2
+       chưa bật dù đã bật). Nay đọc state.overflow (do admin-real.js lấy từ
+       /api/health) và chỉ nói điều đã biết; chưa đọc được thì nói đang đọc. */
+    '<div class="sysrow"><span class="dot '+(state.quota==='blocked'?'bad':'')+'"></span><div><b>Kho ảnh</b><span>'+(function(){
+      var o=state.overflow; if(!o) return 'Đang đọc trạng thái kho từ Worker…';
+      return 'R2: '+(o.r2?'bật':'chưa bật')+' · Supabase: '+(o.supabase?'còn dùng':'đã tắt')
+        +((o.covers||o.images)?' · còn '+(o.covers||0)+' bìa, '+(o.images||0)+' ảnh chương':' · đã dọn sạch');
+    })()+'</span></div></div>'+
     '</div></div>';
   var max=Math.max.apply(null,SAMPLE_READS);
   var chart='<div class="card"><div class="card-hd"><h3>Lượt đọc 14 ngày</h3><span class="right">14 ngày gần nhất</span></div><div class="card-bd">'+
@@ -2230,15 +2238,33 @@ function doctorHTML(){
     '</div></div>'+migrationCard();
 }
 function migrationCard(){
+  /* 03/12/2026: card này phải BẤM ĐƯỢC, chủ trang không gõ curl được.
+     state.overflow (từ /api/health) cho biết kho thật; 2 nút pri chép ảnh
+     Supabase → R2; 3 nút ghost cũ chuyển DỮ LIỆU tràn (khác việc). */
   var blocked=state.conn!=='online'||state.quota==='blocked';
   var opts=[['','Chuyển tất cả'],['covers','Chỉ bìa'],['books','Chỉ book']];
-  return '<div class="card mt"><div class="card-hd"><h3>Lưu trữ tràn (tuỳ chọn)</h3><span class="right">KV → Supabase / R2</span></div><div class="card-bd">'+
-    '<p class="sm mut">Bìa và ảnh chương đang nằm ở KV. Chuyển sang Supabase / R2 sau khi cấu hình.</p>'+
-    '<div class="row wrap mt" style="gap:8px">'+opts.map(function(o){
-      return '<button class="btn sm" data-act="migrate" data-only="'+o[0]+'"'+(blocked?' disabled':'')+'>'+icon('database','s')+esc(o[1])+'</button>';
+  var ov=state.overflow||null;
+  var r2=ov?!!ov.r2:null, sb=ov?!!ov.supabase:null;
+  function dot(on){return '<span style="color:'+(on?'var(--ok)':'var(--bad)')+'">'+(on?'đang dùng':'chưa bật')+'</span>';}
+  var status=!ov
+    ? '<p class="sm mut">Đang đọc trạng thái kho từ Worker…</p>'
+    : '<p class="sm mut">Kho ảnh R2: '+dot(r2)+' · Supabase: '+dot(sb)+
+      (ov.covers||ov.images?' · còn <b>'+esc(ov.covers||0)+'</b> bìa, <b>'+esc(ov.images||0)+'</b> ảnh chương ở Supabase':'')+
+      '</p>';
+  return '<div class="card mt"><div class="card-hd"><h3>Kho ảnh &amp; lưu trữ tràn</h3><span class="right">dọn Supabase → R2</span></div><div class="card-bd">'+
+    status+
+    '<div class="row wrap mt" style="gap:8px">'+
+      '<button class="btn pri sm" data-act="mirror-images" data-only="covers"'+(blocked?' disabled':'')+'>'+icon('download','s')+'Sao lưu bìa về R2</button>'+
+      '<button class="btn pri sm" data-act="mirror-images" data-only="chapters"'+(blocked?' disabled':'')+'>'+icon('download','s')+'Sao lưu ảnh chương về R2</button>'+
+    '</div>'+
+    '<p class="xs dim mt" style="margin-top:8px">Bấm lần lượt, mỗi nút tự dừng trước hạn 50 subrequest của Cloudflare Free. Nếu còn ảnh, bấm lại sau vài giây — bấm tới khi dòng kết quả báo <b>xong</b>.</p>'+
+    '<div class="row wrap mt" style="gap:8px;border-top:1px solid var(--line);padding-top:12px">'+opts.map(function(o){
+      return '<button class="btn ghost sm" data-act="migrate" data-only="'+o[0]+'"'+(blocked?' disabled':'')+'>'+icon('database','s')+esc(o[1])+'</button>';
     }).join('')+'</div>'+
+    '<p class="xs dim" style="margin-top:6px">Ba nút trên chuyển <b>dữ liệu tràn</b> (book JSON) — không phải ảnh.</p>'+
     (blocked?'<p class="xs dim mt">Đang khoá · chưa nối Worker hoặc hết quota.</p>':'')+
     (state.migrateResult?'<div class="state-note mt">'+icon('check','s')+' '+esc(state.migrateResult)+'</div>':'')+
+    (state.mirrorResult?'<div class="state-note mt">'+icon('check','s')+' '+esc(state.mirrorResult)+'</div>':'')+
     '</div></div>';
 }
 
@@ -3236,6 +3262,6 @@ window.CZ_MOCKUP = {
   SAMPLE_NOTIFS: SAMPLE_NOTIFS, SAMPLE_LOGS: SAMPLE_LOGS
 };
 </script>
-<script src="/admin-real.js?v=ca9dbe5ca6"></script>
+<script src="/admin-real.js?v=dd0d1792de"></script>
 </body>
 </html>
