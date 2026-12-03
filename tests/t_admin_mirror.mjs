@@ -80,7 +80,13 @@ assert.ok(/!r\.mirrored && !r\.rewrites && !\(r\.failed/.test(body),
 const lh = real.slice(real.indexOf('function loadHealth('));
 const lhBody = lh.slice(0, lh.indexOf('\n  }\n') + 4);
 assert.ok(lhBody.includes("apiCall('/api/health'"), 'loadHealth phải gọi /api/health');
-assert.ok(/S\.overflow\s*=/.test(lhBody), 'loadHealth phải gán S.overflow để card hiện trạng thái thật');
+/* 05/12/2026: việc gán S.overflow chuyển sang applyHealth() để MỘT lần đọc
+   /api/health phục vụ cả ba card (Kho ảnh, Đăng nhập, Sức khoẻ) — trước đó
+   trang gọi endpoint này 2–3 lần mỗi lượt mở. Điều cần khoá không đổi: sau khi
+   đọc, S.overflow phải có dữ liệu thật của Worker. */
+assert.ok(/S\.overflow\s*=/.test(real) && /function applyHealth\(/.test(real),
+  'phải có applyHealth() gán S.overflow (từ /api/health) để card hiện trạng thái thật');
+assert.ok(/applyHealth\(h\)/.test(lhBody), 'loadHealth phải chuyển kết quả qua applyHealth()');
 assert.ok(/\.catch\(/.test(lhBody), 'loadHealth lỗi mạng KHÔNG được chặn cả tab — phải có catch');
 
 /* ── 6. sau khi mirror xong phải nạp lại trạng thái ───────────────────── */

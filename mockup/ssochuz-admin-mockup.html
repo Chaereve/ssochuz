@@ -2283,7 +2283,7 @@ function uidCard(){
     : '';
   return '<div class="card mt"><div class="card-hd"><h3>Chuyển dữ liệu người dùng</h3><span class="right">Supabase → Cloudflare</span></div><div class="card-bd">'+
     head+
-    '<p class="xs dim mt">Tủ truyện, tiến độ, chủ bình luận/phiếu. <b>Không xoá gì ở Supabase</b> — chỉ đọc.</p>'+
+    '<p class="xs dim mt">Tủ truyện, tiến độ, chủ bình luận/phiếu. <b>Không xoá gì ở Supabase.</b></p>'+
     warn+
     '<div class="row wrap mt" style="gap:8px">'+
       '<button class="btn sm" data-act="uid-map"'+(blocked?' disabled':'')+'>'+icon('refresh','s')+'1. Dựng bảng ánh xạ</button>'+
@@ -2291,9 +2291,10 @@ function uidCard(){
       '<button class="btn sm" data-act="uid-rewrite"'+(blocked||!(um&&um.ready)?' disabled':'')+'>'+icon('check','s')+'3. Đổi chủ bình luận/phiếu</button>'+
       '<button class="btn sm" data-act="uid-spaces"'+(blocked||!(um&&um.ready)?' disabled':'')+'>'+icon('users','s')+'4. Chuyển hồ sơ thành viên</button>'+
     '</div>'+
-    '<p class="xs dim" style="margin-top:8px">Bấm <b>1</b> trước; còn người chưa ánh xạ thì bảo họ đăng nhập Google rồi bấm lại. Bấm <b>2</b> tới khi báo <b>xong</b>, sau cùng <b>3</b>.</p>'+
+    '<p class="xs dim" style="margin-top:8px">Bấm <b>1</b> trước. Bấm <b>2</b> tới khi báo <b>xong</b>, rồi <b>3</b>, rồi <b>4</b>.</p>'+
     (prog&&prog.personalDone?'<p class="xs dim">Đã chép: '+esc(prog.personalDone)+'/'+esc(prog.personalTotal||'?')+' người'+(prog.personalFinished?' · <b>xong</b>':' · còn nữa')+'</p>':'')+
     (state.uidResult?'<div class="state-note mt">'+icon('check','s')+' '+esc(state.uidResult)+'</div>':'')+
+    '<p class="xs dim" style="margin:8px 0 0">Đổi nhầm? <button class="btn ghost sm" data-act="uid-undo"'+(blocked?' disabled':'')+'>Lùi đổi chủ</button></p>'+
     (blocked?'<p class="xs dim mt">Đang khoá · chưa nối Worker.</p>':'')+
     depsBlock()+
     '</div></div>';

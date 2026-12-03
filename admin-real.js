@@ -2185,10 +2185,22 @@
     }, 'Đếm lại');
   }
   /* Trạng thái kho ảnh THẬT — /api/health đã trả `overflow`. */
-  function loadHealth() {
+  /* MỘT lần đọc /api/health cho cả ba card (Kho ảnh, Đăng nhập, Sức khoẻ) —
+     trước đây gọi 2–3 lần mỗi lượt mở trang. */
+  var healthAt = 0;
+  function applyHealth(h) {
+    S.overflow = (h && h.overflow) || null;
+    S.healthAuth = (h && h.auth) || null;
+    S.lastHealth = h || null;
+    healthAt = Date.now();
+  }
+  function loadHealth(force) {
     if (!CFG.base) return Promise.resolve(null);
+    if (!force && S.lastHealth && (Date.now() - healthAt) < 30000) {
+      return Promise.resolve(S.overflow);
+    }
     return apiCall('/api/health', { auth: false }).then(function (h) {
-      S.overflow = (h && h.overflow) || null;
+      applyHealth(h);
       redraw();
       return S.overflow;
     }).catch(function () { return null; });
@@ -2256,8 +2268,9 @@
      lấy từ /api/health (auth.google), tức lời khai của chính Worker. */
   function loadAuthCfg() {
     if (!CFG.base) return Promise.resolve(null);
-    return apiCall('/api/health', { auth: false }).catch(function () { return null; }).then(function (h) {
-      var a = (h && h.auth) || null;
+    /* Dùng lại kết quả /api/health đã đọc (xem loadHealth) — không gọi lần nữa. */
+    return Promise.resolve(S.lastHealth).then(function (h) {
+      var a = (h && h.auth) || S.healthAuth || null;
       var cfg = (REG && REG.settings && REG.settings.auth) || {};
       S.healthAuth = a;
       S.authCfg = {
@@ -2289,16 +2302,24 @@
     }
     var next = clone(REG);
     next.settings = next.settings || {};
-    next.settings.auth = { provider: a.provider };
-    if (gid) next.settings.auth.googleClientId = gid;
+    /* LỖI ĐÃ SỬA (05/12/2026): trước đây gán ĐÈ cả cụm `auth`, nên khi ô Client
+       ID để trống (người dùng không gõ lại) thì googleClientId đã lưu bị XOÁ —
+       đổi provider xong là đăng nhập Google hỏng ngay, không có thông báo.
+       Nay: giữ nguyên các trường cũ, chỉ ghi cái đang có. */
+    var prevAuth = next.settings.auth || {};
+    next.settings.auth = {
+      provider: a.provider,
+      googleClientId: gid || prevAuth.googleClientId || ''
+    };
+    if (!next.settings.auth.googleClientId) delete next.settings.auth.googleClientId;
+    if (prevAuth.supabaseUrl) next.settings.auth.supabaseUrl = prevAuth.supabaseUrl;
+    if (prevAuth.supabaseAnonKey) next.settings.auth.supabaseAnonKey = prevAuth.supabaseAnonKey;
     writeRegistry(next).then(function () {
       say('Đã lưu: đăng nhập bằng ' + (a.provider === 'google' ? 'Google trực tiếp' : 'Supabase') + '. Web nhận ở lần tải kế tiếp, không cần deploy lại.');
       return loadAuthCfg();
     }).catch(fail);
   }
-  /* CHUYỂN DỮ LIỆU NGƯỜI DÙNG → 3 bước ở worker/uid-migrate.js. Bước 2/3 bị
-     khoá cho tới khi `uidmap.ready`: chạy khi còn người chưa ánh xạ là mất
-     dữ liệu của đúng người đó, mà không ai thấy. */
+  /* 4 bước ở worker/uid-migrate.js */
 
   function loadUidStatus() {
     if (!CFG.base) return Promise.resolve(null);
@@ -2349,7 +2370,9 @@
           apiCall('/api/admin/uid-rewrite', { method: 'POST', body: { dryRun: false }, timeout: 29000 })
             .then(function (r) {
               if (!r || r.ok === false) return uidSay(r, '');
-              uidSay(r, 'Đã đổi chủ ' + r.comments + ' bình luận, ' + r.rates + ' điểm, ' + r.voters + ' phiếu. Xong bước 3.');
+              uidSay(r, 'Đã đổi chủ ' + r.comments + ' bình luận, ' + r.rates + ' điểm, ' + r.voters + ' phiếu'
+                + (r.pushSubs ? ', ' + r.pushSubs + ' thiết bị nhận thông báo' : '')
+                + (r.truncated ? '. Còn nhiều khoá chưa xử lý — bấm lại bước 3 để làm tiếp.' : '. Xong bước 3.'));
               return loadUidStatus();
             }).catch(fail);
         });
@@ -2371,6 +2394,19 @@
             }).catch(fail);
         });
       }).catch(fail);
+  }
+  /* lùi bước 3 — chỉ lùi được CHỦ BÌNH LUẬN (phiếu/điểm đã gộp khoá) */
+  function realUidUndo() {
+    if (!ensureOnline()) return;
+    M.openStrong('Lùi đổi chủ bình luận', 'Chỉ lùi được CHỦ BÌNH LUẬN, không lùi được phiếu bầu và điểm đánh giá (khoá đã gộp). Gõ chữ LÙI để xác nhận.', 'LÙI', function () {
+      apiCall('/api/admin/uid-undo', { method: 'POST', body: {}, timeout: 29000 })
+        .then(function (r) {
+          if (!r || r.ok === false) return uidSay(r, '');
+          uidSay(r, 'Đã lùi ' + r.undone + ' bình luận về chủ cũ.'
+            + ((r.failed || []).length ? ' ' + r.failed.length + ' bộ lỗi — bấm lại.' : '') + ' ' + (r.note || ''));
+          return loadUidStatus();
+        }).catch(fail);
+    });
   }
   function realMigrate(only, label) {
     if (!ensureOnline()) return;
@@ -2974,6 +3010,7 @@
     'uid-migrate': realUidMigrate,
     'uid-rewrite': realUidRewrite,
     'uid-spaces': realUidSpaces,
+    'uid-undo': realUidUndo,
     'auth-provider': function (el) { realAuthProvider(String(el.dataset.id || '')); },
     'auth-save': realAuthSave,
     'load-auth': function () { loadAuthCfg(); },
@@ -3121,12 +3158,14 @@
     CFG.base = norm(api); CFG.key = key;
     setConn('checking');
     apiCall('/api/health', { auth: false })
-      .then(function () { return apiCall('/api/whoami'); })
+      .then(function (h) {
+        /* Dùng LUÔN kết quả này cho ba card — đừng gọi lại lần nữa. */
+        applyHealth(h);
+        return apiCall('/api/whoami');
+      })
       .then(function () {
         lsSet('cz_kv_api', CFG.base); ssSet('cz_kv_key', CFG.key);
         setConn('online');
-        /* đọc trạng thái kho ngay khi nối, khỏi đợi mở tab */
-        try { loadHealth(); } catch (e) {}
         try { loadAuthCfg(); } catch (e) {}
         try { loadUidStatus(); } catch (e) {}
         return loadAll();
@@ -4124,7 +4163,18 @@
       setConn('checking');
       var regP = apiCall('/api/registry').then(function (reg) { hydrate(reg); redraw(); });
       regP.catch(function () {});
-      apiCall('/api/whoami').then(function () { setConn('online'); return loadAll(regP); })
+      apiCall('/api/whoami').then(function () {
+        setConn('online');
+        /* LỖI ĐÃ SỬA: nhánh này (mở /admin khi đã lưu key — đường đi thường
+           ngày) thiếu phần đọc trạng thái mà realConnect() có ⇒ ba card đứng ở
+           "Đang đọc trạng thái…" mãi, không báo lỗi. */
+        apiCall('/api/health', { auth: false })
+          .then(function (h) { applyHealth(h); redraw(); })
+          .catch(function () {});
+        try { loadAuthCfg(); } catch (e) {}
+        try { loadUidStatus(); } catch (e) {}
+        return loadAll(regP);
+      })
         .then(function () { say('Đã nối Worker · dữ liệu thật từ KV.'); })
         .catch(function (e) {
           setConn(classify(e)); fail(e);

@@ -18,6 +18,7 @@
 
    Chạy: node tests/t_personal_kv.mjs
    ========================================================================== */
+import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -147,3 +148,33 @@ assert.ok(final.j.follows['co-vo-ho'], 'các lượt ghi sai không được là
 assert.equal(final.j.progress['co-vo-ho'].chapterIndex, 100000, 'lần ghi hợp lệ cuối phải thắng (đã kẹp)');
 
 console.log('ĐẠT: /api/personal* lấy uid từ PHIÊN (không tin body), 401 khi chưa đăng nhập, tủ truyện riêng từng người, ghi tiến độ không xoá theo dõi, on:false xoá đúng một bộ, số liệu rác bị kẹp.');
+
+/* ── NGƯỜI ĐĂNG NHẬP GOOGLE KHI CẤU HÌNH CÒN `supabase` (05/12/2026) ────────
+   Đúng thứ tự chuyển nhà: chép dữ liệu TRƯỚC, đổi provider SAU. Trong khoảng
+   đó uid là `sub` Google (toàn chữ số) mà provider vẫn 'supabase'. Nếu chọn
+   đường theo cấu hình thì dữ liệu bị ghi vào Supabase dưới một user_id không
+   tồn tại (khoá UUID) ⇒ theo dõi truyện báo xong, tải lại mất sạch, KHÔNG lỗi
+   nào hiện ra. Phải chọn đường theo nguồn thật của uid. */
+{
+  const src = fs.readFileSync(path.join(ROOT, 'src/cz-personal.js'), 'utf8');
+  if (!/function looksGoogleUid/.test(src)) {
+    console.error('✗ thiếu looksGoogleUid() — chưa phân biệt được uid Google');
+    process.exit(1);
+  }
+  if (!/looksGoogleUid\(authUid\)/.test(src)) {
+    console.error('✗ kvMode() vẫn chỉ dựa vào provider, không dựa vào uid thật');
+    process.exit(1);
+  }
+  /* uid Google thật có 21 chữ số; uid Supabase là UUID có gạch */
+  const re = /\/\^\\d\{15,25\}\$\//;
+  if (!re.test(src)) {
+    console.error('✗ mẫu nhận uid Google sai (phải là 15–25 chữ số)');
+    process.exit(1);
+  }
+  const g = /^(\d{15,25})$/.exec('107234567890123456789');
+  const u = /^(\d{15,25})$/.exec('f47ac10b-58cc-4372-a567-0e02b2c3d479');
+  if (!g || u) {
+    console.error('✗ nhận dạng uid sai: Google phải khớp, UUID Supabase thì không');
+    process.exit(1);
+  }
+}

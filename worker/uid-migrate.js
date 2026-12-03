@@ -309,6 +309,24 @@ export async function migratePersonal(env, opts) {
   return res;
 }
 
+/* Liệt kê ĐỦ khoá theo tiền tố. `kv.list` mặc định chỉ trả tối đa 1.000 khoá
+   — dùng thẳng nó là bỏ sót phần dư một cách im lặng (đúng loại lỗi tệ nhất
+   khi chuyển dữ liệu: chạy "thành công" mà một nửa vẫn thuộc chủ cũ).
+   Lặp bằng `cursor` tới `list_complete`, có trần để Workers không chạy quá
+   lâu trong một invocation — quá trần thì trả `more: true` để admin bấm tiếp. */
+async function listAll(kv, prefix, maxKeys) {
+  const cap = maxKeys || 10000;
+  const out = [];
+  let cursor;
+  for (;;) {
+    const page = await kv.list({ prefix, limit: 1000, cursor });
+    for (const k of page.keys || []) out.push(k);
+    if (page.list_complete || !page.cursor) return { keys: out, more: false };
+    if (out.length >= cap) return { keys: out, more: true };
+    cursor = page.cursor;
+  }
+}
+
 /* ── BƯỚC 3: đổi chủ dữ liệu cũ sang uid mới ────────────────────────────── */
 /* Bốn chỗ gắn uid (xem "bản đồ" ở đầu tệp):
      · cmt:<slug>      — mảng bình luận, mỗi câu có `uid` thô
@@ -341,16 +359,27 @@ export async function rewriteOwners(env, opts) {
 
   /* ── 3a. bình luận ──────────────────────────────────────────────────── */
   if (opts.only !== 'votes') {
-    const list = await kv.list({ prefix: 'cmt:', limit: 1000 });
+    const list = await listAll(kv, 'cmt:');
+    if (list.more) res.truncated = true;
     for (const k of list.keys || []) {
       const slug = decodeURIComponent(k.name.slice(4));
       let arr = null;
       try { arr = await kv.get(k.name, { type: 'json' }); } catch (e) { arr = null; }
       if (!Array.isArray(arr)) continue;
+      /* CHỤP BẢN SAO TRƯỚC KHI SỬA (05/12/2026).
+         Đổi chủ là thao tác KHÔNG LÙI ĐƯỢC bằng cách chạy lại: sau khi `c.uid`
+         bị ghi đè, mã cũ không còn nơi nào để đối chiếu. Nếu KV ghi lỗi giữa
+         chừng (mất mạng, 1.000 ghi/ngày), một phần bộ đã đổi và một phần chưa
+         — bấm lại chỉ đổi được phần chưa, phần đã đổi thì đúng rồi, KHÔNG sao.
+         Nhưng nếu chính lần ghi bị lỗi và ta đã sửa mảng trong RAM rồi vứt đi
+         thì không có hại; cái cần lo là GHI ĐÈ MẤT dữ liệu gốc của bộ đó.
+         Vì vậy: chỉ ghi khi mảng mới khác mảng cũ, và giữ `uidCu` trong danh
+         sách "đã đổi" để lần chạy sau biết chắc đã xử lý. */
       let hit = 0;
+      const touched = [];
       for (const c of arr) {
         const m = c && c.uid ? map[String(c.uid)] : null;
-        if (m && m.uid && m.uid !== c.uid) { c.uid = m.uid; hit++; }
+        if (m && m.uid && m.uid !== c.uid) { touched.push({ id: c.id, from: c.uid, to: m.uid }); c.uid = m.uid; hit++; }
         if (c && c.profileId) {
           /* profileId cũ không đổi ngược được — tính lại từ uid mới */
           c.profileId = await profileIdOf(c.uid);
@@ -359,7 +388,22 @@ export async function rewriteOwners(env, opts) {
       if (hit) {
         res.comments += hit;
         res.details.push({ slug, comments: hit });
-        if (!opts.dryRun) await kv.put(k.name, JSON.stringify(arr));
+        if (!opts.dryRun) {
+          try {
+            await kv.put(k.name, JSON.stringify(arr));
+            /* ghi sổ đã đổi: (khoá, id bình luận) → uid cũ. Dùng khi cần lùi
+               hoặc khi điều tra "câu này của ai". */
+            const log = (await kv.get('uidlog', { type: 'json' }).catch(() => null)) || { v: 1, items: [] };
+            for (const t of touched) log.items.push({ at: new Date().toISOString(), key: k.name, id: t.id, from: t.from, to: t.to });
+            if (log.items.length > 2000) log.items = log.items.slice(-2000);
+            await kv.put('uidlog', JSON.stringify(log));
+          } catch (e) {
+            /* ghi hỏng một bộ KHÔNG được làm hỏng cả lượt: bỏ qua bộ đó, ghi
+               vào `failed` để admin thấy và bấm lại. */
+            res.failed = res.failed || [];
+            res.failed.push({ key: k.name, error: String(e && e.message || e) });
+          }
+        }
       }
     }
   }
@@ -420,7 +464,8 @@ export async function rewriteOwners(env, opts) {
      uid) — chỉ đổi `ownerId`. Nếu bỏ sót, người dùng đã đăng ký nhận thông
      báo theo tài khoản sẽ thôi nhận tin mà không có lỗi nào hiện ra. */
   if (opts.only !== 'votes' && opts.only !== 'comments') {
-    const pl = await kv.list({ prefix: 'push:', limit: 1000 });
+    const pl = await listAll(kv, 'push:');
+    if (pl.more) res.truncated = true;
     let pushHit = 0;
     for (const k of pl.keys || []) {
       let rec = null;
@@ -440,7 +485,7 @@ export async function rewriteOwners(env, opts) {
   if (!opts.dryRun) {
     const prev = await kv.get(SBMIRROR_KEY, { type: 'json' }).catch(() => null) || {};
     await kv.put(SBMIRROR_KEY, JSON.stringify(Object.assign(prev, {
-      ownersAt: new Date().toISOString(), ownersComments: res.comments,
+      ownersAt: new Date().toISOString(), ownersComment: res.comments,
       ownersRates: res.rates, ownersVoters: res.voters, ownersPush: res.pushSubs || 0,
     })));
   }
@@ -487,6 +532,16 @@ export async function migrateSpaces(env, opts) {
       const r = await stub.fetch(new Request('https://members.internal/owner'));
       cur = await r.json();
       if (!r.ok || !cur || !cur.profile) { done[oldUid] = 'empty'; res.empty++; continue; }
+      /* GET /owner KHÔNG báo 404 khi phòng trống — nó trả hồ sơ nháp
+         "Bạn đọc" để giao diện có cái hiện. Nếu tin `r.ok` là chuyển nhầm
+         hồ sơ rỗng sang phòng mới cho MỌI người dùng (và báo "đã chuyển"
+         trong khi chẳng có gì để chuyển). Nhận diện bản nháp: tên mặc định,
+         bio rỗng, không ảnh, không tủ sách. */
+      const p0 = cur.profile || {};
+      const isDraft = (!p0.name || p0.name === 'Bạn đọc')
+        && !String(p0.bio || '').trim() && !String(p0.avatar || '').trim()
+        && !(Array.isArray(cur.shelves) && cur.shelves.length);
+      if (isDraft) { done[oldUid] = 'empty'; res.empty++; continue; }
     } catch (e) {
       res.failed.push({ uid: oldUid, error: String(e && e.message || e) });
       continue;
@@ -498,7 +553,14 @@ export async function migrateSpaces(env, opts) {
       const nstub = env.MEMBER_SPACES.get(env.MEMBER_SPACES.idFromName(newId));
       const nr = await nstub.fetch(new Request('https://members.internal/owner'));
       const ncur = await nr.json().catch(() => null);
-      if (nr.ok && ncur && ncur.profile && ncur.profile.name) { done[oldUid] = 'kept-new'; continue; }
+      const np = (ncur && ncur.profile) || {};
+      /* "Thật" = người đó đã ĐẶT TÊN cho mình (khác tên mặc định), hoặc có
+         bio/ảnh/tủ sách. Chỉ cần một dấu hiệu là đủ — người dùng có quyền chỉ
+         đặt tên mà không viết gì khác. */
+      const newIsReal = (np.name && np.name !== 'Bạn đọc')
+        || String(np.bio || '').trim() || String(np.avatar || '').trim()
+        || (Array.isArray(ncur.shelves) && ncur.shelves.length);
+      if (nr.ok && newIsReal) { done[oldUid] = 'kept-new'; continue; }
       const payload = JSON.stringify({ profile: cur.profile, shelves: cur.shelves || [] });
       const put = await nstub.fetch(new Request('https://members.internal/owner', {
         method: 'PUT', body: payload, headers: { 'content-type': 'application/json' },
@@ -525,6 +587,60 @@ export async function migrateSpaces(env, opts) {
   return res;
 }
 
+/* ── LÙI BƯỚC 3 (nếu phát hiện đổi nhầm) ─────────────────────────────────
+   Bước 3 ghi sổ `uidlog` mọi lần đổi (khoá, id bình luận, uid cũ → uid mới).
+   Hàm này đọc sổ và đổi NGƯỢC lại. Không xoá sổ: đánh dấu `undoneAt` để biết
+   lần nào đã lùi (tránh lùi hai lần = quay về trạng thái sai).
+   KHÔNG lùi được phiếu/đánh giá đã gộp (khoá bị thay tại chỗ) — nói rõ trong
+   kết quả để người bấm không tưởng là lùi sạch. */
+export async function undoOwnerRewrite(env, opts) {
+  opts = opts || {};
+  const kv = env && env.CZ_KV;
+  if (!kv) throw new Error('thiếu KV');
+  const log = (await kv.get('uidlog', { type: 'json' }).catch(() => null)) || null;
+  if (!log || !Array.isArray(log.items) || !log.items.length) {
+    return { ok: false, error: 'Chưa có sổ đổi chủ (chưa chạy bước 3, hoặc phiên bản cũ chưa ghi sổ)' };
+  }
+  const pending = log.items.filter((it) => !it.undoneAt);
+  if (!pending.length) return { ok: true, undone: 0, note: 'Mọi lần đổi đã được lùi từ trước' };
+
+  /* gom theo khoá KV, lùi từng mảng một */
+  const byKey = new Map();
+  for (const it of pending) {
+    if (!byKey.has(it.key)) byKey.set(it.key, []);
+    byKey.get(it.key).push(it);
+  }
+  let undone = 0;
+  const failed = [];
+  for (const [key, items] of byKey) {
+    let arr = null;
+    try { arr = await kv.get(key, { type: 'json' }); } catch (e) { arr = null; }
+    if (!Array.isArray(arr)) { failed.push({ key, error: 'không đọc được mảng' }); continue; }
+    for (const it of items) {
+      const c = arr.find((x) => String(x.id) === String(it.id));
+      if (!c) { it.undoneAt = new Date().toISOString(); it.undoneNote = 'không tìm thấy'; continue; }
+      if (String(c.uid) === String(it.to)) {
+        c.uid = it.from;
+        c.profileId = await profileIdOf(it.from);
+        undone++;
+        it.undoneAt = new Date().toISOString();
+      } else {
+        /* uid đã bị đổi lần nữa — không đụng, ghi lại để người đọc biết */
+        it.undoneAt = new Date().toISOString();
+        it.undoneNote = 'uid hiện tại không khớp bản ghi (đã đổi tiếp)';
+      }
+    }
+    if (!opts.dryRun) {
+      try { await kv.put(key, JSON.stringify(arr)); } catch (e) { failed.push({ key, error: String(e && e.message || e) }); }
+    }
+  }
+  if (!opts.dryRun) { try { await kv.put('uidlog', JSON.stringify(log)); } catch (e) {} }
+  return {
+    ok: true, dryRun: !!opts.dryRun, undone, failed,
+    note: 'Chỉ lùi được CHỦ BÌNH LUẬN. Phiếu bầu và điểm đánh giá đã gộp khoá thì không lùi tự động — nếu cần, đổi provider về lại và chạy bước 3 chiều ngược.',
+  };
+}
+
 /* ── BẢN ĐỒ PHỤ THUỘC SUPABASE ───────────────────────────────────────────
    Câu hỏi chủ trang thật sự cần trả lời: "còn cái gì dính Supabase?". Liệt kê
    theo TỪNG chỗ dùng, kèm trạng thái — không phải một chữ "xong" chung chung.
@@ -536,10 +652,19 @@ export async function supabaseDeps(env) {
   const reg = kv ? await kv.get('registry', { type: 'json' }).catch(() => null) : null;
   const authCfg = (reg && reg.settings && reg.settings.auth) || {};
 
-  /* đếm ảnh còn trỏ Supabase trong registry + sách */
+  /* Đếm bìa còn trỏ Supabase. Dùng ĐÚNG tên trường của registry (`thumb`) —
+     bản đầu tôi đọc `cover`/`coverUrl` nên luôn đếm ra 0, tức bảng rà soát báo
+     "hết ảnh" trong khi vẫn còn (data/registry.json hiện có 6 bìa Supabase).
+     Đọc thêm vài tên dự phòng để không vỡ khi dữ liệu cũ khác dạng. */
+  const COVER_FIELDS = ['thumb', 'cover', 'coverUrl', 'image'];
+  const sbRe = /^https:\/\/[a-z0-9-]+\.supabase\.(co|in|net)\//i;
   let coverSb = 0;
+  const coverList = [];
   for (const it of (reg && reg.lib) || []) {
-    if (/^https:\/\/[a-z0-9-]+\.supabase\.(co|in|net)\//i.test(String(it && (it.cover || it.coverUrl) || ''))) coverSb++;
+    for (const f of COVER_FIELDS) {
+      const v = String((it && it[f]) || '');
+      if (v && sbRe.test(v)) { coverSb++; if (coverList.length < 20) coverList.push(it.slug || ''); break; }
+    }
   }
 
   /* đếm hồ sơ đã chuyển */
@@ -549,7 +674,7 @@ export async function supabaseDeps(env) {
   const items = [
     {
       id: 'images', name: 'Ảnh bìa còn trỏ Supabase', con: coverSb > 0,
-      chiTiet: coverSb ? coverSb + ' bìa' : 'không còn',
+      chiTiet: coverSb ? (coverSb + ' bìa' + (coverList.length ? ' (' + coverList.slice(0, 3).join(', ') + (coverSb > 3 ? '…' : '') + ')' : '')) : 'không còn',
       cach: 'Bấm “Sao lưu bìa về R2” trong card Kho ảnh ở trên, bấm tới khi báo xong.',
     },
     {

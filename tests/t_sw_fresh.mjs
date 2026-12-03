@@ -200,5 +200,14 @@ const PLAIN = 'https://ssochuz.pages.dev/api/book/ma-duong-bi-khoa/chapter/2';
 await fire(PLAIN);
 ok(apiCache._map.has(PLAIN), '10f: chương KHÔNG token vẫn được chép vào kho như cũ');
 
+/* ── /api/personal* KHÔNG BAO GIỜ được cache (05/12/2026) ────────────────
+   Tủ truyện + tiến độ đọc là dữ liệu RIÊNG. Chặn theo đường dẫn, không chỉ
+   theo header authorization: phiên hết hạn thì request không có header, và
+   nếu rơi vào nhánh cache thì người sau trên cùng máy đọc được tủ người trước. */
+if (!/personal\(\$\|/.test(SRC) && !SRC.includes('personal($|')) {
+  console.error('✗ sw.js: /api/personal* chưa nằm trong danh sách KHÔNG cache theo đường dẫn');
+  process.exitCode = 1;
+}
+
 console.log(JSON.stringify({ bai: 't_sw_fresh.mjs', kiemTra: checks, loi: bad.length, errors0: bad }, null, 1));
 process.exit(bad.length ? 1 : 0);

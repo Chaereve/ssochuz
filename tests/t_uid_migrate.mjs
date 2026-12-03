@@ -214,6 +214,51 @@ assert.equal(status.uidmap.ready, true);
 assert.equal(status.steps.one, 'done', 'bước 1 xong thì trạng thái phải là done');
 assert.equal(status.steps.three, 'done');
 
+/* ── 8b. bước 3 phải TỰ PHỤC HỒI và LÙI ĐƯỢC ──────────────────────────── */
+/* Hai điều khoá:
+     · KV ghi hỏng một bộ ⇒ các bộ khác vẫn phải xong, và lỗi được BÁO (không
+       im lặng) — nếu không, nửa dữ liệu đã đổi mà admin tưởng đã xong;
+     · bước 3 ghi sổ để LÙI được — đổi chủ là thao tác không hoàn tác tự nhiên. */
+const e6 = env();
+await UID.buildUidMap(e6);
+await UID.learnUidMapping(e6, { uid: NEW_B, email: 'b@example.com' });
+await e6.CZ_KV.put('cmt:bo-1', JSON.stringify([{ id: 'x1', uid: OLD_A, name: 'A', text: 'một' }]));
+await e6.CZ_KV.put('cmt:bo-2', JSON.stringify([{ id: 'x2', uid: OLD_A, name: 'A', text: 'hai' }]));
+
+/* cho lần ghi 'cmt:bo-2' hỏng */
+const realPut = e6.CZ_KV.put.bind(e6.CZ_KV);
+e6.CZ_KV.put = async (k, v) => { if (k === 'cmt:bo-2') throw new Error('KV ghi lỗi (giả lập)'); return realPut(k, v); };
+const r6 = await UID.rewriteOwners(e6);
+e6.CZ_KV.put = realPut;
+assert.equal(r6.ok, true, 'ghi hỏng một bộ KHÔNG được làm hỏng cả lượt');
+assert.equal(r6.comments, 2, 'cả hai bình luận đều được tính đã đổi');
+assert.equal((r6.failed || []).length, 1, 'bộ ghi hỏng phải nằm trong `failed` — im lặng là admin tưởng xong');
+assert.equal(r6.failed[0].key, 'cmt:bo-2');
+const b1 = await e6.CZ_KV.get('cmt:bo-1', { type: 'json' });
+assert.equal(b1[0].uid, NEW_A, 'bộ ghi được thì phải đổi thật');
+const b2 = await e6.CZ_KV.get('cmt:bo-2', { type: 'json' });
+assert.equal(b2[0].uid, OLD_A, 'bộ ghi hỏng thì phải GIỮ NGUYÊN mã cũ, không nửa vời');
+
+/* chạy lại sau khi ghi được ⇒ phần còn lại xong */
+const r6b = await UID.rewriteOwners(e6);
+assert.equal(r6b.comments, 1, 'chạy lại chỉ đổi phần còn sót');
+const b2b = await e6.CZ_KV.get('cmt:bo-2', { type: 'json' });
+assert.equal(b2b[0].uid, NEW_A, 'bấm lại phải xong nốt');
+assert.equal(r6b.comments + r6.comments, 3, 'không được đổi lặp một bình luận hai lần');
+
+/* lùi được */
+const log6 = await e6.CZ_KV.get('uidlog', { type: 'json' });
+assert.ok(log6 && log6.items.length >= 2, 'bước 3 phải ghi sổ đổi chủ để lùi được');
+const undo = await UID.undoOwnerRewrite(e6);
+assert.equal(undo.ok, true);
+assert.ok(undo.undone >= 2, 'phải lùi được ít nhất 2 bình luận');
+const b1u = await e6.CZ_KV.get('cmt:bo-1', { type: 'json' });
+assert.equal(b1u[0].uid, OLD_A, 'lùi xong phải về chủ cũ');
+assert.equal(b1u[0].profileId, await profileId(OLD_A), 'profileId cũng phải về chủ cũ');
+/* lùi lần hai không làm gì (tránh quay về trạng thái sai) */
+const undo2 = await UID.undoOwnerRewrite(e6);
+assert.equal(undo2.undone, 0, 'lùi hai lần không được đổi tiếp');
+
 /* ── 9. bước 4: chuyển hồ sơ thành viên (Durable Object) ──────────────── */
 /* Hồ sơ nằm trong "phòng" đặt tên bằng profileId(uid). Đổi uid ⇒ đổi tên
    phòng ⇒ hồ sơ thành người mới. Ba điều phải khoá:
@@ -257,6 +302,40 @@ assert.ok(spaces.get(oldIdA), 'phòng CŨ phải còn (lùi được), không xo
 assert.equal(spaces.size >= 2, true);
 assert.equal(spaces.get(await UID.profileIdOf(NEW_B)), undefined,
   'người CHƯA có hồ sơ không được bị tạo phòng rỗng rồi báo đã chuyển');
+
+/* ── ca BẢN NHÁP: GET /owner không báo 404 khi phòng trống, nó trả hồ sơ
+   "Bạn đọc" để giao diện có cái hiện. Tin `r.ok === true` là tạo hồ sơ rỗng
+   cho MỌI người dùng và báo "đã chuyển" trong khi chẳng có gì để chuyển. ── */
+const eDraft = env();
+eDraft.MEMBER_SPACES = {
+  idFromName: (n) => n,
+  get: (id) => ({
+    async fetch(req) {
+      if (req.method === 'GET') {
+        /* phòng trống ⇒ Durable Object trả bản nháp, KHÔNG 404 */
+        return new Response(JSON.stringify({ profile: { name: 'Bạn đọc', bio: '', avatar: '', avatarOff: false }, shelves: [] }), { status: 200 });
+      }
+      /* nếu bị ghi thì đánh dấu để test phát hiện */
+      eDraft.__wrote = (eDraft.__wrote || 0) + 1;
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    },
+  }),
+};
+await UID.buildUidMap(eDraft);
+await UID.learnUidMapping(eDraft, { uid: NEW_B, email: 'b@example.com' });
+const sD = await UID.migrateSpaces(eDraft);
+if ((sD.moved || 0) > 0) {
+  console.error('✗ LỖI: chuyển ' + sD.moved + ' "hồ sơ" trong khi mọi phòng đều trống — đang coi bản nháp "Bạn đọc" là hồ sơ thật.');
+  process.exit(1);
+}
+if (eDraft.__wrote) {
+  console.error('✗ LỖI: đã GHI ' + eDraft.__wrote + ' hồ sơ rỗng sang phòng mới — mọi người dùng sẽ thấy hồ sơ rác.');
+  process.exit(1);
+}
+if (sD.ok && (sD.empty || 0) < 1) {
+  console.error('✗ LỖI: phải báo rõ số người CHƯA có hồ sơ (empty), nhận: ' + JSON.stringify(sD).slice(0, 160));
+  process.exit(1);
+}
 
 /* chạy lại: không làm lại việc cũ */
 const s4again = await UID.migrateSpaces(e4);

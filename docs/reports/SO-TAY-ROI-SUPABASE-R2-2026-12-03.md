@@ -177,11 +177,45 @@ và đăng ký thông báo đều khoá theo `uid`, nên **không mồ côi**.
 
 ## 5. Khi nào được gỡ Supabase
 
-Chỉ sau khi **cả ba** điều này đúng:
+Chỉ sau khi **cả bốn** điều này đúng:
 
 1. `/api/health` báo `overflow.r2: true`.
 2. `migrate-overflow` trả `done: true` và `failed: []`.
-3. Đã mở thử vài trang có bìa cũ + đăng nhập thử một lần.
+3. Card **Chuyển dữ liệu** ở tab *Kiểm tra dữ liệu* đã chạy **đủ 4 bước**, mỗi
+   bước báo `xong` / không còn `failed` / không còn `truncated`.
+4. Đã mở thử vài trang có bìa cũ + đăng nhập thử một lần.
+
+### 5a. Bốn bước chuyển dữ liệu (bấm trong /admin, không gõ lệnh)
+
+Vào `/admin` → tab **Kiểm tra dữ liệu** → card **Chuyển dữ liệu**:
+
+| Bước | Nút | Làm gì | Xong khi |
+|---|---|---|---|
+| 1 | Dựng bảng ánh xạ uid | hỏi Supabase danh sách người dùng Google, lưu `uidmap` | báo `sẵn sàng`, hoặc còn `missing` thì bảo người đó đăng nhập Google rồi bấm lại |
+| 2 | Chép tủ truyện + tiến độ | `story_follows` + `reading_progress` → `pdata:<uid>` | báo `xong` (bấm lại khi báo còn dở) |
+| 3 | Đổi chủ bình luận/phiếu | `cmt:` đổi uid + profileId, `rateagg.u`, `stats.voters`, `ownerId` của `push:` | báo `xong`, không có `failed` |
+| 4 | Chuyển hồ sơ thành viên | Durable Object `/owner` cũ → mới | báo `xong` |
+
+**Không bước nào ghi hay xoá gì trên Supabase** — chỉ đọc.
+
+Ba điều cần biết trước khi bấm:
+
+* **Chạy được nhiều lượt.** Mỗi lượt có trần (giới hạn của Worker một request),
+  hết trần thì báo *còn dở, bấm lại* — bấm tiếp, không mất gì.
+* **Người chưa ánh xạ bị bỏ qua, không bị bỏ rơi.** Bước 2–4 chỉ xử lý người đã
+  có trong `uidmap`; dữ liệu của người chưa đăng nhập Google vẫn nằm nguyên ở
+  Supabase. Bảng phụ thuộc sẽ còn ghi `personal: CÒN` cho tới khi họ vào.
+* **Đổi nhầm thì lùi được.** Bước 3 ghi sổ `uidlog`; cạnh nút bước 3 có nút
+  **Lùi đổi chủ**. Lùi được **chủ bình luận**; phiếu bầu và điểm đánh giá đã gộp
+  khoá thì **không lùi tự động** (đã ghi rõ trong hộp xác nhận).
+
+### 5b. Bảng phụ thuộc — khi nào thật sự hết Supabase
+
+Card này liệt kê 7 mục và chỉ báo **sẵn sàng xoá project** khi cả 7 hết:
+
+`images` (bìa còn trỏ Supabase) · `auth` (còn người dùng/phiên Supabase) ·
+`personal` (tủ truyện/tiến độ) · `owners` (chủ bình luận/phiếu) · `spaces`
+(hồ sơ thành viên) · `push` (thiết bị nhận thông báo) · `secrets` (khoá Worker).
 
 Sau đó, gỡ theo thứ tự **đổi đăng nhập trước, secret sau, project cuối**:
 
@@ -194,10 +228,12 @@ Sau đó, gỡ theo thứ tự **đổi đăng nhập trước, secret sau, proj
 4. Mở trang chủ ở cửa sổ ẩn danh, đăng nhập thử một lần.
 
 Cấu hình ghi vào KV (`registry.settings.auth`), `cz-auth.js` đọc lúc tải trang
-⇒ **không phải deploy lại**. Ba chốt an toàn đã cài:
+⇒ **không phải deploy lại**. Bốn chốt an toàn đã cài:
 nút **Lưu** tự tắt nếu Google chưa cấu hình; lệnh ghi từ chối `google` khi
 `/api/health` báo `auth.google:false`; Client ID phải kết thúc
-`.apps.googleusercontent.com`.
+`.apps.googleusercontent.com`; và **lưu không xoá Client ID cũ** khi ô nhập để
+trống (lỗi cũ: đổi provider xong là Client ID bị xoá, đăng nhập Google hỏng
+ngay mà không báo gì).
 
 > Nếu dòng trạng thái báo Google *THIẾU*, chạy một lần:
 > `npx wrangler secret put GOOGLE_CLIENT_ID` rồi quay lại bấm **Đọc lại**.

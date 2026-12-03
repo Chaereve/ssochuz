@@ -690,7 +690,21 @@
        POST /api/personal/progress { row }          → { ok, progress }
      Dùng cùng dạng row với Supabase (normalizeFollow/normalizeProgress đã có),
      nên phần còn lại của tệp không phải biết dữ liệu nằm đâu. */
-  function kvMode() { return !!(AUTH.provider && AUTH.provider() === 'google' && (CZ.COMMUNITY_API || CZ.API)); }
+  /* LỖI ĐÃ SỬA (05/12/2026): trước đây chỉ xét `provider === 'google'`.
+     Nhưng người dùng có thể đã đăng nhập Google TRONG KHI cấu hình còn là
+     supabase (đúng thứ tự chuyển nhà: chép dữ liệu trước, đổi provider sau).
+     Khi đó uid là `sub` Google nhưng mã lại đi đường Supabase ⇒ ghi tủ truyện
+     dưới một "user_id" mà Supabase không có (khoá là UUID) ⇒ LỖI IM LẶNG:
+     người dùng theo dõi truyện, giao diện báo xong, tải lại thì mất sạch.
+     Nay quyết định theo NGUỒN THẬT của uid, không theo cấu hình. */
+  function looksGoogleUid(u) {
+    return /^\d{15,25}$/.test(String(u || '')) || String(u || '').indexOf('google:') === 0;
+  }
+  function kvMode() {
+    if (!(CZ.COMMUNITY_API || CZ.API)) return false;
+    if (AUTH.provider && AUTH.provider() === 'google') return true;
+    return looksGoogleUid(authUid);
+  }
   function kvRequest(path, body) {
     var base = CZ.COMMUNITY_API || CZ.API;
     if (!base) return Promise.reject(new Error('Chưa kết nối Worker'));

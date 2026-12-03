@@ -457,7 +457,15 @@ self.addEventListener('fetch', function (e) {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
   // Never persist authenticated/profile responses, including public shelf visibility.
-  if ((req.headers && req.headers.has('authorization')) || /^\/api\/(me\/|profiles\/|rate\/me)/.test(url.pathname)) { e.respondWith(fetch(req, { cache: 'no-store' })); return; }
+  /* /api/personal* (05/12/2026): tủ truyện + tiến độ đọc trên KV — dữ liệu
+     RIÊNG của từng người. Phải chặn dứt khoát theo ĐƯỜNG DẪN, không chỉ dựa
+     vào header authorization: khi phiên hết hạn, request không có header, và
+     nếu rơi vào nhánh cache thì người này có thể đọc được tủ của người trước
+     trên cùng máy. */
+  if ((req.headers && req.headers.has('authorization')) ||
+      /^\/api\/(me\/|profiles\/|rate\/me|personal($|\/))/.test(url.pathname)) {
+    e.respondWith(fetch(req, { cache: 'no-store' })); return;
+  }
 
   /* ---- KHÔNG cache request ghi; ghi API xong thì xoá cache API ---- */
   if (req.method !== 'GET') {

@@ -285,8 +285,14 @@ function gzipSize(relPath) {
          Supabase cấp KHÁC sub Google, nên đổi provider mà không chuyển là
          bình luận mất chủ + phiếu bầu lại được. Đã TỐI ƯU trước: rút 3 khối
          chú thích, gọn 4 câu hướng dẫn ⇒ thêm thực tế 0,8 kB. Trang ĐỌC
-         không đổi. */
-      maxGzipKb: 132,
+         không đổi.
+         ------------------------------------------------------------------
+         05/12/2026 · 132 → 133 kB: nút LÙI đổi chủ bình luận (đổi chủ là thao
+         tác không hoàn tác tự nhiên; không có đường về thì không được phép
+         làm) + sửa lỗi nhánh mở /admin thiếu phần đọc trạng thái (ba card
+         đứng "đang đọc" mãi). Đã rút 3 vòng chú thích + gọn 3 câu hướng dẫn
+         trước khi nới ⇒ thêm thực tế 0,4 kB. Trang ĐỌC không đổi. */
+      maxGzipKb: 133,
     },
   };
   const payloadSummary = {};

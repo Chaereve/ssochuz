@@ -2,7 +2,7 @@ import { pushTopics, pushAudience } from './push-audience.js';
 import { profileId } from './member-spaces.js';
 /* Chuyển dữ liệu người dùng ra khỏi Supabase (05/12/2026) — 3 bước, xem đầu
    worker/uid-migrate.js. Tách tệp cho dễ đọc và để test gọi thẳng. */
-import { buildUidMap, readUidMap, learnUidMapping, migratePersonal, rewriteOwners, migrateSpaces, migrationStatus, supabaseDeps } from './uid-migrate.js';
+import { buildUidMap, readUidMap, learnUidMapping, migratePersonal, rewriteOwners, migrateSpaces, migrationStatus, supabaseDeps, undoOwnerRewrite } from './uid-migrate.js';
 import { handleCommunityTocs } from '../community-worker/community.js';
 import { STICKER_BY_ID } from '../src/shared/stickers.js';
 export { MemberSpaces } from './member-spaces.js';
@@ -551,6 +551,19 @@ const handler = {
           }
           if (r.ok && !r.dryRun) {
             await logAct(env, 'đổi chủ dữ liệu cũ: ' + r.comments + ' bình luận, ' + r.rates + ' điểm, ' + r.voters + ' phiếu', req, { kind: 'he-thong' });
+          }
+          return json(r, { cors: cors, status: r.ok ? 200 : 409, headers: { 'cache-control': 'no-store' } });
+        } catch (e) { return json({ ok: false, error: e.message }, { status: 409, cors }); }
+      }
+      if (p === '/api/admin/uid-undo' && req.method === 'POST') {
+        if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
+        const b = await req.json().catch(() => ({}));
+        try {
+          const r = await undoOwnerRewrite(env, { dryRun: !!(b && b.dryRun) });
+          if (r.ok && !r.dryRun) {
+            await edgePurge(org + '/api/stats');
+            await logAct(env, 'LÙI đổi chủ bình luận: ' + r.undone + ' câu'
+              + ((r.failed || []).length ? ', ' + r.failed.length + ' lỗi' : ''), req, { kind: 'he-thong' });
           }
           return json(r, { cors: cors, status: r.ok ? 200 : 409, headers: { 'cache-control': 'no-store' } });
         } catch (e) { return json({ ok: false, error: e.message }, { status: 409, cors }); }
