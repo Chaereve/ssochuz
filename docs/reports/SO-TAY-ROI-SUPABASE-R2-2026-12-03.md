@@ -187,7 +187,14 @@ Chỉ sau khi **cả bốn** điều này đúng:
 
 ### 5a. Bốn bước chuyển dữ liệu (bấm trong /admin, không gõ lệnh)
 
-Vào `/admin` → tab **Kiểm tra dữ liệu** → card **Chuyển dữ liệu**:
+Vào `/admin` → tab **Kiểm tra dữ liệu** → card **Chuyển dữ liệu** → bấm
+**Chạy tất cả 4 bước**. Nút tự đi 1→2→3→4, tự lặp khi còn dở, tự dừng khi
+vướng và nói lý do; dưới nút có nhật ký từng dòng. Dừng giữa chừng (đóng tab,
+mất mạng) không sao — bấm lại là chạy tiếp từ chỗ đang dở. Chỉ khi nó báo
+**XONG CẢ 4 BƯỚC** thì nút **Lưu cấu hình đăng nhập** mới bật (trước đó bị
+khoá, vì đổi provider sớm là mất chủ bình luận vĩnh viễn).
+
+Bốn bước bên dưới là để hiểu nó làm gì; bấm riêng từng nút vẫn được:
 
 | Bước | Nút | Làm gì | Xong khi |
 |---|---|---|---|

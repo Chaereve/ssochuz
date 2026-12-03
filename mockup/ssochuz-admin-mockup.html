@@ -2285,13 +2285,18 @@ function uidCard(){
     head+
     '<p class="xs dim mt">Tủ truyện, tiến độ, chủ bình luận/phiếu. <b>Không xoá gì ở Supabase.</b></p>'+
     warn+
+    '<button class="btn pri" data-act="uid-all"'+(blocked?' disabled':'')+'>'+icon('check','s')+'Chạy tất cả 4 bước (tự lặp tới khi xong)</button>'+
+    '<p class="xs dim" style="margin:6px 0 10px">Chỉ cần bấm nút này. Nó tự chạy 1→2→3→4, tự lặp khi còn dở, và báo từng dòng ở dưới. Dừng giữa chừng cũng không sao — bấm lại là chạy tiếp từ chỗ đang dở.</p>'+
+    (state.uidRunLog&&state.uidRunLog.length
+      ? '<div class="state-note" style="font-family:var(--mono);font-size:11px;line-height:1.6;white-space:pre-wrap">'+esc(state.uidRunLog.join('\n'))+'</div>'
+      : '')+
     '<div class="row wrap mt" style="gap:8px">'+
       '<button class="btn sm" data-act="uid-map"'+(blocked?' disabled':'')+'>'+icon('refresh','s')+'1. Dựng bảng ánh xạ</button>'+
       '<button class="btn sm" data-act="uid-migrate"'+(blocked||!(um&&um.ready)?' disabled':'')+'>'+icon('download','s')+'2. Chép tủ truyện + tiến độ</button>'+
       '<button class="btn sm" data-act="uid-rewrite"'+(blocked||!(um&&um.ready)?' disabled':'')+'>'+icon('check','s')+'3. Đổi chủ bình luận/phiếu</button>'+
       '<button class="btn sm" data-act="uid-spaces"'+(blocked||!(um&&um.ready)?' disabled':'')+'>'+icon('users','s')+'4. Chuyển hồ sơ thành viên</button>'+
     '</div>'+
-    '<p class="xs dim" style="margin-top:8px">Bấm <b>1</b> trước. Bấm <b>2</b> tới khi báo <b>xong</b>, rồi <b>3</b>, rồi <b>4</b>.</p>'+
+    '<p class="xs dim" style="margin-top:8px">Hoặc bấm riêng: <b>1</b> trước, <b>2</b> tới khi báo xong, rồi <b>3</b>, rồi <b>4</b>.</p>'+
     (prog&&prog.personalDone?'<p class="xs dim">Đã chép: '+esc(prog.personalDone)+'/'+esc(prog.personalTotal||'?')+' người'+(prog.personalFinished?' · <b>xong</b>':' · còn nữa')+'</p>':'')+
     (state.uidResult?'<div class="state-note mt">'+icon('check','s')+' '+esc(state.uidResult)+'</div>':'')+
     '<p class="xs dim" style="margin:8px 0 0">Đổi nhầm? <button class="btn ghost sm" data-act="uid-undo"'+(blocked?' disabled':'')+'>Lùi đổi chủ</button></p>'+
@@ -2452,11 +2457,20 @@ function authCard(){
      rất dễ xảy ra: bấm đổi provider trước, thấy web vẫn chạy, rồi mới phát
      hiện bình luận mất chủ và tủ truyện trống — lúc đó uid cũ không còn ai
      dùng để đối chiếu. */
-  var uidOk=!(state.uidStatus&&state.uidStatus.uidmap&&state.uidStatus.uidmap.ready===false);
-  var switchWarn=(cur==='google'&&!uidOk&&state.uidStatus)
-    ? '<div class="warnbox">'+icon('alert','s')+'<span>Còn người chưa ánh xạ uid — <b>đừng</b> đổi sang Google vội. Xuống mục “Chuyển dữ liệu người dùng” làm xong 3 bước trước.</span></div>'
+  /* CHỐT CỨNG (05/12/2026): trước đây chỉ là một dòng cảnh báo — bấm qua được.
+     Đổi sang Google khi chưa chuyển dữ liệu là mất chủ bình luận VĨNH VIỄN (mã
+     cũ không còn ai dùng để đối chiếu). Với người không rành kỹ thuật, dòng
+     cảnh báo không phải chốt. Nay nút Lưu BỊ TẮT, và nói rõ đang vướng gì.
+     `state.uidRemain` đọc từ Worker (/api/admin/uid-remain), không phải từ biến
+     trong trang — đúng cả khi người dùng đã bấm riêng lẻ ở tab khác. */
+  var rem=state.uidRemain||null;
+  var moved=!!(rem&&rem.xong===true);
+  var switchWarn=(cur==='google'&&!moved)
+    ? '<div class="warnbox">'+icon('alert','s')+'<span><b>Nút Lưu đang tắt</b> vì dữ liệu người dùng chưa chuyển xong'
+      +(rem&&rem.buoc?': còn <b>bước '+rem.buoc+'</b> — '+(rem.lyDo||''):'')
+      +'. Đổi sang Google lúc này là bình luận/phiếu mất chủ và <b>không lấy lại được</b>. Xuống tab <b>Kiểm tra dữ liệu</b> → card <b>Chuyển dữ liệu</b> → bấm <b>Chạy tất cả 4 bước</b>.</span></div>'
     : '';
-  var canSave=!blocked&&(cur!=='google'||gReady===true);
+  var canSave=!blocked&&(cur!=='google'||(gReady===true&&moved));
   return '<div class="card mt"><div class="card-hd"><h3>Đăng nhập</h3><span class="right">đổi không cần deploy lại</span></div><div class="card-bd stack">'+
     note+
     '<div class="field"><label>Nhà cung cấp</label>'+

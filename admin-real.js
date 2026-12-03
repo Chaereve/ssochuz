@@ -2323,13 +2323,20 @@
 
   function loadUidStatus() {
     if (!CFG.base) return Promise.resolve(null);
-    return apiCall('/api/admin/uidmap', { auth: true }).catch(function () { return null; }).then(function (r) {
+    /* uid-remain đi CÙNG lượt: nút Lưu provider cần nó để biết khoá hay mở.
+       Không đọc được thì để nguyên (null = chưa biết ⇒ nút Lưu tắt, an toàn hơn
+       là cho bấm khi chưa rõ). */
+    var pRemain = apiCall('/api/admin/uid-remain', { auth: true })
+      .catch(function () { return null; })
+      .then(function (r) { if (r && r.ok !== false) S.uidRemain = r; redraw(); return r; });
+    var pMap = apiCall('/api/admin/uidmap', { auth: true }).catch(function () { return null; }).then(function (r) {
       if (r && r.deps) S.uidDeps = r.deps;
       if (r && r.status) S.uidStatus = r.status;
       else if (r && r.uidmap === undefined && r.status === undefined) S.uidStatus = r;
       redraw();
       return S.uidStatus;
     });
+    return Promise.all([pMap, pRemain]).then(function () { return S.uidStatus; });
   }
   function uidSay(r, fallback) {
     S.uidResult = (r && r.error) ? ('Chưa làm được: ' + r.error) : fallback;
@@ -2395,6 +2402,109 @@
         });
       }).catch(fail);
   }
+  /* CHẠY TẤT CẢ: tự đi 1→2→3→4, tự lặp, dừng & nói lý do khi vướng. */
+  var allBusy = false;
+  function realUidAll() {
+    if (!ensureOnline() || allBusy) return;
+    allBusy = true;
+    S.uidRunLog = [];
+    var total = 0;
+    function log(msg) {
+      S.uidRunLog.push(msg);
+      S.uidRunLog = S.uidRunLog.slice(-8);
+      redraw();
+    }
+    /* apiCall NÉM lỗi khi HTTP không ok (401/500/hết giờ/CORS). Không bắt ở
+       đây thì chuỗi promise bị ngắt và trang vẫn kết luận "XONG" (đã tái hiện
+       thật: bước 3 trả 500 mà vẫn báo xong). Đổi lỗi thành {ok:false}. */
+    function call(path, body) {
+      return apiCall(path, { method: 'POST', body: body || {}, timeout: 29000 })
+        .catch(function (e) {
+          return { ok: false, error: (e && e.message) || 'không nối được Worker', netError: true };
+        });
+    }
+    /* trần cứng: 20 lượt/bước, 60 request cả lượt */
+    var guard = 0, noProgress = 0;
+    function step1(n) {
+      if (n > 20 || ++guard > 60) return finish('Dừng: quá nhiều lượt — có gì đó không tiến triển. Bấm lại sau, hoặc bấm riêng từng bước để xem nó báo gì.');
+      log('Bước 1 (lượt ' + n + '): dựng bảng ánh xạ uid…');
+      return call('/api/admin/uidmap').then(function (r) {
+        if (!r || r.ok === false) return finish('Bước 1 lỗi: ' + ((r && r.error) || 'không rõ lý do'));
+        total = r.total || 0;
+        if (r.missing && r.missing.length) {
+          var names = r.missing.slice(0, 3).map(function (m) { return m.email || m.name || '(không tên)'; }).join(', ');
+          return finish('Bước 1 xong một phần: ' + r.mapped + '/' + r.total + ' người có mã Google. Còn ' + r.missing.length + ' người CHƯA đăng nhập Google lần nào (' + names + (r.missing.length > 3 ? '…' : '') + '). Bảo họ đăng nhập Google rồi bấm lại nút này. Dữ liệu của họ vẫn an toàn ở Supabase.');
+        }
+        log('Bước 1 xong: ' + r.mapped + '/' + r.total + ' người.');
+        return step2(1);
+      }, errFinish);
+    }
+    function step2(n) {
+      if (n > 20 || ++guard > 60) return finish('Bước 2 dừng: quá nhiều lượt. Bấm lại sau.');
+      log('Bước 2 (lượt ' + n + '): chép tủ truyện + tiến độ…');
+      return call('/api/admin/uid-migrate', { limit: 40 }).then(function (r) {
+        if (!r || r.ok === false) return finish('Bước 2 lỗi: ' + ((r && r.error) || 'không rõ lý do'));
+        if (r.failed && r.failed.length) return finish('Bước 2 có ' + r.failed.length + ' người lỗi — dừng để bạn xem: ' + JSON.stringify(r.failed.slice(0, 2)) + '. Không mất gì, bấm lại sau.');
+        if (!r.done) {
+          var made = (r.written || 0) + (r.merged || 0);
+          /* 3 lượt liền không chép thêm ai ⇒ DỪNG, đừng lặp 20 lần vô ích */
+          if (made === 0) { noProgress = (noProgress || 0) + 1; } else { noProgress = 0; }
+          if (noProgress >= 3) return finish('Bước 2 dừng: 3 lượt liền không chép thêm được ai. Có thể Worker chưa ghi xong chỉ dấu "personalFinished", hoặc mọi người đã chép rồi. Bấm lại sau ít phút; nếu vẫn vậy, bấm riêng nút 2 để xem phản hồi đầy đủ.');
+          log('Bước 2: đã chép ' + made + ', còn tiếp…');
+          return step2(n + 1);
+        }
+        log('Bước 2 xong: ' + (r.written || 0) + ' người mới, ' + (r.merged || 0) + ' gộp.');
+        return step3(1);
+      }, errFinish);
+    }
+    function step3(n) {
+      if (n > 20 || ++guard > 60) return finish('Bước 3 dừng: quá nhiều lượt. Bấm lại sau.');
+      log('Bước 3 (lượt ' + n + '): đổi chủ bình luận/phiếu…');
+      return call('/api/admin/uid-rewrite', { dryRun: false }).then(function (r) {
+        if (!r || r.ok === false) return finish('Bước 3 lỗi: ' + ((r && r.error) || 'không rõ lý do'));
+        if (r.failed && r.failed.length) return finish('Bước 3 ghi hỏng ' + r.failed.length + ' bộ — dừng, đã giữ nguyên các bộ đó. Bấm lại nút này để làm tiếp: ' + JSON.stringify(r.failed.slice(0, 2)));
+        log('Bước 3: ' + (r.comments || 0) + ' bình luận, ' + (r.rates || 0) + ' điểm, ' + (r.voters || 0) + ' phiếu.');
+        if (r.truncated) return step3(n + 1);
+        return step4(1);
+      }, errFinish);
+    }
+    function step4(n) {
+      if (n > 20 || ++guard > 60) return finish('Bước 4 dừng: quá nhiều lượt. Bấm lại sau.');
+      log('Bước 4 (lượt ' + n + '): chuyển hồ sơ thành viên…');
+      return call('/api/admin/uid-spaces', { limit: 40 }).then(function (r) {
+        if (!r || r.ok === false) return finish('Bước 4 lỗi: ' + ((r && r.error) || 'không rõ lý do'));
+        if (r.failed && r.failed.length) return finish('Bước 4 có ' + r.failed.length + ' hồ sơ lỗi — dừng để bạn xem: ' + JSON.stringify(r.failed.slice(0, 2)));
+        log('Bước 4: ' + (r.moved || 0) + ' hồ sơ, ' + (r.empty || 0) + ' người chưa tạo hồ sơ.');
+        if (!r.done && (r.upcoming || 0) > 0) return step4(n + 1);
+        return verify();
+      }, errFinish);
+    }
+    /* kiểm lại bằng sự thật của Worker, không tin chuỗi vừa chạy */
+    function verify() {
+      log('Kiểm tra lại trạng thái…');
+      return apiCall('/api/admin/uid-remain', { auth: true }).then(function (r) {
+        if (!r || r.ok === false) return finish('Chạy xong 4 bước nhưng không kiểm tra lại được: ' + ((r && r.error) || ''));
+        if (r.xong) {
+          return finish('XONG CẢ 4 BƯỚC. ' + (r.lyDo || '') + ' Giờ mới nên đổi provider sang Google.');
+        }
+        return finish('Kiểm tra lại thấy còn dở ở bước ' + r.buoc + ': ' + (r.lyDo || '') + ' Bấm lại nút này — không mất gì.');
+      }, errFinish);
+    }
+    function finish(msg) {
+      allBusy = false;
+      S.uidResult = msg;
+      redraw();
+      return loadUidStatus();
+    }
+    function errFinish(e) {
+      allBusy = false;
+      S.uidResult = 'Dừng vì lỗi kết nối: ' + (e && e.message ? e.message : e) + '. Không mất gì — bấm lại nút này, nó chạy tiếp từ chỗ đang dở.';
+      redraw();
+      return loadUidStatus();
+    }
+    step1(1);
+  }
+
   /* lùi bước 3 — chỉ lùi được CHỦ BÌNH LUẬN (phiếu/điểm đã gộp khoá) */
   function realUidUndo() {
     if (!ensureOnline()) return;
@@ -3011,6 +3121,7 @@
     'uid-rewrite': realUidRewrite,
     'uid-spaces': realUidSpaces,
     'uid-undo': realUidUndo,
+    'uid-all': realUidAll,
     'auth-provider': function (el) { realAuthProvider(String(el.dataset.id || '')); },
     'auth-save': realAuthSave,
     'load-auth': function () { loadAuthCfg(); },

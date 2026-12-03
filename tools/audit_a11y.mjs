@@ -291,8 +291,12 @@ function gzipSize(relPath) {
          tác không hoàn tác tự nhiên; không có đường về thì không được phép
          làm) + sửa lỗi nhánh mở /admin thiếu phần đọc trạng thái (ba card
          đứng "đang đọc" mãi). Đã rút 3 vòng chú thích + gọn 3 câu hướng dẫn
-         trước khi nới ⇒ thêm thực tế 0,4 kB. Trang ĐỌC không đổi. */
-      maxGzipKb: 133,
+         trước khi nới ⇒ thêm thực tế 0,4 kB. Trang ĐỌC không đổi.
+         05/12/2026 · 133 → 135 kB: nút "Chạy tất cả 4 bước" (tự lặp tới khi
+         xong) + sổ nhật ký từng dòng + khoá cứng nút Lưu provider. Đã rút
+         chú thích 2 vòng. Đây là TRANG QUẢN TRỊ (người đọc không tải); trang
+         đọc/sách vẫn giữ ngân sách riêng. */
+      maxGzipKb: 135,
     },
   };
   const payloadSummary = {};

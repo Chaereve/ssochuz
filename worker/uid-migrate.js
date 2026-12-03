@@ -587,6 +587,51 @@ export async function migrateSpaces(env, opts) {
   return res;
 }
 
+/* ── "ĐÃ CHUYỂN XONG CHƯA?" — một câu trả lời duy nhất ────────────────────
+   Dùng cho HAI việc:
+     · khoá nút Lưu provider (còn dở thì không cho đổi — đổi trước là mất chủ);
+     · nút "Chạy tất cả" biết khi nào dừng.
+   Trả lời bằng SỰ THẬT ĐỌC ĐƯỢC, không bằng lời khai của giao diện: nếu người
+   dùng mở tab khác bấm riêng lẻ, câu trả lời vẫn đúng.
+   `xong: true` KHÔNG có nghĩa "đã xoá Supabase được" — vẫn còn người chưa
+   đăng nhập Google (mục `missing`), và ảnh/secret vẫn tính riêng. */
+export async function remainWork(env) {
+  const kv = env && env.CZ_KV;
+  if (!kv) return { ok: false, error: 'thiếu KV' };
+  const doc = await readUidMap(env);
+  if (!doc || !Object.keys(doc.map || {}).length) {
+    return {
+      ok: true, xong: false, buoc: 1,
+      lyDo: 'Chưa dựng bảng ánh xạ uid.',
+      missing: ((doc && doc.missing) || []).slice(0, 20),
+    };
+  }
+  /* người chưa ánh xạ: KHÔNG chặn (dữ liệu họ vẫn nguyên ở Supabase) nhưng phải
+     nói ra — nếu không, người bấm tưởng đã xong trong khi còn người mất tủ truyện
+     ngay khi đổi provider. */
+  const missing = (doc.missing || []).slice(0, 20);
+  const missingCount = (doc.missing || []).length;
+
+  const sb = await kv.get(SBMIRROR_KEY, { type: 'json' }).catch(() => null) || {};
+  if (sb.personalFinished !== true) {
+    return { ok: true, xong: false, buoc: 2, lyDo: 'Chưa chép xong tủ truyện + tiến độ.', missing, missingCount };
+  }
+  /* ownersComment là SỐ bình luận đã đổi (có thể 0 nếu chưa ai bình luận) —
+     so với `true` là luôn sai. Phải xét "đã GHI sổ chưa" bằng ownersAt. */
+  if (!sb.ownersAt) {
+    return { ok: true, xong: false, buoc: 3, lyDo: 'Chưa đổi xong chủ bình luận/phiếu.', missing, missingCount };
+  }
+  if (sb.spaces !== true) {
+    return { ok: true, xong: false, buoc: 4, lyDo: 'Chưa chuyển xong hồ sơ thành viên.', missing, missingCount };
+  }
+  return {
+    ok: true, xong: true, buoc: 0, missing, missingCount,
+    lyDo: missingCount
+      ? 'Đã chuyển xong dữ liệu của những người đã ánh xạ. Còn ' + missingCount + ' người chưa đăng nhập Google — dữ liệu của họ VẪN Ở Supabase, chưa mất. Đổi provider bây giờ thì họ sẽ thấy tủ truyện trống cho tới khi được chép.'
+      : 'Đã chuyển xong toàn bộ dữ liệu người dùng.',
+  };
+}
+
 /* ── LÙI BƯỚC 3 (nếu phát hiện đổi nhầm) ─────────────────────────────────
    Bước 3 ghi sổ `uidlog` mọi lần đổi (khoá, id bình luận, uid cũ → uid mới).
    Hàm này đọc sổ và đổi NGƯỢC lại. Không xoá sổ: đánh dấu `undoneAt` để biết
@@ -689,7 +734,7 @@ export async function supabaseDeps(env) {
     },
     {
       id: 'owners', name: 'Chủ sở hữu bình luận / phiếu / đánh giá', con: !(prog && prog.ownersAt),
-      chiTiet: prog && prog.ownersAt ? 'đã đổi (' + (prog.ownersComments || 0) + ' bình luận)' : 'chưa đổi',
+      chiTiet: prog && prog.ownersAt ? 'đã đổi (' + (prog.ownersComment || 0) + ' bình luận)' : 'chưa đổi',
       cach: 'Bấm bước 3.',
     },
     {

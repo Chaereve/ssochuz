@@ -63,8 +63,20 @@ assert.ok(/canSave/.test(card),
   'authCard: thiếu biến canSave — nút Lưu phải bị tắt khi chưa đủ điều kiện');
 assert.ok(/\(canSave\?'':''\s*:\s*' disabled'\)|\(canSave\s*\?\s*''\s*:\s*' disabled'\)/.test(card.replace(/\n/g, ' ')),
   "authCard: nút Lưu chưa gắn ' disabled' theo canSave — người dùng bấm được vào nút vô nghĩa");
-assert.ok(/cur\s*!==\s*'google'\s*\|\|\s*gReady\s*===\s*true/.test(card),
-  'authCard: canSave phải đòi gReady===true khi provider là google');
+/* 05/12/2026 — CHỐT CỨNG. Trước đây chỉ đòi `gReady` (Worker có Client ID).
+   Nhưng đổi sang Google khi dữ liệu người dùng CHƯA chuyển xong là mất chủ
+   bình luận vĩnh viễn: uid Google khác uid Supabase, mã cũ không còn ai dùng
+   để đối chiếu. Chủ trang đã chọn "khoá hẳn" (không phải chỉ cảnh báo) nên
+   canSave phải đòi THÊM `moved` — đọc từ /api/admin/uid-remain, tức sự thật
+   của Worker, không phải biến trong trang (người dùng có thể đã bấm riêng lẻ
+   ở tab khác). */
+assert.ok(/cur\s*!==\s*'google'\s*\|\|\s*\(\s*gReady\s*===\s*true\s*&&\s*moved\s*\)/.test(card)
+  || (/gReady\s*===\s*true/.test(card) && /&&\s*moved/.test(card)),
+  'authCard: canSave phải đòi CẢ gReady===true VÀ dữ liệu đã chuyển xong (moved) — thiếu `moved` là đổi provider trước khi chép dữ liệu, mất chủ bình luận');
+assert.ok(/state\.uidRemain/.test(card) && /uid-remain/.test(card),
+  'authCard: phải đọc uidRemain từ /api/admin/uid-remain — không tự suy đoán "đã chuyển xong"');
+assert.ok(/Nút Lưu đang tắt/.test(card),
+  'authCard: tắt nút mà không nói VÌ SAO là chặn mù — người dùng không biết phải làm gì');
 
 /* ── 4. UI nói rõ Google THIẾU thì không đăng nhập được (không hứa hão) ── */
 assert.ok(/CHƯA cấu hình|THIẾU/.test(card),
