@@ -230,14 +230,15 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
        (+ .sr-only, đủ danh sách trong title). So với đúng registry của từng thẻ (data-t). */
     const byTitle = Object.fromEntries(reg.lib.map(n => [n.title, n]));
     const metas = g$$('#grid .cardwrap .meta');
-    /* 05/12/2026 — thiết kế đổi (nhãn cũ bị chê "thô, thiếu gọn gàng"):
+    /* 05/12/2026 — thiết kế đổi (nhãn cũ bị chê "thô, thiếu gọn gàng"), rồi
+       đổi LẦN 2 (in 2 nhãn bị chê RỐI: thẻ 132–154px không đủ chỗ, tên thể
+       loại bị cắt thành "Ngô…"):
          · năm nằm trong <span class="yr">, KHÔNG còn là nút văn bản trần + dấu "·";
-         · in TỐI ĐA 2 nhãn thể loại (trước chỉ 1) — mỗi nhãn là link thật;
-         · "+N" chỉ xuất hiện khi còn từ 3 thể loại trở lên, và N = còn lại
-           (trước: N = g.length - 1).
+         · in MỘT nhãn thể loại là link thật (phần còn lại vào "+N" chữ mảnh);
+         · "+N" chỉ xuất hiện khi còn thể loại chưa in, và N = số còn lại thật.
        Tinh thần của phép kiểm KHÔNG đổi: mọi thứ phải khớp ĐÚNG registry của
        từng thẻ, không thừa không thiếu. */
-    const META_SHOW = 2;
+    const META_SHOW = 1;
     const metaSai = g$$('#grid .card').filter(c => {
       const m = c.parentNode.querySelector('.meta'), n = byTitle[c.dataset.t];
       if (!m || !n || c.querySelector('.meta')) return true;

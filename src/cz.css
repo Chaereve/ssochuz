@@ -1384,15 +1384,18 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
    Thông tin của trang truyện.
    Khoảng cách giữa năm / dấu chấm / nhãn do `gap` lo — trong hộp flex, dấu cách
    đầu/cuột của chữ bị bỏ nên viết “ · ” trong HTML sẽ dính thành “2022·” (sửa 01/12). */
-.cardwrap .meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; line-height: 1.5; color: var(--dim);
-  white-space: nowrap; overflow: hidden; margin-top: 3px; }
-/* SỬA 05/12/2026 — nhãn thể loại trên thẻ nhìn "thô, chắp vá":
-   · năm tách khỏi nhãn bằng khoảng trống thay vì dấu "·" (dấu chấm giữa hai
-     phần tử flex từng dính sát nhãn),
-   · nhãn CAO ĐỀU nhau và cùng bo góc; nền nhẹ để tách khỏi nền thẻ, viền mảnh,
-   · nhãn đứng SAU năm nhưng đẩy về phía phải bằng margin-left:auto ở nhãn đầu
-   ⇒ hàng meta luôn có hai khối rõ ràng, không còn "2026Ngôn tình".
-   Nhãn ĐẦU nhận margin-left:auto; các nhãn sau chỉ cần gap. */
+.cardwrap .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; font-size: 11px;
+  line-height: 1.5; color: var(--dim); margin-top: 3px; }
+/* SỬA 05/12/2026 (lần 2) — lần 1 in 2 nhãn, chủ trang chê RỐI và đúng: thẻ
+   lưới chỉ 132–154px, ba cái hộp viền chen nhau thì trình duyệt bóp chữ thành
+   "Ngô…"/"B…" — mất chữ chứ không gọn. Nay:
+   · CHỈ MỘT nhãn trên thẻ (thể loại chính, đứng đầu);
+   · nhãn KHÔNG BAO GIỜ co (flex:none) — thà xuống hàng còn hơn cắt tên;
+   · "+N" là chữ mảnh KHÔNG viền/không nền, đứng sau nhãn như phần chú thích;
+   · dòng meta được phép wrap: thà cao thêm vài px (lưới tự giãn hàng theo thẻ
+     cao nhất) còn hơn bóp chữ.
+   Nhãn vẫn đẩy về phía phải bằng margin-left:auto ⇒ "2022 … Ngôn tình".
+   Dấu "·" đã bỏ hẳn — nó chính là thứ dính sát nhãn, trông chắp vá. */
 .cardwrap .meta .yr { flex: none; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
 .cardwrap .meta .tag:first-of-type { margin-left: auto; }
 .cardwrap .meta .sep { flex: none; }
@@ -1404,11 +1407,19 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 /* nhãn trên THẺ: nền rất nhẹ để không "trôi" trên nền ảnh/nền thẻ; rê vào mới
    sáng — trước đây nhãn trần chỉ có viền nên trông như chữ bị đóng khung. */
 .cardwrap .meta .tag { background: var(--surf3); background: color-mix(in srgb, var(--surf3) 55%, transparent); }
-.tag > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* 05/12 lần 2: BỎ text-overflow ở nhãn. Đây chính là chỗ biến "Ngôn tình"
+   thành "Ngô…" khi hàng chật. Nhãn không co thì không cần cắt chữ; hàng chật
+   thì xuống hàng (.meta flex-wrap). */
+.tag > span { min-width: 0; }
 /* ở thẻ: nhãn chính được CO khi hàng chật (mọi khổ máy) — tên cắt “…” trong nhãn,
    còn “+N” (flex: none) luôn nguyên vẹn; năm và dấu chấm không bao giờ bị co */
-.cardwrap .meta .tag { flex: 0 1 auto; min-width: 0; }
-.cardwrap .meta .tag.more { flex: none; padding: 0 4px; color: var(--dim); font-variant-numeric: tabular-nums; }
+/* nhãn trên thẻ KHÔNG co: co là cắt tên thể loại. Hàng chật thì xuống hàng. */
+.cardwrap .meta .tag { flex: none; max-width: 100%; }
+/* "+N" là THÔNG TIN, không phải cái hộp thứ ba: bỏ viền, bỏ nền, cùng hàng chữ
+   với năm — nhờ vậy hàng meta chỉ còn đúng MỘT vật thể có viền. */
+.cardwrap .meta .tag.more { height: auto; padding: 0; border: 0; background: none; border-radius: 0;
+  color: var(--dim); font-size: 11px; line-height: inherit; font-variant-numeric: tabular-nums; }
+.cardwrap .meta .tag.more:hover { color: var(--txt); }
 /* §42 hồi tố (WCAG 2.2 · 2.5.8): nhãn thể loại trên thẻ là LINK, đo trên máy
    chạm (402px, pointer:coarse) chỉ 113×17px — dưới sàn 24px CAO. Khối sàn vùng
    chạm ở trên chỉ lo .fchip/.stars/.mnav; nhãn .tag mới thêm nên lọt lưới.
@@ -1417,14 +1428,20 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 @media (pointer: coarse) {
   .cardwrap .meta .tag { position: relative; height: 24px; padding: 0 6px; }
   .cardwrap .meta .tag::before { content: ""; position: absolute; inset: -4px -2px; }
-  /* “+N” là link HẸP: chạm ngang phải rộng ra 2px mỗi bên (đo 21px ⇒ 25px) */
-  .cardwrap .meta .tag.more { padding: 0 6px; }
+  /* “+N” trên máy chạm: vẫn là chữ mảnh nhưng phải CHẠM ĐƯỢC — nới vùng chạm
+     bằng pseudo-element, KHÔNG dựng lại khung viền (giữ đúng một vật thể có
+     viền trên hàng meta). */
+  .cardwrap .meta .tag.more { position: relative; height: 24px; display: inline-flex; align-items: center; }
+  .cardwrap .meta .tag.more::before { content: ""; position: absolute; inset: -4px -8px; }
   .cardwrap .meta { font-size: 12px; }
 }
 .cardwrap .meta .tag:hover { color: var(--txt); border-color: var(--bd2); }
 /* vòng focus vẽ BÊN TRONG nhãn: .meta có overflow:hidden nên vòng ngoài 2px+2px
    của luật toàn cục bị cắt mất; nhãn cao 17px nên vòng trong vẫn rõ */
 .cardwrap .meta .tag:focus-visible { outline-offset: -2px; }
+/* "+N" không còn khung viền nên vòng focus phải vẽ RA NGOÀI mới thấy; .meta
+   hết overflow:hidden rồi (cho phép xuống hàng) nên không bị cắt. */
+.cardwrap .meta .tag.more:focus-visible { outline-offset: 2px; }
 @media (max-width: 900px) {
 /* hai cột thì dòng tiêu đề cột không còn nghĩa */
 }

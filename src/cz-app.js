@@ -1984,17 +1984,20 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
      `.tag.more` — rê chuột vào "+N" thấy đủ danh sách (title), máy đọc đọc
      "+N thể loại khác" (.sr-only). Chưa nhập thể loại ⇒ chỉ in năm. Hết chỗ thì
      một dòng "…" (coi .meta trong cz.css), không bao giờ xuống dòng. */
-  /* Dòng meta trên thẻ: "2026" rồi tới nhãn thể loại.
-     SỬA 05/12/2026 (nhãn bị chê "thô, thiếu gọn gàng"):
-       · trước chỉ in thể loại ĐẦU, còn lại nhét vào "+N" — người xem phải rê
-         chuột mới biết, trên máy chạm thì không biết gì. Nay in TỐI ĐA 2 nhãn
-         (đủ để hiểu bộ thuộc loại gì), chỉ khi còn từ 3 loại trở lên mới có "+N"
-         — và "+N" nói rõ còn bao nhiêu CHỨ KHÔNG ép người đọc mở trang khác.
-       · nhãn và năm dùng CHUNG một hàng flex, cùng cao, cùng khoảng cách —
-         trước đây nhãn dính sát năm, nhìn chắp vá.
+  /* Dòng meta trên thẻ: "2026" rồi tới MỘT nhãn thể loại (+ phần còn lại).
+     SỬA 05/12/2026 lần 2 — lần 1 (in 2 nhãn) bị chủ trang chê RỐI, và đúng:
+       thẻ lưới chỉ rộng 132–154px. Năm (~24px) + hai hộp nhãn (~62 + ~45px) +
+       hộp "+N" (~20px) + 3 khoảng cách = ~157px — KHÔNG VỪA. Trình duyệt bóp
+       từng hộp lại và tên thể loại bị cắt thành "Ngô...", "B...": mất chữ,
+       chứ không phải gọn. Ba cái hộp viền cạnh nhau trong 15cm cũng chính là
+       thứ tạo cảm giác rối.
+     Nay: MỘT nhãn (thể loại chính, đứng đầu danh sách) + "+N" là chữ THƯỜNG
+     mảnh, không viền không nền — nó là thông tin, không phải cái hộp thứ ba.
+     Nhãn KHÔNG BAO GIỜ co lại (flex:none) và dòng meta được phép XUỐNG HÀNG
+     thay vì bóp chữ — thà cao thêm 3px còn hơn cắt mất tên thể loại.
      Nhãn vẫn là LINK THẬT (trang chủ bắt click để lọc tại chỗ, trang khác về
      /?genre=), `data-genre` là tên nguyên bản để không phải giải mã từ href. */
-  var META_GENRES = 2;          /* số nhãn hiện trên thẻ trước khi gộp "+N" */
+  var META_GENRES = 1;          /* số nhãn hiện trên thẻ trước khi gộp "+N" */
   function cardMeta(n) {
     var y = n.year ? String(n.year) : '', g = genresOf(n);
     if (!y && !g.length) return '';

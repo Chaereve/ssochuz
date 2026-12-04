@@ -15,8 +15,9 @@
 
    Những gì khoá:
      1. cardMeta: năm nằm trong .yr (không còn dấu "·" dính sát nhãn);
-        in TỐI ĐA 2 nhãn thể loại, mỗi nhãn là link /?genre=…;
-        "+N" chỉ khi còn ≥1 loại sau 2 nhãn đó, N = số còn lại, đúng danh sách.
+        in MỘT nhãn thể loại là link /?genre=… (thẻ lưới chỉ 132–154px —
+        in 2 nhãn thì trình duyệt bóp chữ thành "Ngô…", đúng kiểu chủ trang
+        chê rối); "+N" là CHỮ MẢNH không viền, N = số còn lại, đúng danh sách.
      2. Không thể loại ⇒ không có nhãn rác; năm vẫn in.
      3. Trang truyện: tab Thông tin render CHIP (.gchip) cho từng thể loại.
      4. CSS: .tag có nền nhẹ + cao đều; .gchip tồn tại và chạm được ≥24px
@@ -44,7 +45,7 @@ const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const fold = (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 const storyURL = (sl) => '/truyen/' + sl + '/';
 const mk = new Function('esc', 'fold', 'storyURL',
-  'var META_GENRES = 2;\n' + app.slice(g0, g1) + '\n' + app.slice(c0, c1) + '\nreturn cardMeta;');
+  'var META_GENRES = 1;\n' + app.slice(g0, g1) + '\n' + app.slice(c0, c1) + '\nreturn cardMeta;');
 const cardMeta = mk(esc, fold, storyURL);
 
 /* ── 1. thẻ có 1 thể loại ─────────────────────────────────────────────── */
@@ -58,25 +59,29 @@ const cardMeta = mk(esc, fold, storyURL);
   ok(n === 1, 'thẻ 1 thể loại: phải có đúng 1 nhãn, thấy ' + n);
 }
 
-/* ── 2. hai thể loại: hiện CẢ HAI (trước chỉ hiện 1 rồi "+1") ──────────── */
+/* ── 2. hai thể loại: MỘT nhãn + "+1" (05/12 lần 2 — thẻ chỉ rộng 132–154px,
+      hai hộp nhãn không vừa, tên bị cắt thành "Ngô…" ⇒ chủ trang chê rối) ── */
 {
   const h = cardMeta({ slug: 'b', year: 2014, genre: ['Ngôn tình', 'Cổ đại'] });
-  const n = (h.match(/class="tag"/g) || []).length;
-  ok(n === 2, 'thẻ 2 thể loại: phải hiện CẢ 2 nhãn (bản cũ chỉ hiện 1 + "+1"), thấy ' + n);
-  ok(!/class="tag more"/.test(h), 'thẻ 2 thể loại: không được có "+N" — không còn loại nào để gộp');
-  ok(/data-genre="Cổ đại"/.test(h), 'thẻ 2 thể loại: nhãn thứ hai phải là link thật (bấm lọc được)');
+  const n = (h.match(/class="tag(?! more)/g) || []).length;
+  ok(n === 1, 'thẻ 2 thể loại: chỉ MỘT nhãn (thẻ 132–154px không đủ chỗ cho hai hộp), thấy ' + n);
+  const more = /class="tag more"[^>]*>\+(\d+)/.exec(h);
+  ok(!!more && more[1] === '1', 'thẻ 2 thể loại: phải có "+1" cho loại còn lại, nhận: ' + (more && more[0]));
+  ok(/Còn 1 thể loại: Cổ đại/.test(h), 'thẻ 2 thể loại: title "+1" phải nói rõ còn "Cổ đại"');
+  /* "+1" là chữ mảnh: KHÔNG được mang viền/nền — đó chính là thứ làm hàng meta
+     thành ba cái hộp chen nhau, rối như ảnh chủ trang gửi */
 }
 
-/* ── 3. bốn thể loại: 2 nhãn + "+2", danh sách còn lại đúng ────────────── */
+/* ── 3. bốn thể loại: 1 nhãn + "+3", danh sách còn lại đúng ────────────── */
 {
   const h = cardMeta({ slug: 'c', year: 2024, genre: ['Ngôn tình', 'Đô thị', 'HE', 'Sủng'] });
-  const n = (h.match(/class="tag"/g) || []).length;
-  ok(n === 2, 'thẻ 4 thể loại: hiện tối đa 2 nhãn, thấy ' + n);
+  const n = (h.match(/class="tag(?! more)/g) || []).length;
+  ok(n === 1, 'thẻ 4 thể loại: hiện MỘT nhãn, phần còn lại vào "+N", thấy ' + n);
   const more = /class="tag more"[^>]*>\+(\d+)/.exec(h);
   ok(!!more, 'thẻ 4 thể loại: phải có "+N"');
-  ok(more && more[1] === '2', 'thẻ 4 thể loại: "+N" phải là "còn 2" (4 - 2 nhãn), nhận +' + (more && more[1]));
-  ok(/Còn 2 thể loại: HE, Sủng/.test(h),
-    'thẻ 4 thể loại: title của "+N" phải liệt kê ĐÚNG các loại bị gộp (HE, Sủng)');
+  ok(more && more[1] === '3', 'thẻ 4 thể loại: "+N" phải là "còn 3" (4 - 1 nhãn), nhận +' + (more && more[1]));
+  ok(/Còn 3 thể loại: Đô thị, HE, Sủng/.test(h),
+    'thẻ 4 thể loại: title của "+N" phải liệt kê ĐÚNG các loại bị gộp');
   ok(/href="\/truyen\/c\/#thong-tin"/.test(h), 'thẻ 4 thể loại: "+N" phải dẫn tới bảng Thông tin của chính bộ đó');
 }
 
@@ -120,5 +125,31 @@ const cardMeta = mk(esc, fold, storyURL);
     'CSS: .tag trên máy cảm ứng phải cao 24px (sàn chạm WCAG 2.5.8)');
 }
 
+/* ── 8. chống TÁI PHÁT đúng lỗi trong ảnh chủ trang gửi (05/12) ──────────
+   Ảnh cho thấy "2022 [Ngô…] [B…] [+1]" — ba cái hộp chen nhau, tên bị cắt cụt.
+   Nguyên nhân: nhãn để co được (flex:0 1 auto + text-overflow) trong thẻ hẹp.
+   Khoá lại: nhãn KHÔNG co; "+N" không phải cái hộp thứ ba. */
+{
+  const css = fs.readFileSync(path.join(ROOT, 'src', 'cz.css'), 'utf8');
+  const rule = (sel) => {
+    const m = new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \\{([^}]*)\\}').exec(css);
+    return m ? m[1] : '';
+  };
+  /* có NHIỀU luật cùng chọn .cardwrap .meta .tag — gộp hết rồi xét */
+  const all = [...css.matchAll(/[^}]*\.cardwrap \.meta \.tag(?![\w.-])[^{]*\{([^}]*)\}/g)]
+    .map(m => m[1]).join('\n');
+  ok(/flex:\s*none/.test(all),
+    'nhãn trên thẻ phải flex:none — cho co là trình duyệt cắt tên thành "Ngô…" (đúng lỗi trong ảnh chủ trang gửi)');
+  ok(!/flex:\s*0 1 auto/.test(all), 'nhãn trên thẻ KHÔNG được để co (flex:0 1 auto) nữa');
+  const moreRule = rule('.cardwrap .meta .tag.more') || '';
+  ok(/border:\s*0/.test(moreRule), '"+N" phải bỏ viền — nó là chữ, không phải cái hộp thứ ba chen vào hàng meta');
+  ok(/background:\s*none/.test(moreRule), '"+N" phải bỏ nền — ba vật thể có nền trên một hàng 132px chính là thứ gây rối');
+  const metaRule = rule('.cardwrap .meta') || '';
+  ok(/flex-wrap:\s*wrap/.test(metaRule),
+    'dòng meta phải cho phép XUỐNG HÀNG — thà cao thêm 3px còn hơn bóp mất tên thể loại');
+  ok(!/text-overflow|overflow:\s*hidden/.test(rule('.tag > span') || 'x'),
+    'không được cắt chữ trong nhãn (text-overflow) — đó là cách nhãn thành "Ngô…"');
+}
+
 if (bad) process.exit(1);
-console.log('ĐẠT: nhãn thể loại trang chủ gọn (năm trong .yr, tối đa 2 nhãn đều là link, "+N" = phần còn lại đúng danh sách, không dấu "·"), thẻ trống không in nhãn rác, trang truyện render chip .gchip bấm được, CSS có nền nhẹ và đủ sàn chạm trên máy cảm ứng.');
+console.log('ĐẠT: thẻ trang chủ chỉ MỘT nhãn thể loại là link thật, phần còn lại gộp chữ mảnh "+N" (nêu đúng tên), năm trong .yr không dấu "·", thẻ trống không in nhãn rác; nhãn KHÔNG bị co/cắt chữ; trang truyện render chip .gchip bấm được; CSS có nền nhẹ và đủ sàn chạm.');
