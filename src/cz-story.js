@@ -2461,7 +2461,38 @@
       }
       if (cn) { try { cn.setAttribute('href', location.origin + storyPath()); } catch (e) {} }
       renderStory(); renderChapters(); loadMyRating(false);
+      /* 05/12/2026 — nhãn "+N" trên thẻ dẫn tới /truyen/<slug>/#thong-tin với lời
+         hứa "xem ở phần Thông tin". Nhưng KHÔNG có phần tử nào mang id
+         "thong-tin": mã chỉ đọc hash để MỞ TAB, trình duyệt thì không có đích neo
+         nên KHÔNG CUỘN — người bấm bị thả ở đầu trang. Nay gắn id lên khối
+         Thông tin, mở tab, rồi tự cuộn (rAF để đợi tab hiện ra rồi mới đo). */
+      function cuonToiThongTin() {
+        if (!/thong-tin/.test(location.hash)) return;
+        showTab('info');
+        /* Neo #thong-tin nằm SẴN trong truyen.html (trình duyệt chỉ cuộn tới neo
+           có sẵn lúc tải — gắn id bằng JS thì đã quá muộn). Tab đang ẩn nên
+           trình duyệt không cuộn được; phải tự cuộn SAU khi tab hiện ra, nên
+           để trong rAF. */
+        var dich = document.getElementById('thong-tin') || $('#storyInfo');
+        if (!dich) return;
+        requestAnimationFrame(function () {
+          try { dich.scrollIntoView({ behavior: CZ.reduce ? 'auto' : 'smooth', block: 'start' }); } catch (e) {}
+        });
+      }
       showTab(/danh-gia|binh-luan/.test(location.hash) ? 'cmt' : (/gioi-thieu|thong-tin/.test(location.hash) ? 'info' : 'chap'));
+      /* 05/12/2026 — nhãn "+N" trên thẻ dẫn tới /truyen/<slug>/#thong-tin với lời
+         hứa "xem ở phần Thông tin". Nhưng KHÔNG có phần tử nào mang id
+         "thong-tin": mã chỉ đọc hash để MỞ TAB, còn trình duyệt thì không có
+         đích neo nên KHÔNG CUỘN — người bấm bị thả ở đầu trang, không thấy
+         thông tin mình vừa được hứa. Nay gắn id lên chính khối Thông tin và
+         tự cuộn tới sau khi mở tab (dùng rAF để đợi tab hiện ra rồi mới đo). */
+      cuonToiThongTin();
+      /* bấm "+N" khi ĐANG ở trang truyện thì trình duyệt chỉ đổi hash, không tải
+         lại trang ⇒ phải nghe hashchange, không thì tab không mở và không cuộn */
+      if (!window.__czHashInfo) {
+        window.__czHashInfo = 1;
+        window.addEventListener('hashchange', cuonToiThongTin);
+      }
       CZ.reveal();
       route(chapterFromHash() ? 'hash' : 'path');
       CZ.onStats(function () { renderStory(); if (reading) renderCur(true); });

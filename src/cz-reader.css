@@ -300,6 +300,11 @@ body.spage .wrap { max-width: 1080px; }
    SỬA 05/12/2026: thay chữ gạch chân chấm (xuống dòng lộn xộn, trông như chữ
    thường bị gạch) bằng CHIP nhỏ — cùng ngôn ngữ hình với nhãn trên thẻ trang
    chủ. Chip tự xuống hàng, cách nhau 6px, chạm được ≥24px trên máy cảm ứng. */
+/* 05/12/2026 — đích neo #thong-tin (nhãn "+N" trên thẻ trỏ tới). Thẻ rỗng,
+   không chiếm chỗ; scroll-margin-top để thanh đầu trang không che mất hàng
+   "Thể loại" khi trang tự cuộn tới. */
+.anchor { display: block; height: 0; overflow: hidden; scroll-margin-top: 72px; }
+.anchor:target { scroll-margin-top: 72px; }
 .info dd .gchip { display: inline-flex; align-items: center; min-height: 22px; margin: 0 6px 6px 0;
   padding: 0 8px; border: 1px solid var(--bd); border-radius: 5px; background: color-mix(in srgb, var(--surf3) 45%, transparent);
   color: var(--mut); font-size: 12px; line-height: 1; white-space: nowrap;

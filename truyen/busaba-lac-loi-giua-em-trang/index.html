@@ -64,6 +64,11 @@
        tên của khối. Một h2 lặp lại nhãn tab làm cấp bậc trang rối (ba cỡ chữ
        cùng nói một việc) nên bỏ; khối lấy tên từ chính nút tab qua aria-labelledby. -->
   <section class="sec" id="pane-info" hidden aria-labelledby="tabInfo">
+    <!-- ĐÍCH NEO của nhãn "+N" trên thẻ trang chủ: /truyen/<slug>/#thong-tin.
+         Phải là THẺ RIÊNG và có id NGAY trong HTML tĩnh — trình duyệt chỉ cuộn
+         tới neo có sẵn lúc tải; gắn id bằng JS thì đã quá muộn. Đặt trong
+         #pane-info để id #pane-info (3 chỗ mã đang dùng) không bị đổi. -->
+    <span id="thong-tin" class="anchor" aria-hidden="true"></span>
     <div class="info" id="storyInfo"></div>
   </section>
 
