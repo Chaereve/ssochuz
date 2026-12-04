@@ -1403,7 +1403,7 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
     background-color var(--t-fast) var(--ease); }
 /* nhãn trên THẺ: nền rất nhẹ để không "trôi" trên nền ảnh/nền thẻ; rê vào mới
    sáng — trước đây nhãn trần chỉ có viền nên trông như chữ bị đóng khung. */
-.cardwrap .meta .tag { background: color-mix(in srgb, var(--surf3) 55%, transparent); }
+.cardwrap .meta .tag { background: var(--surf3); background: color-mix(in srgb, var(--surf3) 55%, transparent); }
 .tag > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* ở thẻ: nhãn chính được CO khi hàng chật (mọi khổ máy) — tên cắt “…” trong nhãn,
    còn “+N” (flex: none) luôn nguyên vẹn; năm và dấu chấm không bao giờ bị co */
