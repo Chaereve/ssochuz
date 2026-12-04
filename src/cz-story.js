@@ -714,9 +714,13 @@
     var info = $('#storyInfo');
     if (!info) return;
     info.innerHTML = '<dl class="igrid">' + cells.map(function (c) {
+      /* Thể loại (05/12/2026): trước là các chữ gạch chân chấm nối bằng "·" —
+         trong ô lưới hẹp (>1 loại) nó xuống dòng lộn xộn và trông như chữ thường
+         bị gạch. Nay mỗi thể loại là CHIP nhỏ cùng kiểu nhãn trên thẻ, xuống
+         hàng gọn; vẫn là link thật về /?genre=… (bấm được, bàn phím tới được). */
       var val = Array.isArray(c[1]) ? c[1].map(function (l) {
-        return '<a class="glink" href="' + esc(l.u) + '" title="Xem mọi truyện thể loại ' + esc(l.t) + '">' + esc(l.t) + '</a>';
-      }).join('<span class="sep" aria-hidden="true"> · </span>') : esc(String(c[1]));
+        return '<a class="gchip" href="' + esc(l.u) + '" title="Xem mọi truyện thể loại ' + esc(l.t) + '">' + esc(l.t) + '</a>';
+      }).join('') : esc(String(c[1]));
       if (c[3] && c[1] !== '—') {
         val = '<a class="lnk" href="' + esc(c[3]) + '" title="Xem mọi truyện của ' +
           esc(String(c[1])) + '">' + val + ic('right', 'i-s') + '</a>';

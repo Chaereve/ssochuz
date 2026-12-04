@@ -1384,13 +1384,26 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
    Thông tin của trang truyện.
    Khoảng cách giữa năm / dấu chấm / nhãn do `gap` lo — trong hộp flex, dấu cách
    đầu/cuột của chữ bị bỏ nên viết “ · ” trong HTML sẽ dính thành “2022·” (sửa 01/12). */
-.cardwrap .meta { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 11px; line-height: 1.5; color: var(--dim);
-  white-space: nowrap; overflow: hidden; margin-top: 1px; }
+.cardwrap .meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; line-height: 1.5; color: var(--dim);
+  white-space: nowrap; overflow: hidden; margin-top: 3px; }
+/* SỬA 05/12/2026 — nhãn thể loại trên thẻ nhìn "thô, chắp vá":
+   · năm tách khỏi nhãn bằng khoảng trống thay vì dấu "·" (dấu chấm giữa hai
+     phần tử flex từng dính sát nhãn),
+   · nhãn CAO ĐỀU nhau và cùng bo góc; nền nhẹ để tách khỏi nền thẻ, viền mảnh,
+   · nhãn đứng SAU năm nhưng đẩy về phía phải bằng margin-left:auto ở nhãn đầu
+   ⇒ hàng meta luôn có hai khối rõ ràng, không còn "2026Ngôn tình".
+   Nhãn ĐẦU nhận margin-left:auto; các nhãn sau chỉ cần gap. */
+.cardwrap .meta .yr { flex: none; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+.cardwrap .meta .tag:first-of-type { margin-left: auto; }
 .cardwrap .meta .sep { flex: none; }
 /* nhãn thể loại (dùng chung: dòng meta thẻ + trang thể loại) */
-.tag { display: inline-flex; align-items: center; height: 17px; padding: 0 5px; border: 1px solid var(--bd); border-radius: 4px;
-  color: var(--mut); font-size: 11px; line-height: 15px; white-space: nowrap;
-  transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
+.tag { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border: 1px solid var(--bd); border-radius: 5px;
+  color: var(--mut); font-size: 10.5px; line-height: 16px; white-space: nowrap; letter-spacing: .01em;
+  transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease),
+    background-color var(--t-fast) var(--ease); }
+/* nhãn trên THẺ: nền rất nhẹ để không "trôi" trên nền ảnh/nền thẻ; rê vào mới
+   sáng — trước đây nhãn trần chỉ có viền nên trông như chữ bị đóng khung. */
+.cardwrap .meta .tag { background: color-mix(in srgb, var(--surf3) 55%, transparent); }
 .tag > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* ở thẻ: nhãn chính được CO khi hàng chật (mọi khổ máy) — tên cắt “…” trong nhãn,
    còn “+N” (flex: none) luôn nguyên vẹn; năm và dấu chấm không bao giờ bị co */

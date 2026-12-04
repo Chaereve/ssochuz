@@ -230,26 +230,41 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
        (+ .sr-only, đủ danh sách trong title). So với đúng registry của từng thẻ (data-t). */
     const byTitle = Object.fromEntries(reg.lib.map(n => [n.title, n]));
     const metas = g$$('#grid .cardwrap .meta');
+    /* 05/12/2026 — thiết kế đổi (nhãn cũ bị chê "thô, thiếu gọn gàng"):
+         · năm nằm trong <span class="yr">, KHÔNG còn là nút văn bản trần + dấu "·";
+         · in TỐI ĐA 2 nhãn thể loại (trước chỉ 1) — mỗi nhãn là link thật;
+         · "+N" chỉ xuất hiện khi còn từ 3 thể loại trở lên, và N = còn lại
+           (trước: N = g.length - 1).
+       Tinh thần của phép kiểm KHÔNG đổi: mọi thứ phải khớp ĐÚNG registry của
+       từng thẻ, không thừa không thiếu. */
+    const META_SHOW = 2;
     const metaSai = g$$('#grid .card').filter(c => {
       const m = c.parentNode.querySelector('.meta'), n = byTitle[c.dataset.t];
       if (!m || !n || c.querySelector('.meta')) return true;
-      const tags = [...m.querySelectorAll('a.tag')], g = n.genre || [];
-      const nam = m.firstChild && m.firstChild.nodeType === 3 && /^\d{4}$/.test(m.firstChild.textContent.trim());
-      const chinh = tags[0] && tags[0].textContent.trim() === g[0] && tags[0].getAttribute('href') === '/?genre=' + encodeURIComponent(g[0]) && tags[0].dataset.genre === g[0];
+      const tags = [...m.querySelectorAll('a.tag:not(.more)')], g = n.genre || [];
+      const namEl = m.querySelector('.yr');
+      const nam = !!namEl && namEl.textContent.trim() === String(n.year);
+      const chinh = tags.every((t, i) => t.textContent.trim() === g[i] &&
+        t.getAttribute('href') === '/?genre=' + encodeURIComponent(g[i]) && t.dataset.genre === g[i]);
       const more = m.querySelector('a.tag.more');
-      const moreDung = g.length > 1 ? !!more && more.textContent.trim() === '+' + (g.length - 1) + ' thể loại khác — xem ở phần Thông tin' &&
-        more.getAttribute('href') === '/truyen/' + n.slug + '/#thong-tin' &&
-        more.title === 'Còn ' + (g.length - 1) + ' thể loại: ' + g.slice(1).join(', ') : !more;
-      return !(nam && chinh && moreDung && tags.length === Math.min(g.length, 2));
+      const conLai = Math.max(0, g.length - META_SHOW);
+      const moreDung = conLai > 0
+        ? !!more && more.textContent.trim() === '+' + conLai + ' thể loại khác — xem ở phần Thông tin' &&
+          more.getAttribute('href') === '/truyen/' + n.slug + '/#thong-tin' &&
+          more.title === 'Còn ' + conLai + ' thể loại: ' + g.slice(META_SHOW).join(', ')
+        : !more;
+      return !(nam && chinh && moreDung && tags.length === Math.min(g.length, META_SHOW));
     }).map(c => (c.dataset.t || '?') + ' → ' + ((c.parentNode.querySelector('.meta') || {}).textContent || '').trim());
     out.theLoai = {
       nutHien: !g$('#fGenre').parentNode.hidden,
       meta: gt('#grid .cardwrap .meta'),
       metaDung: metas.length === g$$('#grid .card').length && !metaSai.length,
-      sepAn: g$$('#grid .cardwrap .meta .sep[aria-hidden="true"]').length > 0,
+      /* dấu "·" đã bỏ khỏi dòng meta (05/12/2026): năm và nhãn cách nhau bằng
+         khoảng trống flex, không còn dấu chấm dính sát nhãn. */
+      khongDauCham: g$$('#grid .cardwrap .meta .sep').length === 0,
       more: { n: g$$('#grid .cardwrap .meta a.tag.more').length, mau: (metas.map(m => m.textContent.trim().replace(/\s+/g, ' ')).find(t => /\+/.test(t)) || '') }
     };
-    if (metaSai.length) errors.push('dòng meta phải là “năm · [thể loại chính] [+N]” đúng theo registry: ' + metaSai.slice(0, 3).join(' | '));
+    if (metaSai.length) errors.push('dòng meta phải đúng registry (năm + tối đa 2 nhãn + “+N” phần còn lại): ' + metaSai.slice(0, 3).join(' | '));
     { /* 01/12: trong hộp flex, dấu cách đầu/cuối của chữ bị bỏ ⇒ “2022 · [Ngôn tình]” dính
          thành “2022·[Ngôn tình]” (ảnh chủ trang). Khoảng cách phải do gap của .meta lo. */
       const css = fs.readFileSync(path.join(__dirname, '..', 'src', 'cz.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -272,7 +287,7 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
     gclick(chipNgon && chipNgon.querySelector('[data-rm]')); await wait(200);
     out.theLoai.botChip = { chips: g$$('#fpick .fchip').map(c => c.textContent.trim()).join('|'), n: gTong() };
     if (!out.theLoai.nutHien) errors.push('registry có thể loại thì nút Thể loại phải hiện');
-    if (!out.theLoai.metaDung || !out.theLoai.sepAn) errors.push('thẻ phải in dòng meta “năm · [thể loại] [+N]” (năm luôn có, thể loại khi có dữ liệu): ' + out.theLoai.meta);
+    if (!out.theLoai.metaDung || !out.theLoai.khongDauCham) errors.push('thẻ phải in dòng meta “năm [thể loại…] [+N]” — năm trong .yr, tối đa 2 nhãn là link thật, +N = phần còn lại, KHÔNG có dấu “·”: ' + out.theLoai.meta);
     if (!out.theLoai.menu.open) errors.push('bấm Thể loại phải mở menu');
     if (out.theLoai.menu.dong.length !== 3 || !/Ngôn tình/.test(out.theLoai.menu.dong[0])) errors.push('menu Thể loại: 3 thể loại, nhiều bộ nhất xếp trước: ' + out.theLoai.menu.dong.join('|'));
     if (!/Ngôn tình \d+$/.test(out.theLoai.menu.dong[0]) || !new RegExp('\\s' + co('Ngôn tình') + '$').test(out.theLoai.menu.dong[0])) errors.push('dòng thể loại phải kèm số đếm đúng: ' + out.theLoai.menu.dong[0]);

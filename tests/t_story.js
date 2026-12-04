@@ -229,13 +229,19 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const p9 = page('truyen.html', { url: 'https://ssochuz.pages.dev/truyen/third-person/#thong-tin', fetch: fetchG });
     await wait(1200);
     const dd = [...p9.doc.querySelectorAll('#storyInfo .ikv')].find(k => ((k.querySelector('dt') || {}).textContent || '').trim() === 'Thể loại');
-    const links = dd ? [...dd.querySelectorAll('a.glink')] : [];
+    /* 05/12/2026: thể loại trong tab Thông tin đổi từ chữ gạch chân (.glink)
+       sang CHIP (.gchip) — cùng ngôn ngữ hình với nhãn trên thẻ trang chủ.
+       Phép kiểm giữ nguyên: đủ 3, đúng thứ tự, mỗi cái là link thật. */
+    const links = dd ? [...dd.querySelectorAll('a.gchip')] : [];
     out.theLoaiStory = {
       co: !!dd, tab: !!p9.doc.querySelector('#pane-info:not([hidden])'),
       links: links.map(a => a.textContent.trim() + ' → ' + a.getAttribute('href')), loi: p9.errors.slice(0, 3)
     };
     if (!dd || links.length !== 3 || links[0].getAttribute('href') !== '/?genre=Ng%C3%B4n%20t%C3%ACnh' || links[2].textContent.trim() !== 'HEA')
-      errors.push('tab Thông tin phải có hàng “Thể loại” với link /?genre=… cho từng thể loại (đủ 3, đúng thứ tự): ' + JSON.stringify(out.theLoaiStory.links));
+      errors.push('tab Thông tin phải có hàng “Thể loại” là CHIP (.gchip) dẫn /?genre=… cho từng thể loại (đủ 3, đúng thứ tự): ' + JSON.stringify(out.theLoaiStory.links));
+    /* chip phải CÓ THẬT trong HTML, không phải chữ trần: người đọc bấm được */
+    if (dd && dd.querySelectorAll('a.gchip').length && !/class="gchip"/.test(dd.innerHTML))
+      errors.push('hàng Thể loại phải render chip thật (.gchip), không phải chữ trần');
     if (!out.theLoaiStory.tab) errors.push('#thong-tin phải mở tab Thông tin (đích của nhãn “+N” trên thẻ)');
     p9.win.close();
   }

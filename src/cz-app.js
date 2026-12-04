@@ -1984,21 +1984,35 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
      `.tag.more` — rê chuột vào "+N" thấy đủ danh sách (title), máy đọc đọc
      "+N thể loại khác" (.sr-only). Chưa nhập thể loại ⇒ chỉ in năm. Hết chỗ thì
      một dòng "…" (coi .meta trong cz.css), không bao giờ xuống dòng. */
+  /* Dòng meta trên thẻ: "2026" rồi tới nhãn thể loại.
+     SỬA 05/12/2026 (nhãn bị chê "thô, thiếu gọn gàng"):
+       · trước chỉ in thể loại ĐẦU, còn lại nhét vào "+N" — người xem phải rê
+         chuột mới biết, trên máy chạm thì không biết gì. Nay in TỐI ĐA 2 nhãn
+         (đủ để hiểu bộ thuộc loại gì), chỉ khi còn từ 3 loại trở lên mới có "+N"
+         — và "+N" nói rõ còn bao nhiêu CHỨ KHÔNG ép người đọc mở trang khác.
+       · nhãn và năm dùng CHUNG một hàng flex, cùng cao, cùng khoảng cách —
+         trước đây nhãn dính sát năm, nhìn chắp vá.
+     Nhãn vẫn là LINK THẬT (trang chủ bắt click để lọc tại chỗ, trang khác về
+     /?genre=), `data-genre` là tên nguyên bản để không phải giải mã từ href. */
+  var META_GENRES = 2;          /* số nhãn hiện trên thẻ trước khi gộp "+N" */
   function cardMeta(n) {
     var y = n.year ? String(n.year) : '', g = genresOf(n);
     if (!y && !g.length) return '';
-    var h = esc(y);
-    if (g.length) {
-      if (y) h += '<span class="sep" aria-hidden="true"> · </span>';
-      /* link thật (trang chủ bắt click để lọc tại chỗ, trang khác thì về /?genre=);
-         data-genre = tên nguyên bản để không phải giải mã từ href */
-      h += '<a class="tag" href="/?genre=' + encodeURIComponent(g[0]) + '" data-genre="' + esc(g[0]) + '" data-inpage' +
-        ' title="Xem mọi truyện thể loại ' + esc(g[0]) + '"><span>' + esc(g[0]) + '</span></a>';
-      if (g.length > 1) h += '<a class="tag more" href="' + esc(storyURL(n.slug)) + '#thong-tin" title="Còn ' +
-        (g.length - 1) + ' thể loại: ' + esc(g.slice(1).join(', ')) + '">+' + (g.length - 1) +
-        '<span class="sr-only"> thể loại khác — xem ở phần Thông tin</span></a>';
+    var out = [];
+    if (y) out.push('<span class="yr">' + esc(y) + '</span>');
+    var shown = Math.min(g.length, META_GENRES);
+    for (var i = 0; i < shown; i++) {
+      out.push('<a class="tag" href="/?genre=' + encodeURIComponent(g[i]) + '" data-genre="' + esc(g[i]) + '" data-inpage' +
+        ' title="Xem mọi truyện thể loại ' + esc(g[i]) + '"><span>' + esc(g[i]) + '</span></a>');
     }
-    return '<div class="meta">' + h + '</div>';
+    if (g.length > shown) {
+      /* "+N" không dẫn đi đâu xa: mở đúng bảng Thông tin của bộ này, nơi có đủ
+         danh sách. Giữ là link để bàn phím vẫn tới được. */
+      out.push('<a class="tag more" href="' + esc(storyURL(n.slug)) + '#thong-tin"' +
+        ' title="Còn ' + (g.length - shown) + ' thể loại: ' + esc(g.slice(shown).join(', ')) + '">+' + (g.length - shown) +
+        '<span class="sr-only"> thể loại khác — xem ở phần Thông tin</span></a>');
+    }
+    return '<div class="meta">' + out.join('') + '</div>';
   }
   /* xem dạng danh sách: mỗi bộ một hàng, đủ thông tin để quyết định mở hay không */
   function mountRail(el, list, opts) {
