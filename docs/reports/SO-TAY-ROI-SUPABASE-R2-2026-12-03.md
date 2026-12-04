@@ -1,6 +1,6 @@
 # Rời Supabase sang Cloudflare R2 + Google — sổ tay vận hành
 
-Cập nhật: 03/12/2026 · Trạng thái: **mã đã xong, chờ chủ trang bấm 3 lệnh**
+Cập nhật: 04/12/2026 · Trạng thái: **mã đã xong, chờ chủ trang bấm 3 lệnh + 1 lô mirror**
 
 Tài liệu này là phần "làm gì tiếp" của báo cáo
 [`PHAN-TICH-DANG-NHAP-SUPABASE-VA-TRAN-CLOUDFLARE-2026-12-03.md`](./PHAN-TICH-DANG-NHAP-SUPABASE-VA-TRAN-CLOUDFLARE-2026-12-03.md).
@@ -313,13 +313,33 @@ chạy. Đợt này chỉ vá một lỗ: tệp đó **không nằm trong precac
 worker**, nên máy chưa từng tải nó mà gặp sự cố ngay lần đầu thì thấy trang
 trống. Nay đã thêm vào `PRECACHE` (65 kB, tải một lần lúc cài).
 
-## 8. Việc còn lại (chưa làm)
+## 8. Việc còn lại
 
-- **Đo hạn mức toàn tài khoản**: `tools/check_quota.mjs` cần token Cloudflare
-  quyền *Account Analytics: Read*. Chưa viết được vì thiếu token.
-  Đây là trần nguy hiểm nhất: 100.000 request/ngày **dùng chung** cho
-  `chuseoz-cms` + `ssochuz-community`.
-- **Giảm lượt gọi Auth**: `cz-auth.js` đang `autoRefreshToken: true` và khởi tạo
-  SDK sớm. Đặt `false` + khởi tạo lười sẽ bớt request mỗi lần tải trang.
-- **Trang chủ rơi về tĩnh**: khi Worker lỗi, trang chủ nên đọc `/data/registry.json`
-  thay vì hiện khung trống.
+- ~~**Đo hạn mức toàn tài khoản**~~ → **ĐÃ CÓ CÔNG CỤ (04/12/2026)**:
+  `npm run check:quota` (`tools/check_quota.mjs`) đo cả tài khoản qua GraphQL
+  Analytics API, có workflow **Đo hạn mức Cloudflare** chạy 00:37 UTC mỗi ngày.
+  Phần **không cần token** đã chạy ngay (dung lượng KV 2,69%, bìa đã sao lưu,
+  **6 URL ảnh còn trỏ Supabase**); phần cần token chờ chủ trang đặt
+  `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` — xem
+  [`DO-HAN-MUC-CLOUDFLARE-2026-12-04.md`](./DO-HAN-MUC-CLOUDFLARE-2026-12-04.md)
+  §1 (có bảng đối chiếu trần, §2).
+- ~~**Giảm lượt gọi Auth**~~ → **XONG 03/12/2026** (`5f10855`): khách chưa đăng
+  nhập không còn tải SDK 250 kB + gọi `auth/v1`; khoá bằng
+  `tests/t_auth_lazy_supabase.mjs` (5 ca). `autoRefreshToken` vẫn `true` **có
+  chủ đích**: chỉ người ĐÃ có phiên Supabase mới tạo client, người đó cần gia hạn
+  token thật; tắt đi thì phiên Supabase chết sau 1 giờ và lần đồng bộ kế tiếp
+  đá họ ra ngoài.
+- ~~**Trang chủ rơi về tĩnh**~~ → **XONG**: `CZ.registry()` đã có đường rơi về
+  `/data/registry.json` (chú thích “N13” trong `src/cz-app.js`, bài
+  `tests/t_fallback.js` ca B/C/D khoá lại), và tệp đó nay nằm trong `PRECACHE`
+  của `sw.js` (§7 ở trên). Ca “chặn toàn bộ `/api/**`” đo được 57 thẻ, 0 lỗi JS.
+
+**Việc còn lại thật của đợt này (04/12/2026):**
+
+1. **Chạy lô `mirror-images` cho 6 bộ còn ảnh Supabase** — §3a. `npm run
+   check:quota` in ra đúng 6 slug; xong thì con số đó về 0 và egress Supabase
+   đứng yên từ đây.
+2. Đặt `CLOUDFLARE_API_TOKEN` (quyền *Account Analytics: Read*) +
+   `CLOUDFLARE_ACCOUNT_ID` rồi bấm workflow **Đo hạn mức Cloudflare**.
+3. Bật `schedule` cho workflow **Sao lưu bìa về repo** (đang comment sẵn, 1 dòng)
+   để bìa mới thêm tự được sao lưu.

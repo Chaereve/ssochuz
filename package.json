@@ -12,6 +12,7 @@
     "build:worker": "node tools/build_worker.mjs",
     "check:worker": "tsc -p worker/jsconfig.json",
     "check:version": "node tools/check_version.mjs",
+    "check:quota": "node tools/check_quota.mjs",
     "audit:a11y": "node tools/audit_a11y.mjs"
   },
   "devDependencies": {
