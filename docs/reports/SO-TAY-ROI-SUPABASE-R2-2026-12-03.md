@@ -245,6 +245,38 @@ ngay mà không báo gì).
 > Nếu dòng trạng thái báo Google *THIẾU*, chạy một lần:
 > `npx wrangler secret put GOOGLE_CLIENT_ID` rồi quay lại bấm **Đọc lại**.
 
+### 5c. Bấm đăng nhập mà không được — kiểm bằng nút, đừng đoán
+
+Card **Đăng nhập** có nút **Kiểm tra đăng nhập Google**. Nó mở đúng hộp đăng
+nhập thật của Google rồi báo **lớp nào** hỏng, kèm cách sửa đúng lớp đó. Bốn
+bệnh khác nhau, bốn cách sửa khác nhau — đoán sai là sửa mất thời gian:
+
+| Trang báo | Nghĩa là | Sửa |
+|---|---|---|
+| *Không tải được thư viện Google* | mạng/tiện ích chặn quảng cáo/CSP chặn, **không phải** lỗi domain | tắt tiện ích chặn, thử mạng khác; nếu vẫn vậy thì mở DevTools → Console xem CSP |
+| *Google KHÔNG hiện hộp chọn tài khoản* | trình duyệt chặn cookie bên thứ ba, hoặc Google chưa tin domain | thử tab **Ẩn danh**; Ẩn danh cũng vậy ⇒ khai domain (dưới) |
+| *Google không phản hồi — nhiều khả năng domain chưa được khai* | đúng dấu hiệu `origin_mismatch` | khai domain (dưới) |
+| *Worker TỪ CHỐI thẻ: sai audience* | `GOOGLE_CLIENT_ID` của Worker **khác** Client ID trang đang dùng | đặt lại secret Worker cho khớp, hoặc sửa Client ID trong ô |
+| *CHẠY ĐƯỢC* | đăng nhập hoạt động | không sửa gì |
+
+**Khai domain (khi cần):** Google Cloud Console → **APIs & Services** →
+**Credentials** → mở OAuth client `164350528370-…apps.googleusercontent.com` →
+mục **Authorized JavaScript origins** → **Add URI** → dán đúng:
+
+```
+https://ssochuz.pages.dev
+```
+
+Không có dấu `/` ở cuối. Nếu có tên miền riêng thì thêm một dòng nữa cho tên
+miền đó. Bấm **Save**, đợi vài phút (Google có khi mất tới ~5 phút mới nhận),
+rồi bấm lại **Kiểm tra đăng nhập Google**.
+
+> Tại sao phải khai: cách "Google trực tiếp" cho trang tự hỏi Google lấy thẻ
+> đăng nhập. Google chỉ phát thẻ cho domain đã khai trước, để không ai làm giả
+> trang đăng nhập của bạn. Đây là chốt bảo mật của Google, không phải lỗi mã.
+> Cách cũ (qua Supabase) không cần khai vì Supabase đứng giữa — nhưng đó chính
+> là phần ta đang bỏ.
+
 **Bước 2 — gỡ secret (vẫn bấm được trên trang Cloudflare: Worker → Settings →
 Variables and Secrets → xoá từng secret):**
 

@@ -295,8 +295,14 @@ function gzipSize(relPath) {
          05/12/2026 · 133 → 135 kB: nút "Chạy tất cả 4 bước" (tự lặp tới khi
          xong) + sổ nhật ký từng dòng + khoá cứng nút Lưu provider. Đã rút
          chú thích 2 vòng. Đây là TRANG QUẢN TRỊ (người đọc không tải); trang
-         đọc/sách vẫn giữ ngân sách riêng. */
-      maxGzipKb: 135,
+         đọc/sách vẫn giữ ngân sách riêng.
+         05/12/2026 · 135 → 137 kB: nút "Kiểm tra đăng nhập Google" — chẩn đoán
+         ba lớp (tải thư viện / hộp Google có mở / Worker nhận thẻ). Lỗi chặn
+         đường khi bỏ Supabase là domain chưa khai trong Google Console, và lỗi
+         đó KHÔNG hiện trong /admin — chỉ hiện trong popup Google hoặc Console.
+         Không có nút này thì chủ trang chỉ biết "bấm đăng nhập không được".
+         Đã rút chú thích trước khi nới. */
+      maxGzipKb: 137,
     },
   };
   const payloadSummary = {};

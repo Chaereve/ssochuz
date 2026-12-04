@@ -2482,7 +2482,12 @@ function authCard(){
     field('Google Client ID (OAuth Web app)','auth-gid',(state.authCfg&&state.authCfg.googleClientId)||'164350528370-3jmoj701gt07kl4v832vpb25qsfd3qh2.apps.googleusercontent.com',{ph:'…apps.googleusercontent.com'})+
     warn+switchWarn+
     '<div class="row wrap"><button class="btn pri" data-act="auth-save"'+(canSave?'':' disabled')+'>'+icon('check','s')+'Lưu cấu hình đăng nhập</button>'+
-      '<button class="btn ghost" data-act="load-auth">Đọc lại</button></div>'+
+      '<button class="btn ghost" data-act="load-auth">Đọc lại</button>'+
+      '<button class="btn ghost" data-act="auth-probe">'+icon('shield','s')+'Kiểm tra đăng nhập Google</button></div>'+
+    (state.authProbe&&state.authProbe.lines&&state.authProbe.lines.length
+      ? '<div class="state-note" style="font-size:11px;line-height:1.7;white-space:pre-wrap">'+esc(state.authProbe.lines.join('\n'))+'</div>'
+      : '')+
+    '<p class="xs dim" style="margin:0">Nút <b>Kiểm tra</b> mở đúng hộp đăng nhập thật của Google rồi báo domain nào cần khai. Không đăng nhập hộ, không ghi gì.</p>'+
     '<p class="xs dim" style="margin:0">Lưu vào KV (registry.settings.auth) — web đọc lúc tải, KHÔNG cần deploy lại. Chỉ đổi sang Google khi dòng trên báo Google “đã cấu hình”.</p>'+
     '</div></div>';
 }

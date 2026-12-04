@@ -2286,6 +2286,130 @@
     S.authCfg.provider = (id === 'google') ? 'google' : 'supabase';
     redraw();
   }
+  /* ── KIỂM TRA ĐĂNG NHẬP GOOGLE (05/12/2026) ─────────────────────────────
+     Vì sao cần: lỗi chặn đường phổ biến nhất khi bỏ Supabase là Google từ chối
+     domain (`origin_mismatch`: "Access blocked: Authorization Error") và lỗi
+     đó KHÔNG hiện trong /admin — nó hiện trong popup Google, hoặc chỉ trong
+     Console trình duyệt. Người không rành kỹ thuật thấy "bấm đăng nhập không
+     được" mà không biết là domain hay Client ID hay mạng.
+
+     Nút này kiểm ba lớp THEO THỨ TỰ, và nói rõ lớp nào hỏng:
+       1. Tải được thư viện Google không            (mạng / chặn CSP / chặn quốc gia)
+       2. Mở được hộp chọn tài khoản của Google không (origin có đúng không)
+       3. Worker có nhận thẻ đăng nhập không         (GOOGLE_CLIENT_ID khớp)
+     Đây cũng chính là luồng thật của khách, không phải mô phỏng.
+
+     Ghi rõ: KHÔNG đăng nhập hộ, KHÔNG ghi gì vào KV. Chỉ kiểm rồi báo. */
+  function realAuthProbe() {
+    var cid = String((S.authCfg && S.authCfg.googleClientId) || window.CZ_GOOGLE_CLIENT_ID || '').trim();
+    var out = [];
+    function done(msg, bad) {
+      S.authProbe = { ok: !bad, lines: out, at: Date.now() };
+      S.pending = false;
+      say(msg, bad ? 'bad' : 'ok');
+      redraw();
+    }
+    if (!cid) return done('Chưa có Google Client ID để kiểm — dán Client ID rồi bấm Đọc lại.', true);
+    if (!/\.apps\.googleusercontent\.com$/.test(cid)) {
+      return done('Client ID sai dạng: phải kết thúc bằng .apps.googleusercontent.com', true);
+    }
+    var O = window.location.origin;
+    out.push('Domain đang chạy: ' + O);
+    out.push('Client ID: ' + cid.slice(0, 28) + '…');
+    S.pending = true; S.authProbe = { ok: null, lines: out }; redraw();
+
+    /* lớp 1 — tải thư viện Google */
+    var loading = new Promise(function (resolve, reject) {
+      if (window.google && window.google.accounts && window.google.accounts.id) return resolve();
+      var sc = document.createElement('script');
+      sc.src = 'https://accounts.google.com/gsi/client';
+      sc.async = true; sc.defer = true;
+      var settled = false;
+      function no() {
+        if (settled) return; settled = true;
+        reject(new Error('Không tải được thư viện Google (accounts.google.com/gsi/client). '
+          + 'Thường do mạng chặn Google, tiện ích chặn quảng cáo, hoặc CSP chặn script — KHÔNG phải lỗi domain.'));
+      }
+      sc.onload = function () { if (settled) return; settled = true; resolve(); };
+      sc.onerror = no;
+      /* Giới hạn 8 giây: mạng chặn Google có thể treo request chứ không báo lỗi
+         ngay (jsdom, mạng di động yếu, DNS bị chặn). Không có trần này thì nút
+         Kiểm tra đứng im mãi và người dùng không biết đang chờ cái gì. */
+      setTimeout(no, 8000);
+      document.head.appendChild(sc);
+    });
+
+    loading.then(function () {
+      out.push('✓ Tải được thư viện Google');
+      redraw();
+      /* lớp 2 — mở hộp chọn tài khoản. Nếu origin chưa khai, Google gọi
+         callback với error='invalid_request' / hiện "Access blocked" và
+         KHÔNG có credential. Đó là dấu hiệu chắc nhất của origin_mismatch. */
+      return new Promise(function (resolve) {
+        var settled = false;
+        function finish(res) { if (settled) return; settled = true; resolve(res); }
+        try {
+          window.google.accounts.id.initialize({
+            client_id: cid,
+            auto_select: false,
+            cancel_on_tap_outside: true,
+            callback: function (resp) {
+              if (resp && resp.credential) finish({ credential: resp.credential });
+              else finish({ error: (resp && resp.error) || 'Google không trả thẻ đăng nhập' });
+            },
+          });
+          window.google.accounts.id.prompt(function (notice) {
+            /* hộp không hiện được ⇒ KHÔNG phải lỗi origin; là do trình duyệt chặn
+               third-party cookie / người dùng đã tắt "One Tap". Nói đúng bệnh. */
+            if (notice && ((notice.isNotDisplayed && notice.isNotDisplayed()) || (notice.isSkipped && notice.isSkipped()))) {
+              finish({ suppressed: true, reason: (notice.getNotDisplayedReason && notice.getNotDisplayedReason()) || (notice.getSkippedReason && notice.getSkippedReason()) || 'không rõ' });
+            } else if (notice && notice.isDismissed && notice.isDismissed()) {
+              finish({ dismissed: true });
+            }
+          });
+          /* người dùng có thể bỏ qua hộp — coi như "chưa kết luận", không phải lỗi */
+          setTimeout(function () { finish({ timeout: true }); }, 12000);
+        } catch (e) {
+          finish({ error: String((e && e.message) || e) });
+        }
+      });
+    }).then(function (r) {
+      if (r.credential) {
+        out.push('✓ Google đã trả thẻ đăng nhập ⇒ domain ' + O + ' ĐƯỢC KHAI trong Google Console');
+        out.push('… đang nhờ Worker kiểm thẻ…');
+        redraw();
+        return apiCall('/api/auth/google', { method: 'POST', body: { credential: r.credential }, auth: false, timeout: 20000 })
+          .then(function (j) {
+            out.push('✓ Worker nhận thẻ, đăng nhập được: ' + ((j && j.user && (j.user.email || j.user.name)) || '(không rõ)'));
+            done('Đăng nhập Google CHẠY ĐƯỢC. Không cần sửa gì.', false);
+          })
+          .catch(function (e) {
+            out.push('✗ Worker TỪ CHỐI thẻ: ' + ((e && e.message) || e));
+            out.push('⇒ Thường là GOOGLE_CLIENT_ID của Worker KHÁC Client ID trang đang dùng.');
+            out.push('Sửa: xem Client ID Worker đang có ở /api/health, so với ô bên dưới.');
+            done('Đăng nhập Google hỏng ở phía Worker — xem 3 dòng trên.', true);
+          });
+      }
+      if (r.suppressed) {
+        out.push('Google KHÔNG hiện hộp chọn tài khoản. Lý do nó báo: ' + r.reason);
+        out.push('⇒ Đây KHÔNG phải lỗi domain. Thường là trình duyệt chặn cookie bên thứ ba,');
+        out.push('  hoặc Google chưa tin domain này. Thử: mở web ở tab Ẩn danh rồi bấm Đăng nhập.');
+        out.push('  Nếu Ẩn danh cũng vậy ⇒ khai ' + O + ' vào Google Console (mục JavaScript origins).');
+        return done('Google không hiện hộp đăng nhập — xem 4 dòng trên.', true);
+      }
+      if (r.dismissed) { out.push('Bạn đã đóng hộp Google ⇒ chưa kết luận được.'); return done('Đã đóng hộp kiểm tra — bấm lại nếu muốn kiểm.', false); }
+      if (r.timeout) { out.push('Hộp Google không hiện trong 12 giây ⇒ coi như domain CHƯA được khai.'); out.push('⇒ Khai ' + O + ' vào Google Console → Authorized JavaScript origins.'); return done('Google không phản hồi — nhiều khả năng domain chưa được khai.', true); }
+      out.push('✗ Google báo lỗi: ' + r.error);
+      if (/invalid|origin|blocked|400/i.test(String(r.error))) {
+        out.push('⇒ Đúng dấu hiệu sai domain (origin_mismatch). Cần khai: ' + O);
+      }
+      done('Google từ chối — xem 2 dòng trên.', true);
+    }).catch(function (e) {
+      out.push('✗ ' + ((e && e.message) || e));
+      done('Không kiểm tra được đăng nhập Google.', true);
+    });
+  }
+
   function realAuthSave() {
     if (!ensureOnline()) return;
     var a = S.authCfg || {};
@@ -3121,6 +3245,7 @@
     'uid-rewrite': realUidRewrite,
     'uid-spaces': realUidSpaces,
     'uid-undo': realUidUndo,
+    'auth-probe': realAuthProbe,
     'uid-all': realUidAll,
     'auth-provider': function (el) { realAuthProvider(String(el.dataset.id || '')); },
     'auth-save': realAuthSave,
