@@ -29,8 +29,22 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BUNDLE = path.join(ROOT, 'worker', 'cms.bundle.js');
+/* `cms.bundle.js` bị .gitignore (là tệp SINH RA lúc deploy), nên CI không có
+   sẵn và `npm run build` cũng không sinh nó. Bản đầu bài này thoát lỗi khi
+   thiếu ⇒ CI đỏ vì lý do không liên quan tới mã. Nay tự build một lần. */
+const BUILT_HERE = !fs.existsSync(BUNDLE);
+function cleanupBuilt() { if (BUILT_HERE) { try { fs.unlinkSync(BUNDLE); } catch (e) {} } }
+if (BUILT_HERE) {
+  const { execFileSync } = await import('node:child_process');
+  try {
+    execFileSync(process.execPath, [path.join(ROOT, 'tools', 'build_worker.mjs')], { cwd: ROOT, stdio: 'pipe' });
+  } catch (e) {
+    console.error('✗ không build được worker/cms.bundle.js: ' + String(e && e.message || e));
+    process.exit(1);
+  }
+}
 if (!fs.existsSync(BUNDLE)) {
-  console.error('✗ thiếu worker/cms.bundle.js — chạy `npm run build:worker` trước.');
+  console.error('✗ vẫn thiếu worker/cms.bundle.js sau khi build.');
   process.exit(1);
 }
 
@@ -131,6 +145,8 @@ const check = (ok, msg) => { if (!ok) fails.push(msg); };
 
 if (fails.length) {
   fails.forEach((f) => console.error('✗ ' + f));
+  cleanupBuilt();
   process.exit(1);
 }
+cleanupBuilt();
 console.log('ĐẠT: KV rỗng ⇒ 404 "chưa có dữ liệu" (KHÔNG phải 500 trắng trang) cho registry, truyện, ảnh; KV có dữ liệu vẫn 200; KV hỏng vẫn trả JSON có CORS; thiếu binding ⇒ 503 kèm chỉ dẫn.');
