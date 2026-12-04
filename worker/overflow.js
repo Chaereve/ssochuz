@@ -598,7 +598,13 @@ export async function migrateOverflow(env, opts) {
 export async function readImage(env, id) {
   if (!env || !env.CZ_KV) return null;
   env = await resolveEnv(env);
-  const { value, metadata } = await env.CZ_KV.getWithMetadata('img:' + id, { type: 'text' });
+  /* Cùng bệnh: KV trả null (ảnh chưa có) ⇒ destructure văng ⇒ 500 thay vì trả
+     ảnh dự phòng. Kiểm trước. */
+  const gotMeta = await env.CZ_KV.getWithMetadata('img:' + id, { type: 'text' }).catch(() => null);
+  const value = gotMeta ? gotMeta.value : null;
+  /* `metadata` không dùng ở hàm này — giữ tên để không đổi hành vi nếu sau này
+     có người dùng tới. */
+  const metadata = gotMeta ? gotMeta.metadata : null;
   if (value == null) return null;
   if (value.charAt(0) === '{') {
     try {

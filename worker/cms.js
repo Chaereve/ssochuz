@@ -1728,7 +1728,14 @@ async function purgeChapterCache(org, rawSlug, idx, all) {
 }
 async function getKV(env, key, cors, cacheSec, mode) {
   if (!env.CZ_KV) return noKV(cors);
-  const { value, metadata } = await env.CZ_KV.getWithMetadata(key, { type: 'text' });
+  /* LỖI ĐÃ SỬA (05/12/2026): destructure thẳng `getWithMetadata(...)` mà không
+     kiểm kết quả. Khi khoá CHƯA CÓ, Cloudflare KV trả `null` ⇒
+     "Cannot destructure property 'value' of null" ⇒ 500 cho CẢ /api/registry,
+     tức TOÀN BỘ TRANG TRẮNG, và câu lỗi không nói gì về nguyên nhân thật.
+     Chỉ cần deploy lần đầu với KV mới/rỗng là trúng ngay. Nay kiểm trước. */
+  const got = await env.CZ_KV.getWithMetadata(key, { type: 'text' }).catch(() => null);
+  const value = got ? got.value : null;
+  const metadata = got ? got.metadata : null;
   if (value == null) return json({ ok: false, error: 'chưa có dữ liệu cho khoá ' + key }, { status: 404, cors });
   let publicValue = value;
   if (key === 'registry') {
@@ -1977,7 +1984,11 @@ async function getBookPublic(req, env, cors) {
   }
   return await edgeCached(req, cors, EDGE_TTL.book, async () => {
     if (!env.CZ_KV) return noKV(cors);
-    const { value, metadata } = await env.CZ_KV.getWithMetadata('book:' + slug, { type: 'text' });
+    /* Cùng bệnh với getKV(): destructure khi KV trả null ⇒ 500 thay vì 404,
+       và trang đọc truyện trắng. Kiểm trước. */
+    const gotMeta = await env.CZ_KV.getWithMetadata('book:' + slug, { type: 'text' }).catch(() => null);
+    const value = gotMeta ? gotMeta.value : null;
+    const metadata = gotMeta ? gotMeta.metadata : null;
     if (value == null) return json({ ok: false, error: 'chưa có dữ liệu cho khoá book:' + slug }, { status: 404, cors });
     const got = await materializeBookChecked(env, value, slug);
     /* KV có khoá mà không đọc được ⇒ 502 kèm tên biến thiếu (KHÔNG phải 404:
