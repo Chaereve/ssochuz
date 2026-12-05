@@ -102,6 +102,10 @@ jobs:
           # Chẩn đoán TRƯỚC khi deploy: nếu thiếu mã tài khoản thì nói thẳng, thay
           # vì để wrangler chết với thông báo chung chung. `set -e` từ chối để
           # bước này tự quyết định mã thoát.
+          # 05/12/2026: bước này từng có HAI lỗi tự gây (đã sửa): truyền
+          # `--outdir` cho `deploy` THẬT (cờ đó chỉ dành cho --dry-run) và dùng
+          # cú pháp thay thế `|` trong `sed`, thứ mà grep/sed trên macOS hiểu
+          # khác GNU. Bài học: phần chẩn đoán cũng là mã, cũng phải chạy được.
           if [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
             # Đọc mã từ wrangler.toml như tools/check_quota.mjs — cùng một nguồn.
             ID=$(grep -oE '^[[:space:]]*CLOUDFLARE_ACCOUNT_ID[[:space:]]*=[[:space:]]*"[0-9a-f]{32}"' wrangler.toml | grep -oE '[0-9a-f]{32}' | head -1)
@@ -114,13 +118,21 @@ jobs:
           fi
           # `2>&1 | tee` + `PIPESTATUS`: log luôn hiện ở đây (không phụ thuộc việc
           # tải log của run), và mã thoát là của wrangler chứ không phải của tee.
-          npx --yes wrangler@4.168.0 deploy --outdir /tmp/wrangler-out 2>&1 | tee /tmp/deploy.log
+          npx --yes wrangler@4.168.0 deploy 2>&1 | tee /tmp/deploy.log
           CODE=${PIPESTATUS[0]}
           if [ "$CODE" -ne 0 ]; then
             echo "::error::wrangler deploy lỗi (mã $CODE). Ba nguyên nhân hay gặp, xem ngay dòng cuối của log trên:"
             echo "  1) token thiếu quyền **Edit Cloudflare Workers** (hoặc token đã bị thu hồi) ⇒ tạo lại token theo template đó;"
             echo "  2) sai mã tài khoản (mã thuộc tài khoản khác) ⇒ kiểm ở Workers & Pages, cột phải của dashboard;"
             echo "  3) tài khoản chưa bật R2 / chưa có bucket ssochuz-blobs ⇒ xem thông báo 'bucket' trong log."
-            grep -iE 'error|invalid|not found|unauthor|forbidden|429|bucket' /tmp/deploy.log | tail -5 || true
+            # In dòng lỗi thành ANNOTATION, không chỉ vào log: log của run có thể
+            # bị chuyển sang kho khác và không tải được (đúng ca 05/12/2026 —
+            # deploy đỏ mà không đọc được vì sao), còn annotation thì LUÔN đọc
+            # được qua API của check-run. Gộp về MỘT dòng vì annotation không
+            # nhận xuống dòng.
+            MATCH=$(grep -iE 'error|invalid|not found|unauthor|forbidden|429|bucket' /tmp/deploy.log | tail -3 | tr '\n' ' ' | tr -d '\r' | cut -c1-800 || true)
+            echo "::error title=wrangler deploy::$MATCH"
+            echo "--- 5 dòng cuối của log ---"
+            tail -5 /tmp/deploy.log || true
           fi
           exit "$CODE"

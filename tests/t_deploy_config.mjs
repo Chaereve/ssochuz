@@ -111,6 +111,21 @@ if (!existsSync(wfPath)) {
     'bước Deploy phải tự lấy mã tài khoản từ worker/wrangler.toml khi biến môi trường trống (người dùng chỉ phải đặt MỘT secret)');
   ok(/Edit Cloudflare Workers/.test(wf), 'thông báo lỗi deploy phải nêu nguyên nhân "token thiếu quyền Edit Cloudflare Workers"');
   ok(/bucket/.test(wf), 'thông báo lỗi deploy phải nêu nguyên nhân R2/bucket (tài khoản chưa bật R2 là ca thật)');
+  /* 05/12/2026 — chính bước chẩn đoán đã có hai lỗi tự gây, cả hai đều làm deploy
+     ĐỎ vì lý do không liên quan gì tới mã Worker:
+       (a) `wrangler deploy --outdir …` — `--outdir` chỉ dành cho `--dry-run`;
+       (b) `sed`/`grep` với cú pháp thay thế riêng của GNU.
+     Và log run có thể không tải được ⇒ lỗi phải thành ANNOTATION. */
+  /* bỏ dòng --dry-run: cờ --outdir ở đó là ĐÚNG (wrangler chỉ nhận --outdir khi
+     dry-run). Chỉ lệnh deploy THẬT mới bị kiểm. */
+  const deployLine = (wf.match(/npx --yes wrangler@\d+\.\d+\.\d+ deploy[^\n]*/g) || [])
+    .filter((l) => !/--dry-run/.test(l));
+  ok(deployLine.length >= 1, 'phải thấy lệnh deploy thật');
+  ok(!deployLine.some((l) => /--outdir/.test(l)),
+    'lệnh `wrangler deploy` THẬT không được có --outdir (cờ đó chỉ dành cho --dry-run ⇒ deploy đỏ vì lý do không liên quan)');
+  ok(/::error title=wrangler deploy::/.test(wf),
+    'lỗi deploy phải phát ra ANNOTATION (không chỉ ghi vào log) — log của run có thể không tải được, annotation thì luôn đọc được');
+  ok(/PIPESTATUS\[0\]/.test(wf), 'mã thoát phải lấy từ PIPESTATUS[0], không phải mã của tee');
 }
 
 /* ---------- 2b. mã tài khoản Cloudflare sống trong [vars] ---------- */
@@ -139,6 +154,12 @@ if (!existsSync(qPath)) {
   ok(/permissions:/.test(qCode) && /contents:\s*read/.test(qCode), 'quota.yml phải khai permissions: contents: read');
   ok(!/contents:\s*write/.test(qCode), 'quota.yml KHÔNG được có contents: write — công cụ đo chỉ đọc, không được có khả năng commit');
   ok(!/secrets\..*\|\|.*echo|set -x/.test(qCode), 'quota.yml không được in token ra log');
+  /* Cùng lý do với deploy: ngưỡng 70% phải thành ANNOTATION, không chỉ nằm trong
+     bản tóm tắt của run. Và mã tài khoản phải lấy được từ wrangler.toml ⇒ chủ
+     trang chỉ cần MỘT secret, đúng như hướng dẫn đã viết. */
+  ok(/::warning title=/.test(qCode), 'quota.yml phải phát cảnh báo 70% thành ANNOTATION (bản tóm tắt của run có thể không mở được)');
+  ok(/CLOUDFLARE_ACCOUNT_ID/.test(qCode) && /wrangler\.toml/.test(qCode),
+    'quota.yml phải tự lấy mã tài khoản từ worker/wrangler.toml khi Variable trống');
 }
 const mcPath = path.join(ROOT, '.github', 'workflows', 'mirror-covers.yml');
 if (existsSync(mcPath)) {

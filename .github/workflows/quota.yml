@@ -63,6 +63,16 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -uo pipefail
+          # Mã tài khoản: nếu repo không đặt Variable thì lấy từ wrangler.toml —
+          # CÙNG nguồn với tools/check_quota.mjs (một chỗ, không phải hai chỗ để
+          # lệch). Nhờ vậy chủ trang chỉ phải đặt MỘT secret.
+          if [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            ID=$(grep -oE '^[[:space:]]*CLOUDFLARE_ACCOUNT_ID[[:space:]]*=[[:space:]]*"[0-9a-f]{32}"' worker/wrangler.toml | grep -oE '[0-9a-f]{32}' | head -1)
+            if [ -n "$ID" ]; then
+              echo "CLOUDFLARE_ACCOUNT_ID: dùng mã trong worker/wrangler.toml"
+              export CLOUDFLARE_ACCOUNT_ID="$ID"
+            fi
+          fi
           if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
             echo "::warning::Chưa đặt CLOUDFLARE_API_TOKEN (secret) — chỉ đo được phần không cần token. Hướng dẫn: docs/reports/BAY-BUOC-CHU-TRANG-2026-12-04.md §2."
           fi
@@ -76,5 +86,8 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           if grep -q '⚠ ' quota.txt; then
-            echo "::warning::Có mục đã chạm ngưỡng 70% — xem bảng trong bản tóm tắt của run này."
+            # Cảnh báo cũng phát ra ANNOTATION: bản tóm tắt của run có thể không
+            # mở được (log/summary có lúc không tải nổi), annotation thì luôn đọc được.
+            ONE=$(grep '⚠ ' quota.txt | head -3 | tr '\n' ' ' | tr -d '\r' | cut -c1-600)
+            echo "::warning title=Hạn mức Cloudflare::$ONE"
           fi
