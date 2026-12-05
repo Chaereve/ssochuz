@@ -31,14 +31,18 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # 06/12/2026: ghim ubuntu-24.04 thay cho ubuntu-latest. Today ubuntu-latest đã
+    # trỏ sang 26.04 (log run 05/12 ghi 'Image: ubuntu-26.04'), mà 26.04 đổi
+    # ImageMagick/apt và có thể bỏ python3 sẵn có — ba thứ mà mirror + test đang
+    # dựa vào. Ghim để bản chạy không tự đổi dưới chân; nâng có chủ đích sau.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: npm
@@ -70,13 +74,13 @@ jobs:
   # lý do môi trường; KHÔNG chặn deploy cho tới khi xanh ổn định vài lần (bỏ
   # dòng continue-on-error lúc đó). Chạy độc lập với job `test`.
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     continue-on-error: true
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
 
@@ -89,7 +93,7 @@ jobs:
         working-directory: tests
 
       - name: Cache Chromium của Playwright
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('tests/package-lock.json') }}

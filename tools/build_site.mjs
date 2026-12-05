@@ -37,7 +37,10 @@ for (const dir of ['data/book', 'truyen']) {
    soi; lịch sử git bình thường nên cần vẫn lấy lại được. tests/t_react.js vẫn giữ
    để khoá "không trang nào tải cz-react.js". cz-stickers.js: chỉ khối bình luận
    (trang truyện + trình đọc) dùng, trang chủ không nạp nữa. */
-const JS = ['cz-app.js', 'cz-auth.js', 'cz-stickers.js', 'cz-personal.js', 'cz-home.js', 'cz-story.js', 'cz-people.js', 'cz-space.js',
+const JS = ['cz-app.js', 'cz-auth.js', 'cz-stickers.js', 'cz-personal.js', 'cz-home.js',
+  /* 06/12/2026: khối Lịch ra chương tách khỏi cz-home.js (tệp đó đã ở 99%
+     trần 35 kB). Chỉ trang chủ nạp — xem src/cz-sched.js. */
+  'cz-sched.js', 'cz-story.js', 'cz-people.js', 'cz-space.js',
   'cz-dice.js', /* 2026-10-29: hero banner dùng chung (chỉ trang chủ nạp) */
   'cz-hero.js', 'cz-series.js', /* §42: chỉ /the-loai/ nạp */
   'cz-genres.js'];

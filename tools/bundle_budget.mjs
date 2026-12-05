@@ -10,6 +10,11 @@ export const BUNDLE_BUDGETS = {
   'cz-app.js':       { warnKb: 110, maxKb: 125 },
   'cz-auth.js':      { warnKb: 28,  maxKb: 35 },
   'cz-home.js':      { warnKb: 28,  maxKb: 35 },
+  /* 06/12/2026: khối Lịch ra chương tách sang src/cz-sched.js khi cz-home.js
+     chạm 99% trần. cz-sched.js chỉ trang chủ nạp; trần đặt theo mức hiện tại
+     (~11 kB) + chỗ thở, KHÔNG phải chỗ để nhét thêm khối khác. Tổng trang
+     chủ không đổi (cùng số byte, chỉ chia hai tệp). */
+  'cz-sched.js':     { warnKb: 11,  maxKb: 14 },
   'cz-story.js':     { warnKb: 78,  maxKb: 90 },
   'cz-people.js':    { warnKb: 10,  maxKb: 15 },
   'cz-genres.js':    { warnKb: 4,   maxKb: 8 },   /* §42: /the-loai/ — danh sách thể loại */
