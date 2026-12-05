@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>I Grant My Wish · ssochuz library</title>
+<meta name="description" content="Đọc truyện I Grant My Wish trên ssochuz library.">
+<link rel="canonical" href="https://ssochuz.pages.dev/truyen/i-grant-my-wish/">
+<meta property="og:type" content="book">
+<meta property="og:site_name" content="ssochuz library">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="I Grant My Wish">
+<meta property="og:description" content="Đọc truyện I Grant My Wish trên ssochuz library.">
+<meta property="og:image" content="https://ssochuz.pages.dev/assets/covers/07b704cf.webp">
+<meta property="og:url" content="https://ssochuz.pages.dev/truyen/i-grant-my-wish/">
+<meta property="book:author" content="PEONY">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="I Grant My Wish">
+<meta name="twitter:description" content="Đọc truyện I Grant My Wish trên ssochuz library.">
+<meta name="twitter:image" content="https://ssochuz.pages.dev/assets/covers/07b704cf.webp">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"I Grant My Wish","inLanguage":"vi","url":"https://ssochuz.pages.dev/truyen/i-grant-my-wish/","image":"https://ssochuz.pages.dev/assets/covers/07b704cf.webp","description":"Đọc truyện I Grant My Wish trên ssochuz library.","author":{"@type":"Person","name":"PEONY"}}</script>
+<meta name="theme-color" content="#14110e">
+<link rel="icon" type="image/png" href="/ssochuz.png?v=1">
+<link rel="apple-touch-icon" href="/ssochuz.png?v=1">
+<link rel="manifest" href="/manifest.webmanifest">
+  <!-- N13: bỏ preconnect Firestore — không còn đọc thẳng Firestore từ máy khách -->
+<link rel="stylesheet" href="/cz.css?v=20261201c2">
+<!-- CSS riêng của trang truyện/trang đọc (tách khỏi cz.css ngày 2026-11-26):
+     trang khác không nạp tệp này. Thứ tự quan trọng — phải đứng SAU cz.css. -->
+<link rel="stylesheet" href="/cz-reader.css?v=20261201c2">
+</head>
+<body class="spage">
+
+<header id="hdr"></header>
+
+<!-- ==================== TRANG TRUYỆN ==================== -->
+<main id="story" class="wrap" aria-live="polite">
+  <nav class="crumb" id="crumb"><a href="/">Trang chủ</a></nav>
+  <section class="shero" id="shero"></section>
+
+  <!-- hai khối nội dung, chuyển bằng thanh tab có gạch chân trượt -->
+  <div class="storytabs" id="storyTabs" role="tablist" aria-label="Nội dung truyện">
+    <span class="ink" id="stInk" aria-hidden="true"></span>
+    <button class="stab" id="tabInfo" data-tab="info" role="tab" aria-selected="false">Thông tin</button>
+    <button class="stab on" data-tab="chap" role="tab" aria-selected="true">Danh sách chương<span class="ct" id="tabChapCt"></span></button>
+  </div>
+
+  <section class="sec" id="chapSec">
+    <div class="chapbar" id="chapBar">
+      <label class="search"><span data-ic="search"></span>
+        <input id="chapQ" placeholder="Tìm số chương hoặc tên chương…" aria-label="Tìm số chương hoặc tên chương" autocomplete="off" spellcheck="false">
+      </label>
+      <button class="sortbtn" id="chapSort" type="button" data-sort="old" title="Đổi thứ tự chương" aria-label="Thứ tự chương: cũ nhất trước — bấm để đổi"><span class="si" data-ic="up"></span><span class="lbl">Cũ nhất</span></button>
+      <span class="jumpin">
+        <label for="chapJump">Tới chương</label>
+        <input id="chapJump" type="number" min="1" inputmode="numeric" placeholder="số" aria-label="Số chương cần tới">
+        <button class="goic" id="chapGo" type="button" title="Tới chương vừa nhập" aria-label="Tới chương vừa nhập"><span data-ic="right"></span></button>
+      </span>
+    </div>
+    <div class="chapgrid" id="chapGrid"></div>
+  </section>
+
+  <!-- Không đặt lại tiêu đề “Thông tin truyện” ở đây: thanh tab ngay trên đã là
+       tên của khối. Một h2 lặp lại nhãn tab làm cấp bậc trang rối (ba cỡ chữ
+       cùng nói một việc) nên bỏ; khối lấy tên từ chính nút tab qua aria-labelledby. -->
+  <section class="sec" id="pane-info" hidden aria-labelledby="tabInfo">
+    <!-- ĐÍCH NEO của nhãn "+N" trên thẻ trang chủ: /truyen/<slug>/#thong-tin.
+         Phải là THẺ RIÊNG và có id NGAY trong HTML tĩnh — trình duyệt chỉ cuộn
+         tới neo có sẵn lúc tải; gắn id bằng JS thì đã quá muộn. Đặt trong
+         #pane-info để id #pane-info (3 chỗ mã đang dùng) không bị đổi. -->
+    <span id="thong-tin" class="anchor" aria-hidden="true"></span>
+    <div class="info" id="storyInfo"></div>
+  </section>
+
+  <!-- ĐÁNH GIÁ & BÌNH LUẬN TRUYỆN — ngay dưới danh sách chương -->
+  <section class="cmts" id="pane-cmt" aria-label="Đánh giá &amp; bình luận">
+    <div id="giscus"></div>
+  </section>
+
+</main>
+
+<!-- ==================== TRANG ĐỌC ==================== -->
+<section id="rd" aria-live="polite">
+  <header class="rdbar" id="rdBar">
+    <div class="in">
+      <button class="ibo" id="rdBack" title="Về trang truyện (Esc)" aria-label="Về trang truyện" aria-keyshortcuts="Escape"></button>
+      <div class="ttl"><b id="rdTitle">Đang tải…</b><span id="rdSub"></span></div>
+      <span class="rdpct" id="rdPct" title="phần chương đã đọc">0%</span>
+      <div class="tools">
+        <button class="ibo" id="rdPrev" title="Chương trước (←)" aria-label="Chương trước"></button>
+        <button class="ibo" id="rdNext" title="Chương tiếp theo (→)" aria-label="Chương tiếp theo"></button>
+        <span class="tsep" aria-hidden="true"></span>
+        <button class="ibo" id="rdToc" title="Danh sách chương (L)" aria-label="Danh sách chương" aria-keyshortcuts="L"></button>
+        <button class="ibo" id="rdMark" title="Đánh dấu chương (B)" aria-label="Đánh dấu chương" aria-keyshortcuts="B"></button>
+        <button class="ibo" id="rdSet" title="Cài đặt đọc" aria-label="Cài đặt đọc"></button>
+        <button class="ibo" id="rdFocus" title="Chế độ tập trung (F)" aria-label="Chế độ tập trung" aria-keyshortcuts="F"></button>
+      </div>
+    </div>
+    <div class="rdprog"><i id="rdProgFill"></i></div>
+  </header>
+  <div class="rdhead">
+    <nav class="rdcrumb" id="rdCrumb"></nav>
+    <h1 id="rdHead">—</h1>
+    <div class="rdmeta" id="rdMeta"></div>
+  </div>
+  <article class="rtext" id="rdText"></article>
+  <div class="rend" id="rdEnd"></div>
+  <div class="ract" id="rdActs"></div>
+  <nav class="rnav" id="rdNav"></nav>
+  <!-- BÌNH LUẬN NGAY TRONG TRANG ĐỌC (theo từng chương) — cz-story.js dựng nội dung -->
+  <section class="rdcmts" id="rdCmts" aria-label="Bình luận chương này"></section>
+</section>
+
+<footer id="ftr"></footer>
+<button id="toTop" aria-label="Lên đầu trang"></button>
+<div class="toastline" id="rdToast" role="status" aria-live="polite"></div>
+
+<!-- ngăn kéo: mục lục + cài đặt đọc -->
+<div class="sheet" id="tocSheet">
+  <div class="scrim" data-shut></div>
+  <div class="pan" role="dialog" aria-label="Mục lục">
+    <div class="ph"><h4 id="tocName">Mục lục</h4><span class="sm muted" id="tocSub"></span><button class="ibo" data-shut title="Đóng" aria-label="Đóng"></button></div>
+    <label class="dsearch"><span data-ic="search"></span><input id="tocQ" placeholder="Tìm chương…" aria-label="Tìm chương" autocomplete="off"></label>
+    <div class="pb toc" id="tocList"></div>
+    <div class="toc-foot" id="tocFoot"></div>
+  </div>
+</div>
+<div class="sheet" id="setSheet">
+  <div class="scrim" data-shut></div>
+  <div class="pan" role="dialog" aria-label="Cài đặt đọc">
+    <div class="ph"><h4>Cài đặt đọc</h4><button class="ibo" data-shut title="Đóng" aria-label="Đóng"></button></div>
+    <div class="pb" id="setBody"></div>
+  </div>
+</div>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Ảnh phóng to — bấm Esc hoặc bấm ra ngoài để đóng" tabindex="-1"><img alt="Ảnh trong chương"></div>
+
+<script src="/cz-config.js?v=20261012n"></script>
+<script src="/cz-stickers.js?v=20261012n"></script>
+<script src="/cz-app.js?v=20261201a8"></script>
+<script src="/cz-auth.js?v=20261201a1"></script>
+<script src="/cz-personal.js?v=20261013notif1"></script>
+<script src="/cz-story.js?v=20261205z7"></script>
+</body>
+</html>
