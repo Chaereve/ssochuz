@@ -183,6 +183,23 @@ Bài kiểm `tests/t_deploy_config.mjs` khoá cả hai điều trên: lịch b�
 ngoài — nên bước deploy nay **tự in nguyên nhân thành annotation** (đọc được
 ngay trên trang run, không cần tải log).
 
+> **ĐÃ TÌM RA NGUYÊN NHÂN (05/12/2026):** Cloudflare trả
+> `R2 bucket 'ssochuz-blobs' not found … [code: 10085]` ⇒ deploy hỏng **không
+> phải vì token**, mà vì tài khoản **chưa có bucket `ssochuz-blobs`** mà
+> `worker/wrangler.toml` khai. Token thì **đang đúng** (đã deploy được nhiều lần
+> trước đó). Việc cần làm đúng là **bước 0** dưới đây.
+
+**Bước 0 (làm trước, ~30 giây): tạo bucket R2**
+
+1. Mở <https://dash.cloudflare.com> → chọn tài khoản → cột trái chọn **R2**.
+2. Nếu R2 hỏi **Enable R2 / bật R2**: bấm bật (miễn phí 10 GB, **không cần thẻ**).
+3. **Create bucket** → **Bucket name**: gõ đúng chữ thường
+   `ssochuz-blobs` → **Create bucket**.
+   (Đúng từng ký tự: `ssochuz` + `-blobs`. Tên khác là deploy vẫn hỏng.)
+4. Xong. Không cần tạo khoá gì thêm — Worker dùng chính token deploy đã có.
+
+Rồi bấm deploy:
+
 **Cách làm (1 phút):**
 
 1. Repo → tab **Actions** → chọn **Deploy Worker** (cột trái) → nút **Run

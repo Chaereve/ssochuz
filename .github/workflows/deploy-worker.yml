@@ -150,10 +150,46 @@ jobs:
               echo "bucket hiện có: $NAMES"
               case " $NAMES " in
                 *" ssochuz-blobs "*) echo "✓ có bucket ssochuz-blobs" ;;
-                *) echo "::error title=Thiếu bucket ssochuz-blobs::Worker có binding CZ_R2 trỏ tới bucket \"ssochuz-blobs\" nhưng tài khoản không có bucket đó ⇒ deploy hỏng. Tạo: Cloudflare → R2 → Create bucket → ssochuz-blobs." ;;
+                *) echo "::error title=Thiếu bucket ssochuz-blobs::Worker có binding CZ_R2 trỏ tới bucket \"ssochuz-blobs\" nhưng tài khoản không có bucket đó ⇒ deploy SẼ hỏng với code 10085. Tạo ngay: Cloudflare → R2 → Create bucket → ssochuz-blobs (một lần, ~30 giây)." ;;
               esac
             fi
           fi
+
+      # Ghi bản tóm tắt bằng tiếng Việt: bản tóm tắt của run (tab Summary) là chỗ
+      # DUY NHẤT luôn mở được. 05/12/2026: phải mò ba run mới biết bệnh là
+      # "R2 bucket 'ssochuz-blobs' not found [code: 10085]" nằm trong annotation
+      # tiếng Anh; từ nay câu đó được dịch sẵn ra một dòng việc-cần-làm.
+      - name: Tóm tắt kết quả (tiếng Việt)
+        if: always()
+        run: |
+          set +e
+          {
+            echo '### Deploy Worker'
+            if [ -f /tmp/deploy.log ]; then
+              if grep -q '10085' /tmp/deploy.log; then
+                echo ''
+                echo '**Chưa có bucket R2 `ssochuz-blobs`** (Cloudflare code 10085).'
+                echo ''
+                echo 'Worker khai `[[r2_buckets]] → ssochuz-blobs` nên deploy từ chối cho tới khi bucket có thật.'
+                echo 'Sửa (một lần, ~30 giây): Cloudflare Dashboard → **R2** → **Create bucket** → tên đúng `ssochuz-blobs` → Create.'
+                echo ''
+                echo 'Muốn tạm bỏ R2: xoá khối `[[r2_buckets]]` (3 dòng) trong `worker/wrangler.toml` rồi merge — nhưng khi đó ảnh mới lại quay về KV/Supabase.'
+              elif grep -qiE 'Authentication|unauthor|10000|403' /tmp/deploy.log; then
+                echo ''
+                echo '**Token Cloudflare không dùng được** cho việc deploy (cần quyền **Account · Workers Scripts · Edit**).'
+                echo 'Sửa: My Profile → API Tokens → sửa token đang dùng → thêm quyền đó (hoặc tạo token từ template "Edit Cloudflare Workers") → cập nhật secret `CLOUDFLARE_API_TOKEN`.'
+              else
+                echo ''
+                echo 'Lỗi khác — ba dòng cuối của log:'
+                echo '```'
+                tail -3 /tmp/deploy.log 2>/dev/null | sed -e 's/\x1b\[[0-9;]*m//g'
+                echo '```'
+              fi
+            else
+              echo ''
+              echo 'Không tới được bước deploy (xem dòng đỏ phía trên).'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Deploy
         working-directory: worker

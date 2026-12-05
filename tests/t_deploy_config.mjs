@@ -145,6 +145,16 @@ if (!existsSync(wfPath)) {
   ok(/r2\/buckets/.test(checkStep), 'bước kiểm phải liệt kê /r2/buckets để bắt ca "chưa bật R2" (deploy sẽ hỏng)');
   ok(/ssochuz-blobs/.test(checkStep), 'bước kiểm phải kiểm đúng tên bucket ssochuz-blobs có trong danh sách');
   ok(/\|\| true/.test(checkStep), 'lệnh curl trong bước kiểm phải có `|| true` — mất mạng cũng không được làm chết bước chẩn đoán');
+  /* 05/12/2026 — NGUYÊN NHÂN THẬT, đọc được sau khi annotation hoạt động:
+       R2 bucket 'ssochuz-blobs' not found … [code: 10085]
+     tức là deploy hỏng vì tài khoản chưa có bucket, KHÔNG phải token. Bài học:
+     chẩn đoán phải dịch được mã lỗi của Cloudflare ra việc-cần-làm bằng tiếng
+     Việt, ở chỗ luôn mở được (bản tóm tắt của run), chứ không để người đọc tự
+     tra "10085" trong một annotation tiếng Anh. */
+  ok(/10085/.test(wf), 'workflow phải nhận diện mã lỗi Cloudflare 10085 (R2 bucket not found) và nói việc cần làm');
+  ok(/GITHUB_STEP_SUMMARY/.test(wf), 'phải ghi bản tóm tắt của run (tab Summary luôn mở được, khác log/annotation)');
+  ok(/if: always\(\)/.test(wf), 'bước tóm tắt phải có `if: always()` — nó phải chạy cả khi deploy đỏ');
+  ok(/Create bucket/.test(wf), 'bản tóm tắt phải nói rõ cách tạo bucket (Cloudflare → R2 → Create bucket)');
 }
 
 /* ---------- 2b. mã tài khoản Cloudflare sống trong [vars] ---------- */
