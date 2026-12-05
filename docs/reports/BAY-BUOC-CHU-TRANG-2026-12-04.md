@@ -175,6 +175,42 @@ Bài kiểm `tests/t_deploy_config.mjs` khoá cả hai điều trên: lịch b�
 
 ---
 
+## ③b. Một lần bấm để deploy Worker (nếu site chưa chạy mã mới)
+
+`main` đã có mã mới nhưng **Worker production vẫn có thể đang chạy bản cũ**: run
+**Deploy Worker** tự động ngày 05/12/2026 đã **đỏ** (bước `Deploy`, sau khi
+`--dry-run` qua). Nguyên nhân chưa đọc được vì log của run bị chuyển sang kho
+ngoài — nên bước deploy nay **tự in nguyên nhân thành annotation** (đọc được
+ngay trên trang run, không cần tải log).
+
+**Cách làm (1 phút):**
+
+1. Repo → tab **Actions** → chọn **Deploy Worker** (cột trái) → nút **Run
+   workflow** → **Run workflow**.
+2. Mở run vừa chạy. Đọc dòng **đỏ** ở đầu trang:
+   - **Xanh**: xong, không làm gì thêm.
+   - Đỏ mà annotation ghi **`unauthorized`/`forbidden`/`403`** ⇒ token thiếu
+     quyền. Vào Cloudflare → My Profile → API Tokens → sửa token đang dùng, thêm
+     quyền **Account · Workers Scripts · Edit** (hoặc tạo token từ template
+     **Edit Cloudflare Workers**) rồi cập nhật secret `CLOUDFLARE_API_TOKEN`.
+   - Đỏ mà ghi **`account`/`not found`** ⇒ mã tài khoản không khớp: xoá Variable
+     `CLOUDFLARE_ACCOUNT_ID` (nếu có) để nó dùng mã trong `worker/wrangler.toml`.
+   - Đỏ mà ghi **`R2`/`bucket`** ⇒ tài khoản chưa tạo bucket: Cloudflare → **R2**
+     → **Create bucket** → tên **`ssochuz-blobs`** → lưu.
+3. Không bấm được thì deploy tay ở máy có repo:
+
+   ```bash
+   cd worker && npx wrangler@4.168.0 deploy
+   ```
+
+   (cần `CLOUDFLARE_API_TOKEN` quyền Edit Cloudflare Workers trong môi trường.)
+
+> Vì sao cần: `npm run build` + deploy Pages chỉ đưa **trang tĩnh** lên. Sửa
+> `worker/*.js` mà không deploy Worker thì người đọc vẫn chạy mã cũ — đúng sự cố
+> 20/11 (bản vá RSS đã nằm trong git nhưng web vẫn trả ngày UTC).
+
+---
+
 ## ④ Đăng nhập: Supabase hay thẳng Google? (câu hỏi để sau, đừng đổi bây giờ)
 
 **Trả lời ngắn: giữ Supabase bây giờ. Chỉ đổi khi Supabase thật sự chặn đăng
@@ -243,6 +279,7 @@ nhập. Đổi provider là việc **một lần, có kế hoạch, có thể ph
 | ① | Bấm **“Sao lưu bìa về R2”** ở `/admin` → Kiểm tra dữ liệu | ~2 phút | `npm run check:quota` in *“✓ Không còn ảnh nào trỏ Supabase”* (bìa); 3 ảnh chương còn lại xử theo 3 dòng hướng dẫn ở mục ① |
 | ② | Tạo token **Account Analytics · Read** → đặt secret `CLOUDFLARE_API_TOKEN` → chạy workflow | ~1 phút | Run có **phần B** với bảng % trần |
 | ③ | *(đã xong trong repo)* | 0 | `mirror-covers.yml` có `schedule:`, `quota.yml` chỉ `contents: read` — CI khoá lại |
+| ③b | Actions → **Deploy Worker** → Run workflow (nếu site chưa chạy mã mới) | chủ trang, 1 phút | run xanh; đỏ thì annotation nói ngay thiếu quyền token / sai mã / chưa có bucket R2 |
 | ④ | Đổi đăng nhập sang Google — **chưa làm, chỉ khi cần** | — | xem mục ④: phải chuyển dữ liệu trước, không bấm một nút |
 
 Sau khi có ① và ②, bước tiếp theo là của máy: nếu request Worker ≥ 70% thì tính
