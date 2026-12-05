@@ -184,6 +184,99 @@ if (sbIndep.size) {
 }
 ok(Array.isArray(local.imageUrls.supabaseBooks), 'phải có danh sách slug còn ảnh Supabase để biết chạy lô mirror nào');
 
+/* ---------- A3. ẢNH TRONG CHƯƠNG: registry chỉ là nửa câu chuyện ---------- *
+ * Bản đầu của công cụ chỉ đếm registry. Ngay khi bìa đã mirror xong, nó in
+ * "0 còn trỏ Supabase" — trong khi HTML chương vẫn trỏ thẳng Supabase, tức là
+ * egress vẫn chảy đúng chỗ tốn tiền nhất. Phép đếm ở đây là ĐỘC LẬP: quét
+ * thẳng data/book/*.json, không dùng lại hàm của công cụ. */
+const chapIndep = { urls: 0, books: [] };
+for (const f of fs.readdirSync(path.join(ROOT, 'data', 'book'))) {
+  if (!f.endsWith('.json')) continue;
+  const raw = fs.readFileSync(path.join(ROOT, 'data', 'book', f), 'utf8');
+  const hits = new Set(raw.match(/https?:\/\/[^"'\s\\)<>]*supabase\.co[^"'\s\\)<>]*/gi) || []);
+  if (hits.size) { chapIndep.urls += hits.size; chapIndep.books.push(f.replace(/\.json$/, '')); }
+}
+ok(typeof local.chapterImagesSupabase === 'number', 'measureLocal() phải trả chapterImagesSupabase (số ảnh chương còn trỏ Supabase)');
+ok(local.chapterImagesSupabase === chapIndep.urls,
+  `số ảnh chương còn trỏ Supabase phải khớp phép quét độc lập data/book (${chapIndep.urls}), nhận: ${local.chapterImagesSupabase}`);
+ok(local.chapterImagesBooks.length === chapIndep.books.length,
+  `số BỘ có ảnh chương trỏ Supabase phải khớp (${chapIndep.books.length}), nhận: ${local.chapterImagesBooks.length}`);
+if (chapIndep.books.length) {
+  ok(local.chapterImagesBooks.every((x) => chapIndep.books.includes(x.slug)),
+    'phải nêu đúng slug của bộ có ảnh chương trỏ Supabase');
+}
+/* Ca "đã sạch": một bộ không có URL Supabase KHÔNG được xuất hiện trong danh sách. */
+ok(local.chapterImagesBooks.every((x) => x.urls > 0), 'không được liệt kê bộ có 0 ảnh Supabase (báo động giả)');
+/* Đột biến hay lọt: quét nhầm MỌI link http thành "Supabase" ⇒ số phồng lên hàng
+   nghìn và người vận hành tưởng phải chạy hàng trăm lô. Chặn bằng trần thực tế. */
+ok(local.chapterImagesSupabase < 100,
+  'ảnh chương Supabase phải là con số thật (~3), không phải "mọi ảnh ngoài": ' + local.chapterImagesSupabase);
+
+/* ---------- C2. MÃ TÀI KHOẢN: đọc từ wrangler.toml, không bắt chủ trang tự khai ---------- *
+ * `wrangler deploy` thay TOÀN BỘ biến thường bằng khối [vars] ⇒ mã tài khoản đặt
+ * tay trên dashboard sẽ biến mất sau mỗi lần deploy. Vì vậy nó nằm trong
+ * wrangler.toml cạnh SUPABASE_URL. Máy chủ đọc thẳng từ đó nghĩa là chủ trang chỉ
+ * cần chuẩn bị MỘT thứ (token). Sai ở đây = check:quota im lặng bỏ phần B, và
+ * người vận hành tưởng mình đang trong hạn mức trong khi chưa hề đo. */
+const tomlSrc = fs.readFileSync(path.join(ROOT, 'worker', 'wrangler.toml'), 'utf8');
+const accInToml = /^\s*CLOUDFLARE_ACCOUNT_ID\s*=\s*"([0-9a-f]{32})"/im.exec(tomlSrc);
+ok(!!accInToml, 'worker/wrangler.toml phải có CLOUDFLARE_ACCOUNT_ID = "<32 hex>" (không phải secret, để deploy không xoá)');
+ok(!!accInToml && accInToml[1] === 'a2093991b03038ce832f5cf39f732676',
+  'mã tài khoản phải là mã thật của tài khoản Cloudflare đang dùng, nhận: ' + (accInToml && accInToml[1]));
+/* Mã phải ĐỌC RA ĐƯỢC, không chỉ "có chuỗi trong tệp": một hằng regex sai làm
+   accountFromWrangler() trả '' và cả phần B lặng lẽ bị bỏ — đỏ ở đây. */
+ok(typeof mod.accountFromWrangler === 'function', 'phải export accountFromWrangler() để kiểm được nó');
+if (typeof mod.accountFromWrangler === 'function') {
+  ok(mod.accountFromWrangler(ROOT) === 'a2093991b03038ce832f5cf39f732676',
+    'accountFromWrangler() phải đọc ra đúng mã 32 hex từ worker/wrangler.toml, nhận: "' + mod.accountFromWrangler(ROOT) + '"');
+  ok(mod.accountFromWrangler(path.join(ROOT, 'docs')) === '', 'thư mục không có wrangler.toml ⇒ trả "" chứ không ném lỗi');
+}
+ok(!/CLOUDFLARE_API_TOKEN\s*=/.test(tomlSrc),
+  'TUYỆT ĐỐI không đặt CLOUDFLARE_API_TOKEN trong wrangler.toml — token là chìa khoá, phải là secret (wrangler secret put)');
+/* Mã tài khoản đã có sẵn thì thiếu biến môi trường KHÔNG còn là lý do để bỏ đo. */
+const noEnv = Object.assign({}, process.env);
+delete noEnv.CLOUDFLARE_ACCOUNT_ID;
+for (const k of Object.keys(noEnv)) {
+  ok(!/^(CLOUDFLARE_API_TOKEN|CLOUDFLARE_ACCOUNT_ID)$/.test(k) || !noEnv[k], 'phép thử môi trường: ' + k + ' không được rỗng'); 
+}
+
+/* F2 — GHÉP NỐI: mã đọc từ tệp phải ĐI VÀO đường đo, không chỉ "tệp có chuỗi
+ * hex đúng". Đột biến M3 đã lọt đúng ở đây: bỏ accountFromWrangler() thì
+ * main() lặng lẽ không chạy phần B, mà mọi phép kiểm trên tệp vẫn xanh.
+ * Cách kiểm: dựng lại ĐÚNG biểu thức main() dùng để quyết định đo hay không. */
+ok(typeof mod.resolveAccount === 'function' && typeof mod.resolveToken === 'function',
+  'phải export resolveAccount()/resolveToken() — quyết định "có đo được không" phải kiểm được');
+if (typeof mod.resolveAccount === 'function') {
+  const envNoAcc = { CLOUDFLARE_API_TOKEN: 'tok' };          /* chỉ có token, không có biến mã */
+  ok(mod.resolveAccount(envNoAcc, ROOT) === 'a2093991b03038ce832f5cf39f732676',
+    'chỉ có token + mã trong wrangler.toml ⇒ vẫn đủ điều kiện đo (chủ trang chỉ cần MỘT thứ)');
+  ok(mod.resolveToken(envNoAcc) === 'tok', 'resolveToken() phải đọc CLOUDFLARE_API_TOKEN');
+  ok(mod.resolveAccount({ CLOUDFLARE_ACCOUNT_ID: 'ffffffffffffffffffffffffffffffff' }, ROOT)
+     === 'ffffffffffffffffffffffffffffffff', 'biến môi trường CLOUDFLARE_ACCOUNT_ID phải THẮNG mã trong tệp (đo tài khoản khác được)');
+  ok(mod.resolveToken({}) === '', 'không có token ⇒ rỗng (để CLI in phần A thay vì gọi mạng)');
+  /* Điều kiện thật của main(): token && accountId */
+  const wouldMeasure = (env) => !!(mod.resolveToken(env) && mod.resolveAccount(env, ROOT));
+  ok(wouldMeasure({ CLOUDFLARE_API_TOKEN: 'tok' }) === true,
+    'thiếu biến môi trường mã tài khoản KHÔNG được chặn phần B nữa');
+  ok(wouldMeasure({ CLOUDFLARE_ACCOUNT_ID: 'a2093991b03038ce832f5cf39f732676' }) === false,
+    'thiếu token thì KHÔNG gọi mạng (không có chìa khoá thì đừng thử)');
+}
+
+/* F3 — và main() phải DÙNG đường đó. Đột biến M5 (main tự đọc
+ * process.env.CLOUDFLARE_ACCOUNT_ID, bỏ qua mã trong tệp) sống sót qua mọi
+ * phép kiểm hành vi vì mọi phép kiểm đều gọi resolveAccount() trực tiếp. Chỉ
+ * đọc mã nguồn mới bắt được: biến môi trường chỉ được đọc Ở MỘT CHỖ (trong hàm
+ * resolve*), và main() phải lấy qua hàm đó. */
+const toolSrc = fs.readFileSync(path.join(ROOT, 'tools', 'check_quota.mjs'), 'utf8');
+const count = (re) => (toolSrc.match(re) || []).length;
+ok(count(/\.CLOUDFLARE_ACCOUNT_ID\b/g) === 1,
+  'CLOUDFLARE_ACCOUNT_ID chỉ được đọc từ env đúng 1 lần (trong resolveAccount) — đọc rải rác là chỗ để quên mã trong wrangler.toml, nhận: ' + count(/\.CLOUDFLARE_ACCOUNT_ID\b/g));
+ok(count(/\.CLOUDFLARE_API_TOKEN\b/g) === 1,
+  'CLOUDFLARE_API_TOKEN chỉ được đọc từ env đúng 1 lần (trong resolveToken), nhận: ' + count(/\.CLOUDFLARE_API_TOKEN\b/g));
+ok(/const accountId = resolveAccount\(\);/.test(toolSrc),
+  'main()/module phải lấy accountId qua resolveAccount() — đây là mắt nối giữa wrangler.toml và phần B');
+ok(/const token = resolveToken\(\);/.test(toolSrc), 'phải lấy token qua resolveToken()');
+
 /* ---------- D. CLI khi thiếu token: KHÔNG được đỏ ---------- */
 const env = Object.assign({}, process.env);
 delete env.CLOUDFLARE_API_TOKEN; delete env.CLOUDFLARE_ACCOUNT_ID;
@@ -191,6 +284,16 @@ const cli = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'check_quota.m
 ok(cli.status === 0, 'chạy CLI không có token phải thoát mã 0 (thiếu quyền Analytics không phải lỗi repo), nhận: ' + cli.status);
 ok(/CLOUDFLARE_API_TOKEN/.test(cli.stdout), 'CLI phải nói rõ đang thiếu CLOUDFLARE_API_TOKEN');
 ok(/trần KV/.test(cli.stdout), 'CLI phải in phần đo không cần token');
+/* Chủ trang đọc màn hình này để biết còn phải làm gì. Khi token thiếu nhưng mã
+   tài khoản đã có trong wrangler.toml, câu "thiếu CLOUDFLARE_ACCOUNT_ID" là
+   SAI và làm người ta đi tìm một việc không cần làm. */
+ok(/Mã tài khoản đã có sẵn trong worker\/wrangler\.toml/.test(cli.stdout),
+  'khi chỉ thiếu token, CLI phải nói rõ mã tài khoản đã có sẵn ⇒ chỉ cần một thứ');
+ok(!/Thiếu CLOUDFLARE_ACCOUNT_ID/.test(cli.stdout),
+  'CLI KHÔNG được đòi CLOUDFLARE_ACCOUNT_ID khi mã đã nằm trong wrangler.toml');
+/* Và lời khuyên phải khớp thứ tự hai phần: bìa + ảnh chương (nếu còn). */
+ok(!/còn ảnh ở Supabase \(/.test(cli.stdout) || /ẢNH CHƯƠNG/.test(cli.stdout),
+  'khi còn ảnh Supabase, CLI phải nói cả ảnh chương — không chỉ "ảnh" chung chung');
 
 /* ---------- E. công cụ phải nằm trong `npm test` và tài liệu ---------- */
 const runjs = fs.readFileSync(path.join(ROOT, 'tests', 'run.js'), 'utf8');

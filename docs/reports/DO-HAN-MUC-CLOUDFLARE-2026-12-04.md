@@ -22,7 +22,7 @@ và [`SO-TAY-ROI-SUPABASE-R2-2026-12-03.md`](./SO-TAY-ROI-SUPABASE-R2-2026-12-03
 | Phần | Cần gì | Đo được gì |
 | --- | --- | --- |
 | **A** | **không cần gì** | số bộ / chương / dung lượng bản tĩnh so với trần KV 1 GB; số bìa đã sao lưu về `assets/covers/`; **còn bao nhiêu URL ảnh trỏ Supabase, kèm slug từng bộ** |
-| **B** | `CLOUDFLARE_API_TOKEN` (quyền *Account Analytics: Read*) + `CLOUDFLARE_ACCOUNT_ID` | request Worker **của mọi script** trong tài khoản, 4 loại thao tác KV (đọc/ghi/xoá/LIST), R2 Class A/B; in bảng % trần với cảnh báo ≥ 70% |
+| **B** | `CLOUDFLARE_API_TOKEN` (quyền *Account Analytics: Read*) — mã tài khoản đã có sẵn trong `worker/wrangler.toml` | request Worker **của mọi script** trong tài khoản, 4 loại thao tác KV (đọc/ghi/xoá/LIST), R2 Class A/B; in bảng % trần với cảnh báo ≥ 70% |
 
 Hai nửa đó giải quyết đúng chỗ mù cũ:
 
@@ -42,11 +42,15 @@ $ npm run check:quota
   Bản tĩnh: 27.52 MB / trần KV 1024.00 MB → 2.69%
   Bìa đã sao lưu: 70 URL · 71 tệp trên đĩa (1.97 MB) — Pages, băng thông $0
   URL ảnh: 0 nội bộ · 61 host ngoài · 6 còn trỏ Supabase
-  ↳ còn ảnh ở Supabase (6 bộ: buy-my-boss, pls-love, …)
+  ↳ BÌA còn trỏ Supabase (6 bộ: buy-my-boss, pls-love, …) ⇒ mỗi lượt xem đi qua Supabase (egress).
+  ↳ ẢNH CHƯƠNG còn trỏ Supabase: 3 URL trong 1 bộ (co-vo-ho-danh-da-cua-toi)
+     · bản tĩnh trong repo (data/book/*.json): chạy `npm run og` sau khi sửa
+     · bản trên KV (người đọc thật): bấm “Sao lưu ảnh chương về R2” ở /admin → Kiểm tra dữ liệu
+     · bài gốc Blogger: thay ảnh ngay trong bài viết — Worker KHÔNG ghi được lên Blogger
 ```
 
 ```bash
-$ CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… node tools/check_quota.mjs
+$ CLOUDFLARE_API_TOKEN=… node tools/check_quota.mjs      # mã tài khoản: tự đọc từ worker/wrangler.toml
 === B · CẢ TÀI KHOẢN · ngày 2026-12-04 (UTC) ===
   Worker chuseoz-cms          12.345 request · 0 lỗi · 21.000 subrequest
   Worker ssochuz-community     1.234 request · 0 lỗi · 0 subrequest
@@ -73,7 +77,9 @@ $ CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… node tools/check_quota.mjs
    - Secret **`CLOUDFLARE_API_TOKEN`** — dùng **chung tên** với workflow deploy
      (`deploy-worker.yml` đã cần đúng tên này; token có thêm quyền Analytics thì
      workflow cũ vẫn chạy y như trước)
-   - Variable **`CLOUDFLARE_ACCOUNT_ID`** — workflow deploy đã dùng tên này
+   - Không cần Variable `CLOUDFLARE_ACCOUNT_ID`: mã tài khoản (không phải bí
+     mật) nay nằm trong `worker/wrangler.toml` để `wrangler deploy` không xoá —
+     đặt ở đó thay vì dashboard là cố ý (xem chú thích trong tệp)
 4. Tab Actions → **Đo hạn mức Cloudflare** → *Run workflow*
 
 > Token là **chỉ-đọc**: công cụ này không ghi, không xoá, không đổi cấu hình.
@@ -115,8 +121,10 @@ trả 402 từ 02/01/2027. Phần A của công cụ hiện đúng 6 slug đó.
 | --- | --- | --- | --- |
 | 1 | Chạy lô `mirror-images` cho **6 bộ còn ảnh Supabase** (sổ tay §3a) | chủ trang (cần `ADMIN_KEY`) | việc duy nhất đang làm egress tăng thật; `npm run check:quota` sẽ báo `0 còn trỏ Supabase` khi xong |
 | 2 | Đặt `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`, chạy workflow **Đo hạn mức Cloudflare** | chủ trang | biến "không biết đang ở đâu" thành con số; chạy tay được, chưa cần cron |
-| 3 | Nếu request Worker vượt ~70%: bật job cron đo hằng ngày **và** xét giảm request (gộp `/api/stats` vào registry, hoặc tăng `s-maxage`) | arena agent, sau khi có số | mọi tối ưu trước khi có số đều là đoán |
-| 4 | Bật `schedule` cho workflow **Sao lưu bìa về repo** (đang comment sẵn) | chủ trang, 1 dòng | bìa mới thêm sẽ tự được sao lưu, không phải nhớ bấm |
+| 3 | Nếu request Worker vượt ~70%: xét giảm request (gộp `/api/stats` vào registry, hoặc tăng `s-maxage`) | arena agent, sau khi có số | mọi tối ưu trước khi có số đều là đoán |
+| 4 | ~~Bật `schedule` cho workflow **Sao lưu bìa về repo**~~ **đã bật 04/12/2026** trong repo (18:37 UTC CN); `tests/t_deploy_config.mjs` giữ nó không bị tắt lại | — | bìa mới thêm tự được sao lưu, không phải nhớ bấm |
+
+Hướng dẫn bấm từng bước cho chủ trang: [`BAY-BUOC-CHU-TRANG-2026-12-04.md`](./BAY-BUOC-CHU-TRANG-2026-12-04.md).
 
 Không có việc nào trong bảng trên tốn tiền, thêm dịch vụ, hay đổi trải nghiệm
 người đọc.

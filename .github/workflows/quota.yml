@@ -7,11 +7,15 @@
 # bảng % trần vào bản tóm tắt của run ⇒ mở tab Actions là thấy, không phải mở
 # dashboard.
 #
-# CẦN 2 THỨ (đặt 1 lần, Settings → Secrets and variables → Actions):
+# CẦN 1 THỨ (đặt 1 lần, Settings → Secrets and variables → Actions):
 #   · Secret   CLOUDFLARE_API_TOKEN   — token quyền "Account · Account Analytics · Read"
 #                                       (dùng CHUNG tên với workflow Deploy Worker;
 #                                        token có thêm quyền này vẫn deploy bình thường)
-#   · Variable CLOUDFLARE_ACCOUNT_ID  — mã tài khoản (Workers & Pages → cột phải)
+#   Mã tài khoản thì KHÔNG phải đặt: nó không phải bí mật nên nằm sẵn trong
+#   worker/wrangler.toml (cạnh SUPABASE_URL), công cụ tự đọc. Đặt ở đó thay vì
+#   trên dashboard là cố ý — `wrangler deploy` thay toàn bộ biến thường bằng
+#   khối [vars], nên biến đặt tay sẽ biến mất sau mỗi lần deploy.
+#   (Nếu repo có đặt Variable CLOUDFLARE_ACCOUNT_ID thì biến môi trường vẫn thắng.)
 #
 # CHƯA ĐẶT thì workflow KHÔNG báo đỏ: nó in phần đo KHÔNG cần token (dung lượng
 # bản tĩnh, bìa đã sao lưu, ảnh còn trỏ Supabase) rồi bỏ qua phần B — để không ai
@@ -55,11 +59,12 @@ jobs:
         id: quota
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          # Rỗng cũng được: tools/check_quota.mjs tự đọc mã từ worker/wrangler.toml.
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -uo pipefail
-          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
-            echo "::warning::Chưa đặt CLOUDFLARE_API_TOKEN (secret) / CLOUDFLARE_ACCOUNT_ID (variable) — chỉ đo được phần không cần token. Hướng dẫn: docs/reports/DO-HAN-MUC-CLOUDFLARE-2026-12-04.md §1."
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::warning::Chưa đặt CLOUDFLARE_API_TOKEN (secret) — chỉ đo được phần không cần token. Hướng dẫn: docs/reports/BAY-BUOC-CHU-TRANG-2026-12-04.md §2."
           fi
           # `|| true`: phần B trả mã 1 khi có mục ≥70% (tín hiệu, không phải sự cố
           # build). Đọc kết quả ở bước dưới; ta không muốn run đỏ vì ngưỡng cảnh báo.

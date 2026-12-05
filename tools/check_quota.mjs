@@ -54,8 +54,26 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const AS_JSON = process.argv.includes('--json');
-const token = String(process.env.CLOUDFLARE_API_TOKEN || '').trim();
-const accountId = String(process.env.CLOUDFLARE_ACCOUNT_ID || '').trim();
+/* Mã tài khoản KHÔNG phải bí mật ⇒ nó nằm sẵn trong worker/wrangler.toml (đặt
+   ở đó để `wrangler deploy` không xoá mất, xem chú thích trong tệp). Nhờ vậy
+   chủ trang chỉ phải chuẩn bị ĐÚNG MỘT thứ: token. Biến môi trường vẫn thắng. */
+export function accountFromWrangler(root = ROOT) {
+  try {
+    const toml = readFileSync(path.join(root, 'worker', 'wrangler.toml'), 'utf8');
+    const m = /^\s*CLOUDFLARE_ACCOUNT_ID\s*=\s*"([0-9a-f]{32})"/im.exec(toml);
+    return m ? m[1] : '';
+  } catch (e) { return ''; }
+}
+/* Hai hàm nhỏ để phép kiểm chứng minh được "mã đọc từ tệp ĐI VÀO đường đo",
+   chứ không chỉ "tệp có chuỗi hex đúng". Biến môi trường luôn thắng. */
+export function resolveToken(env = process.env) {
+  return String(env.CLOUDFLARE_API_TOKEN || '').trim();
+}
+export function resolveAccount(env = process.env, root = ROOT) {
+  return String(env.CLOUDFLARE_ACCOUNT_ID || '').trim() || accountFromWrangler(root);
+}
+const token = resolveToken();
+const accountId = resolveAccount();
 
 const KB = 1024, MB = 1024 * 1024;
 const fmt = (n) => (n >= MB ? (n / MB).toFixed(2) + ' MB' : (n / KB).toFixed(1) + ' KB');
@@ -117,6 +135,21 @@ export function measureLocal(root = ROOT) {
   } catch (e) { /* chưa chạy mirror */ }
   const covers = dirSize(path.join(root, 'assets', 'covers'));
 
+  /* ẢNH TRONG CHƯƠNG — bìa trong registry chỉ là MỘT nửa câu chuyện.
+     Bản đầu của công cụ này chỉ đếm registry, nên nó báo "0 ảnh Supabase" ngay
+     sau khi đã mirror bìa, trong khi trong data/book/*.json vẫn còn HTML chương
+     trỏ thẳng Supabase. Bài học: đếm đúng thứ người đọc THẬT SỰ tải. */
+  const chapSb = [];
+  for (const f of bookFiles) {
+    let raw = '';
+    try { raw = readFileSync(path.join(bookDir, f), 'utf8'); } catch (e) { continue; }
+    const hits = new Set();
+    const re = /https?:\/\/[^"'\s\\)<>]*supabase\.co[^"'\s\\)<>]*/gi;
+    let mm;
+    while ((mm = re.exec(raw))) hits.add(mm[0]);
+    if (hits.size) chapSb.push({ slug: f.replace(/\.json$/, ''), urls: hits.size });
+  }
+
   const urls = { supabase: 0, external: 0, local: 0, supabaseBooks: [] };
   const seen = new Set();
   for (const b of lib) {
@@ -125,15 +158,17 @@ export function measureLocal(root = ROOT) {
       const v = String(b[k] || '').trim();
       if (!v || seen.has(v)) continue;
       seen.add(v);
-      if (/supabase\.co/i.test(v)) { urls.supabase++; hasSb = true; }
+      if (/supabase\.co/i.test(v)) { urls.supabase++; hasSb = true; if (urls.supabaseBooks.indexOf(b.slug) < 0) urls.supabaseBooks.push(b.slug); }
       else if (/^https?:/i.test(v)) urls.external++;
       else urls.local++;
     }
-    if (hasSb) urls.supabaseBooks.push(b.slug);
+    if (hasSb && urls.supabaseBooks.indexOf(b.slug) < 0) urls.supabaseBooks.push(b.slug);
   }
 
   return {
     books: lib.length,
+    chapterImagesSupabase: chapSb.reduce((a, x) => a + x.urls, 0),
+    chapterImagesBooks: chapSb,
     chapters,
     bookFiles: bookFiles.length,
     bookBytes,
@@ -314,18 +349,34 @@ async function main() {
     console.log(`  URL ảnh: ${u.local} nội bộ · ${u.external} host ngoài · ${u.supabase} còn trỏ Supabase`);
     if (u.supabase) {
       const viDu = u.supabaseBooks.slice(0, 4).join(', ');
-      console.log(`  ↳ còn ảnh ở Supabase (${u.supabaseBooks.length} bộ: ${viDu}${u.supabaseBooks.length > 4 ? '…' : ''}) ⇒ mỗi lượt xem đi qua Supabase (egress).`);
-      console.log('    Chạy lô mirror-images: docs/reports/SO-TAY-ROI-SUPABASE-R2-2026-12-03.md §3a');
+      console.log(`  ↳ BÌA còn trỏ Supabase (${u.supabaseBooks.length} bộ: ${viDu}${u.supabaseBooks.length > 4 ? '…' : ''}) ⇒ mỗi lượt xem đi qua Supabase (egress).`);
+    }
+    if (local.chapterImagesSupabase) {
+      console.log(`  ↳ ẢNH CHƯƠNG còn trỏ Supabase: ${local.chapterImagesSupabase} URL trong ${local.chapterImagesBooks.length} bộ (${local.chapterImagesBooks.map((x) => x.slug).join(', ')})`);
+      /* Ba chỗ này KHÁC nhau và phải được xử lý khác nhau — gộp lại thành
+         "chạy lô mirror đi" là để chủ trang bấm nút rồi vẫn thấy 3 URL còn đó:
+           · bản tĩnh trong repo  → chạy `npm run og` để thẻ chia sẻ đổi theo;
+           · KV (người đọc thật)  → nút “Sao lưu ảnh chương về R2” ở /admin;
+           · bài viết gốc Blogger → phải sửa ảnh ngay trong bài (lô mirror KHÔNG
+             với tới Blogger: Worker không được cấp quyền ghi lên đó). */
+      console.log('     · bản tĩnh trong repo (data/book/*.json): chạy `npm run og` sau khi sửa');
+      console.log('     · bản trên KV (người đọc thật): bấm “Sao lưu ảnh chương về R2” ở /admin → Kiểm tra dữ liệu');
+      console.log('     · bài gốc Blogger: thay ảnh ngay trong bài viết — Worker KHÔNG ghi được lên Blogger');
+    }
+    if (u.supabase || local.chapterImagesSupabase) {
+      console.log('    Chạy lô "Sao lưu ảnh chương/bìa về R2" ở /admin → Kiểm tra dữ liệu');
+      console.log('    (hoặc curl /api/admin/mirror-images) — docs/reports/SO-TAY-ROI-SUPABASE-R2-2026-12-03.md §3a');
+    } else {
+      console.log('  ✓ Không còn ảnh nào trỏ Supabase (bìa + ảnh chương).');
     }
 
     if (!report.account) {
       console.log('\n=== B · CẢ TÀI KHOẢN (chưa đo được) ===');
-      if (!token && !accountId) {
-        console.log('  Thiếu CLOUDFLARE_API_TOKEN và CLOUDFLARE_ACCOUNT_ID.');
-      } else if (!token) {
-        console.log('  Thiếu CLOUDFLARE_API_TOKEN.');
+      if (!token) {
+        console.log('  Thiếu CLOUDFLARE_API_TOKEN (token chỉ-đọc “Account · Account Analytics · Read”).');
+        console.log('  Mã tài khoản đã có sẵn trong worker/wrangler.toml ⇒ chỉ cần một thứ này.');
       } else {
-        console.log('  Thiếu CLOUDFLARE_ACCOUNT_ID.');
+        console.log('  Thiếu CLOUDFLARE_ACCOUNT_ID (đặt biến môi trường, hoặc điền vào worker/wrangler.toml).');
       }
       report.errors.forEach((e) => console.log('  ✗ ' + e));
       console.log('  Cần 1 lần đặt: token quyền “Account · Account Analytics · Read”. Hướng dẫn ở đầu tệp này.');
