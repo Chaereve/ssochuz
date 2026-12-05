@@ -22,7 +22,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const errs = [];
@@ -131,7 +130,6 @@ ok(typeof pkg.scripts.og === 'string', 'package.json phải giữ script "og" (n
 const runjs = fs.readFileSync(path.join(ROOT, 'tests', 'run.js'), 'utf8');
 ok(/'t_og_cover_static\.mjs'/.test(runjs), 'tests/run.js phải chạy t_og_cover_static.mjs');
 
-const _unused = createRequire; /* giữ import để tương thích môi trường cũ */
 console.log(errs.length ? 'CÒN ' + errs.length + ' LỖI' : 'ĐẠT: thẻ chia sẻ dùng bìa tĩnh, không còn đường nào cho bot tải ảnh từ Supabase');
 if (errs.length) console.log(JSON.stringify(errs.slice(0, 25), null, 1));
 process.exit(errs.length ? 1 : 0);
