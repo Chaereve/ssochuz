@@ -43,7 +43,7 @@
    mới nhất như trước — 1 bộ làm hero ẩn quạt bìa), token --star cho sao đã chấm
    (trang truyện từng fill đen vì --rd-star chỉ có ở trang đọc). Đổi ?v= cz-app.js,
    cz.css, cz-reader.css (bằng nhau). */
-var CZ_SW_VER = '20261201v68';
+var CZ_SW_VER = '20261205v69';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -79,7 +79,7 @@ var PRECACHE = [
   '/cz-reader.css?v=20261201c2',
   '/cz-app.js?v=20261201a8',
   '/cz-home.js?v=20261201h4',
-  '/cz-story.js?v=20261201s5',
+  '/cz-story.js?v=20261205z7',
   '/cz-people.js?v=20261201p1',
   '/cz-genres.js?v=20261201g1',
   '/cz-config.js?v=20261012n',

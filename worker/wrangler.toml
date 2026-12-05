@@ -78,16 +78,19 @@ crons = ["*/10 * * * *"]
 #      );
 #      alter table public.ssochuz_blobs enable row level security;
 #    (Worker dùng service role, RLS vẫn chặn anon.)
-# 2) Cloudflare R2 — 10 GB free, EGRESS $0 (không giới hạn).
-#    BẬT TỪ 02/12/2026: Supabase đã vượt egress (8,9/5 GB) ⇒ sẽ trả 402 từ
-#    02/01/2027. R2 là kho chính thay thế, KHÔNG tính tiền băng thông nên đọc
-#    bao nhiêu cũng được: 1 số đọc = 1 Class B op, 10 triệu op/tháng free.
-#    Đọc có thứ tự R2 TRƯỚC Supabase (getOverflowChecked), nên chép dữ liệu
-#    sang R2 xong là Supabase thành dự phòng, rồi gỡ được.
-#    Tạo bucket một lần:  npx wrangler r2 bucket create ssochuz-blobs
-[[r2_buckets]]
-binding = "CZ_R2"
-bucket_name = "ssochuz-blobs"
+# 2) Cloudflare R2 — ĐÃ GỠ BINDING 05/12/2026. ĐỪNG BẬT LẠI MÀ CHƯA CÓ BUCKET.
+#    Vì sao gỡ: Cloudflare BẮT BUỘC thêm thẻ/PayPal mới bật được R2, kể cả gói
+#    free 10 GB (checkout "Activate R2", Due today $0 nhưng phải có phương thức
+#    thanh toán). Chủ trang không muốn đưa thẻ ⇒ R2 không dùng được.
+#    ĐÃ THAY BẰNG GÌ: ảnh bìa + ảnh chương được sao lưu thành TỆP TĨNH trên
+#    Cloudflare Pages (`assets/covers/`, `assets/chapters/`), nơi băng thông và
+#    request tĩnh KHÔNG bị tính và không cần thẻ. Xem `.github/workflows/
+#    mirror-covers.yml` (chạy 01:37 hằng ngày) và `src/shared/static-images.js`.
+#    Tác dụng phụ có lợi: deploy Worker không còn phụ thuộc bucket nào ⇒ hết lỗi
+#    10085 "R2 bucket 'ssochuz-blobs' not found" làm đỏ 5 lần deploy liên tiếp.
+#    Muốn dùng lại R2 (khi đã có thẻ): tạo bucket `ssochuz-blobs` trước, RỒI mới
+#    thêm lại 3 dòng `[[r2_buckets]]` / binding = "CZ_R2" / bucket_name = ...
+#    Code trong `worker/overflow.js` vẫn nhận CZ_R2 như cũ, chỉ là không bind.
 
 [observability]
 enabled = true

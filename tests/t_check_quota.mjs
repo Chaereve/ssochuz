@@ -167,6 +167,18 @@ ok(local.bookFiles === fs.readdirSync(path.join(ROOT, 'data', 'book')).filter((f
 ok(local.coverFilesMirrored >= 60, 'phải đếm bìa đã sao lưu từ src/shared/covers-manifest.json, nhận: ' + local.coverFilesMirrored);
 ok(local.coverFilesOnDisk >= local.coverFilesMirrored - 5, 'số tệp bìa trên đĩa phải xấp xỉ số đã sao lưu (chênh ≤ 5 vì tệp cũ còn sót)');
 ok(local.kvStoragePct > 0 && local.kvStoragePct < 100, 'dung lượng bản tĩnh phải dưới trần KV');
+/* Z7 (05/12/2026): ảnh chương đi đường tệp tĩnh trên Pages — công cụ phải đếm
+   được cả hai đầu (manifest ↔ tệp) để báo đúng "còn bao nhiêu ảnh chưa có tệp". */
+ok(typeof local.chapterFilesMirrored === 'number', 'measureLocal() phải trả chapterFilesMirrored (số ảnh chương đã sao lưu)');
+const chMan = path.join(ROOT, 'src', 'shared', 'chapters-manifest.json');
+if (fs.existsSync(chMan)) {
+  const keys = JSON.parse(fs.readFileSync(chMan, 'utf8')).keys || [];
+  ok(local.chapterFilesMirrored === keys.length, 'số ảnh chương đã sao lưu phải bằng số khoá trong chapters-manifest.json');
+  const files = fs.readdirSync(path.join(ROOT, 'assets', 'chapters')).filter((f) => f !== '.gitkeep');
+  ok(local.chapterFilesOnDisk === files.length, 'phải đếm tệp thật trong assets/chapters (trừ .gitkeep), nhận: ' + local.chapterFilesOnDisk);
+} else {
+  ok(false, 'thiếu src/shared/chapters-manifest.json — cz-story.js import tệp này, thiếu là build hỏng');
+}
 /* So với phép đếm ĐỘC LẬP trên registry (không dùng lại hàm của công cụ): nếu
    công cụ quên nhận diện Supabase thì cả hai đầu cùng về 0 và phép so "hai đầu
    bằng nhau" vẫn xanh — đúng loại đột biến đã lọt một lần. */

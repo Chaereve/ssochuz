@@ -92,12 +92,14 @@ jobs:
         working-directory: worker
         run: npx --yes wrangler@4.168.0 deploy --dry-run --outdir /tmp/wrangler-dry
 
-      # 05/12/2026: deploy đỏ hai lần liền mà KHÔNG đọc được log (GitHub chuyển
+      # 05/12/2026: deploy đỏ nhiều lần liền mà KHÔNG đọc được log (GitHub chuyển
       # log run sang kho Azure). Nên thay vì đoán nguyên nhân, hỏi thẳng Cloudflare
-      # ba câu ngay trước khi deploy: token còn sống? mã tài khoản đúng? R2 đã bật
-      # và bucket có thật? Mỗi câu hỏng ⇒ một ANNOTATION riêng, đọc được ngay trên
-      # trang run, kể cả khi log không tải nổi.
-      - name: Kiểm quyền, mã tài khoản và bucket R2
+      # ngay trước khi deploy: token còn sống? mã tài khoản đúng? Mỗi câu hỏng ⇒
+      # một ANNOTATION riêng, đọc được ngay trên trang run, kể cả khi log không
+      # tải nổi. (Câu thứ ba — bucket R2 — đã bỏ cùng ngày: binding CZ_R2 gỡ khỏi
+      # wrangler.toml vì Cloudflare bắt buộc thẻ để bật R2; ảnh đi đường tệp tĩnh
+      # trên Pages. Phép kiểm bucket chỉ chạy LẠI nếu binding được bật lại.)
+      - name: Kiểm quyền và mã tài khoản
         working-directory: worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -108,8 +110,6 @@ jobs:
           # thoát). Bước này chỉ để HỎI, nên tắt -e.
           set +e
           set -u
-          TYPE=''
-          if command -v python3 >/dev/null 2>&1; then TYPE=python3; fi
           API=https://api.cloudflare.com/client/v4
           if [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
             ID=$(grep -oE '^[[:space:]]*CLOUDFLARE_ACCOUNT_ID[[:space:]]*=[[:space:]]*"[0-9a-f]{32}"' wrangler.toml | grep -oE '[0-9a-f]{32}' | head -1)
@@ -124,34 +124,41 @@ jobs:
           C=$(code "$API/user/tokens/verify")
           echo "token/verify → $C"
           if [ "$C" = "000" ]; then
-            echo "::warning title=Không gọi được Cloudflare::curl không kết nối được api.cloudflare.com (mạng/DNS của runner). Ba phép kiểm dưới đây không có kết quả — bỏ qua, deploy vẫn chạy."
+            echo "::warning title=Không gọi được Cloudflare::curl không kết nối được api.cloudflare.com (mạng/DNS của runner). Phép kiểm dưới đây không có kết quả — bỏ qua, deploy vẫn chạy."
           elif [ "$C" = "401" ] || [ "$C" = "403" ]; then
             echo "::error title=Token không dùng được::Cloudflare trả HTTP $C cho /user/tokens/verify ⇒ token đã bị thu hồi, sai chính tả, hoặc thiếu quyền. Tạo lại (template **Edit Cloudflare Workers**) rồi cập nhật secret CLOUDFLARE_API_TOKEN."
           elif [ "$C" != "200" ]; then
             echo "::warning title=Token verify lạ::HTTP $C cho /user/tokens/verify (lạ, không phải 401/403) — xem chi tiết trong /tmp/cf.json."
           fi
 
+          # 05/12/2026: KHÔNG còn kiểm bucket R2. Binding CZ_R2 đã gỡ khỏi
+          # wrangler.toml cùng ngày (Cloudflare bắt buộc thẻ để bật R2 — chủ
+          # trang không đưa thẻ; ảnh đi đường tệp tĩnh trên Pages). Kiểm bucket
+          # nữa là báo đỏ đúng vào thứ không còn liên quan.
           if [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
             C=$(code "$API/accounts/$CLOUDFLARE_ACCOUNT_ID")
             echo "accounts/{id} → $C"
             if [ "$C" = "403" ] || [ "$C" = "404" ]; then
               echo "::error title=Sai mã tài khoản::HTTP $C cho /accounts/$CLOUDFLARE_ACCOUNT_ID ⇒ mã này không thuộc token đang dùng (hoặc token thiếu quyền đọc tài khoản). Lấy mã đúng ở Workers & Pages, cột phải của dashboard."
             fi
-            C=$(code "$API/r2/buckets")
-            echo "r2/buckets → $C"
-            if [ "$C" = "403" ] || [ "$C" = "409" ]; then
-              echo "::error title=Chưa bật R2::Tài khoản chưa bật R2 (HTTP $C). worker/wrangler.toml có binding CZ_R2 ⇒ deploy SẼ hỏng. Vào Cloudflare → R2 → bật, hoặc gỡ khối [[r2_buckets]]."
-            elif [ "$C" = "200" ]; then
-              if [ "$TYPE" = "python3" ]; then
-                NAMES=$(python3 -c "import json;print(' '.join(b.get('name','') for b in (json.load(open('/tmp/cf.json')).get('result') or [])))" 2>/dev/null || true)
-              else
-                NAMES=$(grep -o '"name":"[^"]*"' /tmp/cf.json | cut -d'"' -f4 | tr '\n' ' ')
+            # Cảnh báo (KHÔNG phải lỗi): nếu ai đó bật lại binding CZ_R2 mà chưa
+            # tạo bucket thì deploy sẽ chết với 10085. Nói trước cho khỏi mò.
+            if grep -qE '^[[:space:]]*\[\[r2_buckets\]\]' wrangler.toml; then
+              C=$(code "$API/r2/buckets")
+              echo "r2/buckets → $C (wrangler.toml CÓ binding CZ_R2)"
+              if [ "$C" = "200" ]; then
+                if command -v python3 >/dev/null 2>&1; then
+                  NAMES=$(python3 -c "import json;print(' '.join(b.get('name','') for b in (json.load(open('/tmp/cf.json')).get('result') or [])))" 2>/dev/null || true)
+                else
+                  NAMES=$(grep -o '"name":"[^"]*"' /tmp/cf.json | cut -d'"' -f4 | tr '\n' ' ')
+                fi
+                case " $NAMES " in
+                  *" ssochuz-blobs "*) echo "✓ có bucket ssochuz-blobs" ;;
+                  *) echo "::error title=Thiếu bucket ssochuz-blobs::wrangler.toml CÓ binding CZ_R2 trỏ tới bucket \"ssochuz-blobs\" nhưng tài khoản không có bucket đó ⇒ deploy SẼ hỏng với code 10085. Hoặc tạo bucket, hoặc gỡ khối [[r2_buckets]]." ;;
+                esac
+              elif [ "$C" = "403" ] || [ "$C" = "409" ]; then
+                echo "::error title=Chưa bật R2::wrangler.toml CÓ binding CZ_R2 nhưng tài khoản chưa bật R2 (HTTP $C) ⇒ deploy SẼ hỏng. Gỡ khối [[r2_buckets]], hoặc bật R2 (cần thẻ)."
               fi
-              echo "bucket hiện có: $NAMES"
-              case " $NAMES " in
-                *" ssochuz-blobs "*) echo "✓ có bucket ssochuz-blobs" ;;
-                *) echo "::error title=Thiếu bucket ssochuz-blobs::Worker có binding CZ_R2 trỏ tới bucket \"ssochuz-blobs\" nhưng tài khoản không có bucket đó ⇒ deploy SẼ hỏng với code 10085. Tạo ngay: Cloudflare → R2 → Create bucket → ssochuz-blobs (một lần, ~30 giây)." ;;
-              esac
             fi
           fi
 
@@ -168,12 +175,10 @@ jobs:
             if [ -f /tmp/deploy.log ]; then
               if grep -q '10085' /tmp/deploy.log; then
                 echo ''
-                echo '**Chưa có bucket R2 `ssochuz-blobs`** (Cloudflare code 10085).'
+                echo '**Chưa có bucket R2** (Cloudflare code 10085).'
                 echo ''
-                echo 'Worker khai `[[r2_buckets]] → ssochuz-blobs` nên deploy từ chối cho tới khi bucket có thật.'
-                echo 'Sửa (một lần, ~30 giây): Cloudflare Dashboard → **R2** → **Create bucket** → tên đúng `ssochuz-blobs` → Create.'
-                echo ''
-                echo 'Muốn tạm bỏ R2: xoá khối `[[r2_buckets]]` (3 dòng) trong `worker/wrangler.toml` rồi merge — nhưng khi đó ảnh mới lại quay về KV/Supabase.'
+                echo '`worker/wrangler.toml` đang có binding `[[r2_buckets]]` trỏ tới bucket chưa tồn tại nên deploy từ chối.'
+                echo 'Từ 05/12/2026 binding này ĐÃ GỠ (ảnh đi đường tệp tĩnh trên Pages) — nếu lỗi này quay lại thì ai đó vừa bật lại R2: tạo bucket trước, hoặc gỡ khối `[[r2_buckets]]`.'
               elif grep -qiE 'Authentication|unauthor|10000|403' /tmp/deploy.log; then
                 echo ''
                 echo '**Token Cloudflare không dùng được** cho việc deploy (cần quyền **Account · Workers Scripts · Edit**).'
