@@ -187,7 +187,10 @@ ngay trên trang run, không cần tải log).
 
 1. Repo → tab **Actions** → chọn **Deploy Worker** (cột trái) → nút **Run
    workflow** → **Run workflow**.
-2. Mở run vừa chạy. Đọc dòng **đỏ** ở đầu trang:
+2. Mở run vừa chạy. Run có thêm bước **“Kiểm quyền, mã tài khoản và bucket R2”**
+   chạy **trước** deploy: nó hỏi thẳng Cloudflare ba câu (token còn sống? mã tài
+   khoản đúng? đã bật R2 và có bucket `ssochuz-blobs`?), mỗi câu hỏng là một dòng
+   đỏ riêng — **kể cả khi log của run không tải được**. Đọc dòng **đỏ** đó:
    - **Xanh**: xong, không làm gì thêm.
    - Đỏ mà annotation ghi **`unauthorized`/`forbidden`/`403`** ⇒ token thiếu
      quyền. Vào Cloudflare → My Profile → API Tokens → sửa token đang dùng, thêm
@@ -195,8 +198,10 @@ ngay trên trang run, không cần tải log).
      **Edit Cloudflare Workers**) rồi cập nhật secret `CLOUDFLARE_API_TOKEN`.
    - Đỏ mà ghi **`account`/`not found`** ⇒ mã tài khoản không khớp: xoá Variable
      `CLOUDFLARE_ACCOUNT_ID` (nếu có) để nó dùng mã trong `worker/wrangler.toml`.
-   - Đỏ mà ghi **`R2`/`bucket`** ⇒ tài khoản chưa tạo bucket: Cloudflare → **R2**
-     → **Create bucket** → tên **`ssochuz-blobs`** → lưu.
+   - Đỏ mà ghi **`R2`/`bucket`** ⇒ tài khoản chưa bật R2 hoặc chưa có bucket:
+     Cloudflare → **R2** → **Create bucket** → tên **`ssochuz-blobs`** → lưu.
+     (Chưa muốn bật R2 thì bỏ khối `[[r2_buckets]]` trong `worker/wrangler.toml`,
+     nhưng khi đó ảnh mới sẽ lại nằm ở KV/Supabase — đọc mục ①.)
 3. Không bấm được thì deploy tay ở máy có repo:
 
    ```bash

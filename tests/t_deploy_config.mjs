@@ -126,6 +126,25 @@ if (!existsSync(wfPath)) {
   ok(/::error title=wrangler deploy::/.test(wf),
     'lỗi deploy phải phát ra ANNOTATION (không chỉ ghi vào log) — log của run có thể không tải được, annotation thì luôn đọc được');
   ok(/PIPESTATUS\[0\]/.test(wf), 'mã thoát phải lấy từ PIPESTATUS[0], không phải mã của tee');
+
+  /* 05/12/2026 (lần 3): hai run đỏ liền mà annotation KHÔNG hề xuất hiện. Nguyên
+     nhân không phải cú pháp — GitHub chạy khối `run:` bằng **bash -e**, nên lệnh
+     `npx wrangler deploy` thất bại là script thoát NGAY, khối chẩn đoán phía sau
+     không bao giờ chạy. Đã tái hiện ở máy: `bash -e step.sh` → chỉ có "Error…",
+     không có `::error title=`; thêm `set +e` → annotation hiện. Bài kiểm phải
+     khoá đúng điều đó, vì đây là loại lỗi "trông như đã sửa mà vẫn đỏ". */
+  /* Chỉ xét phần mã, không xét chú thích: chú thích của bước này có nhắc `set +e`. */
+  const wfCode = wf.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+  ok(/^\s*set \+e\s*$/m.test(wfCode), 'bước Deploy phải có DÒNG `set +e` — GitHub chạy bash -e nên nếu không, khối chẩn đoán KHÔNG BAO GIỜ chạy khi deploy lỗi');
+  const iCheck = wf.indexOf('Kiểm quyền');
+  const iDeploy = wf.indexOf('- name: Deploy');
+  ok(iCheck > 0, 'phải có bước kiểm quyền/mã/bucket TRƯỚC khi deploy (hỏi Cloudflare thay vì đoán từ exit code)');
+  ok(iCheck > 0 && iDeploy > iCheck, 'bước kiểm quyền phải đứng TRƯỚC bước Deploy');
+  const checkStep = iCheck > 0 ? wf.slice(iCheck, iDeploy) : '';
+  ok(/user\/tokens\/verify/.test(checkStep), 'bước kiểm phải gọi /user/tokens/verify để biết token còn sống');
+  ok(/r2\/buckets/.test(checkStep), 'bước kiểm phải liệt kê /r2/buckets để bắt ca "chưa bật R2" (deploy sẽ hỏng)');
+  ok(/ssochuz-blobs/.test(checkStep), 'bước kiểm phải kiểm đúng tên bucket ssochuz-blobs có trong danh sách');
+  ok(/\|\| true/.test(checkStep), 'lệnh curl trong bước kiểm phải có `|| true` — mất mạng cũng không được làm chết bước chẩn đoán');
 }
 
 /* ---------- 2b. mã tài khoản Cloudflare sống trong [vars] ---------- */
