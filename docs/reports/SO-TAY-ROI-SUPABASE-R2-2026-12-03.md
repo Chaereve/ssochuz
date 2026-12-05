@@ -169,9 +169,13 @@ mục lỗi giữ nguyên base64 trong KV (không mất dữ liệu), chạy l�
 | Thông báo theo tài khoản | bật thông báo | thành công (bản cũ hỏng khi rời Supabase) |
 | Đọc truyện | mở 1 bộ bất kỳ | chương tải bình thường |
 
-`uid` trùng là điều kiện sống còn: `userFromSupabase.uid = String(p.sub)` và
-`userFromGoogle.uid = p.sub` — cùng một `sub` Google. Bình luận, phiếu chấm sao
-và đăng ký thông báo đều khoá theo `uid`, nên **không mồ côi**.
+`uid` trùng là điều kiện sống còn, nhưng **`uid` cũ KHÔNG trùng `sub` Google**:
+`userFromSupabase.uid = p.sub` là **UUID nội bộ** `auth.users`, còn
+`userFromGoogle.uid` là `sub` Google. Hai giá trị khác nhau với cùng một người
+(`tests/t_uid_switch.mjs` chứng minh) ⇒ chỉ sau khi chạy **§5a bước 1–3** thì
+`uid` mới trùng, và khi đó bình luận/phiếu/đăng ký thông báo mới **không mồ côi**.
+Dòng kiểm ở bảng trên ("`/api/auth/me` trả `uid` trùng uid cũ") chỉ đúng **sau**
+khi chuyển, không phải trước.
 
 ---
 

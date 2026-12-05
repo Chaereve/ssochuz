@@ -2,6 +2,13 @@
 
 Ngày: 2026-12-02 · Người soạn: Arena agent · Nối tiếp `PHAN-TICH-SUPABASE-TRAN-EGRESS-2026-12-02.md`
 
+> **ĐÍNH CHÍNH 05/12/2026:** §1.2 hàng cuối (bảng rủi ro) từng viết *"`uid` = `sub`
+> của Google ⇒ đổi sang Google không mất dữ liệu"*. Câu đó **sai**: `sub` trong
+> `access_token` của Supabase là **UUID nội bộ** `auth.users`, không phải `sub`
+> Google. Đã sửa tại chỗ. Kết luận §1.3 (giữ Supabase, không cần đổi ngay) vẫn
+> đúng, nhưng **lý do** phải là *"chưa cần đổi"* + *"đổi phải kèm chuyển dữ liệu"*,
+> không phải *"đổi dễ, không mất gì"*.
+
 > Hai câu hỏi của chủ trang:
 > **(1)** "Hệ thống đang đăng nhập bằng Gmail qua Supabase — xem thử."
 > **(2)** "Lo vượt mốc limit của acc free Cloudflare — làm sao cho hợp lý."
@@ -42,7 +49,7 @@ Supabase Auth trả JSON ~1–2 KB mỗi lượt. Muốn ra 8,9 GB thì cần **
 |---|---|
 | **Project bị *pause* sau 7 ngày vắng** | Web vẫn chạy (session Worker), nhưng không ai đăng nhập mới được. Đã ghi ở `docs/free-tier-verification.md` §3.3 |
 | **402 sau 02/01/2027** nếu vẫn trên hạn mức | Như trên: chỉ chặn đăng nhập mới |
-| **Khoá `uid` gắn với Supabase** | Bình luận/phiếu lưu theo `uid`; `uid` = `sub` của Google ⇒ nếu chuyển sang Google trực tiếp, **cùng một `sub`** ⇒ dữ liệu người dùng khớp lại được. Đây là điểm *thuận lợi* khi muốn rời Supabase |
+| **Khoá `uid` gắn với Supabase** | ~~`uid` = `sub` của Google nên đổi sang Google vẫn khớp~~ **SAI — đã sửa 05/12/2026**: `access_token` của Supabase mang `sub` = **UUID nội bộ trong `auth.users`**, còn `sub` Google chỉ nằm ở `user_metadata.sub`. Hai giá trị **khác nhau** với cùng một người ⇒ đổi provider mà không chuyển dữ liệu là bình luận mất chủ. Xem `SO-TAY-ROI-SUPABASE-R2-2026-12-03.md` §5a (4 bước chuyển) và `tests/t_uid_switch.mjs` |
 
 ### 1.3 · Kết luận phần 1
 

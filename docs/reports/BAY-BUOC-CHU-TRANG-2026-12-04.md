@@ -175,6 +175,67 @@ Bài kiểm `tests/t_deploy_config.mjs` khoá cả hai điều trên: lịch b�
 
 ---
 
+## ④ Đăng nhập: Supabase hay thẳng Google? (câu hỏi để sau, đừng đổi bây giờ)
+
+**Trả lời ngắn: giữ Supabase bây giờ. Chỉ đổi khi Supabase thật sự chặn đăng
+nhập mới — và đổi thì phải chuyển dữ liệu trước, không phải bấm một nút.**
+
+### Vì sao chưa cần đổi
+
+| Việc | Thực tế trong mã |
+| --- | --- |
+| Egress | Supabase Auth trả JSON ~1–2 KB/lượt. Với 33 người dùng/tháng thì dù mỗi người mở web vài chục lần cũng chỉ vài chục MB — **không phải chỗ chứa 8,9 GB**. 8,9 GB là **ảnh** (bìa + ảnh chương), tức là việc ① ở trên |
+| Supabase trả 402 / bị pause | Người **đã** đăng nhập vẫn dùng bình thường **30 ngày** (Worker tự ký phiên bằng `SESSION_SECRET`, xác thực chữ ký cục bộ, không gọi Supabase). Chỉ **người đăng nhập mới** bị chặn |
+| Đổi sang Google trực tiếp | Vẫn phụ thuộc Google (tất nhiên), nhưng bỏ được một nhà cung cấp ở giữa; đổi lại: phải khai `Authorized JavaScript origins` trong Google Cloud, và mất đường **link qua email** |
+
+### Điều KHÔNG được làm: đổi nhà cung cấp khi chưa chuyển dữ liệu
+
+Đây là chỗ ba báo cáo cũ nói **sai** (đã đính chính 05/12/2026):
+
+- Người dùng đăng nhập qua Supabase có `uid` = **UUID nội bộ** trong
+  `auth.users` (ví dụ `3f2b8c14-…`);
+- `sub` của Google (ví dụ `1029384756…`) **không phải** giá trị đó — nó chỉ nằm
+  trong `user_metadata`. `tests/t_uid_switch.mjs` chạy cả hai cửa để chứng minh.
+
+⇒ Bấm đổi provider khi chưa chuyển là **bình luận mất chủ** (người viết không
+sửa được câu của mình nữa), **phiếu bị bầu lại**, **tủ truyện trống** trên máy
+khác. Phiếu bầu **không lùi được** (đã gộp khoá).
+
+### Nếu sau này quyết định đổi: đúng thứ tự, bấm trong `/admin`
+
+1. `/admin` → **Cài đặt** → card **Đăng nhập**: xem dòng trạng thái **Google**.
+   Ghi *THIẾU* thì dừng — phải đặt secret trước:
+   `npx wrangler secret put GOOGLE_CLIENT_ID` (Client ID
+   `164350528370-…apps.googleusercontent.com`), rồi bấm **Đọc lại**.
+2. `/admin` → **Kiểm tra dữ liệu** → card **Chuyển dữ liệu** →
+   **Chạy tất cả 4 bước**. Nút tự đi 1→2→3→4, tự dừng khi vướng và nói lý do;
+   đóng tab giữa chừng không sao, bấm lại là chạy tiếp. **Không bước nào ghi hay
+   xoá gì trên Supabase** — chỉ đọc.
+   - Bước 1 (dựng bảng ánh xạ uid) chỉ `sẵn sàng` khi **mọi** người dùng cũ đã
+     ánh xạ được. Ai đăng nhập bằng **link email** (không có `sub` Google) sẽ nằm
+     trong danh sách `missing` ⇒ phải nhờ người đó đăng nhập Google một lần, rồi
+     bấm lại. **Đây là việc duy nhất có thể phải chờ người khác** — nên làm sớm
+     nếu định đổi.
+   - Người chưa ánh xạ **không bị mất dữ liệu**: dữ liệu của họ vẫn nằm nguyên,
+     chỉ là chưa chuyển.
+3. Chỉ khi 4 bước báo **XONG CẢ 4 BƯỚC** thì nút **Lưu cấu hình đăng nhập** mới
+   bật → chọn **Google trực tiếp** → **Lưu** (ghi vào KV, không cần deploy lại).
+4. Mở web ở cửa sổ ẩn danh, đăng nhập thử; kiểm `/api/auth/me` trả `uid` **trùng
+   uid cũ**. Nếu Google báo `origin_mismatch`: Google Cloud Console →
+   APIs & Services → Credentials → OAuth client → **Authorized JavaScript
+   origins** → thêm `https://ssochuz.pages.dev` (không có `/` ở cuối).
+
+> Bấm nhầm thì bước 3 có nút **Lùi đổi chủ** (lùi được **chủ bình luận**; phiếu
+> bầu và điểm đánh giá đã gộp khoá nên **không** lùi tự động).
+
+### Kết luận
+
+**Hôm nay: giữ Supabase.** Việc đang gây hại là **ảnh** (①), không phải đăng
+nhập. Đổi provider là việc **một lần, có kế hoạch, có thể phải chờ người dùng
+đăng nhập lại** — làm sau khi ① xong và khi Supabase sắp chặn thật.
+
+---
+
 ## Thứ tự làm, và làm xong thì biết ở đâu
 
 | # | Việc | Thời gian | Xong khi |
@@ -182,6 +243,7 @@ Bài kiểm `tests/t_deploy_config.mjs` khoá cả hai điều trên: lịch b�
 | ① | Bấm **“Sao lưu bìa về R2”** ở `/admin` → Kiểm tra dữ liệu | ~2 phút | `npm run check:quota` in *“✓ Không còn ảnh nào trỏ Supabase”* (bìa); 3 ảnh chương còn lại xử theo 3 dòng hướng dẫn ở mục ① |
 | ② | Tạo token **Account Analytics · Read** → đặt secret `CLOUDFLARE_API_TOKEN` → chạy workflow | ~1 phút | Run có **phần B** với bảng % trần |
 | ③ | *(đã xong trong repo)* | 0 | `mirror-covers.yml` có `schedule:`, `quota.yml` chỉ `contents: read` — CI khoá lại |
+| ④ | Đổi đăng nhập sang Google — **chưa làm, chỉ khi cần** | — | xem mục ④: phải chuyển dữ liệu trước, không bấm một nút |
 
 Sau khi có ① và ②, bước tiếp theo là của máy: nếu request Worker ≥ 70% thì tính
 phương án giảm tải (gộp `/api/stats` vào registry, tăng `s-maxage`) — **chỉ sau
