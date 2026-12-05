@@ -204,6 +204,23 @@ if (existsSync(mcPath)) {
   const mc = readFileSync(mcPath, 'utf8');
   const mcCode = codeOnly(mc);
   ok(/^\s{2}schedule:/m.test(mcCode), 'mirror-covers.yml: `schedule:` phải đang BẬT (không comment) — nếu không, bìa mới thêm sẽ không bao giờ được sao lưu');
+
+  /* 06/12/2026 — bài học thật: bước "tự kiểm" chạy t_cover_mirror.mjs, mà bài
+     đó cần jsdom (package.json RIÊNG trong tests/). Workflow chỉ `npm ci` ở
+     thư mục gốc ⇒ job ĐỎ với "Cannot find module 'jsdom'" ở MỌI lần chạy, dù
+     ảnh đã sao lưu xong. Bắt buộc: cài thư viện tests/ TRƯỚC khi kiểm, và
+     kiểm cả hai bài (bìa + ảnh chương). */
+  const instTests = /npm ci[^\n]*--prefix tests|npm ci[^\n]*--prefix\s+\$?\{?\w*\}?tests/.test(mcCode)
+    || /working-directory:\s*tests[\s\S]{0,120}npm ci/.test(mcCode);
+  ok(instTests, "mirror-covers.yml phải cài thư viện của tests/ (`npm ci --prefix tests`) trước bước tự kiểm — thiếu là job đỏ vì 'Cannot find module jsdom'");
+
+  const instAt = mcCode.search(/--prefix tests|working-directory:\s*tests/);
+  const checkAt = mcCode.indexOf('t_cover_mirror.mjs');
+  ok(instAt === -1 || checkAt === -1 || instAt < checkAt,
+    'mirror-covers.yml: bước cài thư viện tests/ phải đứng TRƯỚC bước chạy t_cover_mirror.mjs');
+
+  ok(/t_chapter_mirror\.mjs/.test(mcCode),
+    'mirror-covers.yml: bước tự kiểm phải chạy cả t_chapter_mirror.mjs (ảnh chương cũng được sao lưu ở đây)');
 }
 
 /* ---------- 3. README phải nói rõ deploy là bắt buộc ---------- */

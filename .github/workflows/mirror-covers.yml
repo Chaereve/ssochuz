@@ -49,7 +49,11 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: package-lock.json
+          # hai lockfile: thư mục gốc (esbuild) và tests/ (jsdom) — thiếu tệp thứ
+          # hai thì cache không bao giờ trúng và bước cài thư viện kiểm chậm hơn
+          cache-dependency-path: |
+            package-lock.json
+            tests/package-lock.json
 
       - name: Cài công cụ (esbuild để build, ImageMagick gọn nhẹ để đổi WebP)
         run: |
@@ -60,6 +64,16 @@ jobs:
           sudo rm -f /var/lib/man-db/auto-update
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends imagemagick
+
+      # 06/12/2026: bước "tự kiểm" dưới đây chạy t_cover_mirror.mjs, mà bài đó
+      # cần jsdom (thư viện của thư mục tests/, package.json RIÊNG). Bản trước
+      # chỉ `npm ci` ở thư mục gốc ⇒ bài kiểm chết ngay với
+      # "Cannot find module 'jsdom'" và cả job thành ĐỎ dù ảnh đã sao lưu xong.
+      # `--ignore-scripts` để khỏi tải trình duyệt Playwright (không dùng ở đây).
+      - name: Cài thư viện cho bài kiểm (jsdom…)
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --prefix tests
 
       - name: Tải + đổi bìa (chỉ ĐỌC registry công khai của Worker)
         run: |
@@ -73,10 +87,26 @@ jobs:
 
       - name: Build cz-app.js + cz-story.js với manifest mới rồi tự kiểm
         run: |
+          # `set +e` quanh phần kiểm: GitHub chạy bash -e, một phép kiểm đỏ là
+          # script thoát NGAY, mà log của run thường không tải được ⇒ người đọc
+          # chỉ thấy "exit code 1". In thẳng phần cuối của từng bài kiểm.
           set -euo pipefail
           npm run build
-          node tests/t_cover_mirror.mjs
-          node tests/t_chapter_mirror.mjs
+          rc=0
+          for t in tests/t_cover_mirror.mjs tests/t_chapter_mirror.mjs; do
+            set +e
+            node "$t" > /tmp/test.log 2>&1
+            st=$?
+            set -e
+            if [ "$st" -ne 0 ]; then
+              rc=1
+              echo "::error title=Bài kiểm đỏ: $t::$(tail -6 /tmp/test.log | tr '\n' ' ' | cut -c1-400)"
+              tail -20 /tmp/test.log
+            else
+              echo "✓ $t"
+            fi
+          done
+          exit "$rc"
 
       - name: Commit nếu có thay đổi
         run: |
