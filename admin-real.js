@@ -33,6 +33,220 @@
     return String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   }
+  /* khoá thể loại: thường + bỏ dấu (đ→d) + gộp khoảng trắng — “Học đường”,
+     “học đường”, “Hoc duong” cùng một khoá, giống CZ.fold ở cz-app.js */
+  function genreKey(x) {
+    return String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
+  }
+  /* Thể loại đã có trong thư viện (01/12, mục 2.1): [{ k, name, c }] — nhiều bộ
+     xếp trước, rồi theo tên. Dùng để (1) gợi ý trong ô nhập qua datalist
+     #dl-genre, (2) sửa lại chữ khi lưu: gõ “học đường” mà thư viện đã có “Học
+     đường” thì lưu đúng “Học đường”, nếu không bộ lọc ở trang chủ sẽ hiện hai
+     thể loại nhìn giống hệt nhau. exceptSlug = bộ đang sửa (không tự làm chuẩn
+     theo chính nó cũng chẳng sao, bỏ đi cho gọn). */
+  function genreCatalog(exceptSlug) {
+    /* mỗi khoá nhớ MỌI cách viết gặp được kèm số lần; tên đại diện = cách viết
+       gặp nhiều nhất, hoà thì ưu tiên bản có chữ hoa (“Ngôn tình” > “ngôn tình”),
+       vẫn hoà thì lấy bản gặp trước */
+    var map = {}, out = [];
+    (S.books || []).forEach(function (b) {
+      if (exceptSlug && b.id === exceptSlug) return;
+      String(b.genre || '').split(/[,;]+/).forEach(function (x) {
+        x = x.replace(/\s+/g, ' ').trim();
+        if (!x) return;
+        var k = genreKey(x);
+        if (!map[k]) { map[k] = { k: k, c: 0, seen: 0, vars: {} }; out.push(map[k]); }
+        map[k].c++;
+        if (!map[k].vars[x]) map[k].vars[x] = { n: 0, first: map[k].seen++ };
+        map[k].vars[x].n++;
+      });
+    });
+    return out.map(function (g) {
+      g.name = Object.keys(g.vars).sort(function (a, b) {
+        var va = g.vars[a], vb = g.vars[b];
+        return (vb.n - va.n) || ((b.match(/[A-Z]/g) || []).length - (a.match(/[A-Z]/g) || []).length) || (va.first - vb.first);
+      })[0];
+      return g;
+    }).sort(function (a, b) { return (b.c - a.c) || a.name.localeCompare(b.name, 'vi'); });
+  }
+  function fillGenreDatalist() {
+    var dl = D.getElementById('dl-genre');
+    if (!dl) return;
+    var html = genreCatalog().map(function (g) { return '<option value="' + esc(g.name) + '"></option>'; }).join('');
+    if (dl.dataset.sig !== html) { dl.dataset.sig = html; dl.innerHTML = html; }
+  }
+  /* ĐỀ XUẤT THỂ LOẠI (§43, 01/12/2026) — “nhập lẹ”: ô Thể loại có nút “Đề xuất” ở góc
+     nhãn; bấm ra BẢNG POPUP bên dưới ô với ba hàng nút: “Đã chọn” (đang có trong ô),
+     “Đã dùng trong thư viện” (lấy từ dữ liệu thật, nhiều bộ trước, kèm số) và “Gợi ý”
+     (danh sách sẵn, chỉ tên chưa có trong thư viện). Bấm một nút = THÊM vào ô (hoặc BỎ
+     nếu đang có) — không phải gõ; gõ vẫn có datalist. Ô vẫn là nguồn thật (lưu qua
+     metaFromForm), nút chỉ đổi giá trị ô rồi bắn 'change' như người gõ. Các phần người
+     đang gõ dở được giữ nguyên, chỉ thêm/bớt theo khoá genreKey. Bảng đóng khi gõ chữ
+     (tránh chồng với datalist), khi rời ô, khi bấm ngoài hoặc Esc. Hàng dài hơn 10 nút
+     thu gọn còn “＋N khác”. Bảng mở khi vào ô (focus) hoặc bấm nút “Đề xuất”. */
+  var GENRE_PRESETS = ['Ngôn tình', 'Học đường', 'Thanh xuân', 'Hài hước', 'HEA', 'BE', 'Tổng tài', 'Cổ trang', 'Đô thị', 'Văn phòng',
+    'Showbiz', 'Thể thao', 'Gia đình', 'Tâm lý', 'Bí ẩn', 'Kinh dị', 'Hành động', 'Phiêu lưu', 'Học viện', 'Ma thuật', 'Tương lai',
+    'Không tưởng', 'Nữ cường', 'Sủng', 'Ngược', 'Trùng sinh', 'Xuyên không', 'Mạt thế', 'Hệ thống', 'Truyện tranh'];
+  var SG_CAP = 10;
+  function genreFieldOf(el) { return el && el.id && /^(nb|eb)-genre$/.test(el.id) && el.tagName === 'INPUT' ? el : null; }
+  function splitGenres(v) {
+    return String(v == null ? '' : v).split(/[,;]+/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+  }
+  function genreSuggestBox(input, create) {
+    var field = input.closest('.field'); if (!field) return null;
+    var box = field.querySelector('.sg');
+    if (!box && create) {
+      field.style.position = 'relative';
+      box = D.createElement('div'); box.className = 'sg'; box.id = 'sg-' + input.id; box.dataset.for = input.id; box.hidden = true;
+      field.appendChild(box);
+      var btn = D.createElement('button'); btn.type = 'button'; btn.className = 'sgt'; btn.dataset.for = input.id;
+      btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', box.id);
+      btn.innerHTML = (typeof CZ !== 'undefined' && CZ.icon ? CZ.icon('tag') : '') + 'Đề xuất';
+      btn.title = 'Đề xuất thể loại — bấm để thêm/bỏ khỏi ô';
+      field.appendChild(btn);
+    }
+    return box;
+  }
+  function genreSuggestOpen(input, open) {
+    var box = genreSuggestBox(input, false); if (!box) return;
+    var show = !!open && !!box.innerHTML;
+    box.hidden = !show;
+    var btn = box.closest('.field').querySelector('.sgt');
+    if (btn) btn.setAttribute('aria-expanded', show ? 'true' : 'false');
+  }
+  /* §43+ (02/12/2026) · hai hàng lấy từ DỮ LIỆU THẬT, không tốn lượt đọc KV:
+     · coOccur: thể loại thường ĐI CÙNG những gì đang có trong ô (đếm trên
+       S.books, bỏ chính bộ đang sửa);
+     · nearMiss: phần gõ chưa khớp thư viện → gợi ý chữ đúng (“Hoc duong” →
+       “Học đường”, ≤2 phép sửa trên khoá bỏ dấu). */
+  /* slug của BỘ ĐANG SỬA (#eb-genre) để coOccur bỏ chính nó khi đếm */
+  function genreFieldSlug(input) {
+    if (!input) return '';
+    if (input.id === 'eb-genre') return String((S.models && S.models['eb-slug']) || '');
+    return input.dataset && input.dataset.slug ? String(input.dataset.slug) : '';
+  }
+  function coOccur(input) {
+    var cur = splitGenres(input.value).map(genreKey);
+    if (!cur.length) return [];                 /* ô trống ⇒ rỗng (xem ghi chú đầu mục) */
+    var self = genreFieldSlug(input), have = {};
+    (S.books || []).forEach(function (b) {
+      if (!b || (self && (b.id === self || b.slug === self))) return;
+      var gs = splitGenres(b.genre), gk = gs.map(genreKey);
+      if (!gk.some(function (k) { return cur.indexOf(k) >= 0; })) return;
+      gk.forEach(function (k, i) {
+        if (cur.indexOf(k) >= 0) return;
+        if (!have[k]) have[k] = { k: k, name: gs[i], c: 0 };
+        have[k].c++;
+      });
+    });
+    return Object.keys(have).map(function (k) { return have[k]; })
+      .sort(function (a, b) { return (b.c - a.c) || a.name.localeCompare(b.name, 'vi'); });
+  }
+  function editDist(a, b, max) {                 /* Levenshtein trên chuỗi bỏ dấu */
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var p = [], c, i, j;
+    for (j = 0; j <= b.length; j++) p[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      c = [i];
+      for (j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      p = c;
+    }
+    return p[b.length];
+  }
+  function nearMiss(input) {
+    var names = splitGenres(input.value), used = genreCatalog(), out = [];
+    names.forEach(function (n) {
+      var k = genreKey(n), best = null;
+      if (used.some(function (g) { return g.name === n; })) return;   /* đúng chữ rồi */
+      used.forEach(function (g) {
+        /* cùng khoá, khác chữ ⇒ gợi ý một bấm cho đúng chữ thư viện */
+        if (g.k === k) { if (g.name !== n && (!best || best.d > 0)) best = { d: 0, g: g, kind: 'chữ' }; return; }
+        var d = editDist(k, g.k, 2);
+        if (d <= 2 && (!best || d < best.d || (d === best.d && !best.kind && g.c > best.g.c))) best = { d: d, g: g, kind: 'typo' };
+      });
+      if (best) out.push({ from: n, to: best.g.name, d: best.d, kind: best.kind });
+    });
+    return out;
+  }
+  function renderGenreSuggest(input) {
+    var box = genreSuggestBox(input, true); if (!box) return;
+    var opened = String(box.dataset.open || '').split('|');
+    var cur = splitGenres(input.value), curK = cur.map(genreKey);
+    var used = genreCatalog();
+    var usedK = used.map(function (g) { return g.k; });
+    var presets = GENRE_PRESETS.filter(function (p) { var k = genreKey(p); return usedK.indexOf(k) < 0 && curK.indexOf(k) < 0; })
+      .sort(function (a, b) { return a.localeCompare(b, 'vi'); });
+    var chip = function (name, c, on) {
+      return '<button type="button" class="sgc' + (on ? ' on' : '') + '" data-g="' + esc(name) + '" aria-pressed="' + (on ? 'true' : 'false') + '"' +
+        (on ? ' title="Bấm để bỏ khỏi ô"' : ' title="Bấm để thêm vào ô"') + '>' + esc(name) + (c ? '<span class="c">' + c + '</span>' : '') + '</button>';
+    };
+    var row = function (label, chips) {
+      if (!chips.length) return '';
+      var isOpen = opened.indexOf(label) >= 0;
+      var shown = chips.length > SG_CAP && !isOpen ? chips.slice(0, SG_CAP) : chips;
+      var more = chips.length - shown.length;
+      return '<div class="sgr" data-row="' + esc(label) + '"><span class="sgl">' + label + (chips.length > SG_CAP ? ' · ' + chips.length : '') + '</span><span class="sgb">' +
+        shown.join('') + (chips.length > SG_CAP ? '<button type="button" class="sgx" data-x="' + esc(label) + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '">' +
+          (isOpen ? 'Thu gọn' : '＋' + more + ' khác') + '</button>' : '') + '</span></div>';
+    };
+    /* “Cùng xuất hiện” đứng đầu để bấm tiếp */
+    /* lọc theo KHOÁ (bỏ dấu): “ngôn tình” đã chọn thì “Ngôn tình” không gợi lại */
+    var co = coOccur(input).filter(function (g) { return curK.indexOf(g.k) < 0; });
+    var coK = co.map(function (g) { return g.k; });            /* tránh một tên nằm hai hàng */
+    var near = nearMiss(input), nearTo = near.map(function (x) { return genreKey(x.to); });
+    /* hàng “Có thể là…”: chỉ hiện khi người gõ CÓ gì đó chưa trùng thư viện */
+    var typoRow = near.length
+      ? '<div class="sgr" data-row="Có thể là…"><span class="sgl">Có thể là…</span><span class="sgb">' +
+        near.map(function (x) {
+          return '<button type="button" class="sgf" data-from="' + esc(x.from) + '" data-g="' + esc(x.to) +
+            '"><s>' + esc(x.from) + '</s> → ' + esc(x.to) + '</button>';
+        }).join('') + '</span></div>'
+      : '';
+    var html = row('Đã chọn', cur.map(function (n) { return chip(n, 0, true); }));
+    html += typoRow;
+    html += row('Cùng xuất hiện', co.map(function (g) { return chip(g.name, g.c, false); }));
+    html += row('Đã dùng trong thư viện', used.filter(function (g) {
+      return curK.indexOf(g.k) < 0 && coK.indexOf(g.k) < 0 && nearTo.indexOf(g.k) < 0;
+    }).map(function (g) { return chip(g.name, g.c, false); }));
+    html += row('Gợi ý', presets.map(function (p) { return chip(p, 0, false); }));
+    if (box.dataset.sig !== html) { box.dataset.sig = html; box.innerHTML = html; }
+    if (box.hidden && box.dataset.show) genreSuggestOpen(input, true);
+  }
+  /* bấm gợi ý sửa chính tả: thay đúng phần sai, giữ phần khác */
+  function fixGenreInField(input, from, to) {
+    var fk = genreKey(from), parts = String(input.value || '').split(/[,;]+/);
+    var out = [], seen = {};
+    parts.forEach(function (x) {
+      var t = x.replace(/\s+/g, ' ').trim();
+      if (!t) return;
+      if (genreKey(t) === fk) t = to;
+      var k = genreKey(t);
+      if (seen[k]) return;
+      seen[k] = 1; out.push(t);
+    });
+    input.value = out.join(', ');
+    renderGenreSuggest(input);
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function toggleGenreInField(input, name) {
+    var k = genreKey(name), parts = String(input.value || '').split(/[,;]+/).map(function (x) { return x.trim(); });
+    /* giữ nguyên các phần người gõ dở (không trùng khoá), bỏ phần trùng, rồi thêm mới vào CUỐI */
+    var keep = parts.filter(function (x) { return x && genreKey(x) !== k; });
+    if (!parts.some(function (x) { return x && genreKey(x) === k; })) keep.push(name);
+    input.value = keep.join(', ');
+    renderGenreSuggest(input);
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function genreSuggestToggle(input, force) {
+    var box = genreSuggestBox(input, true); if (!box) return;
+    var open = force == null ? !!box.hidden : !!force;   /* tính TRƯỚC khi vẽ lại (vẽ lại có thể tự mở) */
+    box.dataset.show = open ? '1' : '';
+    renderGenreSuggest(input);
+    genreSuggestOpen(input, open);
+  }
+  window.__czGenreCatalog = genreCatalog;
+  window.__czMetaFromForm = metaFromForm;
   function touch(reg, note) {
     reg.rev = nowStamp();
     reg.source = { synced: new Date().toISOString(), note: note || 'sửa từ admin ssochuz (giao diện mới)' };
@@ -172,6 +386,7 @@
     });
     REG.lib = lib;      /* findMeta/titleOf đọc REG.lib — để nguyên dòng rác là ném lỗi */
     S.books = lib.map(metaToBook);
+    fillGenreDatalist();
     var choice = (Array.isArray(REG.editorChoice) && REG.editorChoice.length)
       ? REG.editorChoice
       : ((REG.settings && Array.isArray(REG.settings.editorChoice)) ? REG.settings.editorChoice : []);
@@ -1234,8 +1449,16 @@
        viện); cắt khoảng trắng thừa, bỏ trùng, giữ thứ tự nhập (chính đứng đầu). */
     var graw = m.genre != null ? m.genre : (out.genre != null ? out.genre : '');
     if (Array.isArray(graw)) graw = graw.join(', ');
-    var gl = [];
-    String(graw).split(/[,;]+/).forEach(function (x) { x = x.replace(/\s+/g, ' ').trim(); if (x && gl.indexOf(x) < 0) gl.push(x); });
+    /* chữ hoa/thường của tên thể loại lấy theo bản đã có trong thư viện (cùng
+       khoá genreKey) — xem genreCatalog(); trùng khoá thì chỉ giữ lần đầu */
+    var canon = {}, gl = [];
+    genreCatalog(base && base.slug).forEach(function (g) { canon[g.k] = g.name; });
+    String(graw).split(/[,;]+/).forEach(function (x) {
+      x = x.replace(/\s+/g, ' ').trim();
+      if (!x) return;
+      x = canon[genreKey(x)] || x;
+      if (!gl.some(function (y) { return genreKey(y) === genreKey(x); })) gl.push(x);
+    });
     if (gl.length) out.genre = gl; else delete out.genre;
     out.pubStatus = m.pubStatus || out.pubStatus || 'published';
     out.visibility = m.visibility || out.visibility || 'public';
@@ -1961,6 +2184,464 @@
       }).catch(fail);
     }, 'Đếm lại');
   }
+  /* Trạng thái kho ảnh THẬT — /api/health đã trả `overflow`. */
+  /* MỘT lần đọc /api/health cho cả ba card (Kho ảnh, Đăng nhập, Sức khoẻ) —
+     trước đây gọi 2–3 lần mỗi lượt mở trang. */
+  var healthAt = 0;
+  function applyHealth(h) {
+    S.overflow = (h && h.overflow) || null;
+    S.healthAuth = (h && h.auth) || null;
+    S.lastHealth = h || null;
+    healthAt = Date.now();
+  }
+  function loadHealth(force) {
+    if (!CFG.base) return Promise.resolve(null);
+    if (!force && S.lastHealth && (Date.now() - healthAt) < 30000) {
+      return Promise.resolve(S.overflow);
+    }
+    return apiCall('/api/health', { auth: false }).then(function (h) {
+      applyHealth(h);
+      redraw();
+      return S.overflow;
+    }).catch(function () { return null; });
+  }
+  /* Nút "Sao lưu bìa/ảnh chương về R2": server dừng trước hạn 50 subrequest
+     (SUB_BUDGET) nên client phải lặp tới `done`. Bấm chồng thì bỏ qua. */
+  var mirrorBusy = false;
+  function realMirrorImages(only, label) {
+    if (!ensureOnline()) return;
+    if (mirrorBusy) { say('Đang sao lưu ' + label + ' — chờ lượt này xong đã.', 'warn'); return; }
+    /* openSimple (KHÔNG phải openStrong: cái đó bắt gõ cụm xác nhận). */
+    M.openSimple('Sao lưu ' + label + ' về R2',
+      'Chép ' + label + ' đang nằm ở Supabase (hoặc host ngoài) về kho R2 của mình, '
+      + 'rồi viết lại link trong dữ liệu sang /api/img. Xong thì người đọc KHÔNG còn '
+      + 'tải byte nào từ Supabase — đây là bước dọn egress. Ảnh đã sao lưu rồi thì '
+      + 'không tải lại, nên bấm nhiều lần cũng không nhân bản.',
+      function () {
+        mirrorBusy = true;
+        var rounds = 0, totMirror = 0, totRewrite = 0, failed = [], stopped = '';
+        /* Trần lượt phải nằm TRONG vòng lặp: bản đầu kiểm sau khi thoát nên
+           server trả `done` falsy là lặp vô hạn (đo được 40 lượt/6 giây). */
+        var MAX_ROUNDS = 8;
+        function oneRound() {
+          if (rounds >= MAX_ROUNDS) return Promise.resolve(null);
+          rounds += 1;
+          return apiCall('/api/admin/mirror-images', {
+            method: 'POST', body: { only: only }, timeout: 29000
+          }).then(function (r) {
+            totMirror += (r && r.mirrored) || 0;
+            totRewrite += (r && r.rewrites) || 0;
+            if (r && Array.isArray(r.failed) && r.failed.length) failed = failed.concat(r.failed);
+            S.mirrorResult = 'Lượt ' + rounds + ': +' + ((r && r.mirrored) || 0) + ' ảnh · '
+              + ((r && r.subs) || 0) + '/' + ((r && r.budget) || 40) + ' subrequest'
+              + ((r && r.done) ? ' · đã xong' : ' · còn nữa');
+            redraw();
+            if (r && r.done) return null;
+            /* 0 ảnh + 0 lỗi + 0 viết lại ⇒ không tiến triển, dừng hẳn. */
+            if (r && !r.mirrored && !r.rewrites && !(r.failed && r.failed.length)) return null;
+            /* Chưa xong ⇒ còn ảnh. Nghỉ ngắn rồi lượt kế. */
+            return new Promise(function (res) { setTimeout(res, (r && r.stopped === 'budget') ? 700 : 150); })
+              .then(function () { return oneRound(); });
+          });
+        }
+        oneRound().then(function () {
+          mirrorBusy = false;
+          if (rounds >= MAX_ROUNDS) stopped = ' (đã dừng ở ' + MAX_ROUNDS + ' lượt — bấm lại để làm tiếp)';
+          S.mirrorResult = 'Xong ' + rounds + ' lượt: sao lưu ' + totMirror + ' ' + label
+            + ', viết lại ' + totRewrite + ' link'
+            + (failed.length ? ', ' + failed.length + ' lỗi' : '') + stopped + '.';
+          say('Sao lưu ' + label + ' xong: ' + totMirror + ' ảnh về R2.', failed.length ? 'warn' : 'ok');
+          redraw();
+          return loadHealth(); /* cập nhật "còn N ảnh ở Supabase" ngay */
+        }).catch(function (e) {
+          mirrorBusy = false;
+          S.mirrorResult = 'Dừng ở lượt ' + rounds + ' — đã sao lưu ' + totMirror + ' ' + label + '. ' + (e && e.message ? e.message : '');
+          redraw();
+          fail(e);
+        });
+      }, 'Sao lưu');
+  }
+  /* ================= KHỐI ĐĂNG NHẬP ======================================
+     Ghi registry.settings.auth; cz-auth.js đọc bằng applySettings().
+     CHỐT AN TOÀN: không lưu provider='google' khi Worker chưa có
+     GOOGLE_CLIENT_ID — lọt là mọi khách bấm đăng nhập đều hỏng. Trạng thái
+     lấy từ /api/health (auth.google), tức lời khai của chính Worker. */
+  function loadAuthCfg() {
+    if (!CFG.base) return Promise.resolve(null);
+    /* Dùng lại kết quả /api/health đã đọc (xem loadHealth) — không gọi lần nữa. */
+    return Promise.resolve(S.lastHealth).then(function (h) {
+      var a = (h && h.auth) || S.healthAuth || null;
+      var cfg = (REG && REG.settings && REG.settings.auth) || {};
+      S.healthAuth = a;
+      S.authCfg = {
+        provider: String(cfg.provider || (a && a.supabase ? 'supabase' : 'google') || 'supabase'),
+        googleClientId: String(cfg.googleClientId || window.CZ_GOOGLE_CLIENT_ID || '')
+      };
+      redraw();
+      return S.authCfg;
+    });
+  }
+  function realAuthProvider(id) {
+    if (!S.authCfg) S.authCfg = { provider: 'supabase', googleClientId: '' };
+    S.authCfg.provider = (id === 'google') ? 'google' : 'supabase';
+    redraw();
+  }
+  /* ── KIỂM TRA ĐĂNG NHẬP GOOGLE (05/12/2026) ─────────────────────────────
+     Vì sao cần: lỗi chặn đường phổ biến nhất khi bỏ Supabase là Google từ chối
+     domain (`origin_mismatch`: "Access blocked: Authorization Error") và lỗi
+     đó KHÔNG hiện trong /admin — nó hiện trong popup Google, hoặc chỉ trong
+     Console trình duyệt. Người không rành kỹ thuật thấy "bấm đăng nhập không
+     được" mà không biết là domain hay Client ID hay mạng.
+
+     Nút này kiểm ba lớp THEO THỨ TỰ, và nói rõ lớp nào hỏng:
+       1. Tải được thư viện Google không            (mạng / chặn CSP / chặn quốc gia)
+       2. Mở được hộp chọn tài khoản của Google không (origin có đúng không)
+       3. Worker có nhận thẻ đăng nhập không         (GOOGLE_CLIENT_ID khớp)
+     Đây cũng chính là luồng thật của khách, không phải mô phỏng.
+
+     Ghi rõ: KHÔNG đăng nhập hộ, KHÔNG ghi gì vào KV. Chỉ kiểm rồi báo. */
+  function realAuthProbe() {
+    var cid = String((S.authCfg && S.authCfg.googleClientId) || window.CZ_GOOGLE_CLIENT_ID || '').trim();
+    var out = [];
+    function done(msg, bad) {
+      S.authProbe = { ok: !bad, lines: out, at: Date.now() };
+      S.pending = false;
+      say(msg, bad ? 'bad' : 'ok');
+      redraw();
+    }
+    if (!cid) return done('Chưa có Google Client ID để kiểm — dán Client ID rồi bấm Đọc lại.', true);
+    if (!/\.apps\.googleusercontent\.com$/.test(cid)) {
+      return done('Client ID sai dạng: phải kết thúc bằng .apps.googleusercontent.com', true);
+    }
+    var O = window.location.origin;
+    out.push('Domain đang chạy: ' + O);
+    out.push('Client ID: ' + cid.slice(0, 28) + '…');
+    S.pending = true; S.authProbe = { ok: null, lines: out }; redraw();
+
+    /* lớp 1 — tải thư viện Google */
+    var loading = new Promise(function (resolve, reject) {
+      if (window.google && window.google.accounts && window.google.accounts.id) return resolve();
+      var sc = document.createElement('script');
+      sc.src = 'https://accounts.google.com/gsi/client';
+      sc.async = true; sc.defer = true;
+      var settled = false;
+      function no() {
+        if (settled) return; settled = true;
+        reject(new Error('Không tải được thư viện Google (accounts.google.com/gsi/client). '
+          + 'Thường do mạng chặn Google, tiện ích chặn quảng cáo, hoặc CSP chặn script — KHÔNG phải lỗi domain.'));
+      }
+      sc.onload = function () { if (settled) return; settled = true; resolve(); };
+      sc.onerror = no;
+      /* Giới hạn 8 giây: mạng chặn Google có thể treo request chứ không báo lỗi
+         ngay (jsdom, mạng di động yếu, DNS bị chặn). Không có trần này thì nút
+         Kiểm tra đứng im mãi và người dùng không biết đang chờ cái gì. */
+      setTimeout(no, 8000);
+      document.head.appendChild(sc);
+    });
+
+    loading.then(function () {
+      out.push('✓ Tải được thư viện Google');
+      redraw();
+      /* lớp 2 — mở hộp chọn tài khoản. Nếu origin chưa khai, Google gọi
+         callback với error='invalid_request' / hiện "Access blocked" và
+         KHÔNG có credential. Đó là dấu hiệu chắc nhất của origin_mismatch. */
+      return new Promise(function (resolve) {
+        var settled = false;
+        function finish(res) { if (settled) return; settled = true; resolve(res); }
+        try {
+          window.google.accounts.id.initialize({
+            client_id: cid,
+            auto_select: false,
+            cancel_on_tap_outside: true,
+            callback: function (resp) {
+              if (resp && resp.credential) finish({ credential: resp.credential });
+              else finish({ error: (resp && resp.error) || 'Google không trả thẻ đăng nhập' });
+            },
+          });
+          window.google.accounts.id.prompt(function (notice) {
+            /* hộp không hiện được ⇒ KHÔNG phải lỗi origin; là do trình duyệt chặn
+               third-party cookie / người dùng đã tắt "One Tap". Nói đúng bệnh. */
+            if (notice && ((notice.isNotDisplayed && notice.isNotDisplayed()) || (notice.isSkipped && notice.isSkipped()))) {
+              finish({ suppressed: true, reason: (notice.getNotDisplayedReason && notice.getNotDisplayedReason()) || (notice.getSkippedReason && notice.getSkippedReason()) || 'không rõ' });
+            } else if (notice && notice.isDismissed && notice.isDismissed()) {
+              finish({ dismissed: true });
+            }
+          });
+          /* người dùng có thể bỏ qua hộp — coi như "chưa kết luận", không phải lỗi */
+          setTimeout(function () { finish({ timeout: true }); }, 12000);
+        } catch (e) {
+          finish({ error: String((e && e.message) || e) });
+        }
+      });
+    }).then(function (r) {
+      if (r.credential) {
+        out.push('✓ Google đã trả thẻ đăng nhập ⇒ domain ' + O + ' ĐƯỢC KHAI trong Google Console');
+        out.push('… đang nhờ Worker kiểm thẻ…');
+        redraw();
+        return apiCall('/api/auth/google', { method: 'POST', body: { credential: r.credential }, auth: false, timeout: 20000 })
+          .then(function (j) {
+            out.push('✓ Worker nhận thẻ, đăng nhập được: ' + ((j && j.user && (j.user.email || j.user.name)) || '(không rõ)'));
+            done('Đăng nhập Google CHẠY ĐƯỢC. Không cần sửa gì.', false);
+          })
+          .catch(function (e) {
+            out.push('✗ Worker TỪ CHỐI thẻ: ' + ((e && e.message) || e));
+            out.push('⇒ Thường là GOOGLE_CLIENT_ID của Worker KHÁC Client ID trang đang dùng.');
+            out.push('Sửa: xem Client ID Worker đang có ở /api/health, so với ô bên dưới.');
+            done('Đăng nhập Google hỏng ở phía Worker — xem 3 dòng trên.', true);
+          });
+      }
+      if (r.suppressed) {
+        out.push('Google KHÔNG hiện hộp chọn tài khoản. Lý do nó báo: ' + r.reason);
+        out.push('⇒ Đây KHÔNG phải lỗi domain. Thường là trình duyệt chặn cookie bên thứ ba,');
+        out.push('  hoặc Google chưa tin domain này. Thử: mở web ở tab Ẩn danh rồi bấm Đăng nhập.');
+        out.push('  Nếu Ẩn danh cũng vậy ⇒ khai ' + O + ' vào Google Console (mục JavaScript origins).');
+        return done('Google không hiện hộp đăng nhập — xem 4 dòng trên.', true);
+      }
+      if (r.dismissed) { out.push('Bạn đã đóng hộp Google ⇒ chưa kết luận được.'); return done('Đã đóng hộp kiểm tra — bấm lại nếu muốn kiểm.', false); }
+      if (r.timeout) { out.push('Hộp Google không hiện trong 12 giây ⇒ coi như domain CHƯA được khai.'); out.push('⇒ Khai ' + O + ' vào Google Console → Authorized JavaScript origins.'); return done('Google không phản hồi — nhiều khả năng domain chưa được khai.', true); }
+      out.push('✗ Google báo lỗi: ' + r.error);
+      if (/invalid|origin|blocked|400/i.test(String(r.error))) {
+        out.push('⇒ Đúng dấu hiệu sai domain (origin_mismatch). Cần khai: ' + O);
+      }
+      done('Google từ chối — xem 2 dòng trên.', true);
+    }).catch(function (e) {
+      out.push('✗ ' + ((e && e.message) || e));
+      done('Không kiểm tra được đăng nhập Google.', true);
+    });
+  }
+
+  function realAuthSave() {
+    if (!ensureOnline()) return;
+    var a = S.authCfg || {};
+    var gid = String(val('auth-gid') || '').trim();
+    var h = S.healthAuth || {};
+    if (a.provider === 'google' && !h.google) {
+      /* Chặn cứng: nói ĐÚNG việc cần làm, không chỉ "không lưu được". */
+      say('Chưa lưu: Worker chưa có GOOGLE_CLIENT_ID. Đặt "npx wrangler secret put GOOGLE_CLIENT_ID" rồi bấm Đọc lại.', 'bad');
+      return;
+    }
+    if (a.provider === 'google' && !/\.apps\.googleusercontent\.com$/.test(gid)) {
+      say('Google Client ID phải kết thúc bằng .apps.googleusercontent.com', 'bad');
+      return;
+    }
+    var next = clone(REG);
+    next.settings = next.settings || {};
+    /* LỖI ĐÃ SỬA (05/12/2026): trước đây gán ĐÈ cả cụm `auth`, nên khi ô Client
+       ID để trống (người dùng không gõ lại) thì googleClientId đã lưu bị XOÁ —
+       đổi provider xong là đăng nhập Google hỏng ngay, không có thông báo.
+       Nay: giữ nguyên các trường cũ, chỉ ghi cái đang có. */
+    var prevAuth = next.settings.auth || {};
+    next.settings.auth = {
+      provider: a.provider,
+      googleClientId: gid || prevAuth.googleClientId || ''
+    };
+    if (!next.settings.auth.googleClientId) delete next.settings.auth.googleClientId;
+    if (prevAuth.supabaseUrl) next.settings.auth.supabaseUrl = prevAuth.supabaseUrl;
+    if (prevAuth.supabaseAnonKey) next.settings.auth.supabaseAnonKey = prevAuth.supabaseAnonKey;
+    writeRegistry(next).then(function () {
+      say('Đã lưu: đăng nhập bằng ' + (a.provider === 'google' ? 'Google trực tiếp' : 'Supabase') + '. Web nhận ở lần tải kế tiếp, không cần deploy lại.');
+      return loadAuthCfg();
+    }).catch(fail);
+  }
+  /* 4 bước ở worker/uid-migrate.js */
+
+  function loadUidStatus() {
+    if (!CFG.base) return Promise.resolve(null);
+    /* uid-remain đi CÙNG lượt: nút Lưu provider cần nó để biết khoá hay mở.
+       Không đọc được thì để nguyên (null = chưa biết ⇒ nút Lưu tắt, an toàn hơn
+       là cho bấm khi chưa rõ). */
+    var pRemain = apiCall('/api/admin/uid-remain', { auth: true })
+      .catch(function () { return null; })
+      .then(function (r) { if (r && r.ok !== false) S.uidRemain = r; redraw(); return r; });
+    var pMap = apiCall('/api/admin/uidmap', { auth: true }).catch(function () { return null; }).then(function (r) {
+      if (r && r.deps) S.uidDeps = r.deps;
+      if (r && r.status) S.uidStatus = r.status;
+      else if (r && r.uidmap === undefined && r.status === undefined) S.uidStatus = r;
+      redraw();
+      return S.uidStatus;
+    });
+    return Promise.all([pMap, pRemain]).then(function () { return S.uidStatus; });
+  }
+  function uidSay(r, fallback) {
+    S.uidResult = (r && r.error) ? ('Chưa làm được: ' + r.error) : fallback;
+    redraw();
+  }
+  function realUidMap() {
+    if (!ensureOnline()) return;
+    say('Đang dựng bảng ánh xạ uid…');
+    apiCall('/api/admin/uidmap', { method: 'POST', body: { dryRun: false }, timeout: 29000 })
+      .then(function (r) {
+        if (!r || r.ok === false) return uidSay(r, '');
+        S.uidStatus = null;
+        uidSay(r, 'Ánh xạ ' + r.mapped + '/' + r.total + ' người'
+          + (r.missing && r.missing.length
+            ? '. Còn ' + r.missing.length + ' người chưa có mã Google — họ đăng nhập Google một lần rồi bấm lại.'
+            : '. Xong bước 1 — bấm bước 2.'));
+        return loadUidStatus();
+      }).catch(fail);
+  }
+  function realUidMigrate() {
+    if (!ensureOnline()) return;
+    say('Đang chép tủ truyện + tiến độ…');
+    apiCall('/api/admin/uid-migrate', { method: 'POST', body: { limit: 40 }, timeout: 29000 })
+      .then(function (r) {
+        if (!r || r.ok === false) return uidSay(r, '');
+        uidSay(r, 'Đã chép ' + r.written + ' người mới, gộp ' + r.merged + ' người'
+          + (r.upcoming ? '. Còn ' + r.upcoming + ' — bấm tiếp.' : '. Xong bước 2 — bấm bước 3.'));
+        return loadUidStatus();
+      }).catch(fail);
+  }
+  function realUidRewrite() {
+    if (!ensureOnline()) return;
+    apiCall('/api/admin/uid-rewrite', { method: 'POST', body: { dryRun: true }, timeout: 29000 })
+      .then(function (d) {
+        if (!d || d.ok === false) return uidSay(d, '');
+        var line = 'Sẽ đổi: ' + d.comments + ' bình luận, ' + d.rates + ' điểm đánh giá, ' + d.voters + ' phiếu.';
+        M.openSimple('Đổi chủ dữ liệu cũ', line + ' Không xoá gì ở Supabase. Bấm để làm thật.', function () {
+          apiCall('/api/admin/uid-rewrite', { method: 'POST', body: { dryRun: false }, timeout: 29000 })
+            .then(function (r) {
+              if (!r || r.ok === false) return uidSay(r, '');
+              uidSay(r, 'Đã đổi chủ ' + r.comments + ' bình luận, ' + r.rates + ' điểm, ' + r.voters + ' phiếu'
+                + (r.pushSubs ? ', ' + r.pushSubs + ' thiết bị nhận thông báo' : '')
+                + (r.truncated ? '. Còn nhiều khoá chưa xử lý — bấm lại bước 3 để làm tiếp.' : '. Xong bước 3.'));
+              return loadUidStatus();
+            }).catch(fail);
+        });
+      }).catch(fail);
+  }
+  function realUidSpaces() {
+    if (!ensureOnline()) return;
+    apiCall('/api/admin/uid-spaces', { method: 'POST', body: { dryRun: true }, timeout: 29000 })
+      .then(function (d) {
+        if (!d || d.ok === false) return uidSay(d, '');
+        M.openSimple('Chuyển hồ sơ thành viên', 'Sẽ chuyển ' + d.moved + ' hồ sơ (tên, ảnh, tủ sách công khai) sang tài khoản mới. Không xoá bản cũ.', function () {
+          apiCall('/api/admin/uid-spaces', { method: 'POST', body: { limit: 40 }, timeout: 29000 })
+            .then(function (r) {
+              if (!r || r.ok === false) return uidSay(r, '');
+              uidSay(r, 'Đã chuyển ' + r.moved + ' hồ sơ'
+                + (r.empty ? ', ' + r.empty + ' người chưa tạo hồ sơ' : '')
+                + (r.done ? '. Xong bước 4.' : '. Còn ' + r.upcoming + ' — bấm tiếp.'));
+              return loadUidStatus();
+            }).catch(fail);
+        });
+      }).catch(fail);
+  }
+  /* CHẠY TẤT CẢ: tự đi 1→2→3→4, tự lặp, dừng & nói lý do khi vướng. */
+  var allBusy = false;
+  function realUidAll() {
+    if (!ensureOnline() || allBusy) return;
+    allBusy = true;
+    S.uidRunLog = [];
+    var total = 0;
+    function log(msg) {
+      S.uidRunLog.push(msg);
+      S.uidRunLog = S.uidRunLog.slice(-8);
+      redraw();
+    }
+    /* apiCall NÉM lỗi khi HTTP không ok (401/500/hết giờ/CORS). Không bắt ở
+       đây thì chuỗi promise bị ngắt và trang vẫn kết luận "XONG" (đã tái hiện
+       thật: bước 3 trả 500 mà vẫn báo xong). Đổi lỗi thành {ok:false}. */
+    function call(path, body) {
+      return apiCall(path, { method: 'POST', body: body || {}, timeout: 29000 })
+        .catch(function (e) {
+          return { ok: false, error: (e && e.message) || 'không nối được Worker', netError: true };
+        });
+    }
+    /* trần cứng: 20 lượt/bước, 60 request cả lượt */
+    var guard = 0, noProgress = 0;
+    function step1(n) {
+      if (n > 20 || ++guard > 60) return finish('Dừng: quá nhiều lượt — có gì đó không tiến triển. Bấm lại sau, hoặc bấm riêng từng bước để xem nó báo gì.');
+      log('Bước 1 (lượt ' + n + '): dựng bảng ánh xạ uid…');
+      return call('/api/admin/uidmap').then(function (r) {
+        if (!r || r.ok === false) return finish('Bước 1 lỗi: ' + ((r && r.error) || 'không rõ lý do'));
+        total = r.total || 0;
+        if (r.missing && r.missing.length) {
+          var names = r.missing.slice(0, 3).map(function (m) { return m.email || m.name || '(không tên)'; }).join(', ');
+          return finish('Bước 1 xong một phần: ' + r.mapped + '/' + r.total + ' người có mã Google. Còn ' + r.missing.length + ' người CHƯA đăng nhập Google lần nào (' + names + (r.missing.length > 3 ? '…' : '') + '). Bảo họ đăng nhập Google rồi bấm lại nút này. Dữ liệu của họ vẫn an toàn ở Supabase.');
+        }
+        log('Bước 1 xong: ' + r.mapped + '/' + r.total + ' người.');
+        return step2(1);
+      }, errFinish);
+    }
+    function step2(n) {
+      if (n > 20 || ++guard > 60) return finish('Bước 2 dừng: quá nhiều lượt. Bấm lại sau.');
+      log('Bước 2 (lượt ' + n + '): chép tủ truyện + tiến độ…');
+      return call('/api/admin/uid-migrate', { limit: 40 }).then(function (r) {
+        if (!r || r.ok === false) return finish('Bước 2 lỗi: ' + ((r && r.error) || 'không rõ lý do'));
+        if (r.failed && r.failed.length) return finish('Bước 2 có ' + r.failed.length + ' người lỗi — dừng để bạn xem: ' + JSON.stringify(r.failed.slice(0, 2)) + '. Không mất gì, bấm lại sau.');
+        if (!r.done) {
+          var made = (r.written || 0) + (r.merged || 0);
+          /* 3 lượt liền không chép thêm ai ⇒ DỪNG, đừng lặp 20 lần vô ích */
+          if (made === 0) { noProgress = (noProgress || 0) + 1; } else { noProgress = 0; }
+          if (noProgress >= 3) return finish('Bước 2 dừng: 3 lượt liền không chép thêm được ai. Có thể Worker chưa ghi xong chỉ dấu "personalFinished", hoặc mọi người đã chép rồi. Bấm lại sau ít phút; nếu vẫn vậy, bấm riêng nút 2 để xem phản hồi đầy đủ.');
+          log('Bước 2: đã chép ' + made + ', còn tiếp…');
+          return step2(n + 1);
+        }
+        log('Bước 2 xong: ' + (r.written || 0) + ' người mới, ' + (r.merged || 0) + ' gộp.');
+        return step3(1);
+      }, errFinish);
+    }
+    function step3(n) {
+      if (n > 20 || ++guard > 60) return finish('Bước 3 dừng: quá nhiều lượt. Bấm lại sau.');
+      log('Bước 3 (lượt ' + n + '): đổi chủ bình luận/phiếu…');
+      return call('/api/admin/uid-rewrite', { dryRun: false }).then(function (r) {
+        if (!r || r.ok === false) return finish('Bước 3 lỗi: ' + ((r && r.error) || 'không rõ lý do'));
+        if (r.failed && r.failed.length) return finish('Bước 3 ghi hỏng ' + r.failed.length + ' bộ — dừng, đã giữ nguyên các bộ đó. Bấm lại nút này để làm tiếp: ' + JSON.stringify(r.failed.slice(0, 2)));
+        log('Bước 3: ' + (r.comments || 0) + ' bình luận, ' + (r.rates || 0) + ' điểm, ' + (r.voters || 0) + ' phiếu.');
+        if (r.truncated) return step3(n + 1);
+        return step4(1);
+      }, errFinish);
+    }
+    function step4(n) {
+      if (n > 20 || ++guard > 60) return finish('Bước 4 dừng: quá nhiều lượt. Bấm lại sau.');
+      log('Bước 4 (lượt ' + n + '): chuyển hồ sơ thành viên…');
+      return call('/api/admin/uid-spaces', { limit: 40 }).then(function (r) {
+        if (!r || r.ok === false) return finish('Bước 4 lỗi: ' + ((r && r.error) || 'không rõ lý do'));
+        if (r.failed && r.failed.length) return finish('Bước 4 có ' + r.failed.length + ' hồ sơ lỗi — dừng để bạn xem: ' + JSON.stringify(r.failed.slice(0, 2)));
+        log('Bước 4: ' + (r.moved || 0) + ' hồ sơ, ' + (r.empty || 0) + ' người chưa tạo hồ sơ.');
+        if (!r.done && (r.upcoming || 0) > 0) return step4(n + 1);
+        return verify();
+      }, errFinish);
+    }
+    /* kiểm lại bằng sự thật của Worker, không tin chuỗi vừa chạy */
+    function verify() {
+      log('Kiểm tra lại trạng thái…');
+      return apiCall('/api/admin/uid-remain', { auth: true }).then(function (r) {
+        if (!r || r.ok === false) return finish('Chạy xong 4 bước nhưng không kiểm tra lại được: ' + ((r && r.error) || ''));
+        if (r.xong) {
+          return finish('XONG CẢ 4 BƯỚC. ' + (r.lyDo || '') + ' Giờ mới nên đổi provider sang Google.');
+        }
+        return finish('Kiểm tra lại thấy còn dở ở bước ' + r.buoc + ': ' + (r.lyDo || '') + ' Bấm lại nút này — không mất gì.');
+      }, errFinish);
+    }
+    function finish(msg) {
+      allBusy = false;
+      S.uidResult = msg;
+      redraw();
+      return loadUidStatus();
+    }
+    function errFinish(e) {
+      allBusy = false;
+      S.uidResult = 'Dừng vì lỗi kết nối: ' + (e && e.message ? e.message : e) + '. Không mất gì — bấm lại nút này, nó chạy tiếp từ chỗ đang dở.';
+      redraw();
+      return loadUidStatus();
+    }
+    step1(1);
+  }
+
+  /* lùi bước 3 — chỉ lùi được CHỦ BÌNH LUẬN (phiếu/điểm đã gộp khoá) */
+  function realUidUndo() {
+    if (!ensureOnline()) return;
+    M.openStrong('Lùi đổi chủ bình luận', 'Chỉ lùi được CHỦ BÌNH LUẬN, không lùi được phiếu bầu và điểm đánh giá (khoá đã gộp). Gõ chữ LÙI để xác nhận.', 'LÙI', function () {
+      apiCall('/api/admin/uid-undo', { method: 'POST', body: {}, timeout: 29000 })
+        .then(function (r) {
+          if (!r || r.ok === false) return uidSay(r, '');
+          uidSay(r, 'Đã lùi ' + r.undone + ' bình luận về chủ cũ.'
+            + ((r.failed || []).length ? ' ' + r.failed.length + ' bộ lỗi — bấm lại.' : '') + ' ' + (r.note || ''));
+          return loadUidStatus();
+        }).catch(fail);
+    });
+  }
   function realMigrate(only, label) {
     if (!ensureOnline()) return;
     M.openSimple('Chuyển ' + label + ' sang Supabase/R2', 'KV chỉ còn stub; bản đầy đủ nằm ở Supabase/R2.', function () {
@@ -2559,6 +3240,20 @@
       if (typeof window.syncSeriesCount === 'function') { try { window.syncSeriesCount(); } catch (e) {} }
     },
     'recount': realRecount,
+    'uid-map': realUidMap,
+    'uid-migrate': realUidMigrate,
+    'uid-rewrite': realUidRewrite,
+    'uid-spaces': realUidSpaces,
+    'uid-undo': realUidUndo,
+    'auth-probe': realAuthProbe,
+    'uid-all': realUidAll,
+    'auth-provider': function (el) { realAuthProvider(String(el.dataset.id || '')); },
+    'auth-save': realAuthSave,
+    'load-auth': function () { loadAuthCfg(); },
+    'mirror-images': function (el) {
+      var ch = el.dataset.only === 'chapters';
+      realMirrorImages(ch ? 'chapters' : 'covers', ch ? 'ảnh chương' : 'bìa');
+    },
     'migrate': function (el) {
       var only = el.dataset.only || '';
       realMigrate(only, only === 'books' ? 'chỉ book' : only === 'covers' ? 'chỉ bìa' : 'book + bìa + ảnh chương');
@@ -2699,10 +3394,17 @@
     CFG.base = norm(api); CFG.key = key;
     setConn('checking');
     apiCall('/api/health', { auth: false })
-      .then(function () { return apiCall('/api/whoami'); })
+      .then(function (h) {
+        /* Dùng LUÔN kết quả này cho ba card — đừng gọi lại lần nữa. */
+        applyHealth(h);
+        return apiCall('/api/whoami');
+      })
       .then(function () {
         lsSet('cz_kv_api', CFG.base); ssSet('cz_kv_key', CFG.key);
-        setConn('online'); return loadAll();
+        setConn('online');
+        try { loadAuthCfg(); } catch (e) {}
+        try { loadUidStatus(); } catch (e) {}
+        return loadAll();
       })
       .then(function () { say('Đã nối Worker · dữ liệu thật từ Cloudflare KV.'); go('dashboard'); })
       .catch(function (e) { setConn(classify(e)); fail(e); });
@@ -2913,7 +3615,7 @@
     var chFilter = String(S.chapterFilter || 'all');
     var filterBar = '<div class="ch-tools mb">' +
       '<div class="search">' + window.icon('search', 'xs') +
-        '<input class="inp" type="search" id="chapterQuery" data-role="chapter-q" value="' + esc(S.chapterQuery || '') + '" placeholder="Tìm chương theo tên hoặc số…" aria-label="Tìm chương">' +
+        '<input class="inp" type="search" id="chapterQuery" data-role="chapter-q" value="' + esc(S.chapterQuery || '') + '" placeholder="Tìm chương theo tên hoặc số…" autocomplete="off" aria-label="Tìm chương">' +
       '</div>' +
       '<div class="tabs" role="group" aria-label="Lọc chương theo trạng thái">' +
         CH_FILTERS.map(function (f) {
@@ -2970,7 +3672,7 @@
     var editor = '<div class="card" id="editorCard"><div class="card-hd"><h3>Trình soạn chương</h3>' +
       '<span class="right" id="saveNote" aria-live="polite">' + saveNoteHtml + '</span></div><div class="card-bd">' +
       '<div class="field mb"><label for="chapterTitle">Tên chương</label>' +
-        '<div class="row title-case"><input class="inp" id="chapterTitle" data-role="chapter-title" value="' + esc(curTitle) + '" placeholder="Chương 1: Tiêu đề chương…">' +
+        '<div class="row title-case"><input class="inp" id="chapterTitle" data-role="chapter-title" value="' + esc(curTitle) + '" placeholder="Chương 1: Tiêu đề chương…" autocomplete="off">' +
           '<span class="sel"><select class="inp" data-role="case-mode" aria-label="Đổi kiểu chữ tên chương">' +
           '<option value="">Đổi kiểu chữ tên…</option><option value="upper">CHỮ HOA</option><option value="lower">chữ thường</option>' +
           '<option value="title">Chữ Hoa Mỗi Từ</option><option value="sentence">Định dạng câu</option></select></span></div>' +
@@ -3483,11 +4185,80 @@
   }, true);
 
   D.addEventListener('focusin', function (e) {
+    var gi = genreFieldOf(e.target);
+    if (gi) {
+      fillGenreDatalist();   /* gợi ý luôn mới nhất */
+      genreSuggestToggle(gi, true);   /* vào ô là mở bảng (bấm chuột vào ô rỗng Chrome không bật datalist; gõ chữ thì đóng bảng bên dưới) */
+    }
     var ed = e.target && e.target.id === 'editor' ? e.target : null;
     if (!ed) return;
     try { if (D.execCommand) D.execCommand('defaultParagraphSeparator', false, 'p'); } catch (err) {}
     saveEditorSelection(); updateToolbarActiveState();
   });
+  /* ô Thể loại: gõ thì tô lại nút đang khớp (và đóng bảng — datalist lo phần gõ);
+     nút “Đề xuất” mở/đóng; nút trong bảng thêm/bỏ khỏi ô; “＋N khác” mở rộng hàng */
+  D.addEventListener('input', function (e) {
+    var gi = genreFieldOf(e.target); if (!gi) return;
+    var gb = genreSuggestBox(gi, false);
+    if (gb && gi.value.trim()) gb.dataset.show = '';   /* đang gõ ⇒ datalist lo, bảng đóng hẳn */
+    renderGenreSuggest(gi);
+    if (gi.value.trim()) genreSuggestOpen(gi, false);
+  });
+  D.addEventListener('mousedown', function (e) {
+    var sg = e.target && e.target.closest ? e.target.closest('.sg') : null;
+    if (sg) e.preventDefault();   /* giữ tiêu điểm trong ô (không nháy off) */
+  });
+  D.addEventListener('click', function (e) {
+    var t = e.target; if (!t || !t.closest) return;
+    var tb = t.closest('.sgt[data-for]');
+    if (tb) { var ti = D.getElementById(tb.dataset.for); if (ti) { e.preventDefault(); genreSuggestToggle(ti); } return; }
+    var xb = t.closest('.sg .sgx[data-x]');
+    if (xb) {
+      var xi = D.getElementById(xb.closest('.sg').dataset.for); if (!xi) return;
+      e.preventDefault();
+      var xb2 = genreSuggestBox(xi, false), lab = xb.dataset.x, op = String(xb2.dataset.open || '').split('|').filter(Boolean);
+      xb2.dataset.open = op.indexOf(lab) >= 0 ? op.filter(function (l) { return l !== lab; }).join('|') : op.concat(lab).join('|');
+      renderGenreSuggest(xi); genreSuggestOpen(xi, true);
+      return;
+    }
+    /* gợi ý sửa chính tả (.sgf) phải xử lý TRƯỚC .sgc vì cùng mang data-g */
+    var fb = t.closest('.sg .sgf[data-from]');
+    if (fb) {
+      var fi = D.getElementById(fb.closest('.sg').dataset.for); if (!fi) return;
+      e.preventDefault();
+      fixGenreInField(fi, fb.dataset.from, fb.dataset.g);
+      fi.focus({ preventScroll: true });
+      return;
+    }
+    var b = t.closest('.sg .sgc[data-g]');
+    if (!b) return;
+    var input = D.getElementById(b.closest('.sg').dataset.for);
+    if (!input) return;
+    e.preventDefault();
+    toggleGenreInField(input, b.dataset.g);
+    input.focus({ preventScroll: true });
+  });
+  D.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var inSg = e.target && e.target.closest ? e.target.closest('.sg') : null;
+    var gi = genreFieldOf(e.target) || (inSg ? D.getElementById(inSg.dataset.for) : null);
+    if (gi && !genreSuggestBox(gi, false).hidden) { genreSuggestOpen(gi, false); gi.focus({ preventScroll: true }); e.stopPropagation(); }
+  });
+  D.addEventListener('focusout', function (e) {
+    var gi = genreFieldOf(e.target); if (!gi) return;
+    var box = genreSuggestBox(gi, false); if (!box || box.hidden) return;
+    var rel = e.relatedTarget, field = gi.closest('.field');
+    setTimeout(function () { if (!rel || !(box.contains(rel) || field.contains(rel))) { box.dataset.show = ''; genreSuggestOpen(gi, false); } }, 0);
+  });
+  D.addEventListener('pointerdown', function (e) {
+    var t = e.target; if (!t || !t.closest) return;
+    var sg = t.closest('.sg'), fd = t.closest('.field');
+    D.querySelectorAll('.sg:not([hidden])').forEach(function (box) {
+      var gi = D.getElementById(box.dataset.for); if (!gi) return;
+      if (sg === box || (fd && fd === gi.closest('.field'))) return;
+      box.dataset.show = ''; genreSuggestOpen(gi, false);
+    });
+  }, true);
   ['keyup', 'mouseup'].forEach(function (evName) {
     D.addEventListener(evName, function (e) {
       if (e.target && e.target.closest && e.target.closest('#editor')) { saveEditorSelection(); updateToolbarActiveState(); }
@@ -3628,7 +4399,18 @@
       setConn('checking');
       var regP = apiCall('/api/registry').then(function (reg) { hydrate(reg); redraw(); });
       regP.catch(function () {});
-      apiCall('/api/whoami').then(function () { setConn('online'); return loadAll(regP); })
+      apiCall('/api/whoami').then(function () {
+        setConn('online');
+        /* LỖI ĐÃ SỬA: nhánh này (mở /admin khi đã lưu key — đường đi thường
+           ngày) thiếu phần đọc trạng thái mà realConnect() có ⇒ ba card đứng ở
+           "Đang đọc trạng thái…" mãi, không báo lỗi. */
+        apiCall('/api/health', { auth: false })
+          .then(function (h) { applyHealth(h); redraw(); })
+          .catch(function () {});
+        try { loadAuthCfg(); } catch (e) {}
+        try { loadUidStatus(); } catch (e) {}
+        return loadAll(regP);
+      })
         .then(function () { say('Đã nối Worker · dữ liệu thật từ KV.'); })
         .catch(function (e) {
           setConn(classify(e)); fail(e);

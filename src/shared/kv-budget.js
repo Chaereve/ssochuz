@@ -150,9 +150,13 @@ export function kvReadSnapshot(env, now) {
   };
 }
 
-/* Dùng cho bài kiểm thử: xoá bộ đếm để đo lại từ đầu */
-export function resetReadMeter() {
-  _readDay = '';
+/* Dùng cho bài kiểm thử: xoá bộ đếm để đo lại từ đầu.
+   02/12/2026: đặt `_readDay` = HÔM NAY chứ không phải ''. Bản cũ để '' nên
+   kvReadSnapshot() coi như “hôm nay chưa đếm gì” và trả readsToday = 0 cho tới
+   lần đọc ĐẦU TIÊN ghi lại ngày — bài kiểm đo “trước/sau” bị lệch (đo được
+   delta âm: -97). */
+export function resetReadMeter(now) {
+  _readDay = utcDayKey(now == null ? Date.now() : now);
   _readCount = 0;
   _byKey = Object.create(null);
   _listCount = 0;

@@ -91,7 +91,21 @@ function gzipSize(relPath) {
 }
 
 (async () => {
-  const fetchPublic = dataFetch();
+  /* Màn /the-loai/ phải quét với dữ liệu CÓ thể loại: registry thật hiện 0/67 bộ
+     có n.genre nên trang chỉ ra dòng .gempty — axe chưa từng thấy thẻ .gcard,
+     bìa .gth hay dòng .gmeta. Gán thể loại mẫu cho một nhóm bộ ĐÃ có bìa (chỉ
+     trong bộ nhớ của bài audit, không đụng data/registry.json). */
+  const fetchPublic = (url, opt) => {
+    const r = dataFetch()(url, opt);
+    if (!url.startsWith('/data/registry.json')) return r;
+    return Promise.resolve(r).then((res) => {
+      const reg = JSON.parse(read('data/registry.json'));
+      const coAnh = reg.lib.filter((n) => n.thumb);
+      const chon = coAnh.slice(0, 12);
+      chon.forEach((n, i) => { n.genre = i % 3 === 0 ? ['Ngôn tình', 'Học đường', 'HEA'] : i % 3 === 1 ? ['Thanh xuân', 'Hài hước'] : ['Bí ẩn']; });
+      return Object.assign({}, res, { json: () => Promise.resolve(reg) });
+    });
+  };
   const axeReports = [];
   const metaIssues = [];
 
@@ -125,6 +139,7 @@ function gzipSize(relPath) {
     { file: 'my-space.html', url: 'https://ssochuz.pages.dev/my-space.html', label: 'my-space.html (Tủ sách cá nhân)', requireDesc: true, requireSkip: true },
     { file: 'boc-bai/index.html', url: 'https://ssochuz.pages.dev/boc-bai/', label: 'boc-bai/index.html (Bốc bài chọn truyện)', requireDesc: true, requireSkip: true },
     { file: 'tac-gia/index.html', url: 'https://ssochuz.pages.dev/tac-gia/', label: 'tac-gia/index.html (Danh sách tác giả)', requireDesc: true, requireSkip: true },
+    { file: 'the-loai/index.html', url: 'https://ssochuz.pages.dev/the-loai/', label: 'the-loai/index.html (Danh sách thể loại)', requireDesc: true, requireSkip: true },
     { file: 'tac-gia/index.html', url: 'https://ssochuz.pages.dev/tac-gia/?q=' + encodeURIComponent(tenTacGia), label: 'tac-gia/index.html (Một tác giả: ' + tenTacGia + ')', requireDesc: true, requireSkip: true },
     /* Màn ?sort=most là trạng thái DUY NHẤT có tiêu đề nhóm <h2 class="plead"> — không
        quét nó thì bậc tiêu đề của nhánh nhóm (h1 → h2 → h3) chưa từng qua axe. */
@@ -243,8 +258,51 @@ function gzipSize(relPath) {
          đọc số chương từ /api/book cho từng bộ, và khối Sức khoẻ KV ở Cài đặt.
          Đây vẫn là màn hình quản trị trên máy tính; ngân sách trang ĐỌC
          (home/reader/…) không đổi. DOCS_HTML lịch sử được sinh thành
-         admin-docs.html và chỉ tải khi mở modal, không tính vào payload đầu. */
-      maxGzipKb: 125,
+         admin-docs.html và chỉ tải khi mở modal, không tính vào payload đầu.
+         ------------------------------------------------------------------
+         02/12/2026 · 125 → 127 kB: gợi ý thể loại nâng cấp (hàng “Cùng xuất
+         hiện” theo dữ liệu thật + gợi ý sửa chính tả). Đã TỐI ƯU trước khi
+         nới: rút chú thích trong mã mới, gộp luật CSS, bỏ attribute trùng —
+         tổng thêm thực tế chỉ ~1,6 kB gzip, KHÔNG phải “nới cho xong”. Mốc
+         này vẫn dưới ngân sách 133 kB của bảng kế hoạch; trang ĐỌC không đổi.
+         ------------------------------------------------------------------
+         03/12/2026 · 127 → 129 kB: nút SAO LƯU ẢNH về R2 trong tab Kiểm tra
+         dữ liệu (bước dọn egress Supabase, chủ trang không gõ curl được) +
+         card đọc trạng thái kho THẬT từ /api/health thay câu ghi cứng sai.
+         Đã TỐI ƯU trước khi nới: rút 6 khối chú thích dài, gộp handler, bỏ
+         biến thừa — 127,9 → 127,3 kB; phần nới thêm chỉ 0,3 kB. Trang ĐỌC
+         (home/reader) không đổi.
+         ------------------------------------------------------------------
+         04/12/2026 · 129 → 130 kB: card ĐĂNG NHẬP trong Cài đặt — đổi nhà
+         cung cấp (Supabase ⇄ Google) bằng nút bấm, không phải sửa
+         cz-config.js rồi deploy lại (chủ trang không gõ lệnh được). Đã TỐI
+         ƯU trước: rút 4 khối chú thích dài + gộp 2 request /api/health &
+         /api/registry thành 1 ⇒ thêm thực tế 0,6 kB, chạm đúng 129,0/129
+         nên nới 1 kB để còn biên. Trang ĐỌC (home/reader) không đổi.
+         ------------------------------------------------------------------
+         05/12/2026 · 130 → 132 kB: card CHUYỂN DỮ LIỆU NGƯỜI DÙNG (3 bước
+         Supabase → KV) trong tab Kiểm tra dữ liệu. Bắt buộc phải có: uid do
+         Supabase cấp KHÁC sub Google, nên đổi provider mà không chuyển là
+         bình luận mất chủ + phiếu bầu lại được. Đã TỐI ƯU trước: rút 3 khối
+         chú thích, gọn 4 câu hướng dẫn ⇒ thêm thực tế 0,8 kB. Trang ĐỌC
+         không đổi.
+         ------------------------------------------------------------------
+         05/12/2026 · 132 → 133 kB: nút LÙI đổi chủ bình luận (đổi chủ là thao
+         tác không hoàn tác tự nhiên; không có đường về thì không được phép
+         làm) + sửa lỗi nhánh mở /admin thiếu phần đọc trạng thái (ba card
+         đứng "đang đọc" mãi). Đã rút 3 vòng chú thích + gọn 3 câu hướng dẫn
+         trước khi nới ⇒ thêm thực tế 0,4 kB. Trang ĐỌC không đổi.
+         05/12/2026 · 133 → 135 kB: nút "Chạy tất cả 4 bước" (tự lặp tới khi
+         xong) + sổ nhật ký từng dòng + khoá cứng nút Lưu provider. Đã rút
+         chú thích 2 vòng. Đây là TRANG QUẢN TRỊ (người đọc không tải); trang
+         đọc/sách vẫn giữ ngân sách riêng.
+         05/12/2026 · 135 → 137 kB: nút "Kiểm tra đăng nhập Google" — chẩn đoán
+         ba lớp (tải thư viện / hộp Google có mở / Worker nhận thẻ). Lỗi chặn
+         đường khi bỏ Supabase là domain chưa khai trong Google Console, và lỗi
+         đó KHÔNG hiện trong /admin — chỉ hiện trong popup Google hoặc Console.
+         Không có nút này thì chủ trang chỉ biết "bấm đăng nhập không được".
+         Đã rút chú thích trước khi nới. */
+      maxGzipKb: 137,
     },
   };
   const payloadSummary = {};

@@ -5,7 +5,9 @@
     python3 tools/build_sitemap.py --base https://ten-mien-cua-ban
     python3 tools/build_sitemap.py --base https://abc.pages.dev --dry   # chỉ in, không ghi
 
-Gồm trang chủ + từng truyện + từng chương (/truyen/<slug>/chuong-<n>/).
+Gồm trang chủ + các trang danh sách tĩnh (/the-loai/, /tac-gia/, /couple/,
+/chuyen-the, /boc-bai/ — §42, để Google index được trang Thể loại) + từng truyện +
+từng chương (/truyen/<slug>/chuong-<n>/).
 Chạy lại mỗi khi thêm bộ/chương mới (hoặc sau khi đổi tên miền).
 """
 import argparse
@@ -16,6 +18,15 @@ from datetime import date
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_BASE = 'https://ssochuz.pages.dev'
+
+# Trang tĩnh dành cho người đọc (có <title>, không noindex). (đường dẫn, priority, changefreq)
+STATIC_PAGES = [
+    ('/the-loai/', '0.7', 'weekly'),     # §42 — danh sách thể loại, Google index được
+    ('/tac-gia/', '0.5', 'monthly'),
+    ('/couple/', '0.4', 'monthly'),
+    ('/chuyen-the', '0.5', 'weekly'),
+    ('/boc-bai/', '0.4', 'monthly'),
+]
 
 
 def esc(s):
@@ -44,7 +55,13 @@ def main():
         except (OSError, ValueError):
             return 0
 
+    # Trang danh sách tĩnh vẽ từ registry: lastmod theo nội dung (bộ mới nhất), KHÔNG
+    # theo hôm nay — nếu dùng hôm nay thì max(lastmod) luôn "tươi" và check_sitemap.mjs
+    # không còn phát hiện được nightly sync chết.
+    content_day = max([str(b.get('updated') or '') for b in lib] + [''])[:10] or today
     urls = [(base + '/', today, '1.0', 'daily')]
+    for path, pri, freq in STATIC_PAGES:
+        urls.append((base + path, content_day, pri, freq))
     for b in lib:
         slug = b.get('slug')
         if not slug:

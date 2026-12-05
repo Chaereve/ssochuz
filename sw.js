@@ -43,7 +43,7 @@
    mới nhất như trước — 1 bộ làm hero ẩn quạt bìa), token --star cho sao đã chấm
    (trang truyện từng fill đen vì --rd-star chỉ có ở trang đọc). Đổi ?v= cz-app.js,
    cz.css, cz-reader.css (bằng nhau). */
-var CZ_SW_VER = '20261201v60';
+var CZ_SW_VER = '20261201v68';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -66,21 +66,29 @@ var PRECACHE = [
   '/truyen/',
   '/tac-gia/',
   '/couple/',
+  '/the-loai/',
   '/boc-bai/',
   '/my-space',
   '/profile',
   '/cz-space.js?v=20261012n',
   '/manifest.webmanifest',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261201c5',
+  '/cz.css?v=20261201c2',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261201c5',
-  '/cz-app.js?v=20261201a5',
-  '/cz-home.js?v=20261201h3',
-  '/cz-story.js?v=20261201s2',
+  '/cz-reader.css?v=20261201c2',
+  '/cz-app.js?v=20261201a8',
+  '/cz-home.js?v=20261201h4',
+  '/cz-story.js?v=20261201s5',
   '/cz-people.js?v=20261201p1',
+  '/cz-genres.js?v=20261201g1',
   '/cz-config.js?v=20261012n',
+  /* 03/12/2026: trang chủ rơi về bản TĨNH khi Worker lỗi (/api/registry hỏng,
+     Worker chạm trần 100k request/ngày rồi trả 1027, hoặc Supabase trả 402 từ
+     02/01/2027). Bản tĩnh đó nằm ở /data/registry.json, mà tệp này TRƯỚC ĐÂY
+     không precache ⇒ máy chưa từng tải thì lần đầu gặp sự cố vẫn thấy trang
+     trống. 65 kB, tải một lần lúc cài, sau đó đọc offline được luôn. */
+  '/data/registry.json',
   '/cz-stickers.js?v=20261012n',
   '/cz-auth.js?v=20261201a1',
   '/cz-personal.js?v=20261013notif1',
@@ -449,7 +457,15 @@ self.addEventListener('fetch', function (e) {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
 
   // Never persist authenticated/profile responses, including public shelf visibility.
-  if ((req.headers && req.headers.has('authorization')) || /^\/api\/(me\/|profiles\/|rate\/me)/.test(url.pathname)) { e.respondWith(fetch(req, { cache: 'no-store' })); return; }
+  /* /api/personal* (05/12/2026): tủ truyện + tiến độ đọc trên KV — dữ liệu
+     RIÊNG của từng người. Phải chặn dứt khoát theo ĐƯỜNG DẪN, không chỉ dựa
+     vào header authorization: khi phiên hết hạn, request không có header, và
+     nếu rơi vào nhánh cache thì người này có thể đọc được tủ của người trước
+     trên cùng máy. */
+  if ((req.headers && req.headers.has('authorization')) ||
+      /^\/api\/(me\/|profiles\/|rate\/me|personal($|\/))/.test(url.pathname)) {
+    e.respondWith(fetch(req, { cache: 'no-store' })); return;
+  }
 
   /* ---- KHÔNG cache request ghi; ghi API xong thì xoá cache API ---- */
   if (req.method !== 'GET') {

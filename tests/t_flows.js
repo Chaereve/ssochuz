@@ -213,15 +213,25 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     return ret({ ok: false, error: 'không có ' + path }, false, 404);
   }
 
-  const a = page('admin.html', { url: 'https://ssochuz.pages.dev/admin', fetch: workerFetch });
+  /* PHẢI đặt phiên/kết nối TRƯỚC khi nạp trang: admin.js đọc storage ĐÚNG MỘT
+     LẦN khi CZ_AUTH.whenSettled() xong, không đọc lại. Bản test cũ đặt sau 400ms
+     và chỉ "may mắn" xanh vì whenSettled khi đó chờ CDN Supabase timeout ~7,5s
+     — từ 03/12/2026 khách KHÔNG tải SDK nữa nên whenSettled xong ngay, storage
+     lúc đó còn rỗng ⇒ admin hiện màn đăng nhập (v2gate) và cả khối đỏ oan.
+     Phiên lưu đúng cách app ĐỌC (vá bảo mật 23/09): URL Worker ở localStorage,
+     khoá admin ở SESSIONstorage — loadSavedConnection() xoá khoá khỏi
+     localStorage khi mở trang. */
+  const a = page('admin.html', {
+    url: 'https://ssochuz.pages.dev/admin',
+    fetch: workerFetch,
+    setup(w) {
+      w.localStorage.setItem('cz_kv_api', 'https://cms.test');
+      w.sessionStorage.setItem('cz_kv_key', FAKE_KEY);
+    },
+  });
   const W = a.win, D = a.doc;
   const $a = s => D.querySelector(s), $$a = s => [...D.querySelectorAll(s)];
   await wait(400);
-  /* Phiên lưu đúng cách app ĐỌC (vá bảo mật 23/09): URL Worker ở localStorage,
-     khoá admin ở SESSIONstorage — loadSavedConnection() xoá khoá khỏi localStorage
-     khi mở trang. Viết khoá vào localStorage thì boot không tự nối được. */
-  W.localStorage.setItem('cz_kv_api', 'https://cms.test');
-  W.sessionStorage.setItem('cz_kv_key', FAKE_KEY);
   /* boot chờ CZ_AUTH.whenSettled(); trong jsdom không tải được script Supabase
      từ CDN nên settle chỉ tới qua lưới an toàn 8 giây — CHỜ TÍCH CỰC nút .v2app
      (trước đây chờ cố định 1 giây nên phần này đỏ dù web thật chạy đúng). */

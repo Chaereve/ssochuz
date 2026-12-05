@@ -13,11 +13,20 @@ function hasR2(env) { return !!(env && env.CZ_R2 && typeof env.CZ_R2.put === 'fu
 
 export function overflowStatus(env) {
   const supabase = !!(sbUrl(env) && sbKey(env));
+  const r2 = hasR2(env);
   return {
     supabase,
-    covers: supabase, /* bìa → Supabase Storage bucket `covers` (1 GB free, không unlimited) */
-    images: supabase, /* ảnh chương → bucket `images` (để dành 500 MB Postgres cho book/nội dung) */
-    r2: hasR2(env),
+    r2,
+    /* `covers`/`images` = "ảnh MỚI có được ghi ra khỏi KV không", KHÔNG phải
+       "có Supabase không". Trước 03/12/2026 hai cờ này bằng `supabase` ⇒ khi chỉ
+       bật R2 (đúng cấu hình để thoát Supabase) thì /api/health báo covers:false,
+       images:false, làm người vận hành tưởng ảnh vẫn nằm trong KV. Thứ tự ghi
+       thật nằm ở persistCover/persistChapterImage: R2 trước, Supabase sau. */
+    covers: r2 || supabase,
+    images: r2 || supabase,
+    /* cờ riêng để biết ảnh đang theo đường nào (chẩn đoán egress) */
+    coversVia: r2 ? 'r2' : (supabase ? 'supabase' : 'kv'),
+    imagesVia: r2 ? 'r2' : (supabase ? 'supabase' : 'kv'),
   };
 }
 
@@ -82,8 +91,18 @@ export async function resolveEnv(env) {
    "thiếu biến nào" thay vì "không đọc được dữ liệu bộ (overflow?)". */
 export function missingOverflowVars(env) {
   const out = [];
-  if (!sbUrl(env)) out.push('SUPABASE_URL');
-  if (!sbKey(env)) out.push('SUPABASE_SERVICE_ROLE');
+  /* Nếu R2 đã bind thì KHÔNG báo thiếu Supabase nữa (03/12/2026). Bản cũ luôn
+     liệt kê SUPABASE_URL + SUPABASE_SERVICE_ROLE, nên đúng lúc chủ trang gỡ
+     Supabase xong (mục tiêu của cả đợt việc) /api/health lại hiện
+     missing: ['SUPABASE_URL','SUPABASE_SERVICE_ROLE'] — đọc như "cấu hình hỏng,
+     điền lại đi", trong khi đó chính là trạng thái mong muốn. */
+  if (!hasR2(env)) {
+    if (!sbUrl(env)) out.push('SUPABASE_URL');
+    if (!sbKey(env)) out.push('SUPABASE_SERVICE_ROLE');
+  } else if (!sbUrl(env) || !sbKey(env)) {
+    /* R2 là kho chính; Supabase chỉ còn là đường lui ⇒ ghi rõ mức độ */
+    out.push('(không bắt buộc) SUPABASE_URL/SUPABASE_SERVICE_ROLE — chỉ cần khi muốn giữ đường lui');
+  }
   return out;
 }
 
@@ -141,8 +160,11 @@ async function getSupabaseChecked(env, key) {
   if (!res.ok) {
     const t = String(await res.text()).slice(0, 140);
     return {
-      hit: null, code: 'sb-http',
-      why: 'supabase: HTTP ' + res.status + (res.status === 401 || res.status === 403 ? ' (SUPABASE_SERVICE_ROLE sai/hết hạn?)' : '') + (t ? ' ' + t : ''),
+      hit: null, code: res.status === 402 ? 'sb-payment-required' : 'sb-http',
+      why: 'supabase: HTTP ' + res.status +
+        (res.status === 402 ? ' — ĐÃ VƯỢT HẠN MỨC, Supabase khoá project. Bật R2 ([[r2_buckets]] CZ_R2) rồi chạy POST /api/admin/migrate-overflow để đọc từ R2 thay vì Supabase.' : '') +
+        (res.status === 401 || res.status === 403 ? ' (SUPABASE_SERVICE_ROLE sai/hết hạn?)' : '') +
+        (t ? ' ' + t : ''),
     };
   }
   let rows;
@@ -195,13 +217,24 @@ export async function putOverflow(env, key, value, mime) {
   const st = overflowStatus(env);
   const text = typeof value === 'string' ? value : JSON.stringify(value);
   const out = { ok: false, via: '', errors: [] };
+  /* GHI MỘT KHO, KHÔNG GHI CẢ HAI (02/12/2026).
+     Trước đây ghi cả R2 lẫn Supabase khi cả hai đang bật. Hậu quả: mỗi lần lưu
+     một bộ/ảnh là một lượt egress sang Supabase — đúng thứ đang vượt hạn mức và
+     sắp bị khoá (402 từ 02/01/2027). Đọc thì đã ưu tiên R2 từ trước
+     (getOverflowChecked), nên bản ghi kép kia chỉ tốn egress chứ không ai dùng.
+     Nay: R2 có thì chỉ R2; R2 lỗi mới thử Supabase. Muốn ghi kép để di trú
+     từng bước thì đặt biến `OVERFLOW_BOTH = "1"` (van thoát hiểm, mặc định tắt). */
+  const both = String((env && env.OVERFLOW_BOTH) || '') === '1';
   if (st.r2) {
-    try { await putR2(env, key, text, mime); out.ok = true; out.via = out.via ? out.via + '+r2' : 'r2'; }
+    try { await putR2(env, key, text, mime); out.ok = true; out.via = 'r2'; }
     catch (e) { out.errors.push('r2: ' + (e.message || e)); }
   }
-  if (st.supabase) {
-    try { await putSupabase(env, key, text, mime); out.ok = true; out.via = out.via ? out.via + '+supabase' : 'supabase'; }
-    catch (e) { out.errors.push('supabase: ' + (e.message || e)); }
+  if (st.supabase && (both || !st.r2 || !out.ok)) {
+    try {
+      await putSupabase(env, key, text, mime);
+      out.ok = true;
+      out.via = out.via ? out.via + '+supabase' : 'supabase';
+    } catch (e) { out.errors.push('supabase: ' + (e.message || e)); }
   }
   return out;
 }
@@ -393,7 +426,17 @@ async function putStorageImage(env, bucket, id, data, type) {
    Storage từ chối → ném lỗi, không báo đã lưu. */
 export async function persistCover(env, id, data, type) {
   env = await resolveEnv(env);
+  /* R2 TRƯỚC Supabase Storage (02/12/2026). Lý do: Supabase đã vượt egress và
+     sẽ trả 402; R2 có egress $0 nên đọc bìa bao nhiêu cũng không tốn. Bật R2
+     là bìa mới đi thẳng vào R2, không chạm Storage nữa. Vẫn giữ nhánh Supabase
+     làm dự phòng khi chưa kịp tạo bucket R2 (hành vi cũ nguyên vẹn). */
+  if (hasR2(env)) return persistImage(env, id, data, type);
   if (!sbUrl(env) || !sbKey(env)) return persistImage(env, id, data, type);
+  /* Storage từ chối thì NÉM ra ngoài (POST /api/img trả 502) — hợp đồng có từ
+     trước: KHÔNG âm thầm ghi KV thay thế, vì quản trị sẽ tưởng bìa đã lên
+     Storage trong khi thật ra vẫn nằm trong KV (đầy 1 GB là hỏng cả kho).
+     Đường thoát khỏi tình trạng 402 của Supabase là BẬT R2 (nhánh trên), chứ
+     không phải nuốt lỗi ở đây. */
   return putStorageImage(env, 'covers', id, data, type);
 }
 
@@ -404,6 +447,9 @@ export async function persistCover(env, id, data, type) {
    đường cũ (blobs/KV) chứ không làm hỏng thao tác upload của người dùng. */
 export async function persistChapterImage(env, id, data, type) {
   env = await resolveEnv(env);
+  /* R2 trước, cùng lý do như persistCover: ảnh chương là thứ nặng nhất, đọc
+     nhiều nhất, và R2 không tính egress. */
+  if (hasR2(env)) return persistImage(env, id, data, type);
   if (!sbUrl(env) || !sbKey(env)) return persistImage(env, id, data, type);
   try {
     return await putStorageImage(env, 'images', id, data, type);
@@ -458,7 +504,12 @@ export async function migrateOverflow(env, opts) {
   opts = opts || {};
   env = await resolveEnv(env);
   const st = overflowStatus(env);
-  const limit = Math.max(1, Math.min(25, parseInt(opts.limit, 10) || 8));
+  /* Trần 20 thay vì 25 (03/12/2026). Mỗi mục tốn 1 KV get + 1 lần ghi kho
+     (R2/Supabase), cộng 1 lần `list` mở lô ⇒ limit 25 là **51 subrequest**,
+     vượt hạn 50 của Worker Free; lô 25 sẽ chết ở mục cuối với lỗi mơ hồ mà
+     người vận hành không hiểu vì sao "còn 1 mục mãi không xong".
+     20 ⇒ 1 + 40 = 41, còn dư cho cú trả kết quả. */
+  const limit = Math.max(1, Math.min(20, parseInt(opts.limit, 10) || 8));
   const only = String(opts.only || '').toLowerCase();
   const out = {
     ok: true, status: st, limit,
@@ -520,13 +571,20 @@ export async function migrateOverflow(env, opts) {
         const id = (() => { try { return decodeURIComponent(k.name.slice('img:'.length)); } catch (e) { return k.name.slice('img:'.length); } })();
         const type = (k.metadata && k.metadata.type) || 'image/webp';
         try {
+          /* Bìa + ảnh chương: LUÔN đi qua persistImage/persistChapterImage để
+             được chép vào MỌI kho overflow đang bật (R2 và/hoặc Supabase) và
+             ghi stub `img:` — nhờ vậy đọc về sau lấy được từ R2.
+             Bản cũ: khi `st.supabase` bật thì gọi persistCover/persistChapterImage
+             ⇒ ảnh nằm ở Storage Supabase và stub trỏ `supabase-storage`; nếu
+             chủ trang chỉ bật R2 (để thoát Supabase) thì ảnh **không** được chép
+             sang R2 và vẫn phải tải từ Supabase ⇒ đúng thứ đang muốn cắt. */
           if (coverIds[id] && st.supabase) { await persistCover(env, id, value, type); out.moved.covers++; }
           else if (st.supabase) {
-            /* ảnh chương → Storage bucket `images` (rơi về blobs nếu Storage chối) */
             const r = await persistChapterImage(env, id, value, type);
             if (r && r.fallbackFrom) out.failed.push({ key: k.name, error: 'Storage chối, giữ ở blobs: ' + r.fallbackFrom });
             out.moved.images++;
-          } else { await persistImage(env, id, value, type); out.moved.images++; }
+          } else if (coverIds[id]) { await persistCover(env, id, value, type); out.moved.covers++; }
+          else { await persistChapterImage(env, id, value, type); out.moved.images++; }
           out.writes++;
         } catch (e) { out.failed.push({ key: k.name, error: String((e && e.message) || e).slice(0, 160) }); }
       }
@@ -540,12 +598,28 @@ export async function migrateOverflow(env, opts) {
 export async function readImage(env, id) {
   if (!env || !env.CZ_KV) return null;
   env = await resolveEnv(env);
-  const { value, metadata } = await env.CZ_KV.getWithMetadata('img:' + id, { type: 'text' });
+  /* Cùng bệnh: KV trả null (ảnh chưa có) ⇒ destructure văng ⇒ 500 thay vì trả
+     ảnh dự phòng. Kiểm trước. */
+  const gotMeta = await env.CZ_KV.getWithMetadata('img:' + id, { type: 'text' }).catch(() => null);
+  const value = gotMeta ? gotMeta.value : null;
+  /* `metadata` không dùng ở hàm này — giữ tên để không đổi hành vi nếu sau này
+     có người dùng tới. */
+  const metadata = gotMeta ? gotMeta.metadata : null;
   if (value == null) return null;
   if (value.charAt(0) === '{') {
     try {
       const stub = JSON.parse(value);
       if (stub && stub.overflow === 'supabase-storage' && stub.url) {
+        /* Ảnh cũ nằm ở Supabase Storage. Nếu đã chép sang R2 (migrate) thì DÙNG
+           R2 — nếu không, khi Supabase trả 402 (từ 02/01/2027) ảnh này vỡ và
+           người đọc thấy khung trống, dù bản sao R2 vẫn còn. Thử R2 trước, chỉ
+           khi R2 không có mới trả URL Supabase (giữ đúng hành vi cũ). */
+        if (hasR2(env)) {
+          try {
+            const got = await getR2(env, 'img:' + id);
+            if (got) return { data: got.value, type: stub.type || (metadata && metadata.type) || got.mime || 'image/webp', metadata };
+          } catch (e) { /* R2 lỗi thì rơi xuống URL Supabase */ }
+        }
         return { data: null, url: stub.url, type: stub.type || (metadata && metadata.type) || 'image/webp', metadata };
       }
       if (stub && stub.overflow) {
@@ -644,6 +718,15 @@ export async function mirrorImages(env, opts) {
     scanned: 0, mirrored: 0, already: 0, failed: [], items: [],
     bytesIn: 0, bytesOut: 0, done: false, rewrites: 0,
   };
+  /* NGÂN SÁCH SUBREQUEST (03/12/2026).
+     Worker Free cho 50 subrequest mỗi lượt gọi. Trước bản này `mirrorImages`
+     không đếm gì: `limit: 25` ⇒ đọc tới 25 book (25) + tải ảnh tối đa 2 lần thử
+     mỗi ảnh (50) + ghi R2 (25) = **100 subrequest** ⇒ lô chết giữa đường với lỗi
+     mơ hồ, mà chính sổ tay lại hướng dẫn dùng limit 25. Nay đếm và dừng trước
+     khi chạm trần (`SUB_BUDGET`), trả `stopped: 'budget'` để biết còn việc. */
+  const SUB_BUDGET = Math.max(10, parseInt(opts.budget, 10) || 40);
+  let subs = 1;                                  /* lượt đọc registry ở dưới */
+  const spent = (n) => { subs += (n || 1); return subs > SUB_BUDGET; };
   if (!env || !env.CZ_KV) { out.ok = false; out.error = 'chưa bind CZ_KV'; return out; }
   const reg = await env.CZ_KV.get('registry', { type: 'json' });
   if (!reg) { out.ok = false; out.error = 'chưa có registry trong KV'; return out; }
@@ -651,19 +734,45 @@ export async function mirrorImages(env, opts) {
   /* id theo băm URL → chạy lại không tạo bản sao */
   const idOf = async (u) => 'm' + (await sha256Hex(u)).slice(0, 32);
   const plan = [];   /* { url, kind, slug? } */
-  if (only !== 'chapters') remoteCoverRefs(reg).forEach((u) => { if (!isOwnStorageUrl(u, sbUrl(env))) plan.push({ url: u, kind: 'cover' }); });
+  if (only !== 'chapters') remoteCoverRefs(reg).forEach((u) => { if (!isOwnStorageUrl(u)) plan.push({ url: u, kind: 'cover' }); });
   if (only !== 'covers') {
-    /* quét HTML chương theo lô: đọc book là tốn, nên dừng khi đủ `limit` ảnh */
-    const slugs = ((reg.lib) || []).map((n) => n && n.slug).filter(Boolean).slice(0, Math.max(limit, 10));
+    /* Quét HTML chương theo lô. Đọc book là tốn (subrequest) nên không thể quét
+       hết 67 bộ trong một lượt — nhưng LÔ PHẢI TIẾN, không được quét lại 10 bộ
+       đầu mãi.
+       ---------------------------------------------------------------------
+       Bản cũ: `slugs.slice(0, Math.max(limit, 10))` ⇒ lượt nào cũng chỉ xét 10
+       bộ ĐẦU danh sách. Đo trên dữ liệu thật: bộ `co-vo-ho-danh-da-cua-toi` ở vị
+       trí **47/67** nên KHÔNG BAO GIỜ được quét, dù nó là bộ duy nhất còn ảnh
+       Supabase. Chủ trang bấm mirror-images bao nhiêu lần cũng ra `scanned: 0`
+       và tưởng "đã sao lưu xong" — trong khi 3 ảnh vẫn nằm ở Supabase.
+       Nay: `after` ghi nhớ bộ cuối đã xét (KV khoá `mir:cur`), lượt sau đi tiếp
+       từ đó và quay vòng về đầu khi hết danh sách. Muốn quét lại từ đầu thì
+       truyền `from: '<slug>'` hoặc `reset: true`. */
+    const allSlugs = ((reg.lib) || []).map((n) => n && n.slug).filter(Boolean);
+    let cursor = String(opts.from || '');
+    if (!cursor && !opts.reset) cursor = await env.CZ_KV.get('mir:cur', { type: 'text' }).catch(() => null) || '';
+    cursor = String(cursor || '');
+    let start = cursor ? allSlugs.indexOf(cursor) : 0;
+    if (start < 0) start = 0;   /* slug đã bị xoá khỏi registry ⇒ quay về đầu */
+    const window = Math.max(limit, 10);
+    const slugs = [];
+    for (let i = 0; i < Math.min(window, allSlugs.length); i++) slugs.push(allSlugs[(start + i) % allSlugs.length]);
     for (const slug of slugs) {
       if (plan.length >= limit) break;
+      if (spent(1)) { out.stopped = 'budget'; break; }   /* đọc book = 1 subrequest */
       const book = await readBook(env, slug).catch(() => null);
       if (!book || !Array.isArray(book.chapters)) continue;
       book.chapters.forEach((c, i) => {
         remoteImgSrcs(c && c.html).forEach((u) => {
-          if (!isOwnStorageUrl(u, sbUrl(env)) && plan.length < limit * 4) plan.push({ url: u, kind: 'chapter', slug, index: i });
+          if (!isOwnStorageUrl(u) && plan.length < limit * 4) plan.push({ url: u, kind: 'chapter', slug, index: i });
         });
       });
+    }
+    /* ghi con trỏ: bộ đầu của lượt SAU (bỏ qua phần đã xét) */
+    if (allSlugs.length && !dryRun) {
+      const nextIdx = (start + Math.min(window, allSlugs.length)) % allSlugs.length;
+      out.next = allSlugs[nextIdx];
+      await env.CZ_KV.put('mir:cur', out.next).catch(() => {});
     }
   }
   out.scanned = plan.length;
@@ -683,6 +792,8 @@ export async function mirrorImages(env, opts) {
       continue;
     }
     const small = shrinkRemoteImageUrl(t.url, edge);
+    /* tải ảnh có thể thử 2 URL + ghi kho 1 lần ⇒ tính 3 cho chắc */
+    if (spent(3)) { out.stopped = 'budget'; break; }
     const got = await fetchRemoteImage(t.url, small);
     if (!got.bytes) { out.failed.push({ url: t.url, error: (got.tried || []).join(' · ').slice(0, 220) }); continue; }
     out.bytesIn += got.bytes.length;
@@ -706,7 +817,9 @@ export async function mirrorImages(env, opts) {
       out.failed.push({ url: t.url, error: String((e && e.message) || e).slice(0, 220) });
     }
   }
-  out.done = (out.mirrored + out.failed.length + out.already) >= plan.length;
+  out.subs = subs;
+  out.budget = SUB_BUDGET;
+  out.done = !out.stopped && (out.mirrored + out.failed.length + out.already) >= plan.length;
 
   /* ---- viết lại link: registry (bìa) rồi HTML chương ---- */
   if (!dryRun && out.mirrored && Object.keys(map).length) {

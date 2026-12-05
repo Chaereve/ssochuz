@@ -64,6 +64,10 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
 
   /* ======================= 1. DỮ LIỆU ================================== */
   var memo = { reg: null, src: '', books: {}, stats: null, sched: null };
+  /* Lệnh registry() đang bay — không gộp thì trang dựng khung và cz-auth (đọc
+     cấu hình đăng nhập từ KV lúc boot) bắn HAI request /api/registry mỗi lần mở
+     trang: t_fallback N13 + t_chapter_light (≤6 request) đỏ cùng lúc. */
+  var regFlight = null;
   /* Worker lỗi/chặn một lần trong phiên ⇒ các lần sau đi thẳng vào /data (khỏi chờ 9 giây mỗi trang) */
   var apiDown = false;
   /* N13 — phao cứu sinh: nhớ việc đã rớt về dữ liệu tĩnh để 10 phút sau không đập cửa
@@ -190,6 +194,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
        chỉ đúng nhờ purgeRegistry() dọn memo trước — gọi CZ.registry(true) trực
        tiếp thì không có tác dụng gì. Giờ force là force. */
     if (!force && memo.reg) return Promise.resolve({ reg: memo.reg, src: memo.src });
+    if (!force && regFlight) return regFlight;
     var cached = force ? null : lsGet('ssochuz-reg', TTL_REG);
     /* force cũng dỡ cờ cấm Worker 10 phút — người đọc đã bấm “Thử lại” nghĩa là
        muốn thử thật, không phải để web lặng lẽ quay về bản tĩnh cũ. */
@@ -197,7 +202,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     /* URL ổn định (không ?_=…) để trúng cache biên của Worker — dữ liệu vẫn mới
        nhờ hạn dùng 60 giây + Worker tự xoá cache mỗi lần ghi. */
     var p = useApiNow ? jgetApi(API + '/api/registry', 9000) : Promise.resolve(null);
-    return p.then(function (api) {
+    var run = p.then(function (api) {
       if (hasLib(api)) {
         clearFallback();
         setReg(api, 'kv');
@@ -222,6 +227,13 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         return { reg: reg, src: 'static' };
       });
     });
+    /* CZ.registry(true) là “đọc lại từ đầu” nên không gộp. Xong (kể cả lỗi)
+       là nhả ô. */
+    if (!force) {
+      regFlight = run;
+      run.catch(function () {}).then(function () { if (regFlight === run) regFlight = null; });
+    }
+    return run;
   }
   /* -- token mở truyện khóa mật mã (bản 1.10.0; 1.23.0 thêm "ghi nhớ thiết bị") --
      Worker trả token 6 giờ khi nhập đúng mật mã (POST /api/lock). Cất vào
@@ -837,12 +849,20 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     var topics = (mode === 'guest' || mode === 'server') ? Object.keys(followMap()).sort() : [];
     var account = mode === 'server';
     var body = { endpoint: endpoint, keys: (j && j.keys) || {}, scopeVersion: 2, topics: topics, account: account };
-    var getToken = account && w.CZ_AUTH && w.CZ_AUTH.getClient
+    /* Lấy mã xác thực cho /api/push-sub. Trước đây LUÔN đòi client Supabase ⇒
+       khi bỏ Supabase thì bật thông báo theo tài khoản hỏng mà không có lỗi rõ
+       ràng. Nay dùng phiên Worker tự ký nếu có (đường chính, 30 ngày), chỉ
+       rơi về Supabase khi chưa có phiên đó. */
+    var sessionTok = '';
+    try { sessionTok = (w.CZ_AUTH && w.CZ_AUTH.token && w.CZ_AUTH.token()) || ''; } catch (e) { sessionTok = ''; }
+    var getToken = !account ? Promise.resolve('')
+      : (sessionTok ? Promise.resolve(sessionTok)
+      : (w.CZ_AUTH && w.CZ_AUTH.getClient
       ? Promise.resolve(w.CZ_AUTH.getClient()).then(function (client) { return client.auth.getSession(); }).then(function (r) {
           var session = r && r.data && r.data.session;
           if (!session || !session.access_token) throw Error('Phiên đăng nhập chưa sẵn sàng');
           return session.access_token;
-        }) : Promise.resolve('');
+        }) : Promise.resolve('')));
     return getToken.then(function (token) {
       if (account && !token) throw Error('Thiếu phiên tài khoản');
       var identity = account && w.CZ_AUTH.current ? w.CZ_AUTH.current() : null;
@@ -1307,10 +1327,6 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
      tương ứng. Muốn đổi icon: sửa MAP trong tools/gen_icons_tabler.mjs rồi
      chạy lại: node tools/gen_icons_tabler.mjs */
   var P = {
-    /* Đợt 1.29: 'database' từng bị GỌI (netbar dự phòng + nhãn bản lưu ở trang đọc)
-       mà không có trong bảng — icon() âm thầm rơi về P.info, thành ra hai chỗ cùng
-       hiện vòng-i chấm-than thay vì hình trụ sở dữ liệu. Bộ icon Tabler cùng bộ. */
-    database: '<g stroke-width="1.6" transform="translate(-0.72 -0.72) scale(1.06)"><path d="M12 6m-8 0a8 3 0 1 0 16 0a8 3 0 1 0 -16 0" /> <path d="M4 6v6a8 3 0 0 0 16 0v-6" /> <path d="M4 12v6a8 3 0 0 0 16 0v-6" /></g>',
     search: '<g stroke-width="1.6" transform="translate(-0.72 -0.72) scale(1.06)"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /> <path d="M21 21l-6 -6" /></g>',
     book: '<g stroke-width="1.6" transform="translate(-0.72 -0.72) scale(1.06)"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /> <path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0" /> <path d="M3 6l0 13" /> <path d="M12 6l0 13" /> <path d="M21 6l0 13" /></g>',
     library: '<g stroke-width="1.6" transform="translate(-0.72 -0.72) scale(1.06)"><path d="M7 5.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666" /> <path d="M4.012 7.26a2.005 2.005 0 0 0 -1.012 1.737v10c0 1.1 .9 2 2 2h10c.75 0 1.158 -.385 1.5 -1" /> <path d="M11 7h5" /> <path d="M11 10h6" /> <path d="M11 13h3" /></g>',
@@ -1332,7 +1348,6 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     history: '<g stroke-width="1.6" transform="translate(-0.72 -0.72) scale(1.06)"><path d="M12 8l0 4l2 2" /> <path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5" /></g>',
     wand: '<g stroke-width="1.6" transform="translate(-0.72 -0.72) scale(1.06)"><path d="M6 21l15 -15l-3 -3l-15 15l3 3" /> <path d="M15 6l3 3" /> <path d="M9 3a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2" /> <path d="M19 13a2 2 0 0 0 2 2a2 2 0 0 0 -2 2a2 2 0 0 0 -2 -2a2 2 0 0 0 2 -2" /></g>',
     heart: '<g stroke-width="1.6" transform="translate(-0.72 -0.72) scale(1.06)"><path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572" /></g>',
-    rss: '<path d="M5 19a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" /><path d="M4 4a16 16 0 0 1 16 16" /><path d="M4 11a9 9 0 0 1 9 9" />',
     share: '<g stroke-width="1.6" transform="translate(-0.72 -0.72) scale(1.06)"><path d="M13 4v4c-6.575 1.028 -9.02 6.788 -10 12c-.037 .206 5.384 -5.962 10 -6v4l8 -7l-8 -7" /></g>',
     check: '<g stroke-width="1.6" transform="translate(-0.72 -0.72) scale(1.06)"><path d="M5 12l5 5l10 -10" /></g>',
     moon: '<g stroke-width="1.6" transform="translate(-0.72 -0.72) scale(1.06)"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008" /></g>',
@@ -1392,6 +1407,9 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     volume: '<g stroke-width="1.6" transform="translate(-0.72 -0.72) scale(1.06)"><path d="M15 8a5 5 0 0 1 0 8" /> <path d="M17.7 5a9 9 0 0 1 0 14" /> <path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5" /></g>',
     sparkles: '<g stroke-width="1.6" transform="translate(-0.72 -0.72) scale(1.06)"><path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6" /></g>',
     pause: '<g stroke-width="1.6" transform="translate(-0.72 -0.72) scale(1.06)"><path d="M6 6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -12" /> <path d="M14 6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -12" /></g>',
+    tag: '<g stroke-width="1.6" transform="translate(-0.72 -0.72) scale(1.06)"><path d="M6.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3" /></g>',
+    database: '<g stroke-width="1.6" transform="translate(-0.72 -0.72) scale(1.06)"><path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0 -16 0" /> <path d="M4 6v6a8 3 0 0 0 16 0v-6" /> <path d="M4 12v6a8 3 0 0 0 16 0v-6" /></g>',
+    rss: '<g stroke-width="1.6" transform="translate(-0.72 -0.72) scale(1.06)"><path d="M4 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M4 4a16 16 0 0 1 16 16" /> <path d="M4 11a9 9 0 0 1 9 9" /></g>',
     momo: '<rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M8.4 12c0-2 1.6-3.6 3.6-3.6s3.6 1.6 3.6 3.6-1.6 3.6-3.6 3.6S8.4 14 8.4 12z"/><circle cx="12" cy="12" r="1.2"/>'
   };
 
@@ -1953,16 +1971,51 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       '<h3>' + esc(n.title) + '</h3>' +
       /* dòng dưới tên truyện là TÁC GIẢ; couple có chỗ riêng ở bộ lọc, hero và trang truyện. */
       '<div class="cb">' + esc(n.author || n.couple || '') + '</div>' +
-      cardMeta(n) +
-      '</a></div>';
+      '</a>' +
+      /* dòng meta nằm NGOÀI liên kết thẻ (01/12): nhãn thể loại là link riêng
+         (không lồng <a> trong <a>) — bấm để lọc thư viện; “+N” mở tab Thông tin
+         của trang truyện. Năm không còn là một phần liên kết — chấp nhận. */
+      cardMeta(n) + '</div>';
   }
-  /* dòng "2026 • Ngôn tình, Học đường" (mục 2.1): năm luôn có trong registry
-     nên dòng này luôn in — mọi thẻ cùng cao; thể loại chỉ in khi đã nhập. Hết
-     chỗ thì một dòng "…" (coi .meta trong cz.css), không bao giờ xuống dòng. */
+  /* dòng "2026 · [Ngôn tình] [+2]" (mục 2.1; 01/12 đổi từ chuỗi "A, B, C" sang
+     nhãn — thẻ 182px không đủ chỗ cho 3 tên nên cắt "…" giữa thể loại phụ):
+     năm luôn có trong registry nên dòng này luôn in — mọi thẻ cùng cao. Thể loại
+     CHÍNH in làm nhãn viền `.tag`; các thể loại còn lại gộp thành nhãn "+N"
+     `.tag.more` — rê chuột vào "+N" thấy đủ danh sách (title), máy đọc đọc
+     "+N thể loại khác" (.sr-only). Chưa nhập thể loại ⇒ chỉ in năm. Hết chỗ thì
+     một dòng "…" (coi .meta trong cz.css), không bao giờ xuống dòng. */
+  /* Dòng meta trên thẻ: "2026" rồi tới MỘT nhãn thể loại (+ phần còn lại).
+     SỬA 05/12/2026 lần 2 — lần 1 (in 2 nhãn) bị chủ trang chê RỐI, và đúng:
+       thẻ lưới chỉ rộng 132–154px. Năm (~24px) + hai hộp nhãn (~62 + ~45px) +
+       hộp "+N" (~20px) + 3 khoảng cách = ~157px — KHÔNG VỪA. Trình duyệt bóp
+       từng hộp lại và tên thể loại bị cắt thành "Ngô...", "B...": mất chữ,
+       chứ không phải gọn. Ba cái hộp viền cạnh nhau trong 15cm cũng chính là
+       thứ tạo cảm giác rối.
+     Nay: MỘT nhãn (thể loại chính, đứng đầu danh sách) + "+N" là chữ THƯỜNG
+     mảnh, không viền không nền — nó là thông tin, không phải cái hộp thứ ba.
+     Nhãn KHÔNG BAO GIỜ co lại (flex:none) và dòng meta được phép XUỐNG HÀNG
+     thay vì bóp chữ — thà cao thêm 3px còn hơn cắt mất tên thể loại.
+     Nhãn vẫn là LINK THẬT (trang chủ bắt click để lọc tại chỗ, trang khác về
+     /?genre=), `data-genre` là tên nguyên bản để không phải giải mã từ href. */
+  var META_GENRES = 1;          /* số nhãn hiện trên thẻ trước khi gộp "+N" */
   function cardMeta(n) {
     var y = n.year ? String(n.year) : '', g = genresOf(n);
     if (!y && !g.length) return '';
-    return '<div class="meta">' + esc(y) + (g.length ? (y ? '<span class="sep" aria-hidden="true"> • </span>' : '') + esc(g.join(', ')) : '') + '</div>';
+    var out = [];
+    if (y) out.push('<span class="yr">' + esc(y) + '</span>');
+    var shown = Math.min(g.length, META_GENRES);
+    for (var i = 0; i < shown; i++) {
+      out.push('<a class="tag" href="/?genre=' + encodeURIComponent(g[i]) + '" data-genre="' + esc(g[i]) + '" data-inpage' +
+        ' title="Xem mọi truyện thể loại ' + esc(g[i]) + '"><span>' + esc(g[i]) + '</span></a>');
+    }
+    if (g.length > shown) {
+      /* "+N" không dẫn đi đâu xa: mở đúng bảng Thông tin của bộ này, nơi có đủ
+         danh sách. Giữ là link để bàn phím vẫn tới được. */
+      out.push('<a class="tag more" href="' + esc(storyURL(n.slug)) + '#thong-tin"' +
+        ' title="Còn ' + (g.length - shown) + ' thể loại: ' + esc(g.slice(shown).join(', ')) + '">+' + (g.length - shown) +
+        '<span class="sr-only"> thể loại khác — xem ở phần Thông tin</span></a>');
+    }
+    return '<div class="meta">' + out.join('') + '</div>';
   }
   /* xem dạng danh sách: mỗi bộ một hàng, đủ thông tin để quyết định mở hay không */
   function mountRail(el, list, opts) {
@@ -1970,8 +2023,8 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     opts = opts || {};
     if (!list.length) { el.innerHTML = ''; return; }
     el.innerHTML = list.map(function (n) { return card(n, opts); }).join('');
-    if (!reduce) Array.prototype.forEach.call(el.querySelectorAll('.card'), function (c, i) {
-      c.style.setProperty('--d', Math.min(i, 12) * 24 + 'ms');
+    if (!reduce) Array.prototype.forEach.call(el.querySelectorAll('.cardwrap'), function (c, i) {
+      c.style.setProperty('--d', Math.min(i, 12) * 24 + 'ms');   /* --d kế thừa xuống cả .card lẫn .meta */
     });
   }
   /* ---- ảnh hỏng (bị chặn hotlink, mạng yếu) → khung vẫn đẹp, không hiện icon vỡ ----
@@ -2170,6 +2223,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       if (hit) ripple(hit, e);
       var link = el.closest('a[href]');
       if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+      if (link.hasAttribute('data-inpage')) return;   /* trang tự xử lý tại chỗ (vd. nhãn thể loại ở trang chủ) */
       var href = link.getAttribute('href') || '';
       if (!href || href.charAt(0) === '#' || /^(mailto:|tel:)/i.test(href)) return;
       var u; try { u = new URL(link.href, w.location.href); } catch (err) { return; }
@@ -2247,6 +2301,10 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       { k: 'sched', label: 'Lịch ra chương', i: 'calendar', h: '/#lich', grp: 'Khám phá' },
       { k: 'authors', label: 'Tác giả', i: 'pen', h: '/tac-gia/', grp: 'Danh sách' },
       { k: 'couples', label: 'Couple', i: 'users', h: '/couple/', grp: 'Danh sách' },
+      /* §42 (01/12/2026): trang Thể loại — mọi thể loại + số bộ, bấm vào là về thư
+         viện đã lọc. Mục này là lối vào cố định duy nhất của trang (Google index
+         được nhờ nó); nút Thể loại ở thanh lọc vẫn là lọc tại chỗ, không phải link. */
+      { k: 'genres', label: 'Thể loại', i: 'tag', h: '/the-loai/', tip: 'Thể loại — mọi thể loại và số truyện', grp: 'Danh sách' },
       /* Vòng 17: trang "Chuyển thể Series" trước chỉ vào được bằng nút Xem thêm
          ở trang chủ; nay có một lối riêng trong sidebar như các mục duyệt khác. */
       { k: 'series', label: 'Chuyển thể Series', i: 'film', h: '/chuyen-the', tip: 'Chuyển thể Series — tuyển tập do chủ trang chọn', grp: 'Danh sách' }
@@ -2992,8 +3050,12 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       if (hit(n.couple)) s += 2;
       if (String(n.year || '').indexOf(ql) >= 0) s += 1;
       if (hit(n.syn)) s += 1;
+      /* gõ tên thể loại (“ngon tinh”) cũng ra mọi bộ thuộc thể loại đó — dưới
+         tên/số (4–6), ngang tác giả (2–3) để bộ đúng tên vẫn đứng đầu */
+      if (genresOf(n).some(hit)) s += 3;
       return s;
     }
+    function genreOnly(n) { return !hit(n.title) && !hit(n.author) && !hit(n.couple) && !hit(n.syn) && genresOf(n).some(hit); }
     /* đoạn tóm tắt quanh chỗ khớp (~70 chữ) để người đọc hiểu vì sao bộ này ra */
     function synSnippet(n) {
       var syn = String(n.syn || ''), f = fold(syn), i = f.indexOf(qf);
@@ -3016,6 +3078,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
          quét tên trước, không phải đọc hết câu */
       var meta = [n.author, n.couple].filter(Boolean).map(esc).join(' · ');
       if (ql && synOnly(n)) meta = (meta ? meta + ' — ' : '') + '“' + esc(synSnippet(n)) + '”';
+      if (ql && genreOnly(n)) meta = (meta ? meta + ' — ' : '') + 'Thể loại: ' + esc(genresOf(n).join(', '));
       var ch = right != null ? right : ((parseInt(n.chapters, 10) || 0) > 0 ? countText(n) : '');
       return '<a href="' + esc(storyURL(n.slug)) + '" role="option" aria-selected="false">' +
         '<span class="th">' + (im ? '<img src="' + esc(im) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '') + '</span>' +
@@ -3026,7 +3089,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       if (cnt) cnt.textContent = '';
       if (ctx) ctx.textContent = 'Truyện';
       res.innerHTML = ql
-        ? '<div class="jem"><b>Không tìm thấy “' + esc(String(q).trim()) + '”</b><span>Thử tên khác, hoặc tìm theo tác giả / couple.</span>' +
+        ? '<div class="jem"><b>Không tìm thấy “' + esc(String(q).trim()) + '”</b><span>Thử tên khác, hoặc tìm theo tác giả / couple / thể loại.</span>' +
           '<span class="jlinks">Tìm cụm này ở <a href="/tac-gia/?q=' + encodeURIComponent(slugify(q)) + '">Tác giả</a> · <a href="/couple/?q=' + encodeURIComponent(slugify(q)) + '">Couple</a>, hoặc <a href="/boc-bai/">bốc một lá</a></span></div>'
         : '<div class="jem"><b>Đang tải thư viện…</b></div>';
       jumpOpts = [];

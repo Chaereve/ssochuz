@@ -597,6 +597,37 @@
       return new Promise(function (res) { setTimeout(res, 450); }).then(function () { return awaitSession(c, tries - 1); });
     });
   }
+  /* Có dấu hiệu người này ĐÃ từng đăng nhập Supabase chưa?
+     ---------------------------------------------------------------------
+     Vì sao cần (03/12/2026): `syncFromSession` gọi `client()` ⇒ nạp SDK
+     supabase-js (250 kB) và `getSession()` ⇒ một request tới `auth/v1`. Việc này
+     chạy trên MỌI lần tải trang, kể cả với khách chưa bao giờ đăng nhập — đúng
+     là byte đi qua Supabase và góp phần đẩy egress lên 179%.
+     Chỉ đồng bộ khi thật sự có lý do:
+       · vừa quay về từ Supabase (?code=… / ?token_hash=…) — bắt buộc phải đổi;
+       · đang giữ token của Supabase (không phải session Worker) — cần gia hạn;
+       · supabase-js đã từng lưu phiên dưới storageKey của nó;
+       · đã đăng nhập bằng Supabase trước đó (via === 'supabase').
+     Người dùng đã đăng nhập bằng session Worker: KHÔNG bị đụng tới, `refresh()`
+     lo phần đó, hành vi y như cũ. */
+  function hasSupabaseHint() {
+    if (justCameBack()) return true;
+    /* Session của Worker (chưa hết hạn) là chắc chắn nhất: người này đã đăng
+       nhập và việc xác minh do /api/auth/me lo — KHÔNG cần Supabase. */
+    if (verified()) return false;
+    /* Đang giữ token thô của Supabase ⇒ cần gia hạn qua Supabase. */
+    if (token && tokenIsSupabase()) return true;
+    if (via === 'supabase') return true;
+    /* supabase-js đã lưu phiên dưới storageKey của nó ⇒ chắc chắn có phiên. */
+    try { if (w.localStorage && w.localStorage.getItem(SB_STORAGE)) return true; } catch (e) {}
+    /* Không có token gì cả: khách. Không có gì để đồng bộ — đây là ca chiếm
+       phần lớn lượt tải trang, chặn ở đây là tiết kiệm thật.
+       CÒN nếu CÓ token mà không phải session Worker đã xác minh: không nhận ra
+       nguồn (token Worker cũ đã hết hạn? phiên Supabase của SDK không ghi
+       localStorage vì trình duyệt chặn lưu trữ?) ⇒ vẫn đồng bộ như trước.
+       Thà tốn một request hơn đá người đang đăng nhập ra ngoài. */
+    return !!token;
+  }
   function syncFromSession(silent) {
     var urlErr = urlAuthError();
     return client().then(function (c) {
@@ -836,8 +867,28 @@
      khi My Space bấm "Kiểm tra lại phiên". Trả Promise để nơi gọi biết lúc nào
      dữ liệu đã mới (nút bấm cần tắt/bật cho đúng). */
   function refresh() {
-    if (sbReady()) return syncFromSession(true).then(function (u) { settle(); return u; });
+    /* `refresh` chạy mỗi lần tải trang khi có token. Bản cũ hễ cấu hình
+       Supabase là gọi `syncFromSession` ⇒ tạo client + 1 request `auth/v1`,
+       kể cả với người đăng nhập bằng SESSION CỦA WORKER (việc xác minh của họ
+       do `/api/auth/me` lo, không cần Supabase). Nay chỉ đi đường Supabase khi
+       thật sự có dấu hiệu phiên Supabase; người dùng token thô của Supabase thì
+       `tokenIsSupabase()` đã bắt được. */
+    /* ĐỔI PROVIDER SANG GOOGLE (05/12/2026) — lỗi im lặng đã sửa:
+       Bản cũ đặt CẢ việc xác minh phiên Worker bên trong `if (sbReady() && …)`.
+       Nghĩa là khi provider = 'google', không có đường nào gọi `/api/auth/me`;
+       người vừa đăng nhập Google trực tiếp vẫn có token nhưng web KHÔNG xác
+       minh, và nếu họ còn phiên Supabase cũ trong máy thì `hasSupabaseHint()`
+       trả true ⇒ rơi vào `syncFromSession` không tồn tại ⇒ không đăng nhập
+       được, không có thông báo lỗi nào.
+       Nay: chỉ đi đường Supabase khi THẬT SỰ đang dùng Supabase. Còn lại thì
+       xác minh phiên Worker — đó mới là đường chính (30 ngày). */
+    if (sbReady() && (hasSupabaseHint() || tokenIsSupabase())) {
+      return syncFromSession(true).then(function (u) { settle(); return u; });
+    }
     if (!token || !api()) { settle(); return Promise.resolve(user); }
+    /* Phiên Worker (Google trực tiếp hoặc Supabase đã đổi token) — xác minh ở
+       đây. Không có nhánh này thì sau khi đổi provider, token Google nằm trong
+       máy mà web không bao giờ hỏi Worker xem còn hạn không. */
     return fetch(api() + '/api/auth/me', { headers: { authorization: 'Bearer ' + token } })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
@@ -855,6 +906,11 @@
     if (s.supabaseUrl && !sbURL()) w.CZ_SUPABASE_URL = String(s.supabaseUrl).trim().replace(/\/+$/, '');
     if (s.supabaseAnonKey && !sbKey()) w.CZ_SUPABASE_ANON_KEY = String(s.supabaseAnonKey).trim();
     if (s.googleClientId && !googleId()) w.CZ_GOOGLE_CLIENT_ID = String(s.googleClientId).trim();
+    /* Chủ trang đổi nhà cung cấp ngay trong /admin (04/12/2026) ⇒ cấu hình lưu
+       trong KV PHẢI thắng câu gán cứng trong cz-config.js, nếu không thì "đổi
+       sang Google" sẽ không có tác dụng cho tới lần deploy sau. Chỉ `provider`
+       được ưu tiên như vậy: URL/khoá Supabase vẫn KHÔNG đè giá trị sẵn có để
+       không phá cấu hình đang chạy. */
     if (s.provider) w.CZ_AUTH_PROVIDER = s.provider;
     /* adminEmails cố ý không đọc từ cấu hình công khai; quyền chỉ do Worker cấp. */
     if (sbReady() && !sb) syncFromSession(true);
@@ -882,10 +938,16 @@
   };
 
   function boot() {
-    /* cấu hình đăng nhập có thể nằm trong KV (dán ở trang /admin): đọc rồi áp dụng.
-       Đã cấu hình sẵn trong cz-config.js thì bỏ qua để không ghi đè ngược. */
+    /* Cấu hình đăng nhập có thể nằm trong KV (đặt ở /admin → Cài đặt).
+       PHẢI đọc cả khi cz-config.js đã cấu hình sẵn: chủ trang đổi nhà cung cấp
+       ngay trong /admin (04/12/2026) thì cấu hình KV mới là cái quyết định.
+       Bản cũ bỏ qua khi `configured()` đúng ⇒ đổi sang Google trong admin
+       KHÔNG có tác dụng gì, mà lỗi kiểu đó im lặng nên rất khó lần ra.
+       Không tốn thêm request: CZ.registry() đã được trang gọi sẵn và có nhớ
+       kết quả; applySettings chỉ đè `provider`, còn URL/khoá vẫn giữ giá trị
+       sẵn có để không phá cấu hình đang chạy. */
     var first = Promise.resolve();
-    if (w.CZ && w.CZ.registry && !configured()) {
+    if (w.CZ && w.CZ.registry) {
       first = w.CZ.registry().then(function (o) {
         var s = o && o.reg && o.reg.settings && o.reg.settings.auth;
         if (s) applySettings(s);
@@ -895,10 +957,23 @@
     /* Cờ admin trong localStorage đã bị xoá ở load(); hỏi Worker trước để phiên cũ
        chỉ mở lại menu quản trị sau khi máy chủ xác nhận. */
     if (token && api()) first = first.then(function () { return refresh(); });
+    /* ĐỒNG BỘ PHIÊN SUPABASE — chỉ khi thật sự có lý do.
+       ---------------------------------------------------------------------
+       Vị trí phép kiểm là thứ dễ sai nhất ở đây, nên ghi lại cho người sau:
+         · `sbReady()` PHẢI nằm NGOÀI chuỗi như bản gốc, để giữ đúng thời điểm
+           `boot()` chạy. Đưa vào trong chuỗi ⇒ lúc chạy cấu hình chưa nạp ⇒
+           không bao giờ đồng bộ (đã vấp hai lần).
+         · `hasSupabaseHint()` phải nằm TRONG chuỗi: đến lúc đó cấu hình đã nạp
+           xong nên nó thấy được `ssochuz-sb` trong localStorage.
+       Thêm điều kiện này chặn ca phổ biến nhất — khách chưa từng đăng nhập vẫn
+       tốn 1 request `auth/v1` + 250 kB SDK mỗi lần mở trang — mà vẫn giữ nguyên
+       hành vi cho mọi ca có dấu hiệu phiên (kể cả phiên chỉ nằm trong bộ nhớ
+       SDK, xem `sb` trong hasSupabaseHint). */
     if (sbReady()) {
-      /* trang vừa quay về từ Supabase (?code=…) hay mở lại tab: đồng bộ phiên.
-         Chờ `first` để cấu hình đọc từ KV kịp áp dụng trước khi tạo client. */
-      first = first.then(function () { return syncFromSession(false); }).then(function () { settle(); });
+      first = first.then(function () {
+        if (!hasSupabaseHint()) return null;
+        return syncFromSession(false);
+      }).then(function () { settle(); });
       d.addEventListener('visibilitychange', function () { if (!d.hidden && sb) syncFromSession(true); });
     }
     if (gisReadyCfg()) { try { ensureGIS(); } catch (e) {} }

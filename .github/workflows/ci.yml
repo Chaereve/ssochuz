@@ -98,17 +98,62 @@ jobs:
         run: npx playwright install --with-deps chromium
         working-directory: tests
 
-      - name: Khởi động dev_server (cổng 8000) và chờ sẵn sàng
+      # Hai dev_server:
+      #  · 8000 — tắt Worker (CZ_API=''), để sẵn cho các bài cũ cần; các bài
+      #    browser hiện tại đều dùng 8001.
+      #  · 8001 — `--api` trỏ về CHÍNH nó, để window.CZ_API có giá trị. Trang chủ
+      #    chỉ dựng khối Ranking khi CZ.API tồn tại, và My Space chỉ dựng khối tủ
+      #    truyện cùng điều kiện — thiếu cổng này thì t_layout_browser dừng ở
+      #    `#rank .rank` còn t_space_browser chờ mãi một khối không bao giờ hiện
+      #    (cả hai đỏ oan từ 25/11). Mọi request /api/* ở cổng 8001 đều bị route
+      #    của bài kiểm bắt ⇒ không gọi dịch vụ thật.
+      - name: Khởi động dev_server (8000 tĩnh + 8001 có API) và chờ sẵn sàng
         run: |
           nohup python3 tools/dev_server.py --port 8000 > /tmp/dev_server.log 2>&1 &
+          nohup python3 tools/dev_server.py --port 8001 --api http://127.0.0.1:8001 > /tmp/dev_server_api.log 2>&1 &
           for i in $(seq 1 60); do
-            if curl -fsS -o /dev/null http://127.0.0.1:8000/; then echo "dev_server sẵn sàng"; exit 0; fi
+            if curl -fsS -o /dev/null http://127.0.0.1:8000/ && curl -fsS -o /dev/null http://127.0.0.1:8001/; then echo "dev_server sẵn sàng"; exit 0; fi
             sleep 1
           done
-          echo "dev_server KHÔNG lên — log:"; cat /tmp/dev_server.log; exit 1
+          echo "dev_server KHÔNG lên — log:"; cat /tmp/dev_server.log; cat /tmp/dev_server_api.log; exit 1
 
+      # Ba bài chạy TUẦN TỰ và dừng ngay khi một bài đỏ: trước đây `run:` nhiều
+      # dòng vẫn tiếp tục sau lỗi, log cuối chỉ còn lỗi của bài cuối nên rất khó
+      # biết bài nào hỏng thật.
+      # Ghi log từng bài ra tệp rồi gom lỗi thành ANNOTATION: annotation đọc được
+      # qua api.github.com, còn log thô của job thì nằm ở results-receiver (có nơi
+      # chặn host đó ⇒ không xem được). Nhờ vậy khi đỏ vẫn thấy nguyên nhân ngay
+      # trong phần tóm tắt của lần chạy.
       - name: Chạy 3 bài browser (DOCX, layout, My Space)
         run: |
-          node tests/t_docx_browser.js
-          node tests/t_layout_browser.js
-          node tests/t_space_browser.js
+          mkdir -p /tmp/blog
+          fail=0
+          summary=""
+          run_one() {
+            name="$1"; shift
+            t0=$(date +%s)
+            if "$@" > /tmp/blog/"$name".log 2>&1; then
+              dt=$(( $(date +%s) - t0 ))
+              echo "── $name: ĐẠT (${dt}s)"; tail -2 /tmp/blog/"$name".log
+              summary="$summary
+              $name: ĐẠT ${dt}s"
+            else
+              dt=$(( $(date +%s) - t0 ))
+              echo "── $name: HỎNG (${dt}s)"
+              tail -40 /tmp/blog/"$name".log
+              summary="$summary
+              $name: HỎNG ${dt}s"
+              msg=$(tail -12 /tmp/blog/"$name".log | sed 's/%/%25/g; s/\r//g' | sed ':a;N;$!ba;s/\n/%0A/g')
+              echo "::error title=browser $name::${msg}"
+              fail=1
+            fi
+          }
+          run_one docx  node tests/t_docx_browser.js
+          run_one layout env LAYOUT_BROWSER_BASE=http://127.0.0.1:8001 node tests/t_layout_browser.js
+          run_one space  env SPACE_BROWSER_BASE=http://127.0.0.1:8001 node tests/t_space_browser.js
+          # Canary: LUÔN phát một annotation ghi kết quả + thời gian từng bài.
+          # Log thô của job nằm ở host khác (có nơi chặn), còn annotation thì
+          # đọc được — nhờ vậy xác nhận được là 3 bài THẬT SỰ đã chạy.
+          stamp=$(printf '%s' "$summary" | sed 's/%/%25/g; s/\r//g' | sed ':a;N;$!ba;s/\n/%0A/g')
+          echo "::notice title=browser tổng kết::${stamp}"
+          exit "$fail"

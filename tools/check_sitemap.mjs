@@ -29,6 +29,11 @@ const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 
 ok(locs.length >= 1000, 'sitemap.xml chỉ có ' + locs.length + ' <url> (kỳ vọng ≥1000) — đang mất phần lớn chương?');
 ok(locs.some((l) => /^https:\/\/ssochuz\.pages\.dev\/$/.test(l)), 'sitemap.xml mất trang chủ https://ssochuz.pages.dev/');
+// §42: trang danh sách tĩnh (build_sitemap.py STATIC_PAGES) phải có mặt — /the-loai/ là
+// trang user muốn Google index; thiếu là build_sitemap.py hoặc nightly sync bỏ sót.
+for (const p of ['/the-loai/', '/tac-gia/', '/couple/', '/chuyen-the', '/boc-bai/']) {
+  ok(locs.includes('https://ssochuz.pages.dev' + p), 'sitemap.xml thiếu trang tĩnh ' + p + ' (xem STATIC_PAGES trong tools/build_sitemap.py)');
+}
 
 const today = new Date();
 const DAY = 86400000;

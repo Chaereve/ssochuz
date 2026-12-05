@@ -1,777 +1,767 @@
 [
- {
-  "from": "</head>",
-  "to": "<!-- Bản phát hành: gỡ hoàn toàn bảng điều khiển prototype. -->\n</head>",
-  "note": "không còn CSS/nút/aside demo"
- },
- {
-  "from": "<button id=\"demoToggle\" class=\"demo-toggle\" data-act=\"demo\" aria-expanded=\"false\" aria-controls=\"demo\" aria-label=\"Bảng điều khiển demo\" data-tip=\"Bảng điều khiển demo\"><span class=\"ic s\" data-icon=\"gear\"></span></button>",
-  "to": "",
-  "note": "xoá nút tròn demo"
- },
- {
-  "from": "<aside id=\"demo\" class=\"demo\" hidden aria-label=\"Bảng điều khiển demo\"></aside>",
-  "to": "",
-  "note": "xoá aside demo"
- },
- {
-  "from": "'<button class=\"chip '+c[1]+'\" data-act=\"demo\" data-focus=\"conn\" data-tip=\"Đổi trạng thái kết nối trong bảng demo\"><span class=\"dot\"></span>'+esc(c[0])+'</button>'+",
-  "to": "'<span class=\"chip '+c[1]+'\"><span class=\"dot\"></span>'+esc(c[0])+'</span>'+",
-  "note": "chip trạng thái không còn mở bảng demo"
- },
- {
-  "from": "'<button class=\"quota '+q.tone+'\" data-act=\"demo\" data-focus=\"quota\" data-tip=\"Đổi mức quota trong bảng demo\">KV&nbsp;<b>'+esc(q.txt.replace('KV write ',''))+'</b></button>'+",
-  "to": "'<span class=\"quota '+q.tone+'\">KV&nbsp;<b>'+esc(q.txt.replace('KV write ',''))+'</b></span>'+",
-  "note": "chip quota không còn mở bảng demo"
- },
- {
-  "from": "<button class=\"btn sm ghost\" style=\"margin-left:auto\" data-act=\"demo\" data-focus=\"quota\">Đổi mức quota</button>",
-  "to": "",
-  "note": "bỏ nút Đổi mức quota"
- },
- {
-  "re": true,
-  "from": "function renderDemo\\(\\)\\{[\\s\\S]*?\\n\\}\\nfunction renderDemoContent\\(\\)\\{",
-  "to": "function renderDemo(){\n  /* BẢN PHÁT HÀNH: bảng điều khiển demo bị gỡ hoàn toàn. */\n  state.demoOpen=false;\n}\nfunction renderDemoContent(){",
-  "flags": "g",
-  "note": "renderDemo thành no-op"
- },
- {
-  "re": true,
-  "from": "function renderDemoContent\\(\\)\\{[\\s\\S]*?\\n\\}\\nfunction openPalette\\(\\)\\{",
-  "to": "function renderDemoContent(){ /* gỡ: nội dung chỉ có trong prototype */ }\nfunction openPalette(){",
-  "flags": "g",
-  "note": "xoá toàn bộ nội dung bảng demo"
- },
- {
-  "re": true,
-  "from": "const SAMPLE_BOOKS = \\[[\\s\\S]*?\\n\\};\\n\\n/\\* ={10}",
-  "to": "/* ----------------------------------------------------------------------------\n   BẢN PHÁT HÀNH: KHÔNG mang theo bản ghi prototype nào.\n   admin-real.js nạp lại các mảng này từ Cloudflare KV (hydrate / loadComments /\n   loadLog / loadStats). Giữ ĐÚNG cấu trúc để mọi hàm render chạy ngay cả khi\n   chưa cấu hình Worker hoặc KV đang rỗng. */\nconst SAMPLE_BOOKS = [];\nconst SAMPLE_METRICS = [\n  {n:'0',k:'Bộ truyện',s:'KV'},{n:'0',k:'Chương đã đăng',s:'KV'},\n  {n:'0',k:'Gắn 18+',s:'KV'},{n:'0',k:'Thiếu thông tin',s:'KV'},\n  {n:'0',k:'Quota ghi hôm nay',s:'KV'},{n:'0',k:'Lượt đọc KV hôm nay',s:'KV'}\n];\nconst SAMPLE_READS = [1];\nconst SAMPLE_COMMENTS = [];\nconst SAMPLE_REPORTS = [];\nconst SAMPLE_VOTES = [];\nconst SAMPLE_LOGS = [];\nconst SAMPLE_ISSUES = [];\nconst SAMPLE_CHAPTERS = [];\nconst SAMPLE_SLIDES = [];\nconst SAMPLE_SCHEDULE = [];\nconst SAMPLE_NOTIFS = [];\nconst SAMPLE_STATS = { reads:[], likes:[], voters:[], today:[] };\n\n/* ===========",
-  "flags": "g",
-  "note": "xoá 13 mảng dữ liệu giả (SAMPLE_*)"
- },
- {
-  "from": "picked:['b01','b05','b12']",
-  "to": "picked:[]",
-  "note": "bỏ id bộ mẫu"
- },
- {
-  "from": "savedAt:'20:40:12'",
-  "to": "savedAt:''",
-  "note": "bỏ mốc giờ giả"
- },
- {
-  "from": "savedAt='20:40:12'",
-  "to": "savedAt=''",
-  "note": "resetDemo không đặt lại giờ giả"
- },
- {
-  "from": "hpNote:'Lịch có thể thay đổi nếu có việc đột xuất.'",
-  "to": "hpNote:''",
-  "note": "bỏ ghi chú mẫu"
- },
- {
-  "from": "toast('Đã đặt lại toàn bộ trạng thái và dữ liệu mẫu.');",
-  "to": "toast('Đã đặt lại trạng thái giao diện.');",
-  "note": ""
- },
- {
-  "re": true,
-  "from": "editorSeed:'[^']*'",
-  "to": "editorSeed:'<p></p>'",
-  "flags": "g",
-  "note": "editor trống, nạp chương thật từ KV"
- },
- {
-  "from": "<div class=\"xs dim\">3 thông báo</div>",
-  "to": "<div class=\"xs dim\">Thông báo từ Cloudflare KV</div>",
-  "note": "bỏ số 3 cứng"
- },
- {
-  "from": "aria-label=\"Thông báo, 3 chưa đọc\"",
-  "to": "aria-label=\"Thông báo\"",
-  "note": ""
- },
- {
-  "from": "<span class=\"ndot\">3</span>",
-  "to": "<span class=\"ndot\">'+SAMPLE_NOTIFS.length+'</span>",
-  "note": "badge theo KV"
- },
- {
-  "from": "'<button data-act=\"go\" data-id=\"bao-loi\"><span class=\"n\">3</span><span class=\"k\">Báo lỗi chưa xử lý</span></button>'+",
-  "to": "'<button data-act=\"go\" data-id=\"bao-loi\"><span class=\"n\">'+state.reports.filter(function(x){return !x.done;}).length+'</span><span class=\"k\">Báo lỗi chưa xử lý</span></button>'+",
-  "note": "đếm thật"
- },
- {
-  "from": "'<button data-act=\"go\" data-id=\"binh-luan\"><span class=\"n\">2</span><span class=\"k\">Bình luận nghi spam</span></button>'+",
-  "to": "'<button data-act=\"go\" data-id=\"binh-luan\"><span class=\"n\">'+state.comments.filter(function(x){return x.spam;}).length+'</span><span class=\"k\">Bình luận nghi spam</span></button>'+",
-  "note": "đếm thật"
- },
- {
-  "from": "'<button data-act=\"go\" data-id=\"thu-vien\"><span class=\"n\">5</span><span class=\"k\">Bộ đang khóa mật mã</span></button>'+",
-  "to": "'<button data-act=\"go\" data-id=\"thu-vien\"><span class=\"n\">'+state.books.filter(function(x){return x.lock;}).length+'</span><span class=\"k\">Bộ đang khóa mật mã</span></button>'+",
-  "note": "đếm thật"
- },
- {
-  "from": "badge('4','tone-acc')",
-  "to": "badge(String(state.books.filter(function(b){return b.pub!=='published'||b.vis!=='public';}).length),'tone-acc')",
-  "note": "đếm thật"
- },
- {
-  "from": "badge('3','tone-warn')",
-  "to": "badge(String(state.books.filter(function(b){return !b.thumb;}).length),'tone-warn')",
-  "note": "đếm thật"
- },
- {
-  "from": "badge('2','tone-info')",
-  "to": "badge(String(state.books.filter(function(b){return !b.syn;}).length),'tone-info')",
-  "note": "đếm thật"
- },
- {
-  "from": "<span class=\"right\">MẪU</span>",
-  "to": "<span class=\"right\">CLOUDFLARE KV</span>",
-  "note": "nhãn card"
- },
- {
-  "from": "<span class=\"right\">3 bộ</span>",
-  "to": "<span class=\"right\">'+state.books.length+' bộ</span>",
-  "note": "đếm thật"
- },
- {
-  "from": "Math.round(v/max*100)",
-  "to": "Math.round(v/(max||1)*100)",
-  "note": "chart không chia cho 0 khi KV rỗng"
- },
- {
-  "from": "<span>21/10</span><span>28/10</span><span>03/11</span>",
-  "to": "<span>14 ngày trước</span><span>7 ngày trước</span><span>Hôm nay</span>",
-  "note": "bỏ ngày prototype"
- },
- {
-  "from": "<b>Quota đọc KV: 18.400 / 100.000</b><span>Ước lượng hôm nay, chưa chạm trần.</span>",
-  "to": "<b>Quota đọc KV: '+nfmt(SAMPLE_METRICS[5].n)+' / 100.000</b><span>Worker trả readsToday / readWarn.</span>",
-  "note": "quota thật"
- },
- {
-  "from": "<b>Lưu trữ tràn (tuỳ chọn)</b><span>Supabase: unavailable · R2: unavailable · Bìa: KV · Ảnh chương: KV.</span>",
-  "to": "<b>Lưu trữ tràn (tuỳ chọn)</b><span>Bìa và ảnh chương đang nằm ở KV.</span>",
-  "note": "bỏ trạng thái giả"
- },
- {
-  "from": "<p class=\"sm mut\">Supabase: unavailable · R2: unavailable · Bìa/Ảnh: KV.</p>",
-  "to": "<p class=\"sm mut\">Bìa và ảnh chương đang nằm ở KV. Chuyển sang Supabase / R2 sau khi cấu hình.</p>",
-  "note": "bỏ trạng thái giả"
- },
- {
-  "from": "<p>Dữ liệu mẫu được ẩn.</p>",
-  "to": "<p>Chưa có dữ liệu trong KV.</p>",
-  "note": ""
- },
- {
-  "from": "<p>Worker lỗi (mô phỏng). Thử lại.</p>",
-  "to": "<p>Không đọc được Worker. Kiểm tra kết nối rồi thử lại.</p>",
-  "note": ""
- },
- {
-  "from": "Worker trả lỗi (mô phỏng). ",
-  "to": "Worker trả lỗi. ",
-  "note": "bỏ chữ mô phỏng trong gate"
- },
- {
-  "from": "<p>Đổi từ khoá hoặc bộ lọc. Đây là dữ liệu mẫu.</p>",
-  "to": "<p>Đổi từ khoá hoặc bộ lọc.</p>",
-  "note": "(không còn khớp: trạng thái rỗng Thư viện nay đổi theo có/không có bộ và có nút Thêm bộ)",
-  "optional": true
- },
- {
-  "from": "<p>Dữ liệu mẫu.</p>",
-  "to": "<p>Chưa có dữ liệu trong KV.</p>",
-  "note": "(không còn trong nguồn: trạng thái rỗng của Bình luận nay nói rõ “bình luận sẽ hiện sau lần gửi đầu tiên”)",
-  "optional": true
- },
- {
-  "from": "return '<p class=\"sample-note\">DỮ LIỆU THẬT</p>';",
-  "to": "return '';",
-  "note": "bỏ footer chú thích prototype"
- },
- {
-  "from": "esc(b.t.replace('Truyện mẫu ','M'))",
-  "to": "esc(String(b.t||'').slice(0,3))",
-  "note": "cover() không còn phụ thuộc tên bộ mẫu"
- },
- {
-  "from": "/* Bảng điều khiển demo + thư viện component */",
-  "to": "/* Thư viện component */",
-  "note": ""
- },
- {
-  "from": "/* Demo: mở drawer 360px ngay cả trên màn desktop */",
-  "to": "/* Thu gọn / drawer trên màn nhỏ */",
-  "note": ""
- },
- {
-  "from": "/* Giả lập khung 360px từ bảng điều khiển demo */",
-  "to": "/* Khung hẹp 360px */",
-  "note": ""
- },
- {
-  "from": "   KHUNG: sidebar, thanh trên, banner, bảng điều khiển demo",
-  "to": "   KHUNG: sidebar, thanh trên, banner",
-  "note": ""
- },
- {
-  "from": "Mọi màu dùng trong mockup được khai báo một lần tại :root.",
-  "to": "Mọi màu dùng trong giao diện được khai báo một lần tại :root.",
-  "note": ""
- },
- {
-  "from": "   DỮ LIỆU THẬT — mọi tên truyện, tên người, số liệu đều là MẪU.",
-  "to": "   DỮ LIỆU — mọi bản ghi do Cloudflare KV cung cấp.",
-  "note": ""
- },
- {
-  "from": "   nội dung dán vào contenteditable). Mockup không ghi KV nhưng render() vẫn",
-  "to": "   nội dung dán vào contenteditable). render() vẫn",
-  "note": ""
- },
- {
-  "re": true,
-  "from": "^[ \\t]*(?:\\.demo|body\\.sim360 \\.demo|@media[^\\n]*body\\.sim360 \\.demo)[^\\n]*\\n",
-  "to": "",
-  "flags": "gm",
-  "note": "xoá rule CSS của bảng demo"
- },
- {
-  "from": "aria-label=\"Bảng thư viện mẫu\"",
-  "to": "aria-label=\"Bảng thư viện\"",
-  "note": ""
- },
- {
-  "from": "aria-label=\"Tải ảnh bìa mẫu\"",
-  "to": "aria-label=\"Tải ảnh bìa\"",
-  "note": ""
- },
- {
-  "from": "aria-label=\"Ô màu bìa mẫu đã tải\"",
-  "to": "aria-label=\"Ảnh bìa đã tải\"",
-  "note": ""
- },
- {
-  "from": "aria-label=\"Chọn file backup JSON mẫu\"",
-  "to": "aria-label=\"Chọn file backup JSON\"",
-  "note": "ô chọn file khôi phục: bản phát hành bỏ chữ “mẫu”"
- },
- {
-  "from": "placeholder=\"Chương 65 · tiêu đề mẫu\"",
-  "to": "placeholder=\"Chương mới · tiêu đề\"",
-  "note": ""
- },
- {
-  "from": "placeholder=\"Lý do slide mẫu\"",
-  "to": "placeholder=\"Lý do chọn slide\"",
-  "note": ""
- },
- {
-  "from": "'VD: Lingling x Orm'",
-  "to": "'VD: Nhân vật A × B'",
-  "note": "ví dụ couple trung tính"
- },
- {
-  "from": "ph:'truyen-mau-19'",
-  "to": "ph:'ten-bo-moi'",
-  "note": ""
- },
- {
-  "from": "ph:'truyen-mau-01'",
-  "to": "ph:'slug-bo-truyen'",
-  "note": ""
- },
- {
-  "from": "ph:'https://ten-worker.workers.dev'",
-  "to": "ph:'https://your-worker.workers.dev'",
-  "note": "gợi ý định dạng, không phải URL tenant"
- },
- {
-  "from": "'truyen-mau-'+b.id.slice(1)",
-  "to": "'bo-'+b.id",
-  "note": "fallback slug trung tính"
- },
- {
-  "from": "<b class=\"sm\">Quản trị viên (mẫu)</b>",
-  "to": "<b class=\"sm\">Quản trị viên</b>",
-  "note": ""
- },
- {
-  "from": "aria-label=\"Ô màu bìa mẫu\"",
-  "to": "aria-label=\"Ô màu bìa\"",
-  "note": "",
-  "optional": true
- },
- {
-  "from": "aria-label=\"Bìa mẫu bị thiếu\"",
-  "to": "aria-label=\"Bìa bị thiếu\"",
-  "note": "",
-  "optional": true
- },
- {
-  "from": "aria-label=\"Nội dung chương mẫu\"",
-  "to": "aria-label=\"Nội dung chương\"",
-  "note": "",
-  "optional": true
- },
- {
-  "from": "title=\"Ngày mẫu: ",
-  "to": "title=\"Ngày: ",
-  "note": "",
-  "optional": true
- },
- {
-  "from": "ph:'Ghi chú lịch mẫu'",
-  "to": "ph:'Ghi chú lịch'",
-  "note": "",
-  "optional": true
- },
- {
-  "from": "ph:'Thông báo mẫu'",
-  "to": "ph:'Nội dung thông báo'",
-  "note": "",
-  "optional": true
- },
- {
-  "from": "ph:'Chương 65 · tiêu đề mẫu'",
-  "to": "ph:'Chương 65 · tiêu đề'",
-  "note": "",
-  "optional": true
- },
- {
-  "from": "toast('Đã khôi phục backup mẫu (mô phỏng).');",
-  "to": "toast('Đã khôi phục backup.');",
-  "note": ""
- },
- {
-  "from": "state.chapters.push({t:'Chương mẫu nhập '+(i+1),b:'Truyện mẫu 14',s:'draft',d:'03/11 20:40'});",
-  "to": "/* bản phát hành: import-file do admin-real.js xử lý, ghi KV thật */",
-  "note": ""
- },
- {
-  "from": "toast('Đã nhập 3 chương mẫu từ '+name+'.');",
-  "to": "toast('Đã nhập chương từ '+name+'.');",
-  "note": ""
- },
- {
-  "from": "else toast('Đã nạp '+kind.toUpperCase()+' mẫu: '+name+' (mô phỏng).','info');",
-  "to": "else toast('Đã nạp '+kind.toUpperCase()+': '+name+'.','info');",
-  "note": ""
- },
- {
-  "from": "'Đã quét 248 book (mẫu).'",
-  "to": "'Đã quét registry KV.'",
-  "note": ""
- },
- {
-  "from": "state.migrateResult='Đã chuyển: '+(only==='covers'?0:248)+' book · '+(only==='books'?0:248)+' bìa · '+(only==='books'||only==='covers'?0:36)+' ảnh chương — xong, KV chỉ còn stub. MẪU';",
-  "to": "state.migrateResult='Đã chuyển dữ liệu sang bộ lưu trữ ngoài.';",
-  "note": ""
- },
- {
-  "from": "toast('Đã chuyển overflow (mô phỏng).')",
-  "to": "toast('Đã chuyển overflow.')",
-  "note": ""
- },
- {
-  "re": true,
-  "from": "\\s*\\(mô phỏng\\)",
-  "to": "",
-  "flags": "g",
-  "note": "bỏ nhãn mô phỏng"
- },
- {
-  "re": true,
-  "from": "\\s*\\(mẫu\\)",
-  "to": "",
-  "flags": "g",
-  "note": "bỏ nhãn (mẫu)"
- },
- {
-  "re": true,
-  "from": "\\s*data-act=\"demo\"",
-  "to": "",
-  "flags": "g",
-  "note": "không còn action demo",
-  "optional": true
- },
- {
-  "from": "renderSidebar();renderTopbar();renderDemo();",
-  "to": "renderSidebar();renderTopbar();",
-  "note": "bỏ lời gọi renderDemo"
- },
- {
-  "re": true,
-  "from": "function renderDemo\\(\\)\\{[\\s\\S]*?\\n\\}\\nfunction renderDemoContent\\(\\)\\{[^\\n]*\\}\\n",
-  "to": "",
-  "flags": "g",
-  "note": "xoá hẳn 2 hàm demo (đã thành no-op)"
- },
- {
-  "from": "case 'demo':\n      state.demoOpen=!state.demoOpen;\n      if(el.dataset.focus&&state.demoOpen)state.demoFocus=el.dataset.focus;\n      renderDemo();break;",
-  "to": "case 'demo':break;",
-  "note": "không còn case mở bảng demo"
- },
- {
-  "from": "case 'view-web':toast('Mockup: không mở trang web thật. DỮ LIỆU THẬT.','info');break;",
-  "to": "case 'view-web':break;",
-  "note": "view-web do admin-real.js xử lý"
- },
- {
-  "from": "ẢNH<br>MẪU",
-  "to": "ẢNH<br>MỚI",
-  "note": ""
- },
- {
-  "from": "demoOpen:false, specOpen:false, ",
-  "to": "",
-  "note": "bỏ 2 state của bảng demo"
- },
- {
-  "from": "state.demoFocus=null;",
-  "to": "",
-  "note": ""
- },
- {
-  "re": true,
-  "from": "state\\.chapters\\.push\\(\\{t:'Chương mẫu mới '[^\\n]*\\);",
-  "to": "/* bản phát hành: chapter-add do admin-real.js ghi KV thật */",
-  "flags": "g",
-  "note": ""
- },
- {
-  "re": true,
-  "from": "case 'confirm-demo':[^\\n]*",
-  "to": "case 'confirm-demo':break;",
-  "flags": "g",
-  "note": ""
- },
- {
-  "re": true,
-  "from": "case 'toast-demo':[^\\n]*",
-  "to": "case 'toast-demo':break;",
-  "flags": "g",
-  "note": ""
- },
- {
-  "re": true,
-  "from": "case 'reset-demo':[^\\n]*",
-  "to": "case 'reset-demo':break;",
-  "flags": "g",
-  "note": ""
- },
- {
-  "from": "function resetDemo(){",
-  "to": "function resetViewState(){",
-  "note": ""
- },
- {
-  "from": "function editBookHTML(){\n  var b=getBook(state.selectedBook),m=state.models;",
-  "to": "function editBookHTML(){\n  var b=getBook(state.selectedBook),m=state.models;\n  if(!b)return '<div class=\"state\">'+icon('inbox')+'<h3>Chưa có bộ nào trong KV</h3><p>Nối Worker bằng ADMIN_KEY để tải thư viện, rồi chọn một bộ để sửa.</p><button class=\"btn sm\" data-act=\"go\" data-id=\"thu-vien\">Về Thư viện</button></div>';",
-  "note": "guard KV rỗng cho tab Sửa bộ"
- },
- {
-  "from": "openSimple('Chuyển '+label+' sang Supabase/R2','KV chỉ còn stub; bản đầy đủ ở Supabase/R2. MẪU.',",
-  "to": "openSimple('Chuyển '+label+' sang Supabase/R2','Dữ liệu sẽ được chuyển sang bộ lưu trữ ngoài KV.',",
-  "note": "mô tả migrate không còn \"KV chỉ còn stub\""
- },
- {
-  "from": "<h3 id=\"docsTitle\">Tài liệu bàn giao · Mockup admin ssochuz</h3>",
-  "to": "<h3 id=\"docsTitle\">Tài liệu bàn giao · Quản trị ssochuz</h3>",
-  "note": "giữ tài liệu lịch sử nhưng không gọi là Mockup"
- },
- {
-  "from": "const CONN = {\n  checking:['Đang kiểm tra kết nối','t-warn'],online:['Cloudflare KV · Online','t-ok'],\n  badkey:['Sai ADMIN_KEY','t-bad'],workererr:['Lỗi kết nối Worker','t-bad'],\n  static:['Dữ liệu tĩnh · Chỉ đọc','t-slate']\n};",
-  "to": "const CONN = {\n  checking:['Đang nối','t-warn'],online:['Online','t-ok'],\n  badkey:['Sai khoá','t-bad'],workererr:['Mất kết nối','t-bad'],\n  static:['Chỉ đọc','t-slate']\n};",
-  "note": "Vòng 13: rút gọn nhãn kết nối, bỏ \"Cloudflare KV · Online\" dài dòng"
- },
- {
-  "from": "const QUOTA = {\n  ok:{tone:'t-ok',txt:'KV write 120/1000',banner:''},\n  warn:{tone:'t-warn',txt:'KV write 800/1000',banner:'Quota 800/1000 · cân nhắc dời thao tác hàng loạt.'},\n  bad:{tone:'t-bad',txt:'KV write 950/1000',banner:'Quota 950/1000 · thao tác ghi có thể bị chặn.'},\n  blocked:{tone:'t-blocked',txt:'KV write 1000/1000 · bị chặn',banner:'HẾT QUOTA GHI KV · mọi thao tác ghi bị chặn.'}\n};",
-  "to": "/* Vòng 13: KHÔNG còn txt/banner cứng. Số ghi lấy state.kvWrites do\n   admin-real.js nạp từ /api/admin/kv (writesToday), banner tự sinh bên dưới. */\nconst QUOTA = {ok:{tone:'t-ok'},warn:{tone:'t-warn'},bad:{tone:'t-bad'},blocked:{tone:'t-blocked'}};",
-  "note": "Vòng 13: xoá 120/1000, 800/1000, 950/1000, 1000/1000 cứng"
- },
- {
-  "from": "      '<span class=\"chip '+c[1]+'\"><span class=\"dot\"></span>'+esc(c[0])+'</span>'+\n      '<span class=\"quota '+q.tone+'\">KV&nbsp;<b>'+esc(q.txt.replace('KV write ',''))+'</b></span>'+",
-  "to": "      '<span class=\"chip '+(state.quota==='blocked'?'t-bad':c[1])+'\" id=\"czKvChip\" title=\"Cloudflare KV · '+esc(c[0])+' · '+nfmt(state.kvWrites||0)+'/1000 lượt ghi hôm nay\" aria-label=\"Cloudflare KV · '+esc(c[0])+' · '+nfmt(state.kvWrites||0)+'/1000 lượt ghi hôm nay\"><span class=\"dot\"></span><b>KV</b>'+\n      (state.conn==='online'?'<span class=\"chip-num\">'+nfmt(state.kvWrites||0)+'/1000</span>':'<span class=\"chip-state\">'+esc(c[0])+'</span>')+'</span>'+",
-  "note": "Vòng 13: 1 chip duy nhất, online hiện số ghi THẬT, các trạng thái khác hiện nhãn ngắn"
- },
- {
-  "from": "  document.getElementById('quotaBanner').innerHTML = q.banner\n    ? '<div class=\"banner'+(state.quota==='blocked'?' danger':'')+'\" role=\"status\">'+icon('alert','s')+'<span>'+esc(q.banner)+'</span></div>' : '';",
-  "to": "  var qw=Number(state.kvWrites||0);\n  document.getElementById('quotaBanner').innerHTML = qw>=1000\n    ? '<div class=\"banner danger\" role=\"status\">'+icon('alert','s')+'<span>HẾT QUOTA GHI KV ('+nfmt(qw)+'/1000) · mọi thao tác ghi bị chặn.</span></div>'\n    : qw>=800 ? '<div class=\"banner\" role=\"status\">'+icon('alert','s')+'<span>Quota ghi KV '+nfmt(qw)+'/1000 · cân nhắc dời thao tác hàng loạt.</span></div>' : '';",
-  "note": "Vòng 13: banner quota tự sinh từ writesToday, không còn câu cứng"
- },
- {
-  "from": "    '<div class=\"sysrow\"><span class=\"dot '+(state.quota==='ok'?'':'warn')+'\"></span><div><b>Quota ghi KV: '+esc((QUOTA[state.quota]||QUOTA.ok).txt.replace('KV write ',''))+'</b><span>Worker trả writesToday/lastReset.</span></div></div>'+",
-  "to": "    '<div class=\"sysrow\"><span class=\"dot '+(state.quota==='ok'?'':'warn')+'\"></span><div><b>Quota ghi KV: '+nfmt(state.kvWrites||0)+'/1000</b><span>Worker trả writesToday/lastReset.</span></div></div>'+",
-  "note": "Vòng 13: Dashboard quota ghi lấy writesToday thật"
- },
- {
-  "from": "<b>Quota đọc KV: '+nfmt(SAMPLE_METRICS[5].n)+' / 100.000</b>",
-  "to": "<b>Quota đọc KV: '+nfmt(SAMPLE_METRICS[5].n)+'/100.000</b>",
-  "note": "Vòng 13: gọn dấu cách quanh /100.000"
- },
- {
-  "from": "    '<div class=\"gate-top\"><div><span class=\"eyebrow\">KHỞI ĐẦU</span><h2>Đăng nhập</h2></div><span class=\"chip '+c[1]+'\"><span class=\"dot\"></span>'+esc(c[0])+'</span></div>'+",
-  "to": "    '<div class=\"gate-top\"><div><span class=\"eyebrow\">KHỞI ĐẦU</span><h2>Đăng nhập</h2></div><span class=\"chip '+c[1]+'\"><span class=\"dot\"></span><b>KV</b><span class=\"chip-state\">'+esc(c[0])+'</span></span></div>'+",
-  "note": "Vòng 13: chip đăng nhập cùng ngôn ngữ với topbar"
- },
- {
-  "from": "route:'dashboard', modes:{}, conn:'online', quota:'ok',",
-  "to": "route:'dashboard', modes:{}, conn:'checking', quota:'ok',",
-  "note": "Vòng 13: render đầu tiên hiện \"Đang nối\", không khẳng định Online khi chưa kiểm tra"
- },
- {
-  "from": ".chip{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 10px;border:1px solid var(--bd2);border-radius:99px;background:var(--surf);font:600 11px/1 var(--mono);letter-spacing:.02em;white-space:nowrap}\n.chip .dot{width:7px;height:7px;border-radius:99px;background:currentColor;flex:none}",
-  "to": ".chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border:1px solid var(--bd2);border-radius:99px;background:var(--surf);font:600 11px/1 var(--mono);white-space:nowrap}\n.chip .dot{width:6px;height:6px;border-radius:99px;background:currentColor;flex:none;align-self:center;margin:0}\n.chip>b{font-weight:700;letter-spacing:.06em;align-self:center;line-height:1}\n.chip .chip-num{color:var(--txt);font-variant-numeric:tabular-nums;letter-spacing:0;align-self:center;line-height:1}\n.chip .chip-state{opacity:.82;letter-spacing:0;align-self:center;line-height:1}",
-  "note": "Vòng 13: chấm 6px canh giữa tuyệt đối, mọi con chip cùng 1 trục, bỏ letter-spacing lệch"
- },
- {
-  "re": true,
-  "from": "^\\.quota[^\\n]*\\n",
-  "to": "",
-  "flags": "gm",
-  "note": "Vòng 13: xoá CSS .quota không còn dùng"
- },
- {
-  "from": ".chip,.quota{height:32px}",
-  "to": ".chip{height:30px}",
-  "note": "Vòng 13: media query chỉ còn .chip"
- },
- {
-  "from": ".topbar .chip,.topbar .quota{max-width:132px;overflow:hidden;text-overflow:ellipsis}",
-  "to": ".topbar .chip{max-width:none;overflow:visible;text-overflow:clip}",
-  "note": "Vòng 13: chip ngắn nên không bị cắt \"…\" thiếu chuyên nghiệp"
- },
- {
-  "from": "body.sim360 .topbar .chip,body.sim360 .topbar .quota{max-width:132px;overflow:hidden;text-overflow:ellipsis}",
-  "to": "body.sim360 .topbar .chip{max-width:none;overflow:visible}",
-  "note": "Vòng 13: khung hẹp 360px cũng không cắt chip"
- },
- {
-  "from": "'<p class=\"sm mut\">Kết nối bằng ADMIN_KEY qua header x-admin-key.</p>'+",
-  "to": "'<p class=\"sm mut\">ADMIN_KEY qua header x-admin-key.</p>'+",
-  "note": "Vòng 13: gọn dòng hướng dẫn cổng đăng nhập"
- },
- {
-  "from": "'<button class=\"btn pri\" data-act=\"login-supabase\">'+icon('shield','s')+'Đăng nhập Supabase (chỉ dành cho độc giả)</button>'+",
-  "to": "'<button class=\"btn pri\" data-act=\"login-supabase\" title=\"Chỉ dành cho độc giả; quản trị dùng ADMIN_KEY\">'+icon('shield','s')+'Đăng nhập Supabase</button>'+",
-  "note": "Vòng 13: bỏ phần trong ngoặc dài, giữ ngữ cảnh ở title"
- },
- {
-  "from": "'<button class=\"btn\" data-act=\"static-mode\">'+icon('database','s')+'Xem dữ liệu tĩnh, chỉ đọc</button>'+",
-  "to": "'<button class=\"btn\" data-act=\"static-mode\">'+icon('database','s')+'Chế độ chỉ đọc</button>'+",
-  "note": "Vòng 13: nút chế độ tĩnh gọn"
- },
- {
-  "from": "'<div class=\"sep\">hoặc kết nối bằng ADMIN_KEY</div>'+",
-  "to": "'<div class=\"sep\">hoặc ADMIN_KEY</div>'+",
-  "note": "Vòng 13: dấu phân cách gọn"
- },
- {
-  "from": "><span class=\"track\"></span><span>Dữ liệu tĩnh, chỉ đọc</span></label>'+",
-  "to": "><span class=\"track\"></span><span>Chỉ đọc</span></label>'+",
-  "note": "Vòng 13: nhãn công tắc gọn"
- },
- {
-  "from": "data-id=\"dashboard\">Vào Dashboard (chỉ đọc)</button></div>'+",
-  "to": "data-id=\"dashboard\">Vào Dashboard</button></div>'+",
-  "note": "Vòng 13: bỏ \"(chỉ đọc)\" thừa (chip đã nói rõ)"
- },
- {
-  "from": "'<div class=\"gate-foot\">ADMIN_KEY chỉ lưu trong phiên này (sessionStorage), không ghi vào localStorage.<br>URL Worker được nhớ trên máy; không gửi khoá cho bên thứ ba.</div></div></div>';",
-  "to": "'<div class=\"gate-foot\">ADMIN_KEY chỉ lưu trong phiên (sessionStorage).<br>URL Worker nhớ trên máy; khoá không gửi bên thứ ba.</div></div></div>';",
-  "note": "Vòng 13: chân thẻ bớt rườm rà, giữ đủ ý bảo mật"
- },
- {
-  "from": "Về trạng thái bình thường",
-  "to": "Quay lại",
-  "note": "Vòng 13: nút quay lại gọn"
- },
- {
-  "from": "ĐANG TẢI · kiểm tra kết nối Worker",
-  "to": "ĐANG KIỂM TRA KẾT NỐI",
-  "note": "Vòng 13: trạng tải gọn"
- },
- {
-  "from": "Nhập địa chỉ Worker ở trạng thái bình thường, hoặc dùng chế độ dữ liệu tĩnh chỉ đọc. DỮ LIỆU THẬT.",
-  "to": "Nhập URL Worker + ADMIN_KEY, hoặc chọn chế độ chỉ đọc.",
-  "note": "Vòng 13: trạng rỗng gọn, bỏ cụm DỮ LIỆU THẬT lặp"
- },
- {
-  "from": "Sai ADMIN_KEY hoặc Worker trả lỗi. Thử lại hoặc chuyển sang dữ liệu tĩnh chỉ đọc.",
-  "to": "Sai ADMIN_KEY hoặc Worker lỗi.",
-  "note": "Vòng 13: trạng lỗi gọn"
- },
- {
-  "from": "Ghi cần đăng nhập, lưu trực tiếp vào Cloudflare KV.",
-  "to": "Ghi trực tiếp vào Cloudflare KV.",
-  "note": "Vòng 13: câu dẫn gọn"
- },
- {
-  "from": "Lọc, sửa và xuất bản bộ truyện hàng loạt",
-  "to": "Lọc, sửa, xuất bản hàng loạt",
-  "note": "Vòng 13: feature gọn"
- },
- {
-  "from": "Trình soạn thảo, nháp tự lưu, nhập .txt/.docx",
-  "to": "Soạn thảo, nháp tự lưu, .txt/.docx",
-  "note": "Vòng 13: feature gọn"
- },
- {
-  "from": "Bình luận, báo lỗi và phiếu bầu",
-  "to": "Bình luận, báo lỗi, phiếu bầu",
-  "note": "Vòng 13: feature gọn"
- },
- {
-  "from": "desc:'Lỗi độc giả gửi · xử lý, mở lại.'",
-  "to": "desc:'Báo lỗi độc giả'",
-  "note": "Vòng 13: mô tả tab Báo lỗi gọn, không dấu · rườm rà"
- },
- {
-  "from": "placeholder=\"Tìm tên, tác giả gốc, couple, slug…\"",
-  "to": "placeholder=\"Tìm tên, tác giả…\"",
-  "note": "Vòng 13: placeholder đúng với searchData() (chỉ tìm tên + tác giả)"
- },
- {
-  "from": "Thông báo từ Cloudflare KV",
-  "to": "Từ Cloudflare KV",
-  "note": "Vòng 13: phụ đề popover gọn"
- },
- {
-  "from": "đăng nhập · chương · Worker · quota",
-  "to": "đăng nhập · Worker · quota",
-  "note": "Vòng 13: nhãn phải card Tình trạng hệ thống gọn"
- },
- {
-  "from": "Nháp, chờ duyệt, lưu trữ hoặc riêng tư",
-  "to": "Nháp, chờ duyệt, riêng tư",
-  "note": "Vòng 13: phụ đề Việc nên xem lại gọn"
- },
- {
-  "from": "Trang truyện và thẻ ở thư viện trống giới thiệu",
-  "to": "Thiếu ở thẻ & trang truyện",
-  "note": "Vòng 13: phụ đề Thiếu mô tả gọn"
- },
- {
-  "from": "function getBook(id){return state.books.find(function(b){return b.id===id;})||state.books[0];}",
-  "to": "function getBook(id){return state.books.find(function(b){return b.id===id;})||state.books[0];}\n/* Vòng 14: mọi ô chọn bộ phải liệt kê TOÀN BỘ registry KV, sắp A–Z. Nếu slug\n   đang lưu không còn trong KV vẫn giữ option đó (đừng để select tự nhảy sang\n   bộ đầu rồi ghi đè mất dữ liệu thật). useTitle=true dùng cho bộ lọc bình luận. */\nfunction bookOptions(sel,useTitle){\n  var list=state.books.slice().sort(function(a,b){return String(a.t||'').localeCompare(String(b.t||''),'vi');});\n  var v=function(b){return useTitle?b.t:b.id;};\n  var has=sel&&list.some(function(b){return v(b)===sel;});\n  return (!sel||has?'':'<option value=\"'+esc(sel)+'\" selected>'+esc(sel)+' (không còn trong KV)</option>')+\n    list.map(function(b){return '<option value=\"'+esc(v(b))+'\"'+(sel===v(b)?' selected':'')+'>'+esc(b.t)+'</option>';}).join('');\n}",
-  "note": "Vòng 14: helper bookOptions() liệt kê toàn bộ bộ, giữ slug lạ thay vì ghi đè"
- },
- {
-  "from": "var bookOpts=function(sel){return state.books.slice(0,8).map(function(b){return '<option value=\"'+b.id+'\"'+(sel===b.id?' selected':'')+'>'+esc(b.t)+'</option>';}).join('');};",
-  "to": "var bookOpts=function(sel){return bookOptions(sel);};",
-  "note": "Vòng 14: Homepage CMS · slide + lịch dùng toàn bộ bộ"
- },
- {
-  "from": "'+state.books.slice(0,8).map(function(x){return '<option value=\"'+x.id+'\"'+(x.id===b.id?' selected':'')+'>'+esc(x.t)+'</option>';}).join('')+'",
-  "to": "'+bookOptions(b.id)+'",
-  "note": "Vòng 14: Sửa bộ · Chọn bộ khác dùng toàn bộ bộ"
- },
- {
-  "from": "'+state.books.slice(0,8).map(function(b){return '<option value=\"'+b.id+'\"'+(b.id===pick?' selected':'')+'>'+esc(b.t)+'</option>';}).join('')+'",
-  "to": "'+bookOptions(pick)+'",
-  "note": "Vòng 14: Chương · Chọn bộ dùng toàn bộ bộ"
- },
- {
-  "from": "options:state.books.slice().sort(function(a,b){return String(a.t||'').localeCompare(String(b.t||''),'vi');}).map(function(b){return [b.id,b.t];})",
-  "to": "options:state.books.slice().sort(function(a,b){return String(a.t||'').localeCompare(String(b.t||''),'vi');}).map(function(b){return [b.id,b.t];})",
-  "note": "Cài đặt · Bộ nhận chương đã dùng toàn bộ bộ, sắp theo tên — không cần thay nữa",
-  "optional": true
- },
- {
-  "from": "'<label class=\"sw\"><input type=\"checkbox\" id=\"hp-banner\" data-model=\"hp-banner\"><span class=\"track\"></span><span>Bật banner</span></label>'+",
-  "to": "'<label class=\"sw\"><input type=\"checkbox\" id=\"hp-banner\" data-model=\"hp-banner\"'+(state.models['hp-banner']?' checked':'')+'><span class=\"track\"></span><span>Bật banner</span></label>'+",
-  "note": "Vòng 14: công tắc banner phản ánh settings.announcement.enabled thật"
- },
- {
-  "from": "field('Ghi chú lịch','hp-note',state.hpNote,{ph:'Ghi chú lịch'})",
-  "to": "field('Ghi chú lịch','hp-note',state.models['hp-note']||state.hpNote||'',{ph:'Ghi chú lịch'})",
-  "note": "Vòng 14: ghi chú lịch đọc schedule.note, không nhầm nội dung banner"
- },
- {
-  "from": "<p>Trang chủ sẽ lấy 5 bộ mới nhất.</p>",
-  "to": "<p>KV chưa có slide; web tự lấy 5 bộ mới nhất. Vẫn lưu được lịch, Series và thông báo.</p>",
-  "note": "Vòng 14: trạng rỗng slide nói rõ vẫn lưu được các phần khác"
- },
- {
-  "from": "var arr=filteredBooks(),per=8,pages=Math.max(1,Math.ceil(arr.length/per))",
-  "to": "var arr=filteredBooks(),per=20,pages=Math.max(1,Math.ceil(arr.length/per))",
-  "note": "Vòng 14: Thư viện 20 bộ/trang thay vì 8"
- },
- {
-  "from": "var arr=filteredBooks(),per=8,page=Math.min(state.lib.page",
-  "to": "var arr=filteredBooks(),per=20,page=Math.min(state.lib.page",
-  "note": "Vòng 14: currentPageBooks() cùng nhịp 20 bộ/trang"
- },
- {
-  "from": "  state.books.forEach(function(b){if(!q||b.t.toLowerCase().indexOf(q.toLowerCase())>=0||b.a.toLowerCase().indexOf(q.toLowerCase())>=0)out.push({type:'Bộ',label:b.t,id:b.id,sub:b.a});});\n  return out.slice(0,8);",
-  "to": "  state.books.forEach(function(b){if(!q||[b.t,b.a,b.id,b.c].some(function(x){return String(x||'').toLowerCase().indexOf(q.toLowerCase())>=0;}))out.push({type:'Bộ',label:b.t,id:b.id,sub:b.a});});\n  return out.slice(0,12);",
-  "note": "Vòng 14: tìm cả slug/couple trên toàn bộ bộ, gợi ý rộng hơn 8"
- },
- {
-  "from": ".cover.sq{width:72px;height:72px}",
-  "to": ".cover.sq{width:72px;height:72px}\n/* Vòng 15 · TRANG \"Chuyển thể Series\": overlay toàn màn hình, không thêm tab\n   vào NAV (vẫn 13 tab / 5 nhóm). Dùng đúng token :root, không màu literal. */\n.series-page-open{overflow:hidden}\n.series-page{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;font-family:var(--font)}\n.series-page-hd{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 24px;border-bottom:1px solid var(--bd2);background:var(--surf)}\n.series-page-hd h2{margin:0;font:600 22px/1.2 var(--head);color:var(--txt)}\n.series-page-hd .sub{color:var(--dim);font-size:12px;margin-top:4px}\n.series-page-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 24px;border-bottom:1px solid var(--bd2);background:var(--surf2)}\n.series-page-tools .search{flex:1 1 260px;max-width:420px}\n.series-page-body{flex:1 1 auto;overflow:auto;padding:20px 24px}\n.series-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}\n.series-card{border:1px solid var(--bd2);border-radius:var(--r8);background:var(--surf);padding:12px;display:flex;gap:12px;align-items:flex-start}\n.series-card .cover{flex:none}\n.series-card .meta{min-width:0;flex:1}\n.series-card .meta b{display:block;font:600 13px/1.35 var(--head);color:var(--txt);overflow:hidden;text-overflow:ellipsis}\n.series-card .meta .mono{color:var(--dim);font-size:10px;word-break:break-all;margin-top:4px}\n.series-card .meta .chk{margin-top:8px;min-height:30px;font-size:12px}\n.series-page-ft{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 24px;border-top:1px solid var(--bd2);background:var(--surf)}\n@media(max-width:640px){.series-page-hd,.series-page-tools,.series-page-body,.series-page-ft{padding-left:14px;padding-right:14px}.series-grid{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}}",
-  "note": "Vòng 15: CSS trang Chuyển thể Series toàn màn hình"
- },
- {
-  "from": "/* ---------- 9 · Homepage CMS ---------- */\nfunction homepageHTML(){",
-  "to": "/* ---------------------------------------------------------------------------\n   Vòng 15 · TRANG \"CHUYỂN THỂ SERIES\"\n   Card trên Homepage CMS chỉ hiện TỐI ĐA 12 bộ (đã chọn trước, fills by other\n   books). Số lượng ĐƯỢC CHỌN KHÔNG BỊ GIỚI HẠN 12 nữa — mọi thao tác thêm/bớt\n   thật sự diễn ra ở trang này, nơi liệt kê TOÀN BỘ registry KV. Overlay nằm\n   ngoài #view nên không bị render() ghi đè, không thêm route/tab vào NAV.\n   ------------------------------------------------------------------------- */\nfunction syncSeriesCount(){\n  var n=String(state.picked.length);\n  ['hpPickedCount','seriesPageCount','seriesPageFootCount'].forEach(function(id){\n    var e=document.getElementById(id);if(e)e.textContent=n;\n  });\n}\nfunction seriesPageFilter(q){\n  var host=document.getElementById('seriesPage');if(!host)return;\n  var kw=String(q||'').toLowerCase().trim(),vis=0;\n  host.querySelectorAll('[data-series-item]').forEach(function(el){\n    var hit=(!kw||String(el.getAttribute('data-s-text')||'').indexOf(kw)>=0);\n    el.style.display=hit?'':'none';if(hit)vis++;\n  });\n  var t=host.querySelector('[data-series-visible]');if(t)t.textContent=String(vis);\n}\nfunction closeSeriesPage(){\n  var host=document.getElementById('seriesPage');if(host&&host.remove)host.remove();\n  document.body.classList.remove('series-page-open');\n  render();\n}\nfunction openSeriesPage(){\n  var host=document.getElementById('seriesPage');\n  if(!host){\n    host=document.createElement('div');host.id='seriesPage';host.className='series-page';\n    host.setAttribute('role','dialog');host.setAttribute('aria-label','Tất cả bộ Chuyển thể Series');\n    document.body.appendChild(host);\n    host.addEventListener('click',function(e){\n      var el=e.target.closest?e.target.closest('[data-act]'):null;\n      if(!el)return;\n      var a=el.dataset.act;\n      if(a!=='series-close'&&a!=='series-save'&&a!=='series-all'&&a!=='series-none')return;\n      e.stopPropagation();\n      if(a==='series-close'){closeSeriesPage();return;}\n      if(a==='series-save'){\n        syncSeriesCount();\n        try{saveHomepage();}catch(err){toast('Không lưu được lựa chọn.','bad');}\n        closeSeriesPage();return;\n      }\n      var on=(a==='series-all');\n      host.querySelectorAll('[data-role=\"picked\"]').forEach(function(cb){cb.checked=on;});\n      state.picked=on?state.books.map(function(b){return b.id;}):[];\n      syncSeriesCount();\n    });\n    host.addEventListener('input',function(e){\n      if(e.target&&e.target.dataset&&e.target.dataset.role==='series-q')seriesPageFilter(e.target.value);\n    });\n    host.addEventListener('keydown',function(e){if(e.key==='Escape')closeSeriesPage();});\n  }\n  document.body.classList.add('series-page-open');\n  var list=state.books.slice().sort(function(a,b){return String(a.t||'').localeCompare(String(b.t||''),'vi');});\n  host.innerHTML=\n    '<div class=\"series-page-hd\"><button class=\"btn sm\" data-act=\"series-close\">← Quay lại Homepage CMS</button>'+\n    '<div><h2>Chuyển thể Series</h2><div class=\"sub\">Toàn bộ bộ trong KV · chọn bao nhiêu cũng được · đang chọn <b id=\"seriesPageCount\">'+state.picked.length+'</b> / '+state.books.length+' bộ</div></div></div>'+\n    '<div class=\"series-page-tools\"><span class=\"search\"><input class=\"inp\" data-role=\"series-q\" placeholder=\"Tìm tên bộ, tác giả, slug…\" aria-label=\"Tìm bộ chuyển thể\"></span>'+\n    '<button class=\"btn sm\" data-act=\"series-all\">Chọn tất cả</button><button class=\"btn sm\" data-act=\"series-none\">Bỏ chọn tất cả</button>'+\n    '<span class=\"xs dim\">Đang hiện <b data-series-visible>'+state.books.length+'</b> / '+state.books.length+' bộ</span></div>'+\n    '<div class=\"series-page-body\">'+\n    (list.length?'<div class=\"series-grid\">'+list.map(function(b){\n      var st=String(b.t+' '+b.a+' '+b.id).toLowerCase();\n      return '<div class=\"series-card\" data-series-item data-s-text=\"'+esc(st)+'\">'+cover(b,'lg')+\n        '<div class=\"meta\"><b>'+esc(b.t)+'</b><div class=\"mono\">'+esc(b.id)+'</div><div class=\"xs dim\">'+esc(b.a)+'</div>'+\n        '<label class=\"chk\"><input type=\"checkbox\" data-role=\"picked\" data-id=\"'+esc(b.id)+'\"'+(state.picked.indexOf(b.id)>=0?' checked':'')+\n        ' aria-label=\"Chọn '+esc(b.t)+'\"><span class=\"box\"></span><span>Chuyển thể</span></label></div></div>';\n    }).join('')+'</div>':'<div class=\"state\"><h3>Chưa có bộ nào trong KV</h3><p>Nối Worker có dữ liệu để chọn bộ chuyển thể.</p></div>')+\n    '</div>'+\n    '<div class=\"series-page-ft\"><span class=\"xs dim\">Đã chọn <b id=\"seriesPageFootCount\">'+state.picked.length+'</b> / '+state.books.length+' bộ · hero hiện tối đa 12 slide.</span>'+\n    '<span class=\"grow\"></span><button class=\"btn sm\" data-act=\"series-close\">Đóng</button>'+\n    '<button class=\"btn sm pri\" data-act=\"series-save\">Lưu lựa chọn lên KV</button></div>';\n  var q=host.querySelector('[data-role=\"series-q\"]');if(q&&q.focus)try{q.focus();}catch(e){}\n}\n\n/* ---------- 9 · Homepage CMS ---------- */\nfunction homepageHTML(){",
-  "note": "Vòng 15: hàm mở trang Chuyển thể Series (lọc, chọn tất cả, lưu KV, Esc)"
- },
- {
-  "from": "    case 'go':navigate(id);break;",
-  "to": "    case 'series-page':openSeriesPage();break;\n    case 'go':navigate(id);break;",
-  "note": "Vòng 15: bấm Xem thêm mở trang Series"
- },
- {
-  "from": ".ch-sep{text-align:center;letter-spacing:.55em;color:var(--acc);font:600 13px/1.6 var(--mono);margin:16px 0}",
-  "to": ".ch-sep,#editor p.ch-sep,#editor .ch-sep,.rtext p.ch-sep,.rtext .ch-sep{display:flex;align-items:center;justify-content:center;gap:14px;width:min(64%,240px);margin:2.15em auto;color:var(--acc);font-family:var(--head);font-size:12px;font-weight:400;line-height:1;letter-spacing:0;text-indent:0;text-align:center}\n.rtext .ch-sep{user-select:none}\n.ch-sep::before,.ch-sep::after,.rtext .ch-sep::before,.rtext .ch-sep::after{content:\"\";flex:1 1 0;height:1px;opacity:.48}\n.ch-sep::before,.rtext .ch-sep::before{background:linear-gradient(90deg,transparent,currentColor)}\n.ch-sep::after,.rtext .ch-sep::after{background:linear-gradient(270deg,transparent,currentColor)}\n.ed-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:6px 8px;border:1px solid var(--bd);border-radius:var(--r8);background:var(--surf2)}\n.ed-toolbar .ed-sep{width:1px;height:20px;background:var(--bd2);margin:0 3px;flex:none}\n.ed-toolbar .btn.on,.ed-toolbar .btn[aria-pressed=\"true\"]{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}\n.ch-list-scroll{max-height:300px;overflow-y:auto}\n.list-item.ch.active{background:var(--acc-soft);border-radius:var(--r6)}\n.list-item.q.clickable{cursor:pointer;border-radius:var(--r6);padding-left:8px;padding-right:8px}\n.list-item.q.clickable:hover{background:var(--surf2)}\n#editor.inp{min-height:380px;max-height:68vh;overflow-y:auto;padding:20px 24px;height:auto;line-height:1.85;font-family:var(--head);font-size:17px;color:var(--txt);background:var(--bg);border:1px solid var(--bd2);border-radius:var(--r8);overflow-wrap:break-word}\n#editor.inp[hidden]{display:none}\n#editor:empty::before{content:attr(data-placeholder);color:var(--dim);pointer-events:none}\n#editor>*:first-child,.rtext>*:first-child{margin-top:0}\n#editor p,#editor div:not(.chat-container):not(.msg),.rtext p{margin:0 0 1.05em}\n#editor p:empty,.rtext p:empty{margin:0}\n#editor p:last-child,#editor div:last-child,.rtext p:last-child{margin-bottom:0}\n#editor h1,#editor h2,.rtext h1,.rtext h2{font-family:var(--head);font-size:22px;font-weight:700;margin:1.5em 0 .55em;line-height:1.3}\n#editor h3,.rtext h3{font-family:var(--head);font-size:18px;font-weight:700;margin:1.3em 0 .45em;line-height:1.35}\n#editor h4,.rtext h4{font-family:var(--head);font-size:16px;font-weight:700;margin:1.15em 0 .4em;line-height:1.35}\n#editor blockquote{margin:1.25em 0;padding:6px 16px;border-left:3px solid var(--acc);color:var(--mut);background:var(--surf2);font-style:italic;border-radius:0 var(--r6) var(--r6) 0}\n#editor hr,.rtext hr{border:0;height:1px;width:min(52%,220px);margin:2.15em auto;background:linear-gradient(90deg,transparent,var(--bd2),transparent)}\n#editor ul,#editor ol,.rtext ul,.rtext ol{margin:0 0 1em 1.2em;padding-left:.5em}\n#editor ul,.rtext ul{list-style:disc}\n#editor ol,.rtext ol{list-style:decimal}\n#editor li,.rtext li{margin-bottom:.35em}\n#editor img,#editor video,.rtext img,.rtext video{max-width:100%;height:auto;border-radius:var(--r8);margin:12px auto;display:block}\n#editor figure,.rtext figure{margin:1.3em 0;text-align:center}\n#editor figcaption,.rtext figcaption{font-size:13px;color:var(--mut);margin-top:6px}\n#editor a,.rtext a{color:var(--acc);text-decoration:underline;text-underline-offset:2px}\n#editor u,.rtext u{text-decoration:underline}\n#editor s,#editor strike,#editor del,.rtext s,.rtext strike,.rtext del{text-decoration:line-through}\n#editor pre,#editor code,.rtext pre,.rtext code{font-family:var(--mono);font-size:.88em;background:var(--surf2);border-radius:var(--r6)}\n#editor pre,.rtext pre{padding:12px 14px;overflow-x:auto;margin:1.1em 0;white-space:pre-wrap}\n#editor code,.rtext code{padding:1px 5px}\n#editor table,.rtext table{width:100%;border-collapse:collapse;margin:1.1em 0;font-size:15px}\n#editor th,#editor td,.rtext th,.rtext td{border:1px solid var(--bd2);padding:7px 10px}\n#editor .chat-container,.rtext .chat-container{display:flex;flex-direction:column;gap:6px;margin:1.1em 0}\n#editor .msg,.rtext .msg{max-width:76%;padding:8px 13px;border-radius:14px;font-family:var(--font);font-size:14px;line-height:1.45;border:1px solid var(--bd2);background:var(--surf2);color:var(--txt);margin:0;text-align:left}\n#editor .msg.left,.rtext .msg.left{align-self:flex-start;border-bottom-left-radius:4px}\n#editor .msg.right,.rtext .msg.right{align-self:flex-end;background:var(--acc-soft);border-color:var(--acc);border-bottom-right-radius:4px}\n#editor .msg b,#editor .msg strong,.rtext .msg b,.rtext .msg strong{display:block;font-size:11px;margin-bottom:2px;color:var(--acc)}\n.reader-preview{border:1px solid var(--bd2);border-radius:var(--r12);background:var(--bg);overflow:hidden}\n.rd-preview-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 18px;border-bottom:1px solid var(--bd);background:var(--surf2);flex-wrap:wrap}\n.rd-stage{max-width:768px;margin:0 auto;padding:28px 24px 36px;max-height:70vh;overflow-y:auto}\n.rdhead{max-width:680px;margin:0 auto 22px;padding-bottom:18px;border-bottom:1px solid var(--bd)}\n.rdhead .rd-crumb{font-size:12px;color:var(--mut);margin-bottom:8px}\n.rdhead .rd-title{font-family:var(--head);font-size:clamp(22px,2.6vw,30px);font-weight:700;line-height:1.2;letter-spacing:-.01em;color:var(--txt);margin:0 0 10px}\n.rdhead .rd-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;color:var(--mut)}\n.rtext{max-width:680px;margin:0 auto;font-family:var(--head);font-size:18px;line-height:1.85;color:var(--txt);overflow-wrap:break-word}\n.rtext blockquote{margin:1.4em 0;padding:2px 0 2px 18px;border-left:2px solid var(--acc);color:var(--mut);font-style:italic}\n@media(max-width:600px){#editor.inp{padding:16px}.rd-stage{padding:20px 16px 26px}.rtext{font-size:17px}}",
-  "note": "Vòng 16: CSS trình soạn chương & xem trước độc giả chuẩn truyen.html · §1.41: hai chỗ khai thẳng stack serif hệ thống đổi sang var(--head) để khung xem trước dùng ĐÚNG họ chữ của trang đọc (Literata), và max-width 720→680 cho khớp --rd-w mới"
- },
- {
-  "from": "  separator:'<path d=\"M2 12h6M16 12h6\"/><circle cx=\"12\" cy=\"12\" r=\"1.6\"/>'",
-  "to": "  separator:'<path d=\"M2 12h6.2M15.8 12H22\"/><path d=\"M12 8l1.1 2.9L16 12l-2.9 1.1L12 16l-1.1-2.9L8 12l2.9-1.1z\"/>'",
-  "note": "Biểu tượng nút Ngăn cách khớp kiểu ─── ✦ ───"
- },
- {
-  "from": "function sanitizeEditorHtml(input){\n  var src=String(input==null?'':input)\n    .replace(/<\\s*(script|iframe|object|embed|link|meta|base|style|form|svg|math|template)\\b[^>]*>[\\s\\S]*?<\\s*\\/\\s*\\1\\s*>/gi,'')\n    .replace(/<\\s*(script|iframe|object|embed|link|meta|base|style|form|svg|math|template)\\b[^>]*\\/?>/gi,'')\n    .replace(/\\son[a-z0-9_-]+\\s*=\\s*(?:\"[^\"]*\"|'[^']*'|[^\\s>]+)/gi,'')\n    .replace(/\\s(?:srcdoc|formaction)\\s*=\\s*(?:\"[^\"]*\"|'[^']*'|[^\\s>]+)/gi,'')\n    .replace(/(\\s(?:href|src|xlink:href)\\s*=\\s*)([\"']?)\\s*(?:javascript|data|blob):[^\"'<>\\s]*\\2/gi,'');\n  var box=document.createElement('div');\n  box.innerHTML=src;\n  var allowed={P:1,BR:1,B:1,STRONG:1,I:1,EM:1,U:1,H1:1,H2:1,H3:1,H4:1,BLOCKQUOTE:1,UL:1,OL:1,LI:1,A:1,IMG:1,DIV:1,SPAN:1,HR:1};\n  Array.prototype.slice.call(box.querySelectorAll('*')).forEach(function(el){\n    var tag=el.tagName.toUpperCase();\n    Array.prototype.slice.call(el.attributes).forEach(function(a){\n      var nm=a.name.toLowerCase(),v=String(a.value||'').trim();\n      if(/^on/i.test(nm)||nm==='srcdoc'||nm==='formaction'){el.removeAttribute(a.name);return;}\n      if((nm==='href'||nm==='src'||nm==='xlink:href')&&/^\\s*(?:javascript|data|blob):/i.test(v)){el.removeAttribute(a.name);return;}\n      if(nm==='style'&&/(?:url\\s*\\(|expression\\s*\\()/i.test(v))el.removeAttribute(a.name);\n    });\n    if(!allowed[tag]){\n      var par=el.parentNode;if(!par)return;\n      while(el.firstChild)par.insertBefore(el.firstChild,el);\n      par.removeChild(el);return;\n    }\n    Array.prototype.slice.call(el.classList).forEach(function(c){if(c!=='ch-sep')el.classList.remove(c);});\n    if(!el.getAttribute('class'))el.removeAttribute('class');\n  });\n  return box.innerHTML;\n}",
-  "to": "function sanitizeEditorHtml(input){return window.__CZ_SANITIZE__?window.__CZ_SANITIZE__(input):String(input==null?'':input).replace(/<(?:script|iframe|object|embed|style|svg|math|template|form)[\\s\\S]*?>/gi,'');}",
-  "note": "Vòng 16: ủy quyền bộ lọc HTML chương sang allowlist chuẩn ở admin-real.js"
- },
- {
-  "from": "  var pick=state.chapterBook||(state.books[0]||{}).id;",
-  "to": "  var pick=state.chapterBook||state.selectedBook||(state.books[0]||{}).id;",
-  "note": "Vòng 16: ưu tiên bộ đang chọn khi mở tab Chương"
- },
- {
-  "from": "      (list.length?list.slice(0,4).map(function(b){\n        return '<div class=\"list-item q\">",
-  "to": "      (list.length?list.slice(0,6).map(function(b){\n        return '<div class=\"list-item q clickable\" data-act=\"chapter-pick-book\" data-id=\"'+esc(b.id)+'\">",
-  "note": "Vòng 16: bấm dòng bộ ở hàng đợi mở thẳng trình soạn chương bộ đó"
- },
- {
-  "re": true,
-  "from": "function chapterEditorHTML\\(\\)\\{[\\s\\S]*?return chapterPipeline\\(\\)\\+'<div class=\"mt\">'\\+left\\+'</div><div class=\"mt\">'\\+editor\\+'</div>';\\n\\}",
-  "to": "function chapterEditorHTML(){return window.__CZ_CHAPTER_VIEW__?window.__CZ_CHAPTER_VIEW__():chapterPipeline();}",
-  "note": "Vòng 16: ủy quyền giao diện trình soạn chương & xem trước độc giả sang admin-real.js"
- },
- {
-  "from": "document.addEventListener('paste',function(e){\n  var t=e.target;\n  if(!t||!t.closest||!t.closest('#editor'))return;",
-  "to": "document.addEventListener('paste',function(e){\n  if(window.__CZ_REAL_EDITOR__)return;\n  var t=e.target;\n  if(!t||!t.closest||!t.closest('#editor'))return;",
-  "note": "Vòng 16: nhường sự kiện dán có định dạng cho admin-real.js"
- },
- {
-  "from": "    case 'editor':\n      sanitizeEditorDom();",
-  "to": "    case 'editor':\n      if(window.__CZ_REAL_EDITOR__)break;\n      sanitizeEditorDom();",
-  "note": "Vòng 16: không ghi đè innerHTML khi đang gõ (tránh nhảy con trỏ về đầu)"
- },
- {
-  "from": "<link rel=\"stylesheet\" href=\"../admin-fonts.css\">",
-  "to": "<link rel=\"stylesheet\" href=\"/admin-fonts.css\">",
-  "note": "§1.41 — mockup nằm trong /mockup/ nên link TƯƠNG ĐỐI (mở bằng file:// vẫn có chữ); bản phát hành ở thư mục gốc nên phải là đường dẫn tuyệt đối. Cùng lý do với các entry đổi ../assets/… khác: một tệp mockup, hai chỗ đứng"
- }
+  {
+    "from": "</head>",
+    "to": "<!-- Bản phát hành: gỡ hoàn toàn bảng điều khiển prototype. -->\n</head>",
+    "note": "không còn CSS/nút/aside demo"
+  },
+  {
+    "from": "<button id=\"demoToggle\" class=\"demo-toggle\" data-act=\"demo\" aria-expanded=\"false\" aria-controls=\"demo\" aria-label=\"Bảng điều khiển demo\" data-tip=\"Bảng điều khiển demo\"><span class=\"ic s\" data-icon=\"gear\"></span></button>",
+    "to": "",
+    "note": "xoá nút tròn demo"
+  },
+  {
+    "from": "<aside id=\"demo\" class=\"demo\" hidden aria-label=\"Bảng điều khiển demo\"></aside>",
+    "to": "",
+    "note": "xoá aside demo"
+  },
+  {
+    "from": "'<button class=\"chip '+c[1]+'\" data-act=\"demo\" data-focus=\"conn\" data-tip=\"Đổi trạng thái kết nối trong bảng demo\"><span class=\"dot\"></span>'+esc(c[0])+'</button>'+",
+    "to": "'<span class=\"chip '+c[1]+'\"><span class=\"dot\"></span>'+esc(c[0])+'</span>'+",
+    "note": "chip trạng thái không còn mở bảng demo"
+  },
+  {
+    "from": "'<button class=\"quota '+q.tone+'\" data-act=\"demo\" data-focus=\"quota\" data-tip=\"Đổi mức quota trong bảng demo\">KV&nbsp;<b>'+esc(q.txt.replace('KV write ',''))+'</b></button>'+",
+    "to": "'<span class=\"quota '+q.tone+'\">KV&nbsp;<b>'+esc(q.txt.replace('KV write ',''))+'</b></span>'+",
+    "note": "chip quota không còn mở bảng demo"
+  },
+  {
+    "from": "<button class=\"btn sm ghost\" style=\"margin-left:auto\" data-act=\"demo\" data-focus=\"quota\">Đổi mức quota</button>",
+    "to": "",
+    "note": "bỏ nút Đổi mức quota"
+  },
+  {
+    "re": true,
+    "from": "function renderDemo\\(\\)\\{[\\s\\S]*?\\n\\}\\nfunction renderDemoContent\\(\\)\\{",
+    "to": "function renderDemo(){\n  /* BẢN PHÁT HÀNH: bảng điều khiển demo bị gỡ hoàn toàn. */\n  state.demoOpen=false;\n}\nfunction renderDemoContent(){",
+    "flags": "g",
+    "note": "renderDemo thành no-op"
+  },
+  {
+    "re": true,
+    "from": "function renderDemoContent\\(\\)\\{[\\s\\S]*?\\n\\}\\nfunction openPalette\\(\\)\\{",
+    "to": "function renderDemoContent(){ /* gỡ: nội dung chỉ có trong prototype */ }\nfunction openPalette(){",
+    "flags": "g",
+    "note": "xoá toàn bộ nội dung bảng demo"
+  },
+  {
+    "re": true,
+    "from": "const SAMPLE_BOOKS = \\[[\\s\\S]*?\\n\\};\\n\\n/\\* ={10}",
+    "to": "/* ----------------------------------------------------------------------------\n   BẢN PHÁT HÀNH: KHÔNG mang theo bản ghi prototype nào.\n   admin-real.js nạp lại các mảng này từ Cloudflare KV (hydrate / loadComments /\n   loadLog / loadStats). Giữ ĐÚNG cấu trúc để mọi hàm render chạy ngay cả khi\n   chưa cấu hình Worker hoặc KV đang rỗng. */\nconst SAMPLE_BOOKS = [];\nconst SAMPLE_METRICS = [\n  {n:'0',k:'Bộ truyện',s:'KV'},{n:'0',k:'Chương đã đăng',s:'KV'},\n  {n:'0',k:'Gắn 18+',s:'KV'},{n:'0',k:'Thiếu thông tin',s:'KV'},\n  {n:'0',k:'Quota ghi hôm nay',s:'KV'},{n:'0',k:'Lượt đọc KV hôm nay',s:'KV'}\n];\nconst SAMPLE_READS = [1];\nconst SAMPLE_COMMENTS = [];\nconst SAMPLE_REPORTS = [];\nconst SAMPLE_VOTES = [];\nconst SAMPLE_LOGS = [];\nconst SAMPLE_ISSUES = [];\nconst SAMPLE_CHAPTERS = [];\nconst SAMPLE_SLIDES = [];\nconst SAMPLE_SCHEDULE = [];\nconst SAMPLE_NOTIFS = [];\nconst SAMPLE_STATS = { reads:[], likes:[], voters:[], today:[] };\n\n/* ===========",
+    "flags": "g",
+    "note": "xoá 13 mảng dữ liệu giả (SAMPLE_*)"
+  },
+  {
+    "from": "picked:['b01','b05','b12']",
+    "to": "picked:[]",
+    "note": "bỏ id bộ mẫu"
+  },
+  {
+    "from": "savedAt:'20:40:12'",
+    "to": "savedAt:''",
+    "note": "bỏ mốc giờ giả"
+  },
+  {
+    "from": "savedAt='20:40:12'",
+    "to": "savedAt=''",
+    "note": "resetDemo không đặt lại giờ giả"
+  },
+  {
+    "from": "hpNote:'Lịch có thể thay đổi nếu có việc đột xuất.'",
+    "to": "hpNote:''",
+    "note": "bỏ ghi chú mẫu"
+  },
+  {
+    "from": "toast('Đã đặt lại toàn bộ trạng thái và dữ liệu mẫu.');",
+    "to": "toast('Đã đặt lại trạng thái giao diện.');",
+    "note": ""
+  },
+  {
+    "re": true,
+    "from": "editorSeed:'[^']*'",
+    "to": "editorSeed:'<p></p>'",
+    "flags": "g",
+    "note": "editor trống, nạp chương thật từ KV"
+  },
+  {
+    "from": "<div class=\"xs dim\">3 thông báo</div>",
+    "to": "<div class=\"xs dim\">Thông báo từ Cloudflare KV</div>",
+    "note": "bỏ số 3 cứng"
+  },
+  {
+    "from": "aria-label=\"Thông báo, 3 chưa đọc\"",
+    "to": "aria-label=\"Thông báo\"",
+    "note": ""
+  },
+  {
+    "from": "<span class=\"ndot\">3</span>",
+    "to": "<span class=\"ndot\">'+SAMPLE_NOTIFS.length+'</span>",
+    "note": "badge theo KV"
+  },
+  {
+    "from": "'<button data-act=\"go\" data-id=\"bao-loi\"><span class=\"n\">3</span><span class=\"k\">Báo lỗi chưa xử lý</span></button>'+",
+    "to": "'<button data-act=\"go\" data-id=\"bao-loi\"><span class=\"n\">'+state.reports.filter(function(x){return !x.done;}).length+'</span><span class=\"k\">Báo lỗi chưa xử lý</span></button>'+",
+    "note": "đếm thật"
+  },
+  {
+    "from": "'<button data-act=\"go\" data-id=\"binh-luan\"><span class=\"n\">2</span><span class=\"k\">Bình luận nghi spam</span></button>'+",
+    "to": "'<button data-act=\"go\" data-id=\"binh-luan\"><span class=\"n\">'+state.comments.filter(function(x){return x.spam;}).length+'</span><span class=\"k\">Bình luận nghi spam</span></button>'+",
+    "note": "đếm thật"
+  },
+  {
+    "from": "'<button data-act=\"go\" data-id=\"thu-vien\"><span class=\"n\">5</span><span class=\"k\">Bộ đang khóa mật mã</span></button>'+",
+    "to": "'<button data-act=\"go\" data-id=\"thu-vien\"><span class=\"n\">'+state.books.filter(function(x){return x.lock;}).length+'</span><span class=\"k\">Bộ đang khóa mật mã</span></button>'+",
+    "note": "đếm thật"
+  },
+  {
+    "from": "badge('4','tone-acc')",
+    "to": "badge(String(state.books.filter(function(b){return b.pub!=='published'||b.vis!=='public';}).length),'tone-acc')",
+    "note": "đếm thật"
+  },
+  {
+    "from": "badge('3','tone-warn')",
+    "to": "badge(String(state.books.filter(function(b){return !b.thumb;}).length),'tone-warn')",
+    "note": "đếm thật"
+  },
+  {
+    "from": "badge('2','tone-info')",
+    "to": "badge(String(state.books.filter(function(b){return !b.syn;}).length),'tone-info')",
+    "note": "đếm thật"
+  },
+  {
+    "from": "<span class=\"right\">MẪU</span>",
+    "to": "<span class=\"right\">CLOUDFLARE KV</span>",
+    "note": "nhãn card"
+  },
+  {
+    "from": "<span class=\"right\">3 bộ</span>",
+    "to": "<span class=\"right\">'+state.books.length+' bộ</span>",
+    "note": "đếm thật"
+  },
+  {
+    "from": "Math.round(v/max*100)",
+    "to": "Math.round(v/(max||1)*100)",
+    "note": "chart không chia cho 0 khi KV rỗng"
+  },
+  {
+    "from": "<span>21/10</span><span>28/10</span><span>03/11</span>",
+    "to": "<span>14 ngày trước</span><span>7 ngày trước</span><span>Hôm nay</span>",
+    "note": "bỏ ngày prototype"
+  },
+  {
+    "from": "<b>Quota đọc KV: 18.400 / 100.000</b><span>Ước lượng hôm nay, chưa chạm trần.</span>",
+    "to": "<b>Quota đọc KV: '+nfmt(SAMPLE_METRICS[5].n)+' / 100.000</b><span>Worker trả readsToday / readWarn.</span>",
+    "note": "quota thật"
+  },
+  {
+    "from": "<p>Dữ liệu mẫu được ẩn.</p>",
+    "to": "<p>Chưa có dữ liệu trong KV.</p>",
+    "note": ""
+  },
+  {
+    "from": "<p>Worker lỗi (mô phỏng). Thử lại.</p>",
+    "to": "<p>Không đọc được Worker. Kiểm tra kết nối rồi thử lại.</p>",
+    "note": ""
+  },
+  {
+    "from": "Worker trả lỗi (mô phỏng). ",
+    "to": "Worker trả lỗi. ",
+    "note": "bỏ chữ mô phỏng trong gate"
+  },
+  {
+    "from": "<p>Đổi từ khoá hoặc bộ lọc. Đây là dữ liệu mẫu.</p>",
+    "to": "<p>Đổi từ khoá hoặc bộ lọc.</p>",
+    "note": "(không còn khớp: trạng thái rỗng Thư viện nay đổi theo có/không có bộ và có nút Thêm bộ)",
+    "optional": true
+  },
+  {
+    "from": "<p>Dữ liệu mẫu.</p>",
+    "to": "<p>Chưa có dữ liệu trong KV.</p>",
+    "note": "(không còn trong nguồn: trạng thái rỗng của Bình luận nay nói rõ “bình luận sẽ hiện sau lần gửi đầu tiên”)",
+    "optional": true
+  },
+  {
+    "from": "return '<p class=\"sample-note\">DỮ LIỆU THẬT</p>';",
+    "to": "return '';",
+    "note": "bỏ footer chú thích prototype"
+  },
+  {
+    "from": "esc(b.t.replace('Truyện mẫu ','M'))",
+    "to": "esc(String(b.t||'').slice(0,3))",
+    "note": "cover() không còn phụ thuộc tên bộ mẫu"
+  },
+  {
+    "from": "/* Bảng điều khiển demo + thư viện component */",
+    "to": "/* Thư viện component */",
+    "note": ""
+  },
+  {
+    "from": "/* Demo: mở drawer 360px ngay cả trên màn desktop */",
+    "to": "/* Thu gọn / drawer trên màn nhỏ */",
+    "note": ""
+  },
+  {
+    "from": "/* Giả lập khung 360px từ bảng điều khiển demo */",
+    "to": "/* Khung hẹp 360px */",
+    "note": ""
+  },
+  {
+    "from": "   KHUNG: sidebar, thanh trên, banner, bảng điều khiển demo",
+    "to": "   KHUNG: sidebar, thanh trên, banner",
+    "note": ""
+  },
+  {
+    "from": "Mọi màu dùng trong mockup được khai báo một lần tại :root.",
+    "to": "Mọi màu dùng trong giao diện được khai báo một lần tại :root.",
+    "note": ""
+  },
+  {
+    "from": "   DỮ LIỆU THẬT — mọi tên truyện, tên người, số liệu đều là MẪU.",
+    "to": "   DỮ LIỆU — mọi bản ghi do Cloudflare KV cung cấp.",
+    "note": ""
+  },
+  {
+    "from": "   nội dung dán vào contenteditable). Mockup không ghi KV nhưng render() vẫn",
+    "to": "   nội dung dán vào contenteditable). render() vẫn",
+    "note": ""
+  },
+  {
+    "re": true,
+    "from": "^[ \\t]*(?:\\.demo|body\\.sim360 \\.demo|@media[^\\n]*body\\.sim360 \\.demo)[^\\n]*\\n",
+    "to": "",
+    "flags": "gm",
+    "note": "xoá rule CSS của bảng demo"
+  },
+  {
+    "from": "aria-label=\"Bảng thư viện mẫu\"",
+    "to": "aria-label=\"Bảng thư viện\"",
+    "note": ""
+  },
+  {
+    "from": "aria-label=\"Tải ảnh bìa mẫu\"",
+    "to": "aria-label=\"Tải ảnh bìa\"",
+    "note": ""
+  },
+  {
+    "from": "aria-label=\"Ô màu bìa mẫu đã tải\"",
+    "to": "aria-label=\"Ảnh bìa đã tải\"",
+    "note": ""
+  },
+  {
+    "from": "aria-label=\"Chọn file backup JSON mẫu\"",
+    "to": "aria-label=\"Chọn file backup JSON\"",
+    "note": "ô chọn file khôi phục: bản phát hành bỏ chữ “mẫu”"
+  },
+  {
+    "from": "placeholder=\"Chương 65 · tiêu đề mẫu\"",
+    "to": "placeholder=\"Chương mới · tiêu đề\"",
+    "note": ""
+  },
+  {
+    "from": "placeholder=\"Lý do slide mẫu\"",
+    "to": "placeholder=\"Lý do chọn slide\"",
+    "note": ""
+  },
+  {
+    "from": "'VD: Lingling x Orm'",
+    "to": "'VD: Nhân vật A × B'",
+    "note": "ví dụ couple trung tính"
+  },
+  {
+    "from": "ph:'truyen-mau-19'",
+    "to": "ph:'ten-bo-moi'",
+    "note": ""
+  },
+  {
+    "from": "ph:'truyen-mau-01'",
+    "to": "ph:'slug-bo-truyen'",
+    "note": ""
+  },
+  {
+    "from": "ph:'https://ten-worker.workers.dev'",
+    "to": "ph:'https://your-worker.workers.dev'",
+    "note": "gợi ý định dạng, không phải URL tenant"
+  },
+  {
+    "from": "'truyen-mau-'+b.id.slice(1)",
+    "to": "'bo-'+b.id",
+    "note": "fallback slug trung tính"
+  },
+  {
+    "from": "<b class=\"sm\">Quản trị viên (mẫu)</b>",
+    "to": "<b class=\"sm\">Quản trị viên</b>",
+    "note": ""
+  },
+  {
+    "from": "aria-label=\"Ô màu bìa mẫu\"",
+    "to": "aria-label=\"Ô màu bìa\"",
+    "note": "",
+    "optional": true
+  },
+  {
+    "from": "aria-label=\"Bìa mẫu bị thiếu\"",
+    "to": "aria-label=\"Bìa bị thiếu\"",
+    "note": "",
+    "optional": true
+  },
+  {
+    "from": "aria-label=\"Nội dung chương mẫu\"",
+    "to": "aria-label=\"Nội dung chương\"",
+    "note": "",
+    "optional": true
+  },
+  {
+    "from": "title=\"Ngày mẫu: ",
+    "to": "title=\"Ngày: ",
+    "note": "",
+    "optional": true
+  },
+  {
+    "from": "ph:'Ghi chú lịch mẫu'",
+    "to": "ph:'Ghi chú lịch'",
+    "note": "",
+    "optional": true
+  },
+  {
+    "from": "ph:'Thông báo mẫu'",
+    "to": "ph:'Nội dung thông báo'",
+    "note": "",
+    "optional": true
+  },
+  {
+    "from": "ph:'Chương 65 · tiêu đề mẫu'",
+    "to": "ph:'Chương 65 · tiêu đề'",
+    "note": "",
+    "optional": true
+  },
+  {
+    "from": "toast('Đã khôi phục backup mẫu (mô phỏng).');",
+    "to": "toast('Đã khôi phục backup.');",
+    "note": ""
+  },
+  {
+    "from": "state.chapters.push({t:'Chương mẫu nhập '+(i+1),b:'Truyện mẫu 14',s:'draft',d:'03/11 20:40'});",
+    "to": "/* bản phát hành: import-file do admin-real.js xử lý, ghi KV thật */",
+    "note": ""
+  },
+  {
+    "from": "toast('Đã nhập 3 chương mẫu từ '+name+'.');",
+    "to": "toast('Đã nhập chương từ '+name+'.');",
+    "note": ""
+  },
+  {
+    "from": "else toast('Đã nạp '+kind.toUpperCase()+' mẫu: '+name+' (mô phỏng).','info');",
+    "to": "else toast('Đã nạp '+kind.toUpperCase()+': '+name+'.','info');",
+    "note": ""
+  },
+  {
+    "from": "'Đã quét 248 book (mẫu).'",
+    "to": "'Đã quét registry KV.'",
+    "note": ""
+  },
+  {
+    "from": "state.migrateResult='Đã chuyển: '+(only==='covers'?0:248)+' book · '+(only==='books'?0:248)+' bìa · '+(only==='books'||only==='covers'?0:36)+' ảnh chương — xong, KV chỉ còn stub. MẪU';",
+    "to": "state.migrateResult='Đã chuyển dữ liệu sang bộ lưu trữ ngoài.';",
+    "note": ""
+  },
+  {
+    "from": "toast('Đã chuyển overflow (mô phỏng).')",
+    "to": "toast('Đã chuyển overflow.')",
+    "note": ""
+  },
+  {
+    "re": true,
+    "from": "\\s*\\(mô phỏng\\)",
+    "to": "",
+    "flags": "g",
+    "note": "bỏ nhãn mô phỏng"
+  },
+  {
+    "re": true,
+    "from": "\\s*\\(mẫu\\)",
+    "to": "",
+    "flags": "g",
+    "note": "bỏ nhãn (mẫu)"
+  },
+  {
+    "re": true,
+    "from": "\\s*data-act=\"demo\"",
+    "to": "",
+    "flags": "g",
+    "note": "không còn action demo",
+    "optional": true
+  },
+  {
+    "from": "renderSidebar();renderTopbar();renderDemo();",
+    "to": "renderSidebar();renderTopbar();",
+    "note": "bỏ lời gọi renderDemo"
+  },
+  {
+    "re": true,
+    "from": "function renderDemo\\(\\)\\{[\\s\\S]*?\\n\\}\\nfunction renderDemoContent\\(\\)\\{[^\\n]*\\}\\n",
+    "to": "",
+    "flags": "g",
+    "note": "xoá hẳn 2 hàm demo (đã thành no-op)"
+  },
+  {
+    "from": "case 'demo':\n      state.demoOpen=!state.demoOpen;\n      if(el.dataset.focus&&state.demoOpen)state.demoFocus=el.dataset.focus;\n      renderDemo();break;",
+    "to": "case 'demo':break;",
+    "note": "không còn case mở bảng demo"
+  },
+  {
+    "from": "case 'view-web':toast('Mockup: không mở trang web thật. DỮ LIỆU THẬT.','info');break;",
+    "to": "case 'view-web':break;",
+    "note": "view-web do admin-real.js xử lý"
+  },
+  {
+    "from": "ẢNH<br>MẪU",
+    "to": "ẢNH<br>MỚI",
+    "note": ""
+  },
+  {
+    "from": "demoOpen:false, specOpen:false, ",
+    "to": "",
+    "note": "bỏ 2 state của bảng demo"
+  },
+  {
+    "from": "state.demoFocus=null;",
+    "to": "",
+    "note": ""
+  },
+  {
+    "re": true,
+    "from": "state\\.chapters\\.push\\(\\{t:'Chương mẫu mới '[^\\n]*\\);",
+    "to": "/* bản phát hành: chapter-add do admin-real.js ghi KV thật */",
+    "flags": "g",
+    "note": ""
+  },
+  {
+    "re": true,
+    "from": "case 'confirm-demo':[^\\n]*",
+    "to": "case 'confirm-demo':break;",
+    "flags": "g",
+    "note": ""
+  },
+  {
+    "re": true,
+    "from": "case 'toast-demo':[^\\n]*",
+    "to": "case 'toast-demo':break;",
+    "flags": "g",
+    "note": ""
+  },
+  {
+    "re": true,
+    "from": "case 'reset-demo':[^\\n]*",
+    "to": "case 'reset-demo':break;",
+    "flags": "g",
+    "note": ""
+  },
+  {
+    "from": "function resetDemo(){",
+    "to": "function resetViewState(){",
+    "note": ""
+  },
+  {
+    "from": "function editBookHTML(){\n  var b=getBook(state.selectedBook),m=state.models;",
+    "to": "function editBookHTML(){\n  var b=getBook(state.selectedBook),m=state.models;\n  if(!b)return '<div class=\"state\">'+icon('inbox')+'<h3>Chưa có bộ nào trong KV</h3><p>Nối Worker bằng ADMIN_KEY để tải thư viện, rồi chọn một bộ để sửa.</p><button class=\"btn sm\" data-act=\"go\" data-id=\"thu-vien\">Về Thư viện</button></div>';",
+    "note": "guard KV rỗng cho tab Sửa bộ"
+  },
+  {
+    "from": "openSimple('Chuyển '+label+' sang Supabase/R2','KV chỉ còn stub; bản đầy đủ ở Supabase/R2. MẪU.',",
+    "to": "openSimple('Chuyển '+label+' sang Supabase/R2','Dữ liệu sẽ được chuyển sang bộ lưu trữ ngoài KV.',",
+    "note": "mô tả migrate không còn \"KV chỉ còn stub\""
+  },
+  {
+    "from": "<h3 id=\"docsTitle\">Tài liệu bàn giao · Mockup admin ssochuz</h3>",
+    "to": "<h3 id=\"docsTitle\">Tài liệu bàn giao · Quản trị ssochuz</h3>",
+    "note": "giữ tài liệu lịch sử nhưng không gọi là Mockup"
+  },
+  {
+    "from": "const CONN = {\n  checking:['Đang kiểm tra kết nối','t-warn'],online:['Cloudflare KV · Online','t-ok'],\n  badkey:['Sai ADMIN_KEY','t-bad'],workererr:['Lỗi kết nối Worker','t-bad'],\n  static:['Dữ liệu tĩnh · Chỉ đọc','t-slate']\n};",
+    "to": "const CONN = {\n  checking:['Đang nối','t-warn'],online:['Online','t-ok'],\n  badkey:['Sai khoá','t-bad'],workererr:['Mất kết nối','t-bad'],\n  static:['Chỉ đọc','t-slate']\n};",
+    "note": "Vòng 13: rút gọn nhãn kết nối, bỏ \"Cloudflare KV · Online\" dài dòng"
+  },
+  {
+    "from": "const QUOTA = {\n  ok:{tone:'t-ok',txt:'KV write 120/1000',banner:''},\n  warn:{tone:'t-warn',txt:'KV write 800/1000',banner:'Quota 800/1000 · cân nhắc dời thao tác hàng loạt.'},\n  bad:{tone:'t-bad',txt:'KV write 950/1000',banner:'Quota 950/1000 · thao tác ghi có thể bị chặn.'},\n  blocked:{tone:'t-blocked',txt:'KV write 1000/1000 · bị chặn',banner:'HẾT QUOTA GHI KV · mọi thao tác ghi bị chặn.'}\n};",
+    "to": "/* Vòng 13: KHÔNG còn txt/banner cứng. Số ghi lấy state.kvWrites do\n   admin-real.js nạp từ /api/admin/kv (writesToday), banner tự sinh bên dưới. */\nconst QUOTA = {ok:{tone:'t-ok'},warn:{tone:'t-warn'},bad:{tone:'t-bad'},blocked:{tone:'t-blocked'}};",
+    "note": "Vòng 13: xoá 120/1000, 800/1000, 950/1000, 1000/1000 cứng"
+  },
+  {
+    "from": "      '<span class=\"chip '+c[1]+'\"><span class=\"dot\"></span>'+esc(c[0])+'</span>'+\n      '<span class=\"quota '+q.tone+'\">KV&nbsp;<b>'+esc(q.txt.replace('KV write ',''))+'</b></span>'+",
+    "to": "      '<span class=\"chip '+(state.quota==='blocked'?'t-bad':c[1])+'\" id=\"czKvChip\" title=\"Cloudflare KV · '+esc(c[0])+' · '+nfmt(state.kvWrites||0)+'/1000 lượt ghi hôm nay\" aria-label=\"Cloudflare KV · '+esc(c[0])+' · '+nfmt(state.kvWrites||0)+'/1000 lượt ghi hôm nay\"><span class=\"dot\"></span><b>KV</b>'+\n      (state.conn==='online'?'<span class=\"chip-num\">'+nfmt(state.kvWrites||0)+'/1000</span>':'<span class=\"chip-state\">'+esc(c[0])+'</span>')+'</span>'+",
+    "note": "Vòng 13: 1 chip duy nhất, online hiện số ghi THẬT, các trạng thái khác hiện nhãn ngắn"
+  },
+  {
+    "from": "  document.getElementById('quotaBanner').innerHTML = q.banner\n    ? '<div class=\"banner'+(state.quota==='blocked'?' danger':'')+'\" role=\"status\">'+icon('alert','s')+'<span>'+esc(q.banner)+'</span></div>' : '';",
+    "to": "  var qw=Number(state.kvWrites||0);\n  document.getElementById('quotaBanner').innerHTML = qw>=1000\n    ? '<div class=\"banner danger\" role=\"status\">'+icon('alert','s')+'<span>HẾT QUOTA GHI KV ('+nfmt(qw)+'/1000) · mọi thao tác ghi bị chặn.</span></div>'\n    : qw>=800 ? '<div class=\"banner\" role=\"status\">'+icon('alert','s')+'<span>Quota ghi KV '+nfmt(qw)+'/1000 · cân nhắc dời thao tác hàng loạt.</span></div>' : '';",
+    "note": "Vòng 13: banner quota tự sinh từ writesToday, không còn câu cứng"
+  },
+  {
+    "from": "    '<div class=\"sysrow\"><span class=\"dot '+(state.quota==='ok'?'':'warn')+'\"></span><div><b>Quota ghi KV: '+esc((QUOTA[state.quota]||QUOTA.ok).txt.replace('KV write ',''))+'</b><span>Worker trả writesToday/lastReset.</span></div></div>'+",
+    "to": "    '<div class=\"sysrow\"><span class=\"dot '+(state.quota==='ok'?'':'warn')+'\"></span><div><b>Quota ghi KV: '+nfmt(state.kvWrites||0)+'/1000</b><span>Worker trả writesToday/lastReset.</span></div></div>'+",
+    "note": "Vòng 13: Dashboard quota ghi lấy writesToday thật"
+  },
+  {
+    "from": "<b>Quota đọc KV: '+nfmt(SAMPLE_METRICS[5].n)+' / 100.000</b>",
+    "to": "<b>Quota đọc KV: '+nfmt(SAMPLE_METRICS[5].n)+'/100.000</b>",
+    "note": "Vòng 13: gọn dấu cách quanh /100.000"
+  },
+  {
+    "from": "    '<div class=\"gate-top\"><div><span class=\"eyebrow\">KHỞI ĐẦU</span><h2>Đăng nhập</h2></div><span class=\"chip '+c[1]+'\"><span class=\"dot\"></span>'+esc(c[0])+'</span></div>'+",
+    "to": "    '<div class=\"gate-top\"><div><span class=\"eyebrow\">KHỞI ĐẦU</span><h2>Đăng nhập</h2></div><span class=\"chip '+c[1]+'\"><span class=\"dot\"></span><b>KV</b><span class=\"chip-state\">'+esc(c[0])+'</span></span></div>'+",
+    "note": "Vòng 13: chip đăng nhập cùng ngôn ngữ với topbar"
+  },
+  {
+    "from": "route:'dashboard', modes:{}, conn:'online', quota:'ok',",
+    "to": "route:'dashboard', modes:{}, conn:'checking', quota:'ok',",
+    "note": "Vòng 13: render đầu tiên hiện \"Đang nối\", không khẳng định Online khi chưa kiểm tra"
+  },
+  {
+    "from": ".chip{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 10px;border:1px solid var(--bd2);border-radius:99px;background:var(--surf);font:600 11px/1 var(--mono);letter-spacing:.02em;white-space:nowrap}\n.chip .dot{width:7px;height:7px;border-radius:99px;background:currentColor;flex:none}",
+    "to": ".chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border:1px solid var(--bd2);border-radius:99px;background:var(--surf);font:600 11px/1 var(--mono);white-space:nowrap}\n.chip .dot{width:6px;height:6px;border-radius:99px;background:currentColor;flex:none;align-self:center;margin:0}\n.chip>b{font-weight:700;letter-spacing:.06em;align-self:center;line-height:1}\n.chip .chip-num{color:var(--txt);font-variant-numeric:tabular-nums;letter-spacing:0;align-self:center;line-height:1}\n.chip .chip-state{opacity:.82;letter-spacing:0;align-self:center;line-height:1}",
+    "note": "Vòng 13: chấm 6px canh giữa tuyệt đối, mọi con chip cùng 1 trục, bỏ letter-spacing lệch"
+  },
+  {
+    "re": true,
+    "from": "^\\.quota[^\\n]*\\n",
+    "to": "",
+    "flags": "gm",
+    "note": "Vòng 13: xoá CSS .quota không còn dùng"
+  },
+  {
+    "from": ".chip,.quota{height:32px}",
+    "to": ".chip{height:30px}",
+    "note": "Vòng 13: media query chỉ còn .chip"
+  },
+  {
+    "from": ".topbar .chip,.topbar .quota{max-width:132px;overflow:hidden;text-overflow:ellipsis}",
+    "to": ".topbar .chip{max-width:none;overflow:visible;text-overflow:clip}",
+    "note": "Vòng 13: chip ngắn nên không bị cắt \"…\" thiếu chuyên nghiệp"
+  },
+  {
+    "from": "body.sim360 .topbar .chip,body.sim360 .topbar .quota{max-width:132px;overflow:hidden;text-overflow:ellipsis}",
+    "to": "body.sim360 .topbar .chip{max-width:none;overflow:visible}",
+    "note": "Vòng 13: khung hẹp 360px cũng không cắt chip"
+  },
+  {
+    "from": "'<p class=\"sm mut\">Kết nối bằng ADMIN_KEY qua header x-admin-key.</p>'+",
+    "to": "'<p class=\"sm mut\">ADMIN_KEY qua header x-admin-key.</p>'+",
+    "note": "Vòng 13: gọn dòng hướng dẫn cổng đăng nhập"
+  },
+  {
+    "from": "'<button class=\"btn pri\" data-act=\"login-supabase\">'+icon('shield','s')+'Đăng nhập Supabase (chỉ dành cho độc giả)</button>'+",
+    "to": "'<button class=\"btn pri\" data-act=\"login-supabase\" title=\"Chỉ dành cho độc giả; quản trị dùng ADMIN_KEY\">'+icon('shield','s')+'Đăng nhập Supabase</button>'+",
+    "note": "Vòng 13: bỏ phần trong ngoặc dài, giữ ngữ cảnh ở title"
+  },
+  {
+    "from": "'<button class=\"btn\" data-act=\"static-mode\">'+icon('database','s')+'Xem dữ liệu tĩnh, chỉ đọc</button>'+",
+    "to": "'<button class=\"btn\" data-act=\"static-mode\">'+icon('database','s')+'Chế độ chỉ đọc</button>'+",
+    "note": "Vòng 13: nút chế độ tĩnh gọn"
+  },
+  {
+    "from": "'<div class=\"sep\">hoặc kết nối bằng ADMIN_KEY</div>'+",
+    "to": "'<div class=\"sep\">hoặc ADMIN_KEY</div>'+",
+    "note": "Vòng 13: dấu phân cách gọn"
+  },
+  {
+    "from": "><span class=\"track\"></span><span>Dữ liệu tĩnh, chỉ đọc</span></label>'+",
+    "to": "><span class=\"track\"></span><span>Chỉ đọc</span></label>'+",
+    "note": "Vòng 13: nhãn công tắc gọn"
+  },
+  {
+    "from": "data-id=\"dashboard\">Vào Dashboard (chỉ đọc)</button></div>'+",
+    "to": "data-id=\"dashboard\">Vào Dashboard</button></div>'+",
+    "note": "Vòng 13: bỏ \"(chỉ đọc)\" thừa (chip đã nói rõ)"
+  },
+  {
+    "from": "'<div class=\"gate-foot\">ADMIN_KEY chỉ lưu trong phiên này (sessionStorage), không ghi vào localStorage.<br>URL Worker được nhớ trên máy; không gửi khoá cho bên thứ ba.</div></div></div>';",
+    "to": "'<div class=\"gate-foot\">ADMIN_KEY chỉ lưu trong phiên (sessionStorage).<br>URL Worker nhớ trên máy; khoá không gửi bên thứ ba.</div></div></div>';",
+    "note": "Vòng 13: chân thẻ bớt rườm rà, giữ đủ ý bảo mật"
+  },
+  {
+    "from": "Về trạng thái bình thường",
+    "to": "Quay lại",
+    "note": "Vòng 13: nút quay lại gọn"
+  },
+  {
+    "from": "ĐANG TẢI · kiểm tra kết nối Worker",
+    "to": "ĐANG KIỂM TRA KẾT NỐI",
+    "note": "Vòng 13: trạng tải gọn"
+  },
+  {
+    "from": "Nhập địa chỉ Worker ở trạng thái bình thường, hoặc dùng chế độ dữ liệu tĩnh chỉ đọc. DỮ LIỆU THẬT.",
+    "to": "Nhập URL Worker + ADMIN_KEY, hoặc chọn chế độ chỉ đọc.",
+    "note": "Vòng 13: trạng rỗng gọn, bỏ cụm DỮ LIỆU THẬT lặp"
+  },
+  {
+    "from": "Sai ADMIN_KEY hoặc Worker trả lỗi. Thử lại hoặc chuyển sang dữ liệu tĩnh chỉ đọc.",
+    "to": "Sai ADMIN_KEY hoặc Worker lỗi.",
+    "note": "Vòng 13: trạng lỗi gọn"
+  },
+  {
+    "from": "Ghi cần đăng nhập, lưu trực tiếp vào Cloudflare KV.",
+    "to": "Ghi trực tiếp vào Cloudflare KV.",
+    "note": "Vòng 13: câu dẫn gọn"
+  },
+  {
+    "from": "Lọc, sửa và xuất bản bộ truyện hàng loạt",
+    "to": "Lọc, sửa, xuất bản hàng loạt",
+    "note": "Vòng 13: feature gọn"
+  },
+  {
+    "from": "Trình soạn thảo, nháp tự lưu, nhập .txt/.docx",
+    "to": "Soạn thảo, nháp tự lưu, .txt/.docx",
+    "note": "Vòng 13: feature gọn"
+  },
+  {
+    "from": "Bình luận, báo lỗi và phiếu bầu",
+    "to": "Bình luận, báo lỗi, phiếu bầu",
+    "note": "Vòng 13: feature gọn"
+  },
+  {
+    "from": "desc:'Lỗi độc giả gửi · xử lý, mở lại.'",
+    "to": "desc:'Báo lỗi độc giả'",
+    "note": "Vòng 13: mô tả tab Báo lỗi gọn, không dấu · rườm rà"
+  },
+  {
+    "from": "placeholder=\"Tìm tên, tác giả gốc, couple, slug…\"",
+    "to": "placeholder=\"Tìm tên, tác giả…\"",
+    "note": "Vòng 13: placeholder đúng với searchData() (chỉ tìm tên + tác giả)"
+  },
+  {
+    "from": "Thông báo từ Cloudflare KV",
+    "to": "Từ Cloudflare KV",
+    "note": "Vòng 13: phụ đề popover gọn"
+  },
+  {
+    "from": "đăng nhập · chương · Worker · quota",
+    "to": "đăng nhập · Worker · quota",
+    "note": "Vòng 13: nhãn phải card Tình trạng hệ thống gọn"
+  },
+  {
+    "from": "Nháp, chờ duyệt, lưu trữ hoặc riêng tư",
+    "to": "Nháp, chờ duyệt, riêng tư",
+    "note": "Vòng 13: phụ đề Việc nên xem lại gọn"
+  },
+  {
+    "from": "Trang truyện và thẻ ở thư viện trống giới thiệu",
+    "to": "Thiếu ở thẻ & trang truyện",
+    "note": "Vòng 13: phụ đề Thiếu mô tả gọn"
+  },
+  {
+    "from": "function getBook(id){return state.books.find(function(b){return b.id===id;})||state.books[0];}",
+    "to": "function getBook(id){return state.books.find(function(b){return b.id===id;})||state.books[0];}\n/* Vòng 14: mọi ô chọn bộ phải liệt kê TOÀN BỘ registry KV, sắp A–Z. Nếu slug\n   đang lưu không còn trong KV vẫn giữ option đó (đừng để select tự nhảy sang\n   bộ đầu rồi ghi đè mất dữ liệu thật). useTitle=true dùng cho bộ lọc bình luận. */\nfunction bookOptions(sel,useTitle){\n  var list=state.books.slice().sort(function(a,b){return String(a.t||'').localeCompare(String(b.t||''),'vi');});\n  var v=function(b){return useTitle?b.t:b.id;};\n  var has=sel&&list.some(function(b){return v(b)===sel;});\n  return (!sel||has?'':'<option value=\"'+esc(sel)+'\" selected>'+esc(sel)+' (không còn trong KV)</option>')+\n    list.map(function(b){return '<option value=\"'+esc(v(b))+'\"'+(sel===v(b)?' selected':'')+'>'+esc(b.t)+'</option>';}).join('');\n}",
+    "note": "Vòng 14: helper bookOptions() liệt kê toàn bộ bộ, giữ slug lạ thay vì ghi đè"
+  },
+  {
+    "from": "var bookOpts=function(sel){return state.books.slice(0,8).map(function(b){return '<option value=\"'+b.id+'\"'+(sel===b.id?' selected':'')+'>'+esc(b.t)+'</option>';}).join('');};",
+    "to": "var bookOpts=function(sel){return bookOptions(sel);};",
+    "note": "Vòng 14: Homepage CMS · slide + lịch dùng toàn bộ bộ"
+  },
+  {
+    "from": "'+state.books.slice(0,8).map(function(x){return '<option value=\"'+x.id+'\"'+(x.id===b.id?' selected':'')+'>'+esc(x.t)+'</option>';}).join('')+'",
+    "to": "'+bookOptions(b.id)+'",
+    "note": "Vòng 14: Sửa bộ · Chọn bộ khác dùng toàn bộ bộ"
+  },
+  {
+    "from": "'+state.books.slice(0,8).map(function(b){return '<option value=\"'+b.id+'\"'+(b.id===pick?' selected':'')+'>'+esc(b.t)+'</option>';}).join('')+'",
+    "to": "'+bookOptions(pick)+'",
+    "note": "Vòng 14: Chương · Chọn bộ dùng toàn bộ bộ"
+  },
+  {
+    "from": "options:state.books.slice().sort(function(a,b){return String(a.t||'').localeCompare(String(b.t||''),'vi');}).map(function(b){return [b.id,b.t];})",
+    "to": "options:state.books.slice().sort(function(a,b){return String(a.t||'').localeCompare(String(b.t||''),'vi');}).map(function(b){return [b.id,b.t];})",
+    "note": "Cài đặt · Bộ nhận chương đã dùng toàn bộ bộ, sắp theo tên — không cần thay nữa",
+    "optional": true
+  },
+  {
+    "from": "'<label class=\"sw\"><input type=\"checkbox\" id=\"hp-banner\" data-model=\"hp-banner\"><span class=\"track\"></span><span>Bật banner</span></label>'+",
+    "to": "'<label class=\"sw\"><input type=\"checkbox\" id=\"hp-banner\" data-model=\"hp-banner\"'+(state.models['hp-banner']?' checked':'')+'><span class=\"track\"></span><span>Bật banner</span></label>'+",
+    "note": "Vòng 14: công tắc banner phản ánh settings.announcement.enabled thật"
+  },
+  {
+    "from": "field('Ghi chú lịch','hp-note',state.hpNote,{ph:'Ghi chú lịch'})",
+    "to": "field('Ghi chú lịch','hp-note',state.models['hp-note']||state.hpNote||'',{ph:'Ghi chú lịch'})",
+    "note": "Vòng 14: ghi chú lịch đọc schedule.note, không nhầm nội dung banner"
+  },
+  {
+    "from": "<p>Trang chủ sẽ lấy 5 bộ mới nhất.</p>",
+    "to": "<p>KV chưa có slide; web tự lấy 5 bộ mới nhất. Vẫn lưu được lịch, Series và thông báo.</p>",
+    "note": "Vòng 14: trạng rỗng slide nói rõ vẫn lưu được các phần khác"
+  },
+  {
+    "from": "var arr=filteredBooks(),per=8,pages=Math.max(1,Math.ceil(arr.length/per))",
+    "to": "var arr=filteredBooks(),per=20,pages=Math.max(1,Math.ceil(arr.length/per))",
+    "note": "Vòng 14: Thư viện 20 bộ/trang thay vì 8"
+  },
+  {
+    "from": "var arr=filteredBooks(),per=8,page=Math.min(state.lib.page",
+    "to": "var arr=filteredBooks(),per=20,page=Math.min(state.lib.page",
+    "note": "Vòng 14: currentPageBooks() cùng nhịp 20 bộ/trang"
+  },
+  {
+    "from": "  state.books.forEach(function(b){if(!q||b.t.toLowerCase().indexOf(q.toLowerCase())>=0||b.a.toLowerCase().indexOf(q.toLowerCase())>=0)out.push({type:'Bộ',label:b.t,id:b.id,sub:b.a});});\n  return out.slice(0,8);",
+    "to": "  state.books.forEach(function(b){if(!q||[b.t,b.a,b.id,b.c].some(function(x){return String(x||'').toLowerCase().indexOf(q.toLowerCase())>=0;}))out.push({type:'Bộ',label:b.t,id:b.id,sub:b.a});});\n  return out.slice(0,12);",
+    "note": "Vòng 14: tìm cả slug/couple trên toàn bộ bộ, gợi ý rộng hơn 8"
+  },
+  {
+    "from": ".cover.sq{width:72px;height:72px}",
+    "to": ".cover.sq{width:72px;height:72px}\n/* Vòng 15 · TRANG \"Chuyển thể Series\": overlay toàn màn hình, không thêm tab\n   vào NAV (vẫn 13 tab / 5 nhóm). Dùng đúng token :root, không màu literal. */\n.series-page-open{overflow:hidden}\n.series-page{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;font-family:var(--font)}\n.series-page-hd{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 24px;border-bottom:1px solid var(--bd2);background:var(--surf)}\n.series-page-hd h2{margin:0;font:600 22px/1.2 var(--head);color:var(--txt)}\n.series-page-hd .sub{color:var(--dim);font-size:12px;margin-top:4px}\n.series-page-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 24px;border-bottom:1px solid var(--bd2);background:var(--surf2)}\n.series-page-tools .search{flex:1 1 260px;max-width:420px}\n.series-page-body{flex:1 1 auto;overflow:auto;padding:20px 24px}\n.series-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}\n.series-card{border:1px solid var(--bd2);border-radius:var(--r8);background:var(--surf);padding:12px;display:flex;gap:12px;align-items:flex-start}\n.series-card .cover{flex:none}\n.series-card .meta{min-width:0;flex:1}\n.series-card .meta b{display:block;font:600 13px/1.35 var(--head);color:var(--txt);overflow:hidden;text-overflow:ellipsis}\n.series-card .meta .mono{color:var(--dim);font-size:10px;word-break:break-all;margin-top:4px}\n.series-card .meta .chk{margin-top:8px;min-height:30px;font-size:12px}\n.series-page-ft{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 24px;border-top:1px solid var(--bd2);background:var(--surf)}\n@media(max-width:640px){.series-page-hd,.series-page-tools,.series-page-body,.series-page-ft{padding-left:14px;padding-right:14px}.series-grid{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}}",
+    "note": "Vòng 15: CSS trang Chuyển thể Series toàn màn hình"
+  },
+  {
+    "from": "/* ---------- 9 · Homepage CMS ---------- */\nfunction homepageHTML(){",
+    "to": "/* ---------------------------------------------------------------------------\n   Vòng 15 · TRANG \"CHUYỂN THỂ SERIES\"\n   Card trên Homepage CMS chỉ hiện TỐI ĐA 12 bộ (đã chọn trước, fills by other\n   books). Số lượng ĐƯỢC CHỌN KHÔNG BỊ GIỚI HẠN 12 nữa — mọi thao tác thêm/bớt\n   thật sự diễn ra ở trang này, nơi liệt kê TOÀN BỘ registry KV. Overlay nằm\n   ngoài #view nên không bị render() ghi đè, không thêm route/tab vào NAV.\n   ------------------------------------------------------------------------- */\nfunction syncSeriesCount(){\n  var n=String(state.picked.length);\n  ['hpPickedCount','seriesPageCount','seriesPageFootCount'].forEach(function(id){\n    var e=document.getElementById(id);if(e)e.textContent=n;\n  });\n}\nfunction seriesPageFilter(q){\n  var host=document.getElementById('seriesPage');if(!host)return;\n  var kw=String(q||'').toLowerCase().trim(),vis=0;\n  host.querySelectorAll('[data-series-item]').forEach(function(el){\n    var hit=(!kw||String(el.getAttribute('data-s-text')||'').indexOf(kw)>=0);\n    el.style.display=hit?'':'none';if(hit)vis++;\n  });\n  var t=host.querySelector('[data-series-visible]');if(t)t.textContent=String(vis);\n}\nfunction closeSeriesPage(){\n  var host=document.getElementById('seriesPage');if(host&&host.remove)host.remove();\n  document.body.classList.remove('series-page-open');\n  render();\n}\nfunction openSeriesPage(){\n  var host=document.getElementById('seriesPage');\n  if(!host){\n    host=document.createElement('div');host.id='seriesPage';host.className='series-page';\n    host.setAttribute('role','dialog');host.setAttribute('aria-label','Tất cả bộ Chuyển thể Series');\n    document.body.appendChild(host);\n    host.addEventListener('click',function(e){\n      var el=e.target.closest?e.target.closest('[data-act]'):null;\n      if(!el)return;\n      var a=el.dataset.act;\n      if(a!=='series-close'&&a!=='series-save'&&a!=='series-all'&&a!=='series-none')return;\n      e.stopPropagation();\n      if(a==='series-close'){closeSeriesPage();return;}\n      if(a==='series-save'){\n        syncSeriesCount();\n        try{saveHomepage();}catch(err){toast('Không lưu được lựa chọn.','bad');}\n        closeSeriesPage();return;\n      }\n      var on=(a==='series-all');\n      host.querySelectorAll('[data-role=\"picked\"]').forEach(function(cb){cb.checked=on;});\n      state.picked=on?state.books.map(function(b){return b.id;}):[];\n      syncSeriesCount();\n    });\n    host.addEventListener('input',function(e){\n      if(e.target&&e.target.dataset&&e.target.dataset.role==='series-q')seriesPageFilter(e.target.value);\n    });\n    host.addEventListener('keydown',function(e){if(e.key==='Escape')closeSeriesPage();});\n  }\n  document.body.classList.add('series-page-open');\n  var list=state.books.slice().sort(function(a,b){return String(a.t||'').localeCompare(String(b.t||''),'vi');});\n  host.innerHTML=\n    '<div class=\"series-page-hd\"><button class=\"btn sm\" data-act=\"series-close\">← Quay lại Homepage CMS</button>'+\n    '<div><h2>Chuyển thể Series</h2><div class=\"sub\">Toàn bộ bộ trong KV · chọn bao nhiêu cũng được · đang chọn <b id=\"seriesPageCount\">'+state.picked.length+'</b> / '+state.books.length+' bộ</div></div></div>'+\n    '<div class=\"series-page-tools\"><span class=\"search\"><input class=\"inp\" data-role=\"series-q\" placeholder=\"Tìm tên bộ, tác giả, slug…\" aria-label=\"Tìm bộ chuyển thể\" autocomplete=\"off\"></span>'+\n    '<button class=\"btn sm\" data-act=\"series-all\">Chọn tất cả</button><button class=\"btn sm\" data-act=\"series-none\">Bỏ chọn tất cả</button>'+\n    '<span class=\"xs dim\">Đang hiện <b data-series-visible>'+state.books.length+'</b> / '+state.books.length+' bộ</span></div>'+\n    '<div class=\"series-page-body\">'+\n    (list.length?'<div class=\"series-grid\">'+list.map(function(b){\n      var st=String(b.t+' '+b.a+' '+b.id).toLowerCase();\n      return '<div class=\"series-card\" data-series-item data-s-text=\"'+esc(st)+'\">'+cover(b,'lg')+\n        '<div class=\"meta\"><b>'+esc(b.t)+'</b><div class=\"mono\">'+esc(b.id)+'</div><div class=\"xs dim\">'+esc(b.a)+'</div>'+\n        '<label class=\"chk\"><input type=\"checkbox\" data-role=\"picked\" data-id=\"'+esc(b.id)+'\"'+(state.picked.indexOf(b.id)>=0?' checked':'')+\n        ' aria-label=\"Chọn '+esc(b.t)+'\"><span class=\"box\"></span><span>Chuyển thể</span></label></div></div>';\n    }).join('')+'</div>':'<div class=\"state\"><h3>Chưa có bộ nào trong KV</h3><p>Nối Worker có dữ liệu để chọn bộ chuyển thể.</p></div>')+\n    '</div>'+\n    '<div class=\"series-page-ft\"><span class=\"xs dim\">Đã chọn <b id=\"seriesPageFootCount\">'+state.picked.length+'</b> / '+state.books.length+' bộ · hero hiện tối đa 12 slide.</span>'+\n    '<span class=\"grow\"></span><button class=\"btn sm\" data-act=\"series-close\">Đóng</button>'+\n    '<button class=\"btn sm pri\" data-act=\"series-save\">Lưu lựa chọn lên KV</button></div>';\n  var q=host.querySelector('[data-role=\"series-q\"]');if(q&&q.focus)try{q.focus();}catch(e){}\n}\n\n/* ---------- 9 · Homepage CMS ---------- */\nfunction homepageHTML(){",
+    "note": "Vòng 15: hàm mở trang Chuyển thể Series (lọc, chọn tất cả, lưu KV, Esc)"
+  },
+  {
+    "from": "    case 'go':navigate(id);break;",
+    "to": "    case 'series-page':openSeriesPage();break;\n    case 'go':navigate(id);break;",
+    "note": "Vòng 15: bấm Xem thêm mở trang Series"
+  },
+  {
+    "from": ".ch-sep{text-align:center;letter-spacing:.55em;color:var(--acc);font:600 13px/1.6 var(--mono);margin:16px 0}",
+    "to": ".ch-sep,#editor p.ch-sep,#editor .ch-sep,.rtext p.ch-sep,.rtext .ch-sep{display:flex;align-items:center;justify-content:center;gap:14px;width:min(64%,240px);margin:2.15em auto;color:var(--acc);font-family:var(--head);font-size:12px;font-weight:400;line-height:1;letter-spacing:0;text-indent:0;text-align:center}\n.rtext .ch-sep{user-select:none}\n.ch-sep::before,.ch-sep::after,.rtext .ch-sep::before,.rtext .ch-sep::after{content:\"\";flex:1 1 0;height:1px;opacity:.48}\n.ch-sep::before,.rtext .ch-sep::before{background:linear-gradient(90deg,transparent,currentColor)}\n.ch-sep::after,.rtext .ch-sep::after{background:linear-gradient(270deg,transparent,currentColor)}\n.ed-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:6px 8px;border:1px solid var(--bd);border-radius:var(--r8);background:var(--surf2)}\n.ed-toolbar .ed-sep{width:1px;height:20px;background:var(--bd2);margin:0 3px;flex:none}\n.ed-toolbar .btn.on,.ed-toolbar .btn[aria-pressed=\"true\"]{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}\n.ch-list-scroll{max-height:300px;overflow-y:auto}\n.list-item.ch.active{background:var(--acc-soft);border-radius:var(--r6)}\n.list-item.q.clickable{cursor:pointer;border-radius:var(--r6);padding-left:8px;padding-right:8px}\n.list-item.q.clickable:hover{background:var(--surf2)}\n#editor.inp{min-height:380px;max-height:68vh;overflow-y:auto;padding:20px 24px;height:auto;line-height:1.85;font-family:var(--head);font-size:17px;color:var(--txt);background:var(--bg);border:1px solid var(--bd2);border-radius:var(--r8);overflow-wrap:break-word}\n#editor.inp[hidden]{display:none}\n#editor:empty::before{content:attr(data-placeholder);color:var(--dim);pointer-events:none}\n#editor>*:first-child,.rtext>*:first-child{margin-top:0}\n#editor p,#editor div:not(.chat-container):not(.msg),.rtext p{margin:0 0 1.05em}\n#editor p:empty,.rtext p:empty{margin:0}\n#editor p:last-child,#editor div:last-child,.rtext p:last-child{margin-bottom:0}\n#editor h1,#editor h2,.rtext h1,.rtext h2{font-family:var(--head);font-size:22px;font-weight:700;margin:1.5em 0 .55em;line-height:1.3}\n#editor h3,.rtext h3{font-family:var(--head);font-size:18px;font-weight:700;margin:1.3em 0 .45em;line-height:1.35}\n#editor h4,.rtext h4{font-family:var(--head);font-size:16px;font-weight:700;margin:1.15em 0 .4em;line-height:1.35}\n#editor blockquote{margin:1.25em 0;padding:6px 16px;border-left:3px solid var(--acc);color:var(--mut);background:var(--surf2);font-style:italic;border-radius:0 var(--r6) var(--r6) 0}\n#editor hr,.rtext hr{border:0;height:1px;width:min(52%,220px);margin:2.15em auto;background:linear-gradient(90deg,transparent,var(--bd2),transparent)}\n#editor ul,#editor ol,.rtext ul,.rtext ol{margin:0 0 1em 1.2em;padding-left:.5em}\n#editor ul,.rtext ul{list-style:disc}\n#editor ol,.rtext ol{list-style:decimal}\n#editor li,.rtext li{margin-bottom:.35em}\n#editor img,#editor video,.rtext img,.rtext video{max-width:100%;height:auto;border-radius:var(--r8);margin:12px auto;display:block}\n#editor figure,.rtext figure{margin:1.3em 0;text-align:center}\n#editor figcaption,.rtext figcaption{font-size:13px;color:var(--mut);margin-top:6px}\n#editor a,.rtext a{color:var(--acc);text-decoration:underline;text-underline-offset:2px}\n#editor u,.rtext u{text-decoration:underline}\n#editor s,#editor strike,#editor del,.rtext s,.rtext strike,.rtext del{text-decoration:line-through}\n#editor pre,#editor code,.rtext pre,.rtext code{font-family:var(--mono);font-size:.88em;background:var(--surf2);border-radius:var(--r6)}\n#editor pre,.rtext pre{padding:12px 14px;overflow-x:auto;margin:1.1em 0;white-space:pre-wrap}\n#editor code,.rtext code{padding:1px 5px}\n#editor table,.rtext table{width:100%;border-collapse:collapse;margin:1.1em 0;font-size:15px}\n#editor th,#editor td,.rtext th,.rtext td{border:1px solid var(--bd2);padding:7px 10px}\n#editor .chat-container,.rtext .chat-container{display:flex;flex-direction:column;gap:6px;margin:1.1em 0}\n#editor .msg,.rtext .msg{max-width:76%;padding:8px 13px;border-radius:14px;font-family:var(--font);font-size:14px;line-height:1.45;border:1px solid var(--bd2);background:var(--surf2);color:var(--txt);margin:0;text-align:left}\n#editor .msg.left,.rtext .msg.left{align-self:flex-start;border-bottom-left-radius:4px}\n#editor .msg.right,.rtext .msg.right{align-self:flex-end;background:var(--acc-soft);border-color:var(--acc);border-bottom-right-radius:4px}\n#editor .msg b,#editor .msg strong,.rtext .msg b,.rtext .msg strong{display:block;font-size:11px;margin-bottom:2px;color:var(--acc)}\n.reader-preview{border:1px solid var(--bd2);border-radius:var(--r12);background:var(--bg);overflow:hidden}\n.rd-preview-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 18px;border-bottom:1px solid var(--bd);background:var(--surf2);flex-wrap:wrap}\n.rd-stage{max-width:768px;margin:0 auto;padding:28px 24px 36px;max-height:70vh;overflow-y:auto}\n.rdhead{max-width:680px;margin:0 auto 22px;padding-bottom:18px;border-bottom:1px solid var(--bd)}\n.rdhead .rd-crumb{font-size:12px;color:var(--mut);margin-bottom:8px}\n.rdhead .rd-title{font-family:var(--head);font-size:clamp(22px,2.6vw,30px);font-weight:700;line-height:1.2;letter-spacing:-.01em;color:var(--txt);margin:0 0 10px}\n.rdhead .rd-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;color:var(--mut)}\n.rtext{max-width:680px;margin:0 auto;font-family:var(--head);font-size:18px;line-height:1.85;color:var(--txt);overflow-wrap:break-word}\n.rtext blockquote{margin:1.4em 0;padding:2px 0 2px 18px;border-left:2px solid var(--acc);color:var(--mut);font-style:italic}\n@media(max-width:600px){#editor.inp{padding:16px}.rd-stage{padding:20px 16px 26px}.rtext{font-size:17px}}",
+    "note": "Vòng 16: CSS trình soạn chương & xem trước độc giả chuẩn truyen.html · §1.41: hai chỗ khai thẳng stack serif hệ thống đổi sang var(--head) để khung xem trước dùng ĐÚNG họ chữ của trang đọc (Literata), và max-width 720→680 cho khớp --rd-w mới"
+  },
+  {
+    "from": "  separator:'<path d=\"M2 12h6M16 12h6\"/><circle cx=\"12\" cy=\"12\" r=\"1.6\"/>'",
+    "to": "  separator:'<path d=\"M2 12h6.2M15.8 12H22\"/><path d=\"M12 8l1.1 2.9L16 12l-2.9 1.1L12 16l-1.1-2.9L8 12l2.9-1.1z\"/>'",
+    "note": "Biểu tượng nút Ngăn cách khớp kiểu ─── ✦ ───"
+  },
+  {
+    "from": "function sanitizeEditorHtml(input){\n  var src=String(input==null?'':input)\n    .replace(/<\\s*(script|iframe|object|embed|link|meta|base|style|form|svg|math|template)\\b[^>]*>[\\s\\S]*?<\\s*\\/\\s*\\1\\s*>/gi,'')\n    .replace(/<\\s*(script|iframe|object|embed|link|meta|base|style|form|svg|math|template)\\b[^>]*\\/?>/gi,'')\n    .replace(/\\son[a-z0-9_-]+\\s*=\\s*(?:\"[^\"]*\"|'[^']*'|[^\\s>]+)/gi,'')\n    .replace(/\\s(?:srcdoc|formaction)\\s*=\\s*(?:\"[^\"]*\"|'[^']*'|[^\\s>]+)/gi,'')\n    .replace(/(\\s(?:href|src|xlink:href)\\s*=\\s*)([\"']?)\\s*(?:javascript|data|blob):[^\"'<>\\s]*\\2/gi,'');\n  var box=document.createElement('div');\n  box.innerHTML=src;\n  var allowed={P:1,BR:1,B:1,STRONG:1,I:1,EM:1,U:1,H1:1,H2:1,H3:1,H4:1,BLOCKQUOTE:1,UL:1,OL:1,LI:1,A:1,IMG:1,DIV:1,SPAN:1,HR:1};\n  Array.prototype.slice.call(box.querySelectorAll('*')).forEach(function(el){\n    var tag=el.tagName.toUpperCase();\n    Array.prototype.slice.call(el.attributes).forEach(function(a){\n      var nm=a.name.toLowerCase(),v=String(a.value||'').trim();\n      if(/^on/i.test(nm)||nm==='srcdoc'||nm==='formaction'){el.removeAttribute(a.name);return;}\n      if((nm==='href'||nm==='src'||nm==='xlink:href')&&/^\\s*(?:javascript|data|blob):/i.test(v)){el.removeAttribute(a.name);return;}\n      if(nm==='style'&&/(?:url\\s*\\(|expression\\s*\\()/i.test(v))el.removeAttribute(a.name);\n    });\n    if(!allowed[tag]){\n      var par=el.parentNode;if(!par)return;\n      while(el.firstChild)par.insertBefore(el.firstChild,el);\n      par.removeChild(el);return;\n    }\n    Array.prototype.slice.call(el.classList).forEach(function(c){if(c!=='ch-sep')el.classList.remove(c);});\n    if(!el.getAttribute('class'))el.removeAttribute('class');\n  });\n  return box.innerHTML;\n}",
+    "to": "function sanitizeEditorHtml(input){return window.__CZ_SANITIZE__?window.__CZ_SANITIZE__(input):String(input==null?'':input).replace(/<(?:script|iframe|object|embed|style|svg|math|template|form)[\\s\\S]*?>/gi,'');}",
+    "note": "Vòng 16: ủy quyền bộ lọc HTML chương sang allowlist chuẩn ở admin-real.js"
+  },
+  {
+    "from": "  var pick=state.chapterBook||(state.books[0]||{}).id;",
+    "to": "  var pick=state.chapterBook||state.selectedBook||(state.books[0]||{}).id;",
+    "note": "Vòng 16: ưu tiên bộ đang chọn khi mở tab Chương"
+  },
+  {
+    "from": "      (list.length?list.slice(0,4).map(function(b){\n        return '<div class=\"list-item q\">",
+    "to": "      (list.length?list.slice(0,6).map(function(b){\n        return '<div class=\"list-item q clickable\" data-act=\"chapter-pick-book\" data-id=\"'+esc(b.id)+'\">",
+    "note": "Vòng 16: bấm dòng bộ ở hàng đợi mở thẳng trình soạn chương bộ đó"
+  },
+  {
+    "re": true,
+    "from": "function chapterEditorHTML\\(\\)\\{[\\s\\S]*?return chapterPipeline\\(\\)\\+'<div class=\"mt\">'\\+left\\+'</div><div class=\"mt\">'\\+editor\\+'</div>';\\n\\}",
+    "to": "function chapterEditorHTML(){return window.__CZ_CHAPTER_VIEW__?window.__CZ_CHAPTER_VIEW__():chapterPipeline();}",
+    "note": "Vòng 16: ủy quyền giao diện trình soạn chương & xem trước độc giả sang admin-real.js"
+  },
+  {
+    "from": "document.addEventListener('paste',function(e){\n  var t=e.target;\n  if(!t||!t.closest||!t.closest('#editor'))return;",
+    "to": "document.addEventListener('paste',function(e){\n  if(window.__CZ_REAL_EDITOR__)return;\n  var t=e.target;\n  if(!t||!t.closest||!t.closest('#editor'))return;",
+    "note": "Vòng 16: nhường sự kiện dán có định dạng cho admin-real.js"
+  },
+  {
+    "from": "    case 'editor':\n      sanitizeEditorDom();",
+    "to": "    case 'editor':\n      if(window.__CZ_REAL_EDITOR__)break;\n      sanitizeEditorDom();",
+    "note": "Vòng 16: không ghi đè innerHTML khi đang gõ (tránh nhảy con trỏ về đầu)"
+  },
+  {
+    "from": "<link rel=\"stylesheet\" href=\"../admin-fonts.css\">",
+    "to": "<link rel=\"stylesheet\" href=\"/admin-fonts.css\">",
+    "note": "§1.41 — mockup nằm trong /mockup/ nên link TƯƠNG ĐỐI (mở bằng file:// vẫn có chữ); bản phát hành ở thư mục gốc nên phải là đường dẫn tuyệt đối. Cùng lý do với các entry đổi ../assets/… khác: một tệp mockup, hai chỗ đứng"
+  }
 ]

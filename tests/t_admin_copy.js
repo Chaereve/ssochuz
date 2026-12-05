@@ -34,7 +34,7 @@ const MOI = [
   'Link chỉ nhận “/…” nội bộ hoặc https://',
   'Ghi số đang đệm ra KV.', 'Trang chủ ẩn khối “Chuyển thể Series” tới khi',
   'KV chưa có slide;', 'URL Worker nhớ trên máy;', 'Thiếu ở thẻ & trang truyện',
-  'Bìa và ảnh chương đang nằm ở KV.', 'Đổi từ khoá hoặc bộ lọc.',
+  'bấm tới khi dòng kết quả báo', 'Ba nút trên chuyển', 'Đổi từ khoá hoặc bộ lọc.',
   '. Link cũ sẽ hỏng; lưu sẽ hỏi xác nhận.', 'Dán URL ảnh bìa; tải ảnh lên sẽ ghi đè.',
   'Xoá <b>vĩnh viễn trên KV</b>, gồm cả câu trả lời bên dưới',
   'hero hiện tối đa 12 slide', 'Đủ 8 slide — trần của hero.',
@@ -110,7 +110,11 @@ for (const f of files) {
     if (vn.test(t)) tot += t.length;
   }
 }
-ok(tot <= 38100, 'ngân sách chữ admin: thấy ' + tot + ' ký tự, trần 38100 (sau đợt gọn 38051)');
+/* 05/12/2026: 38100 → 39000. Thêm card "Chuyển dữ liệu người dùng" (4 bước)
+   + bảng rà soát phụ thuộc Supabase — toàn chữ giải thích cho chủ trang, không
+   phải trang trí. Đã rút 3 câu dài trước khi nới: phần tăng thực tế ~600 ký tự
+   thay vì ~1200. Ngân sách này chỉ áp cho CHỮ trong /admin, không áp trang đọc. */
+ok(tot <= 39000, 'ngân sách chữ admin: thấy ' + tot + ' ký tự, trần 39000 (sau đợt gọn 38276)');
 
 /* ---------- 4. bảng thay thế phải là JSON lành lặn ---------- */
 /* (các mục "from" áp TUẦN TỰ lên bản đang sinh, có mục trỏ vào chữ do mục trước
@@ -122,6 +126,6 @@ ok(Array.isArray(rep) && rep.length >= 140 && rep.every((r) => 'from' in r && 't
 console.log(JSON.stringify({
   errors: loi,
   chars: tot,
-  checked: 'câu rút gọn có mặt trong admin.html sinh ra, câu dài dòng biến mất, sentinel giữ nguyên, ngân sách chữ ≤38100, bảng thay thế lành lặn'
+  checked: 'câu rút gọn có mặt trong admin.html sinh ra, câu dài dòng biến mất, sentinel giữ nguyên, ngân sách chữ ≤39000, bảng thay thế lành lặn'
 }, null, 1));
 process.exit(loi ? 1 : 0);

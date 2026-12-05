@@ -11,6 +11,8 @@
      /truyen.html?slug=… — dạng nào cũng phải hiểu đúng tên truyện, không được lấy
      chữ "truyen"/"reader" trong đường dẫn làm slug
    ========================================================================== */
+const path = require('path');
+const fs = require('fs');
 const { page, dataFetch } = require('./mk');
 const log = [];
 const p = page('truyen.html', {
@@ -142,6 +144,15 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     hasBlogLink: /blogspot\.com/.test(r3.doc.body.innerHTML),
     noContent: (r3.doc.querySelector('#rdText') || {}).innerHTML === ''
   };
+  /* 01/12: tab “Danh sách chương” của bộ 0 chương trước đây TRỐNG TRƠN (chỉ còn ô
+     tìm + nút Cũ nhất + Tới chương) — trông như hỏng. Nay .chapbar bị ẩn và chỉ
+     còn một dòng .chnone mời theo dõi (ảnh chủ trang báo). */
+  out.locked.zeroChap = {
+    barHidden: !!(r3.doc.querySelector('#chapBar') && r3.doc.querySelector('#chapBar').hidden),
+    noneLine: (r3.doc.querySelector('#chapGrid') || {}).textContent.replace(/\s+/g, ' ').trim()
+  };
+  if (!out.locked.zeroChap.barHidden) out.errors0.push('bộ 0 chương: #chapBar (tìm/sắp xếp/Tới chương) phải ẩn, đang hiện');
+  if (!/chưa lên sóng/.test(out.locked.zeroChap.noneLine)) out.errors0.push('bộ 0 chương: #chapGrid phải có dòng .chnone mời theo dõi, KHÔNG lặp “chưa có chương nào” (thấy “' + out.locked.zeroChap.noneLine + '”)');
   if (!out.locked.khongLapCauDai) out.errors0.push('trang truyện còn câu “chưa có chương nào — đang ở trạng thái Sắp ra mắt” (chủ trang yêu cầu bỏ)');
   if (!out.locked.saysSoon) out.errors0.push('bộ “Sắp ra mắt” không còn nhãn trạng thái nào trên trang truyện');
   r3.win.location.hash = '#chuong-1'; await wait(250);
@@ -204,6 +215,36 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     htmlVoiQuery: { h1: h1(r8), loi: r8.errors.slice(0, 3) },
     khongNhamTenTruyen: !/“truyen”|“reader”/.test(h1(r6) + h1(r7) + h1(r8))
   };
+
+  /* ---------- Thể loại (01/12, mục 2.1): tab Thông tin có hàng “Thể loại”, mỗi tên
+     là link /?genre=… ; #thong-tin (đích của nhãn “+N” trên thẻ) phải mở đúng tab ---------- */
+  {
+    const reg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry.json'), 'utf8'));
+    const tp = reg.lib.find(n => n.slug === 'third-person');
+    tp.genre = ['Ngôn tình', 'Học đường', 'HEA'];
+    const base = dataFetch({ apiBase: 'https://cms.test', log });
+    const fetchG = (url, opt) => String(url).includes('/data/registry.json')
+      ? Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(reg), text: () => Promise.resolve(JSON.stringify(reg)) })
+      : base(url, opt);
+    const p9 = page('truyen.html', { url: 'https://ssochuz.pages.dev/truyen/third-person/#thong-tin', fetch: fetchG });
+    await wait(1200);
+    const dd = [...p9.doc.querySelectorAll('#storyInfo .ikv')].find(k => ((k.querySelector('dt') || {}).textContent || '').trim() === 'Thể loại');
+    /* 05/12/2026: thể loại trong tab Thông tin đổi từ chữ gạch chân (.glink)
+       sang CHIP (.gchip) — cùng ngôn ngữ hình với nhãn trên thẻ trang chủ.
+       Phép kiểm giữ nguyên: đủ 3, đúng thứ tự, mỗi cái là link thật. */
+    const links = dd ? [...dd.querySelectorAll('a.gchip')] : [];
+    out.theLoaiStory = {
+      co: !!dd, tab: !!p9.doc.querySelector('#pane-info:not([hidden])'),
+      links: links.map(a => a.textContent.trim() + ' → ' + a.getAttribute('href')), loi: p9.errors.slice(0, 3)
+    };
+    if (!dd || links.length !== 3 || links[0].getAttribute('href') !== '/?genre=Ng%C3%B4n%20t%C3%ACnh' || links[2].textContent.trim() !== 'HEA')
+      errors.push('tab Thông tin phải có hàng “Thể loại” là CHIP (.gchip) dẫn /?genre=… cho từng thể loại (đủ 3, đúng thứ tự): ' + JSON.stringify(out.theLoaiStory.links));
+    /* chip phải CÓ THẬT trong HTML, không phải chữ trần: người đọc bấm được */
+    if (dd && dd.querySelectorAll('a.gchip').length && !/class="gchip"/.test(dd.innerHTML))
+      errors.push('hàng Thể loại phải render chip thật (.gchip), không phải chữ trần');
+    if (!out.theLoaiStory.tab) errors.push('#thong-tin phải mở tab Thông tin (đích của nhãn “+N” trên thẻ)');
+    p9.win.close();
+  }
 
 out.errors1 = errors.slice(0, 6);
   console.log(JSON.stringify(out, null, 1));

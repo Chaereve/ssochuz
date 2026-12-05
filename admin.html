@@ -262,6 +262,34 @@ select.inp{appearance:none;padding-right:32px;cursor:pointer}
 .tone-acc{background:var(--acc-soft);color:var(--acc)}
 .tags{display:flex;flex-wrap:wrap;gap:5px}
 .tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border:1px solid var(--bd);border-radius:99px;background:var(--surf2);color:var(--mut);font-size:11px;white-space:nowrap}
+/* §43 — bảng đề xuất thể loại (admin-real.js renderGenreSuggest): popup dưới ô nhập,
+   ba hàng nhãn nhỏ + nút bấm; nút đang có trong ô = .on (viền hồng, nền hồng nhạt).
+   Nút “Đề xuất” (.sgt) nằm góc phải hàng nhãn của .field (field có position:relative). */
+.sg{position:absolute;left:0;top:calc(100% + 4px);z-index:60;width:max(100%,460px);max-width:min(620px,calc(100vw - 48px));max-height:min(62vh,440px);overflow:auto;display:grid;gap:10px;padding:12px;border:1px solid var(--bd2);border-radius:var(--r12);background:var(--surf2);box-shadow:0 18px 44px -14px #000C;scrollbar-width:thin}
+.sg[hidden]{display:none}
+.sgr{display:grid;gap:6px;min-width:0}
+.sgl{font:600 10px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.sgb{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.sgc{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--bd);border-radius:99px;background:var(--surf);color:var(--txt);font-size:12px;line-height:1;white-space:nowrap;cursor:pointer;transition:border-color .15s,color .15s,background-color .15s}
+.sgc:hover{border-color:var(--acc);color:var(--acc)}
+.sgc .c{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.sgc.on{border-color:var(--acc);background:var(--acc-soft)}
+.sgc.on::before{content:'✓';font-size:10px;color:var(--acc)}
+.sgc.on .c{color:var(--mut)}
+/* §43+ (02/12/2026): gợi ý SỬA CHÍNH TẢ — “Hoc duong → Học đường”; viền đứt để
+   không lẫn với chip chọn/bỏ (.sgc). Bấm là ĐỔI, không phải thêm. */
+.sgf{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:99px;background:none;color:var(--txt);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;border:1px dashed var(--warn,#b7791f)}
+.sgf s{color:var(--dim)}
+.sgf:hover{border-style:solid;border-color:var(--acc);color:var(--acc)}
+.sgf:hover s,.sgf:focus-visible{color:var(--mut);outline:2px solid var(--ring);outline-offset:2px}
+.sgc:focus-visible,.sgx:focus-visible,.sgt:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.sgx{display:inline-flex;align-items:center;height:28px;padding:0 10px;border:1px dashed var(--bd2);border-radius:99px;background:transparent;color:var(--mut);font-size:11px;line-height:1;cursor:pointer}
+.sgx:hover{color:var(--acc);border-color:var(--acc)}
+.sgt{position:absolute;right:0;top:-3px;display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border:1px solid var(--bd);border-radius:99px;background:var(--surf2);color:var(--acc);font-size:11px;font-weight:600;line-height:1;cursor:pointer;transition:border-color .15s,background-color .15s}
+.sgt:hover{border-color:var(--acc)}
+.sgt[aria-expanded="true"]{border-color:var(--acc);background:var(--acc-soft)}
+.sgt svg{width:12px;height:12px}
+@media (max-width:640px){.sg{width:100%;max-width:calc(100vw - 32px);padding:10px;gap:8px}.sgt{padding:0 8px}}
 .badges{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;vertical-align:middle;max-width:100%}
 [data-tip]{position:relative}
 [data-tip]:hover::after,[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:70;white-space:nowrap;padding:6px 9px;border:1px solid var(--bd2);border-radius:var(--r6);background:var(--surf3);color:var(--txt);font:500 11px/1.3 var(--mono);pointer-events:none}
@@ -892,6 +920,7 @@ body.sim360 .gate-card{padding:20px}
 <div id="palette" class="palette" hidden></div>
 
 
+<datalist id="dl-genre"></datalist>
 <div id="modalRoot"></div>
 <div id="toasts" aria-live="polite" aria-atomic="false"></div>
 
@@ -1039,7 +1068,7 @@ const state = {
   chapterTab:'draft', commentTab:'all', reportTab:'all', editorPreview:false, savedAt:'',
   chapterStatus:'draft', chapterAt:'', chapterBook:null, voteSel:new Set(), hpPreview:'desktop', repBook:'',
   cmtQ:'', cmtBook:'', hpNote:'',
-  couples:{nb:[''],eb:['']}, migrateResult:'',
+  couples:{nb:[''],eb:['']}, migrateResult:'', mirrorResult:'', overflow:null, authCfg:null, healthAuth:null, uidStatus:null, uidDeps:null, uidResult:'',
   models:{}, errors:{}, notifOpen:false, accountOpen:false, suggestOpen:false, suggestQuery:'',
   paletteOpen:false, paletteQuery:'', paletteIndex:0,
   modal:null, docsOpen:false, pendingDelete:null,
@@ -1069,12 +1098,24 @@ function field(label,id,val,opts){
   opts=opts||{};
   var err = state.errors[id] ? '<span class="err" id="err-'+id+'">'+esc(state.errors[id])+'</span>' : '<span class="err" id="err-'+id+'"></span>';
   var hint = opts.hint ? '<span class="hint">'+esc(opts.hint)+'</span>' : '';
+  /* autocomplete — 03/12/2026.
+     Ô mật mã của admin KHÔNG có gì để trình duyệt nhớ giúp, nhưng thiếu thuộc
+     tính này thì Chrome/Safari tưởng đây là form đăng nhập ⇒ tự điền ADMIN_KEY
+     của Worker vào ô "Mật mã" và điền mật mã vào ô email/tên. Người dùng thấy ô
+     mật mã đã có sẵn chữ, bấm "Đặt / đổi mật mã" là vô tình đặt mật mã truyện
+     thành khoá quản trị. Mọi input của admin đều là dữ liệu KV, không phải thông
+     tin đăng nhập ⇒ chặn hết.
+       · type=password ⇒ new-password (Chrome phớt lờ "off" với ô mật khẩu)
+       · còn lại       ⇒ off
+     Phải khai báo `var ac` TRƯỚC chuỗi if/else bên dưới. */
+  var ac = (opts.type||'text')==='password' ? 'new-password' : 'off';
   var ctl;
-  if(opts.type==='textarea') ctl='<textarea class="inp'+(state.errors[id]?' invalid':'')+'" id="'+id+'" data-model="'+id+'" rows="'+(opts.rows||4)+'" placeholder="'+esc(opts.ph||'')+'">'+esc(val)+'</textarea>';
+  if(opts.type==='textarea') ctl='<textarea class="inp'+(state.errors[id]?' invalid':'')+'" id="'+id+'" data-model="'+id+'" rows="'+(opts.rows||4)+'" placeholder="'+esc(opts.ph||'')+'" autocomplete="'+ac+'">'+esc(val)+'</textarea>';
   else if(opts.type==='select') ctl='<span class="sel"><select class="inp'+(state.errors[id]?' invalid':'')+'" id="'+id+'" data-model="'+id+'">'+opts.options.map(function(o){var v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return '<option value="'+esc(v)+'"'+(String(val)===String(v)?' selected':'')+'>'+esc(l)+'</option>';}).join('')+'</select></span>';
-  else ctl='<input class="inp'+(state.errors[id]?' invalid':'')+'" id="'+id+'" data-model="'+id+'"'+(opts.role?' data-role="'+esc(opts.role)+'"':'')+' type="'+(opts.type||'text')+'" value="'+esc(val)+'" placeholder="'+esc(opts.ph||'')+'"'+(opts.readonly?' readonly':'')+(opts.maxlength?' maxlength="'+opts.maxlength+'"':'')+'>';
+  else ctl='<input class="inp'+(state.errors[id]?' invalid':'')+'" id="'+id+'" data-model="'+id+'"'+(opts.role?' data-role="'+esc(opts.role)+'"':'')+' type="'+(opts.type||'text')+'" value="'+esc(val)+'" placeholder="'+esc(opts.ph||'')+'" autocomplete="'+ac+'"'+(opts.readonly?' readonly':'')+(opts.maxlength?' maxlength="'+opts.maxlength+'"':'')+(opts.list?' list="'+esc(opts.list)+'"':'')+'>';
   return '<div class="field"><label for="'+id+'">'+esc(label)+'</label>'+ctl+hint+err+'</div>';
 }
+
 /* Nhiều dòng Couple theo NewBook.jsx / BookEditor.jsx: Enter thêm dòng, × xoá,
    giá trị gộp bằng ", " và ghi vào state.models['nb-c' | 'eb-c']. */
 function syncCouples(form){
@@ -1089,7 +1130,10 @@ function coupleBlock(form){
       '<span class="lb">Couple</span><span class="row" style="gap:6px"><button class="btn ghost sm" data-act="couple-add" data-form="'+form+'">+ Thêm couple</button><button class="btn ghost sm" data-act="couple-clear" data-form="'+form+'">Không có couple</button></span></div>'+
     '<datalist id="'+form+'-couples">'+known.map(function(x){return '<option value="'+esc(x)+'"></option>';}).join('')+'</datalist>'+
     '<div class="stack" style="gap:6px">'+arr.map(function(v,i){
-      return '<div class="row" style="gap:6px"><input class="inp" style="flex:1 1 auto" data-role="couple-row" data-form="'+form+'" data-idx="'+i+'" list="'+form+'-couples" value="'+esc(v)+'" placeholder="'+(i?'Couple tiếp theo…':'VD: Nhân vật A × B')+'" aria-label="Couple '+(i+1)+'">'+
+      /* autocomplete="off": ô này nằm sát ô mật mã trong cùng form "Thông tin
+         bộ"; để trống thuộc tính thì trình duyệt hay nhét email/tên đăng nhập
+         vào đây (thấy được qua việc couple tự có chữ lạ sau khi mở trang). */
+      return '<div class="row" style="gap:6px"><input class="inp" style="flex:1 1 auto" data-role="couple-row" data-form="'+form+'" data-idx="'+i+'" list="'+form+'-couples" value="'+esc(v)+'" placeholder="'+(i?'Couple tiếp theo…':'VD: Nhân vật A × B')+'" autocomplete="off" aria-label="Couple '+(i+1)+'">'+
         ((arr.length>1||v)?'<button class="btn icon ghost sm" data-act="couple-remove" data-form="'+form+'" data-idx="'+i+'" aria-label="Xoá couple '+(i+1)+'">'+icon('x','s')+'</button>':'')+'</div>';
     }).join('')+'</div><span class="hint">Enter thêm dòng · bấm “Không có couple” để giữ trống.</span></div>';
 }
@@ -1210,7 +1254,7 @@ function renderPalette(){
   box.hidden=!state.paletteOpen;
   if(!state.paletteOpen){box.innerHTML='';return;}
   box.innerHTML='<div class="palette-box" role="dialog" aria-modal="true" aria-label="Bảng lệnh Ctrl+K">'+
-    '<div class="palette-top">'+icon('search','s')+'<input id="paletteInput" data-role="palette-input" placeholder="Tìm tab hoặc bộ…" value="'+esc(state.paletteQuery)+'" aria-label="Tìm trong bảng lệnh"><kbd class="mono xs dim">ESC</kbd></div>'+
+    '<div class="palette-top">'+icon('search','s')+'<input id="paletteInput" data-role="palette-input" placeholder="Tìm tab hoặc bộ…" value="'+esc(state.paletteQuery)+'" aria-label="Tìm trong bảng lệnh" autocomplete="off"><kbd class="mono xs dim">ESC</kbd></div>'+
     '<div class="palette-list" role="listbox">'+paletteRows(state.paletteQuery)+'</div>'+
     '<div class="palette-ft">↑↓ chọn · Enter mở · Esc đóng</div></div>';
 }
@@ -1288,7 +1332,15 @@ function dashboardHTML(){
     '<div class="sysrow"><span class="dot'+(state.conn==='workererr'||state.conn==='badkey'?' bad':state.conn==='checking'?' warn':'')+'"></span><div><b>Worker: '+esc((CONN[state.conn]||CONN.online)[0])+'</b><span>Sửa ở đây sẽ đi qua API tập trung.</span></div></div>'+
     '<div class="sysrow"><span class="dot '+(state.quota==='ok'?'':'warn')+'"></span><div><b>Quota ghi KV: '+nfmt(state.kvWrites||0)+'/1000</b><span>Worker trả writesToday/lastReset.</span></div></div>'+
     '<div class="sysrow"><span class="dot"></span><div><b>Quota đọc KV: '+nfmt(SAMPLE_METRICS[5].n)+'/100.000</b><span>Worker trả readsToday / readWarn.</span></div></div>'+
-    '<div class="sysrow"><span class="dot '+(state.quota==='blocked'?'bad':'')+'"></span><div><b>Lưu trữ tràn (tuỳ chọn)</b><span>Bìa và ảnh chương đang nằm ở KV.</span></div></div>'+
+    /* Đợt 03/12/2026: trước đây dòng này ghi cứng trạng thái kho (chữ "unavail…")
+       ⇒ người dùng thấy thông tin SAI (họ tưởng R2
+       chưa bật dù đã bật). Nay đọc state.overflow (do admin-real.js lấy từ
+       /api/health) và chỉ nói điều đã biết; chưa đọc được thì nói đang đọc. */
+    '<div class="sysrow"><span class="dot '+(state.quota==='blocked'?'bad':'')+'"></span><div><b>Kho ảnh</b><span>'+(function(){
+      var o=state.overflow; if(!o) return 'Đang đọc trạng thái kho từ Worker…';
+      return 'R2: '+(o.r2?'bật':'chưa bật')+' · Supabase: '+(o.supabase?'còn dùng':'đã tắt')
+        +((o.covers||o.images)?' · còn '+(o.covers||0)+' bìa, '+(o.images||0)+' ảnh chương':' · đã dọn sạch');
+    })()+'</span></div></div>'+
     '</div></div>';
   var max=Math.max.apply(null,SAMPLE_READS);
   var chart='<div class="card"><div class="card-hd"><h3>Lượt đọc 14 ngày</h3><span class="right">14 ngày gần nhất</span></div><div class="card-bd">'+
@@ -1334,7 +1386,7 @@ function libraryHTML(){
   var rows=arr.slice((page-1)*per,page*per);
   var opts=function(list,cur){return list.map(function(o){return '<option value="'+esc(o[0])+'"'+(cur===o[0]?' selected':'')+'>'+esc(o[1])+'</option>';}).join('');};
   var toolbar='<div class="toolbar">'+
-    '<div class="search">'+icon('search','xs')+'<input class="inp" data-role="lib-q" type="search" placeholder="Tìm tên, tác giả…" value="'+esc(state.lib.q)+'" aria-label="Tìm trong thư viện"></div>'+
+    '<div class="search">'+icon('search','xs')+'<input class="inp" data-role="lib-q" type="search" placeholder="Tìm tên, tác giả…" value="'+esc(state.lib.q)+'" aria-label="Tìm trong thư viện" autocomplete="off"></div>'+
     '<span class="sel"><select class="inp" data-role="lib-status" aria-label="Lọc tình trạng hoàn thành">'+opts([['all','Mọi tình trạng'],['Hoàn thành','Hoàn thành'],['Đang cập nhật','Đang cập nhật'],['Sắp ra mắt','Sắp ra mắt']],state.lib.status)+'</select></span>'+
     '<span class="sel"><select class="inp" data-role="lib-pub" aria-label="Lọc trạng thái xuất bản">'+opts([['','Mọi xuất bản'],['draft','Nháp'],['pending_review','Chờ duyệt'],['scheduled','Hẹn giờ'],['published','Xuất bản'],['archived','Lưu trữ']],state.lib.pub)+'</select></span>'+
     '<span class="sel"><select class="inp" data-role="lib-vis" aria-label="Lọc chế độ hiển thị">'+opts([['','Mọi hiển thị'],['public','Công khai'],['unlisted','Không liệt kê'],['private','Riêng tư']],state.lib.vis)+'</select></span>'+
@@ -1381,7 +1433,7 @@ function newBookHTML(){
       field('Slug *','nb-slug',v('nb-slug'),{ph:'ten-bo-moi',hint:'Chữ thường, gạch ngang.'})+
       field('Tác giả gốc *','nb-a',v('nb-a'),{ph:'Tác giả gốc'})+
       field('Năm','nb-year',v('nb-year','2026'))+
-      field('Thể loại','nb-genre',v('nb-genre'),{ph:'Ngôn tình, Học đường',hint:'Phân cách bằng dấu phẩy; thể loại chính đứng đầu.'})+
+      field('Thể loại','nb-genre',v('nb-genre'),{ph:'Ngôn tình, Học đường',list:'dl-genre',hint:'Phân cách bằng dấu phẩy, thể loại chính đứng đầu; gõ vài chữ rồi chọn gợi ý để không lệch chữ hoa/thường.'})+
       field('Tình trạng','nb-st',v('nb-st','Đang cập nhật'),{type:'select',options:stOpts})+
       field('Trạng thái xuất bản','nb-pub',v('nb-pub','draft'),{type:'select',options:pubOpts})+
       field('Hiển thị','nb-vis',v('nb-vis','public'),{type:'select',options:visOpts})+
@@ -1427,7 +1479,7 @@ function editBookHTML(){
       field('Slug *','eb-slug',slug,{ph:'slug-bo-truyen',hint:'Đổi slug cần xác nhận.'})+
       field('Tác giả gốc *','eb-a',m['eb-a'],{ph:'Tác giả gốc'})+
       field('Năm','eb-year',m['eb-year'],{ph:'2026'})+
-      field('Thể loại','eb-genre',m['eb-genre']||'',{ph:'Ngôn tình, Học đường',hint:'Phân cách bằng dấu phẩy; thể loại chính đứng đầu.'})+
+      field('Thể loại','eb-genre',m['eb-genre']||'',{ph:'Ngôn tình, Học đường',list:'dl-genre',hint:'Phân cách bằng dấu phẩy, thể loại chính đứng đầu; gõ vài chữ rồi chọn gợi ý để không lệch chữ hoa/thường.'})+
       field('Tình trạng hoàn thành','eb-st',m['eb-st'],{type:'select',options:stOpts})+
       field('Trạng thái xuất bản','eb-pub',m['eb-pub']||b.pub,{type:'select',options:pubOpts})+
       field('Hiển thị','eb-vis',m['eb-vis']||'public',{type:'select',options:visOpts})+
@@ -1508,7 +1560,7 @@ function commentsHTML(){
     '<button class="tab'+(state.commentTab==='all'?' on':'')+'" data-act="comment-tab" data-tab="all">Tất cả</button>'+
     '<button class="tab'+(state.commentTab==='spam'?' on':'')+'" data-act="comment-tab" data-tab="spam">Chỉ nghi spam · '+state.comments.filter(function(c){return c.spam;}).length+'</button></div>'+
     '<span class="right" id="cmtCount">'+state.comments.length+' bình luận</span></div><div class="card-bd">'+
-    '<div class="toolbar mb"><div class="search">'+icon('search','xs')+'<input class="inp" data-role="cmt-q" placeholder="Tìm nội dung, người gửi, bộ…" value="'+esc(state.cmtQ)+'" aria-label="Tìm bình luận"></div>'+
+    '<div class="toolbar mb"><div class="search">'+icon('search','xs')+'<input class="inp" data-role="cmt-q" placeholder="Tìm nội dung, người gửi, bộ…" value="'+esc(state.cmtQ)+'" aria-label="Tìm bình luận" autocomplete="off"></div>'+
     /* Vòng 18d: trước chỉ 8 bộ đầu (8 bộ mới cập nhật) ⇒ không lọc được bình
        luận của 59 bộ còn lại. Nay đủ thư viện, sắp A–Z (bản phát hành dùng
        bookOptions() của admin-real; mockup tự dựng danh sách tương đương). */
@@ -1611,7 +1663,7 @@ function votesHTML(){
       '<td class="sm mut">'+esc(v.d||'—')+'</td></tr>';}).join('')+
     '</tbody></table></div>':'<div class="state" style="min-height:120px;border:0"><h3>Bộ này không còn phiếu</h3><p>Chọn bộ khác ở ô phía trên.</p></div>')+
     '<div class="row wrap mt" style="gap:8px;padding:0 16px 14px"><button class="btn danger sm" data-act="remove-votes">'+icon('trash','s')+'Gỡ phiếu đã chọn</button><span class="grow"></span>'+
-      '<input class="inp sm" style="width:150px;max-width:100%" data-role="reset-ch" placeholder="chương? (trống = cả bộ)" aria-label="Số chương cần reset phiếu">'+
+      '<input class="inp sm" style="width:150px;max-width:100%" data-role="reset-ch" placeholder="chương? (trống = cả bộ)" aria-label="Số chương cần reset phiếu" autocomplete="off">'+
       '<button class="btn danger sm" data-act="reset-votes">Reset phiếu bộ đang chọn</button></div>'+
     '</div></div>'+pagination(list.length,page,pages,'page-votes',6);
 }
@@ -1676,7 +1728,7 @@ function openSeriesPage(){
   host.innerHTML=
     '<div class="series-page-hd"><button class="btn sm" data-act="series-close">← Quay lại Homepage CMS</button>'+
     '<div><h2>Chuyển thể Series</h2><div class="sub">Toàn bộ bộ trong KV · chọn bao nhiêu cũng được · đang chọn <b id="seriesPageCount">'+state.picked.length+'</b> / '+state.books.length+' bộ</div></div></div>'+
-    '<div class="series-page-tools"><span class="search"><input class="inp" data-role="series-q" placeholder="Tìm tên bộ, tác giả, slug…" aria-label="Tìm bộ chuyển thể"></span>'+
+    '<div class="series-page-tools"><span class="search"><input class="inp" data-role="series-q" placeholder="Tìm tên bộ, tác giả, slug…" aria-label="Tìm bộ chuyển thể" autocomplete="off"></span>'+
     '<button class="btn sm" data-act="series-all">Chọn tất cả</button><button class="btn sm" data-act="series-none">Bỏ chọn tất cả</button>'+
     '<span class="xs dim">Đang hiện <b data-series-visible>'+state.books.length+'</b> / '+state.books.length+' bộ</span></div>'+
     '<div class="series-page-body">'+
@@ -1736,7 +1788,7 @@ function homepageHTML(){
         '</div>'+
         '<span class="hp-row-m">'+esc(meta)+'</span>'+
         '<span class="hp-row-f"><span class="hp-row-lb">Lý do chọn</span>'+
-          '<input class="inp hp-row-in" data-role="slide-reason" data-idx="'+i+'" value="'+esc(x.r)+'" placeholder="Lý do chọn slide" aria-label="Lý do chọn slide '+(i+1)+'"></span>'+
+          '<input class="inp hp-row-in" data-role="slide-reason" data-idx="'+i+'" value="'+esc(x.r)+'" placeholder="Lý do chọn slide" aria-label="Lý do chọn slide '+(i+1)+'" autocomplete="off"></span>'+
       '</div>'+
       '<div class="hp-row-act">'+
         '<button class="btn icon sm" type="button" data-act="slide-move" data-idx="'+i+'" data-dir="-1"'+(i===0?' disabled':'')+' aria-label="Đưa slide lên trước" title="Lên trước">'+icon('arrowup','s')+'</button>'+
@@ -1817,7 +1869,7 @@ function homepageHTML(){
       '</div>'+
       (!b&&x.t?'<p class="hp-warn">'+icon('alert','xs')+'Dòng cũ chỉ còn tên “'+esc(x.t)+'” — chọn lại bộ cho chắc.</p>':'')+
       '<div class="hp-days" role="group" aria-label="Thứ ra chương của dòng '+(i+1)+'"><span class="hp-days-lb">Ra chương vào</span>'+chips+'</div>'+
-      '<input class="inp hp-sched-note" data-role="sched-ch" data-idx="'+i+'" value="'+esc(x.c)+'" placeholder="Ghi chú (tuỳ chọn) — vd: ra chương 19" aria-label="Ghi chú lịch dòng '+(i+1)+'">'+
+      '<input class="inp hp-sched-note" data-role="sched-ch" data-idx="'+i+'" value="'+esc(x.c)+'" placeholder="Ghi chú (tuỳ chọn) — vd: ra chương 19" aria-label="Ghi chú lịch dòng '+(i+1)+'" autocomplete="off">'+
       (days.length?'':'<p class="hp-warn">'+icon('alert','xs')+'Chưa chọn thứ — bấm ít nhất một chip.</p>')+
       (shared.length?'<p class="hp-share">'+icon('info','xs')+'Trùng lịch: '+esc(shared.join(', '))+' đã có dòng khác — ngày đó sẽ ra '+shared.map(function(d){return dayCount[d]+' bộ';}).join(', ')+'.</p>':'')+
     '</div>';
@@ -2148,7 +2200,7 @@ function doctorHTML(){
     ['registry lệch book',String(all.filter(function(x){return x.note;}).length)]
   ];
   var filter='<div class="hp-add" style="border-top:0;margin:0 0 10px;padding:0 0 2px">'+
-      '<span class="search">'+icon('search','xs')+'<input class="inp" type="search" data-role="issue-q" value="'+esc(state.issueQ||'')+'" placeholder="Tìm theo tên bộ, slug hoặc vấn đề…" aria-label="Tìm vấn đề"></span>'+
+      '<span class="search">'+icon('search','xs')+'<input class="inp" type="search" data-role="issue-q" value="'+esc(state.issueQ||'')+'" placeholder="Tìm theo tên bộ, slug hoặc vấn đề…" aria-label="Tìm vấn đề" autocomplete="off"></span>'+
       '<span class="sel" style="flex:0 0 190px"><select class="inp" data-role="issue-filter" aria-label="Lọc theo mức độ">'+
         [['all','Mọi mức độ'],['bad','Chỉ lỗi nặng'],['warn','Chỉ cảnh báo']].map(function(o){
           return '<option value="'+o[0]+'"'+((state.issueLv||'all')===o[0]?' selected':'')+'>'+o[1]+'</option>';
@@ -2186,16 +2238,99 @@ function doctorHTML(){
     '</div></div>'+migrationCard();
 }
 function migrationCard(){
+  /* 03/12/2026: card này phải BẤM ĐƯỢC, chủ trang không gõ curl được.
+     state.overflow (từ /api/health) cho biết kho thật; 2 nút pri chép ảnh
+     Supabase → R2; 3 nút ghost cũ chuyển DỮ LIỆU tràn (khác việc). */
   var blocked=state.conn!=='online'||state.quota==='blocked';
   var opts=[['','Chuyển tất cả'],['covers','Chỉ bìa'],['books','Chỉ book']];
-  return '<div class="card mt"><div class="card-hd"><h3>Lưu trữ tràn (tuỳ chọn)</h3><span class="right">KV → Supabase / R2</span></div><div class="card-bd">'+
-    '<p class="sm mut">Bìa và ảnh chương đang nằm ở KV. Chuyển sang Supabase / R2 sau khi cấu hình.</p>'+
-    '<div class="row wrap mt" style="gap:8px">'+opts.map(function(o){
-      return '<button class="btn sm" data-act="migrate" data-only="'+o[0]+'"'+(blocked?' disabled':'')+'>'+icon('database','s')+esc(o[1])+'</button>';
+  var ov=state.overflow||null;
+  var r2=ov?!!ov.r2:null, sb=ov?!!ov.supabase:null;
+  function dot(on){return '<span style="color:'+(on?'var(--ok)':'var(--bad)')+'">'+(on?'đang dùng':'chưa bật')+'</span>';}
+  var status=!ov
+    ? '<p class="sm mut">Đang đọc trạng thái kho từ Worker…</p>'
+    : '<p class="sm mut">Kho ảnh R2: '+dot(r2)+' · Supabase: '+dot(sb)+
+      (ov.covers||ov.images?' · còn <b>'+esc(ov.covers||0)+'</b> bìa, <b>'+esc(ov.images||0)+'</b> ảnh chương ở Supabase':'')+
+      '</p>';
+  return '<div class="card mt"><div class="card-hd"><h3>Kho ảnh &amp; lưu trữ tràn</h3><span class="right">dọn Supabase → R2</span></div><div class="card-bd">'+
+    status+
+    '<div class="row wrap mt" style="gap:8px">'+
+      '<button class="btn pri sm" data-act="mirror-images" data-only="covers"'+(blocked?' disabled':'')+'>'+icon('download','s')+'Sao lưu bìa về R2</button>'+
+      '<button class="btn pri sm" data-act="mirror-images" data-only="chapters"'+(blocked?' disabled':'')+'>'+icon('download','s')+'Sao lưu ảnh chương về R2</button>'+
+    '</div>'+
+    '<p class="xs dim mt" style="margin-top:8px">Bấm lần lượt, mỗi nút tự dừng trước hạn 50 subrequest của Cloudflare Free. Nếu còn ảnh, bấm lại sau vài giây — bấm tới khi dòng kết quả báo <b>xong</b>.</p>'+
+    '<div class="row wrap mt" style="gap:8px;border-top:1px solid var(--line);padding-top:12px">'+opts.map(function(o){
+      return '<button class="btn ghost sm" data-act="migrate" data-only="'+o[0]+'"'+(blocked?' disabled':'')+'>'+icon('database','s')+esc(o[1])+'</button>';
     }).join('')+'</div>'+
+    '<p class="xs dim" style="margin-top:6px">Ba nút trên chuyển <b>dữ liệu tràn</b> (book JSON) — không phải ảnh.</p>'+
     (blocked?'<p class="xs dim mt">Đang khoá · chưa nối Worker hoặc hết quota.</p>':'')+
     (state.migrateResult?'<div class="state-note mt">'+icon('check','s')+' '+esc(state.migrateResult)+'</div>':'')+
+    (state.mirrorResult?'<div class="state-note mt">'+icon('check','s')+' '+esc(state.mirrorResult)+'</div>':'')+
+    '</div></div>'+
+    uidCard();
+}
+
+/* ── CHUYỂN DỮ LIỆU NGƯỜI DÙNG RA KHỎI SUPABASE (05/12/2026) ──────────────
+   Vì sao cần card này: uid do Supabase cấp là UUID, còn uid Google là `sub`
+   — khác nhau. Đổi nhà cung cấp đăng nhập mà không chuyển dữ liệu thì bình
+   luận mất chủ, phiếu bầu lại được, tủ truyện trống. Ba bước dưới đây chép
+   sang KV rồi đổi chủ, theo đúng thứ tự; mỗi bước tự chặn nếu thiếu người.
+   Chủ trang chỉ bấm — không gõ lệnh. */
+function uidCard(){
+  var blocked=state.conn!=='online'||state.quota==='blocked';
+  var st=state.uidStatus||null;
+  var um=st&&st.uidmap||null;
+  var prog=st&&st.progress||null;
+  var steps=st&&st.steps||{};
+  function mark(k){ return steps[k]==='done'?'<span style="color:var(--ok)">xong</span>':(steps[k]==='blocked'?'<span style="color:var(--bad)">vướng</span>':(steps[k]==='partial'?'<span style="color:var(--warn)">một phần</span>':'<span class="dim">chưa</span>')); }
+  var head=!st
+    ? '<p class="sm mut">Đang đọc trạng thái từ Worker…</p>'
+    : '<p class="sm mut">Người dùng Supabase: <b>'+esc(um?um.total:0)+'</b> · ánh xạ được: <b>'+esc(um?um.mapped:0)+'</b>'+
+      (um&&um.missing?' · <b style="color:var(--bad)">'+esc(um.missing)+' chưa ánh xạ</b>':'')+'</p>'+
+      '<p class="xs dim" style="margin:2px 0 0">Bước 1 '+mark('one')+' · Bước 2 '+mark('two')+' · Bước 3 '+mark('three')+' · Bước 4 '+mark('four')+'</p>';
+  var warn=(um&&um.missing)
+    ? '<div class="warnbox mt">'+icon('alert','s')+'<span><b>'+esc(um.missing)+' người chưa ánh xạ được uid.</b> Họ đăng nhập email OTP nên chưa có mã Google. Bước 2–3 bị chặn tới khi họ đăng nhập Google một lần (web tự điền khi có người đăng nhập). Đừng ép chạy — chạy là mất dữ liệu của đúng những người đó.</span></div>'
+    : '';
+  return '<div class="card mt"><div class="card-hd"><h3>Chuyển dữ liệu người dùng</h3><span class="right">Supabase → Cloudflare</span></div><div class="card-bd">'+
+    head+
+    '<p class="xs dim mt">Tủ truyện, tiến độ, chủ bình luận/phiếu. <b>Không xoá gì ở Supabase.</b></p>'+
+    warn+
+    '<button class="btn pri" data-act="uid-all"'+(blocked?' disabled':'')+'>'+icon('check','s')+'Chạy tất cả 4 bước (tự lặp tới khi xong)</button>'+
+    '<p class="xs dim" style="margin:6px 0 10px">Chỉ cần bấm nút này. Nó tự chạy 1→2→3→4, tự lặp khi còn dở, và báo từng dòng ở dưới. Dừng giữa chừng cũng không sao — bấm lại là chạy tiếp từ chỗ đang dở.</p>'+
+    (state.uidRunLog&&state.uidRunLog.length
+      ? '<div class="state-note" style="font-family:var(--mono);font-size:11px;line-height:1.6;white-space:pre-wrap">'+esc(state.uidRunLog.join('\n'))+'</div>'
+      : '')+
+    '<div class="row wrap mt" style="gap:8px">'+
+      '<button class="btn sm" data-act="uid-map"'+(blocked?' disabled':'')+'>'+icon('refresh','s')+'1. Dựng bảng ánh xạ</button>'+
+      '<button class="btn sm" data-act="uid-migrate"'+(blocked||!(um&&um.ready)?' disabled':'')+'>'+icon('download','s')+'2. Chép tủ truyện + tiến độ</button>'+
+      '<button class="btn sm" data-act="uid-rewrite"'+(blocked||!(um&&um.ready)?' disabled':'')+'>'+icon('check','s')+'3. Đổi chủ bình luận/phiếu</button>'+
+      '<button class="btn sm" data-act="uid-spaces"'+(blocked||!(um&&um.ready)?' disabled':'')+'>'+icon('users','s')+'4. Chuyển hồ sơ thành viên</button>'+
+    '</div>'+
+    '<p class="xs dim" style="margin-top:8px">Hoặc bấm riêng: <b>1</b> trước, <b>2</b> tới khi báo xong, rồi <b>3</b>, rồi <b>4</b>.</p>'+
+    (prog&&prog.personalDone?'<p class="xs dim">Đã chép: '+esc(prog.personalDone)+'/'+esc(prog.personalTotal||'?')+' người'+(prog.personalFinished?' · <b>xong</b>':' · còn nữa')+'</p>':'')+
+    (state.uidResult?'<div class="state-note mt">'+icon('check','s')+' '+esc(state.uidResult)+'</div>':'')+
+    '<p class="xs dim" style="margin:8px 0 0">Đổi nhầm? <button class="btn ghost sm" data-act="uid-undo"'+(blocked?' disabled':'')+'>Lùi đổi chủ</button></p>'+
+    (blocked?'<p class="xs dim mt">Đang khoá · chưa nối Worker.</p>':'')+
+    depsBlock()+
     '</div></div>';
+}
+
+/* ── BẢN ĐỒ PHỤ THUỘC: còn gì dính Supabase ───────────────────────────────
+   Câu hỏi thật của chủ trang là "còn cái gì?", không phải một chữ "xong".
+   Mỗi dòng nói rõ: tên, đang thế nào, và cách gỡ. Dòng nào còn đỏ thì chưa
+   được xoá project. */
+function depsBlock(){
+  var d=state.uidDeps; if(!d||!d.items) return '';
+  var row=d.items.map(function(x){
+    return '<tr><td>'+esc(x.name)+'</td>'+
+      '<td>'+(x.con?'<span style="color:var(--bad)">còn</span>':'<span style="color:var(--ok)">hết</span>')+'</td>'+
+      '<td class="xs dim">'+esc(x.chiTiet||'')+'</td></tr>';
+  }).join('');
+  return '<div class="mt" style="border-top:1px solid var(--line);padding-top:12px">'+
+    '<p class="sm"><b>Còn '+esc(d.conLai)+' chỗ phụ thuộc Supabase</b>'+
+      (d.sanSangXoa?' — <span style="color:var(--ok)">đã sẵn sàng xoá project</span>':'')+'</p>'+
+    '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Phần</th><th>Trạng thái</th><th>Chi tiết</th></tr></thead><tbody>'+row+'</tbody></table></div>'+
+    (d.sanSangXoa?'':'<p class="xs dim mt">Còn dòng “còn” thì <b>chưa</b> xoá project Supabase. Project pause thì dữ liệu vẫn còn (Resume 1 nút), nhưng xoá thì mất thật.</p>')+
+    '</div>';
 }
 
 /* ---------- 14 · Nhật ký ---------- */
@@ -2247,7 +2382,7 @@ function logsHTML(){
       '<span class="right" id="logCount">'+rows.length+'/'+list.length+' dòng</span></div>'+
     '<div class="card-bd" style="padding:12px 16px 0"><div class="ch-tools">'+
       '<div class="search">'+icon('search','xs')+
-        '<input class="inp" type="search" id="logQuery" data-role="log-q" value="'+esc(state.logQ||'')+'" placeholder="Tìm theo hành động, slug, người…" aria-label="Tìm trong nhật ký">'+
+        '<input class="inp" type="search" id="logQuery" data-role="log-q" value="'+esc(state.logQ||'')+'" placeholder="Tìm theo hành động, slug, người…" aria-label="Tìm trong nhật ký" autocomplete="off">'+
       '</div>'+
       '<div class="tabs" role="group" aria-label="Lọc nhật ký theo loại">'+chips+'</div>'+
     '</div></div>'+
@@ -2301,7 +2436,69 @@ function settingsHTML(){
       '<button class="btn ghost" data-act="go" data-id="kiem-tra-du-lieu">'+icon('pulse','s')+'Đếm lại số chương ở tab Kiểm tra dữ liệu</button></div>'+
     '<p class="xs dim" style="margin:0">Ghi số đang đệm ra KV. “Đếm lại” chỉ có ở <b>Kiểm tra dữ liệu</b> — một chỗ, tránh nhầm.</p>'+
     '</div></div>';
-  return '<div class="grid2">'+backup+blogger+'</div><div class="mt grid2">'+health+maint+'</div>';
+  return '<div class="grid2">'+backup+blogger+'</div><div class="mt grid2">'+health+maint+'</div>'+authCard();
+}
+/* ---------- KHỐI ĐĂNG NHẬP (04/12/2026) ----------
+   Vì sao có: để "rời Supabase" (đổi sang đăng nhập Google trực tiếp) trước đây
+   phải sửa cz-config.js rồi deploy lại — chủ trang không làm được. Nay đổi ngay
+   trong tab Cài đặt: Worker lưu vào registry.settings.auth, web đọc qua
+   applySettings() (cz-auth.js) nên KHÔNG cần deploy lại trang.
+   Cái bẫy phải chặn: đặt 'google' khi Worker chưa có GOOGLE_CLIENT_ID (secret)
+   ⇒ khách bấm đăng nhập là hỏng, không ai vào được. Nên nút Lưu CHỈ bật khi
+   /api/health báo auth.google === true, và nói rõ phải chạy lệnh nào nếu chưa.
+   Không bao giờ cho lưu 'google' mà chưa qua kiểm này. */
+function authCard(){
+  var cur=(state.authCfg&&state.authCfg.provider)||'supabase';
+  var h=state.healthAuth||null;
+  var gReady=h?!!h.google:null;
+  var sbReady=h?!!h.supabase:null;
+  var blocked=state.conn!=='online'||state.quota==='blocked';
+  var note=!h
+    ? '<p class="sm mut">Đang đọc trạng thái đăng nhập từ Worker…</p>'
+    : '<p class="sm mut">Supabase '+(sbReady?'có':'thiếu')+' · Google '
+      +(gReady?'có':'<b style="color:var(--bad)">THIẾU</b>')+' · phiên '
+      +(h.session?'ok':'<b style="color:var(--warn)">thiếu SESSION_SECRET</b>')+'</p>';
+  var warn=(cur==='google'&&gReady===false)
+    ? '<div class="warnbox">'+icon('alert','s')+'<span>Chọn Google nhưng Worker CHƯA có GOOGLE_CLIENT_ID — không ai đăng nhập được. Đặt <b>npx wrangler secret put GOOGLE_CLIENT_ID</b> rồi bấm Đọc lại.</span></div>'
+    : '';
+  /* Còn một chốt nữa: khi đang là Supabase mà muốn đổi SANG Google thì bước
+     chuyển dữ liệu phải xong (worker/uid-migrate.js). Không chặn thì kịch bản
+     rất dễ xảy ra: bấm đổi provider trước, thấy web vẫn chạy, rồi mới phát
+     hiện bình luận mất chủ và tủ truyện trống — lúc đó uid cũ không còn ai
+     dùng để đối chiếu. */
+  /* CHỐT CỨNG (05/12/2026): trước đây chỉ là một dòng cảnh báo — bấm qua được.
+     Đổi sang Google khi chưa chuyển dữ liệu là mất chủ bình luận VĨNH VIỄN (mã
+     cũ không còn ai dùng để đối chiếu). Với người không rành kỹ thuật, dòng
+     cảnh báo không phải chốt. Nay nút Lưu BỊ TẮT, và nói rõ đang vướng gì.
+     `state.uidRemain` đọc từ Worker (/api/admin/uid-remain), không phải từ biến
+     trong trang — đúng cả khi người dùng đã bấm riêng lẻ ở tab khác. */
+  var rem=state.uidRemain||null;
+  var moved=!!(rem&&rem.xong===true);
+  var switchWarn=(cur==='google'&&!moved)
+    ? '<div class="warnbox">'+icon('alert','s')+'<span><b>Nút Lưu đang tắt</b> vì dữ liệu người dùng chưa chuyển xong'
+      +(rem&&rem.buoc?': còn <b>bước '+rem.buoc+'</b> — '+(rem.lyDo||''):'')
+      +'. Đổi sang Google lúc này là bình luận/phiếu mất chủ và <b>không lấy lại được</b>. Xuống tab <b>Kiểm tra dữ liệu</b> → card <b>Chuyển dữ liệu</b> → bấm <b>Chạy tất cả 4 bước</b>.</span></div>'
+    : '';
+  var canSave=!blocked&&(cur!=='google'||(gReady===true&&moved));
+  return '<div class="card mt"><div class="card-hd"><h3>Đăng nhập</h3><span class="right">đổi không cần deploy lại</span></div><div class="card-bd stack">'+
+    note+
+    '<div class="field"><label>Nhà cung cấp</label>'+
+      '<div class="row wrap" style="gap:8px">'+
+        [['supabase','Supabase (cũ)'],['google','Google trực tiếp']].map(function(o){
+          return '<button class="btn sm'+(cur===o[0]?' pri':' ghost')+'" data-act="auth-provider" data-id="'+o[0]+'">'+esc(o[1])+'</button>';
+        }).join('')+
+      '</div><span class="hint">Google trực tiếp = bỏ Supabase khỏi đường đăng nhập. Bình luận/phiếu cũ vẫn đúng người (cùng <b>sub</b>).</span></div>'+
+    field('Google Client ID (OAuth Web app)','auth-gid',(state.authCfg&&state.authCfg.googleClientId)||'164350528370-3jmoj701gt07kl4v832vpb25qsfd3qh2.apps.googleusercontent.com',{ph:'…apps.googleusercontent.com'})+
+    warn+switchWarn+
+    '<div class="row wrap"><button class="btn pri" data-act="auth-save"'+(canSave?'':' disabled')+'>'+icon('check','s')+'Lưu cấu hình đăng nhập</button>'+
+      '<button class="btn ghost" data-act="load-auth">Đọc lại</button>'+
+      '<button class="btn ghost" data-act="auth-probe">'+icon('shield','s')+'Kiểm tra đăng nhập Google</button></div>'+
+    (state.authProbe&&state.authProbe.lines&&state.authProbe.lines.length
+      ? '<div class="state-note" style="font-size:11px;line-height:1.7;white-space:pre-wrap">'+esc(state.authProbe.lines.join('\n'))+'</div>'
+      : '')+
+    '<p class="xs dim" style="margin:0">Nút <b>Kiểm tra</b> mở đúng hộp đăng nhập thật của Google rồi báo domain nào cần khai. Không đăng nhập hộ, không ghi gì.</p>'+
+    '<p class="xs dim" style="margin:0">Lưu vào KV (registry.settings.auth) — web đọc lúc tải, KHÔNG cần deploy lại. Chỉ đổi sang Google khi dòng trên báo Google “đã cấu hình”.</p>'+
+    '</div></div>';
 }
 
 /* ---------- Đăng nhập / nối Worker ---------- */
@@ -3192,6 +3389,6 @@ window.CZ_MOCKUP = {
   SAMPLE_NOTIFS: SAMPLE_NOTIFS, SAMPLE_LOGS: SAMPLE_LOGS
 };
 </script>
-<script src="/admin-real.js?v=633e706a95"></script>
+<script src="/admin-real.js?v=2b408cad24"></script>
 </body>
 </html>

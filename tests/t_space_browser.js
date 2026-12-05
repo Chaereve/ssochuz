@@ -24,7 +24,10 @@ const fs = require('node:fs'), path = require('node:path');
 const root = path.join(__dirname, '..');
 const reg = JSON.parse(fs.readFileSync(path.join(root, 'data/registry.json')), 'utf8');
 const slug = reg.lib[0].slug;
-const BASE = 'http://localhost:8000';
+/* My Space chỉ dựng #cloudShelves khi CZ.API có giá trị ⇒ dev_server phải chạy
+   với `--api <chính nó>` (mock /api/* nằm trong wireMocks). Mặc định 8001 để
+   không đụng dev_server 8000 mà các bài kiểm khác đang dùng. */
+const BASE = process.env.SPACE_BROWSER_BASE || 'http://localhost:8001';
 /* vòng tròn phải lớn hơn ảnh đúng bằng 2×khe, và khe đó đổi theo breakpoint */
 const WIDTHS = [1440, 1280, 1024, 834, 768, 700, 640, 480, 390, 360, 320];
 const shot = (p, name) => {
@@ -54,6 +57,8 @@ const MEASURE = () => {
   } : null;
   return {
     vw: innerWidth, vh: innerHeight, docOverflow: document.documentElement.scrollWidth - innerWidth,
+    /* bề rộng VÙNG NỘI DUNG (đã trừ thanh cuộn dọc) — mốc đúng để đo “giữa màn hình” */
+    contentW: Math.min(document.documentElement.clientWidth, document.documentElement.scrollWidth),
     /* Tràn ngang của cả TRANG có thể đến từ header DÙNG CHUNG (lỗi có sẵn, không thuộc My
        Space) nên tách riêng phần do nội dung trang này: chỉ đếm phần tử ngoài <header>.
        Số đo 17/09/2026 — dải 1021–1199px: khách 91px, đã đăng nhập 48px ở 1024px; trang chủ
@@ -184,7 +189,11 @@ const MEASURE = () => {
       assert.equal(m.dlgJustify, 'space-between', width + 'px: đầu hộp phải đẩy nút đóng sang phải');
       assert.equal(m.dlgAria, 'shelfFormTitle', width + 'px: hộp phải trỏ nhãn vào tiêu đề');
       assert.equal(m.dlgRadius, width <= 700 ? '14px' : '18px', width + 'px: bo góc hộp thoại');
-      assert.ok(Math.abs(m.dlg.cx - m.vw / 2) <= 1, width + 'px: hộp thoại không nằm giữa màn hình (lệch ' + (m.dlg.cx - m.vw / 2).toFixed(1) + 'px)');
+      /* Tâm hộp phải trùng tâm VÙNG NỘI DUNG. `html{scrollbar-gutter:stable}` giữ
+         chỗ thanh cuộn nên vùng nội dung hẹp hơn innerWidth; <dialog> fixed tự căn
+         theo vùng nội dung (đo 02/12: tâm 712,5 = tâm của 1425px). Bản cũ so với
+         innerWidth nên báo lệch 7,5px dù người dùng thấy hộp đã đúng giữa. */
+      assert.ok(Math.abs(m.dlg.cx - m.contentW / 2) <= 1, width + 'px: hộp thoại không nằm giữa vùng nội dung (lệch ' + (m.dlg.cx - m.contentW / 2).toFixed(1) + 'px)');
       /* nút đóng đúng mép phải của ĐẦU hộp (lỗi cũ: dính sát tiêu đề, mép phải bỏ trống) */
       assert.ok(Math.abs(m.close.right - m.headInner.right) <= 1, width + 'px: nút đóng cách mép phải đầu hộp ' + (m.headInner.right - m.close.right).toFixed(1) + 'px');
       assert.ok(m.close.x - m.titleTextRight > 8, width + 'px: nút đóng vẫn dính vào chữ tiêu đề (cách ' + (m.close.x - m.titleTextRight).toFixed(1) + 'px)');
@@ -238,7 +247,15 @@ const MEASURE = () => {
       await p.fill('#profileBio', 'Những trang sách và một tách trà.');
       const png = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#b73752'; x.fillRect(0, 0, 64, 64); return c.toDataURL('image/png').split(',')[1]; });
       await p.setInputFiles('#avatarFile', { name: 'avatar.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
-      await p.waitForFunction(() => document.querySelector('#profileMessage').textContent.includes('sẵn sàng'));
+      /* Chọn ảnh là MỞ HỘP CẮT (cz-auth.js cropDialog) và chờ người dùng quyết —
+         đó là hành vi đúng, không phải treo. Bài kiểm bấm "Dùng ảnh này" như
+         người dùng thật rồi mới chờ thông báo. */
+      await p.waitForSelector('#czCrDone', { timeout: 15000 });
+      await p.click('#czCrDone');
+      /* đã cắt trong hộp ⇒ lời nhắn "Đã cắt ảnh…"; không cắt (tự cắt 256) thì
+         "Ảnh đã sẵn sàng…". Chấp nhận cả hai — điều cần khoá là KHÔNG treo và
+         có ảnh để lưu. */
+      await p.waitForFunction(() => /Đã cắt ảnh|Ảnh đã sẵn sàng/.test(document.querySelector('#profileMessage').textContent), null, { timeout: 20000 });
       await p.click('#saveProfile');
       await p.waitForFunction(() => document.querySelector('#profileMessage').textContent.includes('Đã lưu'));
       assert.ok(st.store.profile.avatar.startsWith('data:image/jpeg;base64,'), width + 'px: ảnh phải nén về jpeg trước khi lưu');
@@ -336,6 +353,7 @@ const MEASURE = () => {
           justify: getComputedStyle(head).justifyContent, gap: hr.right - padR - cr.right,
           closeW: cr.width, foot: !!d.querySelector('.space-dialog-foot .btn'), ibo: !!d.querySelector('.ibo'),
           cx: d.getBoundingClientRect().x + d.getBoundingClientRect().width / 2, vw: innerWidth,
+          contentW: Math.min(document.documentElement.clientWidth, document.documentElement.scrollWidth),
           items: d.querySelectorAll('.shelf-choice-item').length,
           nestedScroll: (() => { const l = d.querySelector('.shelf-choice-list'); return l ? getComputedStyle(l).overflowY : 'none'; })()
         };
@@ -347,7 +365,9 @@ const MEASURE = () => {
       assert.ok(sm.closeW >= 32, width + 'px: nút đóng hộp chọn tủ phải ≥32px');
       assert.equal(sm.ibo, false, width + 'px: không được dùng .ibo (biến --rd-* chỉ có ở trang đọc)');
       assert.equal(sm.foot, true, width + 'px: nút "Xong" phải nằm ở chân hộp');
-      assert.ok(Math.abs(sm.cx - sm.vw / 2) <= 1, width + 'px: hộp chọn tủ không nằm giữa màn hình');
+      /* cùng lý do như hộp tủ ở vòng A: <dialog> căn theo VÙNG NỘI DUNG
+         (scrollbar-gutter giữ chỗ thanh cuộn), nên mốc so là contentW. */
+      assert.ok(Math.abs(sm.cx - sm.contentW / 2) <= 1, width + 'px: hộp chọn tủ không nằm giữa vùng nội dung (lệch ' + (sm.cx - sm.contentW / 2).toFixed(1) + 'px)');
       assert.equal(sm.nestedScroll, 'visible', width + 'px: danh sách chọn tủ không được cuộn lồng trong hộp đã cuộn');
       /* bấm một tủ → trạng thái LẬT ngay tại chỗ, hộp không đóng. Truyện này đã nằm
          trong tủ nên cú bấm sẽ bỏ ra: kiểm theo hướng lật, đừng giả định là thêm vào. */
@@ -392,7 +412,8 @@ async function wireMocks(ctx, p, { shelves }) {
   }, { user, slug });
   await ctx.route('**/*', async (route) => {
     const req = route.request(), u = new URL(req.url());
-    if (u.host === 'localhost:8000') return route.continue();
+    /* mọi request KHÔNG phải /api/* thì trả cho dev_server; /api/* giả lập ngay dưới */
+    if (!u.pathname.startsWith('/api/')) return route.continue();
     let data = {}, status = 200;
     if (u.pathname === '/api/registry') data = reg;
     if (u.pathname === '/api/auth/me') data = { ok: true, user };

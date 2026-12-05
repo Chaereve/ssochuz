@@ -27,3 +27,6 @@ docs/mockups/data
 # hành nằm ở assets/fonts/ và CÓ trong git.
 mockup/fonts/
 .fontlab/
+
+# bản xem trước / nháp cục bộ — không lên Git
+_scratch/

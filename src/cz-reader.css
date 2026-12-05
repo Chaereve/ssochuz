@@ -296,6 +296,25 @@ body.spage .wrap { max-width: 1080px; }
    giá trị) là vùng bấm nhờ lớp phủ ::after — đích to hơn chữ, không thêm hộp, không thêm nút. Mũi tên nhỏ nói trước là bấm được, rê vào mới sáng lên. */
 .info .ikv.has-lnk { position: relative; }
 .info .ikv.has-lnk:hover dt { color: var(--mut); }
+/* Thể loại: nhiều link trong một ô nên không dùng lớp phủ cả ô của .has-lnk.
+   SỬA 05/12/2026: thay chữ gạch chân chấm (xuống dòng lộn xộn, trông như chữ
+   thường bị gạch) bằng CHIP nhỏ — cùng ngôn ngữ hình với nhãn trên thẻ trang
+   chủ. Chip tự xuống hàng, cách nhau 6px, chạm được ≥24px trên máy cảm ứng. */
+/* 05/12/2026 — đích neo #thong-tin (nhãn "+N" trên thẻ trỏ tới). Thẻ rỗng,
+   không chiếm chỗ; scroll-margin-top để thanh đầu trang không che mất hàng
+   "Thể loại" khi trang tự cuộn tới. */
+.anchor { display: block; height: 0; overflow: hidden; scroll-margin-top: 72px; }
+.anchor:target { scroll-margin-top: 72px; }
+.info dd .gchip { display: inline-flex; align-items: center; min-height: 22px; margin: 0 6px 6px 0;
+  padding: 0 8px; border: 1px solid var(--bd); border-radius: 5px; background: color-mix(in srgb, var(--surf3) 45%, transparent);
+  color: var(--mut); font-size: 12px; line-height: 1; white-space: nowrap;
+  transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
+.info dd .gchip:last-child { margin-right: 0; }
+.info dd .gchip:hover, .info dd .gchip:focus-visible { color: var(--txt); border-color: var(--bd2);
+  background: color-mix(in srgb, var(--surf3) 85%, transparent); }
+/* Máy cảm ứng: nới vùng chạm, GIỮ nguyên cỡ chữ — 12.5px là cỡ "lửng" đã bị
+   cấm toàn site (t_skeleton), và chip vốn đã đọc tốt ở 11px nhờ in đậm nhẹ. */
+@media (pointer: coarse) { .info dd .gchip { min-height: 26px; } }
 @media (max-width: 860px) {
 .info .igrid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; row-gap: 18px;
     padding-bottom: 16px; }
@@ -998,3 +1017,8 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 @media (max-width: 560px) {
   .sgrp h5 { font-size: 11px; }
   .ibo { height: 40px; } }
+
+/* Bộ CHƯA có chương (01/12/2026): tab “Danh sách chương” trước đây để trống —
+   chỉ còn ô tìm + nút Cũ nhất + Tới chương, trông như hỏng. Nay #chapBar bị ẩn
+   (xem renderChapters() trong src/cz-story.js) và chỉ còn một dòng mời theo dõi. */
+.chnone { margin: 18px 2px 6px; color: var(--mut); font-size: 14px; line-height: 1.6; }

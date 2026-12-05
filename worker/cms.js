@@ -1,5 +1,8 @@
 import { pushTopics, pushAudience } from './push-audience.js';
 import { profileId } from './member-spaces.js';
+/* Chuyển dữ liệu người dùng ra khỏi Supabase (05/12/2026) — 3 bước, xem đầu
+   worker/uid-migrate.js. Tách tệp cho dễ đọc và để test gọi thẳng. */
+import { buildUidMap, readUidMap, learnUidMapping, migratePersonal, rewriteOwners, migrateSpaces, migrationStatus, supabaseDeps, undoOwnerRewrite, remainWork } from './uid-migrate.js';
 import { handleCommunityTocs } from '../community-worker/community.js';
 import { STICKER_BY_ID } from '../src/shared/stickers.js';
 export { MemberSpaces } from './member-spaces.js';
@@ -295,7 +298,7 @@ const handler = {
         return new Response(result.body, { status: result.status, headers: { ...cors, ...JSONH, 'cache-control': 'private, no-store' } });
       }
       /* ---------- mở: chỉ đọc ---------- */
-      if (p === '/' || p === '/api/health') return await health(env, cors);
+      if (p === '/' || p === '/api/health') return await health(env, cors, req);
       if (p === '/api/whoami' || p === '/api/auth') {
         if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
         return json({ ok: true, role: 'super_admin', permissions: ['*'], via: 'key', version: VERSION }, { cors });
@@ -311,6 +314,68 @@ const handler = {
         return await edgeCached(req, cors, EDGE_TTL.schedule, () => getSchedule(env, ctx, cors));
       }
       if (p === '/api/stats' && req.method === 'GET') return await edgeCached(req, cors, EDGE_TTL.stats, () => getStats(env, cors));
+
+      /* ---------- TỦ TRUYỆN + TIẾN ĐỘ ĐỌC TRÊN KV (05/12/2026) -----------
+         Đường thay thế Supabase khi chủ trang đổi provider sang Google trực
+         tiếp (xem worker/uid-migrate.js). BA điều bắt buộc:
+           · uid LẤY TỪ PHIÊN ĐÃ XÁC THỰC, không đọc từ body — nếu tin body thì
+             ai cũng sửa được tủ truyện của người khác bằng một cURL.
+           · KHÔNG cache biên (dữ liệu riêng của từng người).
+           · mỗi người một khoá `pdata:<uid>` nên không phải quét KV. */
+      if (p === '/api/personal' || p === '/api/personal/follow' || p === '/api/personal/progress') {
+        const au = (await userFromReq(req, env)).user;
+        if (!au || !au.uid) return json({ ok: false, error: 'cần đăng nhập' }, { status: 401, cors });
+        if (!env.CZ_KV) return noKV(cors);
+        const key = 'pdata:' + au.uid;
+        let doc = null;
+        try { doc = await env.CZ_KV.get(key, { type: 'json' }); } catch (e) { doc = null; }
+        doc = doc || { v: 1, follows: {}, progress: {} };
+        doc.follows = doc.follows || {}; doc.progress = doc.progress || {};
+
+        if (p === '/api/personal' && req.method === 'GET') {
+          return json({ ok: true, follows: doc.follows, progress: doc.progress }, { cors, headers: { 'cache-control': 'no-store' } });
+        }
+        if (p === '/api/personal/follow' && req.method === 'POST') {
+          const b = await req.json().catch(() => ({}));
+          const slug = cleanSlug(b && b.slug);
+          if (!slug) return json({ ok: false, error: 'slug không hợp lệ' }, { status: 400, cors });
+          if (b.on) {
+            const r = (b.row && typeof b.row === 'object') ? b.row : {};
+            doc.follows[slug] = {
+              storyId: slug,
+              lastSeenChapterIndex: Math.max(0, Math.min(100000, parseInt(r.lastSeenChapterIndex, 10) || 0)),
+              createdAt: String(r.createdAt || new Date().toISOString()),
+              lastSeenAt: String(r.lastSeenAt || new Date().toISOString()),
+            };
+          } else {
+            delete doc.follows[slug];
+          }
+          doc.at = new Date().toISOString();
+          await env.CZ_KV.put(key, JSON.stringify(doc));
+          return json({ ok: true, follows: doc.follows }, { cors, headers: { 'cache-control': 'no-store' } });
+        }
+        if (p === '/api/personal/progress' && req.method === 'POST') {
+          const b = await req.json().catch(() => ({}));
+          const r = (b && b.row) || {};
+          const slug = cleanSlug(r.storyId);
+          const ch = Math.max(0, Math.min(100000, parseInt(r.chapterIndex, 10) || 0));
+          if (!slug || !ch) return json({ ok: false, error: 'thiếu storyId/chapterIndex' }, { status: 400, cors });
+          doc.progress[slug] = {
+            storyId: slug,
+            chapterId: String(r.chapterId || ('ch-' + ch)).slice(0, 40),
+            chapterIndex: ch,
+            scrollPercent: Math.max(0, Math.min(100, Number(r.scrollPercent) || 0)),
+            completedAt: r.completedAt || null,
+            updatedAt: String(r.updatedAt || new Date().toISOString()),
+          };
+          doc.at = new Date().toISOString();
+          await env.CZ_KV.put(key, JSON.stringify(doc));
+          /* Trả CẢ follows: client dùng phản hồi này để thay state, thiếu
+             follows là nó tưởng vừa mất tủ truyện (test bắt được). */
+          return json({ ok: true, follows: doc.follows, progress: doc.progress }, { cors, headers: { 'cache-control': 'no-store' } });
+        }
+        return json({ ok: false, error: 'phương thức không hỗ trợ' }, { status: 405, cors });
+      }
 
       /* ---------- số liệu xếp hạng: đếm lượt đọc / bình chọn ----------
          Lượt đọc KHÔNG xoá cache (người đọc đông mà mỗi lượt lại xoá thì cache
@@ -442,6 +507,88 @@ const handler = {
         /* từng GET book/img vẫn materialize đúng nên không cần purge cache biên */
         return await migrateOverflowRun(req, env, cors);
       }
+      /* ---- CHUYỂN DỮ LIỆU NGƯỜI DÙNG RA KHỎI SUPABASE (05/12/2026) ------
+         Ba bước tách rời, mỗi bước gọi được nhiều lượt và có dryRun. Chủ
+         trang bấm nút trong /admin → tab Kiểm tra dữ liệu, không gõ lệnh.
+         Lý do phải có: uid do Supabase cấp (UUID) KHÁC sub Google, nên đổi
+         provider mà không chuyển là bình luận mất chủ, phiếu bầu lại được,
+         tủ truyện trống. tests/t_uid_switch.mjs chứng minh sự khác nhau đó. */
+      if (p === '/api/admin/uidmap' && req.method === 'POST') {
+        if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
+        const b = await req.json().catch(() => ({}));
+        try {
+          const r = await buildUidMap(env, { dryRun: !!(b && b.dryRun), perPage: 200 });
+          await logAct(env, 'dựng bảng ánh xạ uid: ' + r.mapped + '/' + r.total + ' người'
+            + (r.missing.length ? ', ' + r.missing.length + ' người chưa ánh xạ' : ' · sẵn sàng'), req, { kind: 'he-thong' });
+          return json(r, { cors, headers: { 'cache-control': 'no-store' } });
+        } catch (e) { return json({ ok: false, error: e.message }, { status: 409, cors }); }
+      }
+      if (p === '/api/admin/uidmap' && req.method === 'GET') {
+        if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
+        return json({ ok: true, status: await migrationStatus(env), deps: await supabaseDeps(env), map: await readUidMap(env) }, { cors, headers: { 'cache-control': 'no-store' } });
+      }
+      if (p === '/api/admin/uid-migrate' && req.method === 'POST') {
+        if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
+        const b = await req.json().catch(() => ({}));
+        try {
+          const r = await migratePersonal(env, { dryRun: !!(b && b.dryRun), limit: Number(b && b.limit) || 40, force: !!(b && b.force) });
+          if (r.ok && !r.dryRun) {
+            await logAct(env, 'chép tủ truyện + tiến độ: ' + r.written + ' người mới, ' + r.merged + ' gộp'
+              + (r.upcoming ? ' · còn ' + r.upcoming : ' · xong'), req, { kind: 'he-thong' });
+          }
+          return json(r, { cors: cors, status: r.ok ? 200 : 409, headers: { 'cache-control': 'no-store' } });
+        } catch (e) { return json({ ok: false, error: e.message }, { status: 409, cors }); }
+      }
+      if (p === '/api/admin/uid-rewrite' && req.method === 'POST') {
+        if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
+        const b = await req.json().catch(() => ({}));
+        try {
+          const r = await rewriteOwners(env, { dryRun: !!(b && b.dryRun), only: String((b && b.only) || ''), force: !!(b && b.force) });
+          /* đổi chủ phiếu/đánh giá ⇒ số trên trang chủ phải tính lại */
+          if (r.ok && !r.dryRun && (r.voters || r.rates)) {
+            await edgePurge(org + '/api/stats');
+            await edgePurge(org + '/api/registry');
+          }
+          if (r.ok && !r.dryRun) {
+            await logAct(env, 'đổi chủ dữ liệu cũ: ' + r.comments + ' bình luận, ' + r.rates + ' điểm, ' + r.voters + ' phiếu', req, { kind: 'he-thong' });
+          }
+          return json(r, { cors: cors, status: r.ok ? 200 : 409, headers: { 'cache-control': 'no-store' } });
+        } catch (e) { return json({ ok: false, error: e.message }, { status: 409, cors }); }
+      }
+      /* "còn phải làm gì" — nút Lưu provider và nút Chạy tất cả cùng dùng */
+      if (p === '/api/admin/uid-remain' && req.method === 'GET') {
+        if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
+        try {
+          const r = await remainWork(env);
+          return json(r, { cors: cors, status: r.ok ? 200 : 409, headers: { 'cache-control': 'no-store' } });
+        } catch (e) { return json({ ok: false, error: e.message }, { status: 409, cors }); }
+      }
+      if (p === '/api/admin/uid-undo' && req.method === 'POST') {
+        if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
+        const b = await req.json().catch(() => ({}));
+        try {
+          const r = await undoOwnerRewrite(env, { dryRun: !!(b && b.dryRun) });
+          if (r.ok && !r.dryRun) {
+            await edgePurge(org + '/api/stats');
+            await logAct(env, 'LÙI đổi chủ bình luận: ' + r.undone + ' câu'
+              + ((r.failed || []).length ? ', ' + r.failed.length + ' lỗi' : ''), req, { kind: 'he-thong' });
+          }
+          return json(r, { cors: cors, status: r.ok ? 200 : 409, headers: { 'cache-control': 'no-store' } });
+        } catch (e) { return json({ ok: false, error: e.message }, { status: 409, cors }); }
+      }
+      if (p === '/api/admin/uid-spaces' && req.method === 'POST') {
+        if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
+        const b = await req.json().catch(() => ({}));
+        try {
+          const r = await migrateSpaces(env, { dryRun: !!(b && b.dryRun), limit: Number(b && b.limit) || 40, force: !!(b && b.force) });
+          if (r.ok && !r.dryRun) {
+            await logAct(env, 'chuyển hồ sơ thành viên: ' + r.moved + ' người'
+              + (r.empty ? ', ' + r.empty + ' chưa có hồ sơ' : '')
+              + (r.failed.length ? ', ' + r.failed.length + ' lỗi' : '') + (r.done ? ' · xong' : ' · còn'), req, { kind: 'he-thong' });
+          }
+          return json(r, { cors: cors, status: r.ok ? 200 : 409, headers: { 'cache-control': 'no-store' } });
+        } catch (e) { return json({ ok: false, error: e.message }, { status: 409, cors }); }
+      }
       if (p === '/api/admin/mirror-images' && req.method === 'POST') {
         /* sao lưu ảnh NGOÀI về kho của mình (1.17.0). Đổi link bìa trong
            registry nên phải purge cache biên của registry. */
@@ -524,7 +671,18 @@ const handler = {
     /* 1) chương hẹn giờ tới mốc → cập nhật lại số chương trong registry + báo
           đẩy “chương mới” cho người theo dõi
        2) rút hàng đợi thông báo đẩy (tối đa 45 tin mỗi lần) */
-    ctx.waitUntil(publishDueChapters(env).then(() => healStaleUpdated(env)).then(() => drainPushQueue(env)).catch(() => {}));
+    /* 02/12/2026 · MỘT LƯỢT ĐỌC `registry` CHO CẢ CRON.
+       Bản cũ: publishDueChapters đọc registry, rồi healStaleUpdated đọc LẦN
+       NỮA ⇒ 144 lượt cron/ngày tốn 288 lượt đọc KV chỉ để lấy cùng một tài
+       liệu. Nay đọc một lần ở đây (chỉ khi cron thật sự có việc) rồi truyền
+       xuống; đọc hụt thì mỗi hàm tự đọc lại như cũ, hành vi không đổi. */
+    ctx.waitUntil((async () => {
+      let reg = null;
+      try { reg = await env.CZ_KV.get('registry', { type: 'json' }); } catch (e) { reg = null; }
+      await publishDueChapters(env, reg);
+      await healStaleUpdated(env, { reg });
+      await drainPushQueue(env);
+    })().catch(() => {}));
   },
 };
 
@@ -835,7 +993,17 @@ async function pushSub(req, env, cors) {
   let ownerId = '';
   if (body.account === true) {
     const auth = await userFromReq(req, env);
-    if (!auth.user || !auth.user.uid || auth.source !== 'supabase') return json({ ok: false, error: 'Cần phiên Supabase hợp lệ' }, { status: 401, cors });
+    /* Nhận CẢ HAI nguồn: `session` (token Worker tự ký — đường chính, sống 30
+       ngày) và `supabase` (access token Supabase). Bản cũ chỉ nhận `supabase`
+       ⇒ khi bỏ Supabase (chủ trang chuyển sang Google trực tiếp) thì bật thông
+       báo đẩy theo tài khoản sẽ hỏng mà không ai thấy ngay.
+       ⚠ SỬA 05/12/2026: câu cũ ở đây nói "uid ở hai đường là CÙNG một giá trị
+       (sub của Google)" — SAI. Đường Supabase trả UUID nội bộ. Vì vậy đăng ký
+       cũ mang UUID sẽ không khớp sau khi đổi provider; bước 3 của
+       worker/uid-migrate.js chép lại `ownerId` cho đúng. */
+    if (!auth.user || !auth.user.uid || (auth.source !== 'session' && auth.source !== 'supabase')) {
+      return json({ ok: false, error: 'Cần đăng nhập để bật thông báo theo tài khoản' }, { status: 401, cors });
+    }
     ownerId = auth.user.uid;
   }
   const keys = body.keys || {};
@@ -917,11 +1085,11 @@ function pushChapName(chapTitle) {
      · sửa lại số chương trong registry (thẻ truyện ngoài web hiện “N chương”)
      · báo đẩy “chương mới” ĐÚNG lúc lên sóng (chứ không phải lúc bấm hẹn giờ)
    Chỉ đụng tới những bộ có ghi chú hẹn giờ trong registry nên rất nhẹ. */
-async function publishDueChapters(env) {
+async function publishDueChapters(env, regIn) {
   const stat = { books: 0, published: 0, pushed: 0 };
   if (!env.CZ_KV) return stat;
-  let reg = null;
-  try { reg = await env.CZ_KV.get('registry', { type: 'json' }); } catch (e) { return stat; }
+  let reg = regIn || null;
+  if (!reg) { try { reg = await env.CZ_KV.get('registry', { type: 'json' }); } catch (e) { return stat; } }
   if (!reg || !Array.isArray(reg.lib)) return stat;
   const due = reg.lib.filter((n) => n && n.slug && (n.schedNext || n.pending));
   stat.books = due.length;
@@ -1278,6 +1446,93 @@ function registrySchedOk(x) {
   if (!x || typeof x !== 'object' || Array.isArray(x)) return false;
   return String(x.slug || '').trim() !== '' || String(x.title || '').trim() !== '';
 }
+/* ===== KIỂM TRA KIỂU + ĐỘ DÀI TỪNG TRƯỜNG CỦA REGISTRY, VÀ CHẶN TRÙNG SLUG =====
+   Vì sao (02/12/2026): cleanRegistry mới chỉ bỏ DÒNG RÁC (`null`, số, object
+   không slug). Probe gửi 6 dòng quá khổ (slug 5 000 ký tự, title là object,
+   chapters là chuỗi, lib thành object, …) thì CẢ 6 đều lọt vào KV. Hậu quả
+   không nổ ngay mà ẩn: `chapters: "12"` khiến vòng so sánh `Number(...)` coi
+   như 12 chương nhưng nơi khác lại cộng chuỗi; slug lạ có ký tự lạ làm trang
+   truyện 404 hàng loạt; hai dòng CÙNG slug (kể cả `Truyện` ≠ `truyện` ở URL)
+   làm danh sách in hai lần cùng một bộ, sửa bộ này lại ghi đè bộ kia.
+   Cách xử: THẨM ĐỊNH theo kiểu, và với slug/title/nhãn quá dài thì CẮT bớt
+   (giữ dữ liệu, admin thấy ngay khi lưu) chứ không ném 400 — một dòng hỏng
+   không được làm hỏng cả lần lưu của 100 bộ khác. Riêng trùng slug thì BỎ dòng
+   sau (giữ dòng đầu, dòng đầu thường là bản người dùng vừa sửa) và báo số bỏ.
+   Trả { reg, dropped, fixed } — `fixed` đếm trường bị sửa kiểu/cắt bớt để
+   putKV trả về cho admin. */
+const REG_LIMIT = {
+  slug: 120,          // đủ cho slug tiếng Việt dài nhất thực tế (78 ký tự)
+  title: 200,
+  author: 120,
+  cover: 600,         // URL ảnh (có thể là data: của ảnh bìa đã nén)
+  countLabel: 40,
+  genre: 60,
+  status: 40,
+};
+function regStr(v, max) {
+  if (v === null || v === undefined) return null;
+  let s;
+  if (typeof v === 'string') s = v;
+  else if (typeof v === 'number' && Number.isFinite(v)) s = String(v);
+  else return null;                       // object/boolean/mảng → không dùng được
+  s = s.replace(/[\u0000-\u001F\u007F]/g, ' ').trim();  // bỏ ký tự điều khiển
+  if (!s) return '';
+  return s.length > max ? s.slice(0, max) : s;
+}
+/* Slug phải ĐI ĐƯỢC trên URL: chữ thường, số, dấu gạch; giữ nguyên chuỗi nếu
+   đã đúng để không phá link cũ. Slug có ký tự lạ → giữ nguyên bản gốc nhưng
+   KHÔNG nhận (trả null) vì trang truyện sẽ 404; dòng đó bị bỏ như dòng rác. */
+function regSlugOk(s) { return /^[a-z0-9][a-z0-9._-]*$/.test(s); }
+function registryRowFix(m, fixes) {
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return null;
+  let bad = false;
+  /* trường kiểu hỏng thì XOÁ rồi điền lại bên dưới (title thiếu ⇒ lấy slug;
+     các trường phụ thiếu thì bỏ hẳn) — TUYỆT ĐỐI không bỏ cả bộ vì một trường */
+  ['slug', 'title', 'author', 'cover', 'countLabel', 'genre', 'status'].forEach((k) => {
+    if (!(k in m)) return;
+    const s = regStr(m[k], REG_LIMIT[k]);
+    if (s === null) { fixes.push(k); delete m[k]; return; }   // kiểu hỏng
+    if (s !== m[k]) { fixes.push(k); m[k] = s; }              // cắt/normalize
+  });
+  if (!m.slug) return null;
+  /* Slug là KHOÁ của bộ trên URL ⇒ chuẩn hoá về chữ thường ngay lúc ghi. Nhờ đó
+     `Truyện` và `truyen` không thể cùng tồn tại (bản cũ: hai dòng cùng một bộ,
+     danh sách in hai lần, sửa bộ này ghi đè bộ kia) mà không phải từ chối link
+     cũ — slug trong KV vốn đã viết thường nên không có gì đổi nghĩa. */
+  if (m.slug !== m.slug.toLowerCase()) { fixes.push('slug:case'); m.slug = m.slug.toLowerCase(); }
+  if (!regSlugOk(m.slug)) return null;         // slug không dùng được trên URL
+  if (!m.title) m.title = m.slug;              // thiếu tên ⇒ lấy slug, đừng bỏ bộ
+  /* số: chapters/pending/likes/views phải là số nguyên ≥ 0; chuỗi số thì đổi */
+  ['chapters', 'pending', 'likes', 'views'].forEach((k) => {
+    if (!(k in m)) return;
+    const n = Number(m[k]);
+    if (!Number.isFinite(n) || n < 0) { fixes.push(k); delete m[k]; return; }
+    const i = Math.floor(n);
+    if (i !== m[k]) { fixes.push(k); m[k] = i; }
+  });
+  /* `updated` phải là chuỗi ngày đọc được — nơi khác cắt 10 ký tự để so sánh */
+  if ('updated' in m) {
+    const u = regStr(m.updated, 40);
+    if (!u) { fixes.push('updated'); delete m.updated; } else if (u !== m.updated) { fixes.push('updated'); m.updated = u; }
+  }
+  /* visibility/pubStatus: chuỗi nằm trong danh sách trạng thái web hiểu */
+  if ('visibility' in m) {
+    const v = regStr(m.visibility, 20);
+    if (v !== 'private' && v !== 'unlisted' && v !== 'public') { fixes.push('visibility'); delete m.visibility; }
+    else if (v !== m.visibility) { fixes.push('visibility'); m.visibility = v; }
+  }
+  return { row: m, bad: bad };
+}
+function dedupeBySlug(list, dropped) {
+  const seen = new Set();
+  return list.filter((m) => {
+    const k = String(m.slug).toLowerCase();   // `Truyện` và `truyen` là MỘT bộ trên URL
+    if (seen.has(k)) { dropped.push(m.slug); return false; }
+    seen.add(k);
+    return true;
+  });
+}
+
 function cleanRegistry(reg) {
   const dropped = { total: 0 };
   if (!reg || typeof reg !== 'object' || Array.isArray(reg)) return { reg, dropped };
@@ -1292,6 +1547,20 @@ function cleanRegistry(reg) {
   dropRows('lib', registryRowOk);
   dropRows('slides', registryRefOk);
   dropRows('editorChoice', registryRefOk);
+  /* kiểu/độ dài từng trường + chặn trùng slug (khác hoa-thường vẫn là trùng) */
+  const fixes = [], dupes = [];
+  if (Array.isArray(out.lib)) {
+    const before = out.lib.length;
+    out.lib = out.lib
+      .map((m) => { const r = registryRowFix(m, fixes); if (r && r.bad) dropped.fixedKind = (dropped.fixedKind || 0) + 1; return r && r.row; })
+      .filter(Boolean);
+    if (out.lib.length !== before) { dropped.lib = (dropped.lib || 0) + (before - out.lib.length); dropped.total += before - out.lib.length; }
+    const n = out.lib.length;
+    out.lib = dedupeBySlug(out.lib, dupes);
+    if (out.lib.length !== n) { dropped.lib = (dropped.lib || 0) + (n - out.lib.length); dropped.total += n - out.lib.length; dropped.duplicateSlug = dupes.slice(0, 20); }
+  }
+  if (fixes.length) dropped.fixed = fixes.length;
+  if (dupes.length) dropped.duplicateSlug = dupes.slice(0, 20);
   if (out.schedule && typeof out.schedule === 'object' && Array.isArray(out.schedule.items)) {
     const before = out.schedule.items.length;
     out.schedule = Object.assign({}, out.schedule, {
@@ -1459,7 +1728,14 @@ async function purgeChapterCache(org, rawSlug, idx, all) {
 }
 async function getKV(env, key, cors, cacheSec, mode) {
   if (!env.CZ_KV) return noKV(cors);
-  const { value, metadata } = await env.CZ_KV.getWithMetadata(key, { type: 'text' });
+  /* LỖI ĐÃ SỬA (05/12/2026): destructure thẳng `getWithMetadata(...)` mà không
+     kiểm kết quả. Khi khoá CHƯA CÓ, Cloudflare KV trả `null` ⇒
+     "Cannot destructure property 'value' of null" ⇒ 500 cho CẢ /api/registry,
+     tức TOÀN BỘ TRANG TRẮNG, và câu lỗi không nói gì về nguyên nhân thật.
+     Chỉ cần deploy lần đầu với KV mới/rỗng là trúng ngay. Nay kiểm trước. */
+  const got = await env.CZ_KV.getWithMetadata(key, { type: 'text' }).catch(() => null);
+  const value = got ? got.value : null;
+  const metadata = got ? got.metadata : null;
   if (value == null) return json({ ok: false, error: 'chưa có dữ liệu cho khoá ' + key }, { status: 404, cors });
   let publicValue = value;
   if (key === 'registry') {
@@ -1708,7 +1984,11 @@ async function getBookPublic(req, env, cors) {
   }
   return await edgeCached(req, cors, EDGE_TTL.book, async () => {
     if (!env.CZ_KV) return noKV(cors);
-    const { value, metadata } = await env.CZ_KV.getWithMetadata('book:' + slug, { type: 'text' });
+    /* Cùng bệnh với getKV(): destructure khi KV trả null ⇒ 500 thay vì 404,
+       và trang đọc truyện trắng. Kiểm trước. */
+    const gotMeta = await env.CZ_KV.getWithMetadata('book:' + slug, { type: 'text' }).catch(() => null);
+    const value = gotMeta ? gotMeta.value : null;
+    const metadata = gotMeta ? gotMeta.metadata : null;
     if (value == null) return json({ ok: false, error: 'chưa có dữ liệu cho khoá book:' + slug }, { status: 404, cors });
     const got = await materializeBookChecked(env, value, slug);
     /* KV có khoá mà không đọc được ⇒ 502 kèm tên biến thiếu (KHÔNG phải 404:
@@ -2355,7 +2635,8 @@ async function healStaleUpdated(env, opts) {
   try {
     if (budgetCredits(env) - _buf.size < 4) return { ok: false, why: 'quota' };
   } catch (e) { /* không đo được thì cứ chạy: chữa ngày quan trọng hơn */ }
-  const reg = await env.CZ_KV.get('registry', { type: 'json' });
+  let reg = (opts && opts.reg) || null;
+  if (!reg) reg = await env.CZ_KV.get('registry', { type: 'json' });
   if (!reg || !Array.isArray(reg.lib) || !reg.lib.length) return { ok: false, why: 'no-registry' };
   const lib = reg.lib.filter((n) => n && n.slug);
   /* con trỏ chạy vòng để mỗi lượt soi một khúc khác nhau, hết danh sách thì
@@ -3193,10 +3474,46 @@ async function adminVotesReset(req, env, cors) {
    /api/health từ domain khác bằng fetch — nếu response thiếu
    Access-Control-Allow-Origin thì trình duyệt CHẶN kết quả (dù status 200),
    fetch ném "Failed to fetch" và admin báo nhầm là Worker chưa deploy. */
-async function health(env, cors) {
+/* 02/12/2026 · CACHE `health()` TRONG RAM 20 GIÂY.
+   Không có cache, mỗi lượt mở trang quản trị + mỗi phút của dịch vụ theo dõi
+   là 3 lượt đọc KV (registry, stats, ghim Supabase). Trang quản trị tự hỏi lại
+   theo nhịp, nhiều tab mở cùng lúc là nhân lên. Bản trong RAM chỉ phục vụ câu
+   hỏi *cùng isolate* trong 20 giây; số liệu trong đó vốn đã là ảnh chụp nên
+   không ai thấy gì khác. Lượt gọi `?fresh=1` (nút “làm mới”) bỏ qua cache.
+   Lỗi bất kỳ ⇒ trả bản mới, KHÔNG giữ cache hỏng. */
+let _healthAt = 0;
+let _healthBody = null;
+/* Dấu nhận dạng “cùng một môi trường” cho cache health(). Không dùng tham chiếu
+   `env` (meteredEnv bọc lại mỗi request ⇒ object mới) cũng không dùng
+   `env.CZ_KV` (proxy mới mỗi lượt). Gắn một chuỗi ngẫu nhiên lên ENV GỐC ở lần
+   gặp đầu tiên — chuỗi này sống cùng env, nên mọi request tới cùng env đều
+   đọc ra như nhau, còn env giả của bài kiểm thì khác nhau. */
+let _healthEnvTag = '';
+async function health(env, cors, req) {
   if (!env.CZ_KV) return json({ ok: true, version: VERSION, kv: false, books: 0, novels: 0, regRev: '', lastWrite: '', now: new Date().toISOString(), adminConfigured: !!adminKey(env), hint: 'chưa bind CZ_KV' }, { cors });
   /* Mốc ghi gần nhất nay nằm trong metadata của chính `registry` — bỏ hẳn khoá
      `_last` (mỗi thao tác lưu trước đây tốn thêm 1 lượt GHI chỉ để ghi mốc). */
+  let fresh = false;
+  try { fresh = new URL((req && req.url) || 'https://x/').searchParams.get('fresh') === '1'; } catch (e) { fresh = false; }
+  /* Cache khoá theo KHOÁ KV GỐC, không theo object `env`: mỗi request đi qua
+     meteredEnv() nên `env` là object BỌC MỚI mỗi lượt — so theo `env` thì không
+     bao giờ trúng (đo được: 3 lượt gọi = 9 lượt đọc KV). `env.CZ_KV` là cùng
+     một tham chiếu trên production; trong bài kiểm, mỗi env giả có KV riêng nên
+     vẫn tách đúng (8 khẳng định health của t_worker không còn nhận bản cũ). */
+  /* Thẻ gắn lên CHÍNH khoá KV GỐC (đi xuyên proxy bằng cách gán thuộc tính — proxy
+     chuyển tiếp set xuống target). Nhờ vậy mọi request cùng một khoá KV đọc ra
+     cùng thẻ, dù `env` và `env.CZ_KV` đều là object mới mỗi lượt. */
+  let envTag = '';
+  try {
+    const kvTarget = env.CZ_KV;
+    if (!kvTarget.__czHealthTag) {
+      kvTarget.__czHealthTag = 'e' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    }
+    envTag = String(kvTarget.__czHealthTag);
+  } catch (e) { envTag = ''; }
+  if (!fresh && _healthBody && _healthEnvTag === envTag && Date.now() - _healthAt < 20000) {
+    return json(_healthBody, { cors, headers: { 'cache-control': 'no-store', 'x-cz-health': 'ram' } });
+  }
   const regMeta = await env.CZ_KV.getWithMetadata('registry', { type: 'json' }).catch(() => ({ value: null, metadata: null }));
   const last = (regMeta && regMeta.metadata && regMeta.metadata.saved) || '';
   const reg = regMeta && regMeta.value;
@@ -3212,7 +3529,7 @@ async function health(env, cors) {
     views += ((it.base || {}).views || 0) + ((it.got || {}).views || 0);
     votes += Math.max(0, ((it.base || {}).votes || 0) + ((it.got || {}).votes || 0));
   });
-  return json({
+  const body = {
     ok: true, version: VERSION, kv: true, books, adminConfigured: !!adminKey(env), regRev: (reg && reg.rev) || '',
     novels: reg ? (reg.lib || []).length : 0, lastWrite: last, now: new Date().toISOString(),
     stats: {
@@ -3244,7 +3561,9 @@ async function health(env, cors) {
         mail: (!!env.RESEND_API_KEY && !!env.MAIL_FROM) || !!env.MAIL_TO,
       };
     })(),
-  }, { cors });
+  };
+  _healthBody = body; _healthAt = Date.now(); _healthEnvTag = envTag;
+  return json(body, { cors });
 }
 async function getSchedule(env, ctx, cors) {
   if (!env.CZ_KV) return noKV(cors);
@@ -3363,6 +3682,78 @@ let _bufStart = 0;           /* lúc thay đổi ĐẦU TIÊN còn đang đệm 
 let _chain = Promise.resolve();  /* hàng đợi đọc–sửa–ghi khoá `stats` */
 let _swUsed = 0;             /* đã ghi khoá `stats` bao nhiêu lượt trong ngày */
 let _swDay = '';
+/* ===== HÀNG ĐỢI PHIẾU BẦU (02/12/2026) =====================================
+   Bản trước: mỗi cú bấm thích là MỘT vòng đọc–sửa–ghi khoá `stats` (1 đọc +
+   1 ghi KV). Một chương hot có 200 lượt thích trong buổi tối ⇒ 400 lượt chạm
+   KV chỉ cho khoá đó, cộng với nhịp ghi số liệu ⇒ hết hạn mức ghi 1.000/ngày
+   (xem docs/free-tier-verification.md). Nay phiếu nằm trong HÀNG ĐỢI trong
+   RAM, gộp theo (slug, chương, who) và ghi chung một lượt với lượt đọc:
+     · bấm thích → trả lời NGAY từ hàng đợi (người đọc không phải chờ KV);
+     · người đọc thấy số của mình ngay (publicStat cộng phần đang đệm);
+     · KHÔNG mất dữ liệu: bản thân phiếu là “ý định cuối cùng” nên bấm–
+       bỏ–bấm chỉ còn một dòng; hàng đợi đi theo nhịp flushStats sẵn có
+       (web đông / hẹn giờ / giữ quá 10 phút).
+   Khoá: slug + '\u0000' + ch + '\u0000' + who  →  { want: 1|0, t }
+   Ngoại lệ: chưa có `CZ_KV` hoặc hàng đợi phình quá VOTEQ_MAX thì ghi thẳng
+   (giữ nguyên đường cũ, không bao giờ để RAM phình vô hạn). */
+const VOTEQ_MAX = 4000;
+let _vq = new Map();         /* "slug\u0000ch\u0000who" -> { slug, ch, who, want, t } */
+let _vqDirty = 0;            /* số khoá đã đổi kể từ lần ghi gần nhất */
+function voteKey(slug, ch, who) { return slug + '\u0000' + ch + '\u0000' + who; }
+function queueVote(slug, ch, who, want) {
+  const k = voteKey(slug, ch, who);
+  const prev = _vq.get(k);
+  _vq.set(k, { slug, ch, who, want, t: (prev && prev.t) || new Date().toISOString() });
+  if (!prev) _vqDirty++;
+  return _vq.get(k);
+}
+/* số phiếu của một bộ (hoặc một chương) đang nằm trong hàng đợi */
+function queuedVotes(slug, ch) {
+  let n = 0;
+  _vq.forEach((v) => { if (v.slug === slug && (ch ? v.ch === ch : true) && v.want) n++; });
+  return n;
+}
+/* Bản sao của MỘT bộ trong `stats` đã cộng phiếu đang nằm trong hàng đợi —
+   dùng để trả lời con số hiện trên nút mà không phải ghi KV. Chỉ sao chép
+   những bộ có phiếu đang chờ (thường 1–2 bộ) nên không tốn kém. */
+function itemWithQueue(st, slug) {
+  const src = st && st.items ? st.items[slug] : null;
+  const copy = src ? JSON.parse(JSON.stringify(src)) : blankStat();
+  const take = new Map();
+  _vq.forEach((v, k) => { if (v.slug === slug) take.set(k, v); });
+  if (take.size) applyVotes({ items: { [slug]: copy } }, take);
+  return copy;
+}
+/* Áp hàng đợi phiếu lên bản `stats` đã đọc (không tự đọc/ghi — flushStats và
+   postVote dùng chung). Trả số phiếu ĐÃ ĐỔI THẬT (bấm lại ý định cũ thì 0). */
+function applyVotes(st, take) {
+  let n = 0;
+  take.forEach((v) => {
+    const it = statOf(st, v.slug);
+    const vkey = v.ch > 0 ? v.who + '#' + v.ch : v.who;
+    const has = !!it.voters[vkey];
+    if (v.want && !has) {
+      if (Object.keys(it.voters).length < VOTER_CAP) it.voters[vkey] = { t: v.t };
+      it.got.votes += 1;
+      addDay(it, String(v.t).slice(0, 10) || dayStr(), 0, 1);
+      if (v.ch > 0) it.chap[v.ch] = (Number(it.chap[v.ch]) || 0) + 1;
+      n++;
+    } else if (!v.want && has) {
+      /* bỏ phiếu phải trừ vào NGÀY ĐÃ BẤM, không phải hôm nay */
+      const originalDay = String(it.voters[vkey].t || '').slice(0, 10);
+      if (it.days[originalDay]) it.days[originalDay].o = Math.max(0, (Number(it.days[originalDay].o) || 0) - 1);
+      delete it.voters[vkey];
+      it.got.votes = Math.max(0, it.got.votes - 1);
+      if (v.ch > 0) {
+        it.chap[v.ch] = Math.max(0, (Number(it.chap[v.ch]) || 0) - 1);
+        if (!it.chap[v.ch]) delete it.chap[v.ch];
+      }
+      n++;
+    }
+    if (n) it.updatedAt = new Date().toISOString();
+  });
+  return n;
+}
 let _seen = new Set();       /* khử trùng lặp lượt đọc trong cùng isolate */
 let _seenQ = [];
 let _timer = null;           /* hẹn giờ ghi phần đang đệm, phòng khi không còn request nào nữa */
@@ -3487,32 +3878,43 @@ function addDay(it, day, v, o) {
    KHÔNG ném lỗi ra ngoài: hết hạn mức KV (429) thì lượt đọc chỉ chậm lại,
    không được làm trang đọc báo lỗi. */
 async function flushStats(env) {
-  if (!env.CZ_KV || !_buf.size) return 0;
-  const count = _buf.size;
+  /* 02/12/2026: ghi GỘP lượt đọc + phiếu bầu + điểm sao đang đệm trong MỘT
+     lượt đọc–sửa–ghi khoá `stats` (bản cũ: mỗi cú thích là một lượt riêng,
+     mỗi lượt đổi sao thêm hai lượt). Vẫn dùng chung statsLock nên không đè
+     lên lần ghi khác; lỗi thì nhét lại đệm để khỏi mất số. */
+  if (!env.CZ_KV) return 0;
+  const hasVotes = _vq.size > 0;
+  if (!_buf.size && !hasVotes) return 0;
+  let votes = 0;
   await statsLock(async () => {
-    if (!_buf.size) return;
-    const take = _buf, ops = _bufOps, startAt = _bufStart;
+    const takeBuf = _buf, ops = _bufOps, startAt = _bufStart;
+    const takeVotes = _vq;
     _buf = new Map(); _bufOps = 0; _bufStart = 0; _bufAt = Date.now();
+    _vq = new Map(); _vqDirty = 0;
     try {
       const st = await readStats(env);
       const day = dayStr();
-      for (const [slug, d] of take) {
+      for (const [slug, d] of takeBuf) {
         const it = statOf(st, slug);
         it.got.views += d.v; it.got.votes += d.o;
         addDay(it, day, d.v, d.o);
         it.updatedAt = new Date().toISOString();
       }
-      await writeStats(env, st);
+      votes = applyVotes(st, takeVotes);
+      if (takeBuf.size || votes) await writeStats(env, st);
     } catch (e) {
-      for (const [slug, d] of take) {
+      for (const [slug, d] of takeBuf) {
         const c = _buf.get(slug) || { v: 0, o: 0 };
         c.v += d.v; c.o += d.o; _buf.set(slug, c);
       }
       _bufOps += ops;
       if (!_bufStart) _bufStart = startAt || Date.now();
+      /* phiếu đã bị lấy ra khỏi hàng đợi ⇒ phải trả lại, nếu không người bấm
+         thích sẽ “mất” phiếu cho tới lần bấm sau. Giữ ý định CŨ NHẤT nếu trùng. */
+      takeVotes.forEach((v, k) => { if (!_vq.has(k)) _vq.set(k, v); });
     }
   });
-  return count;
+  return _buf.size ? 0 : votes;
 }
 function seenView(key) {
   if (_seen.has(key)) return true;
@@ -3577,8 +3979,19 @@ async function getStats(env, cors) {
   if (!env.CZ_KV) return noKV(cors);
   const st = await readStats(env);
   const today = dayStr();
+  /* bản sao CHỈ của những bộ đang có phiếu chờ, rồi áp hàng đợi lên đó — nhờ
+     vậy người vừa bấm thích thấy số mới ngay mà KV chưa phải ghi. */
+  const staged = { items: Object.assign({}, st.items) };
+  if (_vq.size) {
+    const touched = new Set();
+    _vq.forEach((v) => touched.add(v.slug));
+    touched.forEach((slug) => {
+      staged.items[slug] = st.items[slug] ? JSON.parse(JSON.stringify(st.items[slug])) : blankStat();
+    });
+    applyVotes(staged, _vq);
+  }
   const items = {};
-  Object.keys(st.items).forEach((slug) => { items[slug] = publicStat(st.items[slug], today); });
+  Object.keys(staged.items).forEach((slug) => { items[slug] = publicStat(staged.items[slug], today); });
   /* N11: + trung bình sao / số lượt đánh giá (KV rateagg:<slug>) — hòa vào cùng
      đáp ứng /api/stats để web KHÔNG phải thêm request mới. */
   await insertRatings(env, items);
@@ -3596,7 +4009,7 @@ async function getStats(env, cors) {
     clone.days[today] = dd;
     items[slug] = publicStat(clone, today);
   }
-  return json({ ok: true, source: 'kv', fetchedAt: new Date().toISOString(), updatedAt: st.updatedAt || '', items },
+  return json({ ok: true, source: 'kv', fetchedAt: new Date().toISOString(), updatedAt: st.updatedAt || '', items, pendingVotes: _vq.size },
     { cors, headers: { 'cache-control': 'public, max-age=0, s-maxage=' + outerTTL(EDGE_TTL.stats) } });
 }
 
@@ -3660,48 +4073,51 @@ async function postVote(req, env, cors) {
   if (!await rateLimit(env, 'rl:vote-ip:' + hash(clientIp(req) || 'x'), 150, 3600, 30)) {
     return json({ ok: false, error: 'thao tác hơi nhanh, thử lại sau ít phút' }, { status: 429, cors });
   }
-  /* đọc–sửa–ghi nằm trong hàng đợi chung (statsLock): lượt ghi số liệu và lượt
-     ghi phiếu không còn đè lên nhau, và KHÔNG phải flushStats trước mỗi phiếu
-     nữa (bản cũ tốn thêm 1 đọc + 1 ghi cho mỗi phiếu). Phần lượt đọc đang đệm
-     trong RAM vẫn nguyên vẹn vì bầu và đọc khác trường — đợt ghi sau cộng vào. */
-  const voted = await statsLock(async () => {
-    const st = await readStats(env);
-    const it = statOf(st, slug);
-    const vkeys = ids.map((x) => (ch > 0 ? x + '#' + ch : x));
-    const vkey = vkeys[0];
-    const existing = vkeys.filter((k) => !!it.voters[k]);
-    let changed = false;
-    if (want && !existing.length) {
-      if (Object.keys(it.voters).length < VOTER_CAP) it.voters[vkey] = { t: new Date().toISOString() };
-      it.got.votes += 1; addDay(it, dayStr(), 0, 1);
-      if (ch > 0) it.chap[ch] = (Number(it.chap[ch]) || 0) + 1;
-      changed = true;
-    } else if (!want && existing.length) {
-      existing.forEach((k) => {
-        // Remove from the original voting day, not today's unrelated votes.
-        const originalDay = String(it.voters[k].t || '').slice(0, 10);
-        if (it.days[originalDay]) it.days[originalDay].o = Math.max(0, (Number(it.days[originalDay].o) || 0) - 1);
-        delete it.voters[k];
-      });
-      it.got.votes = Math.max(0, it.got.votes - existing.length);
-      if (ch > 0) {
-        it.chap[ch] = Math.max(0, (Number(it.chap[ch]) || 0) - existing.length);
-        if (!it.chap[ch]) delete it.chap[ch];
-      }
-      changed = true;
-    }
-    if (changed) { it.updatedAt = new Date().toISOString(); await writeStats(env, st); }
-    return { it, changed };
+  /* ĐẶT PHIẾU VÀO HÀNG ĐỢI (02/12/2026): KHÔNG đọc/ghi KV ngay.
+     Bản cũ: mỗi cú bấm = 1 đọc + 1 ghi khoá `stats`. Một chương hot 200 lượt
+     thích/tối là 400 lượt chạm KV ⇒ cạn hạn mức ghi 1.000/ngày (lượt đọc số
+     liệu + lưu chương cũng đứng theo). Nay phiếu gộp theo (slug, chương, người)
+     và đi ra cùng đợt ghi của flushStats; đổi–đổi lại chỉ còn MỘT dòng.
+     Trả lời NGAY: số hiện trên nút = số đang có + hàng đợi (readStats cộng
+     phần đệm, xem publicStat). Hàng đợi phình quá VOTEQ_MAX thì ghi thẳng. */
+  /* chỉ ĐỌC để biết trạng thái hiện tại ⇒ không cần chiếm statsLock (khoá chỉ
+     dành cho đọc–sửa–ghi); đọc lẫn với một đợt flush đang chạy là chấp nhận
+     được vì kết quả chỉ dùng để hiện số và tính `changed`. */
+  const st0 = await readStats(env);
+  const before = statOf(st0, slug);
+  const keyOf = (x) => (ch > 0 ? x + '#' + ch : x);
+  /* trạng thái TRƯỚC cú bấm này = KV + phiếu đang đệm (nếu chỉ xét KV thì bấm
+     lại lần hai vẫn báo changed:true dù số không đổi — sai với người dùng). */
+  const isQueued = (x) => {
+    const rec = _vq.get(voteKey(slug, ch, x));
+    return rec ? rec.want === 1 : null;
+  };
+  const hasBefore = ids.some((x) => {
+    const q = isQueued(x);
+    return q === null ? !!before.voters[keyOf(x)] : q;
   });
-  const it = voted.it;
-  const changed = voted.changed;
-  const pub = publicStat(it, dayStr());
+  /* ĐẶT: một danh tính (ưu tiên tài khoản). GỠ: MỌI danh tính của người này —
+     người bấm thích lúc ẩn danh (a:vid) rồi đăng nhập bấm bỏ (g:uid) phải gỡ
+     được phiếu cũ, nếu không lại là bệnh “bỏ thích mà số không giảm”. */
+  const idsWant = want ? [who] : ids;
+  let rec = null;
+  /* vòng for thay cho forEach: trình kiểm kiểu theo dõi được phép gán trong
+     thân vòng (gán trong callback thì nó coi `rec` vẫn là null). */
+  for (const x of idsWant) rec = queueVote(slug, ch, x, want);
+  const changed = (want === 1) !== hasBefore;
+  if (_vq.size > VOTEQ_MAX) await flushStats(env);
+  else scheduleFlush(env, { waitUntil() {} });
+  /* con số hiện ngay: bản KV + TOÀN BỘ hàng đợi của bộ này (không chỉ phiếu
+     vừa đặt — người thứ 2 bấm thích cũng phải thấy 2, không phải 1). */
+  const nowIt = itemWithQueue(st0, slug);
+  const pub0 = publicStat(nowIt, dayStr());
   return json({
-    ok: true, slug, ch, changed, voted: want === 1,
-    votes: ch > 0 ? (Number(it.chap[ch]) || 0) : pub.votes,   /* con số hiện ngay trên nút */
-    total: pub.votes,                                            /* tổng phiếu của bộ (bảng xếp hạng) */
-    votesDay: pub.votesDay, votesWeek: pub.votesWeek, votesMonth: pub.votesMonth,
-    chapVotes: pub.chapVotes,
+    ok: true, slug, ch, changed, voted: want === 1, queued: true,
+    votes: ch > 0 ? Math.max(0, Number(nowIt.chap[ch]) || 0) : pub0.votes,  /* số trên nút */
+    total: pub0.votes,                                                       /* tổng phiếu của bộ */
+    votesDay: pub0.votesDay, votesWeek: pub0.votesWeek, votesMonth: pub0.votesMonth,
+    chapVotes: pub0.chapVotes,
+    when: rec.t,
   }, { cors, headers: { 'cache-control': 'no-store' } });
 }
 
@@ -3753,12 +4169,17 @@ async function rateAggOf(env, force) {
   if (!blob || !blob.v || !blob.m) {
     const legacy = await legacyRateAgg(env);
     if (legacy) {
-      blob = { v: 1, m: 1, a: Object.assign({}, legacy, rateAggData(blob)) };
+      blob = { v: 2, m: 1, a: Object.assign({}, legacy, rateAggData(blob)), u: (blob && blob.u) || _rateAggVals || {} };
+      /* GHI NGAY: `m:1` là DẤU ĐÃ GỘP. Không ghi thì mỗi lần đọc số liệu lại
+         LIST các khoá `rateagg:<slug>` cũ — đúng thứ hạn mức LIST 1.000/ngày
+         đang thiếu. Chỉ tốn một lượt ghi, MỘT LẦN DUY NHẤT trong đời blob. */
       try { await env.CZ_KV.put(RATEAGG_KEY, JSON.stringify(blob)); _rateaggAt = Date.now(); } catch (e) {}
+      _rateAggJustMigrated = true;
     } else {
-      blob = { v: 1, m: 0, a: rateAggData(blob) };
+      blob = { v: 2, m: 0, a: rateAggData(blob), u: (blob && blob.u) || _rateAggVals || {} };
     }
   }
+  if (!_rateAggVals) _rateAggVals = (blob && blob.u && typeof blob.u === 'object') ? blob.u : {};
   _rateAgg = { at: now, data: rateAggData(blob) };
   return _rateAgg.data;
 }
@@ -3766,9 +4187,54 @@ async function saveRateAgg(env, data) {
   const wait = _rateaggAt + 1100 - Date.now();     /* KV tối đa 1 ghi/giây/khoá */
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   _rateaggAt = Date.now();
-  const blob = { v: 1, m: 1, a: data };
+  const blob = { v: 2, m: 1, a: data };            /* v:2 = có `u` (điểm của từng người) */
+  if (_rateAggVals) blob.u = _rateAggVals;
   await env.CZ_KV.put(RATEAGG_KEY, JSON.stringify(blob));
-  _rateAgg = { at: Date.now(), data };
+  _rateAgg = { at: Date.now(), data, vals: _rateAggVals || {} };
+}
+/* ===== ĐIỂM CỦA TỪNG NGƯỜI NAY NẰM CHUNG BLOB `rateagg` (02/12/2026) =====
+   Bản trước: gửi sao = ghi `rateagg` (tổng) + ghi `rate:<slug>:<uid>` (điểm
+   riêng) ⇒ HAI lượt ghi KV cho MỘT cú bấm. Với 1.000 lượt ghi/ngày, 300 lượt
+   đánh giá đã chiếm 600. Nay `rate:<slug>:<uid>` chỉ là đường ĐỌC tương thích;
+   điểm mới đi vào `u` của cùng blob, gộp theo slug + uid.
+   HAI RÀNG BUỘC, không được quên:
+     · blob `rateagg` là khoá CÔNG KHAI (trang chủ đọc để hiện trung bình sao)
+       ⇒ `u` phải được LỌC Ở CỬA ĐỌC (stripPrivateRegistrySettings không đụng
+       khoá này; getStats/fetch công khai phải bỏ `u` trước khi trả). Xem
+       publicRateBlob().
+     · KV tối đa 1 ghi/giây/khoá nên cả hai đường đọc/ghi tiếp tục dùng
+       `_rateaggAt` làm khoá nhịp — không được bỏ. */
+let _rateAggVals = null;      /* { '<slug>|<who>': { s, t } } — điểm từng người */
+let _rateAggJustMigrated = false;  /* vừa gộp khoá cũ ⇒ lần ghi kế tiếp không tính vào quota thường */
+async function rateValsOf(env) {
+  if (_rateAggVals) return _rateAggVals;
+  /* Dùng lại bản RAM của `rateagg` nếu còn hạn (60 giây) — tránh LIST/đọc lần
+     nữa cho mỗi cú chấm điểm khi blob vừa được đọc cho /api/stats. */
+  if (_rateAgg && Date.now() - _rateAgg.at < RATEAGG_TTL && _rateAgg.vals) { _rateAggVals = _rateAgg.vals; return _rateAggVals; }
+  let blob = null;
+  try { blob = await env.CZ_KV.get(RATEAGG_KEY, { type: 'json' }); } catch (e) { blob = null; }
+  _rateAggVals = (blob && blob.u && typeof blob.u === 'object') ? blob.u : {};
+  if (!_rateAgg) _rateAgg = { at: 0, data: rateAggData(blob), vals: _rateAggVals };
+  else { _rateAgg.vals = _rateAggVals; if (!_rateAgg.at) _rateAgg.at = 0; }
+  return _rateAggVals;
+}
+function rateValKey(slug, who) { return slug + '|' + who; }
+/* đọc điểm của một người: ưu tiên blob gộp; chưa có (người chưa bấm lần nào kể
+   từ khi đổi định dạng) thì thử khoá `rate:` cũ để không mất điểm lịch sử. */
+async function rateMineOf(env, slug, who) {
+  const vals = await rateValsOf(env);
+  const hit = vals[rateValKey(slug, who)];
+  if (hit && Number.isFinite(Number(hit.s))) return { s: Number(hit.s), t: String(hit.t || '') };
+  let old = null;
+  try { old = await env.CZ_KV.get('rate:' + slug + ':' + who, { type: 'json' }); } catch (e) { old = null; }
+  return old ? { s: Number(old.s) || 0, t: String(old.t || '') } : null;
+}
+/* bản CÔNG KHAI của blob (bỏ `u` — điểm của từng người không được ra ngoài) */
+function publicRateBlob(blob) {
+  if (!blob || typeof blob !== 'object') return blob;
+  const out = Object.assign({}, blob);
+  delete out.u;
+  return out;
 }
 /* + trung bình/số lượt vào danh sách items của /api/stats — bản trong RAM dùng
    lại 60 giây nên đa số lần gọi KHÔNG tốn lượt đọc/list nào. */
@@ -3802,7 +4268,7 @@ async function myRating(req, env, cors) {
   if (req.headers.has('authorization') && !auth.user) return json({ error: 'Phiên đăng nhập không hợp lệ.' }, { status: 401, cors });
   const who = auth.user ? 'g:' + hash(auth.user.uid) : viewerOf(req, body);
   if (!who) return json({ error: 'Thiếu danh tính.' }, { status: 400, cors });
-  const r = await env.CZ_KV.get('rate:' + slug + ':' + who, { type: 'json' });
+  const r = await rateMineOf(env, slug, who);
   return json({ ok: true, rating: (r && r.s) || 0 }, { cors, headers: { 'cache-control': 'private, no-store' } });
 }
 async function postRate(req, env, cors) {
@@ -3833,20 +4299,25 @@ async function postRate(req, env, cors) {
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   let prev = null; let mine = { sum: 0, n: 0 }; let error = null;
   try {
-    prev = await env.CZ_KV.get(KEY, { type: 'json' }) || { s: 0, t: '' };
+    prev = await rateMineOf(env, slug, who) || { s: 0, t: '' };
     for (let attempt = 0; attempt < 2; attempt++) {
       ratingSetLast(KEY, Date.now());
       try {
         const all = await rateAggOf(env, true);        /* tổng của MỌI bộ: 1 khoá duy nhất */
+        const vals = await rateValsOf(env);            /* điểm từng người: CÙNG blob */
         const agg = all[slug] || (all[slug] = { sum: 0, n: 0 });
-        const prevStar = Math.max(1, Math.min(5, parseInt(prev.s, 10) || 5));
+        const prevStar = Math.max(1, Math.min(5, Math.trunc(prev.s) || 5));
         if (prev.s) { agg.sum = Math.max(0, (agg.sum || 0) - prevStar); agg.n = Math.max(0, (agg.n || 0) - 1); }
         if (want > 0) { agg.sum = (agg.sum || 0) + want; agg.n = (agg.n || 0) + 1; }
         mine = { sum: Math.max(0, agg.sum || 0), n: Math.max(0, agg.n || 0) };
         if (mine.n <= 0) delete all[slug];
+        /* điểm của người này vào CÙNG blob ⇒ một cú bấm = MỘT lượt ghi */
+        const vk = rateValKey(slug, who);
+        if (want > 0) vals[vk] = { s: want, t: new Date().toISOString() };
+        else delete vals[vk];
         await saveRateAgg(env, all);
-        if (want > 0) await env.CZ_KV.put(KEY, JSON.stringify({ s: want, t: new Date().toISOString() }));
-        else await env.CZ_KV.delete(KEY);
+        /* dọn khoá `rate:` cũ nếu còn (lần đầu chấm điểm sau khi đổi định dạng) */
+        if (prev && prev.s) { try { await env.CZ_KV.delete(KEY); } catch (e) { /* không quan trọng */ } }
         prev = { s: want, t: new Date().toISOString() };
         error = null;
         break;                                     /* ghi xong là ra, không thử lại */
@@ -4173,7 +4644,19 @@ async function verifyGoogleIdToken(idToken, clientId) {
   const ok = await crypto.subtle.verify({ name: 'RSASSA-PKCS1-v1_5' }, key, sig, data);
   if (!ok) throw new Error('chữ ký idToken không hợp lệ');
   const now = Math.floor(Date.now() / 1000);
-  if (payload.exp && payload.exp < now) throw new Error('idToken đã hết hạn');
+  /* Thiếu `exp` KHÔNG được bỏ qua kiểm hạn (03/12/2026). Bản cũ:
+       if (payload.exp && payload.exp < now) throw ...
+     Token không có `exp` hoặc `exp` không phải số sẽ lọt qua và sống mãi.
+     Google luôn đặt `exp` (1 giờ), nên thiếu nó = token dựng tay ⇒ từ chối. */
+  const exp = Number(payload.exp);
+  if (!(exp > 0)) throw new Error('idToken thiếu hạn dùng (exp)');
+  if (exp < now) throw new Error('idToken đã hết hạn');
+  /* token phát hành ở tương lai (lệch đồng hồ > 5 phút) ⇒ dấu hiệu bất thường */
+  const iat = Number(payload.iat);
+  if (iat > 0 && iat > now + 300) throw new Error('idToken có thời điểm phát hành ở tương lai');
+  /* `sub` là khoá liên kết bình luận/phiếu/thông báo (uid) — thiếu là không
+     dùng được, mà nhận vào rồi mới hỏng thì khó lần. */
+  if (!payload.sub) throw new Error('idToken thiếu sub');
   const aud = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
   if (!aud.includes(clientId)) throw new Error('idToken sai audience (cần khớp GOOGLE_CLIENT_ID)');
   if (payload.iss !== 'accounts.google.com' && payload.iss !== 'https://accounts.google.com') throw new Error('idToken sai issuer');
@@ -4202,7 +4685,12 @@ async function verifySession(token, secret) {
   if (!ok) return null;
   try {
     const p = JSON.parse(_dec(_b64.toBytes(parts[1], true)));
-    if (p.exp && p.exp < Math.floor(Date.now() / 1000)) return null;
+    /* Thiếu `exp` phải bị TỪ CHỐI (03/12/2026). Bản cũ `if (p.exp && …)` cho
+       một session không có hạn dùng đi qua và sống mãi; `signSession` luôn đặt
+       exp 30 ngày nên token hợp lệ không bao giờ rơi vào nhánh này. */
+    const exp = Number(p && p.exp);
+    if (!(exp > 0) || exp < Math.floor(Date.now() / 1000)) return null;
+    if (!p.uid) return null;
     return p;
   } catch (e) { return null; }
 }
@@ -4332,6 +4820,8 @@ async function verifySupabaseToken(tok, env) {
 }
 /* payload Supabase → user của web */
 function userFromSupabase(p) {
+  /* `uid` = `p.sub` = UUID nội bộ Supabase (KHÔNG phải sub Google — xem chú
+     thích dài ở userFromGoogle; test tests/t_uid_switch.mjs chứng minh). */
   const md = p.user_metadata || {};
   const am = p.app_metadata || {};
   const email = p.email || md.email || '';
@@ -4346,6 +4836,44 @@ function userFromSupabase(p) {
     iss: String(p.iss || ''),
     exp: Number(p.exp) || 0,
   };
+}
+/* Dựng user từ payload id_token của Google. `uid` = `sub` của Google.
+
+   ⚠ SỬA 05/12/2026 — chú thích cũ ở đây khẳng định "Supabase cũng lấy `p.sub`"
+   và kết luận "đổi sang Google không làm mồ côi bình luận". VẾ SAU ĐÚNG, VẾ
+   TRƯỚC SAI, và cái sai đó nguy hiểm vì nó trấn an người đọc.
+   Sự thật (test tests/t_uid_switch.mjs chạy cả hai cửa để chứng minh):
+     · access_token của GoTrue mang `sub` = **UUID nội bộ trong auth.users**;
+     · `sub` của Google chỉ nằm ở `user_metadata.sub`/`identities`.
+   Nên khi provider = 'supabase', uid của người dùng là UUID; khi đổi sang
+   Google trực tiếp, uid là `google-sub-…`. HAI GIÁ TRỊ KHÁC NHAU với cùng một
+   người ⇒ bình luận/phiếu đã đăng bằng UUID sẽ mồ côi (người viết không sửa
+   được câu của mình nữa), hồ sơ thành viên đổi chủ, bầu lại được lần hai.
+
+   Vì vậy KHÔNG được đổi provider khi còn dữ liệu đang gắn với uid cũ. Bước
+   chuyển phải kèm ánh xạ uid (bảng `uid_map` trong KV) — chỉ khi đó mới giữ
+   nguyên chủ sở hữu. Đừng tin phiên bản trước của chú thích này. */
+function userFromGoogle(p) {
+  const email = p.email || '';
+  return {
+    uid: String(p.sub || ''),
+    email,
+    name: p.name || email || 'Bạn đọc',
+    picture: p.picture || '',
+    provider: 'google',
+    role: '',
+    aud: p.aud,
+    iss: String(p.iss || ''),
+    exp: Number(p.exp) || 0,
+  };
+}
+/* Lấy `alg` trong header JWT mà KHÔNG ném lỗi (token rác thì trả ''). */
+function algOf(tok) {
+  try {
+    const parts = String(tok || '').split('.');
+    if (parts.length !== 3) return '';
+    return String(JSON.parse(_dec(_b64.toBytes(parts[0], true))).alg || '').toUpperCase();
+  } catch (e) { return ''; }
 }
 /* ai được coi là quản trị: ADMIN_EMAILS trong Worker, hoặc app_metadata.role */
 function adminEmails(env) {
@@ -4371,6 +4899,18 @@ async function userFromReq(req, env) {
   if (secret) {
     const s = await verifySession(tok, secret);
     if (s) return { user: s, err: '', source: 'session' };
+  }
+  /* Chưa phải session của Worker. Thử tiếp theo thứ tự ưu tiên: Google trực
+     tiếp (khi chủ trang đã rời Supabase) rồi Supabase.
+     Vì sao thêm nhánh Google: `CZ_AUTH_PROVIDER = 'google'` đổi được ngay, và
+     người đã đăng nhập bằng Google trực tiếp đang giữ `id_token` trong
+     `ssochuz-auth-token` — thiếu nhánh này thì mọi endpoint cần đăng nhập
+     (bình luận, phiếu, tủ truyện) trả 401 dù người dùng đã đăng nhập. */
+  if (env.GOOGLE_CLIENT_ID && algOf(tok) === 'RS256') {
+    try {
+      const p = await verifyGoogleIdToken(tok, env.GOOGLE_CLIENT_ID);
+      return { user: userFromGoogle(p), err: '', source: 'google' };
+    } catch (e) { /* rơi xuống Supabase, rồi mới báo lỗi */ }
   }
   /* chưa phải session của Worker → thử luôn access_token Supabase
      (để bình luận chạy được kể cả khi web chưa đổi token kịp) */
@@ -4419,6 +4959,11 @@ async function authGoogle(req, env, cors) {
   const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30;
   const user = { uid: payload.sub, email: payload.email || '', name: payload.name || payload.email || 'Bạn đọc', picture: payload.picture || '', exp, provider: 'google' };
   const token = await signSession(user, secret);
+  /* Người vừa đăng nhập Google lần đầu có thể là người còn nằm trong danh sách
+     "chưa ánh xạ uid" (đăng nhập email OTP trước đây). Email khớp là điền được
+     vào bảng ánh xạ ⇒ bước chuyển dữ liệu bớt phụ thuộc vào việc chủ trang
+     phải đi hỏi từng người. Chạy nền, lỗi không được làm hỏng đăng nhập. */
+  if (env.CZ_KV) learnUidMapping(env, user).catch(() => {});
   return json({ ok: true, token, user: publicUser(user, env), admin: isAdminUser(user, env) }, { cors });
 }
 /* POST /api/auth/supabase { accessToken } — đổi access_token Supabase lấy session

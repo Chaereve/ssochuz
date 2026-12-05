@@ -691,10 +691,17 @@
        không thêm trang mới; toàn bộ ô bấm được, không chỉ chữ. */
     var authorURL = n.author ? '/tac-gia/?q=' + encodeURIComponent(CZ.slugify(n.author)) : '';
     var coupleURL = n.couple ? '/couple/?q=' + encodeURIComponent(CZ.slugify(n.couple)) : '';
+    /* Thể loại (01/12, mục 2.1): mỗi tên là link về thư viện đã lọc /?genre=… —
+       nơi này cũng là đích của nhãn “+N” trên thẻ (hash #thong-tin). Nhiều link
+       trong một ô nên KHÔNG dùng lớp phủ cả ô (.has-lnk) của Tác giả/Couple. */
+    var genres = CZ.genresOf(n);
     var cells = [
       ['Tác giả', n.author || '—', '', authorURL],
       ['Couple', n.couple || '—', '', coupleURL],
       ['Năm', n.year || '—', ''],
+      ['Thể loại', genres.length ? genres.map(function (g) {
+        return { t: g, u: '/?genre=' + encodeURIComponent(g) };
+      }) : '—', ''],
       ['Tình trạng', CZ.statusLabel(n.statusCls || n.status), ''],
       /* nhãn đã nói “chương” nên giá trị chỉ còn con số (bản cũ in “39 chương”) */
       ['Số chương', n.canRead ? String(n.chapters) : '0', 'num'],
@@ -707,7 +714,13 @@
     var info = $('#storyInfo');
     if (!info) return;
     info.innerHTML = '<dl class="igrid">' + cells.map(function (c) {
-      var val = esc(String(c[1]));
+      /* Thể loại (05/12/2026): trước là các chữ gạch chân chấm nối bằng "·" —
+         trong ô lưới hẹp (>1 loại) nó xuống dòng lộn xộn và trông như chữ thường
+         bị gạch. Nay mỗi thể loại là CHIP nhỏ cùng kiểu nhãn trên thẻ, xuống
+         hàng gọn; vẫn là link thật về /?genre=… (bấm được, bàn phím tới được). */
+      var val = Array.isArray(c[1]) ? c[1].map(function (l) {
+        return '<a class="gchip" href="' + esc(l.u) + '" title="Xem mọi truyện thể loại ' + esc(l.t) + '">' + esc(l.t) + '</a>';
+      }).join('') : esc(String(c[1]));
       if (c[3] && c[1] !== '—') {
         val = '<a class="lnk" href="' + esc(c[3]) + '" title="Xem mọi truyện của ' +
           esc(String(c[1])) + '">' + val + ic('right', 'i-s') + '</a>';
@@ -737,10 +750,15 @@
      (mở/đóng bằng grid-template-rows nên chiều cao chạy mượt, không giật) */
   function renderChapters() {
     if (!N || !N.canRead) {
-      /* bộ chưa đăng chương: để lưới trống, không lặp lại câu “chưa có chương nào / Sắp ra mắt” */
-      $('#chapGrid').innerHTML = '';
+      /* Bộ chưa đăng chương: KHÔNG lặp lại câu “chưa có chương nào / Sắp ra mắt”
+         (nhãn trạng thái ở đầu trang đã nói) — nhưng tab “Danh sách chương” khi
+         đó chỉ còn ô tìm + 2 nút, trống trơn như hỏng (ảnh 01/12: Love Me To Hurt
+         Me). Vì vậy ẨN cả ô tìm/sắp xếp/Tới chương, chỉ để một dòng mời theo dõi. */
+      $('#chapGrid').innerHTML = '<p class="chnone">Chương đầu chưa lên sóng. Theo dõi truyện để nhận thông báo khi có chương mới.</p>';
+      var cb = $('#chapBar'); if (cb) cb.hidden = true;   /* không để ô tìm/2 nút rỗng trên đầu lời nhắn */
       return;
     }
+    var cb0 = $('#chapBar'); if (cb0) cb0.hidden = false;
     var prog = CZ.progress(N);
     var marks = CZ.marks(N);
     var q = chState.q.toLowerCase();
@@ -2443,7 +2461,38 @@
       }
       if (cn) { try { cn.setAttribute('href', location.origin + storyPath()); } catch (e) {} }
       renderStory(); renderChapters(); loadMyRating(false);
+      /* 05/12/2026 — nhãn "+N" trên thẻ dẫn tới /truyen/<slug>/#thong-tin với lời
+         hứa "xem ở phần Thông tin". Nhưng KHÔNG có phần tử nào mang id
+         "thong-tin": mã chỉ đọc hash để MỞ TAB, trình duyệt thì không có đích neo
+         nên KHÔNG CUỘN — người bấm bị thả ở đầu trang. Nay gắn id lên khối
+         Thông tin, mở tab, rồi tự cuộn (rAF để đợi tab hiện ra rồi mới đo). */
+      function cuonToiThongTin() {
+        if (!/thong-tin/.test(location.hash)) return;
+        showTab('info');
+        /* Neo #thong-tin nằm SẴN trong truyen.html (trình duyệt chỉ cuộn tới neo
+           có sẵn lúc tải — gắn id bằng JS thì đã quá muộn). Tab đang ẩn nên
+           trình duyệt không cuộn được; phải tự cuộn SAU khi tab hiện ra, nên
+           để trong rAF. */
+        var dich = document.getElementById('thong-tin') || $('#storyInfo');
+        if (!dich) return;
+        requestAnimationFrame(function () {
+          try { dich.scrollIntoView({ behavior: CZ.reduce ? 'auto' : 'smooth', block: 'start' }); } catch (e) {}
+        });
+      }
       showTab(/danh-gia|binh-luan/.test(location.hash) ? 'cmt' : (/gioi-thieu|thong-tin/.test(location.hash) ? 'info' : 'chap'));
+      /* 05/12/2026 — nhãn "+N" trên thẻ dẫn tới /truyen/<slug>/#thong-tin với lời
+         hứa "xem ở phần Thông tin". Nhưng KHÔNG có phần tử nào mang id
+         "thong-tin": mã chỉ đọc hash để MỞ TAB, còn trình duyệt thì không có
+         đích neo nên KHÔNG CUỘN — người bấm bị thả ở đầu trang, không thấy
+         thông tin mình vừa được hứa. Nay gắn id lên chính khối Thông tin và
+         tự cuộn tới sau khi mở tab (dùng rAF để đợi tab hiện ra rồi mới đo). */
+      cuonToiThongTin();
+      /* bấm "+N" khi ĐANG ở trang truyện thì trình duyệt chỉ đổi hash, không tải
+         lại trang ⇒ phải nghe hashchange, không thì tab không mở và không cuộn */
+      if (!window.__czHashInfo) {
+        window.__czHashInfo = 1;
+        window.addEventListener('hashchange', cuonToiThongTin);
+      }
       CZ.reveal();
       route(chapterFromHash() ? 'hash' : 'path');
       CZ.onStats(function () { renderStory(); if (reading) renderCur(true); });

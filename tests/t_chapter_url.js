@@ -121,7 +121,9 @@ function redirectTarget(reqPath) {
   const sm = read('sitemap.xml');
   ok(sm.includes('/truyen/be-my-angel/chuong-5/'), 'G: sitemap co URL chuong-5/be-my-angel');
   const nUrl = (sm.match(/<url>/g) || []).length;
-  let total = 1 + REG.lib.length;
+  /* §42: + các trang danh sách tĩnh (STATIC_PAGES trong tools/build_sitemap.py) */
+  const STATIC_N = (fs.readFileSync(path.join(ROOT, 'tools', 'build_sitemap.py'), 'utf8').match(/^\s*\('\/[^']+',\s*'[0-9.]+',\s*'[a-z]+'\)/gm) || []).length;
+  let total = 1 + STATIC_N + REG.lib.length;
   REG.lib.forEach(n => {
     try { total += JSON.parse(fs.readFileSync(path.join(ROOT, 'data/book', n.slug + '.json'), 'utf8')).chapters.length; } catch (e) {}
   });

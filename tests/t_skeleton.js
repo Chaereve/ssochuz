@@ -68,7 +68,7 @@ const SERIES = strip(read('src/cz-series.js'));
 const SPACE = strip(read('src/cz-space.js'));
 
 const LIVE = ['index.html', 'truyen.html', 'chuyen-the.html', 'my-space.html', 'profile.html',
-  '404.html', 'tac-gia/index.html', 'couple/index.html', 'boc-bai/index.html'];
+  '404.html', 'tac-gia/index.html', 'couple/index.html', 'boc-bai/index.html', 'the-loai/index.html'];
 
 /* ---------- 1. một helper khung chờ dùng chung ---------- */
 ok(/function skel\(n, cls\)/.test(APP), 'cz-app.js phải có function skel(n, cls) dùng chung');

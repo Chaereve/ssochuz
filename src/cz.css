@@ -1375,10 +1375,73 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 .card:hover h3, .card:focus-visible h3 { color: var(--acc); }
 .card .cb { font-size: 12px; line-height: 1.5; letter-spacing: .004em; color: var(--mut);
   display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
-/* dòng meta dưới tác giả (mục 2.1): “2026 • Ngôn tình, Học đường” — cùng họ chữ
-   với .cb nhưng nhỏ và mờ hơn một bậc để tác giả vẫn là dòng chính; một dòng,
-   thừa thì “…” nên mọi thẻ trong một hàng vẫn bằng nhau. */
-.card .meta { font-size: 11px; line-height: 1.5; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+/* dòng meta dưới tác giả (mục 2.1; 01/12 đổi sang nhãn): “2026 · [Ngôn tình] [+2]”
+   — năm là chữ mờ cùng họ với .cb, thể loại chính là NHÃN VIỀN nhỏ (cùng 11px, chữ
+   --mut sáng hơn năm một bậc), thể loại còn lại gộp ở nhãn “+N”. Thẻ 182px in
+   trọn 2 nhãn nên không còn cắt “…” giữa tên thể loại. Một dòng, thừa thì “…” nên
+   mọi thẻ trong một hàng vẫn bằng nhau. Hộp .meta là ANH EM của <a.card> (không
+   nằm trong nó) vì hai nhãn là link riêng: thể loại → lọc thư viện, “+N” → tab
+   Thông tin của trang truyện.
+   Khoảng cách giữa năm / dấu chấm / nhãn do `gap` lo — trong hộp flex, dấu cách
+   đầu/cuột của chữ bị bỏ nên viết “ · ” trong HTML sẽ dính thành “2022·” (sửa 01/12). */
+.cardwrap .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; font-size: 11px;
+  line-height: 1.5; color: var(--dim); margin-top: 3px; }
+/* SỬA 05/12/2026 (lần 2) — lần 1 in 2 nhãn, chủ trang chê RỐI và đúng: thẻ
+   lưới chỉ 132–154px, ba cái hộp viền chen nhau thì trình duyệt bóp chữ thành
+   "Ngô…"/"B…" — mất chữ chứ không gọn. Nay:
+   · CHỈ MỘT nhãn trên thẻ (thể loại chính, đứng đầu);
+   · nhãn KHÔNG BAO GIỜ co (flex:none) — thà xuống hàng còn hơn cắt tên;
+   · "+N" là chữ mảnh KHÔNG viền/không nền, đứng sau nhãn như phần chú thích;
+   · dòng meta được phép wrap: thà cao thêm vài px (lưới tự giãn hàng theo thẻ
+     cao nhất) còn hơn bóp chữ.
+   Nhãn vẫn đẩy về phía phải bằng margin-left:auto ⇒ "2022 … Ngôn tình".
+   Dấu "·" đã bỏ hẳn — nó chính là thứ dính sát nhãn, trông chắp vá. */
+.cardwrap .meta .yr { flex: none; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+.cardwrap .meta .tag:first-of-type { margin-left: auto; }
+.cardwrap .meta .sep { flex: none; }
+/* nhãn thể loại (dùng chung: dòng meta thẻ + trang thể loại) */
+.tag { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border: 1px solid var(--bd); border-radius: 5px;
+  color: var(--mut); font-size: 10.5px; line-height: 16px; white-space: nowrap; letter-spacing: .01em;
+  transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease),
+    background-color var(--t-fast) var(--ease); }
+/* nhãn trên THẺ: nền rất nhẹ để không "trôi" trên nền ảnh/nền thẻ; rê vào mới
+   sáng — trước đây nhãn trần chỉ có viền nên trông như chữ bị đóng khung. */
+.cardwrap .meta .tag { background: var(--surf3); background: color-mix(in srgb, var(--surf3) 55%, transparent); }
+/* 05/12 lần 2: BỎ text-overflow ở nhãn. Đây chính là chỗ biến "Ngôn tình"
+   thành "Ngô…" khi hàng chật. Nhãn không co thì không cần cắt chữ; hàng chật
+   thì xuống hàng (.meta flex-wrap). */
+.tag > span { min-width: 0; }
+/* ở thẻ: nhãn chính được CO khi hàng chật (mọi khổ máy) — tên cắt “…” trong nhãn,
+   còn “+N” (flex: none) luôn nguyên vẹn; năm và dấu chấm không bao giờ bị co */
+/* nhãn trên thẻ KHÔNG co: co là cắt tên thể loại. Hàng chật thì xuống hàng. */
+.cardwrap .meta .tag { flex: none; max-width: 100%; }
+/* "+N" là THÔNG TIN, không phải cái hộp thứ ba: bỏ viền, bỏ nền, cùng hàng chữ
+   với năm — nhờ vậy hàng meta chỉ còn đúng MỘT vật thể có viền. */
+.cardwrap .meta .tag.more { height: auto; padding: 0; border: 0; background: none; border-radius: 0;
+  color: var(--dim); font-size: 11px; line-height: inherit; font-variant-numeric: tabular-nums; }
+.cardwrap .meta .tag.more:hover { color: var(--txt); }
+/* §42 hồi tố (WCAG 2.2 · 2.5.8): nhãn thể loại trên thẻ là LINK, đo trên máy
+   chạm (402px, pointer:coarse) chỉ 113×17px — dưới sàn 24px CAO. Khối sàn vùng
+   chạm ở trên chỉ lo .fchip/.stars/.mnav; nhãn .tag mới thêm nên lọt lưới.
+   Chỉ nới BỀ CAO khi trỏ bằng ngón tay (chuột thì hàng meta vẫn mảnh như cũ);
+   pseudo-element -7px phía trên/dưới giữ thẻ không cao thêm. */
+@media (pointer: coarse) {
+  .cardwrap .meta .tag { position: relative; height: 24px; padding: 0 6px; }
+  .cardwrap .meta .tag::before { content: ""; position: absolute; inset: -4px -2px; }
+  /* “+N” trên máy chạm: vẫn là chữ mảnh nhưng phải CHẠM ĐƯỢC — nới vùng chạm
+     bằng pseudo-element, KHÔNG dựng lại khung viền (giữ đúng một vật thể có
+     viền trên hàng meta). */
+  .cardwrap .meta .tag.more { position: relative; height: 24px; display: inline-flex; align-items: center; }
+  .cardwrap .meta .tag.more::before { content: ""; position: absolute; inset: -4px -8px; }
+  .cardwrap .meta { font-size: 12px; }
+}
+.cardwrap .meta .tag:hover { color: var(--txt); border-color: var(--bd2); }
+/* vòng focus vẽ BÊN TRONG nhãn: .meta có overflow:hidden nên vòng ngoài 2px+2px
+   của luật toàn cục bị cắt mất; nhãn cao 17px nên vòng trong vẫn rõ */
+.cardwrap .meta .tag:focus-visible { outline-offset: -2px; }
+/* "+N" không còn khung viền nên vòng focus phải vẽ RA NGOÀI mới thấy; .meta
+   hết overflow:hidden rồi (cho phép xuống hàng) nên không bị cắt. */
+.cardwrap .meta .tag.more:focus-visible { outline-offset: 2px; }
 @media (max-width: 900px) {
 /* hai cột thì dòng tiêu đề cột không còn nghĩa */
 }
@@ -2063,10 +2126,10 @@ body.page-in main { animation: pageIn var(--t-slow) var(--ease-out) both; }
 .pop, .pop .i { animation: none; }
 }
 /* thẻ truyện hiện ra lần lượt khi lọc/đổi trang (JS đặt --d theo thứ tự) */
-.grid .card, .rail .card { animation: cardIn var(--t-mid) var(--ease-out) both; animation-delay: var(--d, 0ms); }
+.grid .card, .rail .card, .grid .cardwrap > .meta, .rail .cardwrap > .meta { animation: cardIn var(--t-mid) var(--ease-out) both; animation-delay: var(--d, 0ms); }
 @keyframes cardIn{ from { opacity: 0; transform: translateY(9px); } }
 @media (prefers-reduced-motion: reduce) {
-.grid .card, .rail .card, .skel, .rskel, .skcard .skth, .skcard .skl { animation: none; }
+.grid .card, .rail .card, .grid .cardwrap > .meta, .rail .cardwrap > .meta, .skel, .rskel, .skcard .skth, .skcard .skl { animation: none; }
 }
 /* khối có thể mở/đóng mượt (JS: CZ.slide) */
 .slid { max-height: 0; overflow: hidden; opacity: 0;
@@ -2535,6 +2598,51 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 }
 @media(max-width: 680px) {
 .people #ppGrid.pgrid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}
+/* ====================== TRANG THỂ LOẠI (/the-loai/) — §42, 01/12/2026 =======
+   Trang anh em của /tac-gia/ + /couple/ (cùng nhóm “Danh sách” ở sidebar) nên vẽ
+   y hệt vỏ trang người: tiêu đề + dòng phụ đếm, rồi lưới THẺ NGANG có khung — một
+   bìa 40×60 của bộ MỚI NHẤT thuộc thể loại, tên thể loại 15px, một dòng con
+   “N bộ · mới nhất …”. Mọi số đo chép từ .pcard (padding 12/14/12/12, bo 12,
+   min-height 88, 3 → 2 → 1 cột) để hai trang đặt cạnh nhau không lệch nhịp.
+   Danh sách in sẵn lúc build dùng đúng markup này (không có bìa — bìa chỉ thêm
+   bằng JS khi registry về) nên khung chờ không cần thiết: khối tĩnh đã có chữ. */
+.genres { max-width: 1120px; margin: auto; padding: 0 24px 72px; }
+.genres .phead { display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 14px 28px; padding: 10px 0 16px; margin: 0 0 22px; border-bottom: 1px solid var(--bd); }
+.genres .pname { min-width: 0; }
+.genres #gTitle { font-family: var(--font-head); font-weight: 600; letter-spacing: -.022em;
+  font-size: clamp(28px, 3.4vw, 38px); line-height: 1.06; margin: 0; overflow-wrap: anywhere; }
+.genres .sub { color: var(--mut); font-size: 13px; line-height: 1.5; margin: 7px 0 0; }
+.genres .glist { list-style: none; margin: 0; padding: 0; display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 14px; }
+.genres .gcard { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; align-items: center;
+  padding: 12px 14px 12px 12px; border-radius: 12px; min-width: 0; min-height: 88px;
+  background: var(--surf); border: 1px solid var(--bd); color: var(--txt);
+  transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
+.genres .gcard:hover { background: var(--surf2); border-color: var(--acc); }
+.genres .gcard:focus-visible { outline: 2px solid var(--acc); outline-offset: 4px; }
+.genres .gth { display: block; width: 40px; height: 60px; min-width: 0; }
+.genres .gth img { display: block; width: 40px; height: 60px; border-radius: 4px; object-fit: cover; }
+.genres .gnoimg { display: block; width: 40px; height: 60px; border-radius: 4px; background: var(--surf3); }
+.genres .gbody { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; overflow: hidden; }
+.genres .gbody b { display: block; font-family: var(--font-head); font-size: 15px; font-weight: 600; line-height: 1.3;
+  letter-spacing: -.006em; color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.genres .gmeta { display: block; font-size: 13px; line-height: 1.45; color: var(--mut);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.genres .gmeta .n { color: var(--txt); font-weight: 500; }
+.genres .gmeta .sep { color: var(--dim); margin: 0 6px; }
+/* chưa có thể loại nào: một dòng thôi, không vẽ ô trống */
+.genres .gempty { grid-column: 1 / -1; padding: 22px 4px; color: var(--mut); font-size: 14px; line-height: 1.6; }
+@media (max-width: 1080px) {
+  .genres .glist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .genres { padding: 0 16px 56px; }
+  .genres .phead { padding-bottom: 14px; }
+}
+@media (max-width: 680px) {
+  .genres .glist { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 }
 /* Quiet motion: no entry cascade, bounce, image zoom or decorative movement. */
 :root { --t-fast: 180ms; --t: 260ms; --t-mid: 320ms; --t-slow: 400ms; --ease-spring: cubic-bezier(.2,.65,.3,1); }

@@ -7,7 +7,10 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const files = [
   'cz-config.js', 'index.html', 'truyen.html', 'admin.html', 'admin-real.js', '404.html',
-  'cz-app.js', 'cz-auth.js', 'cz-home.js', 'cz-story.js', 'admin.js',
+  'cz-app.js', 'cz-auth.js', 'cz-home.js', 'cz-story.js', 'cz-genres.js', 'admin.js',
+  /* §42: trang Thể loại cũng là trang công khai — thêm vào đây để lần sau ai
+     dán nhầm secret vào đó cũng bị chặn như các trang khác. */
+  'the-loai/index.html',
   'src/cz-app.js', 'src/cz-auth.js', 'src/cz-home.js', 'src/cz-story.js',
   'data/registry.json', 'blogger-theme/chuseoz-theme.xml'
 ];

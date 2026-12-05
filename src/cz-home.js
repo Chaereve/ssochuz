@@ -29,11 +29,16 @@
   /* Thanh lọc không còn ô chọn tác giả/couple (mỗi couple tối đa 2 bộ), nhưng
      liên kết chia sẻ ?author=… / ?couple=… vẫn phải lọc được — nhận cả tên
      nguyên bản lẫn dạng slug trong /tac-gia/?q=… · /couple/?q=… */
+  /* ?genre=<tên> (01/12): nhãn thể loại trên thẻ / ở trang truyện dẫn về đây;
+     THỂ LOẠI chỉ áp được khi danh sách thể loại đã dựng từ registry (buildFilters)
+     nên cất tạm — không khớp thể loại nào thì bỏ qua, không để lưới trống oan. */
+  var wantGenre = '';
   (function () {
     try {
       var qp = new URLSearchParams(location.search);
       if (qp.get('author')) state.author = qp.get('author');
       if (qp.get('couple')) state.couple = qp.get('couple');
+      if (qp.get('genre')) wantGenre = qp.get('genre');
     } catch (e) {}
   })();
 
@@ -806,6 +811,14 @@
        rồi theo tên. Registry chưa có thể loại nào ⇒ danh sách rỗng ⇒ nút ẩn. */
     genreList = Object.keys(gc).map(function (k) { return { k: k, l: gl[k], c: gc[k] }; })
       .sort(function (a, b) { return (b.c - a.c) || a.l.localeCompare(b.l, 'vi'); });
+    if (wantGenre) {
+      var wk = CZ.fold(wantGenre);
+      if (genreList.some(function (g) { return g.k === wk; }) && state.genre.indexOf(wk) < 0) state.genre.push(wk);
+      wantGenre = '';
+      /* xoá khỏi thanh địa chỉ: bỏ chip “Ngôn tình ×” rồi tải lại trang không bị
+         dán lại điều kiện cũ */
+      try { var u = new URL(location.href); u.searchParams.delete('genre'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); } catch (e) {}
+    }
     var sorts = [['new', 'Mới nhất'], ['year-desc', 'Năm mới nhất'], ['year-asc', 'Năm cũ nhất'],
       ['chap-desc', 'Nhiều chương nhất'], ['az', 'Tên A → Z']];
     if (statsOn()) sorts.push(['views', 'Đọc nhiều nhất']);   /* chỉ khi có số thật */
@@ -1032,8 +1045,8 @@
   /* thẻ mới hiện ra lần lượt — nhịp 22ms, dừng ở thẻ thứ 14 cho khỏi chờ lâu */
   function stagger(root) {
     if (CZ.reduce || !root) return;
-    Array.prototype.forEach.call(root.querySelectorAll('.card'), function (c, i) {
-      c.style.setProperty('--d', Math.min(i, 14) * 22 + 'ms');
+    Array.prototype.forEach.call(root.querySelectorAll('.cardwrap'), function (c, i) {
+      c.style.setProperty('--d', Math.min(i, 14) * 22 + 'ms');   /* --d kế thừa xuống .card và .meta */
     });
   }
   function clearAll() {
@@ -1138,6 +1151,24 @@
     setMenu(sortM, false);
     sortM.btn.focus({ preventScroll: true });
     render();
+  });
+  /* nhãn thể loại trên thẻ (CZ.cardMeta) là link /?genre=… — ở trang chủ bắt
+     click để lọc TẠI CHỖ (không tải lại trang), cùng đường với tích trong menu:
+     cộng vào nhóm HOẶC, về trang 1, kéo thanh lọc lên đầu khung nhìn để thấy chip
+     vừa thêm. Giữ chuột giữa/Ctrl/Shift ⇒ trình duyệt mở tab mới như link thường. */
+  function applyGenre(name) {
+    var k = CZ.fold(String(name || ''));
+    if (!genreList.some(function (g) { return g.k === k; })) return false;
+    if (state.genre.indexOf(k) < 0) state.genre.push(k);
+    state.page = 1; closeMenus(null); render();
+    return true;
+  }
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest ? e.target.closest('.cardwrap .meta a.tag[data-genre]') : null;
+    if (!a) return;
+    e.preventDefault();
+    if (applyGenre(a.dataset.genre)) $('#thu-vien').scrollIntoView({ behavior: CZ.reduce ? 'auto' : 'smooth', block: 'start' });
   });
   /* điều hướng bằng bàn phím: Esc/Tab đóng menu ĐANG MỞ (bất kể focus ở đâu,
      vì phím Esc thường bắn trên document); mũi tên/Home/End đi trong menu đang

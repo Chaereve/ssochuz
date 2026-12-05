@@ -158,12 +158,12 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
 (async () => {
   /* ---------- 1. health: KV chưa gắn phải báo rõ, không nổ 500 ---------- */
   {
-    const r = await call('GET', '/api/health', { e: Object.assign({}, env, { CZ_KV: undefined }) });
+    const r = await call('GET', '/api/health?fresh=1', { e: Object.assign({}, env, { CZ_KV: undefined }) });
     eq('health/không KV → 200', r.status, 200);
     ck('health/không KV → kv:false', !!(r.body && r.body.kv === false), r.body && (r.body.kv !== undefined ? r.body.kv : r.body.error), false);
   }
   {
-    const r = await call('GET', '/api/health');
+    const r = await call('GET', '/api/health?fresh=1');
     ck('health/có KV → ok:true', !!(r.body && r.body.ok === true), r.body && r.body.ok, true);
     ck('health/có version', !!(r.body && r.body.version), r.body && r.body.version, 'chuỗi');
     eq('health/chỉ báo đã cấu hình admin', r.body && r.body.auth && r.body.auth.adminConfigured, true);
@@ -177,7 +177,7 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
        Worker chưa deploy". Đây chính là lỗi đã gặp trên ssochuz.pages.dev. */
     eq('health/có Access-Control-Allow-Origin', r.headers.get('access-control-allow-origin'), 'https://web.test');
     eq('health/có Vary: Origin', r.headers.get('vary'), 'Origin');
-    const rNoKv = await call('GET', '/api/health', { e: Object.assign({}, env, { CZ_KV: undefined }) });
+    const rNoKv = await call('GET', '/api/health?fresh=1', { e: Object.assign({}, env, { CZ_KV: undefined }) });
     eq('health/không KV vẫn có CORS', rNoKv.headers.get('access-control-allow-origin'), 'https://web.test');
     const rRoot = await call('GET', '/');
     eq('root "/" cũng có CORS', rRoot.headers.get('access-control-allow-origin'), 'https://web.test');
@@ -234,7 +234,7 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
       body: { registry: REG, books: { 'lunar-secret': { slug: 'lunar-secret', chapters: [] }, 'third-person': { slug: 'third-person', chapters: [] } } },
     });
     eq('seed/2 bộ', r.body && r.body.books, 2);
-    const h = await call('GET', '/api/health');
+    const h = await call('GET', '/api/health?fresh=1');
     eq('health/đếm 2 bộ', h.body && h.body.books, 2);
 
     /* Dù admin/client cũ gửi nhầm email hoặc secret-like field vào registry,
@@ -481,7 +481,7 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
       reg.settings.auth = { provider: 'supabase', supabaseUrl: 'https://sbpin.supabase.co', supabaseAnonKey: 'sb_publishable_test' };
       const put = await call('PUT', '/api/registry', { headers: ADMH, body: reg });
       eq('supabase-ES256/Lưu registry có ghim → ok', put.status, 200);
-      const h = await call('GET', '/api/health');
+      const h = await call('GET', '/api/health?fresh=1');
       eq('supabase-ES256/health nhận ghim từ KV', h.body && h.body.auth && h.body.auth.supabase, true);
       eq('supabase-ES256/health ghi rõ nguồn ghim KV', h.body && h.body.auth && h.body.auth.supabaseKv, true);
       eq('supabase-ES256/health trả URL ghim', h.body && h.body.auth && h.body.auth.supabaseUrl, 'https://sbpin.supabase.co');
@@ -510,7 +510,7 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
       const reg = JSON.parse(JSON.stringify(cur));
       reg.settings.auth = { provider: 'supabase' };
       await call('PUT', '/api/registry', { headers: ADMH, body: reg });
-      const h = await call('GET', '/api/health');
+      const h = await call('GET', '/api/health?fresh=1');
       eq('supabase-ES256/xoá ghim → health mất ghim ngay', h.body && h.body.auth && h.body.auth.supabase, false);
     }
   }
@@ -600,14 +600,22 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
     eq('vote/bầu lại không tăng', v2.body && v2.body.votes, 1);
     const v3 = await call('POST', '/api/vote', { headers: auth, body: { slug: 'lunar-secret', vote: 0 } });
     eq('vote/bỏ phiếu → 0', v3.body && v3.body.votes, 0);
+    /* Dọn phiếu đang đệm của ba lượt bấm trên trước khi sang phần sau: hàng đợi
+       gộp theo (slug, chương, người) nên bấm–bỏ chỉ để lại MỘT dòng ý định; nếu
+       không flush ở đây, các mục “đọc lại số phiếu” bên dưới sẽ đếm cả phần đệm. */
+    await call('POST', '/api/stats/refresh', { headers: { 'x-admin-key': ADMIN } });
     const an = await call('POST', '/api/vote', { body: { slug: 'lunar-secret', vote: 1, vid: 'khach-1' } });
     eq('vote/khách không cần đăng nhập', an.body && an.body.votes, 1);
     /* phiếu đặt lúc ẩn danh vẫn gỡ được sau khi đăng nhập (gửi kèm vid) — hết bệnh "bỏ thích mà số không giảm" */
     const un = await call('POST', '/api/vote', { headers: auth, body: { slug: 'lunar-secret', vote: 0, vid: 'khach-1' } });
+    /* 02/12/2026: phiếu đi qua HÀNG ĐỢI trong RAM (xem t_vote_queue.mjs) nên số
+       trả về = bản KV + hàng đợi; khach-1 vừa được gỡ ⇒ đúng là 0. */
     eq('vote/đăng nhập gỡ được phiếu ẩn danh → 0', un.body && un.body.votes, 0);
     await call('POST', '/api/vote', { body: { slug: 'lunar-secret', vote: 1, vid: 'khach-2' } });  /* để 1 phiếu cho mục seed bên dưới */
+    /* phiếu đang trong hàng đợi ⇒ /api/stats phải cộng phần đệm (pendingVotes) */
     const s = await call('GET', '/api/stats');
     eq('stats/đọc lại số phiếu', ((s.body.items || {})['lunar-secret'] || {}).votes, 1);
+    eq('stats/báo số phiếu đang đệm', (s.body || {}).pendingVotes >= 1, true);
     /* từ 1.9.5: stats lưu ở biên 60 giây (tiết kiệm lượt đọc KV), trình duyệt luôn
        hỏi lại (max-age=0) nên vẫn thấy số mới sau mỗi lần ghi nhờ purge */
     ck('stats/header cache s-maxage=300 + max-age=0', String((s.headers || {}).get ? s.headers.get('cache-control') : '') === 'public, max-age=0, s-maxage=300',
@@ -621,6 +629,10 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
       body: { items: { 'lunar-secret': { views: 450, votes: 12 }, 'third-person': { views: 1234, votes: 56 } } },
     });
     eq('stats/seed nhận 2 bộ', r.body && r.body.updated, 2);
+    /* seedStats tự flush hàng đợi trước khi ghi nền ⇒ phiếu khach-2 đã nằm trong phần `got` */
+    const rawSeed = await kv.get('stats', { type: 'json' });
+    eq('seed/phiếu đang đệm đã xuống KV trước khi seed',
+      ((rawSeed.items || {})['lunar-secret'] || {}).got.votes, 1);
     const s = await call('GET', '/api/stats');
     eq('stats/số cũ + số mới', ((s.body.items || {})['lunar-secret'] || {}).views, 452);
     eq('stats/số phiếu cũ + mới', ((s.body.items || {})['lunar-secret'] || {}).votes, 13);
@@ -712,7 +724,13 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
     eq('rating/gộp tổng vào 1 khoá rateagg',
       !!(aggBlob && aggBlob.a && aggBlob.a['lunar-secret'] && aggBlob.a['lunar-secret'].n === 1), true);
     eq('rating/không còn khoá rateagg:<slug> riêng lẻ', [...kv.m.keys()].some((k) => k.startsWith('rateagg:')), false);
-    eq('rating/có key rate:<slug>:<uid>', [...kv.m.keys()].filter((k) => k.startsWith('rate:')).length >= 1, true);
+    /* 02/12/2026: điểm của TỪNG NGƯỜI nằm trong `u` của cùng blob ⇒ một cú bấm
+       sao = một lượt ghi KV thay vì hai (xem t_rate_one_write.mjs). Khoá
+       `rate:<slug>:<who>` chỉ còn là đường ĐỌC tương thích cho điểm cũ. */
+    eq('rating/điểm từng người nằm trong blob `u`',
+      !!(aggBlob && aggBlob.u && Object.keys(aggBlob.u).length >= 1), true);
+    eq('rating/không còn ghi khoá rate: riêng cho điểm MỚI',
+      [...kv.m.keys()].filter((k) => k.startsWith('rate:')).length, 0);
     /* điểm lạ → 400 */
     eq('rating/6 sao → 400', (await call('POST', '/api/rate', { body: { slug: 'lunar-secret', rating: 6, vid: 'x' } })).status, 400);
     eq('rating/0.5 sao → 400', (await call('POST', '/api/rate', { body: { slug: 'lunar-secret', rating: 3.5, vid: 'x' } })).status, 400);
@@ -813,12 +831,12 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
   {
     /* CORS: chỉ phản chiếu đúng tên miền trong ALLOW_ORIGIN, đúng ranh giới dấu chấm.
        Lỗi cũ: origin.endsWith("chuseoz.pages.dev") nên "acchuseoz.pages.dev" cũng lọt. */
-    const r1 = await call('GET', '/api/health', { headers: { origin: 'https://acchuseoz.pages.dev' } });
+    const r1 = await call('GET', '/api/health?fresh=1', { headers: { origin: 'https://acchuseoz.pages.dev' } });
     ck('CORS/không phản chiếu tên miền na ná', r1.headers.get('access-control-allow-origin') !== 'https://acchuseoz.pages.dev',
       r1.headers.get('access-control-allow-origin'), 'không phải origin của kẻ lạ');
-    const r2 = await call('GET', '/api/health', { headers: { origin: 'https://ac.web.test' } });
+    const r2 = await call('GET', '/api/health?fresh=1', { headers: { origin: 'https://ac.web.test' } });
     eq('CORS/vẫn cho tên miền con hợp lệ', r2.headers.get('access-control-allow-origin'), 'https://ac.web.test');
-    const r3 = await call('GET', '/api/health', { headers: { origin: 'https://web.test' } });
+    const r3 = await call('GET', '/api/health?fresh=1', { headers: { origin: 'https://web.test' } });
     eq('CORS/không gửi allow-credentials', r3.headers.get('access-control-allow-credentials'), null);
 
     /* QUÉT MỌI ENDPOINT (kể cả đường lỗi 401/404/500/503): response nào trả về
@@ -1748,7 +1766,7 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
       SUPABASE_URL: 'https://sbcover.test',
       SUPABASE_SERVICE_ROLE: 'service-role-test',
     });
-    const h = await call('GET', '/api/health', { e: envCover });
+    const h = await call('GET', '/api/health?fresh=1', { e: envCover });
     eq('cover/health.overflow.covers khi đã gắn secret', h.body && h.body.overflow && h.body.overflow.covers, true);
     eq('cover/health.overflow.supabase', h.body && h.body.overflow && h.body.overflow.supabase, true);
 
@@ -1954,7 +1972,7 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
     };
     await setPin('https://sbpin.supabase.co');
     const envNoVar = Object.assign({}, env, { SUPABASE_URL: '', SUPABASE_SERVICE_ROLE: 'service-role-test' });
-    const hp = await call('GET', '/api/health', { e: envNoVar });
+    const hp = await call('GET', '/api/health?fresh=1', { e: envNoVar });
     eq('mất biến/health.overflow.supabase nhờ ghim KV', hp.body && hp.body.overflow && hp.body.overflow.supabase, true);
     eq('mất biến/health.overflow.urlVia = kv', hp.body && hp.body.overflow && hp.body.overflow.urlVia, 'kv');
     eq('mất biến/health.overflow.supabaseUrl = ghim của /admin', hp.body && hp.body.overflow && hp.body.overflow.supabaseUrl, 'https://sbpin.supabase.co');
@@ -1971,7 +1989,7 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
     /* (c) + (d) mất CẢ biến lẫn ghim → 502 nói rõ; bộ không có vẫn 404 */
     await setPin('');
     const envDead = Object.assign({}, env, { SUPABASE_URL: '' });   /* không secret, không ghim */
-    const hd = await call('GET', '/api/health', { e: envDead });
+    const hd = await call('GET', '/api/health?fresh=1', { e: envDead });
     eq('mất biến/health.overflow.supabase = false', hd.body && hd.body.overflow && hd.body.overflow.supabase, false);
     eq('mất biến/health.overflow.missing kể đủ 2 biến', ((hd.body && hd.body.overflow && hd.body.overflow.missing) || []).join(','), 'SUPABASE_URL,SUPABASE_SERVICE_ROLE');
     const tocDead = await call('GET', '/api/book/ovl-dead/toc', { e: envDead });

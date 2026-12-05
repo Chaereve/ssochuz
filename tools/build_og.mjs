@@ -41,6 +41,23 @@ function short(s, n) {
   const cut = s.slice(0, n).replace(/\s+\S*$/, '');
   return (cut || s.slice(0, n)) + '…';
 }
+/* thể loại của một bộ: registry lưu mảng; bản cũ/chuỗi "A, B" vẫn nhận — cùng
+   quy tắc hiển thị với CZ.genresOf ở cz-app.js (bỏ trống, bỏ trùng, giữ thứ tự) */
+function genresOf(n) {
+  const raw = n && n.genre;
+  const arr = Array.isArray(raw) ? raw : (raw ? String(raw).split(',') : []);
+  const out = [];
+  for (let g of arr) {
+    g = String(g == null ? '' : g).replace(/\s+/g, ' ').trim();
+    if (g && !out.includes(g)) out.push(g);
+  }
+  return out;
+}
+/* khoá thể loại không dấu — đúng CZ.fold của cz-app.js: “Học đường” và “học
+   đường” là một thể loại ở trang chủ nên ở đây cũng phải gộp làm một */
+function foldVi(x) {
+  return String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+}
 function absImg(u) {
   u = String(u || '').trim();
   if (/^https?:\/\//i.test(u)) return u;
@@ -70,6 +87,8 @@ for (const n of lib) {
   const author = String(n.author || '').trim();
   const ld = { '@context': 'https://schema.org', '@type': 'Book', name: title, inLanguage: 'vi', url, image: img, description: desc };
   if (author) ld.author = { '@type': 'Person', name: author };
+  const genres = genresOf(n);                       /* schema.org Book.genre */
+  if (genres.length) ld.genre = genres;
   /* JSON-LD nằm trong <script>: thoát < để mô tả có "</script>" cũng không phá trang */
   const ldJson = JSON.stringify(ld).replace(/</g, '\\u003c');
 
@@ -98,6 +117,42 @@ for (const n of lib) {
   writeFileSync(path.join(dir, 'index.html'), out);
   made++;
   slugs.push(slug);
+}
+
+/* --- /the-loai/ (§42): in sẵn danh sách thể loại vào khối GENRES:START/END -------
+   Trang này JS vẽ lại từ registry, nhưng máy tìm / trình duyệt không chạy JS chỉ
+   đọc được HTML tĩnh ⇒ khối này phải khớp registry HIỆN TẠI (chạy npm run og sau
+   mỗi lần sửa thể loại). Markup y hệt cz-genres.js (card(g, true) nhưng bìa là khối
+   .gnoimg) để lúc JS thay thế không nhảy bố cục. Gom theo khoá foldVi, nhiều bộ
+   xếp trước rồi theo tên; dòng phụ #gSub cũng được in lại cho khớp. */
+{
+  const gp = path.join(ROOT, 'the-loai', 'index.html');
+  const GS = '<!--GENRES:START-->', GE = '<!--GENRES:END-->';
+  let g = readFileSync(gp, 'utf8');
+  if (!g.includes(GS) || !g.includes(GE)) throw new Error('the-loai/index.html mất mốc GENRES:START/END — không biết in danh sách vào đâu');
+  const map = new Map();
+  for (const n of lib) {
+    const u = String((n && n.updated) || '');
+    for (const name of genresOf(n)) {
+      const k = foldVi(name);
+      if (!map.has(k)) map.set(k, { name, c: 0, newest: { u: '', t: '' } });
+      const G = map.get(k);
+      G.c++;
+      if (u >= G.newest.u) G.newest = { u, t: String(n.title || '') };
+    }
+  }
+  const gs = [...map.values()].sort((a, b) => (b.c - a.c) || a.name.localeCompare(b.name, 'vi'));
+  const items = gs.map(G => '    <li><a class="gcard" href="/?genre=' + encodeURIComponent(G.name) + '" title="Xem ' + G.c + ' truyện thể loại ' + esc(G.name) + '">' +
+    '<span class="gth" aria-hidden="true"><span class="gnoimg"></span></span>' +
+    '<span class="gbody"><b>' + esc(G.name) + '</b><span class="gmeta"><span class="n">' + G.c + '</span> bộ' +
+    (G.newest.t ? '<span class="sep" aria-hidden="true">·</span>mới nhất ' + esc(G.newest.t) : '') + '</span></span></a></li>').join('\n');
+  const block = items || '    <li class="gempty">Chưa bộ nào được phân loại. Thể loại được nhập trong trang quản trị — quay lại sau nhé.</li>';
+  const sub = gs.length
+    ? gs.length + ' thể loại · ' + lib.length + ' bộ truyện — bấm vào thể loại để xem danh sách'
+    : 'Chưa có thể loại nào được phân loại';
+  const next = (g.slice(0, g.indexOf(GS) + GS.length) + '\n' + block + '\n' + g.slice(g.indexOf(GE)))
+    .replace(/(<p class="sub" id="gSub"[^>]*>)[^<]*(<\/p>)/, (_, a, b) => a + sub + b);
+  if (next !== g) { writeFileSync(gp, next); console.log('  the-loai/index.html: ' + (gs.length ? gs.length + ' thể loại in sẵn' : 'chưa có thể loại — in dòng trống')); }
 }
 
 /* --- viết lại khối luật từng-truyện trong _redirects (giữa 2 mốc) ---

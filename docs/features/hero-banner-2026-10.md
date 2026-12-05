@@ -1337,3 +1337,244 @@ Hai lỗi chủ trang chỉ ra khi xem bản thật sau §38:
   đọc giữ vàng riêng, trang truyện có dự phòng, đo lại `rgb(243, 178, 61)`.
 - `?v=` cz-app `a5`, cz.css + cz-reader.css `c5` (cz-home giữ `h3`),
   `CZ_SW_VER v60`.
+
+## 40. Thẻ: thể loại in thành nhãn “[Ngôn tình] [+2]” (01/12/2026, tiếp mục 2.1)
+
+Chủ trang xem lại §38 và thấy dòng meta chưa ổn: ở thẻ 182px chuỗi
+“2026 • Ngôn tình, Học đường, HEA” không đủ chỗ nên đo headless **4/6 thẻ cắt
+“…”** — cắt đúng vào tên thể loại phụ (“Ngôn tình, Học đư…”). Đã dựng 5 phương án
+(`docs/mockups/genre-tag-r130`, đã xoá sau khi chốt): A hiện tại, B “chính +N”,
+B2 hai tông, C nhãn viền, D chỉ thể loại chính — chốt **C**.
+
+- `cardMeta()` (`cz-app.js`): “năm `<span class=sep> · </span>` `<span class=tag>`
+  thể_loại_chính `</span>` `<span class="tag more" title="Còn N thể loại: …">+N
+  <span class="sr-only"> thể loại khác</span></span>`”. Dấu chấm giữa đổi từ “•”
+  sang “·” cho bớt nặng khi cạnh nhãn. Rê chuột vào “+N” thấy đủ danh sách còn
+  lại; máy đọc đọc “+2 thể loại khác”. Chưa nhập thể loại ⇒ chỉ in năm (test
+  `theLoaiRong` giữ nguyên). Thẻ vẫn một dòng “…” khi quá dài.
+- `.card .meta .tag` (`cz.css`): `inline-flex` cao 17px, viền `--bd`, bo 4px, chữ
+  11px `--mut` (sáng hơn năm `--dim` một bậc), `vertical-align` baseline nên chữ
+  trong nhãn thẳng hàng với chữ năm; `> span` co được + “…” khi tên thể loại dài.
+  Nhãn chiếm nguyên hộp 17px của dòng meta (trước 16,5px) ⇒ thẻ cao hơn 0,5px,
+  mọi thẻ vẫn bằng nhau. Đo 1280 (6 cột) và 402 (2 cột): 0 thẻ cắt.
+- Test `t_home.js` mục THỂ LOẠI: với từng thẻ so năm, nhãn chính = thể loại đầu
+  trong registry, “+N” đúng số và đúng `title`, không có “+N” khi chỉ 1 thể loại.
+- `?v=` cz-app `a6`, cz.css + cz-reader.css `c6` (cz-home giữ `h3`), `CZ_SW_VER v61`.
+
+## 41. Thể loại — nối các đầu còn hở: bấm để lọc, xem ở trang truyện, tìm được, gợi ý ở Admin (01/12/2026, tiếp mục 2.1)
+
+Sau §40 chủ trang nói “còn thiếu nhiều thứ”. Soi hết đường đi của một thể loại
+(thẻ → trang chủ → trang truyện → ô tìm → Admin) thì còn bốn chỗ đứt:
+
+- **Nhãn trên thẻ là chữ chết.** `.meta` nằm trong `<a class="card">` nên không
+  lồng link được. Đổi cấu trúc: `.cardwrap` = `<a.card>` (bìa, tên, tác giả) +
+  `.meta` là ANH EM của nó (ngoài link — năm không còn bấm mở truyện được, chấp
+  nhận). Nhãn thể loại = `<a class="tag" href="/?genre=…" data-genre data-inpage>`,
+  “+N” = `<a class="tag more" href="/truyện/<slug>/#thong-tin">`. Ở trang chủ
+  `cz-home.js` bắt click (`document`, bubbling) ⇒ `applyGenre()`: cộng vào nhóm
+  HOẶC như tích menu, về trang 1, kéo `#thu-vien` lên đầu khung nhìn; Ctrl/chuột
+  giữa vẫn mở tab mới. `pageFx()` (cz-app) bỏ qua link `data-inpage` — không thì
+  nó `preventDefault` + `location.href` trước (đo jsdom thấy `defaultPrevented`
+  đúng ở thời điểm handler chạy). Trang khác thì đi href như link thường.
+  `--d` (nhịp thẻ hiện lần lượt) chuyển set lên `.cardwrap` để `.card` lẫn `.meta`
+  cùng kế thừa; luật `cardIn` thêm `.grid/.rail .cardwrap > .meta`. Vòng focus
+  nhãn vẽ `outline-offset: -2px` (`.meta` có `overflow:hidden` cắt vòng ngoài).
+  Test đo lại: thẻ 362,19px (như §40), mọi thẻ bằng nhau.
+- **Trang truyện không hiện thể loại nào** (mobile không rê chuột xem “+N”).
+  `renderInfo()` thêm hàng “Thể loại” sau Năm: mỗi tên là `<a class="glink">` →
+  `/?genre=…`; nhiều link một ô nên KHÔNG dùng lớp phủ cả ô `.has-lnk` (vì `::after`
+  absolute của `.lnk` sẽ phủ theo tổ tiên được định vị khác); `.glink` gạch chân
+  chấm `--bd2`, hover/focus `--acc`. `#thong-tin` mở đúng tab Thông tin (đã có từ
+  trước) — “+N” trên thẻ trỏ về đó. JSON-LD của 67 trang tĩnh thêm `genre`
+  (`build_og.mjs`, cùng quy tắc với `CZ.genresOf`).
+- **`/?genre=` chưa ai đọc.** `cz-home.js` nhận `?genre=<tên>` như `?author=`
+  (cộng vào `state.genre` sau khi `buildFilters()` có danh sách, khớp theo
+  `CZ.fold`), rồi `replaceState` xoá khỏi thanh địa chỉ — bỏ chip rồi tải lại
+  không bị dán lại điều kiện cũ; tên không khớp thể loại nào ⇒ bỏ qua, không lưới
+  trống oan.
+- **⌘K không tìm theo thể loại.** `score()` cộng 3 cho bộ có thể loại khớp
+  (dưới tên 4–6, trên tóm tắt 1); bộ chỉ khớp qua thể loại có dòng phụ
+  “Thể loại: A, B”; câu “Không tìm thấy” nhắc thêm thể loại.
+- **Admin gõ thể loại dễ ra trùng chữ** (“Học đường”/“học đường” thành hai tag
+  trong bộ lọc). `admin-real.js`: `genreCatalog()` gom mọi cách viết theo khoá
+  không dấu `genreKey()` (như `CZ.fold`), tên đại diện = cách viết gặp nhiều nhất,
+  hoà thì ưu tiên bản có chữ hoa; đổ vào `<datalist id="dl-genre">` (mockup:
+  `field()` nhận `opts.list`, cả ô Thêm bộ lẫn Sửa bộ) khi nạp registry và mỗi
+  lần focus ô; `metaFromForm()` khi lưu đổi chữ về bản đại diện, bỏ trùng theo
+  khoá. Hook cho test: `window.__czGenreCatalog`, `window.__czMetaFromForm`.
+- Test: `t_home.js` (thẻ in link đúng href/`data-genre`, `.meta` ngoài `<a>`,
+  bấm nhãn lọc tại chỗ + HOẶC, `/?genre=` mở đã lọc rồi xoá URL, tên lạ bỏ qua),
+  `t_story.js` (hàng Thể loại 3 link, `#thong-tin` mở tab), `t_admin_real.js`
+  (datalist một khoá một tên, lưu chuẩn hoá chữ). Hash CSP của admin.html +
+  mockup đổi theo (sửa inline ở mockup ⇒ `check_csp` đỏ ⇒ cập nhật 2 hash).
+- `?v=` cz-app `a7`, cz-home `h4`, cz-story `s3`, cz.css + cz-reader.css `c7`,
+  `CZ_SW_VER v62`.
+
+## 42. Trang “Thể loại” `/the-loai/` — mọi thể loại + số bộ, Google index được; nhãn thẻ gọn trên mọi màn hình (01/12/2026, đợt 4 mục)
+
+Chủ trang giao bốn mục; hai mục đã nằm ở §41 (nhãn trong trang truyện, gợi ý ở
+Admin). Hai mục còn lại:
+
+- **(1) Trang Thể loại riêng.** Trước đây chỉ vào được thể loại từ menu lọc hoặc
+  nhãn trên thẻ; không có URL nào cho “danh sách mọi thể loại” nên Google không có
+  gì để index. Mục sidebar “Danh sách” thêm **Thể loại** (icon `tag`, `/the-loai/`,
+  10 mục). Trang mới `the-loai/index.html` theo đúng vỏ `tac-gia/` (breadcrumb,
+  `h1` “Thể loại”, `#gSub` dòng phụ `aria-live`, khung nội dung `main.genres`),
+  nạp `cz-app` (shell) + `cz-genres.js` mới (4,3 kB nguồn / 2,0 kB build):
+  - `group(lib)` gom theo `CZ.fold` (như bộ lọc, “Học đường” = “học đường”), mỗi
+    thể loại: số bộ, bộ mới nhất (`updated` lớn nhất — dùng cho dòng “mới nhất”),
+    bìa = bộ CÓ ẢNH mới nhất (`coverSrc`/`coverFB`, lỗi ảnh về `.gnoimg` như thẻ).
+    Xếp nhiều bộ trước, cùng số theo tên tiếng Việt (`localeCompare('vi')`).
+  - Thẻ `a.gcard` = hàng ngang như `.pcard` trang người: bìa 40×60, tên 15px,
+    dòng phụ “N bộ · mới nhất <tên>”; `title` “Xem N truyện thể loại X”; link
+    `/?genre=<tên>` — trang chủ nhận rồi lọc tại chỗ (§41) và xoá `?genre=` khỏi
+    thanh địa chỉ. Lưới 3 → 2 → 1 cột (≥1080 / ≥680 / nhỏ hơn).
+  - **Không có thể loại nào** ⇒ một dòng `.gempty` “Chưa bộ nào được phân loại …”
+    (không vẽ lưới ô rỗng), `#gSub` “Chưa có thể loại nào được phân loại”.
+  - **In sẵn lúc build** (`build_og.mjs`, khối `<!--GENRES:START-->…<!--GENRES:END-->`
+    trong `ul#glist`, không kèm bìa — bìa chỉ có khi JS chạy): không-JS và bot đọc
+    được tên + số bộ + link. JS vẽ lại (kèm bìa) khi registry về; lỗi mạng ⇒ giữ
+    bản in sẵn. Registry thật hôm nay 0/67 bộ có `genre` ⇒ bản in sẵn là dòng
+    trống; nhập thể loại ở Admin (ô `nb-genre`/`eb-genre`, §41 + §43) rồi
+    `npm run og` + build là trang có nội dung thật.
+  - Dựng vào đúng mọi nơi một trang mới phải có: `check_src.js`, `build_site.mjs`,
+    `bundle_budget.mjs` (trần 8 kB), `sw.js` PRECACHE (`/the-loai/` +
+    `/cz-genres.js?v=…g1`), `audit_a11y.mjs` (kịch bản public), `t_skeleton.js`
+    LIVE, `t_home.js` (nav 10 mục, nhóm Danh sách), `t_genres.js` mới (vỏ tĩnh,
+    nav active + `aria-current`, dòng trống, gộp chữ hoa/thường, đúng số bộ, thứ
+    tự, link, bìa, “mới nhất”, `#gSub` đếm).
+  - Icon: `tools/gen_icons_tabler.mjs` MAP thêm `tag`; lượt sinh đầu XOÁ mất
+    `database`/`rss` (từng dán tay ngoài MAP) ⇒ đưa cả hai vào MAP. Quy tắc: icon
+    mới luôn thêm vào MAP rồi sinh lại.
+- **Sitemap.** `build_sitemap.py` thêm `STATIC_PAGES` (the-loai 0.7/weekly,
+  tac-gia, couple, chuyen-the, boc-bai) với `lastmod` = ngày cập nhật bộ mới nhất
+  (KHÔNG phải hôm nay — nếu dùng hôm nay thì `max(lastmod)` luôn tươi và
+  `check_sitemap.mjs` không còn bắt được nightly sync chết); `check_sitemap.mjs`
+  đỏ khi thiếu một trong năm trang. Nightly `pull_from_kv.py` chạy lại script
+  này nên không cần sửa workflow.
+- **(4) Nhãn thể loại trên thẻ, mọi khổ.** Trước: `.meta` là `inline` text nên
+  năm + nhãn + “+N” là một dòng chữ không co giãn — nhãn dài đẩy “+N” tràn khỏi
+  khung thẻ ở 7–8 khổ (đo 1280→360, 10 khổ). Sau: `.cardwrap .meta` là `flex`
+  (`min-width:0`), `.sep` `flex:none`, `.tag` **toàn cục** 17px/11px viền `--bd`
+  (trước nằm trong scope `.cardwrap .meta` nên `.tag > span` không ăn), nhãn
+  `flex:0 1 auto; min-width:0` + ellipsis, `.tag.more` `flex:none`. Nhãn chỉ dùng ở
+  `cardMeta()` (trang chủ); `.sep` vẫn scope theo từng nơi (`.cardwrap .meta`,
+  `.lbtools`, `.gate`, `.pgrid .pmeta`, `.genres .gmeta`) nên không đụng nhau.
+  Đo lại 10 khổ 1280→360: tràn 0, cắt nhãn 0, “+N” trong khung 100%, hàng meta
+  17px một dòng ở mọi khổ ⇒ thẻ có/không thể loại cao bằng nhau. Thẻ trang truyện,
+  My Space, tác giả, series dùng `CZ.card()` KHÔNG có `.meta` ⇒ không đổi.
+  **Sửa sau nhận xét chủ trang** (“2022·[Ngôn tình] [+1] kì”): trong hộp flex,
+  dấu cách đầu/cuối của chữ bị bỏ nên `<span class="sep"> · </span>` dính vào
+  cả năm lẫn nhãn. Đổi sang `gap: 5px` trên `.meta`, bỏ `margin: 0 1px` của nhãn
+  — năm · nhãn · +N cách nhau 5px mỗi bên dấu chấm; `t_home.js` khoá “.meta phải
+  là flex có gap > 0”. `?v=` cz.css + cz-reader.css `c9`, `CZ_SW_VER v64`.
+- Playwright: `/the-loai/` 1280 + 402 (9 thể loại trồng sẵn, 3 cột/1 cột, không
+  lỗi JS); thẻ trang chủ 1280 + 402 với nhãn “Tương lai, không gian” + “+2”.
+- `?v=` cz-app `a8` (NAV + icon tag), cz.css + cz-reader.css `c8`, cz-genres `g1`,
+  `CZ_SW_VER v63`.
+
+## 43. Admin: bảng đề xuất thể loại dưới ô nhập — bấm là thêm, không phải gõ (01/12/2026, đợt 4 mục)
+
+§41 mới có `<datalist>`: phải gõ vài chữ rồi chọn. Chủ trang muốn “nhập lẹ”.
+
+- **Giao diện.** Vào ô Thể loại (Thêm bộ lẫn Sửa bộ) là mở **bảng popup** dưới ô
+  (`.sg`, absolute trong `.field`, rộng ≥460px, tối đa 62vh có cuộn — cùng kiểu
+  `.suggest` của ô tìm admin); góc phải hàng nhãn có nút **“Đề xuất”** (`.sgt`,
+  `aria-expanded`/`aria-controls`) để đóng/mở lại. Ba hàng: **Đã chọn** (đang có
+  trong ô, nút `✓` hồng `.on`), **Đã dùng trong thư viện** (`genreCatalog()` của
+  §41: nhiều bộ trước, kèm số), **Gợi ý** (30 tên sẵn `GENRE_PRESETS`, chỉ tên
+  chưa có trong thư viện, xếp theo tên vi; trùng khoá `genreKey` bị loại). Hàng
+  dài hơn 10 nút thu gọn còn “＋N khác” / “Thu gọn”.
+- **Hành vi.** Bấm nút = THÊM vào ô (cuối chuỗi, “A, B”) hoặc BỎ nếu đang có —
+  `toggleGenreInField()` giữ nguyên phần người đang gõ dở (không trùng khoá), chỉ
+  đổi theo khoá không dấu, rồi bắn `change` như người gõ ⇒ `data-model` và
+  `metaFromForm()` (§41) không đổi một chữ, ô vẫn là nguồn thật. `mousedown` trong
+  bảng `preventDefault` để tiêu điểm không rời ô. Đóng khi: gõ chữ (datalist lo
+  phần gõ — tránh hai popup chồng nhau), rời ô (`focusout` ra ngoài field/bảng),
+  bấm ngoài (`pointerdown` capture), Esc. Mở lại bằng nút Đề xuất hoặc vào ô.
+- **Test** `t_admin_real.js` 3b: focusin mở bảng, nút đóng/mở, ba hàng đúng nguồn
+  (đã dùng từ thư viện kèm số, gợi ý chỉ tên chưa dùng), “＋N khác”/“Thu gọn”,
+  bấm thêm/bỏ đúng chuỗi “Ngôn tình, Học đường”, `.on` + `aria-pressed`, hàng
+  “Đã dùng” rút đúng 2 nút, gõ “học đường, Cổ trang” ⇒ bảng đóng nhưng nội dung
+  vẫn đồng bộ (nút “học đường” `.on`, KHÔNG sửa chữ trong ô), Esc/focusout đóng,
+  xoá hết ⇒ model rỗng (bộ QA tạo ra không mang thể loại). Playwright 1280 +
+  402: bảng 2 hàng (10 đã dùng · 22 gợi ý thu còn 10 + “12 khác”), không lỗi JS
+  từ admin-real (25 lỗi console là do `/api/*` bị stub `{}`).
+- Bài học đo: chrome headless coi text input luôn `:focus-visible` ⇒ không dùng
+  được `:focus-visible` để phân biệt Tab với chuột; bỏ nhánh đó, mở lúc focus.
+- CSS nằm trong mockup (`mockup/ssochuz-admin-mockup.html`, khối §43) ⇒
+  `build_admin.mjs` sinh lại `admin.html` + hash CSP; `admin-real.js?v=` đổi.
+
+### §44 — Rà soát toàn bộ 01/12 (sau nhận xét “2022·[Ngôn tình] kì”)
+
+- **Dòng meta thẻ** (đã sửa, `2cf0a2d`): `.cardwrap .meta` dùng `gap: 5px`; trong
+  hộp flex dấu cách đầu/cuối chữ bị bỏ nên ` · ` dính thành `2022·`.
+- **Dòng “mới nhất …” ở /the-loai/** có nhận xét là tên bộ dài bị cắt “…” ngay sau
+  chữ “mới nhất” (ảnh 1280: “mới nhất Cô Vợ Hồ Đanh Đá Của …”). Đã cân nhắc bỏ
+  `text-overflow` cho dòng này nhưng **giữ nguyên**: bỏ đi thì chữ lòi khỏi khung
+  thẻ (cột chữ là `overflow: hidden`, không có chỗ xuống dòng), và cắt “…” ở cuối
+  tên bộ là cách gọn nhất. Muốn hết cắt thì phải đổi bố cục thẻ (2 dòng meta) —
+  việc đó cần chủ trang duyệt trước.
+- **`tools/audit_a11y.mjs`** trước đây quét /the-loai/ với registry thật (0/67 bộ có
+  thể loại) ⇒ chỉ thấy `.gempty`, chưa một lần thấy `.gcard`/`.gth img`/`.gmeta`.
+  Giờ `fetchPublic` gán thể loại mẫu cho 12 bộ có bìa **trong bộ nhớ bài audit**
+  (không sửa `data/registry.json`) ⇒ axe quét đúng lưới thật: 29 màn, 0 lỗi.
+- **Soát 10 trang × 2 khổ (1280/402) bằng Playwright**: 0 lỗi JS, tràn ngang 0
+  (chỉ phần tử off-screen có chủ đích), không tải hỏng. Ảnh ngoài `i.mydramalist.com`
+  / Supabase bị sandbox chặn mạng là giới hạn môi trường — ảnh hỏng 0 (đều có `onerror`).
+- **Luồng**: `?genre=<tên lạ>` bỏ qua êm (không lưới trống); bấm nhãn ở thẻ → lọc
+  tại chỗ + chip “Ngôn tình ×”; menu ☰ 402 có “Thể loại” → /the-loai/ (1 cột);
+  /the-loai/ ở 320 và 1920 không tràn, không cắt tên thể loại.
+- `?v=` giữ nguyên: cz.css + cz-reader.css `c9` (chỉ đổi từ `c8` một lần ở mục trên),
+  `CZ_SW_VER v64`.
+
+### §45 — Rà soát bảo mật + tính năng + giao diện (01/12, đêm)
+
+**Bảo mật (kiểm bằng script, không chỉ đọc code)**
+- 12 ca chèn nội dung thử vào `?q= ?genre= ?author= ?couple= ?s= ?u=`, slug lạ, hash,
+  tên truyện/thể loại/mô tả chứa `<script>`, `<img onerror>`, `"><svg onload>`:
+  **0 ca thực thi**, 0 phần tử chèn, 0 lỗi JS — mọi chỗ đi qua `esc()`.
+- Registry độc (genre = `<img src=x onerror=…>`, genre dài 50 ký tự, trùng hoa/thường
+  + khoảng trắng): hiển thị NGUYÊN VĂN dạng chữ, không tạo thẻ, không tràn ngang ở
+  1280/402/320; `genresOf` gộp đúng theo khoá không dấu.
+- CSP giữ nguyên `script-src 'self' + 6 hash`, `object-src 'none'`, `frame-ancestors
+  'self'`; `check_csp` [] sau các thay đổi. `tools/check_secrets.js` **được mở rộng**
+  quét thêm `cz-genres.js` + `the-loai/index.html` (trước đó 2 tệp mới không nằm
+  trong danh sách quét) — 20 tệp, 0 lỗi.
+- Worker `PUT /api/registry` vẫn đòi `X-Admin-Key`; `cleanRegistry` lọc dòng thiếu
+  slug. Rủi ro còn lại (ghi nhận, KHÔNG sửa vì ngoài phạm vi mục này): không giới
+  hạn độ dài từng trường metadata ⇒ một lần ghi ở admin có thể làm phình registry
+  (hiện 67 bộ, mỗi bộ ~0,3 kB).
+
+**Giao diện — 2 lỗi thật đã sửa**
+1. **Nhãn thể loại trên thẻ chưa đủ sàn vùng chạm** (WCAG 2.2 · 2.5.8): đo trên máy
+   chạm 402px chỉ **113×17px** (nhãn “+N” 21×17). Nay `@media (pointer: coarse)` nới
+   nhãn lên **24px cao**, `+N` rộng 25px; đo lại: **0 đích dưới 24px** ở 402 và 320;
+   chuột vẫn giữ hàng meta mảnh 17px như cũ (1280/1024 không đổi).
+2. **Truyện 0 chương: tab “Danh sách chương” trống trơn** — chỉ còn ô tìm + nút
+   “Cũ nhất” + “Tới chương”, không một lời giải thích (ảnh: `love-me-to-hurt-me`).
+   Nay ẩn `#chapBar`, hiện một dòng “Chưa có chương nào. Theo dõi truyện để nhận
+   thông báo khi chương đầu lên sóng.” (`.chnone`, cz-reader.css); `t_story.js`
+   khoá lại (`#chapBar` phải ẩn + có dòng `.chnone`).
+
+**Tính năng (đo bằng Playwright)**
+- `/the-loai/` → thẻ → lọc: 34 bộ, thêm thể loại thứ 2 (OR) = 45 bộ; đổi sắp xếp
+  “Tên A→Z” đổi thứ tự đúng; phân trang 25–34/34; menu đóng bằng Esc và **trả focus
+  về nút**; nút × trên chip: 18×18 + `::before` giãn 5px và bấm được bằng Enter/Space.
+- Nhãn ở `/chuyen-the` → về trang chủ + 1 chip; hàng “Thể loại” trong tab Thông tin
+  là 2 link `/?genre=…`; ⌘K gõ “thể thao” ra đúng 2 bộ kèm dòng “Thể loại: …”.
+- Khối in sẵn của `/the-loai/` (khi có thể loại — đã thử bằng registry mẫu) đọc được
+  **khi TẮT JavaScript**: 25 thẻ, tên khớp 100% với bản JS vẽ, 25 bìa ở bản JS.
+- 10 trang × 2 khổ: 0 lỗi JS, tràn ngang 0, ảnh hỏng 0.
+- `bundle_budget`: không tệp nào chạm ngưỡng cảnh báo (cz-app 30% trần, cz-story 27%).
+- Back/Forward: về đúng trang, chương + bộ lọc còn nguyên (lần đo trước thấy “0
+  chương” là do bộ đó thật sự 0 chương, không phải lỗi bfcache).
+
+**Còn tồn (chờ chủ trang quyết)**
+- Job `browser` của CI đỏ từ 25/11 (cả trên `main`): 3 bài viết cho admin CŨ
+  (`.v2book-table`) + cho dev server có bật `/api`; `continue-on-error` nên không
+  chặn merge. Đề xuất sửa ở PR riêng.
+- `/the-loai` (không gạch chéo) trả 200 với cùng nội dung — chưa có 301 về
+  `/the-loai/`; trùng với `/tac-gia`, `/couple`, `/boc-bai` nên để xử lý một lượt.
+- Mục 1.4 (H1 trang chủ) chưa trình bày; 1.2, 2.4, §3 chưa chọn.
+

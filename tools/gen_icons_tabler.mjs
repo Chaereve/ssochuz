@@ -38,6 +38,12 @@ const MAP = {
   pen: 'pencil',
   play: 'player-play',
   bookmark: 'bookmark',
+  tag: 'tag',          /* mục Thể loại ở sidebar + trang /the-loai/ */
+  /* Đợt 1.29: 'database' từng bị GỌI (netbar dự phòng + nhãn bản lưu ở trang đọc)
+     mà không có trong bảng — icon() âm thầm rơi về P.info. Phải nằm trong MAP này,
+     nếu không lần sinh sau sẽ mất. */
+  database: 'database',
+  rss: 'rss',
   bell: 'bell',
   shelf: 'bookmarks',
   user: 'user',
