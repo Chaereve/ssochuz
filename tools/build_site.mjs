@@ -17,6 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { evaluateBundleFile } from './bundle_budget.mjs';
+import { needBundle as bundleFile } from './bundle_list.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -52,10 +53,11 @@ async function minify(file) {
   const from = path.join(ROOT, 'src', file);
   const to = path.join(ROOT, file);
   const before = statSync(from).size;
-  /* cz-app.js import src/shared/chapters.js (bóc tên chương dùng chung) nên
-     phải bundle để xuất script thuần không-import; các tệp còn lại gọi nhau
-     qua biến toàn cục (window.CZ…) — giữ bundle:false như cũ. */
-  const needBundle = file === 'cz-app.js' || file === 'cz-stickers.js';
+  /* Tệp nào phải bundle nằm ở MỘT nguồn: tools/bundle_list.mjs (cz-app.js,
+     cz-stickers.js, và từ 05/12/2026 là cz-story.js — nó import manifest ảnh
+     chương + hàm đổi src). Trước đây danh sách này khai ở cả build_site.mjs lẫn
+     check_src.js; sửa một nơi là bài kiểm báo lệch giả. */
+  const needBundle = bundleFile(file);
   const out = await build({
     entryPoints: [from],
     write: false,

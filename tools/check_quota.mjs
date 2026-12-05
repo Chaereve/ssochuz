@@ -14,7 +14,7 @@
         · số bộ / số chương / dung lượng bản tĩnh so với trần KV 1 GB
         · số ảnh bìa đã sao lưu về `assets/covers/` (Pages: băng thông $0)
         · còn bao nhiêu URL ảnh trỏ Supabase / host ngoài
-        · R2 ước lượng: số tệp + dung lượng thật của thư mục sao lưu
+        · số ảnh chương đã sao lưu về `assets/chapters/` (Pages: băng thông $0)
         Cả khối này chạy trong CI, luôn xanh — nó là **bản chụp sức khoẻ dữ liệu**,
         không phải phép đo lưu lượng.
 
@@ -135,6 +135,16 @@ export function measureLocal(root = ROOT) {
   } catch (e) { /* chưa chạy mirror */ }
   const covers = dirSize(path.join(root, 'assets', 'covers'));
 
+  /* Z7 (05/12/2026): ảnh chương cũng đi đường TỆP TĨNH như bìa. Đếm riêng để
+     người vận hành thấy ngay "còn bao nhiêu ảnh chưa có tệp" thay vì đoán. */
+  let chapterMirrored = 0;
+  try {
+    const m = JSON.parse(readFileSync(path.join(root, 'src', 'shared', 'chapters-manifest.json'), 'utf8'));
+    /* keys = ảnh đã có TỆP; đếm tệp thật là phép đo độc lập, bài kiểm so hai đầu. */
+    chapterMirrored = Array.isArray(m.keys) ? m.keys.length : 0;
+  } catch (e) { /* chưa chạy mirror ảnh chương */ }
+  const chapFiles = dirSize(path.join(root, 'assets', 'chapters'));
+
   /* ẢNH TRONG CHƯƠNG — bìa trong registry chỉ là MỘT nửa câu chuyện.
      Bản đầu của công cụ này chỉ đếm registry, nên nó báo "0 ảnh Supabase" ngay
      sau khi đã mirror bìa, trong khi trong data/book/*.json vẫn còn HTML chương
@@ -177,6 +187,10 @@ export function measureLocal(root = ROOT) {
     coverFilesMirroredUnique: mirroredKeys.size,
     coverFilesOnDisk: covers.files,
     coverBytes: covers.bytes,
+    chapterFilesMirrored: chapterMirrored,
+    /* trừ .gitkeep: tệp giữ thư mục, không phải ảnh */
+    chapterFilesOnDisk: Math.max(0, chapFiles.files - (existsSync(path.join(root, 'assets', 'chapters', '.gitkeep')) ? 1 : 0)),
+    chapterBytes: chapFiles.bytes,
     imageUrls: urls,
   };
 }
@@ -345,6 +359,9 @@ async function main() {
     console.log(`  ${local.books} bộ · ${local.chapters} chương · ${local.bookFiles} tệp book`);
     console.log(`  Bản tĩnh: ${fmt(local.bookBytes)} / trần KV ${fmt(LIMITS.kvStorageBytes)} → ${local.kvStoragePct}%`);
     console.log(`  Bìa đã sao lưu: ${local.coverFilesMirrored} URL · ${local.coverFilesOnDisk} tệp trên đĩa (${fmt(local.coverBytes)}) — Pages, băng thông $0`);
+    /* .gitkeep là tệp giữ thư mục, không phải ảnh — trừ ra cho khỏi in "1 tệp"
+       khi chưa sao lưu ảnh nào. */
+    console.log(`  Ảnh chương đã sao lưu: ${local.chapterFilesMirrored} ảnh · ${local.chapterFilesOnDisk} tệp trên đĩa (${fmt(local.chapterBytes)}) — Pages, băng thông $0`);
     const u = local.imageUrls;
     console.log(`  URL ảnh: ${u.local} nội bộ · ${u.external} host ngoài · ${u.supabase} còn trỏ Supabase`);
     if (u.supabase) {
@@ -353,19 +370,22 @@ async function main() {
     }
     if (local.chapterImagesSupabase) {
       console.log(`  ↳ ẢNH CHƯƠNG còn trỏ Supabase: ${local.chapterImagesSupabase} URL trong ${local.chapterImagesBooks.length} bộ (${local.chapterImagesBooks.map((x) => x.slug).join(', ')})`);
-      /* Ba chỗ này KHÁC nhau và phải được xử lý khác nhau — gộp lại thành
-         "chạy lô mirror đi" là để chủ trang bấm nút rồi vẫn thấy 3 URL còn đó:
-           · bản tĩnh trong repo  → chạy `npm run og` để thẻ chia sẻ đổi theo;
-           · KV (người đọc thật)  → nút “Sao lưu ảnh chương về R2” ở /admin;
-           · bài viết gốc Blogger → phải sửa ảnh ngay trong bài (lô mirror KHÔNG
-             với tới Blogger: Worker không được cấp quyền ghi lên đó). */
-      console.log('     · bản tĩnh trong repo (data/book/*.json): chạy `npm run og` sau khi sửa');
-      console.log('     · bản trên KV (người đọc thật): bấm “Sao lưu ảnh chương về R2” ở /admin → Kiểm tra dữ liệu');
-      console.log('     · bài gốc Blogger: thay ảnh ngay trong bài viết — Worker KHÔNG ghi được lên Blogger');
+      /* Hai chỗ KHÁC nhau và được xử lý khác nhau:
+           · bản tĩnh trong repo (data/book/*.json) → chỉ là bản sao lưu; KHÔNG
+             phải chỗ người đọc tải ảnh. Số URL này tự hết sau khi workflow
+             "Đồng bộ KV → repo" kéo bản KV về.
+           · KV (người đọc thật đang đọc) → tự hết sau lần chạy workflow
+             "Sao lưu ảnh về repo" kế tiếp, vì trình duyệt đổi `src` sang tệp
+             tĩnh `/assets/chapters/<khoá>.webp` MÀ KHÔNG cần sửa dữ liệu.
+         05/12/2026: hướng dẫn cũ bảo "sửa ảnh trong bài gốc Blogger" — chủ trang
+         đã bỏ Blogger, và không cần sửa bài: ảnh tĩnh đã thay thế đường tải. */
+      console.log('     · bản trong repo: tự hết sau workflow "Đồng bộ KV → repo" (00:17 hằng đêm)');
+      console.log('     · bản trên KV (người đọc thật): workflow "Sao lưu ảnh về repo" (01:37 hằng ngày) chép ảnh thành tệp tĩnh — dữ liệu KHÔNG bị sửa');
     }
     if (u.supabase || local.chapterImagesSupabase) {
-      console.log('    Chạy lô "Sao lưu ảnh chương/bìa về R2" ở /admin → Kiểm tra dữ liệu');
-      console.log('    (hoặc curl /api/admin/mirror-images) — docs/reports/SO-TAY-ROI-SUPABASE-R2-2026-12-03.md §3a');
+      console.log('    Không cần bấm gì: workflow "Sao lưu ảnh về repo" chạy 01:37 hằng ngày.');
+      console.log('    Muốn làm ngay: tab Actions → "Sao lưu ảnh về repo" → Run workflow.');
+      console.log('    Chi tiết: docs/reports/ANH-TINH-TREN-PAGES-2026-12-05.md');
     } else {
       console.log('  ✓ Không còn ảnh nào trỏ Supabase (bìa + ảnh chương).');
     }

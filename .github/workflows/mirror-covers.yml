@@ -1,38 +1,45 @@
-# Sao lưu bìa về repo (G7, $0) — nút bấm trong tab Actions.
+# Sao lưu ẢNH về repo (G7 bìa + Z7 ảnh chương, $0) — nút bấm trong tab Actions.
 #
-# VÌ SAO: 61/63 bìa đang hotlink host ngoài (mebmarket, twimg, mydramalist…).
-# Host đổi/xoá ảnh hay chặn hotlink là bìa chết. Workflow tải bìa, thu về WebP
-# ≤ 480×720 rồi COMMIT thành tệp tĩnh assets/covers/<khoá>.webp. Cloudflare
-# Pages phục vụ tệp tĩnh KHÔNG giới hạn băng thông/request ⇒ không đụng 5 GB
-# egress Supabase, không ghi KV, không cần secret nào.
+# VÌ SAO: ảnh bìa và ảnh trong chương đang hotlink host ngoài (mebmarket, twimg,
+# blogger, Supabase Storage). Supabase free chỉ cho 5 GB egress/tháng và web đã
+# vượt (8,9/5 GB) ⇒ từ 02/01/2027 Supabase trả 402, ảnh trong chương thành khung
+# trống. Kho R2 giải quyết được nhưng Cloudflare BẮT BUỘC có thẻ/PayPal mới bật
+# R2 (kể cả gói free) — chủ trang không muốn đưa thẻ.
 #
-# DÙNG: tab Actions → "Sao lưu bìa về repo" → Run workflow. Chạy lại khi có bộ
-# mới/đổi bìa (ảnh đã có không tải lại; bìa không còn dùng tự bị xoá). Bìa chưa
-# sao lưu vẫn hiện bằng link gốc như cũ; tệp tĩnh lỗi cũng tự rơi về link gốc.
-# Người đã cài PWA thấy bìa tĩnh sau lần nâng ?v= kế tiếp (trước đó vẫn link gốc).
+# ĐƯỜNG ĐÃ CHỌN: Cloudflare Pages, KHÔNG cần thẻ, và theo tài liệu Cloudflare thì
+# băng thông + request tĩnh là KHÔNG GIỚI HẠN. Trần duy nhất: 20.000 tệp/trang,
+# 25 MB/tệp, 500 lần build/tháng. Workflow này tải ảnh, đổi WebP (bìa ≤ 800 px,
+# ảnh chương ≤ 1200 px) rồi COMMIT thành tệp tĩnh:
+#     · assets/covers/<khoá>.webp    → cz-app.js (manifest covers-manifest.json)
+#     · assets/chapters/<khoá>.webp  → cz-story.js (manifest chapters-manifest.json)
+# Trình duyệt tự đổi `src` sang tệp tĩnh; dữ liệu trong KV/registry KHÔNG bị sửa,
+# nên bỏ sao lưu chỉ là xoá manifest. Ảnh tĩnh lỗi thì tự rơi về link gốc.
 #
-# TỰ CHẠY MỖI TUẦN từ 04/12/2026 (bật `schedule`; đổi/ tắt bằng cách comment
-# lại 2 dòng dưới). Mỗi lần chạy chỉ commit khi THẬT SỰ có bìa mới/đổi, không có
-# thay đổi thì để nguyên repo; tốn 0 đồng và 0 request tới Supabase (bìa nguồn là
-# host ngoài + tệp đã có thì không tải lại).
-name: Sao lưu bìa về repo
+# DÙNG: tab Actions → "Sao lưu ảnh về repo" → Run workflow. Chạy lại khi có bộ
+# mới/đổi ảnh (ảnh đã có không tải lại; ảnh không còn dùng tự bị xoá). Ảnh chưa
+# sao lưu vẫn hiện bằng link gốc như cũ.
+#
+# TỰ CHẠY MỖI NGÀY (05/12/2026 — trước là mỗi tuần): ảnh chương mới đăng lên sẽ
+# được sao lưu trong vòng 24 giờ thay vì tối đa 7 ngày, để egress Supabase không
+# kịp phình. 30 lần chạy/tháng trên trần 500 lần build của Pages.
+name: Sao lưu ảnh về repo
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: '37 18 * * 0'   # 18:37 UTC Chủ nhật = 01:37 giờ VN thứ Hai
+    - cron: '37 18 * * *'   # 18:37 UTC = 01:37 giờ VN hằng ngày
 
 permissions:
   contents: write
 
 concurrency:
-  group: mirror-covers
+  group: mirror-images
   cancel-in-progress: false
 
 jobs:
   mirror:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:
@@ -57,36 +64,52 @@ jobs:
       - name: Tải + đổi bìa (chỉ ĐỌC registry công khai của Worker)
         run: |
           set -euo pipefail
-          node tools/mirror_covers.mjs | tee mirror-summary.json
+          node tools/mirror_covers.mjs | tee mirror-covers.json
 
-      - name: Build cz-app.js với manifest mới + tự kiểm
+      - name: Tải + đổi ảnh chương (đọc HTML chương từ Worker, lỗi thì bản repo)
+        run: |
+          set -euo pipefail
+          node tools/mirror_chapters.mjs | tee mirror-chapters.json
+
+      - name: Build cz-app.js + cz-story.js với manifest mới rồi tự kiểm
         run: |
           set -euo pipefail
           npm run build
           node tests/t_cover_mirror.mjs
+          node tests/t_chapter_mirror.mjs
 
       - name: Commit nếu có thay đổi
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/covers src/shared/covers-manifest.json cz-app.js
+          git add assets/covers assets/chapters src/shared/covers-manifest.json src/shared/chapters-manifest.json cz-app.js cz-story.js
           if git diff --cached --quiet; then
-            echo "Bìa đã sao lưu đầy đủ — không có gì để commit."
+            echo "Ảnh đã sao lưu đầy đủ — không có gì để commit."
           else
             N=$(node -e "console.log(require('./src/shared/covers-manifest.json').keys.length)")
-            git commit -m "sao lưu bìa về repo ($N bìa)"
+            M=$(node -e "console.log(require('./src/shared/chapters-manifest.json').keys.length)")
+            git commit -m "sao lưu ảnh về repo ($N bìa · $M ảnh chương)"
             git push
           fi
 
       - name: Tóm tắt
         if: always()
         run: |
-          if [ -f mirror-summary.json ]; then
-            {
-              echo '### Sao lưu bìa'
-              echo '```json'
-              cat mirror-summary.json
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
-          fi
+          set +e
+          {
+            echo '### Sao lưu ảnh'
+            for f in mirror-covers.json mirror-chapters.json; do
+              if [ -f "$f" ]; then
+                echo ''
+                echo '```json'
+                cat "$f"
+                echo '```'
+              fi
+            done
+            # Ảnh còn trỏ Supabase là con số duy nhất chủ trang cần nhìn.
+            if [ -f mirror-chapters.json ] && grep -q '"supabaseLeft": *[1-9]' mirror-chapters.json; then
+              echo ''
+              echo '**Còn ảnh trỏ Supabase** — lần chạy sau sẽ thử lại. Nếu một ảnh cứ lỗi mãi, thay ảnh đó trong /admin.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

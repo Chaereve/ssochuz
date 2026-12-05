@@ -8,6 +8,8 @@
 
    Chạy:  node tools/check_src.js      (npm test cũng gọi bài này)
    ========================================================================== */
+/* tools/check_src.js là CommonJS (được require từ tests/run.js) nên nạp danh sách
+   bundle bằng require() động ở main(): tools/bundle_list.mjs là ESM. */
 const fs = require('fs');
 const path = require('path');
 
@@ -24,6 +26,8 @@ async function main() {
     console.log(JSON.stringify({ errors0: [], ghiChu: 'chưa cài esbuild (npm install) — bỏ qua phép so bản rút gọn' }, null, 1));
     return 0;
   }
+  /* một nguồn với tools/build_site.mjs (tools/bundle_list.mjs là ESM ⇒ nạp động) */
+  const { needBundle: bundleFile } = await import('./bundle_list.mjs');
   const errors = [];
   const rows = [];
   for (const f of [...JS, ...CSS]) {
@@ -31,9 +35,11 @@ async function main() {
     const outPath = path.join(ROOT, f);
     if (!fs.existsSync(srcPath)) { errors.push('thiếu src/' + f); continue; }
     if (!fs.existsSync(outPath)) { errors.push('thiếu bản phát hành ' + f + ' — chạy: npm run build'); continue; }
-    /* cz-app.js có import src/shared/chapters.js → bundle:true (iife); phải
-       khớp y hệt tuỳ chọn trong tools/build_site.mjs kẻo báo lệch giả. */
-    const needBundle = f === 'cz-app.js' || f === 'cz-stickers.js';
+    /* Danh sách phải bundle lấy từ CÙNG nguồn với tools/build_site.mjs
+       (tools/bundle_list.mjs) — trước 05/12/2026 hai nơi khai riêng, thêm
+       cz-story.js vào một nơi là bài kiểm báo lệch giả (hoặc tệ hơn: bỏ qua
+       đúng lỗi "tệp phát hành còn câu import ⇒ SyntaxError"). */
+    const needBundle = bundleFile(f);
     const opts = f.endsWith('.css')
       ? { entryPoints: [srcPath], write: false, minify: true, loader: { '.css': 'css' } }
       : {

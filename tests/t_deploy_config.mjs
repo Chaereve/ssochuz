@@ -105,12 +105,14 @@ if (!existsSync(wfPath)) {
        · tự lấy mã tài khoản từ wrangler.toml khi biến môi trường trống (cùng
          nguồn với tools/check_quota.mjs, không phải chỗ thứ hai để lệch);
        · dùng PIPESTATUS để mã thoát là của wrangler, không phải của `tee`;
-       · nêu 3 nguyên nhân hay gặp khi lỗi (quyền token / sai mã / chưa có R2). */
+       · nêu nguyên nhân hay gặp khi lỗi (quyền token / sai mã tài khoản). */
   ok(/PIPESTATUS/.test(wf), 'bước Deploy phải kiểm mã thoát bằng PIPESTATUS — nếu không, `| tee` làm hỏng deploy vẫn báo XANH');
   ok(/CLOUDFLARE_ACCOUNT_ID[^\n]*wrangler\.toml|wrangler\.toml[^\n]*CLOUDFLARE_ACCOUNT_ID/.test(wf) || /grep -oE '\^\[\[:space:\]\]\*CLOUDFLARE_ACCOUNT_ID/.test(wf),
     'bước Deploy phải tự lấy mã tài khoản từ worker/wrangler.toml khi biến môi trường trống (người dùng chỉ phải đặt MỘT secret)');
   ok(/Edit Cloudflare Workers/.test(wf), 'thông báo lỗi deploy phải nêu nguyên nhân "token thiếu quyền Edit Cloudflare Workers"');
-  ok(/bucket/.test(wf), 'thông báo lỗi deploy phải nêu nguyên nhân R2/bucket (tài khoản chưa bật R2 là ca thật)');
+  /* 05/12/2026: binding R2 đã GỠ (Cloudflare bắt buộc thẻ để bật R2 ⇒ chủ trang
+     chọn tệp tĩnh trên Pages). Nên không đòi workflow phải nhắc bucket nữa. */
+  ok(/Edit Cloudflare Workers|tài khoản|account/i.test(wf), 'thông báo lỗi deploy phải chỉ ra nguyên nhân cụ thể (token/quyền hoặc mã tài khoản)');
   /* 05/12/2026 — chính bước chẩn đoán đã có hai lỗi tự gây, cả hai đều làm deploy
      ĐỎ vì lý do không liên quan gì tới mã Worker:
        (a) `wrangler deploy --outdir …` — `--outdir` chỉ dành cho `--dry-run`;
@@ -138,12 +140,19 @@ if (!existsSync(wfPath)) {
   ok(/^\s*set \+e\s*$/m.test(wfCode), 'bước Deploy phải có DÒNG `set +e` — GitHub chạy bash -e nên nếu không, khối chẩn đoán KHÔNG BAO GIỜ chạy khi deploy lỗi');
   const iCheck = wf.indexOf('Kiểm quyền');
   const iDeploy = wf.indexOf('- name: Deploy');
-  ok(iCheck > 0, 'phải có bước kiểm quyền/mã/bucket TRƯỚC khi deploy (hỏi Cloudflare thay vì đoán từ exit code)');
+  ok(iCheck > 0, 'phải có bước kiểm quyền/mã tài khoản TRƯỚC khi deploy (hỏi Cloudflare thay vì đoán từ exit code)');
   ok(iCheck > 0 && iDeploy > iCheck, 'bước kiểm quyền phải đứng TRƯỚC bước Deploy');
   const checkStep = iCheck > 0 ? wf.slice(iCheck, iDeploy) : '';
   ok(/user\/tokens\/verify/.test(checkStep), 'bước kiểm phải gọi /user/tokens/verify để biết token còn sống');
-  ok(/r2\/buckets/.test(checkStep), 'bước kiểm phải liệt kê /r2/buckets để bắt ca "chưa bật R2" (deploy sẽ hỏng)');
-  ok(/ssochuz-blobs/.test(checkStep), 'bước kiểm phải kiểm đúng tên bucket ssochuz-blobs có trong danh sách');
+  /* 05/12/2026: KHÔNG còn đòi bước kiểm gọi /r2/buckets — binding CZ_R2 đã gỡ
+     khỏi wrangler.toml. Điều PHẢI giữ: nếu có ai bật lại [[r2_buckets]] thì
+     phép kiểm bucket vẫn phải chạy (nếu không, deploy chết với 10085 và người
+     vận hành lại phải mò). Đây là phép kiểm có điều kiện, không phải lúc nào
+     cũng gọi. */
+  ok(/r2\/buckets/.test(checkStep), 'bước kiểm phải CÒN khả năng kiểm /r2/buckets cho ca ai đó bật lại binding CZ_R2 mà quên tạo bucket');
+  ok(/r2_buckets/.test(checkStep), 'phép kiểm bucket phải có ĐIỀU KIỆN theo sự tồn tại của [[r2_buckets]] trong wrangler.toml');
+  ok(!/^\[\[r2_buckets\]\]/m.test(tomlCode),
+    'wrangler.toml KHÔNG được bật [[r2_buckets]]: Cloudflare bắt buộc thẻ để bật R2 (chủ trang không đưa thẻ) ⇒ binding còn đó là deploy đỏ với 10085. Ảnh đi đường tệp tĩnh trên Pages (assets/chapters + assets/covers).');
   ok(/\|\| true/.test(checkStep), 'lệnh curl trong bước kiểm phải có `|| true` — mất mạng cũng không được làm chết bước chẩn đoán');
   /* 05/12/2026 — NGUYÊN NHÂN THẬT, đọc được sau khi annotation hoạt động:
        R2 bucket 'ssochuz-blobs' not found … [code: 10085]
@@ -154,7 +163,7 @@ if (!existsSync(wfPath)) {
   ok(/10085/.test(wf), 'workflow phải nhận diện mã lỗi Cloudflare 10085 (R2 bucket not found) và nói việc cần làm');
   ok(/GITHUB_STEP_SUMMARY/.test(wf), 'phải ghi bản tóm tắt của run (tab Summary luôn mở được, khác log/annotation)');
   ok(/if: always\(\)/.test(wf), 'bước tóm tắt phải có `if: always()` — nó phải chạy cả khi deploy đỏ');
-  ok(/Create bucket/.test(wf), 'bản tóm tắt phải nói rõ cách tạo bucket (Cloudflare → R2 → Create bucket)');
+  ok(/tạo bucket|Create bucket/i.test(wf), 'bản tóm tắt phải nói rõ cách xử lý khi binding R2 bị bật lại mà thiếu bucket');
 }
 
 /* ---------- 2b. mã tài khoản Cloudflare sống trong [vars] ---------- */

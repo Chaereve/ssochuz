@@ -9,11 +9,29 @@
    Vì sao gộp: người đọc bấm “Đọc chương 5” là chữ hiện ngay (sách đã nằm trong máy),
    không phải chờ tải trang mới; và nút Back của trình duyệt trả về đúng danh sách chương.
    ========================================================================== */
+import CHAPTER_MANIFEST from './shared/chapters-manifest.json';
+import { rewriteImageSrcs } from './shared/static-images.js';
+
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = CZ.esc, ic = CZ.icon, num = CZ.num;
+
+  /* ======================= 0b. ẢNH CHƯƠNG → TỆP TĨNH (Z7) ================
+     Supabase free 5 GB egress/tháng, web đã vượt ⇒ 02/01/2027 trả 402 và ảnh
+     trong chương thành khung trống. R2 cần thẻ (chủ trang không muốn), còn
+     Pages KHÔNG cần thẻ và không tính băng thông tĩnh.
+     Manifest là danh sách khoá 8 ký tự của những ảnh ĐÃ chép về assets/chapters/.
+     Ảnh chưa chép ⇒ `src` giữ nguyên URL gốc, hành vi y như trước — nên tính
+     năng này bật được từng ảnh một, không cần "bật cả kho".
+     Ảnh đã chép ⇒ src = tệp tĩnh + data-fb = URL gốc để ảnh tĩnh lỗi còn đường
+     lui (imgSettle trong cz-app.js đọc data-fb). */
+  var CH_KEYS = (CHAPTER_MANIFEST && CHAPTER_MANIFEST.keys) || [];
+  function staticImgs(html) {
+    if (!CH_KEYS.length) return html;
+    try { return rewriteImageSrcs(html, CH_KEYS).html; } catch (e) { return html; }
+  }
 
   function paintIcons(root) {
     $$('[data-ic]', root || document).forEach(function (el) { el.outerHTML = ic(el.dataset.ic); });
@@ -1483,12 +1501,12 @@
       /* đường nhẹ: chữ chương kế chưa nằm trong máy → tải trước đúng nó */
       ensureChapter(nx, function () {
         if (next.html == null) { PRE.ch = 0; return; }
-        try { PRE.html = cleanHTML(next.html); } catch (e) { PRE.html = ''; }
+        try { PRE.html = staticImgs(cleanHTML(next.html)); } catch (e) { PRE.html = ''; }
         preNextImgs(next.html);
       });
       return;
     }
-    try { PRE.html = cleanHTML(next.html || ''); } catch (e) { PRE.html = ''; }
+    try { PRE.html = staticImgs(cleanHTML(next.html || '')); } catch (e) { PRE.html = ''; }
     preNextImgs(next.html || '');
   }
   function preNextArm() {
@@ -1533,7 +1551,7 @@
     var snapBtn = $('#rdSnapRetry');
     if (snapBtn) snapBtn.addEventListener('click', function () { retryFromKv(c); });
     /* chương kế đã preload thì dùng luôn HTML dựng sẵn — lật trang tức thì */
-    txt.innerHTML = (PRE.ch === cur && PRE.html) ? PRE.html : cleanHTML(c.html);
+    txt.innerHTML = (PRE.ch === cur && PRE.html) ? PRE.html : staticImgs(cleanHTML(c.html));
     preNextArm();
     /* đếm lượt đọc thật (Worker ghi lên KV); 1 máy · 1 bộ · 1 ngày = 1 lượt */
     CZ.reportView(N.slug, cur).then(function (r) { if (r && r.counted) bumpViews(1); });
