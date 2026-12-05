@@ -117,7 +117,9 @@ function openPage(file, reg) {
   assert.ok(/function renderAnnouncement\(reg\)/.test(home) && /renderAnnouncement\(reg\);/.test(home),
     'chưa đọc settings.announcement trong boot()');
   assert.ok(/n\._reason/.test(home), 'chưa hiện lý do giới thiệu của slide');
-  assert.ok(/rowNote/.test(home), 'chưa hiện ghi chú lịch ra chương');
+  /* khối lịch đã tách sang src/cz-sched.js (06/12/2026) — ghi chú lịch nằm ở đó */
+  const sched = read('src/cz-sched.js');
+  assert.ok(/rowNote/.test(sched), 'chưa hiện ghi chú lịch ra chương (src/cz-sched.js)');
   const sjs = read('src/cz-series.js');
   assert.ok(/CZ\.editorChoice\(reg\)/.test(sjs), 'trang Series không đọc editorChoice thật');
   assert.ok(!/slice\(0, ?8\)/.test(sjs), 'trang Series KHÔNG được cắt 8 như trang chủ');

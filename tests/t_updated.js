@@ -192,8 +192,11 @@ const text = (doc, sel) => { const e = doc.querySelector(sel); return e ? e.text
     /* trang bốc bài: nhãn “Hôm nay” lấy theo lịch VN */
     const dice = fs.readFileSync(path.join(ROOT, 'src/cz-dice.js'), 'utf8');
     ok(/CZ\.vnNow/.test(dice), 'trang bốc bài: nhãn “Hôm nay” phải đọc CZ.vnNow() (giờ VN), không dùng getDate() của giờ máy');
-    const home = fs.readFileSync(path.join(ROOT, 'src/cz-home.js'), 'utf8');
-    ok(/CZ\.vnNow/.test(home), 'lịch ra chương: tuần phải tính theo CZ.vnNow() (giờ VN)');
+    /* 06/12/2026: khối lịch ra chương (renderSched) đã tách sang src/cz-sched.js
+       để cz-home.js rời mức 99% trần 35 kB ⇒ phép kiểm "tuần tính theo giờ VN"
+       phải soi ĐÚNG tệp đang dựng lịch, không phải tệp cũ. */
+    const sched = fs.readFileSync(path.join(ROOT, 'src/cz-sched.js'), 'utf8');
+    ok(/CZ\.vnNow/.test(sched), 'lịch ra chương (src/cz-sched.js): tuần phải tính theo CZ.vnNow() (giờ VN)');
     /* khoá chống đếm trùng lượt đọc: cùng mốc ngày với thống kê của Worker */
     out.mocGioVN = { vnNow: vn && (vn.getTime() - now.getTime()), vnToday: vnToday() };
     const app = fs.readFileSync(path.join(ROOT, 'src/cz-app.js'), 'utf8');

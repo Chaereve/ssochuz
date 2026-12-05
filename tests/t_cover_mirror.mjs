@@ -120,12 +120,22 @@ try {
       const work = path.join(tmp, 'site');
       mkdirSync(path.join(work, 'assets', 'covers'), { recursive: true });
       mkdirSync(path.join(work, 'src', 'shared'), { recursive: true });
-      writeFileSync(path.join(work, 'assets', 'covers', 'deadbeef.webp'), 'old');   /* tệp cũ không còn dùng ⇒ phải bị dọn */
+      /* 06/12/2026 — ca THẬT đã xảy ra trên repo (commit 66b80e8): 3 bìa tải hỏng
+         mà bản sao lưu cũ vẫn nằm trên đĩa. Bài kiểm cũ đòi dọn sạch mọi tệp
+         "không còn dùng" nên đã khoá luôn hành vi XOÁ ẢNH ĐANG CẦN: bìa biến
+         mất khỏi web + thẻ OG, chạy lại cũng không tự lành. Nay:
+           · deadfail.webp = bìa của bộ tải HỎNG, đã có bản sao lưu từ trước
+             ⇒ PHẢI GIỮ (đây là ảnh đang phục vụ người đọc);
+           · deadbeef.webp = bìa của bộ KHÔNG còn trong registry
+             ⇒ dọn được, và không được vào manifest. */
+      writeFileSync(path.join(work, 'assets', 'covers', 'deadbeef.webp'), 'old');
+      writeFileSync(path.join(work, 'assets', 'covers', coverKey(base + '/img/dead.png') + '.webp'), 'old-but-still-needed');
       writeFileSync(path.join(work, 'src', 'shared', 'covers-manifest.json'), JSON.stringify({ keys: ['deadbeef'] }));
       const reg = { lib: [
         { slug: 'ok1', thumb: base + '/img/ok1.png' },
         { slug: 'ok2', thumb: base + '/img/ok2.png', slide: base + '/img/ok1.png' },
-        { slug: 'dead', thumb: base + '/img/dead.png' },
+        { slug: 'dead', thumb: base + '/img/dead.png' },   /* tải hỏng NHƯNG đã có bản sao lưu */
+        { slug: 'dead2', thumb: base + '/img/dead2.png' },  /* tải hỏng, chưa từng sao lưu */
         { slug: 'own', thumb: '/assets/pwa-192.png' },
       ] };
       writeFileSync(path.join(tmp, 'reg.json'), JSON.stringify(reg));
@@ -134,17 +144,37 @@ try {
       assert.strictEqual(run.status, 0, 'mirror_covers.mjs lỗi: ' + (run.stderr || run.stdout));
       const summary = JSON.parse(run.stdout.slice(run.stdout.indexOf('{')));
       const got = readdirSync(path.join(work, 'assets', 'covers')).sort();
-      const want = [coverKey(base + '/img/ok1.png'), coverKey(base + '/img/ok2.png')].map((k) => k + '.webp').sort();
-      assert.deepStrictEqual(got, want, 'tệp sao lưu sai (phải có đúng 2 ảnh tải được, dọn deadbeef): ' + JSON.stringify(got));
+      const okKeys = [coverKey(base + '/img/ok1.png'), coverKey(base + '/img/ok2.png')];
+      const deadKey = coverKey(base + '/img/dead.png');
+      const want = okKeys.map((k) => k + '.webp').sort();
+      /* ảnh tải hỏng nhưng ĐÃ có bản sao lưu ⇒ phải còn nguyên */
+      assert.ok(got.includes(deadKey + '.webp'),
+        'ảnh của bộ tải hỏng mà đã sao lưu từ trước thì KHÔNG được xoá (mất bìa trên web + thẻ chia sẻ): ' + JSON.stringify(got));
+      assert.ok(!got.includes('deadbeef.webp'), 'bìa của bộ đã bị gỡ khỏi registry thì phải dọn: ' + JSON.stringify(got));
+      assert.deepStrictEqual(got.filter((f) => f !== deadKey + '.webp'), want, 'tệp sao lưu sai: ' + JSON.stringify(got));
       const man = JSON.parse(readFileSync(path.join(work, 'src', 'shared', 'covers-manifest.json'), 'utf8'));
-      assert.deepStrictEqual(man.keys, want.map((f) => f.slice(0, 8)), 'manifest phải khớp đúng các tệp');
+      /* manifest = bìa ĐANG DÙNG **và** CÓ TỆP. Bìa tải hỏng mà đã có bản sao lưu
+         cũ thì tệp nằm lại trên đĩa nhưng KHÔNG vào manifest (registry đang trỏ
+         link gốc, nên trình duyệt phục vụ đúng thứ registry nói) ⇒ so với các
+         khoá tải được, không so với "mọi tệp trên đĩa". */
+      assert.deepStrictEqual(man.keys.slice().sort(), want.concat([deadKey + '.webp']).map((f) => f.slice(0, 8)).sort(), 'manifest phải khớp đúng các tệp ĐANG DÙNG và CÓ TỆP');
+      assert.ok(!man.keys.includes('deadbeef'), 'manifest không được khai bìa đã bị gỡ khỏi registry');
+      /* bìa tải hỏng mà ĐÃ có tệp thì vẫn vào manifest: đó chính là ảnh đang phục
+         vụ (trình duyệt đổi src sang /assets/covers/… thay vì gọi lại Supabase).
+         Chỉ khi KHÔNG có tệp nào mới thôi khai. */
+      assert.ok(man.keys.includes(deadKey), 'bìa đã có tệp sao lưu thì phải giữ trong manifest để web phục vụ tệp tĩnh');
       const f0 = readFileSync(path.join(work, 'assets', 'covers', want[0]));
       assert.strictEqual(f0.slice(0, 4).toString(), 'RIFF', 'tệp phải là WebP');
       assert.strictEqual(f0.slice(8, 12).toString(), 'WEBP', 'tệp phải là WebP');
       const dims = execFileSync('identify', ['-format', '%w %h', path.join(work, 'assets', 'covers', want[0])], { encoding: 'utf8' }).split(' ').map(Number);
       assert.ok(dims[0] <= 480 && dims[1] <= 720, 'ảnh phải thu về ≤ 480×720, thấy ' + dims.join('×'));
       assert.ok(f0.length < png.length, 'WebP phải nhỏ hơn ảnh gốc');
-      assert.ok(summary.failed.some((f) => f.url.endsWith('/img/dead.png')), 'ảnh 404 phải nằm trong danh sách failed');
+      /* 'dead' KHÔNG còn là ca "404 mới" nữa: ta đã đặt sẵn bản sao lưu cho nó
+         (ca thật 66b80e8) nên công cụ giữ nguyên, không tải. Ca 404 mới được
+         kiểm bằng bộ 'dead2' bên dưới. */
+      assert.ok(summary.failed.some((f) => f.url.endsWith('/img/dead2.png')), 'ảnh 404 chưa từng sao lưu phải nằm trong danh sách failed');
+      assert.ok(!summary.failed.some((f) => f.url.endsWith('/img/dead.png')), 'ảnh đã có bản sao lưu thì không bị coi là lỗi');
+      assert.ok(summary.kept >= 1, 'ảnh đã có bản sao lưu phải được tính vào kept');
       assert.deepStrictEqual(writes, [], 'công cụ sao lưu KHÔNG được gọi ghi nào (chỉ GET)');
       /* chạy lại: không tải lại ảnh đã có */
       const again = await runTool(toolArgs);

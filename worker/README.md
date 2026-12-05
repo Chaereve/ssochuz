@@ -208,7 +208,20 @@ curl -X POST -H "x-admin-key: $ADMIN_KEY" \
   https://chuseoz-cms.kimtong1906.workers.dev/api/admin/heal-updated
 ```
 
-## 0. Deploy bản 1.24.0 — CMS cũ + Worker community riêng
+## 0. Deploy bản 1.25.0 — CMS cũ + Worker community riêng
+
+Bản 1.25.0 **không đổi Worker** (không có mã phía Worker nào sửa): đây là bản
+giao diện. Hai thay đổi đáng chú ý:
+
+- **Trang chủ nhẹ hơn**: khối Lịch ra chương tách khỏi `cz-home.js` sang
+  `src/cz-sched.js` (tệp cũ đã chạm 99% trần 35 kB ⇒ không còn chỗ sửa gì khác).
+  Trang chủ nạp thêm đúng tệp mới này, tổng byte không đổi (cùng một lượng mã,
+  chia hai tệp). `sw.js` precache thêm nó.
+- **Sao lưu bìa không còn xoá ảnh đang dùng**: `tools/mirror_covers.mjs` trước
+  đây dọn mọi tệp `assets/covers/*.webp` không nằm trong danh sách của lần chạy
+  ⇒ một lần tải hỏng là ảnh đã sao lưu biến mất (đã xảy ra ở commit `66b80e8`
+  với 3 bìa). Nay tệp của bộ tải hỏng được GIỮ; chỉ tệp của bộ đã bị gỡ khỏi
+  registry mới bị dọn.
 
 Bản 1.23.0 đổi Worker ở phần **khóa mật mã** (xem `docs/features/khoa-mat-ma-cai-thien-1.23.md`):
 `POST /api/lock` nhận thêm `remember` (token 30 ngày), trim mật mã, trả `hint` +
@@ -239,7 +252,7 @@ npx wrangler d1 migrations apply ssochuz-community --remote
 npx wrangler deploy
 ```
 
-CMS `/api/health` vẫn trả `"version": "1.24.0"` (bản này: `1.24.0`); Community Worker `https://ssochuz-community.<account-subdomain>.workers.dev/api/health` phải có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. Reaction summary kiểm tra qua Worker mới:
+CMS `/api/health` vẫn trả `"version": "1.25.0"` (bản này: `1.25.0`); Community Worker `https://ssochuz-community.<account-subdomain>.workers.dev/api/health` phải có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. Reaction summary kiểm tra qua Worker mới:
 
 ```bash
 curl -i -X POST https://ssochuz-community.<account-subdomain>.workers.dev/api/community/reactions \

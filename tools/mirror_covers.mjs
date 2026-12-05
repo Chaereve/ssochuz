@@ -131,11 +131,26 @@ try {
       summary.failed.push({ slug: item.slug, url: item.url, error: 'đổi WebP lỗi: ' + String((e && e.stderr) || e).slice(0, 160) });
     }
   }
+  /* 06/12/2026 — SỬA LỖI THẬT: bản trước chỉ giữ tệp của khoá NẰM TRONG wanted rồi
+     xoá mọi tệp khác. Chuyện xảy ra trên thật (commit 66b80e8): 3 bộ bìa
+     buy-my-boss / love-in-the-fast-lane / love-me-to-hurt-me tải thất bại (nguồn
+     Supabase/Meb trả lỗi), tệp đã sao lưu từ trước bị xoá luôn ⇒ website và thẻ
+     OG mất ảnh, còn chạy lại cũng không tự lành vì lần sau nó thấy "chưa có tệp"
+     và lại tải hỏng.
+     Nguyên tắc mới: tệp đã sao lưu KHÔNG bị xoá vì lý do tải hỏng. Chỉ xoá khi
+     registry KHÔNG còn bộ nào dùng ảnh đó (bìa đã đổi/đã gỡ) — và cả khi đó chỉ
+     xoá nếu nó không nằm trong danh sách sao lưu hiện tại.
+     `keys` (manifest) vẫn = các khoá ĐANG DÙNG và CÓ TỆP; tệp mồ côi không được
+     khai vào manifest, chỉ nằm lại trên đĩa (vài chục kB) để lần sao lưu sau
+     vẫn có thể phục vụ. */
   const keys = [...wanted.keys()].filter((k) => existsSync(path.join(dir, k + '.webp'))).sort();
-  for (const f of readdirSync(dir)) {
-    if (f === '.gitkeep') continue;
-    if (!keys.includes(f.replace(/\.webp$/, ''))) { unlinkSync(path.join(dir, f)); summary.removed++; }
-  }
+  const keep = new Set(keys);
+  for (const [k] of wanted) if (existsSync(path.join(dir, k + '.webp'))) keep.add(k);
+  /* tệp của bộ đã bị gỡ khỏi registry: không còn ai dùng ⇒ dọn thật (repo không
+     phình theo thời gian). Chỉ những tệp này mới bị xoá — xem chú thích trên. */
+  const orphans = readdirSync(dir)
+    .filter((f) => f.endsWith('.webp') && !keep.has(f.replace(/\.webp$/, '')));
+  for (const f of orphans) { unlinkSync(path.join(dir, f)); summary.removed++; }
   for (const k of keys) summary.bytes += statSync(path.join(dir, k + '.webp')).size;
   summary.mirrored = keys.length;
   mkdirSync(path.join(ROOT, 'src', 'shared'), { recursive: true });
