@@ -99,6 +99,18 @@ if (!existsSync(wfPath)) {
   ok(new Set(wranglerPins).size === 1, 'deploy-worker.yml ghim wrangler KHÔNG đồng nhất: ' + wranglerPins.join(' vs '));
   ok(/--dry-run/.test(wf), 'deploy-worker.yml nên dry-run trước khi deploy thật (bắt lỗi cấu hình ngay trong CI)');
   ok(/head_sha/.test(wf), 'deploy-worker.yml phải checkout đúng head_sha mà CI đã kiểm');
+  /* 05/12/2026: run deploy ĐẦU TIÊN sau khi merge thất bại mà không nói được
+     hỏng ở đâu (log run bị chuyển sang Azure blob, không tải được). Một bước
+     deploy "câm" là thứ khiến người vận hành phải đoán — nên buộc nó phải:
+       · tự lấy mã tài khoản từ wrangler.toml khi biến môi trường trống (cùng
+         nguồn với tools/check_quota.mjs, không phải chỗ thứ hai để lệch);
+       · dùng PIPESTATUS để mã thoát là của wrangler, không phải của `tee`;
+       · nêu 3 nguyên nhân hay gặp khi lỗi (quyền token / sai mã / chưa có R2). */
+  ok(/PIPESTATUS/.test(wf), 'bước Deploy phải kiểm mã thoát bằng PIPESTATUS — nếu không, `| tee` làm hỏng deploy vẫn báo XANH');
+  ok(/CLOUDFLARE_ACCOUNT_ID[^\n]*wrangler\.toml|wrangler\.toml[^\n]*CLOUDFLARE_ACCOUNT_ID/.test(wf) || /grep -oE '\^\[\[:space:\]\]\*CLOUDFLARE_ACCOUNT_ID/.test(wf),
+    'bước Deploy phải tự lấy mã tài khoản từ worker/wrangler.toml khi biến môi trường trống (người dùng chỉ phải đặt MỘT secret)');
+  ok(/Edit Cloudflare Workers/.test(wf), 'thông báo lỗi deploy phải nêu nguyên nhân "token thiếu quyền Edit Cloudflare Workers"');
+  ok(/bucket/.test(wf), 'thông báo lỗi deploy phải nêu nguyên nhân R2/bucket (tài khoản chưa bật R2 là ca thật)');
 }
 
 /* ---------- 2b. mã tài khoản Cloudflare sống trong [vars] ---------- */
