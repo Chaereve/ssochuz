@@ -14,12 +14,26 @@
      5. community-worker: placeholder D1 chỉ được để nguyên dạng đã tài liệu
         hoá (hoặc thay bằng UUID hợp lệ), và KHÔNG workflow nào tự deploy nó
         (migration D1 là việc production — phải chạy tay theo README).
+     6. CLOUDFLARE_ACCOUNT_ID phải nằm trong [vars] — KHÔNG phải cho Worker mà
+        để `wrangler deploy` không xoá mất (deploy thay toàn bộ biến thường bằng
+        đúng khối [vars]; biến đặt tay trên dashboard biến mất sau mỗi lần
+        deploy — đúng sự cố 23/09 với SUPABASE_URL). tools/check_quota.mjs đọc
+        mã từ đây, nên mất nó là phần đo "cả tài khoản" im lặng biến mất.
+     7. Hai workflow đo/giữ ảnh: `quota.yml` phải có lịch chạy và CHỈ `contents:
+        read` (một workflow được cấp quyền ghi có thể lỡ tay commit/cấu hình);
+        `mirror-covers.yml` phải thật sự có `schedule` (đã bật 04/12/2026) —
+        comment sẵn mà không ai bật là bìa mới không bao giờ được sao lưu.
    ========================================================================== */
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+/* Bỏ dòng chú thích trước khi soi một tệp cấu hình. Chú thích thường NÓI TÊN
+   những thứ bị cấm ("đừng đặt CLOUDFLARE_API_TOKEN ở đây", "workflow này không
+   deploy community worker") — soi cả chú thích là báo đỏ đúng vào câu dặn dò,
+   và một bài đỏ vô lý sẽ bị người ta tắt đi. Chỉ dòng thật mới tính. */
+const codeOnly = (txt) => txt.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
 const errors0 = [];
 const ok = (cond, msg) => { if (!cond) errors0.push(msg); };
 
@@ -87,6 +101,40 @@ if (!existsSync(wfPath)) {
   ok(/head_sha/.test(wf), 'deploy-worker.yml phải checkout đúng head_sha mà CI đã kiểm');
 }
 
+/* ---------- 2b. mã tài khoản Cloudflare sống trong [vars] ---------- */
+/* Không phải bí mật (hiện trong mọi link dashboard) nhưng PHẢI ở đây: đó là chỗ
+   duy nhất `wrangler deploy` không xoá. Đọc mã từ tệp = chủ trang chỉ phải đặt
+   token, nhưng mất dòng này thì phần B của `npm run check:quota` lặng lẽ bị bỏ. */
+ok('CLOUDFLARE_ACCOUNT_ID' in inTable, 'wrangler.toml thiếu CLOUDFLARE_ACCOUNT_ID (tools/check_quota.mjs đọc mã tài khoản từ đây)');
+ok(inTable.CLOUDFLARE_ACCOUNT_ID === 'vars',
+  'wrangler.toml: CLOUDFLARE_ACCOUNT_ID nằm trong [' + inTable.CLOUDFLARE_ACCOUNT_ID + '] — phải nằm trong [vars] để deploy không xoá');
+const accId = (tomlCode.match(/CLOUDFLARE_ACCOUNT_ID\s*=\s*"([^"]*)"/) || [])[1] || '';
+ok(/^[0-9a-f]{32}$/.test(accId), 'wrangler.toml: CLOUDFLARE_ACCOUNT_ID phải là 32 ký tự hex, đang là: ' + JSON.stringify(accId));
+/* Token thì TUYỆT ĐỐI không: nó là chìa khoá, phải là secret. Một dòng dán nhầm
+   vào [vars] là token công khai trong git — không có cách nào rút lại. */
+ok(!/CLOUDFLARE_API_TOKEN\s*=/.test(tomlCode), 'wrangler.toml KHÔNG được đặt CLOUDFLARE_API_TOKEN — token phải là secret (wrangler secret put), không phải biến thường');
+
+/* ---------- 2c. hai workflow đo hạn mức / sao lưu bìa ---------- */
+const qPath = path.join(ROOT, '.github', 'workflows', 'quota.yml');
+if (!existsSync(qPath)) {
+  errors0.push('thiếu .github/workflows/quota.yml — không có cách nào thấy hạn mức cả tài khoản mà không mở dashboard');
+} else {
+  const q = readFileSync(qPath, 'utf8');
+  const qCode = codeOnly(q);
+  ok(/schedule:/.test(qCode) && /cron:\s*'\d+ \d+ \* \* \*'/.test(qCode), 'quota.yml phải chạy theo lịch (cron hằng ngày)');
+  ok(/workflow_dispatch:/.test(qCode), 'quota.yml phải bấm chạy tay được (workflow_dispatch)');
+  ok(/node tools\/check_quota\.mjs/.test(qCode), 'quota.yml phải chạy node tools/check_quota.mjs');
+  ok(/permissions:/.test(qCode) && /contents:\s*read/.test(qCode), 'quota.yml phải khai permissions: contents: read');
+  ok(!/contents:\s*write/.test(qCode), 'quota.yml KHÔNG được có contents: write — công cụ đo chỉ đọc, không được có khả năng commit');
+  ok(!/secrets\..*\|\|.*echo|set -x/.test(qCode), 'quota.yml không được in token ra log');
+}
+const mcPath = path.join(ROOT, '.github', 'workflows', 'mirror-covers.yml');
+if (existsSync(mcPath)) {
+  const mc = readFileSync(mcPath, 'utf8');
+  const mcCode = codeOnly(mc);
+  ok(/^\s{2}schedule:/m.test(mcCode), 'mirror-covers.yml: `schedule:` phải đang BẬT (không comment) — nếu không, bìa mới thêm sẽ không bao giờ được sao lưu');
+}
+
 /* ---------- 3. README phải nói rõ deploy là bắt buộc ---------- */
 const rd = readFileSync(path.join(ROOT, 'worker', 'README.md'), 'utf8');
 ok(/npx wrangler deploy/.test(rd), 'worker/README.md thiếu lệnh deploy');
@@ -119,7 +167,9 @@ if (!existsSync(cwPath)) {
   const wfDir = path.join(ROOT, '.github', 'workflows');
   const wfFiles = existsSync(wfDir) ? readdirSync(wfDir).filter((f) => /\.(yml|yaml)$/.test(f)) : [];
   wfFiles.forEach((f) => {
-    const wf = readFileSync(path.join(wfDir, f), 'utf8');
+    /* Bỏ chú thích: quota.yml có câu "chuseoz-cms + ssochuz-community" trong
+       phần giải thích vì sao phải đo cả tài khoản — câu đó KHÔNG deploy gì cả. */
+    const wf = codeOnly(readFileSync(path.join(wfDir, f), 'utf8'));
     ok(!(/ssochuz-community|community-worker/.test(wf) && /wrangler.*deploy/.test(wf)),
        '.github/workflows/' + f + ' dường như deploy community worker — phải deploy tay theo community-worker/README.md cho tới khi thay database_id');
   });

@@ -11,13 +11,16 @@
 # sao lưu vẫn hiện bằng link gốc như cũ; tệp tĩnh lỗi cũng tự rơi về link gốc.
 # Người đã cài PWA thấy bìa tĩnh sau lần nâng ?v= kế tiếp (trước đó vẫn link gốc).
 #
-# Muốn tự chạy mỗi tuần thì bỏ comment 2 dòng `schedule` dưới đây:
+# TỰ CHẠY MỖI TUẦN từ 04/12/2026 (bật `schedule`; đổi/ tắt bằng cách comment
+# lại 2 dòng dưới). Mỗi lần chạy chỉ commit khi THẬT SỰ có bìa mới/đổi, không có
+# thay đổi thì để nguyên repo; tốn 0 đồng và 0 request tới Supabase (bìa nguồn là
+# host ngoài + tệp đã có thì không tải lại).
 name: Sao lưu bìa về repo
 
 on:
   workflow_dispatch:
-  # schedule:
-  #   - cron: '37 18 * * 0'   # 18:37 UTC Chủ nhật = 01:37 giờ VN thứ Hai
+  schedule:
+    - cron: '37 18 * * 0'   # 18:37 UTC Chủ nhật = 01:37 giờ VN thứ Hai
 
 permissions:
   contents: write

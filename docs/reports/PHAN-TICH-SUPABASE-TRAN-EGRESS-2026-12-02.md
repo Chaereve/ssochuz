@@ -54,7 +54,12 @@ Thực tế trong repo đã sẵn sàng đến 95 %:
 - `cz-config.js` khai `CZ_AUTH_PROVIDER`: `'supabase' | 'google' | ''` — **cơ chế chuyển đã có**.
 - Worker đã có endpoint `POST /api/auth/google` và secret `GOOGLE_CLIENT_ID` (xác minh ID token bằng khoá công khai của Google — **không cần gọi Supabase**).
 - Nhược điểm đã ghi trong chính `cz-config.js`: Google Identity Services bắt khai "JavaScript origins" ⇒ thiếu một origin là `Lỗi 400: origin_mismatch`. Cách cũ từng gặp lỗi này, đó là lý do chuyển sang Supabase.
-- **Không mất gì:** `uid` Google (`sub`) là **cùng một giá trị** Supabase dùng khi provider = Google ⇒ bình luận/phiếu cũ vẫn khớp người dùng. *Cần kiểm bằng một tài khoản thật trước khi đổi hàng loạt.*
+- ~~**Không mất gì:** `uid` Google (`sub`) là **cùng một giá trị** Supabase dùng~~
+  **SAI — đã sửa 05/12/2026:** người dùng Supabase có `uid` = **UUID nội bộ**
+  `auth.users`; `sub` Google chỉ nằm trong `user_metadata`. Chuyển provider mà
+  không chuyển dữ liệu ⇒ bình luận/phiếu mồ côi. Phải chạy 4 bước chuyển ở
+  `SO-TAY-ROI-SUPABASE-R2-2026-12-03.md` §5a trước (đọc-only với Supabase), và
+  `tests/t_uid_switch.mjs` chứng minh cả hai cửa.
 
 **Phụ thuộc cần quyết:** nếu đang dùng **OTP qua email** (`signInWithOtp` — có trong `cz-auth.js`) thì đổi sang Google trực tiếp sẽ **mất đường đăng nhập bằng email**. Đây là quyết định của chủ trang, không phải việc kỹ thuật.
 

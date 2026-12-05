@@ -29,6 +29,17 @@ id = "c1e0e450c37f4a0abf804bf354c412d9"
 # Đây là URL CÔNG KHAI của project (web cũng nhúng nó trong cz-config.js), không
 # phải secret — ghi vào đây là đúng chỗ.
 SUPABASE_URL = "https://hnyzrkdlmvelbgcowztk.supabase.co"
+# ===== MÃ TÀI KHOẢN CLOUDFLARE (04/12/2026) — KHÔNG phải bí mật =====
+# Vì sao để ở đây: `npx wrangler deploy` THAY toàn bộ biến thường trên
+# dashboard bằng đúng khối [vars] này (đúng sự cố 23/09 đã làm mất
+# SUPABASE_URL). Nên mã tài khoản đặt tay trên dashboard sẽ bị xoá sau mỗi
+# lần deploy. Mã 32 ký tự hex này hiện công khai trong mọi link dashboard
+# (dash.cloudflare.com/<mã>/…) — không mở thêm quyền gì, CHỈ để
+# `npm run check:quota` đọc được phép đo toàn tài khoản từ máy chủ.
+# Token thì KHÔNG đặt ở đây: token là chìa khoá ⇒ đặt bằng
+#   npx wrangler secret put CLOUDFLARE_API_TOKEN   (chỉ-đọc Analytics)
+# Hướng dẫn đầy đủ: docs/reports/DO-HAN-MUC-CLOUDFLARE-2026-12-04.md §5
+CLOUDFLARE_ACCOUNT_ID = "a2093991b03038ce832f5cf39f732676"
 BLOG = "https://chuseoz.blogspot.com"
 # Chỉ cho các web thật gọi Worker; preview *.ssochuz.pages.dev cũng được nhận diện.
 # Nếu có custom domain, thêm nó vào danh sách này rồi deploy lại.

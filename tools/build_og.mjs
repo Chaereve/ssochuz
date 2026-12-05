@@ -21,7 +21,8 @@
    "Redirects are always followed, regardless of whether or not an asset
    matches"). Luật chung vẫn giữ lại làm lưới an toàn cho bộ mới chỉ có trên KV.
    ========================================================================== */
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmdirSync, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmdirSync, unlinkSync, statSync } from 'node:fs';
+import { coverKey, mirrorPath } from '../src/shared/cover-mirror.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -58,11 +59,54 @@ function genresOf(n) {
 function foldVi(x) {
   return String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 }
+/* ============================================================================
+   BÌA TRONG og:image — BẢN SAO TĨNH TRƯỚC, link gốc sau (04/12/2026)
+   ----------------------------------------------------------------------------
+   Bản cũ đưa link gốc của registry vào og:image. Với 6 bộ còn bìa ở Supabase,
+   nghĩa là MỖI lần thẻ được chia sẻ (Zalo/FB/Telegram tải lại, bot crawl lại),
+   bot tải nguyên ảnh từ Supabase ⇒ cộng vào đúng 5 GB egress đã vượt 179%.
+   Trình duyệt thì đã được cứu từ trước (coverSrc → mirrorPath), nhưng bot KHÔNG
+   chạy JS — nó chỉ thấy HTML này. Nay thẻ trỏ tệp tĩnh /assets/covers/… trên
+   Pages: băng thông $0, không có trần, và ảnh không chết khi Supabase trả 402.
+   Chỉ đổi khi tệp tĩnh THẬT SỰ tồn tại (symlink tới bộ khác, tệp bị xoá…) —
+   thà trỏ link gốc còn sống hơn trỏ tệp 404. */
+function staticCover(u) {
+  const p = mirrorPath(u, COVER_KEYS);
+  return p && isRealFile(p) ? p : '';
+}
+/* Tệp phải là TỆP THẬT có byte, không phải symlink. Vì sao chặt thế: bản sao lưu
+   bìa ghi tệp bằng tên băm URL, và với 2 trường cùng một ảnh (thumb = slide) thì
+   tên trùng — nếu ai đó để symlink, Pages có thể không phục vụ đúng, trong khi
+   og:image là thứ KHÔNG kiểm lại được sau khi bot đã cache: thà trỏ link gốc. */
+function isRealFile(p) {
+  try {
+    const st = statSync(path.join(ROOT, p.replace(/^\//, '')));
+    return st.isFile() && st.size > 0;
+  } catch (e) { return false; }
+}
 function absImg(u) {
   u = String(u || '').trim();
+  const st = staticCover(u);
+  if (st) return SITE + st;
   if (/^https?:\/\//i.test(u)) return u;
   if (u.startsWith('/')) return SITE + u;
   return SITE + '/ssochuz.png';
+}
+
+/* Danh sách khoá bìa đã sao lưu — cùng tệp mà cz-app.js dùng (COVER_KEYS), nên
+   thẻ chia sẻ và trang không bao giờ chỉ vào hai bản khác nhau. */
+const manifestPath = path.join(ROOT, 'src', 'shared', 'covers-manifest.json');
+const COVER_KEYS = existsSync(manifestPath)
+  ? (JSON.parse(readFileSync(manifestPath, 'utf8')).keys || [])
+  : [];
+/* Không có manifest thì vẫn chạy được (rơi về link gốc) nhưng PHẢI kêu to:
+   chạy trên một cây thư mục rút gọn (tools/pull_from_kv.py trong bản kiểm thử)
+   là bình thường; im lặng quay lại link gốc trên repo thật mới là chỗ rò egress.
+   Bài `tests/t_og_cover_static.mjs` và `tools/check_og.mjs` chặn đúng ca repo
+   thật thiếu manifest. */
+if (!COVER_KEYS.length) {
+  console.warn('build_og: CHƯA có src/shared/covers-manifest.json ⇒ thẻ chia sẻ dùng link ảnh GỐC '
+    + '(có thể tải từ Supabase). Chạy `node tools/mirror_covers.mjs` hoặc workflow “Sao lưu bìa về repo”.');
 }
 
 const reg = JSON.parse(readFileSync(path.join(ROOT, 'data', 'registry.json'), 'utf8'));

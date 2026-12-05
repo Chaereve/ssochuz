@@ -1,0 +1,80 @@
+# Đo hạn mức miễn phí CỦA CẢ TÀI KHOẢN Cloudflare — nút bấm + chạy mỗi sáng.
+#
+# VÌ SAO: `/api/health` chỉ biết số của chính nó, và là ước lượng trong RAM một
+# isolate. Nhưng trần nguy hiểm nhất (100.000 request/ngày) là trần DÙNG CHUNG cho
+# chuseoz-cms + ssochuz-community + mọi Worker khác của tài khoản. Workflow này
+# gọi `tools/check_quota.mjs` (Cloudflare GraphQL Analytics API, CHỈ ĐỌC) rồi in
+# bảng % trần vào bản tóm tắt của run ⇒ mở tab Actions là thấy, không phải mở
+# dashboard.
+#
+# CẦN 1 THỨ (đặt 1 lần, Settings → Secrets and variables → Actions):
+#   · Secret   CLOUDFLARE_API_TOKEN   — token quyền "Account · Account Analytics · Read"
+#                                       (dùng CHUNG tên với workflow Deploy Worker;
+#                                        token có thêm quyền này vẫn deploy bình thường)
+#   Mã tài khoản thì KHÔNG phải đặt: nó không phải bí mật nên nằm sẵn trong
+#   worker/wrangler.toml (cạnh SUPABASE_URL), công cụ tự đọc. Đặt ở đó thay vì
+#   trên dashboard là cố ý — `wrangler deploy` thay toàn bộ biến thường bằng
+#   khối [vars], nên biến đặt tay sẽ biến mất sau mỗi lần deploy.
+#   (Nếu repo có đặt Variable CLOUDFLARE_ACCOUNT_ID thì biến môi trường vẫn thắng.)
+#
+# CHƯA ĐẶT thì workflow KHÔNG báo đỏ: nó in phần đo KHÔNG cần token (dung lượng
+# bản tĩnh, bìa đã sao lưu, ảnh còn trỏ Supabase) rồi bỏ qua phần B — để không ai
+# phải "đỏ CI oan".
+#
+# QUYỀN: chỉ `contents: read` — không commit, không push, không đổi cấu hình
+# Cloudflare. Token chưa từng được in ra log (chỉ dùng trong header của script).
+name: Đo hạn mức Cloudflare
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 00:37 UTC mỗi ngày = 07:37 giờ VN, tức là SAU mốc reset hạn mức (00:00 UTC)
+    # ⇒ con số trên bảng là của ngày MỚI vừa bắt đầu, nhìn được "hôm nay đã dùng
+    # bao nhiêu" ngay buổi sáng thay vì đọc số tích luỹ của ngày hôm qua.
+    - cron: '37 0 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quota-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quota:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      # Công cụ chỉ dùng node:fs + fetch của Node 18+ ⇒ KHÔNG cần `npm ci`
+      # (không có phụ thuộc nào), nên bước này xong trong vài giây.
+      - name: Đo hạn mức
+        id: quota
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          # Rỗng cũng được: tools/check_quota.mjs tự đọc mã từ worker/wrangler.toml.
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -uo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::warning::Chưa đặt CLOUDFLARE_API_TOKEN (secret) — chỉ đo được phần không cần token. Hướng dẫn: docs/reports/BAY-BUOC-CHU-TRANG-2026-12-04.md §2."
+          fi
+          # `|| true`: phần B trả mã 1 khi có mục ≥70% (tín hiệu, không phải sự cố
+          # build). Đọc kết quả ở bước dưới; ta không muốn run đỏ vì ngưỡng cảnh báo.
+          node tools/check_quota.mjs | tee quota.txt || true
+          {
+            echo '## Hạn mức Cloudflare (cả tài khoản)'
+            echo '```'
+            cat quota.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if grep -q '⚠ ' quota.txt; then
+            echo "::warning::Có mục đã chạm ngưỡng 70% — xem bảng trong bản tóm tắt của run này."
+          fi

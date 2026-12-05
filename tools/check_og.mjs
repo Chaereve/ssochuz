@@ -22,7 +22,19 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const INPUTS = ['tools/build_og.mjs', 'data/registry.json', 'truyen.html', '_redirects', 'the-loai/index.html'];
+/* Bản sao phải có ĐỦ đầu vào của build_og — kể cả bìa tĩnh và manifest: từ
+   04/12/2026 og:image trỏ /assets/covers/<khoá>.webp (để bot không tải ảnh từ
+   Supabase), nên thiếu thư mục đó là mọi bộ lệch giả và bài kiểm đỏ vô nghĩa. */
+const INPUTS = [
+  'tools/build_og.mjs',
+  'src/shared/cover-mirror.js',
+  'src/shared/covers-manifest.json',
+  'assets/covers',
+  'data/registry.json',
+  'truyen.html',
+  '_redirects',
+  'the-loai/index.html',
+];
 
 /* các trường đáng báo tên khi lệch — giúp biết ngay là "đổi tên bộ" hay "đổi bìa" */
 const FIELDS = [
@@ -49,7 +61,7 @@ let checked = 0;
 try {
   for (const rel of INPUTS) {
     mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true });
-    cpSync(path.join(ROOT, rel), path.join(tmp, rel));
+    cpSync(path.join(ROOT, rel), path.join(tmp, rel), { recursive: true });
   }
   const run = spawnSync(process.execPath, [path.join(tmp, 'tools', 'build_og.mjs')], { encoding: 'utf8', timeout: 60000 });
   if (run.status !== 0) {
