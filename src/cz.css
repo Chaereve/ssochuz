@@ -395,6 +395,9 @@ body, .hdr, .hero, .ftr, .sechead { transition: background-color var(--t-theme) 
   /* đệm đáy cộng thêm vùng an toàn: iPhone có thanh home thì mục cuối (Đăng xuất)
      nằm ngay dưới thanh đó — cả tệp này chưa từng dùng env(safe-area-inset-*) */
   padding: 12px 10px calc(16px + env(safe-area-inset-bottom, 0px));
+  /* panel chạy hết vách màn hình nên hàng đầu của nó phải ở ĐÚNG độ cao hàng đầu
+     trang; đệm 12px ở trên làm nút X thấp hơn nút ☰ cùng chức năng ⇒ "lệch" */
+  padding-top: env(safe-area-inset-top, 0px);
   border-right: 1px solid var(--bd); background: var(--bg2);
   box-shadow: 34px 0 60px -40px #000;
   overflow-y: auto; overscroll-behavior: contain;
@@ -426,7 +429,19 @@ html { scrollbar-gutter: stable; }
 body.nav-open { overflow: hidden; }
 /* đầu panel: thương hiệu + nút đóng, cùng chiều cao với thanh trên để mắt
    không phải nhảy khi panel trượt vào */
-.mnav-hd { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 2px 0 8px; margin-bottom: 6px; }
+/* 04/12/2026 · chiều cao đầu panel PHẢI bằng chiều cao thanh đầu thật, không phải
+   48px cứng: thanh đầu cao 60px (≥761px), 56px (≤760px). Lệch 12px làm nút X
+   trong panel nằm THẤP HƠN nút ☰ cùng chức năng ở thanh đầu — mắt đọc thành
+   "hàng đầu bị lệch" ngay khi panel vừa trượt vào. Nền + vạch tóc phải khai
+   lại vì .hdr trong suốt, panel phủ lên thì chữ trang chạy xuyên qua đầu panel. */
+/* 04/12/2026 · lề đầu panel phải TRÙNG trục của danh sách mục bên dưới:
+   hàng mục nằm trong .mnav (đệm 10) và tự đệm 0 10px ⇒ mực icon ở x=20, mép
+   phải hàng ở x=293. Đệm 0 8px cũ đặt logo ở x=18 (lòi ra 2px so với trục icon)
+   và nút X kết thúc ở 285 (hụt 8px so với mép hàng) — mực ảnh logo lại chạm sát
+   biên ảnh nên lệch 2px là thấy ngay là "sát mép". Dùng đúng 10px hai bên. */
+.mnav-hd { display: flex; align-items: center; gap: 10px; height: var(--hdr-h);
+  padding: 0 10px; margin-bottom: 6px;
+  background: var(--bg2); border-bottom: 1px solid var(--bd); }
 .mnav-brand { font-size: 15px; }
 /* ảnh khoá chữ cao 1em ⇒ rộng ~107px */
 .mnav-x { margin-left: auto; display: grid; place-items: center; width: 34px; height: 34px;
@@ -447,13 +462,21 @@ body.nav-open { overflow: hidden; }
    chữ và cỡ hàng y hệt mục liên kết bên cạnh. */
 #czAuthM { width: 100%; border: 0; background: transparent; color: inherit;
   font: inherit; text-align: left; cursor: pointer; }
-.mnav a .i { width: 17px; height: 17px; flex: none; color: var(--dim);
+/* 04/12/2026 · icon của hai mục cuối (Quản trị · Đăng xuất) do JS vẽ bằng
+   icon('…','i-s') ⇒ 14px, trong khi icon điều hướng phía trên là 17px. Cùng một
+   danh sách mà hàng cuối nhỏ hơn, chữ lùi vào 45px thay vì 48px ⇒ mép icon và
+   mép chữ gãy khúc ở hai mục cuối. Ép về đúng cỡ 17px, chỉ trong drawer. */
+.mnav a .i, .mnav #czAuthMWrap .i { width: 17px; height: 17px; min-width: 17px; flex: none; color: var(--dim);
   transition: color .18s var(--ease-soft), transform .3s var(--ease-spring); }
 .mnav a:hover .i { transform: translateX(1px); }
 .mnav a.on .i { color: var(--acc); }
 /* mục đang xem có thêm một vạch nhấn ở mép trái — cùng ngôn ngữ với .rail a.on
-   của trang chủ, để “đang ở đâu” đọc được cả khi không phân biệt được độ đậm */
-.mnav a.on::before { content: ""; position: absolute; left: 2px; top: 11px; bottom: 11px;
+   của trang chủ, để “đang ở đâu” đọc được cả khi không phân biệt được độ đậm.
+   04/12/2026 · vạch dài bằng cả hàng (top/bottom chỉ chừa 11px) nên hai đầu
+   vạch thò ra ngoài đường bo 9px của hàng: mỗi góc hiện một mẩu vuông vạch màu.
+   Chừa bằng chính bán kính bo và giữ hàng cách mép khối nav vài px để vạch nằm
+   trong đường bo thay vì đè lên nó. */
+.mnav a.on::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px;
   width: 3px; border-radius: 0 3px 3px 0; background: var(--acc); }
 /* Danh tính trong drawer (§1.38): cùng ngôn ngữ với .amtop của menu tài khoản —
    ảnh tròn, tên đậm, email mờ. Là KHỐI TĨNH (không link/nút) nên không tạo lối vào
@@ -468,6 +491,11 @@ body.nav-open { overflow: hidden; }
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mnav-idtx span { display: block; font-size: 11px; color: var(--dim);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 04/12/2026 · ảnh thật nằm phía trước .mnav-idtx, mà .mnav-idtx lấy 100% bề
+   ngang của khối flex ⇒ ô ảnh 34px bị bóp còn ~16px, hình chủ tài khoản méo
+   thành sọc dọc. min-width:0 để ô chữ co lại và ellipsis hoạt động, thay vì ép
+   ô ảnh. */
+.mnav-idtx { min-width: 0; flex: 1 1 auto; }
 .mnav nav { display: flex; flex-direction: column; gap: 2px; }
 /* 01/12/2026 · nhóm mục trong sidebar (xem NAV[].grp ở cz-app.js): chín mục
    trộn mục trang chủ (Thư viện, Mới cập nhật, Ranking, Lịch — anchor /#…) với
@@ -484,6 +512,11 @@ body.rank-off #czNav a[data-k="rank"] { display: none; }
 /* kéo để đóng: tắt transition thì panel mới dính theo ngón tay thay vì trễ một nhịp */
 .mnav.drag { transition: none; }
 .mnav #czAuthMWrap { display: contents; }
+/* .toasts (z-index 85) nổi TRÊN panel (80) và chồng tới ba dòng: mở menu ra là
+   hai mục cuối (Quản trị · Đăng xuất) nằm sau tấm toast, bấm không được — trên
+   điện thoại không còn chỗ nào để cuộn tới. Chừa một khoảng trống SAU mục cuối
+   thay vì hạ z-index toast (toast phải nổi trên mọi thứ khác). */
+#czAuthMWrap > :last-child { margin-bottom: 168px; }
 /* scrim: lớp tối phủ nội dung, bấm vào là đóng.
    KHÔNG backdrop-filter (luật số 3 ở đầu tệp): đây là lớp phủ TOÀN màn hình, mờ
    dần trong lúc panel đang trượt ⇒ mỗi khung hình phải lọc lại cả vùng phía sau.
@@ -604,6 +637,9 @@ body.rank-off #czNav a[data-k="rank"] { display: none; }
 }
 @media (max-width: 760px) {
 .hdr .in { gap: 8px; height: 56px; padding: 0 16px; }
+/* đầu panel đi theo chiều cao THẬT của thanh đầu ở khổ này (56px, không phải
+   --hdr-h 60px) để nút X và nút ☰ nằm cùng một trục ngang */
+.mnav-hd { height: 56px; }
 .hdr #czJump { flex: 0 0 auto; max-width: none; width: var(--ctl); padding: 0; justify-content: center; }
 .hdr .logo { font-size: 19px; }
 .hdr .logo .dot { width: 7px; height: 7px; margin-right: 8px; }
