@@ -4,7 +4,8 @@
 # Cài cả tests/ vì jsdom chỉ nằm ở tests/node_modules (bản ^24, ghim theo
 # ngữ nghĩa Selection/focus mà hai bài kiểm admin phụ thuộc — xem tests/run.js).
 # Gốc KHÔNG có jsdom. 3 bài playwright (t_*_browser.js) KHÔNG nằm trong tests/run.js —
-# chúng chạy ở job `browser` riêng (cài Chromium, continue-on-error cho tới khi xanh ổn định).
+# chúng chạy ở job `browser` riêng (cài Chromium); từ 06/12/2026 job đó cũng
+# CHẶN như `test` (đã xanh 11 lần liền nên không còn cớ để continue-on-error).
 # t_devserver cần python3 — runner ubuntu có sẵn.
 #
 # Chi phí: repo public ⇒ GitHub Actions miễn phí. Không dùng secret nào.
@@ -101,13 +102,15 @@ jobs:
           exit "$st"
 
   # 3 bài kiểm trình duyệt thật (layout / My Space / DOCX) — CẦN Chromium.
-  # TẠM THỜI continue-on-error: chúng chưa từng chạy trong CI nên có thể đỏ vì
-  # lý do môi trường; KHÔNG chặn deploy cho tới khi xanh ổn định vài lần (bỏ
-  # dòng continue-on-error lúc đó). Chạy độc lập với job `test`.
+  #
+  # 06/12/2026 — BỎ `continue-on-error`. Lý do tạm hoãn ghi ở đây ("chưa từng
+  # chạy trong CI nên có thể đỏ vì môi trường") đã hết: job này xanh 11 lần LIÊN
+  # TIẾP trên main và trên các nhánh PR. Giữ dòng đó là tự nguyện để một job
+  # không bao giờ chặn gì — đúng loại "xanh giả" đã hai lần để lỗi đi qua
+  # (1d9b852). Job vẫn chạy ĐỘC LẬP với `test` nên vẫn thấy riêng bài nào hỏng.
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
