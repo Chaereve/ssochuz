@@ -2382,8 +2382,6 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         '</button>' +
         '<div class="amenu" id="czAuthMenu" role="menu" aria-label="Tài khoản"></div>' +
       '</div>' +
-      '<button class="hbtn" id="czInstall" hidden title="Cài app ssochuz library" aria-label="Cài app ssochuz library">' + icon('download', 'i-s') +
-        '<span class="nav-lbl">Cài app</span></button>' +
       '<button class="hbtn icon burger" id="czBurger" aria-label="Mở menu" aria-expanded="false" aria-controls="czMnav">' + icon('menu', 'i-s') + '</button>' +
       '</div>' +
       /* ---- SIDEBAR: một cột mục dọc dùng cho MỌI khổ ----
@@ -2650,9 +2648,6 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     mnav.addEventListener('pointerup', dgEnd);
     mnav.addEventListener('pointercancel', dgEnd);
     host.querySelector('#czJump').addEventListener('click', function () { openJump(); });
-    var insBtn = host.querySelector('#czInstall');
-    if (insBtn) insBtn.addEventListener('click', function () { installApp(); });
-    paintInstall();
     d.addEventListener('keydown', function (e) {
       var t = e.target;
       var isForm = t && /^(INPUT|TEXTAREA|SELECT)$/.test((t.tagName || ''));
@@ -2669,7 +2664,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     });
   }
   /* ======================= PWA: SW + CÀI APP + BÁO OFFLINE ============ */
-  var deferredPrompt = null, swWaiting = null, swWantReload = false;
+  var swWaiting = null, swWantReload = false;
   function netBars() {
     var w = d.getElementById('czNet');
     if (!w) {
@@ -2717,42 +2712,6 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       catch (e) { try { location.reload(); } catch (e2) {} }
     } else { try { location.reload(); } catch (e) {} }
   }
-  function isIOS() {
-    return /iphone|ipad|ipod/i.test(navigator.userAgent || '') && !w.MSStream;
-  }
-  function isStandalone() {
-    try {
-      if (w.matchMedia && w.matchMedia('(display-mode: standalone)').matches) return true;
-    } catch (e) {}
-    return navigator.standalone === true;
-  }
-  /* nút Cài app chỉ hiện khi: trình duyệt cho cài (có beforeinstallprompt),
-     hoặc iOS chưa cài (hiện để mở hướng dẫn bằng tay) — đã cài rồi thì ẩn */
-  function paintInstall() {
-    var b = d.getElementById('czInstall');
-    if (!b) return;
-    b.hidden = isStandalone() ? true : !(deferredPrompt || isIOS());
-  }
-  function installApp() {
-    if (deferredPrompt) {
-      var pr = deferredPrompt;
-      deferredPrompt = null; paintInstall();
-      try {
-        pr.prompt();
-        if (pr.userChoice && pr.userChoice.then) pr.userChoice.then(function () {}).catch(function () {});
-      } catch (e) {}
-      return;
-    }
-    if (isIOS()) {
-      modal('czIosGuide',
-        '<div class="mh"><h4>Cài app ssochuz library</h4></div>' +
-        '<div class="mb"><p class="mtip">iPhone/iPad chưa cài tự động được — làm 3 bước:</p>' +
-        '<p><b>1.</b> Bấm <b>Chia sẻ</b> ' + icon('share', 'i-s') + ' trên thanh công cụ Safari.<br>' +
-        '<b>2.</b> Chọn <b>Thêm vào Màn hình chính</b>.<br>' +
-        '<b>3.</b> Bấm <b>Thêm</b> — app mở toàn màn hình, đọc được offline.</p></div>' +
-        '<div class="mf"><button class="btn pri" data-close>Đã hiểu</button></div>');
-    }
-  }
   function swRegister() {
     try {
       navigator.serviceWorker.register('/sw.js').then(function (reg) {
@@ -2772,13 +2731,11 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     } catch (e) {}
   }
   function pwaInit() {
-    netBars(); paintOffline(); paintInstall(); watchDataChanged();
+    netBars(); paintOffline(); watchDataChanged();
     w.addEventListener('online', paintOffline);
     w.addEventListener('offline', paintOffline);
     if (!('serviceWorker' in navigator)) return;
     if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
-    w.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredPrompt = e; paintInstall(); });
-    w.addEventListener('appinstalled', function () { deferredPrompt = null; paintInstall(); toast('Đã cài ứng dụng.'); });
     /* đăng ký sau khi trang tải xong để không giành mạng với nội dung chính */
     if (d.readyState === 'complete') swRegister(); else w.addEventListener('load', swRegister);
   }

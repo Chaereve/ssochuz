@@ -43,7 +43,7 @@
    mới nhất như trước — 1 bộ làm hero ẩn quạt bìa), token --star cho sao đã chấm
    (trang truyện từng fill đen vì --rd-star chỉ có ở trang đọc). Đổi ?v= cz-app.js,
    cz.css, cz-reader.css (bằng nhau). */
-var CZ_SW_VER = '20261206v71';
+var CZ_SW_VER = '20261206pwa1';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -71,7 +71,6 @@ var PRECACHE = [
   '/my-space',
   '/profile',
   '/cz-space.js?v=20261012n',
-  '/manifest.webmanifest',
   '/assets/brand/momo-logo.webp',
   '/cz.css?v=20261201c2',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
