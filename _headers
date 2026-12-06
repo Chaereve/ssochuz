@@ -141,11 +141,7 @@
 /robots.txt
   Cache-Control: public, max-age=600
 
-# PWA: manifest đúng MIME; sw.js không cache để bản mới có hiệu lực ngay
-/manifest.webmanifest
-  Content-Type: application/manifest+json; charset=utf-8
-  Cache-Control: public, max-age=600
-
+# sw.js: không cache để bản mới có hiệu lực ngay
 # Icon / ảnh thương hiệu: đổi rất hiếm, cho cache dài
 /assets/*
   Cache-Control: public, max-age=86400

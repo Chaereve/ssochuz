@@ -91,8 +91,7 @@ html = html
   .replace('<meta name="robots" content="noindex">',
     '<meta name="robots" content="noindex">\n' +
     '<link rel="icon" type="image/png" href="/ssochuz.png?v=1">\n' +
-    '<link rel="apple-touch-icon" href="/ssochuz.png?v=1">\n' +
-    '<link rel="manifest" href="/manifest.webmanifest">')
+    '<link rel="apple-touch-icon" href="/ssochuz.png?v=1">')
   /* Bản phát hành: BỎ đuôi "· MẪU" khỏi mọi nhãn thay vì đổi thành "· KV".
      Ở vòng 10, scrub() runtime đổi MẪU → KV nên Thư viện hiện
      "bake-love-feelings · KV", eyebrow hiện "NỘI DUNG · KV", card hiện
