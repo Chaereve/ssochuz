@@ -105,6 +105,64 @@ ok(!/continue-on-error/.test(ci),
   'ci.yml còn `continue-on-error` — job đó đỏ cũng không chặn gì (xanh giả). '
   + 'Job `browser` đã xanh 11 lần liền: bỏ dòng đó để nó CHẶN như `test`');
 
+/* ---------- 3b. action ghim SHA, và SHA phải nằm trong DANH SÁCH ĐÃ DUYỆT ----
+   06/12/2026 — GitHub báo trên annotation của job `browser`:
+     "Node.js 20 is deprecated. The following actions target Node.js 20 but are
+      being forced to run on Node.js 24"
+   Thủ phạm là `actions/setup-python@a26af69…` (v5.6.0, khai `using: node20`).
+   GitHub đang chạy hộ nó trên Node 24; khi bỏ shim Node 20 thì bước đó CHẾT.
+   Loại lỗi này không bao giờ đỏ trong repo — chỉ hiện thành một annotation vàng
+   dễ bị bỏ qua, nên phải khoá bằng danh sách.
+
+   Bảng dưới đây là hợp đồng: mỗi dòng đã đọc thẳng `action.yml` của đúng SHA đó
+   để xác nhận `using:` là `node24` (hoặc không dùng Node: composite action).
+   Thêm/nâng action ⇒ đọc `action.yml` của SHA mới rồi cập nhật bảng này. */
+const ACTION_OK = [
+  ['actions/checkout', '3d3c42e5aac5ba805825da76410c181273ba90b1', 'v7.0.1', 'node24'],
+  ['actions/setup-node', '8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce', 'v7.2.0', 'node24'],
+  ['actions/setup-python', '6d4fd22b20465ccc0f7354476588e8df7c9ca0e0', 'v7.1.0', 'node24'],
+  ['actions/cache', '55cc8345863c7cc4c66a329aec7e433d2d1c52a9', 'v6.1.0', 'node24'],
+];
+/* v5.6.0 và các bản setup-python cũ: khai `using: node20` ⇒ cảnh báo deprecated.
+   Ghi đích danh để thông điệp đỏ nói được VIỆC CẦN LÀM, không chỉ "sai SHA". */
+const NODE20 = {
+  'actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065': 'v5.6.0',
+};
+const byKey = new Map(ACTION_OK.map(([n, sha, ver]) => [n + '@' + sha, { ver }]));
+const used = new Set();
+files.forEach((f) => {
+  const txt = codeOnly(read(f));
+  for (const m of txt.matchAll(/uses:\s*([A-Za-z0-9_.-]+\/[A-Za-z0-9_.\/-]+)@([^\s#]+)\s*(?:#\s*(\S+))?/g)) {
+    const name = m[1], ref = m[2], comment = m[3] || '';
+    /* action nội bộ (./…) không tính; ở đây đều là action của GitHub */
+    if (name.startsWith('.')) continue;
+    if (NODE20[name + '@' + ref]) {
+      errors0.push(f + ' dùng ' + name + '@' + ref + ' (' + NODE20[name + '@' + ref] + ') — bản này khai `using: node20`, '
+        + 'GitHub đã cảnh báo "Node.js 20 is deprecated" và sẽ làm bước đó CHẾT khi bỏ shim. '
+        + 'Nâng lên v7.1.0 (SHA 6d4fd22b20465ccc0f7354476588e8df7c9ca0e0).');
+      continue;
+    }
+    if (!/^[0-9a-f]{40}$/i.test(ref)) {
+      errors0.push(f + ': ' + name + '@' + ref + ' KHÔNG ghim SHA 40 ký tự — thẻ như @v7 trôi theo thời gian, '
+        + 'một bản phát hành lỗi là vào thẳng production');
+      continue;
+    }
+    const entry = byKey.get(name + '@' + ref);
+    if (!entry) {
+      errors0.push(f + ': ' + name + '@' + ref + ' không nằm trong ACTION_OK của bài kiểm này — '
+        + 'đọc `action.yml` của SHA đó để xác nhận `using:` (phải là node24) rồi thêm vào bảng. '
+        + 'Không thêm thì không ai biết action đó có bị cảnh báo Node deprecated hay không.');
+      continue;
+    }
+    used.add(name + '@' + ref);
+    if (comment && comment.replace(/^v/, '') !== entry.ver.replace(/^v/, '')) {
+      errors0.push(f + ': ' + name + ' ghim ' + ref + ' nhưng chú thích "' + comment + '" trong khi bảng ghi "' + entry.ver + '" — '
+        + 'chú thích lệch SHA làm người sau tin nhầm phiên bản');
+    }
+  }
+});
+ok(used.size >= 3, 'chỉ thấy ' + used.size + ' action khớp bảng — có vẻ bài kiểm đọc sai workflow');
+
 /* ---------- 4. deploy Worker vẫn chỉ chạy sau CI xanh ---------- */
 const dep = codeOnly(read('deploy-worker.yml'));
 ok(/conclusion\s*==\s*'success'/.test(dep),
