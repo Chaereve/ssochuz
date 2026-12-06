@@ -29,8 +29,14 @@ on:
   schedule:
     - cron: '37 18 * * *'   # 18:37 UTC = 01:37 giờ VN hằng ngày
 
+# VÌ SAO CẦN `actions: write` (06/12/2026): commit ảnh đi lên main bằng
+# GITHUB_TOKEN, mà sự kiện `push` do token đó sinh ra KHÔNG chạy workflow khác
+# ⇒ Kiểm thử không bao giờ chạy cho commit ảnh. Đó đúng là cách 1d9b852 (dọn 3
+# bìa đang dùng) vào main trong im lặng. Nay job gọi lại `Kiểm thử` cho commit
+# vừa đẩy. Quyền `contents: write` vẫn đủ — không cần gì thêm.
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: mirror-images
@@ -117,37 +123,39 @@ jobs:
         run: |
           set -euo pipefail
           node - <<'JS'
-const fs = require('fs');
-const cov = JSON.parse(fs.readFileSync('mirror-covers.json', 'utf8'));
-const chap = JSON.parse(fs.readFileSync('mirror-chapters.json', 'utf8'));
-const removed = Number(cov.removed || 0) + Number(chap.removed || 0);
-console.log('đã dọn trong lần này: ' + removed + ' tệp');
-if (!removed) { console.log('không dọn gì — không cần kiểm tiếp.'); process.exit(0); }
-/* tệp nào còn được nhắc trong trang/sản phẩm thì KHÔNG được biến mất */
-const bad = [];
-const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
-  d.isDirectory() ? (d.name === 'node_modules' || d.name.startsWith('.') ? [] : walk(dir + '/' + d.name)) : [dir + '/' + d.name]);
-const pairs = [['assets/covers', /assets\/covers\/([0-9a-f]{8})\.webp/g], ['assets/chapters', /assets\/chapters\/([0-9a-f]{8})\.webp/g]];
-const hay = walk('truyen').concat(['cz-app.js', 'cz-story.js', 'src/shared/covers-manifest.json', 'src/shared/chapters-manifest.json'])
-  .filter((f) => fs.existsSync(f))
-  .map((f) => fs.readFileSync(f, 'utf8')).join('\n');
-for (const [dir, re] of pairs) {
-  for (const m of hay.matchAll(re)) {
-    const p = dir + '/' + m[1] + '.webp';
-    if (!fs.existsSync(p)) bad.push(p);
-  }
-}
-const uniq = [...new Set(bad)];
-if (uniq.length) {
-  for (const p of uniq) console.log('::error title=Đã xoá ảnh còn dùng::' + p + ' bị dọn nhưng vẫn được trang/thẻ chia sẻ nhắc tới. '
-  + 'CÁCH SỬA: chạy workflow "Đồng bộ KV → repo" (kéo registry mới từ KV, sinh lại truyen/*/index.html), '
-  + 'rồi chạy lại workflow này. Đừng commit khi còn ảnh 404 trong thẻ chia sẻ.');
-  process.exit(1);
-}
-console.log('các tệp đã dọn không còn chỗ nào dùng — an toàn.');
-JS
+          const fs = require('fs');
+          const cov = JSON.parse(fs.readFileSync('mirror-covers.json', 'utf8'));
+          const chap = JSON.parse(fs.readFileSync('mirror-chapters.json', 'utf8'));
+          const removed = Number(cov.removed || 0) + Number(chap.removed || 0);
+          console.log('đã dọn trong lần này: ' + removed + ' tệp');
+          if (!removed) { console.log('không dọn gì — không cần kiểm tiếp.'); process.exit(0); }
+          /* tệp nào còn được nhắc trong trang/sản phẩm thì KHÔNG được biến mất */
+          const bad = [];
+          const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
+            d.isDirectory() ? (d.name === 'node_modules' || d.name.startsWith('.') ? [] : walk(dir + '/' + d.name)) : [dir + '/' + d.name]);
+          const pairs = [['assets/covers', /assets\/covers\/([0-9a-f]{8})\.webp/g], ['assets/chapters', /assets\/chapters\/([0-9a-f]{8})\.webp/g]];
+          const hay = walk('truyen').concat(['cz-app.js', 'cz-story.js', 'src/shared/covers-manifest.json', 'src/shared/chapters-manifest.json'])
+            .filter((f) => fs.existsSync(f))
+            .map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+          for (const [dir, re] of pairs) {
+            for (const m of hay.matchAll(re)) {
+              const p = dir + '/' + m[1] + '.webp';
+              if (!fs.existsSync(p)) bad.push(p);
+            }
+          }
+          const uniq = [...new Set(bad)];
+          if (uniq.length) {
+            for (const p of uniq) console.log('::error title=Đã xoá ảnh còn dùng::' + p + ' bị dọn nhưng vẫn được trang/thẻ chia sẻ nhắc tới. '
+            + 'CÁCH SỬA: chạy workflow "Đồng bộ KV → repo" (kéo registry mới từ KV, sinh lại truyen/*/index.html), '
+            + 'rồi chạy lại workflow này. Đừng commit khi còn ảnh 404 trong thẻ chia sẻ.');
+            process.exit(1);
+          }
+          console.log('các tệp đã dọn không còn chỗ nào dùng — an toàn.');
+          JS
 
-      - name: Commit nếu có thay đổi
+
+      - id: commit
+        name: Commit nếu có thay đổi
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -155,12 +163,26 @@ JS
           git add assets/covers assets/chapters src/shared/covers-manifest.json src/shared/chapters-manifest.json cz-app.js cz-story.js
           if git diff --cached --quiet; then
             echo "Ảnh đã sao lưu đầy đủ — không có gì để commit."
+            echo 'pushed=no' >> "$GITHUB_OUTPUT"
           else
             N=$(node -e "console.log(require('./src/shared/covers-manifest.json').keys.length)")
             M=$(node -e "console.log(require('./src/shared/chapters-manifest.json').keys.length)")
             git commit -m "sao lưu ảnh về repo ($N bìa · $M ảnh chương)"
             git push
+            echo 'pushed=yes' >> "$GITHUB_OUTPUT"
           fi
+
+      # 06/12/2026 — BẮT BUỘC: push bằng GITHUB_TOKEN không sinh sự kiện workflow,
+      # nên commit ảnh vào main mà không bài kiểm nào chạy (1d9b852 đi lên đúng
+      # kiểu đó). Gọi lại Kiểm thử cho ĐÚNG commit vừa đẩy.
+      - name: Gọi lại Kiểm thử cho commit vừa push
+        if: steps.commit.outputs.pushed == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh workflow run "Kiểm thử" --ref main
+          echo "Đã gọi Kiểm thử cho $(git rev-parse --short HEAD)."
 
       - name: Tóm tắt
         if: always()

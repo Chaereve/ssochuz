@@ -23,12 +23,20 @@ on:
   schedule:
     - cron: '17 17 * * *'   # 17:17 UTC = 00:17 giờ VN mỗi đêm
 
+# VÌ SAO CẦN `actions: write` (06/12/2026): commit của workflow này đi lên main
+# bằng GITHUB_TOKEN, mà sự kiện `push` do token đó sinh ra KHÔNG chạy workflow
+# khác ⇒ Kiểm thử không bao giờ chạy cho commit dữ liệu. Đúng chuỗi sự cố
+# 5ae5d5b (đồng bộ KV) → 1d9b852 (mirror dọn 3 bìa đang dùng): cả hai vào main
+# mà không làn nào kiểm. Nay job tự GỌI LẠI `Kiểm thử` cho đúng commit vừa push.
 permissions:
   contents: write
+  actions: write
 
 jobs:
   sync:
     runs-on: ubuntu-24.04
+    outputs:
+      pushed: ${{ steps.commit.outputs.pushed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -51,7 +59,8 @@ jobs:
           fi
           python3 tools/pull_from_kv.py "${ARGS[@]}"
 
-      - name: Commit nếu có thay đổi
+      - id: commit
+        name: Commit nếu có thay đổi
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -59,7 +68,22 @@ jobs:
           git add data sitemap.xml robots.txt _redirects truyen
           if git diff --cached --quiet; then
             echo "KV và repo đã khớp nhau — không có gì để commit."
+            echo 'pushed=no' >> "$GITHUB_OUTPUT"
           else
             git commit -m "đồng bộ KV → repo"
             git push
+            echo 'pushed=yes' >> "$GITHUB_OUTPUT"
           fi
+
+      # 06/12/2026 — BẮT BUỘC: push bằng GITHUB_TOKEN không sinh sự kiện workflow,
+      # nên nếu không gọi lại thì commit dữ liệu vào main mà KHÔNG một bài kiểm nào
+      # chạy (đã xảy ra ở 5ae5d5b). Chạy sau bước commit để kiểm ĐÚNG commit vừa
+      # đẩy, không phải HEAD cũ.
+      - name: Gọi lại Kiểm thử cho commit vừa push
+        if: steps.commit.outputs.pushed == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh workflow run "Kiểm thử" --ref main
+          echo "Đã gọi Kiểm thử cho $(git rev-parse --short HEAD) — CI đỏ thì deploy Worker dừng theo."
