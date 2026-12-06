@@ -200,11 +200,20 @@ try {
   }
   /* manifest = ảnh đang được dùng VÀ đã có tệp. Ảnh chưa kịp tải (pending) thì
      KHÔNG vào manifest — trình duyệt tiếp tục dùng URL gốc cho ảnh đó, đúng ý. */
+  /* 06/12/2026 — CÙNG LỖI ĐÃ XẢY RA VỚI BÌA (commit 1d9b852), chặn trước ở đây:
+     bản cũ xoá mọi tệp không nằm trong `wanted`, mà `wanted` dựng từ HTML chương
+     đọc ở LẦN CHẠY NÀY (Worker lỗi ⇒ rơi về repo, hoặc chương bị sửa nội dung ⇒
+     URL ảnh đổi). Hệ quả: một lần Worker trả HTML khác là ảnh chương cũ bị dọn
+     sạch khỏi repo, dù trang đọc không hề đổi.
+     Nguyên tắc: ảnh chương đã sao lưu KHÔNG bị xoá vì "lần này không thấy nhắc
+     tới". Chỉ dọn tệp của ảnh mà KHÔNG còn chương nào dùng nữa — mà điều đó
+     không kiểm được một cách chắc chắn từ một lần chạy, nên KHÔNG tự dọn. Repo
+     phình thêm vài chục kB mỗi ảnh; đổi lại không bao giờ mất ảnh đang phục vụ.
+     Muốn dọn tay: xoá tệp trong assets/chapters/ rồi chạy lại — manifest tự khớp. */
   const keys = [...wanted.keys()].filter((k) => existsSync(path.join(dir, k + '.webp'))).sort();
-  for (const f of readdirSync(dir)) {
-    if (f === '.gitkeep') continue;
-    if (!keys.includes(f.replace(/\.webp$/, ''))) { unlinkSync(path.join(dir, f)); summary.removed++; }
-  }
+  const stale = readdirSync(dir)
+    .filter((f) => f.endsWith('.webp') && !keys.includes(f.replace(/\.webp$/, '')));
+  if (stale.length) summary.keptOnDisk = stale.length;   /* báo để biết, KHÔNG xoá */
   for (const k of keys) summary.bytes += statSync(path.join(dir, k + '.webp')).size;
   summary.mirrored = keys.length;
   writeFileSync(path.join(ROOT, 'src', 'shared', 'chapters-manifest.json'), JSON.stringify({ keys }, null, 2) + '\n');

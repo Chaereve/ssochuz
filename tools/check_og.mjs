@@ -19,9 +19,20 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/* dùng CHUNG hàm băm với build_og / mirror_covers ⇒ không có đường nào hai bên
+   tính ra hai tên tệp khác nhau cho cùng một link bìa. */
+const { coverKey: coverKeyOf } = await import(
+  pathToFileURL(path.join(ROOT, 'src', 'shared', 'cover-mirror.js')).href
+);
+const SITE_RE = /ssochuz\.pages\.dev/i;
+let COVER_KEYS_FOR_AUDIT = [];
+try {
+  COVER_KEYS_FOR_AUDIT = JSON.parse(readFileSync(path.join(ROOT, 'src', 'shared', 'covers-manifest.json'), 'utf8')).keys || [];
+} catch (e) { /* bài kiểm sẽ báo thiếu manifest ở dưới */ }
 /* Bản sao phải có ĐỦ đầu vào của build_og — kể cả bìa tĩnh và manifest: từ
    04/12/2026 og:image trỏ /assets/covers/<khoá>.webp (để bot không tải ảnh từ
    Supabase), nên thiếu thư mục đó là mọi bộ lệch giả và bài kiểm đỏ vô nghĩa. */
@@ -50,6 +61,45 @@ function fieldDiff(a, b) {
   const out = FIELDS.filter(([, re]) => ((a.match(re) || [])[1]) !== ((b.match(re) || [])[1])).map(([name]) => name);
   return out.length ? out : ['phần thân trang (truyen.html đổi mà chưa chạy lại npm run og?)'];
 }
+/* ----------------------------------------------------------------------------
+   06/12/2026 — BẪY THẬT ĐÃ XẢY RA (run 47548179857, commit 1d9b852):
+   `data/registry.json` (bản repo, do "đồng bộ KV → repo" ghi) vẫn còn bìa CŨ,
+   trong khi registry của Worker đã trỏ bìa MỚI. Workflow sao lưu đọc Worker ⇒
+   dọn 3 bìa cũ; `build_og` đọc repo ⇒ thẻ chia sẻ trỏ tệp vừa bị dọn.
+   Nay: mọi bìa mà DỮ LIỆU TRONG REPO nhắc tới phải có tệp tĩnh, nếu không thì
+   báo ngay tại đây thay vì để bot Facebook/Zalo cache ảnh 404.
+   ---------------------------------------------------------------------------- */
+function coverAudit() {
+  const errs = [];
+  const regFile = path.join(ROOT, 'data', 'registry.json');
+  let reg = null;
+  try { reg = JSON.parse(readFileSync(regFile, 'utf8')); } catch (e) { return ['không đọc được data/registry.json: ' + e.message]; }
+  const keys = new Set(COVER_KEYS_FOR_AUDIT);
+  const need = new Map();      /* khoá → slug đầu tiên dùng nó */
+  for (const b of (reg && reg.lib) || []) {
+    for (const f of ['thumb', 'slide', 'cover', 'cover_image_url']) {
+      const u = String((b && b[f]) || '').trim();
+      if (!/^https?:\/\//i.test(u) || SITE_RE.test(u)) continue;
+      const k = coverKeyOf(u);
+      if (!need.has(k)) need.set(k, b.slug || '');
+    }
+  }
+  for (const [k, slug] of need) {
+    if (!keys.has(k)) {
+      errs.push(slug + ': bìa ' + k + ' đang dùng trong data/registry.json nhưng KHÔNG có tệp assets/covers/' + k + '.webp — '
+        + 'workflow sao lưu đã dọn nó (thường vì registry Worker đã đổi bìa) ⇒ chạy "Sao lưu ảnh về repo" rồi npm run og, '
+        + 'hoặc khôi phục tệp. Đừng để bot chia sẻ cache ảnh 404.');
+    }
+  }
+  /* chiều ngược: manifest khai khoá mà tệp không có ⇒ cz-app.js cũng trỏ 404 */
+  for (const k of keys) {
+    if (!existsSync(path.join(ROOT, 'assets', 'covers', k + '.webp'))) {
+      errs.push('covers-manifest.json khai ' + k + ' nhưng thiếu assets/covers/' + k + '.webp');
+    }
+  }
+  return errs;
+}
+
 function slugDirs(dir) {
   if (!existsSync(dir)) return [];
   return readdirSync(dir).filter((name) => statSync(path.join(dir, name)).isDirectory()).sort();
@@ -99,6 +149,10 @@ try {
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }
+
+/* phép kiểm bìa tĩnh ↔ dữ liệu repo (ca 1d9b852) — chạy SAU cùng, độc lập với
+   việc sao chép tệp nên không bị nhiễu bởi thư mục tạm. */
+errors0.push(...coverAudit());
 
 console.log(JSON.stringify({ checked, errors0 }, null, 1));
 process.exit(errors0.length ? 1 : 0);
