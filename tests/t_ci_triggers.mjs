@@ -97,7 +97,15 @@ files.forEach((f) => {
 ok(pushers.length >= 2,
   'phải thấy ≥ 2 workflow tự push (Đồng bộ KV → repo, Sao lưu ảnh về repo), thấy: ' + (pushers.join(', ') || 'không có'));
 
-/* ---------- 3. deploy Worker vẫn chỉ chạy sau CI xanh ---------- */
+/* ---------- 3. không job nào được "xanh giả" bằng continue-on-error ----------
+   `browser` từng có `continue-on-error: true` với lý do "chưa từng chạy trong CI".
+   Job đó xanh 11 lần liền (main + PR) nên dòng đó chỉ còn tác dụng DUY NHẤT:
+   biến một job đỏ thành xanh. Đúng loại che lỗi đã để 1d9b852 đi qua. */
+ok(!/continue-on-error/.test(ci),
+  'ci.yml còn `continue-on-error` — job đó đỏ cũng không chặn gì (xanh giả). '
+  + 'Job `browser` đã xanh 11 lần liền: bỏ dòng đó để nó CHẶN như `test`');
+
+/* ---------- 4. deploy Worker vẫn chỉ chạy sau CI xanh ---------- */
 const dep = codeOnly(read('deploy-worker.yml'));
 ok(/conclusion\s*==\s*'success'/.test(dep),
   'deploy-worker.yml mất điều kiện `conclusion == \'success\'` — sẽ deploy mã chưa kiểm');
