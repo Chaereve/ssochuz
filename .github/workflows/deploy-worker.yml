@@ -34,6 +34,11 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      sha:
+        description: 'Commit cần deploy (mặc định: HEAD của main). Bỏ trống khi chỉ muốn deploy bản mới nhất.'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -47,11 +52,38 @@ jobs:
   guard:
     name: Kiểm điều kiện
     runs-on: ubuntu-24.04
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # Bấm tay có `sha`: chỉ deploy khi commit đó ĐÃ có Kiểm thử xanh — bỏ qua cổng
+    # đó là quay lại đúng lỗi "deploy mã chưa ai kiểm" mà workflow này sinh ra để chặn.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
     outputs:
       has_token: ${{ steps.t.outputs.has_token }}
+      checked: ${{ steps.ci.outputs.checked }}
     steps:
+      - id: ci
+        name: Bấm tay thì đòi commit đã kiểm
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SHA:-}" ]; then
+            echo 'checked=yes' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Có nhập sha ⇒ chỉ đi tiếp khi đúng commit đó có run "Kiểm thử" kết thúc XANH.
+          ok=$(gh api "repos/${{ github.repository }}/commits/$SHA/check-runs" \
+                 --jq '[.check_runs[] | select(.name=="test" and .conclusion=="success")] | length' || echo 0)
+          if [ "${ok:-0}" -ge 1 ]; then
+            echo 'checked=yes' >> "$GITHUB_OUTPUT"
+          else
+            echo 'checked=no' >> "$GITHUB_OUTPUT"
+            echo "::error title=Commit chưa được kiểm::\`$SHA\` không có bài \`test\` nào kết thúc thành công. Chạy workflow \"Kiểm thử\" cho commit đó trước, rồi deploy lại."
+          fi
+
       - id: t
+        name: Có token Cloudflare chưa
         env:
           TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
@@ -71,7 +103,7 @@ jobs:
   deploy:
     name: Deploy worker/cms.js
     needs: guard
-    if: needs.guard.outputs.has_token == 'yes'
+    if: needs.guard.outputs.has_token == 'yes' && needs.guard.outputs.checked == 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -79,7 +111,9 @@ jobs:
         with:
           # workflow_run chạy trên commit của nhánh mặc định ⇒ phải lấy đúng SHA
           # mà CI vừa kiểm, không lấy HEAD mới hơn (có thể chưa ai kiểm).
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # Bấm tay: nhập `sha` khi muốn deploy đúng một commit đã kiểm; để trống
+          # thì lấy HEAD của main (đường cũ).
+          ref: ${{ github.event.workflow_run.head_sha || inputs.sha || github.sha }}
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

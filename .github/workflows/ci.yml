@@ -16,14 +16,29 @@
 # Các action được ghim theo SHA (dependabot github-actions tự nâng).
 name: Kiểm thử
 
+# VÌ SAO PHẢI CÓ workflow_dispatch (06/12/2026):
+#   `push` bằng GITHUB_TOKEN KHÔNG sinh sự kiện workflow. Hai workflow tự commit
+#   vào main (Đồng bộ KV → repo, Sao lưu ảnh về repo) đều push bằng token đó ⇒
+#   KHÔNG lần nào chạy Kiểm thử. Đúng chuỗi sự cố: 66b80e8 (mirror) → 5ae5d5b
+#   (KV→repo) → 1d9b852 (dọn 3 bìa đang dùng) — cả ba vào main mà không làn nào
+#   kiểm, job mirror vẫn xanh. Nay hai workflow kia tự GỌI lại workflow này sau
+#   khi push xong (xem bước "Gọi lại Kiểm thử cho commit vừa push").
+#   `workflow_dispatch` là đường duy nhất một workflow gọi được workflow khác mà
+#   không bị luật "sự kiện do GITHUB_TOKEN sinh ra thì không chạy workflow" chặn.
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
+# Workflow tự commit của bot (Đồng bộ KV → repo, Sao lưu ảnh về repo) push bằng
+# GITHUB_TOKEN nên KHÔNG kích hoạt được `push`. Chúng gọi lại workflow này qua
+# `workflow_dispatch` — muốn vậy phải khai báo quyền gọi (mặc định của repo là
+# không cho). Đây là quyền DUY NHẤT workflow này cần thêm: nó vẫn chỉ đọc mã.
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: ci-${{ github.ref }}
