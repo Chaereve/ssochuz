@@ -434,8 +434,13 @@ body.nav-open { overflow: hidden; }
    trong panel nằm THẤP HƠN nút ☰ cùng chức năng ở thanh đầu — mắt đọc thành
    "hàng đầu bị lệch" ngay khi panel vừa trượt vào. Nền + vạch tóc phải khai
    lại vì .hdr trong suốt, panel phủ lên thì chữ trang chạy xuyên qua đầu panel. */
+/* 04/12/2026 · lề đầu panel phải TRÙNG trục của danh sách mục bên dưới:
+   hàng mục nằm trong .mnav (đệm 10) và tự đệm 0 10px ⇒ mực icon ở x=20, mép
+   phải hàng ở x=293. Đệm 0 8px cũ đặt logo ở x=18 (lòi ra 2px so với trục icon)
+   và nút X kết thúc ở 285 (hụt 8px so với mép hàng) — mực ảnh logo lại chạm sát
+   biên ảnh nên lệch 2px là thấy ngay là "sát mép". Dùng đúng 10px hai bên. */
 .mnav-hd { display: flex; align-items: center; gap: 10px; height: var(--hdr-h);
-  padding: 0 8px 0 8px; margin-bottom: 6px;
+  padding: 0 10px; margin-bottom: 6px;
   background: var(--bg2); border-bottom: 1px solid var(--bd); }
 .mnav-brand { font-size: 15px; }
 /* ảnh khoá chữ cao 1em ⇒ rộng ~107px */
