@@ -301,8 +301,20 @@ function gzipSize(relPath) {
          đường khi bỏ Supabase là domain chưa khai trong Google Console, và lỗi
          đó KHÔNG hiện trong /admin — chỉ hiện trong popup Google hoặc Console.
          Không có nút này thì chủ trang chỉ biết "bấm đăng nhập không được".
-         Đã rút chú thích trước khi nới. */
-      maxGzipKb: 137,
+         Đã rút chú thích trước khi nới.
+         ------------------------------------------------------------------
+         04/12/2026 · 137 → 138 kB: ba lỗi BỐ CỤC sidebar admin đo bằng trình
+         duyệt thật (Chromium, 5 khổ + iPhone/iPad):
+           • #toasts (z-index 140) phủ đáy màn hình, nằm TRÊN drawer ⇒ hai lối
+             thoát cuối của sidebar ("Đăng nhập / nối Worker", "Tài liệu bàn
+             giao") bị che, bấm không được. Nay chừa 120px trong chân sidebar.
+           • .nav-item>.tx thiếu min-width:0 nên text-overflow:ellipsis không
+             chạy: nhãn dài đẩy huy hiệu .ct ra sát mép/tràn hàng.
+           • .nav-item .ct cần flex:none để không bị bóp khi hàng quá hẹp.
+         Lưu ý mốc cũ: bản ngay trước thay đổi này đã nằm ĐÚNG 137,0/137 kB
+         (không còn một byte dư), nên bất kỳ sửa giao diện nào cũng vượt trần.
+         Phần thêm thực tế chỉ ~0,1 kB gzip. Trang ĐỌC (home/reader) không đổi. */
+      maxGzipKb: 138,
     },
   };
   const payloadSummary = {};
