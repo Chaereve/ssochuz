@@ -100,10 +100,25 @@ const ok = (cond, msg) => { if (!cond) bad.push(msg); };
   ok(/Chương 3/.test($('#rdHead').textContent), 'tiêu đề chương phải là “Chương 3…” (đang: ' + $('#rdHead').textContent + ')');
   ok(/^Chương 3/.test(tabOn()), '1. tab lọc phải gọi đúng số người đọc thấy (đang: ' + tabOn() + ')');
 
-  /* 1 — bình luận chung của bộ KHÔNG được biến mất ở tab chương */
-  ok(texts().length === 2, '1. tab chương phải có 2 dòng (chung của bộ + của chương này), đang ' + texts().length);
-  ok(texts().join('|').indexOf('Cả bộ này hay lắm') >= 0, '1. bình luận chung của bộ phải hiện ngay ở tab chương');
+  /* 1 — TÁCH BẠCH (04/12/2026, chủ trang yêu cầu): tab “Chương 3” chỉ có bình
+     luận CỦA chương 3. Bình luận chung của bộ (`ch:0`) trước đây nằm lẫn ở đây
+     nên không mang nhãn chương nào mà lại hiện ở mọi tab — trông y như bị lọt
+     sang “Tất cả”. Nay nó có tab riêng “Cả bộ”. */
+  ok(texts().length === 1, '1. tab chương chỉ còn bình luận của chương này, đang ' + texts().length + ' dòng');
+  ok(texts().join('|').indexOf('Cả bộ này hay lắm') < 0, '1. bình luận chung của bộ KHÔNG được lẫn vào tab chương');
   ok(texts().join('|').indexOf('Chương ba cuốn thật') >= 0, '1. bình luận riêng của chương phải hiện');
+  /* tab “Cả bộ” có thật và chứa đúng bình luận chung */
+  const tabs = [...box.querySelectorAll('.cmt-filters .tab')].map(t => t.getAttribute('data-f'));
+  ok(tabs.indexOf('book') >= 0, '1a. phải có tab “Cả bộ” (đang có: ' + tabs.join(',') + ')');
+  const bookTab = box.querySelector('.cmt-filters .tab[data-f="book"]');
+  if (bookTab) bookTab.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+  await wait(120);
+  ok(texts().join('|').indexOf('Cả bộ này hay lắm') >= 0, '1b. tab “Cả bộ” phải hiện bình luận chung của bộ');
+  ok(texts().join('|').indexOf('Chương ba cuốn thật') < 0, '1c. tab “Cả bộ” không được lẫn bình luận của chương');
+  /* về lại tab chương để các phép kiểm sau chạy trên tab chương */
+  const chapTab = box.querySelector('.cmt-filters .tab[data-f="chap"]');
+  if (chapTab) chapTab.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+  await wait(120);
   ok(texts().join('|').indexOf('Câu của chương khác') < 0, '1b. bình luận của chương KHÁC không được lọt vào');
   /* 3 — nhãn dưới câu phải là số trên tiêu đề, không phải vị trí trong kho */
   const badges = [...box.querySelectorAll('.cmt-ch')].map(x => x.textContent.trim());

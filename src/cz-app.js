@@ -3221,10 +3221,17 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         /* số trên tab = số dòng BÊN DƯỚI tab đó (chương này + bình luận chung),
            không lấy byChapter của Worker: sau khi neo lại chương bằng chTitle,
            con số theo vị trí cũ sẽ không khớp danh sách đang hiện. */
-        var nAll = state.count, nCh = rowsFor('chap').length;
+        var nAll = state.count, nCh = rowsFor('chap').length, nBook = rowsFor('book').length;
+        /* BA tab, không phải hai: bình luận CHUNG của bộ (`ch:0`) trước đây nằm
+           lẫn trong tab chương nên trông như bình luận của chương bị lọt vào
+           “Tất cả” — nó không mang nhãn chương nào, lại hiện ở mọi tab. Nay
+           tách hẳn một tab “Cả bộ” gắn nhãn rõ, tab chương chỉ còn của chương
+           đó, còn “Tất cả” là hai thứ kia cộng lại. */
         return '<div class="cmt-filters" role="tablist">' +
           '<button class="tab' + (state.filter === 'chap' ? ' on' : '') + '" data-f="chap" role="tab">' + esc(chWord()) +
             (nCh ? ' <span class="ct">' + nCh + '</span>' : '') + '</button>' +
+          '<button class="tab' + (state.filter === 'book' ? ' on' : '') + '" data-f="book" role="tab">Cả bộ' +
+            (nBook ? ' <span class="ct">' + nBook + '</span>' : '') + '</button>' +
           '<button class="tab' + (state.filter === 'all' ? ' on' : '') + '" data-f="all" role="tab">Tất cả' +
             (nAll ? ' <span class="ct">' + nAll + '</span>' : '') + '</button></div>';
       }
@@ -3274,10 +3281,15 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
          chương đúng tên của nó dù kho chương đã đổi thứ tự; chương đã xoá/đổi
          tên (posOf = -1) chỉ hiện ở “Tất cả” — không được dính vào chương khác. */
       function rowsFor(filter) {
-        if (filter !== 'chap' || !chap) return state.all;
+        if (filter !== 'chap' && filter !== 'book') return state.all;
+        if (filter === 'chap' && !chap) return [];
         return state.all.filter(function (c) {
           var n = posOf(c);
-          return n === chap || n === 0;      /* của chương này + chung của bộ */
+          /* “chap” = chỉ bình luận CỦA chương đang mở.
+             “book” = bình luận chung của bộ (`ch:0`).
+             Tách hẳn như vậy để không còn câu nào hiện ở chỗ không phải của nó;
+             muốn thấy cả hai thì đã có tab “Tất cả”. */
+          return filter === 'chap' ? n === chap : n === 0;
         });
       }
       function list() {
@@ -3285,12 +3297,12 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         if (!rows.length) {
           /* nói ĐÚNG chuyện đang xảy ra: chương này chưa có ai viết, nhưng bộ
              thì có thể đã có bình luận chung — đừng để người đọc tưởng mất dữ liệu */
-          var nAll = state.count || state.all.length;
-          return '<div class="cmt-status">' + (state.filter === 'chap' && nAll
-            ? 'Chưa có bình luận cho ' + esc(chWord()) + '. Bộ này đã có ' + num(nAll) +
-              ' bình luận — bấm <b>Tất cả</b> để xem.'
+          var nBook = rowsFor('book').length;
+          return '<div class="cmt-status">' + (state.filter === 'chap' && nBook
+            ? 'Chưa có bình luận cho ' + esc(chWord()) + '. Bộ này đã có ' + num(nBook) +
+              ' bình luận chung — bấm <b>Cả bộ</b> để xem.'
             : state.filter === 'chap'
-              ? 'Chưa có bình luận nào. Bạn mở màn nhé.'
+              ? 'Chưa có bình luận cho ' + esc(chWord()) + '. Bạn mở màn nhé.'
               : 'Chưa có bình luận nào. Hãy là người đầu tiên!') + '</div>';
         }
         var children = {};
@@ -3357,7 +3369,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         /* con số ở đầu khung phải là con số của DANH SÁCH ĐANG HIỆN. Bản cũ lấy
            `byChap[ch]` (chỉ bình luận riêng của chương) trong khi danh sách
            còn kèm bình luận chung ⇒ tiêu đề ghi 0 mà bên dưới vẫn có dòng. */
-        var shown = state.filter === 'chap' && chap ? rowsFor('chap').length : state.count;
+        var shown = (state.filter === 'chap' || state.filter === 'book') ? rowsFor(state.filter).length : state.count;
         host.innerHTML = '<div class="cmt-wrap' + (opt.compact ? ' cmt-compact' : '') + '" id="' + id + '">' +
           head(opt.title || 'Bình luận', shown) +
           filters() +
@@ -3637,7 +3649,12 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
           setChTitle(title);
           if (n === chap) { paint(); return; }
           chap = n;
-          state.filter = (chap > 0 && opt.chapterFilter !== false) ? 'chap' : 'all';
+          /* giữ tab người đọc đang xem: đang ở “Cả bộ” thì lật chương không bị
+             đá về tab chương; còn đang ở tab chương thì sang chương mới vẫn ở
+             tab chương (của chương vừa mở). */
+          if (chap > 0 && opt.chapterFilter !== false) {
+            if (state.filter !== 'book' && state.filter !== 'all') state.filter = 'chap';
+          } else state.filter = 'all';
           paint();
         },
         chapter: function () { return chap; },
