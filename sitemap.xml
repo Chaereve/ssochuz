@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://ssochuz.pages.dev/</loc><lastmod>2026-12-05</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>
-  <url><loc>https://ssochuz.pages.dev/the-loai/</loc><lastmod>2026-12-03</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://ssochuz.pages.dev/tac-gia/</loc><lastmod>2026-12-03</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://ssochuz.pages.dev/couple/</loc><lastmod>2026-12-03</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
-  <url><loc>https://ssochuz.pages.dev/chuyen-the</loc><lastmod>2026-12-03</lastmod><changefreq>weekly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://ssochuz.pages.dev/boc-bai/</loc><lastmod>2026-12-03</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://ssochuz.pages.dev/</loc><lastmod>2026-12-06</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>https://ssochuz.pages.dev/the-loai/</loc><lastmod>2026-12-06</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://ssochuz.pages.dev/tac-gia/</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://ssochuz.pages.dev/couple/</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://ssochuz.pages.dev/chuyen-the</loc><lastmod>2026-12-06</lastmod><changefreq>weekly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://ssochuz.pages.dev/boc-bai/</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
   <url><loc>https://ssochuz.pages.dev/truyen/hometown-romance-special/</loc><lastmod>2026-05-29</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://ssochuz.pages.dev/truyen/hometown-romance-special/chuong-1/</loc><lastmod>2026-05-29</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://ssochuz.pages.dev/truyen/hometown-romance-special/chuong-2/</loc><lastmod>2026-05-29</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
@@ -1599,9 +1599,15 @@
   <url><loc>https://ssochuz.pages.dev/truyen/my-sugar-lady/</loc><lastmod>2026-11-15</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://ssochuz.pages.dev/truyen/beyond-you/</loc><lastmod>2026-11-15</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://ssochuz.pages.dev/truyen/i-grant-my-wish/</loc><lastmod>2026-11-15</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://ssochuz.pages.dev/truyen/be-my-boo/</loc><lastmod>2026-12-03</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://ssochuz.pages.dev/truyen/be-my-boo/chuong-1/</loc><lastmod>2026-12-03</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://ssochuz.pages.dev/truyen/be-my-boo/chuong-2/</loc><lastmod>2026-12-03</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://ssochuz.pages.dev/truyen/be-my-boo/</loc><lastmod>2026-12-06</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://ssochuz.pages.dev/truyen/be-my-boo/chuong-1/</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://ssochuz.pages.dev/truyen/be-my-boo/chuong-2/</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://ssochuz.pages.dev/truyen/be-my-boo/chuong-3/</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://ssochuz.pages.dev/truyen/be-my-boo/chuong-4/</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://ssochuz.pages.dev/truyen/be-my-boo/chuong-5/</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://ssochuz.pages.dev/truyen/be-my-boo/chuong-6/</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://ssochuz.pages.dev/truyen/be-my-boo/chuong-7/</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://ssochuz.pages.dev/truyen/be-my-boo/chuong-8/</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://ssochuz.pages.dev/truyen/be-my-baby/</loc><lastmod>2026-11-15</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://ssochuz.pages.dev/truyen/more-and-more/</loc><lastmod>2026-11-15</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://ssochuz.pages.dev/truyen/my-boxing-baby/</loc><lastmod>2026-12-01</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>

@@ -1,5 +1,5 @@
 {
-  "rev": "2026-12-05 23:10",
+  "rev": "2026-12-06 23:20",
   "lib": [
     {
       "title": "HOMETOWN ROMANCE - SPECIAL",
@@ -1238,9 +1238,9 @@
       "couple": "Sangt x Acare",
       "year": "2021",
       "status": "Đang cập nhật",
-      "countLabel": "2/3",
+      "countLabel": "8/9",
       "is18": false,
-      "updated": "2026-12-03",
+      "updated": "2026-12-06",
       "thumb": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/9dfd28cf-27e0-4b4a-b8de-f0cc81885a00.webp",
       "slide": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/9dfd28cf-27e0-4b4a-b8de-f0cc81885a00.webp",
       "synFull": "Có người từng nói: “Người yêu cũ là để quên, không phải để yêu.” Nhưng với một người yêu cũ nào đó, trái tim lại không thể quên được. Hơn nữa, nó vẫn cứ giữ lấy tình yêu ấy. Phải làm sao đây?\n\nJaokha không muốn có “người yêu cũ yêu thích nhất”, trong khi Papie lại khắc khoải muốn quay về làm “người yêu mới”.\n.\n.\n“Chị lùi ra xa được không?”\n“Xa đến mức nào?”\n“Xa hơn thế này.”\n“Nhưng chị đang cố làm hòa với em mà. Nếu ở xa hơn nữa thì làm sao chị làm hòa được?”",
@@ -1249,12 +1249,13 @@
       "pubStatus": "published",
       "visibility": "public",
       "publishedAt": "2026-11-15",
-      "chapters": 2,
-      "pending": 1,
+      "chapters": 8,
       "lastChapter": {
-        "t": "Chương 1: Không Muốn Nghe",
-        "no": 1
-      }
+        "t": "Chương 7: Tình Yêu Không Thể Phá Vỡ",
+        "no": 7
+      },
+      "updatedAt": "2026-12-06T15:34:03.423Z",
+      "pending": 1
     },
     {
       "title": "Be my Baby!",
