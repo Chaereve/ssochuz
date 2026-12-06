@@ -1,11 +1,11 @@
 /* ============================================================================
-   Kiểm thử PWA + đọc offline (kiểm tĩnh + jsdom nhẹ, vì jsdom không có SW thật)
-   - mọi trang đều gắn manifest; manifest đủ trường installable, icon đúng cỡ
+   Kiểm thử đọc offline (kiểm tĩnh + jsdom nhẹ, vì jsdom không có SW thật)
+   - KHÔNG còn tính năng "cài app": không nút #czInstall, không manifest
    - sw.js có CZ_SW_VER, precache khớp ?v= trong HTML, KHÔNG cache request ghi,
      ảnh giới hạn 200 mục, có SKIP_WAITING
    - bìa truyện KHÔNG BAO GIỜ mất vì service worker: bị CSP chặn tải hộ thì phải
      nhường cho trình duyệt (302), và _headers phải có luật CSP riêng cho /sw.js
-   - trang chủ: nút Cài app ẩn sẵn, thanh offline/cập nhật ẩn sẵn, offline hiện banner
+   - trang chủ: thanh offline/cập nhật ẩn sẵn, offline hiện banner
    ========================================================================== */
 const { page, dataFetch } = require('./mk');
 const fs = require('fs'), path = require('path');
@@ -22,31 +22,19 @@ const pngSize = f => {
 
 (async () => {
   const out = {};
-  /* ---------- manifest trong mọi trang ---------- */
+  /* ---------- 04/12/2026: tính năng "cài app" đã bị gỡ khỏi sản phẩm ----------
+     Chủ trang yêu cầu bỏ nút tải app về máy. Đã xoá nút #czInstall, mã
+     beforeinstallprompt và manifest.webmanifest. KHÔNG được có lại một thẻ
+     <link rel="manifest"> nào (trình duyệt sẽ lại hiện gợi ý cài) — tệp manifest
+     cũng không được precache trong sw.js. Đọc offline thì GIỮ NGUYÊN. */
   const PAGES = ['index.html', 'truyen.html', 'admin.html', 'tac-gia/index.html', '404.html'];
   PAGES.forEach(f => {
-    ok(read(f).includes('<link rel="manifest" href="/manifest.webmanifest">'), f + ' thieu link manifest');
+    ok(!read(f).includes('rel="manifest"'), f + ' van con the manifest — trinh duyet se lai goi y cai app');
   });
-  let mf = null;
-  try { mf = JSON.parse(read('manifest.webmanifest')); } catch (e) { ok(false, 'manifest.webmanifest hong JSON: ' + e.message); }
-  if (mf) {
-    ok(mf.name === 'ssochuz library' && mf.short_name === 'ssochuz library', 'manifest thieu name/short_name');
-    ok(mf.lang === 'vi', 'manifest thieu lang=vi');
-    ok(mf.display === 'standalone' && mf.start_url === '/', 'manifest thieu display/start_url');
-    ok(mf.theme_color && mf.background_color, 'manifest thieu theme/background color');
-    (mf.icons || []).forEach(ic => {
-      const rel = String(ic.src || '').replace(/^\//, '');
-      ok(fs.existsSync(path.join(ROOT, rel)), 'manifest icon khong co file: ' + ic.src);
-      if (fs.existsSync(path.join(ROOT, rel))) {
-        const [w, h] = pngSize(rel);
-        ok(w + 'x' + h === ic.sizes, 'icon ' + ic.src + ' co that ' + w + 'x' + h + ' khac ' + ic.sizes);
-      }
-      ok(/maskable/.test(ic.purpose || ''), 'icon ' + ic.src + ' thieu purpose maskable');
-    });
-    ok((mf.icons || []).some(i => i.sizes === '192x192'), 'manifest thieu icon 192');
-    ok((mf.icons || []).some(i => i.sizes === '512x512'), 'manifest thieu icon 512');
-  }
-  out.manifest = mf ? { icons: mf.icons.map(i => i.sizes).join(',') } : null;
+  ok(!fs.existsSync(path.join(ROOT, 'manifest.webmanifest')), 'manifest.webmanifest van con trong kho');
+  ok(!/manifest\.webmanifest/.test(read('sw.js')), 'sw.js van precache manifest (da xoa tep ⇒ cai la loi)');
+  ok(!/czInstall|beforeinstallprompt|paintInstall/.test(read('src/cz-app.js')), 'src/cz-app.js van con ma cai app');
+  ok(!/czInstall/.test(read('cz-app.js')), 'ban build van con nut Cai app');
 
   /* ---------- sw.js ---------- */
   const sw = read('sw.js');
@@ -102,7 +90,7 @@ const pngSize = f => {
   /* ---------- _headers ---------- */
   const hd = read('_headers');
   ok(/\/sw\.js[\s\S]*?Cache-Control: no-cache/.test(hd), '_headers thieu no-cache cho /sw.js');
-  ok(/manifest\.webmanifest[\s\S]*?application\/manifest\+json/.test(hd), '_headers thieu MIME cho manifest');
+  ok(!/\/manifest\.webmanifest/.test(hd), '_headers van con luat cho manifest da xoa');
   /* sw.js chịu CSP của CHÍNH nó: thiếu luật riêng là SW bị chặn khi tải hộ ảnh bìa */
   const swRule = hd.slice(hd.indexOf('\n/sw.js') + 1);
   ok(/^\/sw\.js/.test(swRule), '_headers: khong tim thay khoi luat /sw.js');
@@ -119,9 +107,7 @@ const pngSize = f => {
   const { win, doc, errors } = p;
   await wait(900);
   out.errors0 = errors.slice(0, 5);
-  const ins = doc.querySelector('#czInstall');
-  ok(ins, 'header thieu nut #czInstall');
-  ok(ins && ins.hidden === true, 'nut Cai app phai an san khi chua cai duoc');
+  ok(!doc.querySelector('#czInstall'), 'nut Cai app van con trong header — chu trang da yeu cau bo');
   ok(doc.querySelector('#czNet #czOffline') && doc.querySelector('#czNet #czUpdate'), 'thieu thanh banner offline/cap nhat');
   ok(doc.querySelector('#czOffline').hidden && doc.querySelector('#czUpdate').hidden, 'banner phai an san khi online');
   try {
@@ -133,9 +119,9 @@ const pngSize = f => {
     win.dispatchEvent(new win.Event('online')); await wait(60);
     ok(doc.querySelector('#czOffline').hidden, 'online lai thi banner phai an');
   } catch (e) { ok(false, 'khong gia lap duoc offline: ' + e.message); }
-  /* ma Cài app iOS + dang ky SW co trong ban build */
+  /* đăng ký SW VẪN phải có (đọc offline giữ nguyên); hướng dẫn cài iOS thì đã gỡ */
   const built = read('cz-app.js');
-  ok(/Thêm vào Màn hình chính/.test(built), 'ban build thieu huong dan Cai app iOS');
+  ok(!/Thêm vào Màn hình chính/.test(built), 'ban build van con huong dan Cai app iOS');
   ok(/serviceWorker.*register.*sw\.js|register.*\/sw\.js/.test(built), 'ban build chua dang ky /sw.js');
 
   out.errors1 = bad;

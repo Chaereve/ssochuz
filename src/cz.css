@@ -3190,11 +3190,6 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
    BẢN TINH GỌN · header, admin workspace và nhịp chuyển động
    ========================================================================== */
 
-/* Nút “Cài app” ưu tiên không gian: nhãn vẫn còn trong title/aria-label để người
-   dùng bàn phím và trình đọc màn hình không mất ngữ cảnh. */
-.hdr #czInstall { width: 38px; min-width: 38px; height: 36px; padding: 0; gap: 0; justify-content: center; }
-.hdr #czInstall .nav-lbl { display: none; }
-.hdr #czInstall .i { width: 17px; height: 17px; }
 /* Ô tìm kiếm rộng: trông như một ô nhập nhưng là MỘT nút — bấm vào (hoặc ⌘K) là
    mở bảng tìm nhanh. Nhờ vậy chỉ có một đường vào và một nguồn kết quả, không
    sinh ra ô nhập thứ hai chạy song song với bảng tìm. Chỗ trống còn lại do nó

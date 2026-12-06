@@ -71,7 +71,6 @@ var PRECACHE = [
   '/my-space',
   '/profile',
   '/cz-space.js?v=20261012n',
-  '/manifest.webmanifest',
   '/assets/brand/momo-logo.webp',
   '/cz.css?v=20261201c2',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
