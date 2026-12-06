@@ -423,15 +423,36 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
     if (out.navNhom.roleGroup !== 2 || !out.navNhom.laybId) errors.push('nhóm có nhãn phải là role=group với aria-labelledby trỏ tới .nav-cap thật');
   }
 
-  /* ---------- hero CHƯA cấu hình slide ⇒ 8 bộ mới nhất, SẠP BÁO vẫn còn (01/12/2026) ----------
-     Bản cũ lấy 8 bộ mới nhất; đầu 01/12/2026 đổi về 1 bộ cho đỡ trùng dải “Mới cập
+  /* ---------- hero: chưa cấu hình slide ⇒ 8 bộ mới nhất; ĐÃ cấu hình ⇒ đúng thứ tự CMS ----------
+     06/12/2026 — dữ liệu thật nay có `slides` (chủ trang chọn trong CMS, thấy trong
+     data/registry.json), nên phép "fallback" phải kiểm bằng registry RỖNG slides.
+     Bản cũ dùng thẳng dataFetch() và giả định slides rỗng ⇒ từ lúc chủ trang chọn
+     slide, nó đòi bộ mới nhất trong khi trang (đúng) hiện slide đầu của CMS. */
+  /* Bản cũ lấy 8 bộ mới nhất; đầu 01/12/2026 đổi về 1 bộ cho đỡ trùng dải “Mới cập
      nhật” nhưng hero 1 mục tự ẩn quạt bìa (sạp báo) + nút tạm dừng ⇒ chủ trang thấy
      mất sạp báo. Trả lại 8 bộ; quạt bìa và nút tạm dừng phải hiện. */
   {
-    const pf = page('index.html', { fetch: dataFetch() });      /* registry thật: slides rỗng */
+    const pf = page('index.html', { fetch: dataFetch({ noSlides: true }) });   /* registry KHÔNG có slides */
     await wait(900);
     const d = pf.doc, slidesF = pf.win.CZ.slides(pf.win.CZ._memo.reg);
-    const newest = LIB.filter(n => parseInt(n.chapters, 10) > 0).sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')))[0];
+    /* 06/12/2026 — phép so phải GIỐNG biên tập: CZ dùng byRecent = mốc thời gian
+       thật (upMs, tôn trọng updatedAt khi mới hơn updated) rồi mới tới số chương.
+       Bản cũ so chuỗi `updated` nên coi hai bộ cùng ngày là bằng nhau và lấy bộ
+       đứng trước trong mảng — đó là lý do bài kiểm đòi “Love Above The Clouds”
+       trong khi trang (đúng) hiện “Love Me To Hurt Me” 31 chương cùng ngày. */
+    /* dayMs phải là NỬA ĐÊM GIỜ VIỆT NAM (+07:00) như trong cz-app.js, không phải
+       UTC: `updatedAt` của love-above-clouds là 2026-12-02T17:00:04Z = đúng 00:00
+       ngày 03/12 giờ VN, nên nếu lấy mốc UTC thì nó "mới hơn" love-me-to-hurt-me
+       đúng 4,2 giây và mình tưởng trang xếp sai — thực ra phép so của bài kiểm sai. */
+    const dayMs = (s) => {
+      const t = String(s == null ? '' : s).trim();
+      if (!t) return 0;
+      const x = new Date(t.length <= 10 ? t + 'T00:00:00+07:00' : t).getTime();
+      return isNaN(x) ? 0 : x;
+    };
+    const upMs = (n) => Math.max(Date.parse(String(n.updatedAt || '')) || 0, dayMs(n.updated));
+    const newest = LIB.filter(n => parseInt(n.chapters, 10) > 0)
+      .sort((a, b) => (upMs(b) - upMs(a)) || ((Number(b.chapters) || 0) - (Number(a.chapters) || 0)))[0];
     out.heroFallback = {
       soSlide: [...d.querySelectorAll('#stage .slide')].length,
       tieuDe: ((d.querySelector('#stage .slide.on h1') || {}).textContent || '').trim(),
@@ -442,7 +463,7 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
       newRail: [...d.querySelectorAll('#newRail a[href^="/truyen/"]')].length
     };
     if (out.heroFallback.soSlide !== 8) errors.push('hero chưa cấu hình slide phải lấy 8 bộ mới nhất (thấy ' + out.heroFallback.soSlide + ')');
-    if (out.heroFallback.tieuDe !== newest.title) errors.push('slide đầu phải là bộ có chương mới nhất “' + newest.title + '” (thấy “' + out.heroFallback.tieuDe + '”)');
+    if (out.heroFallback.tieuDe !== newest.title) errors.push('khi CHƯA cấu hình slide, slide đầu phải là bộ có chương mới nhất “' + newest.title + '” (thấy “' + out.heroFallback.tieuDe + '”)');
     if (out.heroFallback.quatAn || !out.heroFallback.quatCo) errors.push('hero fallback phải GIỮ sạp báo (quạt bìa có nút bìa, không ẩn)');
     if (out.heroFallback.tamDungAn) errors.push('hero fallback 8 slide phải có nút tạm dừng');
     if (out.heroFallback.soSlideTuCZ !== 8) errors.push('CZ.slides() rỗng cấu hình phải trả 8 mục (thấy ' + out.heroFallback.soSlideTuCZ + ')');

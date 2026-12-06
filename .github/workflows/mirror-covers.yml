@@ -93,7 +93,7 @@ jobs:
           set -euo pipefail
           npm run build
           rc=0
-          for t in tests/t_cover_mirror.mjs tests/t_chapter_mirror.mjs; do
+          for t in tests/t_cover_mirror.mjs tests/t_chapter_mirror.mjs tools/check_og.mjs; do
             set +e
             node "$t" > /tmp/test.log 2>&1
             st=$?
@@ -107,6 +107,45 @@ jobs:
             fi
           done
           exit "$rc"
+
+      # 06/12/2026 — chặn đúng ca commit 1d9b852: workflow dọn 3 bìa mà trang
+      # còn trỏ tới (registry Worker đã đổi bìa, `data/registry.json` thì chưa)
+      # ⇒ job vẫn XANH và commit đi luôn. Nay: nếu lần chạy này VỪA xoá tệp, kiểm
+      # lại xem có tệp nào đang bị web/thẻ chia sẻ nhắc tới không — có thì ĐỎ.
+      - name: Không được dọn ảnh mà trang còn dùng
+        if: always()
+        run: |
+          set -euo pipefail
+          node - <<'JS'
+const fs = require('fs');
+const cov = JSON.parse(fs.readFileSync('mirror-covers.json', 'utf8'));
+const chap = JSON.parse(fs.readFileSync('mirror-chapters.json', 'utf8'));
+const removed = Number(cov.removed || 0) + Number(chap.removed || 0);
+console.log('đã dọn trong lần này: ' + removed + ' tệp');
+if (!removed) { console.log('không dọn gì — không cần kiểm tiếp.'); process.exit(0); }
+/* tệp nào còn được nhắc trong trang/sản phẩm thì KHÔNG được biến mất */
+const bad = [];
+const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
+  d.isDirectory() ? (d.name === 'node_modules' || d.name.startsWith('.') ? [] : walk(dir + '/' + d.name)) : [dir + '/' + d.name]);
+const pairs = [['assets/covers', /assets\/covers\/([0-9a-f]{8})\.webp/g], ['assets/chapters', /assets\/chapters\/([0-9a-f]{8})\.webp/g]];
+const hay = walk('truyen').concat(['cz-app.js', 'cz-story.js', 'src/shared/covers-manifest.json', 'src/shared/chapters-manifest.json'])
+  .filter((f) => fs.existsSync(f))
+  .map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+for (const [dir, re] of pairs) {
+  for (const m of hay.matchAll(re)) {
+    const p = dir + '/' + m[1] + '.webp';
+    if (!fs.existsSync(p)) bad.push(p);
+  }
+}
+const uniq = [...new Set(bad)];
+if (uniq.length) {
+  for (const p of uniq) console.log('::error title=Đã xoá ảnh còn dùng::' + p + ' bị dọn nhưng vẫn được trang/thẻ chia sẻ nhắc tới. '
+  + 'CÁCH SỬA: chạy workflow "Đồng bộ KV → repo" (kéo registry mới từ KV, sinh lại truyen/*/index.html), '
+  + 'rồi chạy lại workflow này. Đừng commit khi còn ảnh 404 trong thẻ chia sẻ.');
+  process.exit(1);
+}
+console.log('các tệp đã dọn không còn chỗ nào dùng — an toàn.');
+JS
 
       - name: Commit nếu có thay đổi
         run: |

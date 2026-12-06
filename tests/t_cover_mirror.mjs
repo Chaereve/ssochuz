@@ -176,6 +176,32 @@ try {
       assert.ok(!summary.failed.some((f) => f.url.endsWith('/img/dead.png')), 'ảnh đã có bản sao lưu thì không bị coi là lỗi');
       assert.ok(summary.kept >= 1, 'ảnh đã có bản sao lưu phải được tính vào kept');
       assert.deepStrictEqual(writes, [], 'công cụ sao lưu KHÔNG được gọi ghi nào (chỉ GET)');
+      /* ---------- ca THẬT 1d9b852: KV đã đổi bìa, data/registry.json chưa ----------
+         Registry Worker (đầu vào của công cụ) chỉ dùng bìa MỚI, còn bản repo vẫn
+         nhắc bìa CŨ đang có tệp. Bản cũ của công cụ dọn bìa cũ ⇒ thẻ chia sẻ
+         (sinh từ bản repo) trỏ 404. Nay bìa cũ PHẢI được giữ. */
+      const work2 = path.join(tmp, 'site2');
+      mkdirSync(path.join(work2, 'assets', 'covers'), { recursive: true });
+      mkdirSync(path.join(work2, 'src', 'shared'), { recursive: true });
+      mkdirSync(path.join(work2, 'data'), { recursive: true });
+      const oldUrl = base + '/img/old-cover.png';
+      writeFileSync(path.join(work2, 'assets', 'covers', coverKey(oldUrl) + '.webp'), 'still-on-the-site');
+      writeFileSync(path.join(work2, 'data', 'registry.json'),
+        JSON.stringify({ lib: [{ slug: 'ok1', thumb: oldUrl }] }));
+      const regNew = { lib: [{ slug: 'ok1', thumb: base + '/img/ok1.png' }] };   /* KV đã đổi */
+      writeFileSync(path.join(tmp, 'reg-new.json'), JSON.stringify(regNew));
+      const run2 = await runTool([path.join(ROOT, 'tools', 'mirror_covers.mjs'),
+        '--registry', path.join(tmp, 'reg-new.json'), '--root', work2, '--api', base]);
+      assert.strictEqual(run2.status, 0, 'lần chạy thứ hai lỗi: ' + (run2.stderr || run2.stdout));
+      const s3 = JSON.parse(run2.stdout.slice(run2.stdout.indexOf('{')));
+      const left = readdirSync(path.join(work2, 'assets', 'covers'));
+      assert.ok(left.includes(coverKey(oldUrl) + '.webp'),
+        'bìa mà data/registry.json (bản repo) còn dùng KHÔNG được dọn — đây đúng là ca 1d9b852: ' + JSON.stringify(left));
+      const man2 = JSON.parse(readFileSync(path.join(work2, 'src', 'shared', 'covers-manifest.json'), 'utf8'));
+      assert.ok(man2.keys.includes(coverKey(oldUrl)),
+        'bìa còn được repo dùng phải nằm trong manifest (cz-app.js cần khoá này để phục vụ tệp tĩnh)');
+      assert.strictEqual(s3.removed, 0, 'không được dọn gì trong ca này — nhận: ' + s3.removed);
+
       /* chạy lại: không tải lại ảnh đã có */
       const again = await runTool(toolArgs);
       const s2 = JSON.parse(again.stdout.slice(again.stdout.indexOf('{')));

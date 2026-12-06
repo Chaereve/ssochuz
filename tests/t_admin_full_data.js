@@ -44,13 +44,17 @@ const prodUI = prod;
 ok(!prod.includes('PHASE 1 · NGHIÊN CỨU') && R('admin-docs.html').includes('PHASE 1 · NGHIÊN CỨU'),
   'DOCS_HTML ở fragment riêng, không nằm trong payload admin');
 
-const LIBN = reg.lib.length;                       // 67
-const CHOICE = reg.editorChoice.slice();            // 12 slug thật
+const LIBN = reg.lib.length;                       // 79
+const CHOICE = reg.editorChoice.slice();            // 40 slug thật (đổi theo CMS)
+/* Trần HIỂN THỊ của card Homepage CMS — hằng của sản phẩm (admin.html:
+   `state.picked.slice(0,12)`), không phải dữ liệu. Số bộ ĐÃ CHỌN thì không trần. */
+const CARD = 12;
+const CARD_SHOWN = Math.min(CARD, CHOICE.length);
 const SCHED = reg.schedule.items.slice();           // 6 dòng
 const NOTE = reg.schedule.note;
 
 /* ------------------------------------------------------------ 1 · NGUỒN */
-ok(LIBN >= 60 && CHOICE.length === 12 && SCHED.length === 6,
+ok(LIBN >= 60 && CHOICE.length >= CARD && SCHED.length >= 6,
   'registry fixture có ' + LIBN + ' bộ / ' + CHOICE.length + ' editorChoice / ' + SCHED.length + ' dòng lịch');
 ok(/function bookOptions\(sel,useTitle\)/.test(prodUI), 'bản phát hành có bookOptions() duyệt toàn bộ bộ');
 ok(!/state\.books\.slice\(0,[68]\)/.test(prodUI), 'không còn .slice(0,8) / .slice(0,6) cụt danh sách ở bản phát hành');
@@ -93,8 +97,13 @@ const resp = (x, st = 200) => ({ ok: st < 400, status: st,
   headers: { get: n => n === 'content-type' ? 'application/json' : '' },
   json: async () => x, text: async () => JSON.stringify(x) });
 
+/* 06/12/2026 — bài này kiểm NHÁNH "KV chưa cấu hình slide" (trạng rỗng slide vẫn
+   lưu được). Dữ liệu thật nay đã có `slides` (chủ trang chọn trong CMS) nên fixture
+   phải bỏ khối đó đi, nếu không bài kiểm nhầm sang ca đã cấu hình. */
 function build(online) {
   let REG = JSON.parse(JSON.stringify(reg));
+  REG.slides = [];
+  if (REG.settings) delete REG.settings.slides;
   const puts = [], errs = [];
   const pre = online
     ? '<script>try{localStorage.setItem("cz_kv_api","https://qa-worker.workers.dev");' +
@@ -151,7 +160,7 @@ async function main() {
   ok(S && S.conn === 'online', 'ONLINE: đã nối Worker');
   ok(S && S.books.length === LIBN, 'ONLINE: state.books = ' + LIBN + ' bộ (thực ' + (S && S.books.length) + ')');
   ok(S && JSON.stringify(S.picked) === JSON.stringify(CHOICE),
-    'ONLINE: S.picked = 12 editorChoice thật, KHÔNG phải 3 bộ đầu');
+    'ONLINE: S.picked = ' + CHOICE.length + ' editorChoice thật, KHÔNG phải 3 bộ đầu');
   ok(S && S.hpNote === NOTE, 'ONLINE: S.hpNote = schedule.note thật');
   ok(S && S.models['hp-banner'] === !!reg.settings.announcement.enabled,
     'ONLINE: model banner khớp announcement.enabled');
@@ -219,12 +228,14 @@ async function main() {
      bằng nút Xem thêm (bài t_admin_series_page.js kiểm riêng). */
   const boxes = [...D.querySelectorAll('#seriesPickedGrid [data-role="picked"]')];
   const checked = boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.dataset.id; }).sort();
-  ok(boxes.length === 12, 'Vòng 15 · Homepage · Series: card hiện tối đa 12 bộ');
-  ok(checked.length === CHOICE.length && JSON.stringify(checked) === JSON.stringify(CHOICE.slice().sort()),
-    'Vòng 15 · Homepage · Series: 12 bộ trên card đều là editorChoice thật');
+  ok(boxes.length === CARD_SHOWN, 'Vòng 15 · Homepage · Series: card hiện tối đa ' + CARD + ' bộ');
+  /* card chỉ vẽ CARD bộ ĐẦU của danh sách đã chọn — đúng thứ tự chủ trang chọn */
+  ok(checked.length === CARD_SHOWN &&
+     JSON.stringify(checked) === JSON.stringify(CHOICE.slice(0, CARD_SHOWN).sort()),
+    'Vòng 15 · Homepage · Series: ' + CARD_SHOWN + ' bộ trên card đều là editorChoice thật');
   ok(!!D.querySelector('[data-act="series-page"]'), 'Vòng 15 · Homepage · Series: có nút Xem thêm');
   const cnt = D.getElementById('hpPickedCount');
-  ok(cnt && cnt.textContent === '12', 'Homepage · Series: bộ đếm = 12');
+  ok(cnt && cnt.textContent === String(CHOICE.length), 'Homepage · Series: bộ đếm = ' + CHOICE.length);
   const banner = D.getElementById('hp-banner');
   ok(banner && banner.checked === !!reg.settings.announcement.enabled,
     'Homepage · công tắc banner phản ánh KV');

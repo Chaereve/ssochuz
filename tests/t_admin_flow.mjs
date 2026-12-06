@@ -50,6 +50,10 @@ const env = {
   ADMIN_EMAILS: 'owner@example.com',
 };
 const regSeed = JSON.parse(R('data/registry.json'));
+/* 06/12/2026 — đây là số Series ĐÃ CHỌN trong registry thật, không phải hằng 12
+   (12 chỉ là trần HIỂN THỊ của card Homepage CMS). Dữ liệu thật nay có 40 nên
+   hai phép kiểm "giữ nguyên 12 phần tử" đỏ oan. */
+const N_CHOICE = (regSeed.editorChoice || []).length;
 await env.CZ_KV.put('registry', JSON.stringify(regSeed));
 for (const f of fs.readdirSync(path.join(ROOT, 'data/book'))) {
   if (!f.endsWith('.json')) continue;
@@ -250,8 +254,8 @@ const ok = (cond, msg) => { if (cond) pass++; else bad.push(msg); console.log((c
   ok(!(rD.schedule.items || []).some(x => x && x.slug === 'bo-xoa-qa'), 'D: schedule.items hết slug đã xoá');
   ok(!rD.editorChoice.includes('bo-xoa-qa'), 'D: editorChoice hết slug đã xoá');
   ok(!rD.settings.editorChoice.includes('bo-xoa-qa'), 'D: settings.editorChoice hết slug đã xoá');
-  ok(rD.editorChoice.length === 12 && rD.settings.editorChoice.length === 12,
-    `D: 2 mảng Series giữ nguyên 12 phần tử (thấy ${rD.editorChoice.length}/${rD.settings.editorChoice.length})`);
+  ok(rD.editorChoice.length === N_CHOICE && rD.settings.editorChoice.length === N_CHOICE,
+    `D: 2 mảng Series trở về ${N_CHOICE} phần tử (thấy ${rD.editorChoice.length}/${rD.settings.editorChoice.length})`);
   ok(!(await env.CZ_KV.get('book:bo-xoa-qa')), 'D: book KV bo-xoa-qa đã bị DELETE');
   ok(S().selectedBook !== 'bo-xoa-qa' && S().chapterBook !== 'bo-xoa-qa',
     `D: state trỏ sang bộ thay thế (selected=${S().selectedBook}, chapterBook=${S().chapterBook})`);
@@ -304,8 +308,8 @@ const ok = (cond, msg) => { if (cond) pass++; else bad.push(msg); console.log((c
     'E2: editorChoice đổi sang slug mới');
   ok(r2.settings.editorChoice.includes(e2New) && !r2.settings.editorChoice.includes(e2Old),
     'E2: settings.editorChoice đổi sang slug mới');
-  ok(r2.editorChoice.length === 12 && r2.settings.editorChoice.length === 12,
-    `E2: 2 mảng giữ 12 phần tử (thấy ${r2.editorChoice.length}/${r2.settings.editorChoice.length})`);
+  ok(r2.editorChoice.length === N_CHOICE && r2.settings.editorChoice.length === N_CHOICE,
+    `E2: 2 mảng giữ ${N_CHOICE} phần tử (thấy ${r2.editorChoice.length}/${r2.settings.editorChoice.length})`);
   ok(!!(await env.CZ_KV.get('book:' + e2New)) && !(await env.CZ_KV.get('book:' + e2Old)),
     'E2: book KV chuyển key bake');
   ok(S().chapterBook === e2New, `E2: chapterBook = slug mới (thấy ${S().chapterBook})`);

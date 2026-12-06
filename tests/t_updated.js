@@ -40,11 +40,27 @@ const ddmm = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
 const ddmmyyyy = (iso) => ddmm(iso) + '/' + iso.slice(0, 4);
 
 /* registry giả: 1 bộ “third-person” với ngày `updated` cho trước */
-function registryWith(updated, chapters) {
+/* `giuTrongRail`: đẩy MỌI bộ khác về một ngày rất cũ để bộ đang thử chắc chắn nằm
+   trong 8 dòng “Mới cập nhật”. Cần từ 06/12/2026: rail chỉ vẽ 8 dòng (renderNew
+   .slice(0, 8)) trong khi dữ liệu thật có 8 bộ cập nhật trong 4 ngày gần nhất, nên
+   một bộ ngày 20/09 rớt khỏi danh sách — bài kiểm cũ tưởng là lỗi định dạng ngày. */
+function registryWith(updated, chapters, giuTrongRail) {
   const reg = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/registry.json'), 'utf8'));
   const n = reg.lib.find((x) => x.slug === 'third-person');
   n.updated = updated;
+  /* 06/12/2026 — `third-person` có `updatedAt` (ISO, giờ phút) cũ hơn hẳn ngày
+     mình vừa gán. cz-app.js so bằng upMs = max(updatedAt, dayMs(updated)), nên
+     gán `updated` mà để `updatedAt` cũ thì bộ cập nhật 2026-09-20 vẫn bị coi là
+     "hôm nay" (updatedAt 2026-11-xx). Bài kiểm phải xoá mốc giờ đó. */
+  delete n.updatedAt;
   if (chapters != null) n.chapters = chapters;
+  if (giuTrongRail) {
+    (reg.lib || []).forEach((x) => {
+      if (x === n) return;
+      x.updated = '2020-01-01';
+      delete x.updatedAt;
+    });
+  }
   return reg;
 }
 function apiFor(reg) {
@@ -95,11 +111,11 @@ const text = (doc, sel) => { const e = doc.querySelector(sel); return e ? e.text
     const cases = [
       { updated: vnToday(), want: 'hôm nay', nhan: 'hôm nay' },
       { updated: vnDayAgo(1), want: 'hôm qua', nhan: 'hôm qua' },
-      { updated: OLD_DAY, want: ddmm(OLD_DAY), nhan: 'ngày cũ' },
+      { updated: OLD_DAY, want: ddmm(OLD_DAY), nhan: 'ngày cũ', giuTrongRail: true },
     ];
     out.trangChu = [];
     for (const c of cases) {
-      const p = page('index.html', { config: { CZ_API: 'https://cms.test' }, fetch: dataFetch({ apiBase: 'https://cms.test', api: apiFor(registryWith(c.updated)) }) });
+      const p = page('index.html', { config: { CZ_API: 'https://cms.test' }, fetch: dataFetch({ apiBase: 'https://cms.test', api: apiFor(registryWith(c.updated, null, c.giuTrongRail)) }) });
       await wait(1400);
       /* chỉ đọc ĐÚNG dòng của bộ đang thử (rail còn 11 bộ khác) */
       const link = [...p.doc.querySelectorAll('#newRail a')].find((a) => /Third Person/.test(a.textContent || ''));

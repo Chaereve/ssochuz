@@ -150,6 +150,21 @@
 /assets/*
   Cache-Control: public, max-age=86400
 
+# 06/12/2026 — BÌA + ẢNH CHƯƠNG sao lưu: KHÔNG dùng immutable và KHÔNG cache lâu.
+# Tên tệp là băm của URL NGUỒN (FNV-1a), không phải băm nội dung ⇒ khi chủ trang
+# tải ảnh mới cho cùng một link, TÊN KHÔNG ĐỔI mà nội dung đổi. Cache 1 ngày nghĩa
+# là người đọc còn thấy bìa cũ tới 24 giờ sau khi đã thay; còn `immutable` thì họ
+# thấy bìa cũ VĨNH VIỄN (trình duyệt không buồn hỏi lại) — đó là lý do KHÔNG đặt
+# luật này chung với /assets/fonts/* bên dưới.
+# 10 phút đủ để một trang nhiều ảnh không hỏi lại từng tệp, mà vẫn đổi bìa trong
+# vòng 10 phút. Phải đặt TRƯỚC/ĐỘC LẬP với luật /assets/* ở trên — luật cụ thể
+# hơn thắng luật tổng quát trong Pages.
+/assets/covers/*
+  Cache-Control: public, max-age=600
+
+/assets/chapters/*
+  Cache-Control: public, max-age=600
+
 # Font tự host (§1.40): tên tệp mang cả họ chữ, bộ ký tự, độ đậm và kiểu
 # (literata-vietnamese-wght-normal.woff2) nên nội dung KHÔNG BAO GIỜ đổi tại chỗ
 # — đổi font là thêm tệp mới. Cho cache 1 năm + immutable: khách quay lại không tốn

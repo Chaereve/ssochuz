@@ -111,7 +111,11 @@ function plantSlides(reg, n) {
   reg.slides = lib.slice(0, n).map(function (x) { return x.slug; });
   return reg;
 }
-function dataFetch({ api = null, apiBase = 'https://cms.test', stats = null, log = null, slides = 0 } = {}) {
+/* noSlides: bỏ khối `slides` + settings.slides của registry TĨNH. Cần cho phép kiểm
+   "hero khi CHƯA cấu hình slide": dữ liệu thật nay đã có slides (chủ trang chọn
+   trong CMS) nên đọc thẳng data/registry.json là kiểm nhầm ca đã cấu hình.
+   06/12/2026 — thêm sau khi t_home đỏ vì đúng lý do này. */
+function dataFetch({ api = null, apiBase = 'https://cms.test', stats = null, log = null, slides = 0, noSlides = false } = {}) {
   return (url, opt = {}) => {
     url = String(url); opt = opt || {};
     if (log) log.push((opt.method || 'GET') + ' ' + url);
@@ -128,7 +132,11 @@ function dataFetch({ api = null, apiBase = 'https://cms.test', stats = null, log
         if (api) { const r = api(m, opt); if (r !== undefined) return r; }
         return ret({ ok: false, error: 'chưa cấu hình api trong test' }, false, 404);
       }
-      if (url.startsWith('/data/registry.json')) return ret(plantSlides(JSON.parse(read('data/registry.json')), slides));
+      if (url.startsWith('/data/registry.json')) {
+        const r0 = JSON.parse(read('data/registry.json'));
+        if (noSlides) { delete r0.slides; if (r0.settings) delete r0.settings.slides; }
+        return ret(noSlides ? r0 : plantSlides(r0, slides));
+      }
       const m2 = url.match(/\/data\/book\/([\w.\-]+)\.json/);
       if (m2) {
         const p = path.join(ROOT, 'data/book', decodeURIComponent(m2[1]) + '.json');

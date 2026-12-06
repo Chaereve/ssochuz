@@ -122,7 +122,10 @@ if (!hasConvert) {
   try {
     const work = mkdtempSync(path.join(os.tmpdir(), 'cz-chap-tool-'));
     for (const d of ['assets/chapters', 'src/shared', 'data/book']) mkdirSync(path.join(work, d), { recursive: true });
-    /* tệp cũ không còn chương nào dùng ⇒ phải bị dọn */
+    /* 06/12/2026 — ca THẬT với bìa (commit 1d9b852) khoá lại ở đây trước khi ảnh
+       chương lặp lại: tệp cũ KHÔNG được tự dọn. `wanted` dựng từ HTML đọc ở lần
+       chạy này; Worker lỗi/đổi nội dung là danh sách đó khác đi, và bản trước
+       xoá sạch ảnh chương đã sao lưu. Nay tệp lạ chỉ được ĐẾM (keptOnDisk). */
     writeFileSync(path.join(work, 'assets', 'chapters', 'deadbeef.webp'), 'old');
     writeFileSync(path.join(work, 'src', 'shared', 'chapters-manifest.json'), JSON.stringify({ keys: ['deadbeef'] }));
     writeFileSync(path.join(work, 'data', 'registry.json'), JSON.stringify({ lib: [{ slug: 's1' }, { slug: 's2' }] }));
@@ -136,11 +139,11 @@ if (!hasConvert) {
     assert.strictEqual(run.status, 0, 'mirror_chapters.mjs lỗi: ' + (run.stderr || run.stdout));
     const summary = JSON.parse(run.stdout.slice(run.stdout.indexOf('{')));
     const got = readdirSync(path.join(work, 'assets', 'chapters')).sort();
-    const want = [imageKey(okUrl) + '.webp'];
-    assert.deepStrictEqual(got, want, 'phải có đúng 1 ảnh tải được và dọn deadbeef — nhận: ' + JSON.stringify(got));
+    const want = [imageKey(okUrl) + '.webp', 'deadbeef.webp'].sort();
+    assert.deepStrictEqual(got, want, 'phải có ảnh tải được VÀ giữ deadbeef (không tự xoá ảnh đang có) — nhận: ' + JSON.stringify(got));
     assert.strictEqual(summary.downloaded, 1, 'ảnh dùng ở 2 chương/2 bộ chỉ được tải MỘT lần — nhận: ' + summary.downloaded);
     assert.strictEqual(summary.failed.length, 1, 'ảnh chết phải vào failed (không làm hỏng lô) — nhận: ' + JSON.stringify(summary.failed));
-    assert.strictEqual(summary.removed, 1, 'tệp không còn dùng phải bị dọn');
+    assert.strictEqual(summary.keptOnDisk, 1, 'tệp không thấy trong lần chạy này chỉ được ĐẾM, không được xoá — nhận: ' + summary.keptOnDisk);
     assert.strictEqual(summary.supabaseLeft, 0);
     const man = JSON.parse(readFileSync(path.join(work, 'src', 'shared', 'chapters-manifest.json'), 'utf8'));
     assert.deepStrictEqual(man.keys, [imageKey(okUrl)], 'manifest phải khớp đúng tệp đã tải');

@@ -454,17 +454,66 @@ async function tick(n = 6) { for (let i = 0; i < n; i++) await sleep(20); }
   ok(edSeps6.length === 4 && !$('#editor hr') && edSeps6.every(s => s.textContent.trim() === '✦'), 'Chuẩn hoá cả .ch-sep (* * *), <p>---</p>, <hr id="null"> và <div>⸺⸺⸺⸺⸺⸺</div> thành <p class="ch-sep">✦</p>');
   ok(edParas6.some(p => p.innerHTML.includes('<br>') && p.textContent.includes('Câu thơ một')), 'Giữ nguyên 1 thẻ <br> ngắt dòng mềm trong thơ/thoại');
 
-  /* Kiểm chứng toàn bộ data/book/*.json không còn sót thẻ <hr> hay dòng gạch ngang cũ */
-  let leftoverOldSep = 0, upgradedSepTotal = 0;
+  /* ---------------------------------------------- DẤU NGĂN CÁCH TRONG KHO ----
+     06/12/2026 — bài này từng đòi data/book/*.json LƯU SẴN toàn bộ dấu mới
+     (<p class="ch-sep">✦</p>) và không còn một thẻ <hr>/⸺ nào. Nay điều đó không
+     còn đúng và CŨNG KHÔNG CẦN đúng:
+       · thiết kế là CHUẨN HOÁ LÚC HIỂN THỊ (src/cz-story.js cleanHTML): mọi
+         <hr>, <p>---</p>, <div>⸺⸺⸺</div> đều thành <p class="ch-sep">✦</p>
+         trước khi vào #rdText — người đọc không bao giờ thấy dấu cũ;
+       · kho chương do Worker/KV làm chủ: lần "đồng bộ KV → repo" nào cũng ghi đè
+         bản đã dọn tay (đúng chuyện xảy ra ở 5ae5d5b, 10 bộ / 69 chương trở lại
+         dạng <hr> cũ), nên dọn tay chỉ là cuộc chiến thua.
+     Vậy khoá đúng thứ phải giữ: mọi dấu cũ CÒN trong kho đều thuộc dạng
+     cleanHTML nâng cấp được, và khi render thì KHÔNG còn dấu cũ nào. */
+  const SEP_RAW = /^(?:(?:\*(?:\s*\*){2,})|(?:•(?:\s*•){2,})|(?:·(?:\s*·){2,})|(?:[-–―−─━_~=](?:\s*[-–―−─━_~=]){2,})|(?:[—⸺](?:\s*[—⸺])+)|⸻+|✦)$/u;
+  const bare = (h) => String(h || '').replace(/<[^>]*>/g, ' ').replace(/[\s\u00a0\u200b\ufeff]+/g, ' ').trim();
+  const OLD_TAG = /<(?:hr)\b[^>]*>|<(?:p|div)\b[^>]*>\s*(?:[-–―−─━_~=]{3,}|[—⸺]{2,}|[⸻]+)\s*<\/(?:p|div)>/giu;
+  let leftoverOldSep = 0, upgradedSepTotal = 0, khongNangCapDuoc = [];
   for (const bf of fs.readdirSync(path.join(ROOT, 'data/book')).filter(x => x.endsWith('.json'))) {
     const bd = JSON.parse(R('data/book/' + bf));
     for (const bc of (bd.chapters || [])) {
       const bh = bc.html || '';
-      if (/<hr\b/i.test(bh) || /<(p|div)\b[^>]*>\s*(?:[-–―−─━_~=]{3,}|[—⸺]{2,}|⸻+)\s*<\/\1>/u.test(bh)) leftoverOldSep++;
       upgradedSepTotal += (bh.match(/<p class="ch-sep">✦<\/p>/g) || []).length;
+      for (const m of (bh.match(OLD_TAG) || [])) {
+        leftoverOldSep++;
+        /* <hr> được thay thẳng; <p>/<div> phải khớp regex dấu của cleanHTML */
+        const laHr = /^<hr/i.test(m);
+        const chu = bare(m);
+        if (!laHr && !SEP_RAW.test(chu)) khongNangCapDuoc.push(bf + ': ' + m.slice(0, 40));
+      }
     }
   }
-  ok(leftoverOldSep === 0 && upgradedSepTotal >= 63, 'Toàn bộ data/book/*.json đã chuyển hết dấu gạch ngang cũ (<hr>, ---, ⸺⸺⸺) sang <p class="ch-sep">✦</p> (tổng=' + upgradedSepTotal + ')');
+  ok(khongNangCapDuoc.length === 0,
+    'Dấu ngăn cách cũ còn trong kho đều là dạng cleanHTML nâng cấp được (' +
+    khongNangCapDuoc.length + ' ca lạ)' + (khongNangCapDuoc.length ? ': ' + khongNangCapDuoc.slice(0, 2).join(' | ') : ''));
+  ok(upgradedSepTotal >= 63, 'data/book đã có sẵn ' + upgradedSepTotal + ' dấu mới <p class="ch-sep">✦</p> (>= 63)');
+
+  /* Render THẬT một chương còn dấu cũ: người đọc phải thấy ✦ chứ không thấy <hr>. */
+  {
+    const slugCoHr = fs.readdirSync(path.join(ROOT, 'data/book')).filter(x => x.endsWith('.json'))
+      .map(x => x.slice(0, -5))
+      .find(sl => ((JSON.parse(R('data/book/' + sl + '.json')).chapters) || []).some(c => /<hr\b/i.test(c.html || '')));
+    if (slugCoHr) {
+      const bkHr = JSON.parse(R('data/book/' + slugCoHr + '.json'));
+      const iHr = bkHr.chapters.findIndex(c => /<hr\b/i.test(c.html || ''));
+      const pvHr = page('truyen.html', {
+        url: 'https://ssochuz.pages.dev/truyen/' + slugCoHr + '/#chuong-' + (iHr + 1),
+        config: { CZ_API: '' },
+        fetch: (u) => {
+          const pu = new URL(u, 'https://ssochuz.pages.dev').pathname;
+          if (pu.endsWith('/data/registry.json') || pu === '/api/registry') return Promise.resolve(resp(KV.registry));
+          if (pu.endsWith('/data/book/' + slugCoHr + '.json') || pu === '/api/book/' + slugCoHr) return Promise.resolve(resp(bkHr));
+          return Promise.resolve(resp({ ok: false }, 404));
+        }
+      });
+      await sleep(900);
+      const rdHr = pvHr.doc.querySelector('#rdText');
+      ok(!!rdHr && rdHr.querySelectorAll('hr').length === 0 && rdHr.querySelectorAll('.ch-sep').length > 0,
+        'truyen.html render "' + slugCoHr + '" chương ' + (iHr + 1) + ': 0 thẻ <hr>, dấu cũ đã thành .ch-sep');
+      try { pvHr.win.close(); } catch (e) {}
+    }
+  }
 
   /* Bật Xem trước độc giả và đối chiếu 1:1 với truyen.html */
   click('[data-act="toggle-preview"]');

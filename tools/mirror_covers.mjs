@@ -143,9 +143,26 @@ try {
      `keys` (manifest) vẫn = các khoá ĐANG DÙNG và CÓ TỆP; tệp mồ côi không được
      khai vào manifest, chỉ nằm lại trên đĩa (vài chục kB) để lần sao lưu sau
      vẫn có thể phục vụ. */
-  const keys = [...wanted.keys()].filter((k) => existsSync(path.join(dir, k + '.webp'))).sort();
+  /* 06/12/2026 — NGUỒN THỨ HAI (đúng gốc của sự cố 1d9b852):
+     `data/registry.json` trong repo là bản "đồng bộ KV → repo" của lần trước.
+     Workflow này đọc registry Worker, còn `tools/build_og.mjs` đọc bản repo ⇒ khi
+     KV đã đổi bìa mà repo chưa kịp đồng bộ, công cụ coi bìa CŨ là "không ai dùng"
+     và dọn nó, trong khi thẻ chia sẻ vẫn trỏ tới nó (bìa 404 cho bot FB/Zalo).
+     Nay bìa mà BẤT KỲ nguồn nào trong repo còn nhắc tới đều được giữ và khai vào
+     manifest. Chỉ khi cả hai nguồn đều không còn dùng mới dọn. */
+  const repoWanted = new Set();
+  try {
+    const repoReg = JSON.parse(readFileSync(path.join(ROOT, 'data', 'registry.json'), 'utf8'));
+    for (const n of (repoReg && repoReg.lib) || []) {
+      for (const f of ['thumb', 'slide', 'cover', 'cover_image_url']) {
+        const u = absolute(n && n[f]);
+        if (u) repoWanted.add(coverKey(u));
+      }
+    }
+  } catch (e) { /* repo chưa có registry: bỏ qua, không chặn lần chạy */ }
+  const inUse = new Set([...wanted.keys(), ...repoWanted]);
+  const keys = [...inUse].filter((k) => existsSync(path.join(dir, k + '.webp'))).sort();
   const keep = new Set(keys);
-  for (const [k] of wanted) if (existsSync(path.join(dir, k + '.webp'))) keep.add(k);
   /* tệp của bộ đã bị gỡ khỏi registry: không còn ai dùng ⇒ dọn thật (repo không
      phình theo thời gian). Chỉ những tệp này mới bị xoá — xem chú thích trên. */
   const orphans = readdirSync(dir)
