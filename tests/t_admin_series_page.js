@@ -35,6 +35,14 @@ const repl = JSON.parse(R('tools/admin_prod_replacements.json'));
 
 const prodUI = prod;
 const LIBN = reg.lib.length, CHOICE = reg.editorChoice.slice();
+/* 06/12/2026 — trần 12 là HẰNG HIỂN THỊ của card (admin.html:
+   `state.picked.slice(0,12)`), KHÔNG phải độ dài editorChoice trong KV. Dữ liệu
+   thật nay có 40 editorChoice nên bài kiểm cũ (đòi đúng 12) đỏ oan; các phép đếm
+   dưới đây bám theo CHOICE, riêng số ô trên card thì lấy CARD. */
+const CARD = 12, CARD_SHOWN = Math.min(CARD, CHOICE.length);
+const SCHEDN = ((reg.schedule && reg.schedule.items) || []).length;
+/* bộ CHƯA nằm trong editorChoice — dùng cho phép "tick thêm 1 bộ" */
+const NGOAI = reg.lib.map((m) => m.slug).filter((x) => CHOICE.indexOf(x) < 0)[0];
 
 /* ------------------------------------------------------------ 1 · NGUỒN */
 ok(/function openSeriesPage\(\)/.test(prodUI) && /function closeSeriesPage\(\)/.test(prodUI),
@@ -112,14 +120,15 @@ async function main() {
   const { w, D, errs, puts } = on;
   const S = w.CZ_MOCKUP && w.CZ_MOCKUP.state;
   ok(!!S && S.conn === 'online' && S.books.length === LIBN, 'ONLINE: ' + LIBN + ' bộ từ KV');
-  ok(!!S && S.picked.length === CHOICE.length, 'ONLINE: 12 editorChoice thật');
+  ok(!!S && S.picked.length === CHOICE.length, 'ONLINE: ' + CHOICE.length + ' editorChoice thật');
 
   S.route = 'homepage-cms'; w.render();
   const card = [...D.querySelectorAll('#seriesPickedGrid [data-role="picked"]')];
-  ok(card.length === 12, 'card: đúng 12 checkbox (trước 67)');
-  ok(card.filter(x => x.checked).length === 12, 'card: cả 12 đều đã chọn');
-  ok(card.every(x => CHOICE.indexOf(x.dataset.id) >= 0), 'card: 12 bộ đều là editorChoice thật');
-  ok((D.getElementById('hpPickedCount') || {}).textContent === '12', 'card: bộ đếm = 12');
+  ok(card.length === CARD_SHOWN, 'card: đúng ' + CARD_SHOWN + ' checkbox (trần hiển thị ' + CARD + ')');
+  ok(card.filter(x => x.checked).length === CARD_SHOWN, 'card: cả ' + CARD_SHOWN + ' đều đã chọn');
+  ok(card.every(x => CHOICE.indexOf(x.dataset.id) >= 0), 'card: ' + CARD_SHOWN + ' bộ đều là editorChoice thật');
+  ok((D.getElementById('hpPickedCount') || {}).textContent === String(CHOICE.length),
+    'card: bộ đếm = ' + CHOICE.length);
   const more = D.querySelector('[data-act="series-page"]');
   ok(!!more && more.textContent.indexOf('tất cả ' + LIBN + ' bộ') >= 0,
     'nút Xem thêm ghi rõ tổng ' + LIBN + ' bộ');
@@ -137,16 +146,17 @@ async function main() {
   const boxes = [...host.querySelectorAll('[data-role="picked"]')];
   ok(cards.length === LIBN, 'trang liệt kê TOÀN BỘ ' + LIBN + ' bộ');
   ok(boxes.length === LIBN, 'trang có ' + LIBN + ' checkbox');
-  ok(boxes.filter(x => x.checked).length === 12, 'trang tick đúng 12 editorChoice');
+  ok(boxes.filter(x => x.checked).length === CHOICE.length,
+    'trang tick đúng ' + CHOICE.length + ' editorChoice');
   ok(host.querySelectorAll('img.cover').length === LIBN, 'trang hiện ' + LIBN + ' ảnh bìa THẬT');
   ok(host.querySelectorAll('img.cover')[0].getAttribute('src').indexOf('https://') === 0,
     'ảnh bìa lấy URL thật từ registry.thumb');
   ok(!!host.querySelector('[data-role="series-q"]'), 'trang có ô tìm kiếm');
   ok(!!host.querySelector('[data-act="series-close"]') && !!host.querySelector('[data-act="series-save"]'),
     'trang có nút Quay lại / Lưu lựa chọn');
-  ok((D.getElementById('seriesPageCount') || {}).textContent === '12' &&
-     (D.getElementById('seriesPageFootCount') || {}).textContent === '12',
-    '2 bộ đếm trên trang = 12');
+  ok((D.getElementById('seriesPageCount') || {}).textContent === String(CHOICE.length) &&
+     (D.getElementById('seriesPageFootCount') || {}).textContent === String(CHOICE.length),
+    '2 bộ đếm trên trang = ' + CHOICE.length);
 
   /* Tìm kiếm — không render lại nên giữ focus */
   const q = host.querySelector('[data-role="series-q"]');
@@ -162,22 +172,24 @@ async function main() {
   ok(visible() === LIBN, 'xoá từ khoá → hiện lại ' + LIBN + ' bộ');
 
   /* CHỌN VƯỢT 12 — không còn bị từ chối */
-  const add = host.querySelector('[data-role="picked"][data-id="yours-ever"]');
-  ok(!!add && !add.checked, 'yours-ever chưa được chọn');
+  const add = host.querySelector('[data-role="picked"][data-id="' + NGOAI + '"]');
+  ok(!!add && !add.checked, NGOAI + ' chưa được chọn');
   add.checked = true; fire(add, 'change');
-  ok(S.picked.length === 13, 'tick thêm → 13 lựa chọn (KHÔNG bị chặn bởi trần 12)');
+  ok(S.picked.length === CHOICE.length + 1,
+    'tick thêm → ' + (CHOICE.length + 1) + ' lựa chọn (KHÔNG bị chặn bởi trần ' + CARD + ')');
   /* Vòng 17: trang chủ sửa tại chỗ, chỉ khi bấm Lưu mới ghi KV. Ô tick vừa bấm
      KHÔNG được render lại (mất focus / nhảy vị trí), nên trạng thái tick do
      chính trình duyệt giữ — ta kiểm tra đúng điều đó, không đòi render lại. */
   ok(add.checked === true, 'checkbox vẫn giữ trạng thái đã tick (không render lại ô đang bấm)');
-  ok(S.picked.indexOf('yours-ever') >= 0, 'bộ vừa tick nằm trong state.picked');
-  ok((D.getElementById('seriesPageCount') || {}).textContent === '13' &&
-     (D.getElementById('seriesPageFootCount') || {}).textContent === '13' &&
-     (D.getElementById('hpPickedCount') || {}).textContent === '13',
-    'cả 3 bộ đếm đồng bộ = 13');
+  ok(S.picked.indexOf(NGOAI) >= 0, 'bộ vừa tick nằm trong state.picked');
+  ok((D.getElementById('seriesPageCount') || {}).textContent === String(CHOICE.length + 1) &&
+     (D.getElementById('seriesPageFootCount') || {}).textContent === String(CHOICE.length + 1) &&
+     (D.getElementById('hpPickedCount') || {}).textContent === String(CHOICE.length + 1),
+    'cả 3 bộ đếm đồng bộ = ' + (CHOICE.length + 1));
   const rm = host.querySelector('[data-role="picked"][data-id="' + CHOICE[0] + '"]');
   rm.checked = false; fire(rm, 'change');
-  ok(S.picked.length === 12 && S.picked.indexOf(CHOICE[0]) < 0, 'bỏ tick 1 bộ → về 12');
+  ok(S.picked.length === CHOICE.length && S.picked.indexOf(CHOICE[0]) < 0,
+    'bỏ tick 1 bộ → về ' + CHOICE.length);
 
   /* Chọn tất cả / bỏ tất cả */
   host.querySelector('[data-act="series-all"]').click();
@@ -205,7 +217,7 @@ async function main() {
       'PUT: settings.editorChoice = 20, đồng bộ');
     ok(JSON.stringify(b.editorChoice.slice().sort()) === JSON.stringify(chosen.slice().sort()),
       'PUT: đúng 20 slug đã tick (trang sắp A–Z nên so sánh dạng tập hợp)');
-    ok(b.lib && b.lib.length === LIBN && b.schedule.items.length === 6,
+    ok(b.lib && b.lib.length === LIBN && b.schedule.items.length === SCHEDN,
       'PUT: không làm mất thư viện / lịch vòng 14');
   }
   ok(!D.getElementById('seriesPage'), 'Lưu xong tự đóng trang');
@@ -213,11 +225,11 @@ async function main() {
   ok((D.getElementById('hpDirty') || {}).hidden === true,
     'Vòng 17: Lưu lựa chọn xong → ● Chưa lưu tắt (dữ liệu đã lên KV)');
   S.route = 'homepage-cms'; w.render();
-  ok(D.querySelectorAll('#seriesPickedGrid [data-role="picked"]').length === 12,
-    'card vẫn chỉ hiện 12 bộ dù đã chọn 20');
+  ok(D.querySelectorAll('#seriesPickedGrid [data-role="picked"]').length === CARD,
+    'card vẫn chỉ hiện ' + CARD + ' bộ dù đã chọn 20');
   ok((D.getElementById('hpPickedCount') || {}).textContent === '20', 'bộ đếm card = 20');
-  ok(/… và 8 bộ nữa/.test((D.getElementById('view') || {}).textContent || ''),
-    'card báo rõ còn 8 bộ nữa, dẫn vào trang');
+  ok(new RegExp('… và ' + (20 - CARD) + ' bộ nữa').test((D.getElementById('view') || {}).textContent || ''),
+    'card báo rõ còn ' + (20 - CARD) + ' bộ nữa, dẫn vào trang');
 
   /* Đóng bằng Esc + bằng nút Quay lại */
   D.querySelector('[data-act="series-page"]').click();

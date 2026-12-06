@@ -25,8 +25,14 @@ const resp = (x, st = 200) => ({
   json: async () => x, text: async () => JSON.stringify(x),
 });
 
+/* 06/12/2026 — bài này viết khi KV CHƯA có slide (state.slides rỗng, Hoàn tác về 0).
+   Dữ liệu thật nay có 8 slide do chủ trang chọn trong CMS, nên nếu đọc thẳng
+   registry thì mọi phép đếm slide lệch. Bản fixture giữ ĐÚNG ý bài kiểm: KV chưa
+   cấu hình slide. Thư viện/lịch/editorChoice vẫn là dữ liệu thật. */
 function build() {
   let REG = JSON.parse(JSON.stringify(baseReg));
+  REG.slides = [];
+  if (REG.settings) delete REG.settings.slides;
   const puts = [], errs = [];
   const pre = '<script>try{localStorage.setItem("cz_kv_api","https://qa-worker.workers.dev");' +
     'sessionStorage.setItem("cz_kv_key","ADMIN_KEY_QA");}catch(e){}<\/script>';

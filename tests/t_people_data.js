@@ -33,6 +33,18 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
 const N_LIB = (REG.lib || []).length;
 let N_AU = 0, N_CP = 0;
 const distinct = (lib, f) => { const m = {}; lib.forEach(n => { const v = n[f]; if (v) m[v] = 1; }); return Object.keys(m).length; };
+/* 06/12/2026 — couple phải đếm ĐÚNG NHƯ TRANG VẼ: CZ.couplesOf tách
+   "Apple x Mim, Engfa x Charlotte, …" (bộ wathinwanit-memory ghi 4 couple trong
+   một trường) thành từng người. Đếm thô theo trường ra 33 còn trang vẽ 35 ⇒ bài
+   kiểm báo sai. Tác giả vẫn đếm thô: một bộ chỉ có một tác giả. */
+const distinctCP = (lib) => {
+  const m = {};
+  lib.forEach((n) => {
+    const list = n && n.couples && n.couples.length ? n.couples : String((n && n.couple) || '').split(/\s*[,;\n]+\s*/);
+    list.forEach((c) => { const s = String(c || '').replace(/\s+/g, ' ').trim(); if (s) m[s.toLowerCase()] = 1; });
+  });
+  return Object.keys(m).length;
+};
 
 /* fetch giả. `delay` BẮT BUỘC > 0: stub trả promise đã-resolve sẽ làm registry
    về TRƯỚC khi cz-people.js chạy init() (jsdom xả microtask giữa 2 thẻ script)
@@ -91,7 +103,7 @@ const state = (p) => ({
   out.A = a;
   ok(a.lib === N_LIB, 'A: registry ve roi ma CZ.lib() van ' + a.lib + '/' + N_LIB + ' — libCache dong bang o ban rong');
   /* chốt mốc đếm từ danh sách đã chuẩn hoá (chỉ khi danh sách đã đủ bộ) */
-  N_AU = distinct(pA.win.CZ.lib(), 'author'); N_CP = distinct(pA.win.CZ.lib(), 'couple');
+  N_AU = distinct(pA.win.CZ.lib(), 'author'); N_CP = distinctCP(pA.win.CZ.lib());
   out.expect = { lib: N_LIB, authors: N_AU, couples: N_CP };
   ok(N_AU > 30 && N_CP > 20, 'A: moc dem sanh khong hop le (' + N_AU + ' tac gia / ' + N_CP + ' couple)');
   ok(a.cards === N_AU, 'A: /tac-gia/ phai liet ke ' + N_AU + ' tac gia (thay ' + a.cards + ')');

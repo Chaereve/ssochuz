@@ -127,6 +127,18 @@ const trongDai = (cp) => cp <= 0x02FF || (cp >= 0x1E00 && cp <= 0x1EFF) ||
    font này đều có ā nên vẫn ra chữ serif tử tế, chỉ khác nét Literata.
    Thêm ngoại lệ vào đây là phải kèm giá byte, không thì danh sách sẽ phình. */
 const NGOAI_LE = new Map([[0x0101, 'ā bính âm — bộ latin-ext giá 41,7 kB cho 1 ký tự, rơi về Georgia/Palatino']]);
+/* 06/12/2026 — U+01D4 (ǔ) và U+01D2 (ǒ) nay KHÔNG cần ngoại lệ nữa, vì đã sửa
+   TẠI NGUỒN: chúng chỉ xuất hiện trong một câu pinyin tiếng Trung ở
+   data/book/cang-them-oan-han.json ch.29 ("Dàn yuàn yǔ qíngláng, cháng xiàng
+   shǒu."). Bộ vietnamese của Literata/Be Vietnam Pro không có 2 ký tự đó (bộ
+   latin-ext thì có, nhưng 41,7 kB cho 2 ký tự là không đáng), nên chữ sẽ NHẢY
+   font ngay giữa từ. Cách sửa đúng là bỏ dấu thanh trên nguyên âm đó — quy ước
+   La-tinh hoá pinyin vẫn đọc đúng — chứ không phải mua thêm 41,7 kB.
+   Phép kiểm dưới đây khoá lại: 2 ký tự này KHÔNG được quay lại data/book. */
+const CAM = new Map([
+  [0x01D4, 'ǔ (u caron) — bỏ dấu thành "u" ở câu pinyin; nếu tái xuất thì sửa dữ liệu, đừng thêm vào NGOAI_LE'],
+  [0x01D2, 'ǒ (o caron) — như trên, bỏ dấu thành "o"'],
+]);
 
 const dung = new Map();
 const thuMucSach = path.join(ROOT, 'data', 'book');
@@ -147,6 +159,13 @@ for (const f of fs.readdirSync(thuMucSach)) {
   }
 }
 ok(soChuong > 1000, 'phải đọc được chương thật trong data/book để đo phủ dấu — thấy ' + soChuong + ' chương');
+
+/* ký tự đã cấm hẳn (xem CAM ở trên) — phải báo TRƯỚC phép "có phủ hay không",
+   vì nếu ai đó thêm lại thì thông điệp đúng là "sửa dữ liệu", không phải "mua font". */
+const xuatHien = [...CAM.keys()].filter((cp) => dung.has(cp));
+ok(xuatHien.length === 0, 'data/book có lại ký tự pinyin KHÔNG font nào phủ: ' +
+  xuatHien.map((cp) => 'U+' + cp.toString(16).toUpperCase().padStart(4, '0') + String.fromCodePoint(cp) + '×' + dung.get(cp)).join(' ') +
+  ' — bỏ dấu thanh ở nguồn (xem CAM trong t_fonts.js), đừng thêm vào NGOAI_LE');
 
 const can = [...dung.keys()].filter(trongDai);
 ok(can.length > 150, 'nội dung thật phải có nhiều ký tự trong dải văn bản — thấy ' + can.length);

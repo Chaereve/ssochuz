@@ -97,7 +97,25 @@ const ok = (cond, msg, extra) => { if (!cond) bad.push(msg + (extra ? ' → ' + 
        nằm ở title, không chiếm mặt nút */
     ctaMatMa: /Mở khóa/.test(hero.innerHTML),
     ctaMatMaDai: /Nhập mật mã để đọc|Mở khóa để đọc/.test(hero.innerHTML),
-    soOTreSlide3: $$('#stage .slide')[2].querySelectorAll('.spec .c').length
+    /* 06/12/2026 — phép kiểm "bộ KHÔNG có couple phải bỏ ô COUPLE" từng hard-code
+       slide thứ 3 (`#stage .slide')[2]`). Dữ liệu thật đổi (slide 3 nay là
+       pls-love, CÓ couple) nên nó đỏ oan. Nay chọn ĐÚNG slide đầu tiên không có
+       couple trong registry; nếu cả 8 slide đều có couple thì bỏ phép kiểm này
+       (không có gì để kiểm) thay vì báo lỗi giả. */
+    soOTreSlideKhongCouple: (function () {
+      const reg = (win.CZ && win.CZ._memo && win.CZ._memo.reg) || {};
+      const sl = (reg.slides || []).map((x) => (typeof x === 'string' ? x : x && x.slug));
+      const bySlug = {};
+      (reg.lib || []).forEach((n) => { if (n && n.slug) bySlug[n.slug] = n; });
+      for (let i = 0; i < sl.length; i++) {
+        const n = bySlug[sl[i]];
+        if (n && !String(n.couple || '').trim()) {
+          const el = $$('#stage .slide')[i];
+          return el ? { i: i, n: el.querySelectorAll('.spec .c').length } : null;
+        }
+      }
+      return null;   /* mọi slide đều có couple ⇒ không kiểm */
+    })()
   };
   ok(out.keNhan.coHead && out.keNhan.badge.length > 0,
     'slide phải có badge trạng thái trong .head', JSON.stringify(out.keNhan.badge));
@@ -107,7 +125,8 @@ const ok = (cond, msg, extra) => { if (!cond) bad.push(msg + (extra ? ' → ' + 
   ok(out.keNhan.nhanO[0] === 'Chương' && /^\d+$/.test(out.keNhan.giaTriO[0] || ''),
     'ô đầu là CHƯƠNG + con số thuần', out.keNhan.nhanO.join(',') + ' / ' + out.keNhan.giaTriO.join(','));
   ok(!out.keNhan.chuongLapDonVi, 'ô chương không được lặp lại chữ “chương” (nhãn đã nói đơn vị)');
-  ok(out.keNhan.soOTreSlide3 === 3, 'truyện không có couple phải bỏ ô COUPLE', out.keNhan.soOTreSlide3);
+  const kc = out.keNhan.soOTreSlideKhongCouple;
+  if (kc) ok(kc.n === 3, 'truyện KHÔNG có couple phải bỏ ô COUPLE (slide #' + (kc.i + 1) + ' có ' + kc.n + ' ô)', kc.n);
   ok(out.keNhan.b18 >= 1, 'truyện 18+ phải có chip 18+ (.hb-b18)');
   ok(!out.keNhan.chipMatMa && out.keNhan.ctaMatMa,
     '“Có mật mã” phải nằm trong NHÃN NÚT, không phải chip riêng');

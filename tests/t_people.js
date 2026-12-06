@@ -31,11 +31,26 @@ const byCount = (lib, f) => {
   await wait(1000);
   out.errors0 = p.errors.slice(0, 5);
   const LIB = p.win.CZ.lib();
-  const AUTHORS = byCount(LIB, 'author'), COUPLES = byCount(LIB, 'couple');
+  /* 06/12/2026 — COUPLE đếm bằng CZ.couplesOf (tách "A x B, C x D" thành từng
+     người), KHÔNG đếm thô theo trường: bộ wathinwanit-memory ghi 4 couple trong
+     MỘT trường ⇒ đếm thô ra 33, trang thật vẽ 35, bài kiểm báo sai (dữ liệu
+     đúng, phép đếm sai). Tác giả vẫn đếm thô vì một bộ chỉ có một tác giả. */
+  const byCountCP = (lib) => {
+    const out = {};
+    lib.forEach((n) => {
+      const list = p.win.CZ.couplesOf ? p.win.CZ.couplesOf(n) : String(n.couple || '').split(/\s*[,;\n]+\s*/).filter(Boolean);
+      list.forEach((name) => { (out[name] = out[name] || []).push(n); });
+    });
+    return Object.keys(out).map((k) => [k, out[k]]).sort((a, b) => b[1].length - a[1].length || String(a[0]).localeCompare(String(b[0]), 'vi'));
+  };
+  const AUTHORS = byCount(LIB, 'author'), COUPLES = byCountCP(LIB);
   out.authors = AUTHORS.length;
   out.couples = COUPLES.length;
   const [AU, AU_N] = AUTHORS[0];
-  const [CP, CP_N] = COUPLES[0];
+  /* byCountCP trả [tên, MẢNG bộ] — phải lấy .length, không thì phép so
+     (số ô === mảng) luôn sai và thông báo in ra [object Object]. */
+  const [CP, CP_BOOKS] = COUPLES[0];
+  const CP_N = CP_BOOKS.length;
   const pA = page('tac-gia/index.html', {
     url: 'https://ssochuz.pages.dev/tac-gia/?q=' + encodeURIComponent(AU),
     fetch: dataFetch(),
