@@ -66,8 +66,24 @@ jobs:
       - name: Kiểm bản build tái lập
         run: git diff --exit-code
 
+      # 06/12/2026 — log của job thường KHÔNG tải được (GitHub trả EOF từ kho
+      # Azure) nên khi đỏ chỉ thấy "Process completed with exit code 1" và phải
+      # đoán bài nào. Nay mỗi bài đỏ được phát thành ANNOTATION ngay trên trang
+      # run: đọc được cả khi log hỏng, và thấy đủ danh sách chứ không chỉ bài đầu.
       - name: Chạy bộ kiểm thử
-        run: npm test
+        run: |
+          set +e
+          npm test 2>&1 | tee /tmp/test-all.log
+          st=${PIPESTATUS[0]}
+          set -e
+          if [ "$st" -ne 0 ]; then
+            n=$(grep -c '✗' /tmp/test-all.log || true)
+            echo "::error title=Bộ kiểm thử đỏ ($n mục)::Xem danh sách ở các annotation bên dưới hoặc /tmp/test-all.log"
+            grep '✗' /tmp/test-all.log | sed 's/^ *//' | cut -c1-300 | while IFS= read -r line; do
+              echo "::error title=Bài đỏ::${line}"
+            done
+          fi
+          exit "$st"
 
   # 3 bài kiểm trình duyệt thật (layout / My Space / DOCX) — CẦN Chromium.
   # TẠM THỜI continue-on-error: chúng chưa từng chạy trong CI nên có thể đỏ vì
