@@ -87,7 +87,13 @@ body.admin .v2side-toggle:hover,body.admin .v2side-close:hover{color:var(--a-txt
 body.admin .v2aside{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;
   gap:0;padding:10px 10px 14px;scrollbar-width:thin;scrollbar-color:var(--a-bd2) transparent}
 body.admin .v2nav-group{display:flex;flex-direction:column;gap:1px}
-body.admin .v2nav-group+.v2nav-group{margin-top:16px}
+/* 04/12/2026 · PHƯƠNG ÁN A cho admin: nhóm phải có VẠCH NGĂN thật, không chỉ
+   khoảng trống 16px. Bản cũ để hai nhóm cách nhau bằng một khoảng lặng — mắt
+   không phân được "Bình luận" (nhóm Cộng đồng) với "Homepage CMS" (nhóm Trang
+   chủ). Vạch tóc dùng đúng --a-bd như các đường phân cách khác trong khung.
+   Chừa 10px mỗi bên để vạch không chạm mép panel. */
+body.admin .v2nav-group+.v2nav-group{margin-top:15px;padding-top:15px;
+  border-top:1px solid var(--a-bd)}
 body.admin .v2nav-group>.admin-nav-label{padding:0 10px 7px}
 body.admin .v2aside button,body.admin #tabs button{position:relative;display:flex;align-items:center;gap:10px;
   width:100%;height:34px;padding:0 10px;border:0;border-radius:var(--a-r-sm);
