@@ -43,7 +43,16 @@
    mới nhất như trước — 1 bộ làm hero ẩn quạt bìa), token --star cho sao đã chấm
    (trang truyện từng fill đen vì --rd-star chỉ có ở trang đọc). Đổi ?v= cz-app.js,
    cz.css, cz-reader.css (bằng nhau). */
-var CZ_SW_VER = '20261206pwa1';
+/* v61 (07/12/2026): SIDEBAR — chữa lỗi "mục bị bóp dẹt": <nav> là flex column nên
+   các nhóm là flex item, flex-shrink mặc định 1 ⇒ danh sách dài hơn khung thì
+   trình duyệt CO nhóm thay vì cho cuộn; nhóm cuối còn vài pixel, các mục Tác
+   giả/Couple/Thể loại/Chuyển thể Series biến mất. Kèm: bỏ khung cuộn LỒNG NHAU
+   (panel overflow-y:auto + nav overflow-y:auto), nhãn "KHÁM PHÁ" bị nuốt
+   (lastGrp null), dải mờ báo còn nội dung, vạch accent bị cắt khi cuộn.
+   cz.css đổi ⇒ ?v= cz.css + cz-reader.css đổi theo (t_css_split khoá hai ?v=
+   này bằng nhau). KHÔNG quên bước này: thiếu nó thì trình duyệt giữ cz.css cũ
+   trong kho SW và chủ trang mở lên vẫn thấy y nguyên bản lỗi. */
+var CZ_SW_VER = '20261207a1';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -72,10 +81,10 @@ var PRECACHE = [
   '/profile',
   '/cz-space.js?v=20261012n',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261201c2',
+  '/cz.css?v=20261207a1',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261201c2',
+  '/cz-reader.css?v=20261207a1',
   '/cz-app.js?v=20261201a8',
   '/cz-home.js?v=20261206s1',
   '/cz-sched.js?v=20261206s1',
