@@ -29,6 +29,22 @@
         var k = CZ.fold(g);
         if (!map[k]) { map[k] = { k: k, name: g, c: 0, newest: { u: '', t: '' }, cover: null, cu: '' }; order.push(map[k]); }
         var G = map[k];
+        /* TÊN HIỂN THỊ = dạng viết hoa "đẹp nhất" trong các lần xuất hiện, KHÔNG
+           phải lần đầu gặp. Registry có cả "Ngôn tình" lẫn "ngôn tình" (người
+           nhập tay khác nhau); lấy lần đầu thì thứ tự sách trong thư viện quyết
+           định thẻ hiện "ngôn tình" hay "Ngôn tình" — cùng một thể loại mà lúc
+           hoa lúc thường, và đổi khi thêm/bớt truyện. Điểm theo: có chữ hoa đầu
+           từ +3, mỗi chữ hoa thêm +1; hoà thì giữ cái đang có. */
+        var better = g.trim();
+        if (better && better !== G.name) {
+          var score = function (v) {
+            var s = 0, parts = v.split(/\s+/);
+            if (parts[0] && parts[0][0] === parts[0][0].toUpperCase()) s += 3;
+            for (var ci = 0; ci < v.length; ci++) if (v[ci] !== v[ci].toLowerCase()) s += 1;
+            return s;
+          };
+          if (score(better) > score(G.name)) G.name = better;
+        }
         G.c++;
         if (u >= G.newest.u) G.newest = { u: u, t: n.title };
         if (img && u >= G.cu) { G.cu = u; G.cover = { img: img, fb: CZ.coverFB(n, img) }; }
