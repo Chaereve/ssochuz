@@ -476,8 +476,12 @@ body.nav-open { overflow: hidden; }
    vạch thò ra ngoài đường bo 9px của hàng: mỗi góc hiện một mẩu vuông vạch màu.
    Chừa bằng chính bán kính bo và giữ hàng cách mép khối nav vài px để vạch nằm
    trong đường bo thay vì đè lên nó. */
-.mnav a.on::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px;
-  width: 3px; border-radius: 0 3px 3px 0; background: var(--acc); }
+/* Vạch accent của mục đang xem. TRƯỚC ĐÂY nó nằm ở left:0 của <a> nên khi <nav>
+   cuộn, vạch bị mép khung cuộn cắt mất một nửa — cuộn xuống là mục đang xem
+   "mất vạch" trong khi chữ vẫn sáng, nhìn như lỗi vẽ. Nay giữ nó trong hàng
+   (left: 0 của hàng, hàng đã có đệm ngang của nav bọc ngoài) và bo tròn hai đầu. */
+.mnav a.on::before { content: ""; position: absolute; left: -6px; top: 8px; bottom: 8px;
+  width: 3px; border-radius: 99px; background: var(--acc); }
 /* Danh tính trong drawer (§1.38): cùng ngôn ngữ với .amtop của menu tài khoản —
    ảnh tròn, tên đậm, email mờ. Là KHỐI TĨNH (không link/nút) nên không tạo lối vào
    trùng và không đổi số mục điều hướng. */
@@ -527,11 +531,39 @@ body.rank-off #czNav a[data-k="rank"] { display: none; }
      3. Bề rộng cố định 304px ở mọi khổ. Nay theo khổ: điện thoại hẹp thì sát
         mép hơn, màn lớn thì rộng rãi hơn. */
 .mnav > nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  margin: 0 -2px; padding: 0 2px; scrollbar-width: thin; scrollbar-color: var(--bd2) transparent; }
-.mnav .nav-grp.is-next { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--bd); }
-.mnav .nav-grp.is-next > .nav-cap { margin-top: 2px; }
+  /* TRƯỚC: margin ngang âm + padding 2px ⇒ hàng chọn và vạch nhóm chạm sát mép khung
+     cuộn, và thanh cuộn đè lên mép trái của hàng. Nay chừa đệm trên/dưới để hàng
+     đầu và hàng cuối không bị cắt cụt khi cuộn, và phần đệm cuối đủ lớn để
+     "Đăng xuất"/mục cuối không dính sát vạch chân panel. */
+  padding: 2px var(--sp, 4px) 14px;
+  margin: 0;
+  scrollbar-width: thin; scrollbar-color: var(--bd2) transparent; }
+/* KHÔNG đè thanh cuộn lên nội dung: chừa một rãnh cho nó, chỉ khi thật sự tràn
+   mới hiện (trình duyệt tự lo phần ẩn/hiện của overflow). */
+.mnav > nav::-webkit-scrollbar { width: 8px; }
+.mnav > nav::-webkit-scrollbar-track { background: transparent; }
+.mnav > nav::-webkit-scrollbar-thumb { background: var(--bd2); border-radius: 99px;
+  border: 2px solid transparent; background-clip: content-box; }
+.mnav > nav::-webkit-scrollbar-thumb:hover { background: var(--dim); background-clip: content-box; }
+/* MÉP MỜ BÁO HIỆU CÒN NỘI DUNG — đây là chỗ làm cảm giác cuộn "vô duyên":
+   panel cắt ngang một mục giữa chừng mà không có dấu hiệu gì cho biết bên dưới
+   còn mục. Người dùng thấy mục cụt ở mép dưới và tưởng danh sách hỏng. Một dải
+   mờ 18px ở mép (chỉ hiện khi còn cuộn được, do [data-more] bật) đủ để nói
+   "còn nữa, cuộn đi" mà không thêm chữ nào. */
+.mnav > nav { position: relative; }
+.mnav > nav::after { content: ""; position: sticky; bottom: 0; display: block;
+  height: 18px; margin-top: -18px; pointer-events: none; opacity: 0;
+  background: linear-gradient(to top, var(--bg2), transparent);
+  transition: opacity .18s var(--ease-soft); }
+.mnav > nav[data-more="1"]::after { opacity: 1; }
+/* nhóm: vạch ngăn nằm GIỮA hai nhóm, không chạm mép khung cuộn */
+.mnav .nav-grp.is-next { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--bd); }
+.mnav .nav-grp.is-next > .nav-cap { margin-top: 0; }
+/* chân panel: vạch kẻ và đệm phải TRÙNG với vạch nhóm ở trên, nếu không hai đường
+   kẻ lệch nhau nhìn rất chướng (bản cũ: chân đệm 10px, nhóm đệm 0). */
 .mnav-ft { flex: none; display: flex; flex-direction: column; gap: 2px;
-  margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--bd); }
+  margin: 0; padding: 10px 0 calc(2px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--bd); }
 /* bề rộng panel theo khổ — vẫn là MỘT cấu trúc, chỉ đổi kích thước */
 @media (min-width: 900px) {
   .mnav { width: min(30vw, 320px); padding: 14px 12px calc(18px + env(safe-area-inset-bottom, 0px)); }
