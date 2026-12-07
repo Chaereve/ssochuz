@@ -2324,10 +2324,16 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
        (aria-labelledby → .nav-cap) để máy đọc đọc được tên nhóm khi đi vào nhóm;
        mục không có grp (My Space) nằm trong một nhóm không nhãn ở trên cùng. Mỗi
        mục vẫn là <a> trực tiếp trong nhóm ⇒ mọi bộ chọn `#czNav a` giữ nguyên. */
-    var mLinks = '', grpOpen = false, lastGrp = null;
+    /* `firstGrp` thay cho việc so với null: My Space KHÔNG có nhãn (grp rỗng),
+       còn "Khám phá" là nhóm CÓ nhãn. Bản cũ khởi tạo lastGrp = null nên
+       '' !== null là đúng ⇒ mở nhóm My Space, rồi "Khám phá" lại bằng chuỗi
+       rỗng ⇒ bị coi là CÙNG nhóm ⇒ nhãn "KHÁM PHÁ" và role="group" bị nuốt mất.
+       Trên ảnh chụp chỉ thấy "DANH SÁCH" mà không thấy "KHÁM PHÁ" là vì thế. */
+    var mLinks = '', grpOpen = false, lastGrp = null, firstGrp = true;
     NAV.forEach(function (n) {
       var g = n.grp || '';
-      if (g !== lastGrp) {
+      if (firstGrp || g !== lastGrp) {
+        firstGrp = false;
         if (grpOpen) mLinks += '</div>';
         mLinks += '<div class="nav-grp' + (g && lastGrp ? ' is-next' : '') + '"' + (g ? ' role="group" aria-labelledby="navcap-' + n.k + '"' : '') + '>' +
           (g ? '<p class="nav-cap" id="navcap-' + n.k + '">' + esc(g) + '</p>' : '');
@@ -2571,9 +2577,20 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       }
       lastMenuOn = on;
     }
+    /* Đánh dấu [data-more] trên <nav> khi còn nội dung bên dưới: CSS dùng nó để
+       hiện dải mờ ở mép dưới (xem .mnav > nav::after). Không có nó thì panel
+       cắt ngang một mục mà người dùng không biết còn cuộn được — đúng cảm giác
+       "vô duyên" khi mở menu. */
+    function paintMore() {
+      var nv = mnav.querySelector('#czNav');
+      if (!nv) return;
+      var more = (nv.scrollTop + nv.clientHeight) < (nv.scrollHeight - 2);
+      nv.setAttribute('data-more', more ? '1' : '0');
+    }
     function openMenu() {
       mnav.classList.add('slid', 'on');
       paintMenu();
+      paintMore();
       /* tô sáng mục đang đọc đúng lúc panel mở (thay cho listener scroll cũ) */
       if (host._navRefresh) host._navRefresh();
       /* ĐƯA FOCUS VÀO PANEL là việc của điều hướng bàn phím, không phải chuyển động:
@@ -2590,6 +2607,12 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       if (back) { try { burger.focus(); } catch (err) {} }
     }
     paintMenu();
+    (function () {
+      var nv = mnav.querySelector('#czNav');
+      if (!nv) return;
+      nv.addEventListener('scroll', paintMore, { passive: true });
+      w.addEventListener('resize', paintMore);
+    })();
     burger.addEventListener('click', function (e) {
       e.stopPropagation();                       /* để không bị chính handler "bấm ra ngoài" đóng ngay */
       mnav.classList.contains('on') ? closeMenuNav() : openMenu();

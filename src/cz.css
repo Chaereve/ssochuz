@@ -394,13 +394,20 @@ body, .hdr, .hero, .ftr, .sechead { transition: background-color var(--t-theme) 
   width: min(86vw, 304px); display: flex; flex-direction: column; gap: 2px;
   /* đệm đáy cộng thêm vùng an toàn: iPhone có thanh home thì mục cuối (Đăng xuất)
      nằm ngay dưới thanh đó — cả tệp này chưa từng dùng env(safe-area-inset-*) */
-  padding: 12px 10px calc(16px + env(safe-area-inset-bottom, 0px));
   /* panel chạy hết vách màn hình nên hàng đầu của nó phải ở ĐÚNG độ cao hàng đầu
-     trang; đệm 12px ở trên làm nút X thấp hơn nút ☰ cùng chức năng ⇒ "lệch" */
-  padding-top: env(safe-area-inset-top, 0px);
+     trang; đệm trên cùng = vùng an toàn (không cộng 12px, nếu không nút X thấp
+     hơn nút ☰ cùng chức năng ⇒ "lệch"). Gộp MỘT khai báo: bản trước khai
+     padding rồi padding-top đè lên, đọc rất dễ tưởng vẫn còn 12px. */
+  padding: env(safe-area-inset-top, 0px) 10px calc(12px + env(safe-area-inset-bottom, 0px));
   border-right: 1px solid var(--bd); background: var(--bg2);
   box-shadow: 34px 0 60px -40px #000;
-  overflow-y: auto; overscroll-behavior: contain;
+  /* PANEL KHÔNG BAO GIỜ CUỘN — chỉ <nav> bên trong cuộn.
+     Bản trước panel cũng overflow-y:auto, mà <nav> cũng overflow-y:auto ⇒ HAI
+     khung cuộn LỒNG NHAU: lăn chuột ở giữa danh sách thì cuộn <nav>, nhưng ở
+     mép hoặc khi <nav> hết chỗ thì panel nhảy theo; thanh cuộn lại hiện ở mép
+     panel chứ không ở chỗ nội dung đang cuộn. Đó là cảm giác "cuộn mà không
+     biết đang cuộn cái gì". Nay một khung cuộn duy nhất. */
+  overflow: hidden;
   /* translate3d thay cho translateX: phần tử được đưa lên compositor NGAY, nên
      bóng đổ 60px của panel chỉ nướng một lần thay vì vẽ lại mỗi khung hình —
      đây là nguồn giật thứ hai khi trượt panel. backface-visibility tắt luôn
@@ -476,8 +483,12 @@ body.nav-open { overflow: hidden; }
    vạch thò ra ngoài đường bo 9px của hàng: mỗi góc hiện một mẩu vuông vạch màu.
    Chừa bằng chính bán kính bo và giữ hàng cách mép khối nav vài px để vạch nằm
    trong đường bo thay vì đè lên nó. */
-.mnav a.on::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px;
-  width: 3px; border-radius: 0 3px 3px 0; background: var(--acc); }
+/* Vạch accent của mục đang xem. TRƯỚC ĐÂY nó nằm ở left:0 của <a> nên khi <nav>
+   cuộn, vạch bị mép khung cuộn cắt mất một nửa — cuộn xuống là mục đang xem
+   "mất vạch" trong khi chữ vẫn sáng, nhìn như lỗi vẽ. Nay giữ nó trong hàng
+   (left: 0 của hàng, hàng đã có đệm ngang của nav bọc ngoài) và bo tròn hai đầu. */
+.mnav a.on::before { content: ""; position: absolute; left: -6px; top: 8px; bottom: 8px;
+  width: 3px; border-radius: 99px; background: var(--acc); }
 /* Danh tính trong drawer (§1.38): cùng ngôn ngữ với .amtop của menu tài khoản —
    ảnh tròn, tên đậm, email mờ. Là KHỐI TĨNH (không link/nút) nên không tạo lối vào
    trùng và không đổi số mục điều hướng. */
@@ -496,14 +507,22 @@ body.nav-open { overflow: hidden; }
    thành sọc dọc. min-width:0 để ô chữ co lại và ellipsis hoạt động, thay vì ép
    ô ảnh. */
 .mnav-idtx { min-width: 0; flex: 1 1 auto; }
+/* LỖI GỐC CỦA "MỤC BỊ BÓP DẸT": <nav> là flex column, các nhóm là flex item.
+   flex-shrink mặc định = 1, nên khi danh sách dài hơn khung, trình duyệt KHÔNG
+   đẩy phần dư xuống dưới cho cuộn — nó CO các nhóm lại. Nhóm cuối bị ép còn
+   vài pixel: nhãn nhóm dính sát đường kẻ, các mục bên trong biến mất, chỉ còn
+   một vệt dẹt (đúng thứ thấy trong ảnh chụp). Ai cũng tưởng "menu bị lỗi".
+   flex: 0 0 auto ⇒ nhóm giữ nguyên chiều cao thật, phần dư để <nav> cuộn. */
 .mnav nav { display: flex; flex-direction: column; gap: 2px; }
+.mnav nav > * { flex: 0 0 auto; }
 /* 01/12/2026 · nhóm mục trong sidebar (xem NAV[].grp ở cz-app.js): chín mục
    trộn mục trang chủ (Thư viện, Mới cập nhật, Ranking, Lịch — anchor /#…) với
    trang riêng, người đọc không phân biệt được hai loại. Hai nhãn nhóm nhỏ
    (--dim, 11px, chữ hoa thưa) chia danh sách theo ý định: Khám phá / Danh sách;
    My Space đứng riêng trên cùng. Nhãn là <p> trong role="group" có
    aria-labelledby nên máy đọc đọc tên nhóm khi đi vào nhóm. */
-.mnav .nav-grp { display: flex; flex-direction: column; gap: 2px; }
+.mnav .nav-grp { display: flex; flex-direction: column; gap: 2px; flex: 0 0 auto; }
+.mnav .nav-grp > a { flex: 0 0 auto; }
 .mnav .nav-cap { margin: 12px 10px 2px; font-size: 11px; font-weight: 600; letter-spacing: .08em;
   text-transform: uppercase; color: var(--dim); }
 /* 01/12/2026: chưa có /api/stats ⇒ khối Ranking ẩn (cz-home.js renderRank) và
@@ -527,11 +546,39 @@ body.rank-off #czNav a[data-k="rank"] { display: none; }
      3. Bề rộng cố định 304px ở mọi khổ. Nay theo khổ: điện thoại hẹp thì sát
         mép hơn, màn lớn thì rộng rãi hơn. */
 .mnav > nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  margin: 0 -2px; padding: 0 2px; scrollbar-width: thin; scrollbar-color: var(--bd2) transparent; }
-.mnav .nav-grp.is-next { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--bd); }
-.mnav .nav-grp.is-next > .nav-cap { margin-top: 2px; }
+  /* TRƯỚC: margin ngang âm + padding 2px ⇒ hàng chọn và vạch nhóm chạm sát mép khung
+     cuộn, và thanh cuộn đè lên mép trái của hàng. Nay chừa đệm trên/dưới để hàng
+     đầu và hàng cuối không bị cắt cụt khi cuộn, và phần đệm cuối đủ lớn để
+     "Đăng xuất"/mục cuối không dính sát vạch chân panel. */
+  padding: 2px var(--sp, 4px) 14px;
+  margin: 0;
+  scrollbar-width: thin; scrollbar-color: var(--bd2) transparent; }
+/* KHÔNG đè thanh cuộn lên nội dung: chừa một rãnh cho nó, chỉ khi thật sự tràn
+   mới hiện (trình duyệt tự lo phần ẩn/hiện của overflow). */
+.mnav > nav::-webkit-scrollbar { width: 8px; }
+.mnav > nav::-webkit-scrollbar-track { background: transparent; }
+.mnav > nav::-webkit-scrollbar-thumb { background: var(--bd2); border-radius: 99px;
+  border: 2px solid transparent; background-clip: content-box; }
+.mnav > nav::-webkit-scrollbar-thumb:hover { background: var(--dim); background-clip: content-box; }
+/* MÉP MỜ BÁO HIỆU CÒN NỘI DUNG — đây là chỗ làm cảm giác cuộn "vô duyên":
+   panel cắt ngang một mục giữa chừng mà không có dấu hiệu gì cho biết bên dưới
+   còn mục. Người dùng thấy mục cụt ở mép dưới và tưởng danh sách hỏng. Một dải
+   mờ 18px ở mép (chỉ hiện khi còn cuộn được, do [data-more] bật) đủ để nói
+   "còn nữa, cuộn đi" mà không thêm chữ nào. */
+.mnav > nav { position: relative; }
+.mnav > nav::after { content: ""; position: sticky; bottom: 0; display: block;
+  height: 18px; margin-top: -18px; pointer-events: none; opacity: 0;
+  background: linear-gradient(to top, var(--bg2), transparent);
+  transition: opacity .18s var(--ease-soft); }
+.mnav > nav[data-more="1"]::after { opacity: 1; }
+/* nhóm: vạch ngăn nằm GIỮA hai nhóm, không chạm mép khung cuộn */
+.mnav .nav-grp.is-next { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--bd); }
+.mnav .nav-grp.is-next > .nav-cap { margin-top: 0; }
+/* chân panel: vạch kẻ và đệm phải TRÙNG với vạch nhóm ở trên, nếu không hai đường
+   kẻ lệch nhau nhìn rất chướng (bản cũ: chân đệm 10px, nhóm đệm 0). */
 .mnav-ft { flex: none; display: flex; flex-direction: column; gap: 2px;
-  margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--bd); }
+  margin: 0; padding: 10px 0 calc(2px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--bd); }
 /* bề rộng panel theo khổ — vẫn là MỘT cấu trúc, chỉ đổi kích thước */
 @media (min-width: 900px) {
   .mnav { width: min(30vw, 320px); padding: 14px 12px calc(18px + env(safe-area-inset-bottom, 0px)); }

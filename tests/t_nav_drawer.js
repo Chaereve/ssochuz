@@ -75,8 +75,27 @@ ok(/class="mnav-id"/.test(APP) && /mnav-idtx/.test(APP), 'paintAuth phải vẽ 
 ok(/mid0\.innerHTML = ''/.test(APP), 'đăng xuất rồi phải xoá danh tính cũ — không thì menu còn tên người vừa thoát');
 /* CSS */
 ok(/\.mnav\.drag \{ transition: none; \}/.test(CSS), '.mnav.drag phải tắt transition thì panel mới dính theo ngón tay');
-ok(/padding: 12px 10px calc\(16px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(CSS),
+/* 07/12/2026: phép kiểm cũ khoá NGUYÊN VĂN "12px 10px calc(16px + env(...))" nên
+   chặn luôn việc sửa đệm (giá trị cụ thể không phải hợp đồng — Ý NGHĨA mới là).
+   Nay kiểm đúng hai điều cần: đáy CỘNG vùng an toàn, và mép trên cũng có vùng
+   an toàn (panel chạy hết vách màn hình). */
+const mnavBlock = (CSS.match(/\.mnav \{[\s\S]*?\n\s*transition: transform/) || [''])[0];
+ok(/env\(safe-area-inset-bottom, 0px\)/.test(mnavBlock),
   'drawer phải cộng vùng an toàn vào đệm đáy — iPhone có thanh home thì mục Đăng xuất nằm dưới đó');
+ok(/padding:[^;]*env\(safe-area-inset-top, 0px\)/.test(mnavBlock),
+  'panel phải chừa vùng an toàn ở mép trên (nút X không được thấp hơn nút ☰)');
+ok(/overflow:\s*hidden/.test(mnavBlock) && !/overflow-y:\s*auto/.test(mnavBlock),
+  'panel không được tự cuộn: chỉ <nav> cuộn, hai khung cuộn lồng nhau làm cuộn chuột nhảy lớp');
+/* 07/12/2026 — LỖI "mục bị bóp dẹt": <nav> là flex column nên các nhóm là flex
+   item; flex-shrink mặc định 1 khiến trình duyệt CO nhóm khi danh sách dài hơn
+   khung, thay vì cho cuộn. Nhóm cuối bị ép còn vài pixel: nhãn dính sát đường
+   kẻ, các mục bên trong biến mất (thấy rõ trong ảnh chủ trang gửi). Phải khoá
+   flex: 0 0 auto cho con của <nav> và cho từng mục. */
+const cssNoComment = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+ok(/\.mnav nav > \*\s*\{[^}]*flex:\s*0 0 auto/.test(cssNoComment),
+  'con của <nav> phải flex:0 0 auto — nếu không, nhóm cuối bị bóp dẹt thay vì cho cuộn');
+ok(/\.mnav \.nav-grp > a\s*\{[^}]*flex:\s*0 0 auto/.test(cssNoComment),
+  'mục trong nhóm phải flex:0 0 auto — nếu không, từng hàng cũng bị co lại');
 ok(/#toTop \{ position: fixed; right: 18px; bottom: calc\(18px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(CSS),
   'nút "lên đầu" cũng phải né thanh home');
 ok(/@media \(pointer: coarse\) \{[^}]*\.mnav a, #czAuthM \{ min-height: 46px; \}/.test(CSS.replace(/\n/g, ' ')) ||
