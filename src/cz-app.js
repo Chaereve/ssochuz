@@ -2329,7 +2329,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       var g = n.grp || '';
       if (g !== lastGrp) {
         if (grpOpen) mLinks += '</div>';
-        mLinks += '<div class="nav-grp"' + (g ? ' role="group" aria-labelledby="navcap-' + n.k + '"' : '') + '>' +
+        mLinks += '<div class="nav-grp' + (g && lastGrp ? ' is-next' : '') + '"' + (g ? ' role="group" aria-labelledby="navcap-' + n.k + '"' : '') + '>' +
           (g ? '<p class="nav-cap" id="navcap-' + n.k + '">' + esc(g) + '</p>' : '');
         grpOpen = true; lastGrp = g;
       }
@@ -2399,8 +2399,11 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
            ở cuối, nên mở menu ra không biết mình đang đăng nhập bằng tài khoản nào */
         '<span id="czMnavId"></span>' +
         '<nav id="czNav" aria-label="Điều hướng chính">' + mLinks + '</nav>' +
-        /* mục Quản trị được vẽ trong paintAuth(): người thường KHÔNG thấy */
-        '<span id="czAuthMWrap"></span>' +
+        /* Chân panel: tách khỏi danh sách mục để phần điều hướng luôn được cuộn
+           trọn, còn tài khoản/Quản trị/Đăng xuất dính đáy panel — không bị đẩy
+           xuống dưới cùng và không phải cuộn mới thấy.
+           Mục Quản trị được vẽ trong paintAuth(): người thường KHÔNG thấy. */
+        '<div class="mnav-ft"><span id="czAuthMWrap"></span></div>' +
       '</aside>';
 
     /* ---- nút đăng nhập + menu tài khoản ----
