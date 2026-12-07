@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup sidebar · ssochuz</title>
+<style>
+  /* ---- bảng màu lấy từ sản phẩm thật (cz.css / admin.css) ---- */
+  :root {
+    --bg:#0f0d0b; --bg2:#151210; --surf:#1c1815; --surf2:#241f1b; --surf3:#2c2521;
+    --bd:#332b26; --bd2:#42382f;
+    --txt:#f2ece5; --mut:#b3a89c; --dim:#857a6e;
+    --acc:#e8a55c; --acc-soft:rgba(232,165,92,.14);
+    --ok:#6fbf87; --bad:#d4726a;
+    --r:12px; --r-sm:8px;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin:0; }
+  body {
+    background: var(--bg); color: var(--txt); font: 14px/1.5 var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ================= KHUNG TRANG MOCKUP ================= */
+  .mp-top { position: sticky; top:0; z-index:50; background:#0a0908ee; border-bottom:1px solid var(--bd);
+    backdrop-filter: blur(12px); padding: 10px 16px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .mp-top h1 { margin:0; font-size:14px; font-weight:650; letter-spacing:-.01em; }
+  .mp-top .hint { color:var(--dim); font-size:12px; }
+  .mp-seg { display:flex; gap:4px; padding:3px; background:var(--surf); border:1px solid var(--bd); border-radius:999px; margin-left:auto; }
+  .mp-seg button { border:0; background:none; color:var(--mut); font:600 12px var(--font); padding:7px 14px;
+    border-radius:999px; cursor:pointer; transition:background .16s, color .16s; }
+  .mp-seg button:hover { color:var(--txt); }
+  .mp-seg button.on { background:var(--acc); color:#20180d; }
+  /* thanh đổi khổ để thử responsive ngay trên desktop */
+  .mp-w { display:flex; gap:2px; padding:3px; border:1px solid var(--bd); border-radius:999px; background:var(--surf); }
+  .mp-w button { border:0; background:none; color:var(--dim); font:600 11px var(--mono); padding:6px 9px; border-radius:999px; cursor:pointer; }
+  .mp-w button.on { background:var(--surf3); color:var(--txt); }
+
+  .mp-wrap { padding: 22px 16px 90px; }
+  .mp-note { max-width:1000px; margin:0 auto 18px; padding:12px 16px; border:1px solid var(--bd);
+    border-left:3px solid var(--acc); border-radius:var(--r-sm); background:var(--bg2); color:var(--mut); font-size:13px; }
+  .mp-note b { color:var(--txt); }
+
+  /* ---- khung thiết bị: đổi bề rộng để thấy responsive ---- */
+  .device { max-width:1000px; margin:0 auto; }
+  .device .frame { position:relative; overflow:hidden; border:1px solid var(--bd); border-radius:16px;
+    background:var(--bg); box-shadow:0 30px 80px -50px #000; transition:max-width .3s ease; }
+  .device.w1440 .frame { max-width:100%; }
+  .device.w1024 .frame { max-width:1024px; margin:0 auto; }
+  .device.w768  .frame { max-width:768px;  margin:0 auto; }
+  .device.w390  .frame { max-width:390px;  margin:0 auto; }
+  .devlabel { text-align:center; color:var(--dim); font:600 11px var(--mono); letter-spacing:.08em;
+    text-transform:uppercase; margin:0 0 8px; }
+
+  /* ================= SẢN PHẨM THẬT (giả lập) ================= */
+  /* Dùng container-relative để một trang mockup chứa được cả 3 khổ */
+  .app { position:relative; display:flex; flex-direction:column; height:560px; overflow:hidden; background:var(--bg); }
+
+  /* ---- thanh trên ---- */
+  .hdr { flex:none; display:flex; align-items:center; gap:10px; height:56px; padding:0 12px;
+    border-bottom:1px solid var(--bd); background:var(--bg2); }
+  .burger { display:grid; place-items:center; width:38px; height:38px; flex:none;
+    border:1px solid var(--bd); border-radius:var(--r-sm); background:var(--surf); color:var(--mut); cursor:pointer; }
+  .burger:hover { color:var(--txt); background:var(--surf2); }
+  .brand { display:flex; align-items:center; gap:8px; font-weight:650; font-size:15px; letter-spacing:-.02em; white-space:nowrap; }
+  .brand .dot { width:8px; height:8px; border-radius:50%; border:2px solid var(--acc); }
+  .brand i { color:var(--dim); font-style:italic; font-size:11px; font-weight:500; }
+  .grow { flex:1; }
+  .search { display:flex; align-items:center; gap:8px; height:38px; padding:0 10px; min-width:0;
+    border:1px solid var(--bd); border-radius:var(--r-sm); background:var(--surf); color:var(--dim);
+    font-size:13px; flex:0 1 320px; }
+  .search .k { margin-left:auto; font:600 10px var(--mono); border:1px solid var(--bd2); border-radius:4px; padding:2px 5px; }
+  .icn { display:grid; place-items:center; width:38px; height:38px; flex:none; border:1px solid var(--bd);
+    border-radius:var(--r-sm); background:var(--surf); color:var(--mut); cursor:pointer; }
+  .icn:hover { color:var(--txt); background:var(--surf2); }
+  .sym { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+
+  /* ---- nội dung giả ---- */
+  .body { flex:1; min-height:0; overflow-y:auto; padding:18px; background:
+    radial-gradient(900px 340px at 12% -10%, rgba(232,165,92,.07), transparent 60%), var(--bg); }
+  .ph { height:11px; border-radius:99px; background:var(--surf2); margin-bottom:10px; }
+  .ph.t { height:22px; width:52%; background:var(--surf3); margin-bottom:16px; }
+  .ph.s { width:70%; } .ph.m { width:84%; } .ph.l { width:96%; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:12px; margin-top:18px; }
+  .card { border:1px solid var(--bd); border-radius:var(--r-sm); background:var(--surf); overflow:hidden; }
+  .card .cv { aspect-ratio:3/4; background:linear-gradient(150deg,var(--surf3),var(--surf2)); }
+  .card .cb { padding:8px; }
+  .card .cb .ph { margin:0 0 6px; height:8px; }
+  .card .cb .ph:last-child { margin:0; width:60%; }
+
+  /* ================= SIDEBAR — 3 PHƯƠNG ÁN ================= */
+  .scrim { position:absolute; inset:0; background:rgba(8,6,5,.62); opacity:0; pointer-events:none;
+    transition:opacity .22s; z-index:60; }
+  .scrim.on { opacity:1; pointer-events:auto; }
+
+  .side { position:absolute; inset:0 auto 0 0; width:min(84%,300px); z-index:70;
+    display:flex; flex-direction:column; background:var(--bg2); border-right:1px solid var(--bd);
+    box-shadow:30px 0 60px -40px #000; transform:translateX(-102%);
+    transition:transform .26s cubic-bezier(.4,0,.2,1); }
+  .side.on { transform:none; }
+  .side .sh { flex:none; display:flex; align-items:center; gap:8px; height:52px; padding:0 10px 0 14px;
+    border-bottom:1px solid var(--bd); }
+  .side .sh .brand { font-size:14px; }
+  .side .x { margin-left:auto; display:grid; place-items:center; width:34px; height:34px; border:0;
+    border-radius:var(--r-sm); background:none; color:var(--dim); cursor:pointer; }
+  .side .x:hover { color:var(--txt); background:var(--surf2); }
+  .side nav { flex:1; min-height:0; overflow-y:auto; padding:10px; display:flex; flex-direction:column; gap:1px; }
+  .side .cap { margin:14px 10px 5px; font:700 10px var(--font); letter-spacing:.1em;
+    text-transform:uppercase; color:var(--dim); }
+  .side .cap:first-child { margin-top:4px; }
+  .side a { position:relative; display:flex; align-items:center; gap:11px; min-height:40px;
+    padding:0 10px; border-radius:var(--r-sm); color:var(--mut); text-decoration:none;
+    font-size:13.5px; font-weight:550; }
+  .side a:hover { color:var(--txt); background:var(--surf2); }
+  .side a.on { color:var(--txt); background:var(--acc-soft); font-weight:650; }
+  .side a.on::before { content:""; position:absolute; left:0; top:9px; bottom:9px; width:3px;
+    border-radius:99px; background:var(--acc); }
+  .side a.on .sym { color:var(--acc); }
+  .side a .sym { flex:none; width:17px; height:17px; color:var(--dim); }
+  .side a .ct { margin-left:auto; font:650 10.5px var(--mono); padding:1px 6px; border-radius:99px;
+    background:var(--surf3); color:var(--mut); }
+  .side .sf { flex:none; padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));
+    border-top:1px solid var(--bd); display:flex; align-items:center; gap:10px; }
+  .side .sf .ava { width:32px; height:32px; border-radius:50%; display:grid; place-items:center;
+    background:var(--acc-soft); color:var(--acc); font-weight:700; font-size:13px; flex:none; }
+  .side .sf .who { min-width:0; }
+  .side .sf .who b { display:block; font-size:12.5px; font-weight:650; }
+  .side .sf .who span { display:block; font-size:11px; color:var(--dim); overflow:hidden;
+    text-overflow:ellipsis; white-space:nowrap; }
+  .side .sf button { margin-left:auto; flex:none; border:1px solid var(--bd); background:var(--surf);
+    color:var(--mut); border-radius:var(--r-sm); padding:6px 9px; font:600 11px var(--font); cursor:pointer; }
+  .side .sf button:hover { color:var(--txt); background:var(--surf2); }
+
+  /* ---- A: dồn mục vào sidebar, thanh trên chỉ còn thương hiệu + tìm kiếm ---- */
+  /* ---- B: rail icon cố định trên desktop, mở rộng thành panel khi cần ---- */
+  .sideB { width:76px; transform:none; }
+  /* B thật ĐẨY nội dung sang phải (grid), không đè lên như lớp phủ.
+     Mô phỏng bằng margin để thấy đúng cái mất: 76px chiều ngang của nội dung. */
+  .app.railB .hdr { margin-left:76px; }
+  .app.railB .body { padding-left:94px; }
+  .app.railB .scrim { display:none; }
+  .sideB .sh { justify-content:center; padding:0; }
+  .sideB .sh .brand, .sideB .x, .sideB .cap, .sideB a span, .sideB .ct, .sideB .sf .who, .sideB .sf button { display:none; }
+  .sideB nav { padding:10px 8px; }
+  .sideB a { justify-content:center; padding:0; }
+  .sideB .sf { justify-content:center; }
+  @media (max-width:900px) {
+    .sideB { width:min(84%,300px); transform:translateX(-102%); }
+    .sideB.on { transform:none; }
+    .sideB .sh { justify-content:flex-start; padding:0 10px 0 14px; }
+    .sideB .sh .brand, .sideB .x, .sideB .cap, .sideB .sf .who, .sideB .sf button { display:flex; }
+    .sideB .cap { display:block; }
+    .sideB a span, .sideB .ct { display:block; }
+    .sideB a { justify-content:flex-start; padding:0 10px; }
+    .sideB .sf { justify-content:flex-start; }
+  }
+
+  /* ---- C: panel rộng 2 cột, nhãn nhóm thay vì icon đơn lẻ ---- */
+  .sideC { width:min(92%,420px); }
+  .sideC nav { padding:12px; }
+  .sideC .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .sideC a { min-height:44px; font-size:13px; }
+  .sideC a .ct { display:none; }
+
+  .legend { max-width:1000px; margin:26px auto 0; display:grid; gap:12px; }
+  .lg { display:grid; grid-template-columns:auto 1fr; gap:14px; align-items:start;
+    padding:14px 16px; border:1px solid var(--bd); border-radius:var(--r); background:var(--bg2); }
+  .lg .tag { font:700 11px var(--mono); letter-spacing:.06em; padding:4px 9px; border-radius:999px;
+    background:var(--acc-soft); color:var(--acc); border:1px solid rgba(232,165,92,.3); white-space:nowrap; }
+  .lg h3 { margin:0 0 4px; font-size:13.5px; font-weight:650; }
+  .lg p { margin:0; font-size:12.5px; color:var(--mut); line-height:1.6; }
+  .lg ul { margin:6px 0 0; padding-left:18px; font-size:12.5px; color:var(--mut); }
+  .lg.rec { border-color:rgba(232,165,92,.45); background:linear-gradient(180deg,rgba(232,165,92,.06),var(--bg2)); }
+
+  /* thu gọn khung khi thu nhỏ màn hình thật */
+  @media (max-width:860px) { .mp-top .hint { display:none; } .devlabel { display:none; } }
+</style>
+</head>
+<body>
+
+<div class="mp-top">
+  <h1>Mockup sidebar · ssochuz</h1>
+  <span class="hint">Bấm ☰ để mở. Đổi khổ để xem responsive.</span>
+  <div class="mp-w" id="widths">
+    <button data-w="1440" class="on">1440</button>
+    <button data-w="1024">1024</button>
+    <button data-w="768">768</button>
+    <button data-w="390">390</button>
+  </div>
+  <div class="mp-seg" id="seg">
+    <button data-v="A" class="on">A · Dồn mục</button>
+    <button data-v="B">B · Rail icon</button>
+    <button data-v="C">C · Panel 2 cột</button>
+  </div>
+</div>
+
+<div class="mp-wrap">
+  <p class="mp-note">
+    <b>Vấn đề hiện tại:</b> mục điều hướng dồn hết vào một cột dọc dài, nhóm chỉ cách nhau bằng một dòng chữ nhỏ
+    nên khó quét mắt; thanh trên vẫn chiếm chỗ cho ô tìm kiếm cứng; ba khổ màn hình cho ba cảm giác khác nhau.
+    Ba phương án dưới đây sửa đúng những điểm đó.
+  </p>
+
+  <p class="devlabel" id="devlabel">khổ 1440px</p>
+  <div class="device w1440" id="device">
+    <div class="frame">
+      <div class="app" id="app">
+
+        <!-- thanh trên -->
+        <div class="hdr">
+          <button class="burger" id="burger" aria-label="Mở menu" aria-expanded="false">
+            <svg class="sym" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <span class="brand" id="topbrand"><span class="dot"></span>ssochuz<i>library</i></span>
+          <span class="grow"></span>
+          <div class="search">
+            <svg class="sym" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <span>Tìm truyện, tác giả…</span><span class="k">⌘K</span>
+          </div>
+          <button class="icn" aria-label="Thông báo"><svg class="sym" viewBox="0 0 24 24"><path d="M18 15v-4a6 6 0 1 0-12 0v4l-2 3h16l-2-3Z"/><path d="M10 21h4"/></svg></button>
+          <button class="icn" aria-label="Tài khoản"><svg class="sym" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></button>
+        </div>
+
+        <!-- nội dung -->
+        <div class="body">
+          <div class="ph t"></div>
+          <div class="ph l"></div><div class="ph m"></div><div class="ph s"></div>
+          <div class="cards">
+            <div class="card"><div class="cv"></div><div class="cb"><div class="ph"></div><div class="ph"></div></div></div>
+            <div class="card"><div class="cv"></div><div class="cb"><div class="ph"></div><div class="ph"></div></div></div>
+            <div class="card"><div class="cv"></div><div class="cb"><div class="ph"></div><div class="ph"></div></div></div>
+            <div class="card"><div class="cv"></div><div class="cb"><div class="ph"></div><div class="ph"></div></div></div>
+          </div>
+          <div class="ph" style="margin-top:22px"></div>
+          <div class="ph m"></div><div class="ph l"></div><div class="ph s"></div>
+        </div>
+
+        <!-- lớp phủ + sidebar -->
+        <div class="scrim" id="scrim"></div>
+        <aside class="side" id="side" aria-label="Menu điều hướng">
+          <div class="sh">
+            <span class="brand"><span class="dot"></span>ssochuz<i>library</i></span>
+            <button class="x" id="close" aria-label="Đóng menu">
+              <svg class="sym" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+          <nav id="nav"></nav>
+          <div class="sf">
+            <span class="ava">L</span>
+            <span class="who"><b>Lan Anh</b><span>lan@example.com</span></span>
+            <button>Đăng xuất</button>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="lg rec">
+      <span class="tag">A · KHUYÊN DÙNG</span>
+      <div>
+        <h3>Dồn mục vào sidebar, thanh trên gọn lại</h3>
+        <p>Một lối điều hướng duy nhất, chia nhóm rõ bằng nhãn + vạch ngăn. Thanh trên chỉ còn thương hiệu, tìm kiếm và hai tiện ích.</p>
+        <ul>
+          <li><b>Ưu:</b> dễ quét mắt, không phải đoán icon, mọi khổ giống nhau.</li>
+          <li><b>Nhược:</b> mỗi lần chuyển trang tốn một nhịp mở menu.</li>
+          <li><b>Sửa lỗi:</b> hết cảnh nhãn nhóm trôi lạc, hết tràn hàng trên máy hẹp.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="lg">
+      <span class="tag">B · TIẾT KIỆM CHỖ</span>
+      <div>
+        <h3>Rail icon cố định trên desktop</h3>
+        <p>Màn rộng thì cột icon 76px <b>luôn hiện và đẩy nội dung sang phải</b>; rê chuột hiện nhãn; màn hẹp tự thành drawer.</p>
+        <ul>
+          <li><b>Ưu:</b> chuyển trang một nhịp, không phải mở menu bao giờ.</li>
+          <li><b>Nhược:</b> icon phải đoán nghĩa; mất vĩnh viễn 76px chiều ngang cho nội dung (xem khổ 1024).</li>
+          <li><b>Khác A:</b> A che nội dung <i>khi mở</i> rồi trả lại; B mất chỗ <i>mọi lúc</i>.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="lg">
+      <span class="tag">C · QUÉT NHANH</span>
+      <div>
+        <h3>Panel rộng hai cột</h3>
+        <p>Mở ra là thấy gần hết mục trong một khung, nhóm nằm ngang.</p>
+        <ul>
+          <li><b>Ưu:</b> thấy nhiều mục cùng lúc, ít phải cuộn.</li>
+          <li><b>Nhược:</b> panel che nhiều nội dung hơn; máy hẹp vẫn phải về một cột.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= dữ liệu nav, y như NAV trong src/cz-app.js ================= */
+var NAV = [
+  { cap: '', items: [
+    { k:'space', label:'My Space', icon:'shelf' }
+  ]},
+  { cap: 'Khám phá', items: [
+    { k:'library', label:'Thư viện', icon:'library' },
+    { k:'new', label:'Mới cập nhật', icon:'sparkle', ct:'12' },
+    { k:'dice', label:'Bốc bài', icon:'dice' },
+    { k:'rank', label:'Ranking', icon:'trophy' },
+    { k:'sched', label:'Lịch ra chương', icon:'calendar' }
+  ]},
+  { cap: 'Danh sách', items: [
+    { k:'authors', label:'Tác giả', icon:'pen' },
+    { k:'couples', label:'Couple', icon:'users' },
+    { k:'genres', label:'Thể loại', icon:'tag' },
+    { k:'series', label:'Chuyển thể Series', icon:'film' }
+  ]}
+];
+
+var ICONS = {
+  shelf:'<path d="M4 5h4v14H4zM10 5h4v14h-4zM16 6l3 12"/>',
+  library:'<path d="M4 19V6l8-2 8 2v13"/><path d="M4 19h16M9 19V9M15 19V9"/>',
+  sparkle:'<path d="M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8z"/>',
+  dice:'<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/>',
+  trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5H5v2a3 3 0 0 0 3 3M16 5h3v2a3 3 0 0 1-3 3"/><path d="M12 13v4M9 20h6"/>',
+  calendar:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/>',
+  pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  users:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 6a3 3 0 0 1 0 6M17 20a6 6 0 0 0-2-4.5"/>',
+  tag:'<path d="M4 12V5h7l9 9-7 7z"/><circle cx="8" cy="9" r="1.2"/>',
+  film:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8 5v14M16 5v14M3 12h18"/>'
+};
+
+var cur = 'library';
+
+function buildNav(mode) {
+  var nav = document.getElementById('nav');
+  var html = '';
+  NAV.forEach(function (g) {
+    if (mode === 'C') {
+      html += '<span class="cap">' + (g.cap || 'Trang của bạn') + '</span><div class="grid2">';
+      g.items.forEach(function (it) { html += link(it, true); });
+      html += '</div>';
+    } else {
+      if (g.cap) html += '<span class="cap">' + g.cap + '</span>';
+      g.items.forEach(function (it) { html += link(it, false); });
+    }
+  });
+  nav.innerHTML = html;
+  nav.querySelectorAll('a').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      cur = a.dataset.k;
+      nav.querySelectorAll('a').forEach(function (x) {
+        x.classList.toggle('on', x.dataset.k === cur);
+      });
+    });
+  });
+}
+function link(it, withCt) {
+  return '<a href="#" data-k="' + it.k + '"' + (it.k === cur ? ' class="on"' : '') + '>' +
+    '<svg class="sym" viewBox="0 0 24 24">' + (ICONS[it.icon] || '') + '</svg>' +
+    '<span>' + it.label + '</span>' +
+    (it.ct && !withCt ? '<span class="ct">' + it.ct + '</span>' : '') + '</a>';
+}
+
+/* ================= chuyển phương án ================= */
+var mode = 'A';
+var seg = document.getElementById('seg');
+var side = document.getElementById('side');
+var burger = document.getElementById('burger');
+var scrim = document.getElementById('scrim');
+var closeBtn = document.getElementById('close');
+
+function applyMode(m) {
+  mode = m;
+  side.className = 'side' + (m === 'B' ? ' sideB' : m === 'C' ? ' sideC' : '');
+  buildNav(m);
+  /* B: trên desktop panel luôn hiện, không cần bấm */
+  var appEl = document.getElementById('app');
+  var railB = (m === 'B' && !narrow());
+  appEl.classList.toggle('railB', railB);
+  if (railB) {
+    side.classList.add('on');
+    scrim.classList.remove('on');
+  } else {
+    side.classList.remove('on');
+    scrim.classList.remove('on');
+    burger.setAttribute('aria-expanded', 'false');
+  }
+  seg.querySelectorAll('button').forEach(function (b) {
+    b.classList.toggle('on', b.dataset.v === m);
+  });
+}
+/* "narrow" = khổ đang giả lập ≤ 900px (khung thu nhỏ chứ màn hình vẫn rộng) */
+function narrow() {
+  return document.getElementById('device').classList.contains('w390') ||
+         document.getElementById('device').classList.contains('w768');
+}
+
+seg.querySelectorAll('button').forEach(function (b) {
+  b.addEventListener('click', function () { applyMode(b.dataset.v); });
+});
+
+function open() {
+  side.classList.add('on');
+  scrim.classList.add('on');
+  burger.setAttribute('aria-expanded', 'true');
+}
+function shut() {
+  side.classList.remove('on');
+  scrim.classList.remove('on');
+  burger.setAttribute('aria-expanded', 'false');
+}
+burger.addEventListener('click', function () {
+  if (side.classList.contains('on')) shut(); else open();
+});
+scrim.addEventListener('click', shut);
+closeBtn.addEventListener('click', shut);
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') shut();
+});
+
+/* ================= đổi khổ ================= */
+var widths = document.getElementById('widths');
+widths.querySelectorAll('button').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var dev = document.getElementById('device');
+    dev.className = 'device w' + b.dataset.w;
+    document.getElementById('devlabel').textContent = 'khổ ' + b.dataset.w + 'px';
+    widths.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    document.getElementById('topbrand').style.display = (b.dataset.w === '390') ? 'none' : 'flex';
+    document.querySelector('.search').style.display = (b.dataset.w === '390') ? 'none' : 'flex';
+    applyMode(mode);
+  });
+});
+
+applyMode('A');
+</script>
+</body>
+</html>

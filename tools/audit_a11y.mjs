@@ -313,7 +313,13 @@ function gzipSize(relPath) {
            • .nav-item .ct cần flex:none để không bị bóp khi hàng quá hẹp.
          Lưu ý mốc cũ: bản ngay trước thay đổi này đã nằm ĐÚNG 137,0/137 kB
          (không còn một byte dư), nên bất kỳ sửa giao diện nào cũng vượt trần.
-         Phần thêm thực tế chỉ ~0,1 kB gzip. Trang ĐỌC (home/reader) không đổi. */
+         Phần thêm thực tế chỉ ~0,1 kB gzip. Trang ĐỌC (home/reader) không đổi.
+         06/12/2026 · vẫn 138 kB, không nới thêm: logo admin đổi từ CHỮ GÕ TAY
+         sang ẢNH thương hiệu (/assets/brand/ssochuz-logo.png, 699×98) ở hai
+         chỗ (sidebar + màn đăng nhập) — nằm gọn trong mức 138 đã mở ở mốc
+         trên. Ảnh KHÔNG tính vào payload (cache riêng, cùng chính sách với
+         woff2 ở trên); đã rút chú thích ở mockup + admin.css để bù phần
+         <img> thêm vào. Trang ĐỌC không đổi. */
       maxGzipKb: 138,
     },
   };

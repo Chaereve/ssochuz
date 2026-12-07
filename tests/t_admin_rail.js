@@ -37,7 +37,11 @@ const real = R('admin-real.js');
   ok(!/class="tool icon" style="margin-left:auto" data-act="toggle-collapse"/.test(src), tag + ': không còn margin-left:auto inline (CSS không override được)');
   ok(/class="tool icon collapse-btn" data-act="toggle-collapse"/.test(src), tag + ': renderSidebar() có class collapse-btn');
   ok(/Mở rộng sidebar':'Thu gọn sidebar'/.test(src), tag + ': aria-label đổi theo trạng thái thu gọn');
-  ok(/\.app\.collapsed \.brand \.dot,\.app\.collapsed \.brand \.logo,/.test(src), tag + ': ẩn chấm thương hiệu + logo khi thu gọn');
+  /* 04/12/2026: logo là ẢNH thương hiệu nên KHÔNG ẩn nữa — ẩn đi thì rail chỉ
+     còn nút. Nay thu gọn giữ ảnh thu nhỏ (15px) và chỉ dẹp phần chữ. */
+  ok(/\.app\.collapsed \.brand \.dot,/.test(src) && /\[class=logo\] \.mark\{height:15px/.test(src.replace(/\s+/g, ' ')) ||
+     /\.app\.collapsed \.brand \.logo \.mark\{height:15px/.test(src.replace(/\s+/g, ' ')),
+    tag + ': thu gọn giữ ảnh logo thu nhỏ (không ẩn thương hiệu)');
   ok(/\.app\.collapsed \.brand \.collapse-btn\{margin:0 auto\}/.test(src), tag + ': nút thu gọn được canh giữa');
   ok(/\.app\.collapsed \.nav-item\{justify-content:center;padding:0;min-height:36px\}/.test(src), tag + ': 13 icon nav canh giữa');
   ok(/\.app\.collapsed \.side-scroll\{padding:10px;scrollbar-width:none;-ms-overflow-style:none\}/.test(src), tag + ': rail không còn thanh cuộn ăn chiều rộng');
