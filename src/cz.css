@@ -507,14 +507,22 @@ body.nav-open { overflow: hidden; }
    thành sọc dọc. min-width:0 để ô chữ co lại và ellipsis hoạt động, thay vì ép
    ô ảnh. */
 .mnav-idtx { min-width: 0; flex: 1 1 auto; }
+/* LỖI GỐC CỦA "MỤC BỊ BÓP DẸT": <nav> là flex column, các nhóm là flex item.
+   flex-shrink mặc định = 1, nên khi danh sách dài hơn khung, trình duyệt KHÔNG
+   đẩy phần dư xuống dưới cho cuộn — nó CO các nhóm lại. Nhóm cuối bị ép còn
+   vài pixel: nhãn nhóm dính sát đường kẻ, các mục bên trong biến mất, chỉ còn
+   một vệt dẹt (đúng thứ thấy trong ảnh chụp). Ai cũng tưởng "menu bị lỗi".
+   flex: 0 0 auto ⇒ nhóm giữ nguyên chiều cao thật, phần dư để <nav> cuộn. */
 .mnav nav { display: flex; flex-direction: column; gap: 2px; }
+.mnav nav > * { flex: 0 0 auto; }
 /* 01/12/2026 · nhóm mục trong sidebar (xem NAV[].grp ở cz-app.js): chín mục
    trộn mục trang chủ (Thư viện, Mới cập nhật, Ranking, Lịch — anchor /#…) với
    trang riêng, người đọc không phân biệt được hai loại. Hai nhãn nhóm nhỏ
    (--dim, 11px, chữ hoa thưa) chia danh sách theo ý định: Khám phá / Danh sách;
    My Space đứng riêng trên cùng. Nhãn là <p> trong role="group" có
    aria-labelledby nên máy đọc đọc tên nhóm khi đi vào nhóm. */
-.mnav .nav-grp { display: flex; flex-direction: column; gap: 2px; }
+.mnav .nav-grp { display: flex; flex-direction: column; gap: 2px; flex: 0 0 auto; }
+.mnav .nav-grp > a { flex: 0 0 auto; }
 .mnav .nav-cap { margin: 12px 10px 2px; font-size: 11px; font-weight: 600; letter-spacing: .08em;
   text-transform: uppercase; color: var(--dim); }
 /* 01/12/2026: chưa có /api/stats ⇒ khối Ranking ẩn (cz-home.js renderRank) và
