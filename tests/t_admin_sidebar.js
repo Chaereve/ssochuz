@@ -54,8 +54,16 @@ assert.ok(/\.v2app\.v2collapsed \.v2aside span:not\(\.admin-nav-icon\)[^{]*\{dis
   'luật thu gọn phải ẩn span:not(.admin-nav-icon) — giữ icon cho rail 72px');
 assert.ok(/\.v2app\.v2collapsed \.snav button\{justify-content:center/.test(desk),
   'rail thu gọn cần căn giữa icon');
-assert.ok(/\.v2app\.v2collapsed \.v2brand \.logo\{font-size:0\}/.test(desk),
-  'chữ logo phải về 0 thay vì tràn thanh 72px');
+/* 04/12/2026: logo admin KHÔNG còn là chữ gõ tay mà là ẢNH thương hiệu
+   (/assets/brand/ssochuz-logo.png), giống hệt trang chủ. Vì vậy phép kiểm cũ
+   "font-size:0 cho chữ logo" không còn nghĩa. Điều PHẢI canh bây giờ là:
+   rail 76px vẫn còn thương hiệu để nhìn, và ảnh không tràn khỏi rail. */
+assert.ok(/\.v2app\.v2collapsed \.v2brand \.logo\{font-size:0/.test(desk),
+  'thu gọn phải dẹp phần chữ (font-size:0) — nhãn "admin" không được tràn rail');
+assert.ok(/\.v2app\.v2collapsed \.v2brand \.logo \.v2mark\{[^}]*height:15px/.test(desk),
+  'thu gọn phải thu nhỏ ẢNH logo (height:15px) thay vì ẩn — ẩn đi thì rail trống');
+assert.ok(/\.v2app\.v2collapsed \.v2brand \.logo \.v2mark\{[^}]*max-width/.test(desk),
+  'ảnh logo khi thu gọn phải có max-width để không tràn rail 76px');
 
 /* mọi khối drawer ≤900px không được chứa luật ẩn nhãn theo collapsed */
 const mobRules = clean.split('@media(max-width:900px)').slice(1);

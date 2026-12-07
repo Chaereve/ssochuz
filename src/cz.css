@@ -420,7 +420,7 @@ body, .hdr, .hero, .ftr, .sechead { transition: background-color var(--t-theme) 
    Bản trước cho 10 phần tử animate riêng: mỗi phần tử một layer, cộng với panel
    đang trượt ⇒ máy yếu tụt khung ngay lúc mở. Một lớp mờ cho cảm giác "panel đến
    cùng nội dung" mà gần như không tốn gì. */
-.mnav.on > nav, .mnav.on > a, .mnav.on > #czAuthMWrap { animation: hdrMenuRow .3s var(--ease-out) both; }
+.mnav.on > nav, .mnav.on > a, .mnav.on > .mnav-ft { animation: hdrMenuRow .3s var(--ease-out) both; }
 /* Mở panel thì thanh cuộn biến mất ⇒ cả trang rộng thêm ~15px và nội dung nhảy
    ngang đúng lúc panel đang trượt (rất dễ đọc thành "lag"). Giữ chỗ sẵn cho
    thanh cuộn ở mọi trang là cách rẻ nhất để hết nhảy, và cũng bớt một nguồn dịch
@@ -517,6 +517,29 @@ body.rank-off #czNav a[data-k="rank"] { display: none; }
    điện thoại không còn chỗ nào để cuộn tới. Chừa một khoảng trống SAU mục cuối
    thay vì hạ z-index toast (toast phải nổi trên mọi thứ khác). */
 #czAuthMWrap > :last-child { margin-bottom: 168px; }
+
+/* ---- PHƯƠNG ÁN A (04/12/2026): panel gọn, nhóm tách bạch, chân dính đáy ----
+   Ba chỗ làm panel khó đọc trước đây:
+     1. Nhãn nhóm chỉ là chữ 11px cách mục trên 12px — mắt không bắt được ranh
+        giới nhóm. Nay mỗi nhóm (trừ nhóm đầu) có một vạch tóc phía trên.
+     2. Danh sách mục cuộn chung với phần tài khoản ⇒ mục cuối và nút Đăng xuất
+        trôi khỏi tầm mắt. Nay <nav> tự cuộn, chân panel đứng yên.
+     3. Bề rộng cố định 304px ở mọi khổ. Nay theo khổ: điện thoại hẹp thì sát
+        mép hơn, màn lớn thì rộng rãi hơn. */
+.mnav > nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  margin: 0 -2px; padding: 0 2px; scrollbar-width: thin; scrollbar-color: var(--bd2) transparent; }
+.mnav .nav-grp.is-next { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--bd); }
+.mnav .nav-grp.is-next > .nav-cap { margin-top: 2px; }
+.mnav-ft { flex: none; display: flex; flex-direction: column; gap: 2px;
+  margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--bd); }
+/* bề rộng panel theo khổ — vẫn là MỘT cấu trúc, chỉ đổi kích thước */
+@media (min-width: 900px) {
+  .mnav { width: min(30vw, 320px); padding: 14px 12px calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .mnav a, #czAuthM { min-height: 44px; }
+}
+@media (max-width: 380px) {
+  .mnav { width: 92vw; padding-left: 8px; padding-right: 8px; }
+}
 /* scrim: lớp tối phủ nội dung, bấm vào là đóng.
    KHÔNG backdrop-filter (luật số 3 ở đầu tệp): đây là lớp phủ TOÀN màn hình, mờ
    dần trong lúc panel đang trượt ⇒ mỗi khung hình phải lọc lại cả vùng phía sau.

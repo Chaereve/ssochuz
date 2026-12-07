@@ -79,7 +79,12 @@ body.admin .v2side{grid-column:1;grid-row:1;position:sticky;top:0;align-self:sta
   display:flex;flex-direction:column;width:auto;height:100vh;
   background:var(--bg2);border-right:1px solid var(--a-bd);border-radius:0;box-shadow:none}
 body.admin .v2brand{display:flex;align-items:center;gap:8px;height:var(--a-top);padding:0 12px 0 18px;flex:none}
-body.admin .v2brand .logo{color:var(--a-txt);font-size:18px;letter-spacing:-.02em}
+body.admin .v2brand .logo{color:var(--a-txt);font-size:18px;letter-spacing:-.02em;display:flex;align-items:center;gap:7px;min-width:0}
+/* 04/12/2026 · logo = ẢNH thương hiệu, giống hệt trang chủ (cz-app.js MARK).
+   Bản cũ gõ chữ "ssochuz" bằng font nên trông khác hẳn web. Ảnh gốc 699×98
+   (chữ trắng, nền trong suốt): đặt cao 17px, chiều rộng tự theo tỉ lệ. */
+body.admin .v2brand .logo .v2mark{display:block;height:17px;width:auto;flex:none}
+body.admin .v2mlogo .v2mark{height:16px;width:auto;display:block}
 body.admin .v2brand .logo i{color:var(--a-dim);font-style:italic;font-size:12px;letter-spacing:.02em;margin-left:5px}
 body.admin .v2brand .logo .dot{border-color:var(--a-acc)}
 body.admin .v2side-toggle,body.admin .v2side-close{margin-left:auto;color:var(--a-dim);border-color:transparent;background:transparent}
@@ -87,7 +92,8 @@ body.admin .v2side-toggle:hover,body.admin .v2side-close:hover{color:var(--a-txt
 body.admin .v2aside{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;
   gap:0;padding:10px 10px 14px;scrollbar-width:thin;scrollbar-color:var(--a-bd2) transparent}
 body.admin .v2nav-group{display:flex;flex-direction:column;gap:1px}
-body.admin .v2nav-group+.v2nav-group{margin-top:16px}
+/* 04/12/2026 · A: nhóm cóVẠCH NGĂN thật (trước chỉ là khoảng trống 16px). */
+body.admin .v2nav-group+.v2nav-group{margin-top:15px;padding-top:15px;border-top:1px solid var(--a-bd)}
 body.admin .v2nav-group>.admin-nav-label{padding:0 10px 7px}
 body.admin .v2aside button,body.admin #tabs button{position:relative;display:flex;align-items:center;gap:10px;
   width:100%;height:34px;padding:0 10px;border:0;border-radius:var(--a-r-sm);
@@ -961,7 +967,10 @@ body.admin .v2pane{min-width:0}
   body.admin .v2app.v2collapsed{--a-side:76px}
   body.admin .v2app.v2collapsed .v2aside span:not(.admin-nav-icon){display:none}
   body.admin .v2app.v2collapsed .snav button{justify-content:center;padding:0;position:relative}
-  body.admin .v2app.v2collapsed .v2brand .logo{font-size:0}
+  /* thu gọn: ảnh logo thu về 15px cho vừa rail 76px (KHÔNG ẩn — bản cũ đặt
+     font-size:0 vì logo là chữ; nay là ảnh nên phải thu nhỏ ảnh) */
+  body.admin .v2app.v2collapsed .v2brand .logo{font-size:0;gap:0}
+  body.admin .v2app.v2collapsed .v2brand .logo .v2mark{height:15px;max-width:44px;object-fit:contain}
   body.admin .v2app.v2collapsed .v2brand .logo i{display:none}
   body.admin .v2app.v2collapsed .v2brand .logo .dot{margin-right:0}
   body.admin .v2app.v2collapsed .v2brand{padding:0;justify-content:center;gap:6px}

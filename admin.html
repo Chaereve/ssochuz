@@ -122,6 +122,10 @@ ul,ol{margin:0;padding:0;list-style:none}
 .frame{grid-column:2;min-width:0;display:flex;flex-direction:column;min-height:100vh}
 .sidebar{position:sticky;top:0;grid-column:1;grid-row:1;z-index:45;height:100vh;display:flex;flex-direction:column;background:var(--bg2);border-right:1px solid var(--bd)}
 .brand{display:flex;align-items:center;gap:10px;height:var(--top);flex:none;padding:0 14px 0 18px;border-bottom:1px solid var(--bd)}
+.brand .logo{display:inline-flex;align-items:center;gap:7px;min-width:0}
+.brand .logo .mark{display:block;height:17px;width:auto;flex:none}
+.gate-brand .logo{display:inline-flex;align-items:center;gap:8px}
+.gate-brand .logo .mark{display:block;height:22px}
 .brand .dot{width:9px;height:9px;flex:none;border:1px solid var(--acc);border-radius:99px}
 .brand .logo{font:600 18px/1 var(--head);letter-spacing:-.02em}
 .brand .logo i{font:600 10px/1 var(--mono);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-left:6px}
@@ -142,7 +146,9 @@ ul,ol{margin:0;padding:0;list-style:none}
 /* Khi thu gọn chỉ còn ĐÚNG MỘT biểu tượng ở đầu rail (nút thu gọn) và 13 icon
    nav, tất cả canh giữa cùng một trục. Chấm thương hiệu + chữ logo phải ẩn hẳn,
    nếu không chúng bị đẩy về 2 mép do margin-left:auto ⇒ "lệch icon". */
-.app.collapsed .brand .dot,.app.collapsed .brand .logo,.app.collapsed .brand .tx,.app.collapsed .brand .logo i,.app.collapsed .nav-group>.lb,.app.collapsed .nav-item>.tx,.app.collapsed .nav-item>.ct,.app.collapsed .side-foot{display:none}
+.app.collapsed .brand .logo{display:inline-flex}
+.app.collapsed .brand .logo .mark{height:15px;max-width:40px;object-fit:contain}
+.app.collapsed .brand .dot,.app.collapsed .brand .tx,.app.collapsed .brand .logo i,.app.collapsed .nav-group>.lb,.app.collapsed .nav-item>.tx,.app.collapsed .nav-item>.ct,.app.collapsed .side-foot{display:none}
 .app.collapsed .brand .collapse-btn{margin:0 auto}
 /* Thanh cuộn kiểu Windows chiếm ~15px làm lệch trục icon sang trái. Rail icon
    không cần thanh cuộn lộ ra: vẫn cuộn được bằng wheel/cảm ứng, nhưng không ăn
@@ -1205,7 +1211,7 @@ function renderSidebar(){
     }).join('')+'</div>';
   }).join('');
   document.getElementById('sidebar').innerHTML =
-    '<div class="brand"><span class="dot"></span><span class="logo"><span class="tx">ssochuz</span><i>admin</i></span>'+
+    '<div class="brand"><span class="dot"></span><span class="logo"><img class="mark" src="/assets/brand/ssochuz-logo.png" width="699" height="98" alt="" decoding="async"><i>admin</i></span>'+
     '<button class="tool icon collapse-btn" data-act="toggle-collapse" data-tip="Thu gọn / mở rộng sidebar" aria-label="'+(state.collapsed?'Mở rộng sidebar':'Thu gọn sidebar')+'">'+icon('menu','s')+'</button></div>'+
     '<div class="side-scroll">'+nav+'</div>'+
     '<div class="side-foot"><p class="note">Ghi KV cần ADMIN_KEY</p>'+
@@ -2514,7 +2520,7 @@ function loginStateBlock(mode){
 function loginHTML(){
   var m=state.models,mode=state.modes['dang-nhap']||'normal';
   var c=CONN[state.conn]||CONN.online;
-  var brand='<div class="gate-brand"><div class="logo"><span class="dot"></span>ssochuz <span style="font:600 11px/1 var(--mono);letter-spacing:.14em;color:var(--dim)">ADMIN</span></div>'+
+  var brand='<div class="gate-brand"><div class="logo"><span class="dot"></span><img class="mark" src="/assets/brand/ssochuz-logo.png" width="699" height="98" alt="" decoding="async"><span style="font:600 11px/1 var(--mono);letter-spacing:.14em;color:var(--dim)">ADMIN</span></div>'+
     '<h1>Quản lý thư viện từ một chỗ.</h1><p>Ghi trực tiếp vào Cloudflare KV.</p>'+
     '<ul class="gate-features"><li><b>Thư viện</b><span>Lọc, sửa, xuất bản hàng loạt</span></li>'+
     '<li><b>Soạn chương</b><span>Soạn thảo, nháp tự lưu, .txt/.docx</span></li>'+

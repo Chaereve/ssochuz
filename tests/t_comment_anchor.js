@@ -108,7 +108,19 @@ const ok = (cond, msg) => { if (!cond) bad.push(msg); };
   /* 1 — neo lại theo tên: TXT-NEO-CH2 (ch trôi) phải về đúng tab “Chương 2” */
   const t = texts().join('|');
   ok(t.indexOf('TXT-NEO-CH2') >= 0, '1. bình luận neo “Chương 2: Hạt Mầm” phải hiện ở tab Chương 2 dù ch đã trôi');
-  ok(t.indexOf('TXT-CHUNG') >= 0, '1. bình luận chung của bộ vẫn hiện');
+  /* 04/12/2026: bình luận chung của bộ KHÔNG nằm lẫn ở tab chương nữa — nó có
+     tab riêng “Cả bộ”. Kiểm cả hai chiều để không ai “sửa” thành ẩn mất. */
+  ok(t.indexOf('TXT-CHUNG') < 0, '1. bình luận chung của bộ không được lẫn vào tab chương');
+  const bookTab = box.querySelector('.cmt-filters .tab[data-f="book"]');
+  ok(!!bookTab, '1a. phải có tab “Cả bộ”');
+  if (bookTab) {
+    bookTab.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+    await wait(150);
+    ok(texts().join('|').indexOf('TXT-CHUNG') >= 0, '1b. tab “Cả bộ” phải hiện bình luận chung của bộ');
+    const chTab = box.querySelector('.cmt-filters .tab[data-f="chap"]');
+    if (chTab) chTab.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+    await wait(150);
+  }
   ok(t.indexOf('TXT-CU-KHONG-CO-TITLE') < 0, '1b. bình luận vị trí 4 (không có neo) không được lọt vào tab này');
   ok(t.indexOf('TXT-NEO-CH5') < 0, '1c. bình luận neo chương khác không được lọt vào');
   ok(t.indexOf('TXT-MO-COI') < 0, '1d. bình luận của chương ĐÃ XOÁ không được dính vào chương nào');
