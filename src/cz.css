@@ -394,13 +394,20 @@ body, .hdr, .hero, .ftr, .sechead { transition: background-color var(--t-theme) 
   width: min(86vw, 304px); display: flex; flex-direction: column; gap: 2px;
   /* đệm đáy cộng thêm vùng an toàn: iPhone có thanh home thì mục cuối (Đăng xuất)
      nằm ngay dưới thanh đó — cả tệp này chưa từng dùng env(safe-area-inset-*) */
-  padding: 12px 10px calc(16px + env(safe-area-inset-bottom, 0px));
   /* panel chạy hết vách màn hình nên hàng đầu của nó phải ở ĐÚNG độ cao hàng đầu
-     trang; đệm 12px ở trên làm nút X thấp hơn nút ☰ cùng chức năng ⇒ "lệch" */
-  padding-top: env(safe-area-inset-top, 0px);
+     trang; đệm trên cùng = vùng an toàn (không cộng 12px, nếu không nút X thấp
+     hơn nút ☰ cùng chức năng ⇒ "lệch"). Gộp MỘT khai báo: bản trước khai
+     padding rồi padding-top đè lên, đọc rất dễ tưởng vẫn còn 12px. */
+  padding: env(safe-area-inset-top, 0px) 10px calc(12px + env(safe-area-inset-bottom, 0px));
   border-right: 1px solid var(--bd); background: var(--bg2);
   box-shadow: 34px 0 60px -40px #000;
-  overflow-y: auto; overscroll-behavior: contain;
+  /* PANEL KHÔNG BAO GIỜ CUỘN — chỉ <nav> bên trong cuộn.
+     Bản trước panel cũng overflow-y:auto, mà <nav> cũng overflow-y:auto ⇒ HAI
+     khung cuộn LỒNG NHAU: lăn chuột ở giữa danh sách thì cuộn <nav>, nhưng ở
+     mép hoặc khi <nav> hết chỗ thì panel nhảy theo; thanh cuộn lại hiện ở mép
+     panel chứ không ở chỗ nội dung đang cuộn. Đó là cảm giác "cuộn mà không
+     biết đang cuộn cái gì". Nay một khung cuộn duy nhất. */
+  overflow: hidden;
   /* translate3d thay cho translateX: phần tử được đưa lên compositor NGAY, nên
      bóng đổ 60px của panel chỉ nướng một lần thay vì vẽ lại mỗi khung hình —
      đây là nguồn giật thứ hai khi trượt panel. backface-visibility tắt luôn
