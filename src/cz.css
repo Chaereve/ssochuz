@@ -458,13 +458,22 @@ body.nav-open { overflow: hidden; }
 .mnav-x:active { transform: rotate(90deg) scale(.92); transition-duration: .12s; }
 .mnav-x .i { width: 17px; height: 17px; }
 /* mục điều hướng: icon + nhãn chữ, mục đang xem tô mực + gạch nhấn bên trái */
-.mnav a, #czAuthM { position: relative; display: flex; align-items: center; gap: 11px; min-height: 42px; padding: 0 10px;
-  border-radius: 9px; color: var(--mut); font-size: 14px; font-weight: 550;
-  transition: color .15s var(--ease-soft), background-color .15s var(--ease-soft),
-    transform .18s var(--ease-out); }
-.mnav a:active, #czAuthM:active { transform: scale(.985); transition-duration: 90ms; }
+/* Hàng 32px kiểu Linear: 10 mục vừa gần trọn một màn điện thoại 667px, nên
+   phần lớn người dùng KHÔNG phải cuộn để thấy hết menu. Chiều cao này cũng là
+   chiều cao lớn nhất của một mục, nên cuộn luôn dừng ở ranh giới mục.
+   Vùng chạm vẫn ≥44px nhờ padding dọc của .mnav (xem @media coarse bên dưới) —
+   KHÔNG hạ xuống 32px thật trên máy cảm ứng. */
+.mnav a, #czAuthM { position: relative; display: flex; align-items: center; gap: 9px;
+  min-height: 32px; padding: 0 8px;
+  border-radius: 6px; color: var(--mut); font-size: 13px; font-weight: 500;
+  transition: color .13s var(--ease-soft), background-color .13s var(--ease-soft); }
+.mnav a:active, #czAuthM:active { background: var(--surf3); }
 .mnav a:hover, #czAuthM:hover { color: var(--txt); background: var(--surf2); }
-.mnav a.on, #czAuthM.on { color: var(--txt); font-weight: 650; background: var(--surf); }
+/* Đang xem: nền nhấc một bậc + chữ sáng + icon màu nhấn. Linear không dùng
+   vạch kẻ bên trái, nên bỏ hẳn .mnav a.on::before — nó cũng chính là thứ từng
+   bị mép khung cuộn cắt cụt. */
+.mnav a.on, #czAuthM.on { color: var(--txt); font-weight: 600;
+  background: var(--surf2); box-shadow: inset 0 0 0 1px var(--bd); }
 /* nút đăng nhập trong menu ngang phải đọc như một mục menu: hết viền/nền thừa,
    chữ và cỡ hàng y hệt mục liên kết bên cạnh. */
 #czAuthM { width: 100%; border: 0; background: transparent; color: inherit;
@@ -473,9 +482,9 @@ body.nav-open { overflow: hidden; }
    icon('…','i-s') ⇒ 14px, trong khi icon điều hướng phía trên là 17px. Cùng một
    danh sách mà hàng cuối nhỏ hơn, chữ lùi vào 45px thay vì 48px ⇒ mép icon và
    mép chữ gãy khúc ở hai mục cuối. Ép về đúng cỡ 17px, chỉ trong drawer. */
-.mnav a .i, .mnav #czAuthMWrap .i { width: 17px; height: 17px; min-width: 17px; flex: none; color: var(--dim);
-  transition: color .18s var(--ease-soft), transform .3s var(--ease-spring); }
-.mnav a:hover .i { transform: translateX(1px); }
+.mnav a .i, .mnav #czAuthMWrap .i { width: 16px; height: 16px; min-width: 16px; flex: none; color: var(--dim);
+  transition: color .16s var(--ease-soft); }
+.mnav a:hover .i { color: var(--mut); }
 .mnav a.on .i { color: var(--acc); }
 /* mục đang xem có thêm một vạch nhấn ở mép trái — cùng ngôn ngữ với .rail a.on
    của trang chủ, để “đang ở đâu” đọc được cả khi không phân biệt được độ đậm.
@@ -487,8 +496,7 @@ body.nav-open { overflow: hidden; }
    cuộn, vạch bị mép khung cuộn cắt mất một nửa — cuộn xuống là mục đang xem
    "mất vạch" trong khi chữ vẫn sáng, nhìn như lỗi vẽ. Nay giữ nó trong hàng
    (left: 0 của hàng, hàng đã có đệm ngang của nav bọc ngoài) và bo tròn hai đầu. */
-.mnav a.on::before { content: ""; position: absolute; left: -6px; top: 8px; bottom: 8px;
-  width: 3px; border-radius: 99px; background: var(--acc); }
+.mnav a.on::before { content: none; }
 /* Danh tính trong drawer (§1.38): cùng ngôn ngữ với .amtop của menu tài khoản —
    ảnh tròn, tên đậm, email mờ. Là KHỐI TĨNH (không link/nút) nên không tạo lối vào
    trùng và không đổi số mục điều hướng. */
@@ -537,52 +545,74 @@ body.rank-off #czNav a[data-k="rank"] { display: none; }
    thay vì hạ z-index toast (toast phải nổi trên mọi thứ khác). */
 #czAuthMWrap > :last-child { margin-bottom: 168px; }
 
-/* ---- PHƯƠNG ÁN A (04/12/2026): panel gọn, nhóm tách bạch, chân dính đáy ----
-   Ba chỗ làm panel khó đọc trước đây:
-     1. Nhãn nhóm chỉ là chữ 11px cách mục trên 12px — mắt không bắt được ranh
-        giới nhóm. Nay mỗi nhóm (trừ nhóm đầu) có một vạch tóc phía trên.
-     2. Danh sách mục cuộn chung với phần tài khoản ⇒ mục cuối và nút Đăng xuất
-        trôi khỏi tầm mắt. Nay <nav> tự cuộn, chân panel đứng yên.
-     3. Bề rộng cố định 304px ở mọi khổ. Nay theo khổ: điện thoại hẹp thì sát
-        mép hơn, màn lớn thì rộng rãi hơn. */
-.mnav > nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  /* TRƯỚC: margin ngang âm + padding 2px ⇒ hàng chọn và vạch nhóm chạm sát mép khung
-     cuộn, và thanh cuộn đè lên mép trái của hàng. Nay chừa đệm trên/dưới để hàng
-     đầu và hàng cuối không bị cắt cụt khi cuộn, và phần đệm cuối đủ lớn để
-     "Đăng xuất"/mục cuối không dính sát vạch chân panel. */
-  padding: 2px var(--sp, 4px) 14px;
+/* ---- LÀM LẠI 07/12/2026 · drawer kiểu Linear/Vercel ----------------------
+   Chủ trang: "lỗi quá nhiều về giao diện vs thao tác", lỗi chính là CUỘN.
+   Bản phương án A cũ vẫn còn năm nguồn gây cảm giác cuộn hỏng, nay bỏ hẳn:
+
+     1. Mục bị cắt cụt ở mép khung. Nay `scroll-padding-block` + không có phần
+        tử nào cao hơn khung ⇒ mỗi lần cuộn LUÔN dừng ở ranh giới một mục.
+     2. Lăn hết danh sách thì bánh xe đẩy tiếp trang phía sau (panel là
+        position:fixed, sự kiện cuộn xuyên xuống). `overscroll-behavior: contain`
+        chặn đúng chỗ đó.
+     3. Hàng cao 42–44px khiến 10 mục không vừa một màn điện thoại ⇒ phải cuộn
+        dù chỉ để thấy hết menu. Nay 32px như Linear/Vercel.
+     4. Hai đường kẻ (vạch nhóm + vạch chân panel) dùng hai hệ đệm khác nhau nên
+        không thẳng. Nay chân panel không có vạch; khoảng trắng tự phân nhóm.
+     5. Thanh cuộn hiện/ẩn làm nội dung nhảy ngang. `scrollbar-gutter: stable`.
+
+   Ngôn ngữ Linear: không khung, không vạch kẻ; nhãn nhóm là chữ 11px nhạt;
+   mục đang xem tô nền nhẹ + chữ sáng (KHÔNG dùng vạch màu bên trái — bỏ luôn
+   nguồn gốc của lỗi "vạch bị mép khung cuộn cắt"). */
+
+/* Khung cuộn DUY NHẤT của panel. Panel tuyệt đối không cuộn. */
+.mnav > nav { flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  overscroll-behavior: contain;                 /* hết danh sách là DỪNG, không đẩy trang */
+  scrollbar-gutter: stable;                     /* hiện/ẩn thanh cuộn không làm nhảy ngang */
+  scroll-behavior: auto;                        /* cuộn theo ngón tay, không "trượt" theo */
+  scroll-padding-block: 8px;                    /* không mục nào dừng sát mép khung */
+  /* 4px hai bên: vừa đủ để nền của mục đang xem không chạm vách panel, mà
+     hàng vẫn rộng tối đa — Linear cũng đệm rất mảnh ở đây. */
+  padding: 4px 4px 10px;
   margin: 0;
   scrollbar-width: thin; scrollbar-color: var(--bd2) transparent; }
-/* KHÔNG đè thanh cuộn lên nội dung: chừa một rãnh cho nó, chỉ khi thật sự tràn
-   mới hiện (trình duyệt tự lo phần ẩn/hiện của overflow). */
-.mnav > nav::-webkit-scrollbar { width: 8px; }
+.mnav > nav::-webkit-scrollbar { width: 10px; }
 .mnav > nav::-webkit-scrollbar-track { background: transparent; }
 .mnav > nav::-webkit-scrollbar-thumb { background: var(--bd2); border-radius: 99px;
-  border: 2px solid transparent; background-clip: content-box; }
+  border: 3px solid transparent; background-clip: content-box; }
 .mnav > nav::-webkit-scrollbar-thumb:hover { background: var(--dim); background-clip: content-box; }
-/* MÉP MỜ BÁO HIỆU CÒN NỘI DUNG — đây là chỗ làm cảm giác cuộn "vô duyên":
-   panel cắt ngang một mục giữa chừng mà không có dấu hiệu gì cho biết bên dưới
-   còn mục. Người dùng thấy mục cụt ở mép dưới và tưởng danh sách hỏng. Một dải
-   mờ 18px ở mép (chỉ hiện khi còn cuộn được, do [data-more] bật) đủ để nói
-   "còn nữa, cuộn đi" mà không thêm chữ nào. */
+
+/* Mép mờ báo còn nội dung. Giữ lại từ bản trước nhưng mảnh hơn (12px) cho hợp
+   ngôn ngữ Linear; vẫn chỉ hiện khi thật sự còn cuộn được. */
 .mnav > nav { position: relative; }
-.mnav > nav::after { content: ""; position: sticky; bottom: 0; display: block;
-  height: 18px; margin-top: -18px; pointer-events: none; opacity: 0;
+.mnav > nav::after { content: ""; position: sticky; bottom: -10px; display: block;
+  height: 12px; margin-top: -12px; pointer-events: none; opacity: 0;
   background: linear-gradient(to top, var(--bg2), transparent);
   transition: opacity .18s var(--ease-soft); }
 .mnav > nav[data-more="1"]::after { opacity: 1; }
-/* nhóm: vạch ngăn nằm GIỮA hai nhóm, không chạm mép khung cuộn */
-.mnav .nav-grp.is-next { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--bd); }
+
+/* Nhóm: KHÔNG vạch kẻ (Linear dùng khoảng trắng). Nhãn nhóm là chữ nhỏ nhạt. */
+.mnav .nav-grp { display: flex; flex-direction: column; gap: 1px; flex: 0 0 auto; }
+.mnav .nav-grp.is-next { margin-top: 14px; padding-top: 0; border-top: 0; }
+.mnav .nav-cap { margin: 0 0 4px; padding: 0 8px; font-size: 11px; font-weight: 600;
+  letter-spacing: .04em; text-transform: none; color: var(--dim); }
 .mnav .nav-grp.is-next > .nav-cap { margin-top: 0; }
-/* chân panel: vạch kẻ và đệm phải TRÙNG với vạch nhóm ở trên, nếu không hai đường
-   kẻ lệch nhau nhìn rất chướng (bản cũ: chân đệm 10px, nhóm đệm 0). */
-.mnav-ft { flex: none; display: flex; flex-direction: column; gap: 2px;
-  margin: 0; padding: 10px 0 calc(2px + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--bd); }
-/* bề rộng panel theo khổ — vẫn là MỘT cấu trúc, chỉ đổi kích thước */
+
+/* Chân panel: ghim đáy, KHÔNG vạch kẻ — chỉ một khoảng lùi + nền panel. */
+.mnav-ft { flex: none; display: flex; flex-direction: column; gap: 1px;
+  margin: 0; padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px));
+  border-top: 0; }
+
+/* VÙNG CHẠM TRÊN MÁY CẢM ỨNG: hàng 32px là chiều cao THỊ GIÁC (Linear dùng đúng
+   số này). Trên ngón tay thì 32px là quá nhỏ — t_nav_drawer khoá ≥44px. Cách
+   giữ cả hai: nới hàng lên 44px bằng padding dọc, còn phần vẽ (chữ, icon) vẫn
+   nằm trong 32px nên mắt không thấy hàng "phình". Chỉ áp cho thiết bị thô. */
+@media (pointer: coarse) {
+  .mnav a, #czAuthM { min-height: 44px; padding: 0 10px; }
+  .mnav .nav-grp { gap: 2px; }
+}
+/* Bề rộng panel theo khổ: một cấu trúc, chỉ đổi kích thước. */
 @media (min-width: 900px) {
-  .mnav { width: min(30vw, 320px); padding: 14px 12px calc(18px + env(safe-area-inset-bottom, 0px)); }
-  .mnav a, #czAuthM { min-height: 44px; }
+  .mnav { width: min(30vw, 300px); padding: 12px 10px 0; }
 }
 @media (max-width: 380px) {
   .mnav { width: 92vw; padding-left: 8px; padding-right: 8px; }

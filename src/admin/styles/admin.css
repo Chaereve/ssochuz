@@ -89,12 +89,27 @@ body.admin .v2brand .logo i{color:var(--a-dim);font-style:italic;font-size:12px;
 body.admin .v2brand .logo .dot{border-color:var(--a-acc)}
 body.admin .v2side-toggle,body.admin .v2side-close{margin-left:auto;color:var(--a-dim);border-color:transparent;background:transparent}
 body.admin .v2side-toggle:hover,body.admin .v2side-close:hover{color:var(--a-txt);background:var(--a-surf2)}
+/* 07/12/2026 · LÀM LẠI kiểu Linear, cùng ngôn ngữ với drawer trang chủ.
+   Ba thứ làm khung này cuộn khó chịu, nay bịt hết:
+     · scrollbar-gutter:stable — hiện/ẩn thanh cuộn không đẩy nhãn mục sang ngang;
+     · scroll-padding-block — không mục nào dừng sát mép khung;
+     · overscroll-behavior:contain — hết danh sách là DỪNG, không đẩy trang phía sau
+       (đã có, giữ nguyên, chỉ gộp về một chỗ cho dễ đọc). */
 body.admin .v2aside{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;
-  gap:0;padding:10px 10px 14px;scrollbar-width:thin;scrollbar-color:var(--a-bd2) transparent}
+  gap:0;padding:4px 10px 12px;
+  scrollbar-width:thin;scrollbar-color:var(--a-bd2) transparent;
+  scrollbar-gutter:stable;scroll-padding-block:6px;overscroll-behavior:contain}
+body.admin .v2aside::-webkit-scrollbar{width:10px}
+body.admin .v2aside::-webkit-scrollbar-track{background:transparent}
+body.admin .v2aside::-webkit-scrollbar-thumb{background:var(--a-bd2);border-radius:99px;
+  border:3px solid transparent;background-clip:content-box}
 body.admin .v2nav-group{display:flex;flex-direction:column;gap:1px}
-/* 04/12/2026 · A: nhóm cóVẠCH NGĂN thật (trước chỉ là khoảng trống 16px). */
-body.admin .v2nav-group+.v2nav-group{margin-top:15px;padding-top:15px;border-top:1px solid var(--a-bd)}
-body.admin .v2nav-group>.admin-nav-label{padding:0 10px 7px}
+/* 07/12/2026 · LINEAR: bỏ vạch ngăn giữa các nhóm. Vạch 1px chạy hết bề ngang
+   là ngôn ngữ của "bảng/cột", không phải của menu; Linear và Vercel phân nhóm
+   bằng KHOẢNG TRẮNG. Nhãn nhóm chữ nhỏ nhạt đã đủ nói ranh giới ở đâu. */
+body.admin .v2nav-group+.v2nav-group{margin-top:18px;padding-top:0;border-top:0}
+body.admin .v2nav-group>.admin-nav-label{padding:0 10px 6px;letter-spacing:.04em;text-transform:none;
+  font-family:var(--a-font);font-size:11px;font-weight:600}
 body.admin .v2aside button,body.admin #tabs button{position:relative;display:flex;align-items:center;gap:10px;
   width:100%;height:34px;padding:0 10px;border:0;border-radius:var(--a-r-sm);
   background-color:transparent;color:var(--a-mut);font:500 13px/1 var(--a-font);text-align:left;
