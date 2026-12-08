@@ -119,13 +119,14 @@ ok(/\.mnav-scroll > #czNav[^{]*\{[^}]*overflow-y:\s*auto/.test(cssNoComment),
   '#czNav phải là phần tử cuộn THẬT bên trong khung — paintMore()/scroll listener đang nghe nó');
 ok(/\.mnav-scroll > #czNav > \*\s*\{[^}]*flex:\s*0 0 auto/.test(cssNoComment),
   'con của #czNav phải flex:0 0 auto — nếu không, nhóm cuối bị bóp dẹt (bệnh đã gặp)');
-/* 08/12/2026 (vòng 3): mục đang xem đổi từ “nền nhạt + viền” sang KHỐI SON ĐẶC
-   với mực tối (--on-acc). Ba dấu hiệu chồng nhau ở vòng 1–2 đọc ra như hàng bị
-   lỗi vẽ; một khối đặc cho panel đúng một điểm nhấn màu. Khoá cả hai vế: nền
-   --acc và mực --on-acc (nếu chỉ khoá nền thì chữ son trên nền son sẽ lọt). */
-ok(/\.mnav a\.on[^{]*\{[^}]*background:\s*var\(--acc\)/.test(cssNoComment)
-  && /\.mnav a\.on[^{]*\{[^}]*color:\s*var\(--on-acc\)/.test(cssNoComment),
-  'mục đang xem phải là khối nền --acc-soft + viền --acc-line (trạng thái isActive của shadcn)');
+/* 09/12/2026 — PHƯƠNG ÁN C “TẠP CHÍ” (chủ trang chốt sau mockup/sidebar-lab.html):
+   mục đang xem là CHỮ SON + VẠCH 2px, KHÔNG nền. Lịch sử ba vòng đã đi qua:
+   vòng 1 nền nhạt + viền + vạch 3px (ba dấu hiệu chồng nhau), vòng 3 khối son
+   đặc (thanh màu đè lên nhịp chữ). Khoá đúng hình khối hiện tại: color --acc và
+   background transparent. */
+ok(/\.mnav a\.on[^{]*\{[^}]*color:\s*var\(--acc\)/.test(cssNoComment)
+  && /\.mnav a\.on[^{]*\{[^}]*background:\s*transparent/.test(cssNoComment),
+  'mục đang xem phải là chữ --acc trên nền trong suốt (phương án C: chữ son + vạch 2px)');
 ok(!/\.mnav a\.on::before/.test(cssNoComment),
   'vạch 3px mép trái của mục đang xem phải bỏ — nó nằm ngoài đường bo và bị khung cuộn cắt');
 {
@@ -140,20 +141,22 @@ ok(!/\.mnav a\.on::before/.test(cssNoComment),
     'hai token nhịp phải còn đúng giá trị .25s/.15s — nới chúng là nới cả tệp');
 }
 const mnavPanel = (CSS.match(/\.mnav \{[\s\S]*?\n\s*transition: transform/) || [''])[0];
-ok(/border-right:\s*1px solid var\(--bd2\)/.test(mnavPanel),
-  'mép phải của panel phải dùng --bd2 (--bd trên --bg2 gần như vô hình)');
-ok(/border-radius:\s*0 14px 14px 0/.test(mnavPanel),
+/* 09/12/2026 (C): mép mảnh --bd trên nền #100d0b (nền đã tối hơn --bg2 nên
+   --bd đọc rõ; --bd2 dày là ngôn ngữ “thẻ nổi” của phương án A). */
+ok(/border-right:\s*1px solid var\(--bd\)/.test(mnavPanel),
+  'mép phải của panel phải dùng --bd (phương án C: mép mảnh trên nền tối hơn)');
+ok(/border-radius:\s*0\b/.test(mnavPanel),
   'panel phải bo góc hai bên phải (đọc như một tấm nổi, không phải cột cắt dọc màn hình)');
 /* 08/12/2026 · VÒNG 2 — “nhìn không khác gì” phải thành lỗi kiểm được.
    Chủ trang gửi ảnh chụp panel và nói “khác gì đâu”. Ba thứ dưới đây là phần
    NHÌN THẤY được của vòng 2; bài kiểm jsdom chỉ đọc được CSS nên khoá đúng ba
    khai báo, còn số đo bố cục thì đã đo bằng Chromium thật (xem ghi chú cuối). */
-ok(/\.mnav a\.on[^{]*\{[^}]*inset 3px 0 0 var\(--acc\)/.test(cssNoComment),
-  'mục đang xem phải có VẠCH SON 3px vẽ bằng box-shadow inset (vẽ bằng ::before là ra ngoài đường bo ⇒ bị khung cuộn cắt)');
-/* icon của mục đang xem phải dùng mực tối: bản cũ để var(--acc) ⇒ icon son trên
-   nền son, đo được gần như trùng màu nền (đã bắt tận mắt qua ảnh chụp Chromium). */
-ok(/\.mnav a\.on \.i\s*\{[^}]*color:\s*var\(--on-acc\)/.test(cssNoComment),
-  'icon của mục đang xem phải là mực tối (--on-acc), không phải --acc trên nền --acc');
+ok(/\.mnav a\.on[^{]*\{[^}]*inset 2px 0 0 var\(--acc\)/.test(cssNoComment),
+  'mục đang xem phải có VẠCH SON 2px vẽ bằng box-shadow inset (vẽ bằng ::before là ra ngoài đường bo ⇒ bị khung cuộn cắt)');
+/* công thức 09/12/2026: mục đang xem KHÔNG còn nền đặc nên icon dùng chính --acc
+   (son trên son chỉ là vấn đề khi có nền --acc). */
+ok(/\.mnav a\.on \.i\s*\{[^}]*color:\s*var\(--acc\)/.test(cssNoComment),
+  'icon của mục đang xem phải là --acc, cùng mực với chữ');
 /* 09/12/2026 — KHÔNG còn nút tìm trong panel (chủ trang: "bỏ phần search trong
    sidebar"). Việc tìm đã có ô trên thanh đầu + ⌘K. Khoá luôn sự VẮNG MẶT để
    không ai thêm lại một ô nhập thứ hai mà không nói.
@@ -165,7 +168,7 @@ ok(/\.mnav-scroll > #czNav > \.nav-grp:last-child\s*\{[^}]*margin-top:\s*auto/.t
 ok(/mnav-ft[^>]*>/.test(APP) === false || /'<div class="mnav-ft">'[\s\S]{0,400}czMnavId/.test(APP),
   'khối danh tính (#czMnavId) phải được vẽ TRONG .mnav-ft, không phải trên dải đầu');
 ok(!/\.mnav \.nav-cap::before/.test(cssNoComment),
-  'nhãn nhóm KHÔNG còn chấm son (::before) — vòng 3 thay bằng gạch ngắn ::after');
+  'nhãn nhóm KHÔNG còn chấm son (::before)');
 /* Đai thắt lưng theo chiều cao: phải có ĐỦ ba bậc và bậc cuối phải thấp hơn
    bậc đầu, nếu không thì “hết cuộn trên máy thấp” chỉ là lời nói. */
 const maxH = [...cssNoComment.matchAll(/@media \(max-height:\s*(\d+)px\)\s*\{/g)].map(m => +m[1]).sort((a, b) => b - a);
@@ -186,9 +189,10 @@ ok(/body:has\(#toasts \.toast\) \.mnav-scroll > #czNav \{[^}]*padding-bottom/.te
   'chỗ chừa cho toast phải nằm ở ĐÁY VÙNG CUỘN và bật bằng :has(#toasts .toast)');
 /* 08/12/2026 (vòng 3): nhãn nhóm BỎ vạch kẻ + chấm, thay bằng gạch ngắn ::after
    (vạch kẻ ở mọi nhóm biến panel thành bảng biểu — đúng phản hồi “quá xấu”). */
-ok(/\.mnav \.nav-cap::after\s*\{[^}]*height:\s*1px/.test(cssNoComment)
+ok(/\.mnav \.nav-cap \{[^}]*font-family:\s*var\(--font-head\)/.test(cssNoComment)
+  && /\.mnav \.nav-cap \{[^}]*text-transform:\s*none/.test(cssNoComment)
   && !/\.mnav \.nav-cap \{[^}]*border-top/.test(cssNoComment),
-  'nhãn nhóm phải dùng gạch ngắn ::after, KHÔNG dùng border-top (vạch kẻ ở mọi nhóm chia panel thành ô)');
+  'nhãn nhóm phải là CHỮ SERIF THƯỜNG (--font-head + text-transform:none) — phương án C, không border-top');
 ok(/#toTop \{ position: fixed; right: 18px; bottom: calc\(18px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(CSS),
   'nút "lên đầu" cũng phải né thanh home');
 ok(/@media \(pointer: coarse\) \{[^}]*\.mnav a, #czAuthM \{ min-height: 46px; \}/.test(CSS.replace(/\n/g, ' ')) ||

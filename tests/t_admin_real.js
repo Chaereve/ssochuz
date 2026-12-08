@@ -524,15 +524,21 @@ function confirmStrong(phrase) {
       'admin.html: .sidebar phải là flex column ba vùng (brand · scroll · foot)');
     ok(/\.side-foot\{[^}]*border-top:1px solid var\(--bd\)/.test(css),
       'admin.html: chân panel phải có vạch tóc ngăn với danh sách (SidebarFooter)');
-    /* 08/12/2026 (vòng 3): hàng đang chọn đổi sang KHỐI SON ĐẶC + mực tối, cùng
-       ngôn ngữ với drawer đọc. Kiểm cả nền, mực chữ và mực icon. */
-    ok(/\.nav-item\.on\{[^}]*background:var\(--acc\)/.test(css)
-      && /\.nav-item\.on\{[^}]*color:var\(--ink\)/.test(css),
-      'admin.html: hàng đang chọn phải là khối --acc + mực --ink (không phải nền nhạt + viền)');
-    ok(/\.nav-item\.on \.i\{[^}]*color:var\(--ink\)/.test(css),
-      'admin.html: icon của hàng đang chọn phải là mực tối (son trên nền son là tàng hình)');
-    ok(!/box-shadow:inset 2px 0 0 var\(--acc\)/.test(css),
-      'admin.html: vạch 2px mép trái của hàng đang chọn phải bỏ (nằm ngoài đường bo, đọc như lỗi vẽ)');
+    /* 09/12/2026 — PHƯƠNG ÁN C “TẠP CHÍ”: hàng đang chọn là CHỮ SON + VẠCH 2px,
+       KHÔNG nền, cùng ngôn ngữ với drawer đọc. */
+    ok(/\.nav-item\.on\{[^}]*background:transparent/.test(css)
+      && /\.nav-item\.on\{[^}]*color:var\(--acc\)/.test(css),
+      'admin.html: hàng đang chọn phải là chữ --acc trên nền trong suốt (phương án C)');
+    ok(/\.nav-item\.on\{[^}]*inset 2px 0 0 var\(--acc\)/.test(css),
+      'admin.html: hàng đang chọn phải có vạch son 2px (box-shadow inset)');
+    ok(/\.nav-item\.on \.i\{[^}]*color:var\(--acc\)/.test(css),
+      'admin.html: icon của hàng đang chọn phải là --acc');
+    /* Đã đảo chiều 09/12/2026: phương án C DÙNG lại vạch 2px (nhưng vẽ bằng
+       box-shadow inset nên nằm TRONG hàng). Lỗi cũ là vạch vẽ bằng ::before nằm
+       ngoài đường bo ⇒ bị khung cuộn cắt. Nay khoá đúng điều đó: có vạch, và
+       không có ::before vẽ vạch. */
+    ok(!/\.nav-item\.on::before/.test(css),
+      'admin.html: vạch 2px phải vẽ bằng box-shadow (không dùng ::before — nằm ngoài đường bo, bị khung cuộn cắt)');
     ok(/--acc-line:#/.test(css), 'admin.html: phải khai token --acc-line (viền hàng đang chọn)');
     /* vòng 3: nhãn nhóm dùng gạch ngắn ::after, KHÔNG vạch kẻ (vạch ở mọi nhóm
        biến panel thành bảng biểu — đúng phản hồi “quá xấu” của chủ trang). */
@@ -542,8 +548,11 @@ function confirmStrong(phrase) {
     /* `\.` không khớp `\n` nên không dùng lookbehind `(?:^|\})`; lấy khối đầu
        tiên rồi cắt theo dấu `}` — CSS ở đây là một dòng đã minify. */
     const ngBase = (css.match(/\.nav-group\+\.nav-group\{([^}]*)\}/) || [])[1] || '';
-    ok(/\.nav-group>\.lb::after\{[^}]*height:1px/.test(css),
-      'admin.html: nhãn nhóm phải có gạch ngắn ::after');
+    /* C: nhãn nhóm là chữ SERIF THƯỜNG (bỏ gạch ngắn — kẻ tóc dưới từng hàng mục
+       đã làm việc ngăn nhịp). */
+    ok(/\.nav-group>\.lb\{[^}]*font-family:var\(--head\)/.test(css)
+      && /\.nav-group>\.lb\{[^}]*text-transform:none/.test(css),
+      'admin.html: nhãn nhóm phải là chữ serif thường (--head + text-transform:none)');
     ok(ngBase !== '' && !/border-top/.test(ngBase),
       'admin.html: LUẬT GỐC .nav-group+.nav-group không được có border-top (thấy “' + ngBase.slice(0, 70) + '”)');
     const side = dom.window.document.querySelector('#sidebar');

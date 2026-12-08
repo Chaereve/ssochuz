@@ -129,7 +129,9 @@ ul,ol{margin:0;padding:0;list-style:none}
    DÍNH · phần giữa CUỘN · chân DÍNH. Mép phải dùng --bd2 thay --bd: --bd trên
    --bg2 là hai bậc tối sát nhau nên đường kẻ gần như vô hình, panel đọc thành
    "dán" vào nội dung thay vì một mặt phẳng riêng. */
-.sidebar{position:sticky;top:0;grid-column:1;grid-row:1;z-index:45;height:100vh;display:flex;flex-direction:column;background:var(--bg2);border-right:1px solid var(--bd2)}
+/* 09/12/2026 — PHƯƠNG ÁN C “TẠP CHÍ” (chủ trang chốt sau mockup/sidebar-lab.html):
+   nền sâu hơn, mép mảnh --bd, bỏ bo góc — bo góc + bóng là ngôn ngữ “thẻ nổi”. */
+.sidebar{position:sticky;top:0;grid-column:1;grid-row:1;z-index:45;height:100vh;display:flex;flex-direction:column;background:#100d0b;border-right:1px solid var(--bd)}
 .brand{display:flex;align-items:center;gap:10px;height:var(--top);flex:none;padding:0 12px 0 14px;border-bottom:1px solid var(--bd)}
 .brand .logo{display:inline-flex;align-items:center;gap:7px;min-width:0}
 .brand .logo .mark{display:block;height:17px;width:auto;flex:none}
@@ -147,22 +149,26 @@ ul,ol{margin:0;padding:0;list-style:none}
 .nav-group+.nav-group{margin-top:10px}
 /* vòng 3: nhãn nhóm KHÔNG vạch kẻ, có gạch ngắn nối sau chữ — cùng ngôn ngữ
    với sidebar đọc trong cz.css (panel không bị chia thành ô bảng biểu). */
-.nav-group>.lb{display:flex;align-items:center;gap:10px;margin:16px 0 4px;padding:0 10px;font-size:10px;letter-spacing:.14em}
-.nav-group>.lb::after{content:"";flex:1 1 auto;height:1px;background:var(--bd);opacity:.8}
+/* C: nhãn nhóm là chữ SERIF THƯỜNG, cùng họ font với tiêu đề web */
+.nav-group>.lb{display:block;margin:20px 0 6px;padding:0 8px;font-family:var(--head);font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--dim)}
+/* C: bỏ gạch ngắn sau nhãn — kẻ tóc dưới TỪNG HÀNG đã làm việc ngăn nhịp */
+.nav-group>.lb::after{content:none}
 .nav-group:first-child>.lb{margin-top:4px}
-.nav-item{display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:36px;padding:0 10px;border-radius:var(--r8);color:var(--mut);font:500 13px/1 var(--font);text-align:left;position:relative;white-space:nowrap;
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:36px;padding:0 8px;border-radius:0;border-bottom:1px solid var(--bd-soft);color:var(--mut);font:500 13px/1 var(--font);text-align:left;position:relative;white-space:nowrap;
   transition:background-color .15s ease,color .15s ease}
-.nav-item:hover{background:var(--surf2);color:var(--txt)}
+/* C: trỏ vào chỉ đổi mực — nền hover + kẻ tóc + vạch son là ba lớp chồng nhau */
+.nav-item:hover{background:transparent;color:var(--txt)}
 .nav-item .ic{width:18px;height:18px}
 /* Hàng đang chọn: nền son nhạt + viền son mảnh — BỎ vạch 2px ở mép trái. Vạch
    nằm ngoài đường bo của hàng nên phải chừa chỗ, và ở drawer nó đọc như "lỗi
    vẽ". Khối nền bo tròn + viền là tín hiệu "đang ở đây" của shadcn
    (SidebarMenuButton isActive), đọc được cả khi không phân biệt được độ đậm. */
-/* vòng 3: mục đang xem là KHỐI SON ĐẶC, mực tối — cùng ngôn ngữ với drawer đọc.
-   Trước: nền 12% + viền 34% ⇒ ba dấu hiệu chồng nhau, đọc ra như hàng lỗi vẽ. */
-.nav-item.on{background:var(--acc);color:var(--ink);font-weight:700;box-shadow:none}
-.nav-item.on .i{color:var(--ink)}
-.nav-item.on:hover{background:var(--acc);color:var(--ink)}
+/* PHƯƠNG ÁN C: mục đang xem là CHỮ SON + VẠCH 2px, không nền — cùng ngôn ngữ
+   với drawer đọc (bỏ khối son đặc của vòng 3: nó là thanh màu duy nhất trong
+   panel và đè lên nhịp chữ của mục lục). */
+.nav-item.on{background:transparent;color:var(--acc);font-weight:700;box-shadow:inset 2px 0 0 var(--acc)}
+.nav-item.on .i{color:var(--acc)}
+.nav-item.on:hover{background:transparent;color:var(--acc)}
 .nav-item .ct{margin-left:auto;flex:none;min-width:20px;height:18px;padding:0 5px;border-radius:99px;background:var(--surf3);color:var(--mut);font:600 10px/18px var(--mono);text-align:center}
 .nav-item.on .ct,.nav-item .ct.hot{background:var(--acc);color:var(--ink)}
 .nav-item.gated{color:var(--dim)}
@@ -737,13 +743,13 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
 @media (max-height:800px){
   .side-scroll{padding:6px 10px 8px}
   .nav-item{min-height:32px}
-  .nav-group>.lb{margin:7px 0 3px}
+  .nav-group>.lb{margin:7px 0 3px;font-size:12px}
   .nav-group+.nav-group{margin-top:7px}
 }
 /* 08/12/2026: bậc đổi từ 700 → 740px vì đo ở 1280x720 còn tràn 14px. */
 @media (max-height:740px){
   .nav-item{min-height:26px;font-size:13px}
-  .nav-group>.lb{margin:3px 0 1px;font-size:10px}
+  .nav-group>.lb{margin:3px 0 1px;font-size:11px}
   .nav-group+.nav-group{margin-top:3px}
   .side-scroll{padding:3px 10px 4px}
   .side-foot{padding-top:5px}
@@ -904,7 +910,11 @@ body.sim360 .demo{right:auto;left:calc(50% + 180px);max-height:70vh}
 /* cùng ba bậc cho CỬA SỔ HẸP nhưng dùng chuột (thu nhỏ cửa sổ trên desktop):
    luật .nav-item{min-height:44px} nằm trong @media (max-width:600px) nên nó áp
    cho cả người dùng chuột — đo được 44px ở cửa sổ 390x844, tràn 69px. */
-@media (max-width:600px) and (max-height:860px){ .app .nav-item{min-height:38px} }
+/* 09/12/2026: nhãn nhóm kiểu serif (phương án C) cao hơn nhãn 10px IN HOA cũ
+   ~2px/nhãn ⇒ drawer điện thoại 390x844 tràn 33px. Hạ thêm một nấc ở đúng khổ
+   này (giữ 36px ≥ vùng chạm tối thiểu của chính admin), không bỏ mục nào. */
+@media (max-width:900px) and (max-height:880px){ .app .nav-item{min-height:34px} }
+@media (max-width:600px) and (max-height:860px){ .app .nav-item{min-height:34px} }
 @media (max-width:600px) and (max-height:760px){ .app .nav-item{min-height:34px} }
 @media (max-width:600px) and (max-height:660px){ .app .nav-item{min-height:30px} }
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.001ms!important;transition-duration:.001ms!important}}
