@@ -76,7 +76,21 @@
    Admin (.v2aside/.v2nav-group/.admin-nav-label) áp CÙNG số đo.
    cz.css đổi ⇒ ?v= cz.css + cz-reader.css đổi theo (t_css_split khoá bằng nhau).
    admin.css đổi ⇒ build_admin tự tính hash, không khai ở đây. */
-var CZ_SW_VER = '20261207s1';
+/* v64 (07/12/2026): DRAWER — bản shadcn thuần đọc thành "sơ sài" trên ảnh chủ
+   trang gửi. Ba lỗi thấy trong ảnh, ba chỗ sửa:
+     1. CHÂN PANEL KHÔNG GHIM ĐÁY. "Đăng nhập" đứng ngay dưới danh sách, để trống
+        40% bên dưới. Thiếu `margin-top: auto` trên .mnav-ft. Nay ghim đáy thật.
+     2. MỤC ĐANG XEM VÔ HÌNH. bg accent của shadcn quá nhạt trên nền tối đặc thù
+        của ssochuz. Nay nền nhấn + chữ sáng + icon màu + vạch 2px TRONG hàng
+        (không đặt left âm như bản từng bị khung cuộn cắt).
+     3. PANEL MỞ Ở TƯ THẾ ĐÃ CUỘN. "My Space" + nhãn "Khám phá" trôi khỏi tầm
+        nhìn, danh sách bắt đầu bằng vạch kẻ lửng giữa trời. Nay openMenu đặt
+        scrollTop = 0, và thêm [data-more-top] để mép trên có dải mờ báo "còn
+        phần phía trên" khi người dùng tự cuộn.
+   Kèm: icon mang sắc riêng theo NHÓM (hồng/xanh/tím) để 10 mục không đọc thành
+   một khối chữ nhạt; panel desktop rộng 272px (nhãn tiếng Việt dài hơn nhãn
+   tiếng Anh của shadcn). cz.css đổi ⇒ ?v= cz.css + cz-reader.css đổi theo. */
+var CZ_SW_VER = '20261207d1';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -105,10 +119,10 @@ var PRECACHE = [
   '/profile',
   '/cz-space.js?v=20261012n',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261207s1',
+  '/cz.css?v=20261207d1',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261207s1',
+  '/cz-reader.css?v=20261207d1',
   '/cz-app.js?v=20261201a8',
   '/cz-home.js?v=20261206s1',
   '/cz-sched.js?v=20261206s1',

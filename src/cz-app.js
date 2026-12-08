@@ -2581,15 +2581,25 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
        hiện dải mờ ở mép dưới (xem .mnav > nav::after). Không có nó thì panel
        cắt ngang một mục mà người dùng không biết còn cuộn được — đúng cảm giác
        "vô duyên" khi mở menu. */
+    /* Hai dấu: [data-more] báo còn mục BÊN DƯỚI, [data-more-top] báo đã cuộn
+       khỏi phần ĐẦU. Thiếu dấu thứ hai thì khi cuộn xuống, danh sách bắt đầu
+       bằng một vạch kẻ lửng giữa trời và người dùng tưởng menu thiếu mục —
+       đúng ảnh chủ trang gửi (My Space + nhãn "Khám phá" đã trôi đi mất). */
     function paintMore() {
       var nv = mnav.querySelector('#czNav');
       if (!nv) return;
-      var more = (nv.scrollTop + nv.clientHeight) < (nv.scrollHeight - 2);
-      nv.setAttribute('data-more', more ? '1' : '0');
+      nv.setAttribute('data-more', (nv.scrollTop + nv.clientHeight) < (nv.scrollHeight - 2) ? '1' : '0');
+      nv.setAttribute('data-more-top', nv.scrollTop > 2 ? '1' : '0');
     }
     function openMenu() {
       mnav.classList.add('slid', 'on');
       paintMenu();
+      /* MỞ PANEL LUÔN TỪ ĐẦU DANH SÁCH. Ảnh chủ trang gửi cho thấy panel mở ra
+         ở tư thế đã cuộn: "My Space" và nhãn "Khám phá" trôi khỏi tầm nhìn, danh
+         sách bắt đầu bằng một vạch kẻ lửng giữa trời ⇒ đọc thành "menu thiếu
+         mục". Đặt scrollTop = 0 bảo đảm lần mở nào cũng thấy đủ từ mục đầu. */
+      var nv0 = mnav.querySelector('#czNav');
+      if (nv0) nv0.scrollTop = 0;
       paintMore();
       /* tô sáng mục đang đọc đúng lúc panel mở (thay cho listener scroll cũ) */
       if (host._navRefresh) host._navRefresh();

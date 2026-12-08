@@ -660,10 +660,50 @@ body.nav-open { overflow: hidden; }
 .mnav-idtx span { display: block; font-size: 12px; color: var(--dim);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* --- SidebarFooter: ghim đáy, không vạch kẻ (tách bằng khoảng trắng) ------ */
-.mnav-ft { display: flex; flex-direction: column; gap: 4px;
-  margin: 0; padding: 8px calc(8px) calc(8px + env(safe-area-inset-bottom, 0px));
-  border-top: 0; }
+/* --- SidebarFooter: GHIM ĐÁY -------------------------------------------------
+   Ảnh chủ trang gửi cho thấy "Đăng nhập" nằm ngay dưới danh sách, để trống 40%
+   chiều cao bên dưới — đó là cái đọc thành "sơ sài". Nguyên nhân: .mnav-ft là
+   flex item KHÔNG có margin-top:auto, nên nó đứng sát phần trên thay vì bị đẩy
+   xuống đáy panel. `margin-top: auto` là dòng duy nhất tạo ra thứ tự đúng:
+   header (trên) → nav (giãn hết phần còn lại) → footer (dính đáy).
+   Vạch kẻ rất nhạt + đệm dày để chân panel đọc thành một khối riêng, không lơ
+   lửng như bản trước. */
+.mnav-ft { display: flex; flex-direction: column; gap: 2px; margin-top: auto;
+  padding: 10px 8px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--bd-soft); }
+
+/* --- MỤC ĐANG XEM phải NỔI RÕ --------------------------------------------
+   Ảnh chụp: đang ở "Thư viện" mà nó trông y hệt các mục khác — shadcn dùng
+   bg accent rất nhạt nên trên nền tối của ssochuz gần như vô hình. Nay dùng
+   đúng ngôn ngữ "đang ở đâu" của cả tĩnh: nền nhấn + CHỮ SÁNG + ICON MÀU NHẤN
+   + một vạch 2px ở mép trái (vạch này nằm TRONG hàng nên không bị khung cuộn
+   cắt như bản cũ đặt left:-6px). */
+.mnav a.on { background: var(--acc-soft); color: var(--txt); font-weight: 600; }
+.mnav a.on .i { color: var(--acc); }
+.mnav a.on::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px;
+  width: 2px; border-radius: 99px; background: var(--acc); }
+
+/* --- ICON: cho mỗi mục một nhịp màu riêng --------------------------------
+   Bản shadcn thuần để icon cùng một màu xám ⇒ danh sách 10 mục đọc thành một
+   khối chữ nhạt, "sơ sài". Nay icon mang sắc riêng theo NHÓM (không theo từng
+   mục, để không thành rối): My Space hồng nhấn, Khám phá xanh lam, Danh sách
+   tím nhạt. Chỉ đổi màu, không đổi cỡ — nhịp 16px giữ nguyên. */
+.mnav .nav-grp:nth-of-type(1) .i { color: var(--acc); }
+.mnav .nav-grp:nth-of-type(2) .i { color: #8ab4d8; }
+.mnav .nav-grp:nth-of-type(3) .i { color: #b3a3e0; }
+.mnav a:hover .i { filter: brightness(1.18); }
+.mnav a.on .i { filter: none; }
+
+/* --- ĐÁNH DẤU PHẦN CÒN CUỘN ĐƯỢC ----------------------------------------
+   Ảnh chụp cho thấy danh sách đã bị cuộn xuống (My Space và nhãn "Khám phá"
+   trôi khỏi tầm nhìn) mà KHÔNG có dấu hiệu gì — người dùng thấy danh sách bắt
+   đầu bằng một vạch kẻ lửng giữa trời, đọc thành "menu thiếu mục".
+   Nay mép trên cũng có dải mờ như mép dưới (JS bật [data-more-top]). */
+.mnav > nav::before { content: ""; position: sticky; top: -4px; display: block;
+  height: 10px; margin-bottom: -10px; pointer-events: none; opacity: 0;
+  background: linear-gradient(to bottom, var(--bg2), transparent);
+  transition: opacity .18s var(--ease-soft); }
+.mnav > nav[data-more-top="1"]::before { opacity: 1; }
 
 /* --- Vùng chạm trên máy cảm ứng ------------------------------------------- */
 /* 32px là chiều cao THỊ GIÁC của shadcn. Trên ngón tay thì quá nhỏ — t_nav_drawer
@@ -672,19 +712,16 @@ body.nav-open { overflow: hidden; }
   .mnav a, #czAuthM { min-height: 44px; padding: 0 10px; }
   .mnav .nav-grp { gap: 2px; }
   .mnav .nav-cap { height: 36px; }
+  .mnav a.on::before { top: 11px; bottom: 11px; }
 }
 
 /* --- Bề rộng theo khổ: đúng hai số của shadcn (16rem / 18rem) ------------- */
 @media (min-width: 900px) {
-  .mnav { width: 256px; }   /* SIDEBAR_WIDTH = 16rem */
+  .mnav { width: 272px; }   /* rộng hơn 16rem một nhịp: nhãn tiếng Việt dài hơn */
 }
 @media (max-width: 899px) {
   .mnav { width: min(88vw, 288px); }   /* SIDEBAR_WIDTH_MOBILE = 18rem */
 }
-/* Chưa có /api/stats ⇒ ẩn mục "Ranking": không đưa người đọc tới mục rỗng.
-   PHẢI có .mnav ở đầu bộ chọn: luật `.mnav a { display: flex }` ở khối drawer
-   có độ ưu tiên cao hơn `body.rank-off #czNav a` — thiếu .mnav là mục Ranking
-   vẫn hiện dù body có rank-off (t_ranking bắt đúng lỗi này). */
 body.rank-off .mnav a[data-k="rank"] { display: none; }
 /* scrim: lớp tối phủ nội dung, bấm vào là đóng.
    KHÔNG backdrop-filter (luật số 3 ở đầu tệp): đây là lớp phủ TOÀN màn hình, mờ
