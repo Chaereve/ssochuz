@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="vi" data-v="A">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ngăn nhóm trong sidebar — 3 cách</title>
+<style>
+  :root { --bg:#0b0908; --surf:#141110; --surf2:#1b1715; --bd:rgba(255,240,220,.13);
+          --mut:#a89d8d; --dim:#8a8174; --txt:#f2ebe0; --acc:#e0859b; --on-acc:#231015;
+          --font-head:'Literata','Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,'Times New Roman',serif; }
+  * { box-sizing: border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--txt);
+    font:14px/1.5 'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif; }
+  header { padding:22px 26px 6px; }
+  h1 { margin:0 0 4px; font-family:var(--font-head); font-size:19px; font-weight:600; letter-spacing:-.01em; }
+  p.sub { margin:0; color:var(--dim); font-size:13px; max-width:74ch; }
+  .row { display:flex; gap:26px; padding:20px 26px 32px; align-items:flex-start; flex-wrap:wrap; }
+  figure { margin:0; }
+  figcaption { margin:10px 0 8px; font-family:var(--font-head); font-size:14px; font-weight:600; }
+  figcaption b { color:var(--acc); font-weight:600; }
+  figcaption span { display:block; font-family:inherit; font-size:12px; font-weight:400;
+    color:var(--dim); margin-top:3px; max-width:330px; line-height:1.45; }
+  .stage { width:330px; height:700px; border:1px solid var(--bd); border-radius:12px; overflow:hidden; background:#000; }
+  iframe { width:330px; height:700px; border:0; display:block; }
+  .note { padding:0 26px 34px; color:var(--dim); font-size:12.5px; max-width:80ch; }
+  .note code { color:var(--mut); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ngăn nhóm trong sidebar — 3 cách</h1>
+  <p class="sub">Ba khung dưới là <b>drawer thật</b> của web (nạp từ <code>/</code>), chỉ khác đúng một chỗ:
+     cách đánh dấu ranh giới nhóm. Mọi thứ khác — chữ, hàng 44px, vạch son mục đang xem, chân panel — giữ nguyên.</p>
+</header>
+
+<div class="row">
+  <figure>
+    <figcaption><b>A · Không kẻ gì</b> — chỉ khoảng trắng 26px + nhãn serif
+      <span>Không có đường nào để “kì cục”. Ranh giới nhóm do nhãn và khoảng trắng lo; tạp chí thật cũng làm vậy.</span>
+    </figcaption>
+    <div class="stage"><iframe data-v="A" src="/" title="Cách A"></iframe></div>
+  </figure>
+
+  <figure>
+    <figcaption><b>B · Kẻ DÍNH VÀO NHÃN</b> — đường chạy từ sau chữ nhãn ra mép
+      <span>Đường kẻ thuộc về cái nhãn, không lơ lửng dưới hàng cuối. Mắt đọc “Khám phá ———”, biết ngay đây là đầu nhóm.</span>
+    </figcaption>
+    <div class="stage"><iframe data-v="B" src="/" title="Cách B"></iframe></div>
+  </figure>
+
+  <figure>
+    <figcaption><b>C · Vạch NGẮN TRÊN ĐẦU NHÓM</b> — 28px, nằm trên nhãn
+      <span>Một vạch ngắn đặt TRÊN nhãn như đầu đề mục trong tạp chí. Không cắt ngang cột chữ, không chạm icon.</span>
+    </figcaption>
+    <div class="stage"><iframe data-v="C" src="/" title="Cách C"></iframe></div>
+  </figure>
+</div>
+
+<div class="note">
+  Cách nào cũng <b>bỏ</b> đường kẻ dưới hàng cuối của nhóm (thứ đang bị “kì cục”): nó nằm ngay dưới
+  “Bốc bài” chứ không dính vào nhãn phía trên, nên đọc ra như gạch chân của một mục bị vô hiệu.
+</div>
+
+<script>
+/* Nạp drawer THẬT vào từng khung rồi chỉ tiêm đúng luật ranh giới nhóm.
+   Dùng iframe cùng nguồn ⇒ không có bản sao CSS/markup nào trong tệp này,
+   nên trang lab không bao giờ lệch khỏi web thật. */
+(function () {
+  var V = {
+    A: '',
+    B: [
+      '.mnav #czNav .nav-grp > a:last-of-type{border-bottom:0 !important}',
+      '.mnav .nav-cap{align-items:center !important;gap:10px !important;display:flex !important}',
+      '.mnav .nav-cap::after{content:"" !important;flex:1 1 auto !important;height:1px !important;',
+      'background:var(--bd) !important;opacity:1 !important}'
+    ].join(''),
+    C: [
+      '.mnav #czNav .nav-grp > a:last-of-type{border-bottom:0 !important}',
+      '.mnav .nav-cap{position:relative !important}',
+      '.mnav .nav-cap::before{content:"" !important;display:block !important;width:28px !important;',
+      'height:1px !important;background:var(--bd) !important;margin:0 0 9px !important}'
+    ].join('')
+  };
+  var frames = [].slice.call(document.querySelectorAll('iframe'));
+  frames.forEach(function (f) {
+    f.addEventListener('load', function () {
+      var d = f.contentDocument; if (!d) return;
+      var v = f.getAttribute('data-v');
+      if (V[v]) { var st = d.createElement('style'); st.textContent = V[v]; d.head.appendChild(st); }
+      var burger = d.querySelector('#czBurger');
+      if (burger) burger.click();
+      /* đo để chắc cả ba khung vẫn vừa khít, không khung nào phải cuộn */
+      setTimeout(function () {
+        var sc = d.querySelector('.mnav-scroll');
+        f.setAttribute('data-over', sc ? Math.max(0, sc.scrollHeight - sc.clientHeight) : 'n/a');
+      }, 700);
+    });
+  });
+})();
+</script>
+</body>
+</html>
