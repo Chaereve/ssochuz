@@ -154,11 +154,16 @@ ok(/\.mnav a\.on[^{]*\{[^}]*inset 3px 0 0 var\(--acc\)/.test(cssNoComment),
    nền son, đo được gần như trùng màu nền (đã bắt tận mắt qua ảnh chụp Chromium). */
 ok(/\.mnav a\.on \.i\s*\{[^}]*color:\s*var\(--on-acc\)/.test(cssNoComment),
   'icon của mục đang xem phải là mực tối (--on-acc), không phải --acc trên nền --acc');
-/* nút tìm trong panel: phải có trong markup và phải mở bảng tìm CÓ SẴN. */
-ok(/id="czMnavSearch"/.test(APP) && /mSearch\.addEventListener\('click', function \(\) \{ closeMenuNav\(\); openJump\(\); \}\)/.test(APP),
-  'nút tìm trong panel phải đóng drawer rồi mới mở openJump (hai lớp phủ cùng lúc ⇒ bẫy Tab giữ focus trong panel)');
-ok(/\.mnav-search \{[^}]*background:\s*var\(--surf2\)/.test(cssNoComment),
-  '.mnav-search phải có nền --surf2 (một “ô” điều khiển, không phải hàng chữ)');
+/* 09/12/2026 — KHÔNG còn nút tìm trong panel (chủ trang: "bỏ phần search trong
+   sidebar"). Việc tìm đã có ô trên thanh đầu + ⌘K. Khoá luôn sự VẮNG MẶT để
+   không ai thêm lại một ô nhập thứ hai mà không nói.
+   Và: My Space phải ở CUỐI, khối danh tính phải nằm trong chân panel. */
+ok(!/mnav-search/.test(APP) && !/\.mnav-search/.test(cssNoComment),
+  'panel KHÔNG còn nút tìm (.mnav-search) — tìm nằm ở thanh đầu và ⌘K');
+ok(/\.mnav-scroll > #czNav > \.nav-grp:last-child\s*\{[^}]*margin-top:\s*auto/.test(cssNoComment),
+  'nhóm cuối (My Space) phải được đẩy xuống đáy vùng cuộn bằng margin-top:auto');
+ok(/mnav-ft[^>]*>/.test(APP) === false || /'<div class="mnav-ft">'[\s\S]{0,400}czMnavId/.test(APP),
+  'khối danh tính (#czMnavId) phải được vẽ TRONG .mnav-ft, không phải trên dải đầu');
 ok(!/\.mnav \.nav-cap::before/.test(cssNoComment),
   'nhãn nhóm KHÔNG còn chấm son (::before) — vòng 3 thay bằng gạch ngắn ::after');
 /* Đai thắt lưng theo chiều cao: phải có ĐỦ ba bậc và bậc cuối phải thấp hơn

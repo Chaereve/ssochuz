@@ -414,6 +414,10 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
       soLink: $$('#czNav a').length,
       thuTu: $$('#czNav a').map(a => a.getAttribute('data-k')),
       nhom: Object.fromEntries(['space', 'home', 'dice', 'authors', 'couples', 'genres', 'series'].map(k => [k, grpOf(k)])),
+      /* 09/12/2026 — My Space xuống CUỐI (lối vào cá nhân, không phải mục khám
+         phá) và nằm sát cụm tài khoản ở chân panel. Khoá thứ tự ở đây để nó
+         không lặng lẽ nhảy lại lên đầu. */
+      spaceCuoi: (($$('#czNav a').pop() || {}).getAttribute ? $$('#czNav a').pop().getAttribute('data-k') : ''),
       roleGroup: $$('#czNav .nav-grp[role="group"]').length,
       laybId: $$('#czNav .nav-grp[role="group"]').every(g => !!doc.getElementById(g.getAttribute('aria-labelledby'))),
       mySpaceKhongNhan: grpOf('space') === ''
@@ -431,6 +435,8 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
     ['library', 'new', 'rank', 'sched'].forEach(k => { if (grpOf(k) !== '') errors.push('mục anchor cũ ' + k + ' không được nằm trong nhóm có nhãn nữa'); });
     if ($('#czNav a[data-k="library"], #czNav a[data-k="new"], #czNav a[data-k="rank"], #czNav a[data-k="sched"]')) errors.push('sidebar không còn mục Thư viện/Mới cập nhật/Ranking/Lịch (đã gộp vào Trang chủ)');
     if (!out.navNhom.mySpaceKhongNhan) errors.push('My Space đứng riêng, không thuộc nhóm có nhãn');
+    if (out.navNhom.spaceCuoi !== 'space') errors.push('My Space phải là mục CUỐI sidebar (thấy ' + out.navNhom.spaceCuoi + ')');
+    if (!$('.mnav-ft #czMnavId')) errors.push('khối danh tính phải nằm trong chân panel (.mnav-ft), không phải trên dải đầu');
     if (out.navNhom.roleGroup !== 2 || !out.navNhom.laybId) errors.push('nhóm có nhãn phải là role=group với aria-labelledby trỏ tới .nav-cap thật');
   }
 

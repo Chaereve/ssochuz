@@ -477,26 +477,9 @@ body.nav-open { overflow: hidden; }
    panel: nó cắt panel thành hai hộp và làm hàng đầu nặng như thanh công cụ.
    Nay dải đầu chỉ là logo + nút X trên nền panel, THẤP HƠN thanh trên (44px)
    để panel đọc là một khối liền chứ không phải bản sao của thanh đầu. */
-.mnav-hd { display: flex; align-items: center; gap: 10px; height: 52px; flex: none;
-  padding: 6px 12px 0; margin: 0; background: transparent; border: 0; }
+.mnav-hd { display: flex; align-items: center; gap: 10px; height: var(--hdr-h); flex: none;
+  padding: 0 12px; margin: 0; background: transparent; border: 0; }
 .mnav-brand { font-size: 15px; }
-/* 08/12/2026 (vòng 3) — NÚT TÌM trong panel: một “ô” nền --surf2 bo 10px, chữ mờ
-   như placeholder, kbd ⌘K dồn phải. Đây là thứ duy nhất trong panel trông như
-   điều khiển, nên nó tách hẳn phần điều hướng ra khỏi phần thương hiệu. */
-.mnav-search { display: flex; align-items: center; gap: 10px; flex: none; box-sizing: border-box;
-  margin: 2px 12px 12px; padding: 0 10px; min-height: 38px; height: 38px;
-  border: 1px solid var(--bd); border-radius: 10px; background: var(--surf2);
-  color: var(--dim); font: inherit; font-size: 13px; font-weight: 500; text-align: left;
-  cursor: pointer; transition: border-color .15s var(--ease-soft), background-color .15s var(--ease-soft), color .15s var(--ease-soft); }
-.mnav-search:hover { border-color: var(--bd2); background: var(--surf3); color: var(--mut); }
-.mnav-search:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 2px var(--ring-halo); }
-.mnav-search .i { width: 16px; height: 16px; flex: none; color: var(--dim); }
-.mnav-search > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mnav-kbd { flex: none; white-space: nowrap; padding: 2px 6px; border: 1px solid var(--bd); border-radius: 5px;
-  font: 600 10.5px/1.4 var(--font-mono); color: var(--dim); background: var(--bg2); }
-/* chữ dài hơn khung thì cắt bằng ellipsis, KHÔNG xuống dòng: một nút cao hai
-   dòng trong danh sách dọc đọc ra là lỗi bố cục. */
-@media (max-width: 380px) { .mnav-search { margin-left: 10px; margin-right: 10px; } }
 /* ảnh khoá chữ cao 1em ⇒ rộng ~107px */
 .mnav-x { margin-left: auto; display: grid; place-items: center; width: 34px; height: 34px; flex: none;
   border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--mut); cursor: pointer;
@@ -558,8 +541,11 @@ body.nav-open { overflow: hidden; }
 /* Danh tính trong drawer (§1.38): cùng ngôn ngữ với .amtop của menu tài khoản —
    ảnh tròn, tên đậm, email mờ. Là KHỐI TĨNH (không link/nút) nên không tạo lối vào
    trùng và không đổi số mục điều hướng. */
-.mnav-id { display: flex; align-items: center; gap: 10px; padding: 2px 8px 11px;
-  margin-bottom: 9px; border-bottom: 1px solid var(--bd); }
+/* 09/12/2026 — danh tính nay nằm TRONG chân panel (.mnav-ft), ngay trên nút
+   Đăng xuất. Đệm ngang 6px cho thẳng trục với hàng mục (chân panel đệm 7px +
+   hàng mục tự đệm 10 ⇒ mực icon ở x≈23, trùng các hàng phía trên). */
+.mnav-id { display: flex; align-items: center; gap: 10px; padding: 2px 6px 10px;
+  margin-bottom: 6px; border-bottom: 1px solid var(--bd); }
 .mnav-id img, .mnav-id .ava { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex: none; }
 .mnav-id .ava { display: grid; place-items: center; background: var(--acc-soft); color: var(--acc);
   font-weight: 800; font-size: 15px; }
@@ -611,6 +597,20 @@ body.nav-open { overflow: hidden; }
 /* gạch ngắn nối sau nhãn: chạy từ sau chữ tới mép phải của vùng nội dung */
 .mnav .nav-cap::after { content: ""; flex: 1 1 auto; height: 1px; background: var(--bd);
   opacity: .8; }
+/* 09/12/2026 — MY SPACE XUỐNG SÁT KHU TÀI KHOẢN (chủ trang: "điều chỉnh vị trí
+   my space + account"). Bố cục cũ để My Space ĐẦU danh sách: một lối vào cá
+   nhân nằm trên cả điều hướng, và vì nhóm này không có nhãn nên nó trông lạc
+   lõng (một hàng trơ trước một gạch ngắn). Nay đẩy xuống ĐÁY vùng cuộn bằng
+   margin-top:auto, sát ngay trên chân panel (tài khoản · Đăng xuất) ⇒ panel đọc
+   thành ba tầng: thương hiệu · điều hướng · CỦA TÔI.
+   margin-top:auto là cách duy nhất ở đây: #czNav là flex column, các nhóm là
+   flex item flex:0 0 auto, nên auto margin trên item đầu/cuối đẩy nó xuống đáy
+   mà không cần position hay thêm phần tử.
+   Thuần TRÌNH TỰ HIỂN THỊ — không đổi thứ tự DOM, nên bàn phím và máy đọc vẫn
+   đi theo NAV y như cũ. */
+/* My Space là nhóm KHÔNG NHÃN và đứng CUỐI NAV ⇒ đẩy nhóm cuối xuống đáy vùng
+   cuộn. Dùng :last-child để không phụ thuộc việc My Space là mục thứ mấy. */
+.mnav-scroll > #czNav > .nav-grp:last-child { margin-top: auto; }
 /* Vòng 2: MỘT nguồn duy nhất cho vạch ngăn nhóm là .nav-cap (nhãn nào cũng có
    vạch). Bỏ hẳn luật .is-next ở đây — trước có HAI luật .is-next (một ở trên,
    một ở dưới) cùng khai border/margin cho cùng phần tử, cái sau đè cái trước,

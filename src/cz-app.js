@@ -2294,10 +2294,14 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
          mười mục, bốn trong đó (Thư viện, Mới cập nhật, Ranking, Lịch ra chương)
          chỉ là anchor của trang chủ ⇒ panel cao ~755px, phải cuộn ở mọi máy
          thấp hơn 780px mà mắt không thấy hết danh sách.
-         Nay: My Space · Trang chủ · bốn mục có trang riêng, cao ~= 671px.
          Không mất lối vào nào: bốn khối ấy vẫn nằm trên trang chủ, và chính mục
-         "Trang chủ" dẫn tới đó. */
-      { k: 'space', label: 'My Space', i: 'shelf', h: '/my-space' },
+         "Trang chủ" dẫn tới đó.
+         09/12/2026 — MY SPACE XUỐNG CUỐI: nó là lối vào CÁ NHÂN, không phải một
+         mục khám phá. Đứng đầu danh sách thì nó nằm trên cả điều hướng và (vì
+         không có nhãn nhóm) trông lạc lõng trước một gạch ngắn. Nay nó ở cuối,
+         sát cụm tài khoản ở chân panel (.mnav-ft) ⇒ panel ba tầng: thương hiệu ·
+         khám phá/danh sách · CỦA TÔI. Chỉ đổi THỨ TỰ trong NAV (DOM = NAV), nên
+         bàn phím và máy đọc đi đúng thứ tự mắt thấy. */
       { k: 'home', label: 'Trang chủ', i: 'home', h: '/', grp: 'Khám phá' },
       /* “Bốc bài” là TRANG RIÊNG nên chỉ có một lối vào: tab này. Trước đây
          trang chủ còn một nút “Hôm nay đọc gì?” nữa — hai chỗ cùng dẫn một
@@ -2312,7 +2316,8 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       { k: 'genres', label: 'Thể loại', i: 'tag', h: '/the-loai/', tip: 'Thể loại — mọi thể loại và số truyện', grp: 'Danh sách' },
       /* Vòng 17: trang "Chuyển thể Series" trước chỉ vào được bằng nút Xem thêm
          ở trang chủ; nay có một lối riêng trong sidebar như các mục duyệt khác. */
-      { k: 'series', label: 'Chuyển thể Series', i: 'film', h: '/chuyen-the', tip: 'Chuyển thể Series — tuyển tập do chủ trang chọn', grp: 'Danh sách' }
+      { k: 'series', label: 'Chuyển thể Series', i: 'film', h: '/chuyen-the', tip: 'Chuyển thể Series — tuyển tập do chủ trang chọn', grp: 'Danh sách' },
+      { k: 'space', label: 'My Space', i: 'shelf', h: '/my-space' }
     ];
     /* Khoá 'home' của mục "Trang chủ" là thứ mountShell ở cz-home.js vẫn gửi
        ({ active: 'home' }) — trước đây không mục nào mang khoá đó nên trang chủ
@@ -2409,23 +2414,13 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
           '<span class="logo mnav-brand">' + MARK() + '</span>' +
           '<button class="mnav-x" id="czMnavX" type="button" aria-label="Đóng menu">' + icon('x', 'i-s') + '</button>' +
         '</div>' +
-        /* 08/12/2026 (vòng 3) — TÌM KIẾM NGAY TRONG PANEL. Chủ trang thấy "quá xấu";
-           một lý do là panel chỉ có logo rồi một cột chữ dài, không có gì để mắt
-           bám vào và không có lối tắt (ô tìm thật nằm tận thanh trên). Đây là NÚT
-           mở đúng bảng tìm ⌘K có sẵn (openJump) — không thêm ô nhập thứ hai nên
-           không có nguy cơ hai nơi cùng gõ một cụm từ. Là <button> nên bẫy Tab
-           đếm nó như mọi focusable khác của hộp thoại.
-           MODK đã là "⌘K" hoặc "Ctrl K" nên KHÔNG nối thêm K nữa.
-           CẢNH BÁO: không chèn chú thích vào GIỮA các toán hạng nối chuỗi — mọi
-           thứ sau dấu `+` bị cắt khỏi biểu thức, phần dư thành NaN và panel in ra
-           chữ "NaN" (đã mắc đúng lỗi này một lần). */
-        '<button class="mnav-search" id="czMnavSearch" type="button">' +
-          icon('search', 'i-s') + '<span>Tìm truyện, tác giả, couple…</span>' +
-          '<kbd class="mnav-kbd">' + MODK + '</kbd>' +
-        '</button>' +
-        /* danh tính người dùng (vẽ trong paintAuth): bản cũ chỉ có nút Đăng xuất
-           ở cuối, nên mở menu ra không biết mình đang đăng nhập bằng tài khoản nào */
-        '<span id="czMnavId"></span>' +
+        /* 09/12/2026 — BỎ nút tìm trong panel theo yêu cầu chủ trang ("bỏ phần
+           search trong sidebar"). Việc tìm đã có hai lối sẵn: ô tìm trên thanh
+           đầu và ⌘K/Ctrl+K mở bảng tìm. Panel giờ chỉ còn thương hiệu → danh
+           sách → tài khoản, đúng ba tầng. */
+        /* 09/12/2026 — khối danh tính DỜI xuống chân panel (xem .mnav-ft): cùng
+           cụm với My Space và Đăng xuất, thành một khối “của tôi” ở đáy. Đứng
+           trên dải đầu như trước thì nó tách khỏi hai thứ cùng chủ đề. */
         /* 08/12/2026 — khung cuộn riêng (.mnav-scroll) thay vì để <nav> tự cuộn:
            panel giờ có DẢI ĐẦU dính (thương hiệu + nút đóng) và CHÂN dính, nên
            phần cuộn phải là một phần tử nằm GIỮA hai dải đó. Bản cũ để <nav>
@@ -2440,7 +2435,11 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
            trọn, còn tài khoản/Quản trị/Đăng xuất dính đáy panel — không bị đẩy
            xuống dưới cùng và không phải cuộn mới thấy.
            Mục Quản trị được vẽ trong paintAuth(): người thường KHÔNG thấy. */
-        '<div class="mnav-ft"><span id="czAuthMWrap"></span></div>' +
+        '<div class="mnav-ft">' +
+          /* danh tính người dùng (vẽ trong paintAuth) — nay nằm trong chân panel,
+             ngay trên My Space và nút Đăng xuất: một cụm “của tôi” duy nhất. */
+          '<span id="czMnavId"></span>' +
+          '<span id="czAuthMWrap"></span></div>' +
       '</aside>';
 
     /* ---- nút đăng nhập + menu tài khoản ----
@@ -2705,10 +2704,6 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     mnav.addEventListener('pointerup', dgEnd);
     mnav.addEventListener('pointercancel', dgEnd);
     host.querySelector('#czJump').addEventListener('click', function () { openJump(); });
-    /* nút tìm trong panel: đóng drawer TRƯỚC rồi mở bảng tìm — hai lớp phủ cùng
-       lúc thì bẫy Tab của drawer giữ focus trong panel, bảng tìm không nhận phím. */
-    var mSearch = host.querySelector('#czMnavSearch');
-    if (mSearch) mSearch.addEventListener('click', function () { closeMenuNav(); openJump(); });
     d.addEventListener('keydown', function (e) {
       var t = e.target;
       var isForm = t && /^(INPUT|TEXTAREA|SELECT)$/.test((t.tagName || ''));
