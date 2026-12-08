@@ -565,7 +565,14 @@ import { rewriteImageSrcs } from './shared/static-images.js';
        Thông tin, hàng “Tình trạng” — mỗi dữ kiện hiện đúng một lần. */
     var whoBits = [];
     if (n.author) whoBits.push('<a class="u" href="/tac-gia/?q=' + encodeURIComponent(CZ.slugify(n.author)) + '" title="Xem mọi truyện của ' + esc(n.author) + '"><b>' + esc(n.author) + '</b></a>' + (n.couple ? '<i>·</i>' : ''));
-    if (n.couple) whoBits.push('<a class="u" href="/couple/?q=' + encodeURIComponent(CZ.slugify(n.couple)) + '" title="Xem mọi truyện của ' + esc(n.couple) + '">' + esc(n.couple) + '</a>');
+    /* 09/12/2026 — BỘ NHIỀU COUPLE: mỗi cặp là MỘT link riêng. Bản cũ gộp cả
+       chuỗi ("Apple x Mim, Engfa x Charlotte, …") thành một href ⇒ slugify ra
+       một chuỗi không khớp couple nào ⇒ trang /couple/ rơi về chế độ "Tất cả
+       couple" (chủ trang gặp đúng lỗi này ở bộ wathinwanit-memory, 4 cặp). */
+    CZ.couplesOf(n).forEach(function (cp, ci) {
+      if (ci) whoBits.push('<i>·</i>');
+      whoBits.push('<a class="u" href="/couple/?q=' + encodeURIComponent(CZ.slugify(cp)) + '" title="Xem mọi truyện của ' + esc(cp) + '">' + esc(cp) + '</a>');
+    });
     var whoRow = whoBits.length
       ? '<p class="who">' + whoBits.join('') +
         (n.locked ? '<span class="pill lock" title="Truyện được bảo vệ bằng mật mã — thẻ và giới thiệu công khai, chương cần mật mã">' + ic('lock', 'i-s') + 'Có mật mã</span>' : '') +
@@ -708,14 +715,17 @@ import { rewriteImageSrcs } from './shared/static-images.js';
        sách của người đó. Dùng lại hai route có sẵn (/tac-gia/, /couple/) nên
        không thêm trang mới; toàn bộ ô bấm được, không chỉ chữ. */
     var authorURL = n.author ? '/tac-gia/?q=' + encodeURIComponent(CZ.slugify(n.author)) : '';
-    var coupleURL = n.couple ? '/couple/?q=' + encodeURIComponent(CZ.slugify(n.couple)) : '';
+    /* mỗi couple một đích — xem chú thích ở khối danh tính phía trên */
+    var coupleCells = CZ.couplesOf(n).map(function (cp) {
+      return { t: cp, u: '/couple/?q=' + encodeURIComponent(CZ.slugify(cp)) };
+    });
     /* Thể loại (01/12, mục 2.1): mỗi tên là link về thư viện đã lọc /?genre=… —
        nơi này cũng là đích của nhãn “+N” trên thẻ (hash #thong-tin). Nhiều link
        trong một ô nên KHÔNG dùng lớp phủ cả ô (.has-lnk) của Tác giả/Couple. */
     var genres = CZ.genresOf(n);
     var cells = [
       ['Tác giả', n.author || '—', '', authorURL],
-      ['Couple', n.couple || '—', '', coupleURL],
+      ['Couple', coupleCells.length ? coupleCells : '—', ''],
       ['Năm', n.year || '—', ''],
       ['Thể loại', genres.length ? genres.map(function (g) {
         return { t: g, u: '/?genre=' + encodeURIComponent(g) };

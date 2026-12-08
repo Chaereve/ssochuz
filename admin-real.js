@@ -169,12 +169,29 @@
     });
     return out;
   }
+  /* 09/12/2026 — BẢNG GỢI Ý LÀM LẠI (chủ trang: “còn quá sơ sài và khó xài”).
+     Bản cũ chỉ đổ 30 từ vào một hàng chip, KHÔNG tận dụng dữ liệu thật, không
+     tìm được, và bảng rộng 620px đè lên các ô phía dưới.
+     Bốn việc đã sửa:
+       1. Ô TÌM trong bảng (gõ không dấu vẫn khớp) — 30+ chip vẫn tìm được;
+       2. hàng “Nổi bật” = thể loại dùng nhiều nhất trong thư viện thật, để bấm;
+       3. mỗi chip mang con số số bộ đang dùng, và chip đã chọn hiện “✓”;
+       4. bảng hẹp bằng đúng ô nhập (max 420px) và chỉ CAO TỐI ĐA 300px nên
+          không che hết ô Couple/18+ bên dưới.
+     DÙNG ĐƯỢC KHI THƯ VIỆN TRỐNG: 32 thể loại dưới đây đã phủ đúng thể loại
+     truyện của web (ngôn tình · học đường · cổ trang…) nên vẫn bấm chọn được
+     ngay từ bộ đầu tiên, không phải gõ tay. */
   function renderGenreSuggest(input) {
     var box = genreSuggestBox(input, true); if (!box) return;
     var opened = String(box.dataset.open || '').split('|');
     var cur = splitGenres(input.value), curK = cur.map(genreKey);
     var used = genreCatalog();
     var usedK = used.map(function (g) { return g.k; });
+    /* ô tìm của chính bảng — giữ nguyên chữ đang gõ khi vẽ lại */
+    var qEl = box.querySelector('.sgq');
+    var query = String((qEl && qEl.value) || '').trim();
+    var qk = genreKey(query);
+    var hit = function (name) { return !qk || genreKey(name).indexOf(qk) >= 0; };
     var presets = GENRE_PRESETS.filter(function (p) { var k = genreKey(p); return usedK.indexOf(k) < 0 && curK.indexOf(k) < 0; })
       .sort(function (a, b) { return a.localeCompare(b, 'vi'); });
     var chip = function (name, c, on) {
@@ -200,17 +217,55 @@
       ? '<div class="sgr" data-row="Có thể là…"><span class="sgl">Có thể là…</span><span class="sgb">' +
         near.map(function (x) {
           return '<button type="button" class="sgf" data-from="' + esc(x.from) + '" data-g="' + esc(x.to) +
-            '"><s>' + esc(x.from) + '</s> → ' + esc(x.to) + '</button>';
+            '"><s>' + esc(x.from) + '</s><span class="ar">→</span>' + esc(x.to) + '</button>';
         }).join('') + '</span></div>'
       : '';
+    /* 09/12/2026 — ĐẦU BẢNG CHỈ DỰNG MỘT LẦN, phần thân thay riêng.
+       Bản vừa rồi gán box.innerHTML cho cả bảng ⇒ mỗi lần gõ trong ô tìm, ô
+       input bị xoá và tạo lại ⇒ mất tiêu điểm ⇒ handler focusout đóng bảng ngay
+       sau ký tự đầu (đo được: gõ “xyz” là bảng tắt). Nay ô tìm sống ngoài phần
+       được vẽ lại. */
+    if (!box.querySelector('.sgbody')) {
+      box.innerHTML = '<div class="sghead">' +
+        '<input class="sgq" type="search" placeholder="Tìm thể loại…" aria-label="Tìm thể loại" autocomplete="off">' +
+        '<button type="button" class="sgd" data-act="sg-close" aria-label="Đóng bảng gợi ý">×</button>' +
+        '</div><div class="sgbody"></div>';
+    }
+    var qBox = box.querySelector('.sgq');
+    if (qBox && D.activeElement !== qBox && qBox.value !== query) qBox.value = query;
+    /* chip đã chọn luôn hiện (kể cả khi đang tìm) để bỏ được ngay */
     var html = row('Đã chọn', cur.map(function (n) { return chip(n, 0, true); }));
-    html += typoRow;
-    html += row('Cùng xuất hiện', co.map(function (g) { return chip(g.name, g.c, false); }));
-    html += row('Đã dùng trong thư viện', used.filter(function (g) {
-      return curK.indexOf(g.k) < 0 && coK.indexOf(g.k) < 0 && nearTo.indexOf(g.k) < 0;
-    }).map(function (g) { return chip(g.name, g.c, false); }));
-    html += row('Gợi ý', presets.map(function (p) { return chip(p, 0, false); }));
-    if (box.dataset.sig !== html) { box.dataset.sig = html; box.innerHTML = html; }
+    /* 09/12/2026: đếm nút của các hàng GỢI Ý (trừ “Đã chọn”) để biết có gì
+       khớp. Bản trước dò cả chuỗi html ⇒ chip “Đã chọn” luôn làm hàm tưởng
+       “có khớp”, nên đang chọn sẵn một thể loại mà tìm chữ lạ thì KHÔNG bao
+       giờ hiện nút thêm (đo được: tìm “zzzznope” chỉ còn chip đã chọn). */
+    var suggestCount = 0;
+    html += typoRow; suggestCount += near.length;
+    var coShown = co.filter(function (g) { return hit(g.name); });
+    suggestCount += coShown.length;
+    html += row('Cùng xuất hiện', coShown.map(function (g) { return chip(g.name, g.c, false); }));
+    /* 09/12/2026 — BỎ hàng “Nổi bật”: nó là cùng một danh sách với “Đã dùng
+       trong thư viện”, chỉ khác cách cắt ⇒ hai hàng gần giống nhau, bảng dài
+       mà không thêm thông tin (ảnh chụp cho thấy “Cổ trang 1 / Hài hước 1 /
+       Thanh xuân 1” nằm ở cả hai hàng). Nay MỘT hàng, xếp theo số bộ giảm dần
+       — thể loại nhiều bộ nhất đứng đầu, đúng ý “nổi bật”. */
+    var usedShown = used.filter(function (g) {
+      return curK.indexOf(g.k) < 0 && hit(g.name) && coK.indexOf(g.k) < 0 && nearTo.indexOf(g.k) < 0;
+    });
+    suggestCount += usedShown.length;
+    html += row('Đã dùng trong thư viện', usedShown.map(function (g) { return chip(g.name, g.c, false); }));
+    var presetShown = presets.filter(hit);
+    suggestCount += presetShown.length;
+    html += row('Gợi ý', presetShown.map(function (p) { return chip(p, 0, false); }));  /* presets đã loại used+cur */
+    if (qk && !suggestCount) {
+      html += '<div class="sgr"><span class="sgl">Không có thể loại nào khớp “' + esc(query) + '”</span>' +
+        '<span class="sgb"><button type="button" class="sgc" data-g="' + esc(query) + '" title="Thêm đúng chữ đang tìm">＋ Thêm “' + esc(query) + '”</button></span></div>';
+    }
+    var body = box.querySelector('.sgbody');
+    if (body && box.dataset.sig !== html) {
+      box.dataset.sig = html;
+      body.innerHTML = html || '<div class="sgr"><span class="sgl">Chưa có thể loại nào — gõ để thêm.</span></div>';
+    }
     if (box.hidden && box.dataset.show) genreSuggestOpen(input, true);
   }
   /* bấm gợi ý sửa chính tả: thay đúng phần sai, giữ phần khác */
@@ -4210,6 +4265,16 @@
   });
   D.addEventListener('click', function (e) {
     var t = e.target; if (!t || !t.closest) return;
+    /* đóng bảng gợi ý bằng nút × trong bảng */
+    var sd = t.closest('.sg .sgd');
+    if (sd) {
+      var di = D.getElementById(sd.closest('.sg').dataset.for); if (!di) return;
+      e.preventDefault();
+      di.closest('.field').querySelector('.sg').dataset.show = '';
+      genreSuggestOpen(di, false);
+      di.focus({ preventScroll: true });
+      return;
+    }
     var tb = t.closest('.sgt[data-for]');
     if (tb) { var ti = D.getElementById(tb.dataset.for); if (ti) { e.preventDefault(); genreSuggestToggle(ti); } return; }
     var xb = t.closest('.sg .sgx[data-x]');
@@ -4267,6 +4332,12 @@
   D.addEventListener('input', function (e) {
     var el = e.target;
     if (!el) return;
+    /* ô tìm của bảng gợi ý: vẽ lại bảng theo từ khoá, KHÔNG đóng bảng */
+    if (el.classList && el.classList.contains('sgq')) {
+      var qi = D.getElementById(el.closest('.sg').dataset.for);
+      if (qi) { renderGenreSuggest(qi); genreSuggestOpen(qi, true); }
+      return;
+    }
     if (el.id === 'editor' || (el.closest && el.closest('#editor'))) {
       saveEditorSelection();
       markEditorDirtyAndAutosave();

@@ -25,6 +25,14 @@
   /* 01/12/2026 (mục 2.1): tình trạng / thể loại / năm là MẢNG (mỗi menu chọn-nhiều);
      trong một nhóm = HOẶC, giữa các nhóm = VÀ. Lọc “chỉ 18+” của bản popover cũ
      không còn trong thanh đã duyệt (ảnh bìa vẫn có cờ 18+ và cổng tuổi vẫn chặn). */
+  /* 09/12/2026 — BỘ NHIỀU COUPLE (chủ trang báo): một số bộ có 2–4 cặp
+     (wathinwanit-memory có 4, oxytoxin có 2). Nhãn trên thẻ/hero trước đây in cả
+     chuỗi "Waifah x Tonkhaw, Yoghurt x Pang" ⇒ dài, xuống dòng, và trên thẻ hẹp
+     thì bị cắt giữa tên. Nay: một cặp → in tên; nhiều cặp → "N cặp" (danh sách
+     đầy đủ nằm ở title=, và trang truyện in từng cặp thành link riêng). */
+  function coupleCount(n) { return (CZ.couplesOf ? CZ.couplesOf(n) : []).length; }
+  function coupleValue(n) { return coupleCount(n) > 1 ? coupleCount(n) + ' cặp' : (n.couple || ''); }
+  function coupleMeta(n) { return { label: coupleValue(n), title: coupleCount(n) > 1 ? CZ.couplesOf(n).join(' · ') : 'Couple' }; }
   var state = { status: [], genre: [], year: [], author: '', couple: '', q: '', sort: 'new', page: 1, per: 24 };
   /* Thanh lọc không còn ô chọn tác giả/couple (mỗi couple tối đa 2 bộ), nhưng
      liên kết chia sẻ ?author=… / ?couple=… vẫn phải lọc được — nhận cả tên
@@ -70,7 +78,7 @@
     /* Một hàng meta KHÔNG icon: chỉ còn chữ, cách nhau bằng dấu chấm mảnh (CSS lo). */
     var meta = [{ label: CZ.countText(n), strong: true, title: 'Số chương' }];
     if (n.author) meta.push({ label: n.author, title: 'Tác giả' });
-    if (n.couple) meta.push({ label: n.couple, title: 'Couple' });
+    if (n.couple) meta.push(coupleMeta(n));
     if (n.updated) meta.push({ label: CZ.timeAgo(n.updated), title: 'Cập nhật gần nhất' });
     /* “KỆ NHÃN” của hero: 4 ô, ô nào không có dữ liệu thì KHÔNG dựng.
        Couple ẩn ở điện thoại (hideSm) — đó là thông tin phụ nhất trong bốn ô. */
@@ -79,7 +87,8 @@
        truyện cả hàng nhãn lại nhảy ngang. Ghim cột ⇒ nhãn đứng im. */
     var facts = [{ label: 'Chương', value: tot > 0 ? String(tot) : '—', num: true, slot: 'ch' }];
     if (n.author) facts.push({ label: 'Tác giả', value: n.author, soft: true, slot: 'au' });
-    if (n.couple) facts.push({ label: 'Couple', value: n.couple, soft: true, hideSm: true, slot: 'cp' });
+    if (n.couple) facts.push({ label: 'Couple', value: coupleValue(n), soft: true, hideSm: true, slot: 'cp',
+      title: CZ.couplesOf(n).join(' · ') });
     if (n.updated) facts.push({ label: 'Cập nhật', value: CZ.timeAgo(n.updated), num: true, slot: 'up' });
 
     var primary = n.canRead

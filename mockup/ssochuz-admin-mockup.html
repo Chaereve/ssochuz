@@ -315,8 +315,21 @@ select.inp{appearance:none;padding-right:32px;cursor:pointer}
 /* §43 — bảng đề xuất thể loại (admin-real.js renderGenreSuggest): popup dưới ô nhập,
    ba hàng nhãn nhỏ + nút bấm; nút đang có trong ô = .on (viền hồng, nền hồng nhạt).
    Nút “Đề xuất” (.sgt) nằm góc phải hàng nhãn của .field (field có position:relative). */
-.sg{position:absolute;left:0;top:calc(100% + 4px);z-index:60;width:max(100%,460px);max-width:min(620px,calc(100vw - 48px));max-height:min(62vh,440px);overflow:auto;display:grid;gap:10px;padding:12px;border:1px solid var(--bd2);border-radius:var(--r12);background:var(--surf2);box-shadow:0 18px 44px -14px #000C;scrollbar-width:thin}
+/* 09/12/2026 — bảng gợi ý thể loại: hẹp lại bằng đúng bề ngang ô nhập (không
+   đè sang ô bên cạnh) và cao tối đa 300px (trước 440px: che luôn ô Couple/18+
+   bên dưới). Ô tìm nằm trong bảng nên bảng phải tự cuộn, không đẩy ô nhập. */
+.sg{position:absolute;left:0;top:calc(100% + 4px);z-index:60;width:min(420px,calc(100vw - 48px));max-width:min(420px,calc(100vw - 48px));max-height:min(56vh,300px);overflow:auto;display:grid;gap:10px;padding:12px;border:1px solid var(--bd2);border-radius:var(--r12);background:var(--surf2);box-shadow:0 18px 44px -14px #000C;scrollbar-width:thin}
+/* đầu bảng: ô tìm + nút đóng, dính trên khi cuộn danh sách dài */
+.sghead{display:flex;align-items:center;gap:8px;position:sticky;top:-12px;z-index:1;margin:-12px -12px 0;padding:10px 12px;background:var(--surf2);border-bottom:1px solid var(--bd)}
+.sgq{flex:1 1 auto;min-width:0;height:30px;padding:0 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--txt);font:inherit;font-size:12px}
+.sgq:focus{outline:none;border-color:var(--ring);box-shadow:0 0 0 3px var(--ring-halo)}
+.sgd{flex:none;display:grid;place-items:center;width:26px;height:26px;border:1px solid var(--bd);border-radius:7px;background:transparent;color:var(--mut);font-size:15px;line-height:1;cursor:pointer}
+.sgd:hover{color:var(--txt);border-color:var(--bd2)}
 .sg[hidden]{display:none}
+/* 09/12/2026: .sgbody xếp các hàng bằng gap; hàng đầu (Đã chọn) không cần
+   khoảng trên. Nhãn hàng dính sát chip của hàng TRƯỚC là lỗi thấy trong ảnh
+   chụp — giờ mỗi hàng là một khối có nhịp riêng. */
+.sgbody{display:grid;gap:12px;min-width:0}
 .sgr{display:grid;gap:6px;min-width:0}
 .sgl{font:600 10px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
 .sgb{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
@@ -330,6 +343,8 @@ select.inp{appearance:none;padding-right:32px;cursor:pointer}
    không lẫn với chip chọn/bỏ (.sgc). Bấm là ĐỔI, không phải thêm. */
 .sgf{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:99px;background:none;color:var(--txt);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;border:1px dashed var(--warn,#b7791f)}
 .sgf s{color:var(--dim)}
+/* dấu → phải có khoảng hai bên; trước đây nó dính liền vào chữ (“hoc duong→Học đường”) */
+.sgf .ar{margin:0 4px;color:var(--dim)}
 .sgf:hover{border-style:solid;border-color:var(--acc);color:var(--acc)}
 .sgf:hover s,.sgf:focus-visible{color:var(--mut);outline:2px solid var(--ring);outline-offset:2px}
 .sgc:focus-visible,.sgx:focus-visible,.sgt:focus-visible{outline:2px solid var(--ring);outline-offset:2px}

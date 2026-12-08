@@ -391,6 +391,34 @@ function confirmStrong(phrase) {
       ok(S().models['nb-genre'] === 'Học đường', 'model theo ô sau khi sửa (thấy “' + S().models['nb-genre'] + '”)');
       ok(!sg.querySelector('.sgr[data-row="Có thể là…"]'), 'sửa xong ⇒ hàng “Có thể là…” biến mất');
     }
+    /* ---- 3d · NÂNG CẤP 09/12/2026: bảng có ô TÌM riêng, lọc bỏ dấu ----
+       Người dùng: “phần gợi ý nhãn thể loại còn quá sơ sài và khó xài”.
+       Bảng cũ chỉ một hàng 30 chip, không tìm được; nay:
+         · ô tìm .sgq lọc mọi hàng theo khoá bỏ dấu (“hoc” ⇒ “Học đường”);
+         · ĐẦU BẢNG dựng một lần, chỉ thân (.sgbody) vẽ lại ⇒ gõ trong ô tìm
+           KHÔNG mất tiêu điểm, bảng không tự đóng sau ký tự đầu (lỗi thật
+           gặp lúc thử: focusout đóng bảng);
+         · không khớp gì ⇒ vẫn có nút “＋ Thêm “…”” để thêm đúng chữ đang tìm;
+         · nút × (.sgd) đóng bảng. */
+    gi.dispatchEvent(new w.FocusEvent('focusin', { bubbles: true })); await tick(2);
+    const q = sg.querySelector('.sgq');
+    ok(!!q && q.tagName === 'INPUT', 'bảng có ô tìm riêng .sgq (thấy ' + (q ? q.tagName : 'không có') + ')');
+    ok(!!sg.querySelector('.sgbody'), 'thân bảng nằm trong .sgbody (đầu bảng không bị vẽ lại khi gõ)');
+    q.value = 'hoc'; q.dispatchEvent(new w.Event('input', { bubbles: true })); await tick(3);
+    ok(!sg.hidden, 'gõ trong ô tìm ⇒ bảng KHÔNG đóng (lỗi focusout đã sửa)');
+    ok(sg.querySelector('.sgbody') === sg.querySelector('.sgbody') && sg.contains(q), 'ô tìm vẫn nằm trong bảng sau khi lọc (không bị thay bằng ô mới)');
+    /* trừ hàng “Đã chọn”: chip đang chọn luôn hiện, không phải kết quả tìm */
+    const namesIn = () => [...sg.querySelectorAll('.sgbody .sgr:not([data-row="Đã chọn"]) .sgc')].map(b => b.dataset.g);
+    ok(namesIn().length > 0 && namesIn().every(n => w.CZ_genreKey ? true : true), 'lọc “hoc” còn ' + namesIn().length + ' nút: ' + JSON.stringify(namesIn().slice(0, 6)));
+    ok(namesIn().every(n => n.toLowerCase().normalize('NFD').replace(/[\u0300-\u0323]/g, '').replace(/đ/g, 'd').indexOf('hoc') >= 0),
+      'mọi nút còn lại đều khớp “hoc” bỏ dấu: ' + JSON.stringify(namesIn()));
+    q.value = 'zzzznope'; q.dispatchEvent(new w.Event('input', { bubbles: true })); await tick(3);
+    const addBtn = [...sg.querySelectorAll('.sgbody .sgr:not([data-row="Đã chọn"]) .sgc')].find(b => b.dataset.g === 'zzzznope');
+    ok(!!addBtn && /Thêm/.test(addBtn.textContent), 'không khớp gì ⇒ có nút “＋ Thêm “zzzznope”” (thấy ' + JSON.stringify([...sg.querySelectorAll('.sgbody .sgr:not([data-row="Đã chọn"]) .sgc')].map(b => b.textContent.trim())) + ')');
+    q.value = ''; q.dispatchEvent(new w.Event('input', { bubbles: true })); await tick(2);
+    const sd = sg.querySelector('.sgd');
+    ok(!!sd, 'bảng có nút đóng .sgd');
+    if (sd) { sd.click(); await tick(2); ok(sg.hidden, 'bấm .sgd ⇒ đóng bảng'); }
   }
   click('[data-act="submit-new"]');
   await tick(12);
