@@ -236,6 +236,12 @@ body.spage .wrap { max-width: 1080px; }
   background: transparent; color: var(--mut); }
 .jumpin .goic:hover { background: var(--surf2); color: var(--txt); }
 .jumpin .goic .i { width: 14px; height: 14px; }
+/* 09/12/2026 — ĐO ĐƯỢC: ô "Tới chương" rộng 173px (nhãn 68 + input 44 + nút 28
+   + đệm); ở 360px cả hai điều khiển chiếm 268/313px của hàng nên ô dồn sát mép.
+   Nay nhãn rút còn "Chương", input 44→36, giãn cách 8→6 ⇒ ô ~140px, đủ chỗ thở
+   ở 320px mà vẫn đọc rõ. Nhãn vẫn là <label for> thật nên trợ năng không đổi. */
+.jumpin { gap: 6px; padding: 0 4px 0 9px; }
+.jumpin input { width: 36px; }
 /* ---- LƯỚI CHƯƠNG: hai cột, hàng 38px, KHÔNG kẻ đường dưới từng ô ----------
    Đổi nền khi rê chuột là đủ để thấy ô. */
 .chapgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));

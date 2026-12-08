@@ -3735,7 +3735,13 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .btm { flex: 0 0 auto; margin-left: auto; font-size: 12px; font-weight: 600; color: var(--mut);
   text-decoration: none; white-space: nowrap; transition: color var(--t-fast) var(--ease); }
 .btm:hover, .btm:focus-visible { color: var(--acc); }
+/* 09/12/2026 — ĐO ĐƯỢC: ở 1440px khối này là MỘT cột rộng 1 172px cho mỗi thẻ
+   (bìa 48px + chữ), tức ~60% bề ngang mỗi thẻ là khoảng trống bên phải — nhìn
+   như lỗi bố cục. Ba thẻ là ba lựa chọn NGANG HÀNG về ý nghĩa ("dài · ngắn ·
+   mới") nên từ 768px dựng thành ba cột; dưới 768px giữ một cột (thẻ 343px, đúng
+   cỡ đọc trên điện thoại). Bìa giữ 48px nên không bị bóp. */
 .starter { display: grid; grid-template-columns: 1fr; gap: 10px; align-content: start; }
+@media (min-width: 768px) { .starter { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .starter .s { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; min-width: 0;
   padding: 10px; border: 1px solid var(--bd); border-radius: 10px; background: var(--bg2); }
 .starter .s:hover { border-color: var(--bd2); background: var(--surf); }
@@ -4100,7 +4106,11 @@ img.cmt-ava { border: 0; background: transparent; }
    “Bắt đầu từ đâu?” — khối cao thật, vẽ muộn — để giữ nhịp chống CLS cho khách
    mới. Máy có thẻ đọc tiếp thì ô ôm sát nội dung, hết khoảng hở. */
 #doc-tiep { min-height: 0; }
-#doc-tiep.is-starter { min-height: 396px; }
+/* 09/12/2026 — ĐO ĐƯỢC: 396px chừa dư 43–45px ở CẢ BỐN khổ (1440/1024/768/390)
+   so với chiều cao thật của khối ⇒ một khoảng hở lạ ngay trên "Mới cập nhật".
+   Khối thẻ nay còn thấp hơn (3 cột từ 768px) nên mức chừa cũ sai càng nhiều.
+   Bỏ mức chừa; nhịp chống nhảy bố cục do chính khối thẻ giữ (bìa khoá 2/3). */
+#doc-tiep.is-starter { min-height: 0; }
 
 /* ==========================================================================
    VÒNG 16 · TRANG CHỦ (2026-11-04)
