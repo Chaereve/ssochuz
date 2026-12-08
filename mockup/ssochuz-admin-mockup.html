@@ -141,28 +141,35 @@ ul,ol{margin:0;padding:0;list-style:none}
 .brand .logo{font:600 18px/1 var(--head);letter-spacing:-.02em}
 .brand .logo i{font:600 10px/1 var(--mono);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-left:6px}
 .brand .collapse-btn{margin-left:auto;flex:none}
-.side-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 10px 10px;scrollbar-width:thin;scrollbar-color:var(--bd2) transparent}
-.nav-group{display:flex;flex-direction:column;gap:2px}
+.side-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 12px 12px;scrollbar-width:thin;scrollbar-color:var(--bd2) transparent}
+.nav-group{display:flex;flex-direction:column;gap:2px;flex:0 0 auto}
 /* Nhóm: vạch tóc ngăn nhóm chạy hết bề ngang khung cuộn. shadcn ngăn nhóm bằng
    khoảng + nhãn; ở đây thêm vạch vì nền panel và nội dung cùng tông — không có
    vạch thì mắt không thấy ranh giới (đúng lỗi đã ghi 04/12). */
-.nav-group+.nav-group{margin-top:10px}
+/* 09/12/2026 — NAV ADMIN GIỐNG NAV TRANG CHỦ (chủ trang: “Nav bar admin phải
+   giống trang chủ nha”). Bản trước là ngôn ngữ thứ hai: nhãn serif THƯỜNG 12px,
+   kẻ tóc dưới TỪNG HÀNG, nhóm cách 10px. Nay chép đúng số đo của .mnav .nav-cap
+   bên src/cz.css: serif IN HOA 11px/700/.12em ở bậc --mut, kẻ chạy từ sau chữ
+   nhãn ra mép (::after), KHÔNG kẻ dưới hàng mục, nhóm ngăn nhau bằng khoảng của
+   chính nhãn (26px trên, 8px dưới). Hai panel đọc ra một hệ. */
+.nav-group+.nav-group{margin-top:0}
 /* vòng 3: nhãn nhóm KHÔNG vạch kẻ, có gạch ngắn nối sau chữ — cùng ngôn ngữ
    với sidebar đọc trong cz.css (panel không bị chia thành ô bảng biểu). */
 /* C: nhãn nhóm là chữ SERIF THƯỜNG, cùng họ font với tiêu đề web */
 /* nhãn nhóm ở bậc --mut: ở --dim nhãn chìm dưới các hàng mục */
-.nav-group>.lb{display:block;margin:22px 0 6px;padding:0 8px;font-family:var(--head);font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--mut)}
-.nav-group>.nav-item:last-of-type{border-bottom:1px solid var(--bd)}
-.nav-group:last-of-type>.nav-item:last-of-type{border-bottom:0}
-/* C: bỏ gạch ngắn sau nhãn — kẻ tóc dưới TỪNG HÀNG đã làm việc ngăn nhịp */
-.nav-group>.lb::after{content:none}
-.nav-group:first-child>.lb{margin-top:4px}
+.nav-group>.lb{display:flex;align-items:center;gap:10px;margin:26px 8px 8px;padding:0;font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+/* 09/12/2026 — KHÔNG kẻ dưới hàng cuối của nhóm: chủ trang đã chỉ đúng lỗi này
+   ở nav đọc (“title phân loại còn bị dìm quá”). Ranh giới nhóm nay do NHÃN lo
+   (kẻ ở .lb::after) ⇒ bỏ hẳn hai luật kẻ dưới hàng. */
+/* kẻ nối sau CHỮ NHÃN ra mép phải — đúng luật .mnav .nav-cap::after */
+.nav-group>.lb::after{content:"";flex:1 1 auto;height:1px;background:var(--bd);opacity:1}
+.nav-group:first-child>.lb{margin-top:26px}
 /* bản 2 (09/12/2026) — như drawer đọc: kẻ ngăn NHÓM, không ngăn dòng */
-.nav-item{display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:36px;padding:0 8px;border-radius:0;border-bottom:0;color:var(--mut);font:500 13px/1 var(--font);text-align:left;position:relative;white-space:nowrap;
+.nav-item{display:flex;align-items:center;gap:12px;width:100%;min-width:0;min-height:44px;padding:0 8px;border-radius:0;border-bottom:0;color:var(--mut);font:500 15px/1 var(--font);text-align:left;position:relative;white-space:nowrap;
   transition:background-color .15s ease,color .15s ease}
 /* C: trỏ vào chỉ đổi mực — nền hover + kẻ tóc + vạch son là ba lớp chồng nhau */
 .nav-item:hover{background:transparent;color:var(--txt)}
-.nav-item .ic{width:18px;height:18px}
+.nav-item .ic{width:17px;height:17px}
 /* Hàng đang chọn: nền son nhạt + viền son mảnh — BỎ vạch 2px ở mép trái. Vạch
    nằm ngoài đường bo của hàng nên phải chừa chỗ, và ở drawer nó đọc như "lỗi
    vẽ". Khối nền bo tròn + viền là tín hiệu "đang ở đây" của shadcn
@@ -170,9 +177,12 @@ ul,ol{margin:0;padding:0;list-style:none}
 /* PHƯƠNG ÁN C: mục đang xem là CHỮ SON + VẠCH 2px, không nền — cùng ngôn ngữ
    với drawer đọc (bỏ khối son đặc của vòng 3: nó là thanh màu duy nhất trong
    panel và đè lên nhịp chữ của mục lục). */
+/* 09/12/2026 — khớp .mnav a.on bên cz.css: CHỮ son + vạch 2px inset, chữ 700,
+   không nền, không bo. Đây là tín hiệu “đang ở đây” duy nhất của cả hai panel. */
 .nav-item.on{background:transparent;color:var(--acc);font-weight:700;box-shadow:inset 2px 0 0 var(--acc)}
 .nav-item.on .i{color:var(--acc)}
 .nav-item.on:hover{background:transparent;color:var(--acc)}
+.nav-item.on .ic{color:var(--acc)}
 .nav-item .ct{margin-left:auto;flex:none;min-width:20px;height:18px;padding:0 5px;border-radius:99px;background:var(--surf3);color:var(--mut);font:600 10px/18px var(--mono);text-align:center}
 .nav-item.on .ct,.nav-item .ct.hot{background:var(--acc);color:var(--ink)}
 .nav-item.gated{color:var(--dim)}
@@ -762,14 +772,12 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
 @media (max-height:800px){
   .side-scroll{padding:6px 10px 8px}
   .nav-item{min-height:32px}
-  .nav-group>.lb{margin:7px 0 3px;font-size:12px}
-  .nav-group+.nav-group{margin-top:7px}
+  .nav-group>.lb{margin:16px 8px 6px;font-size:11px}
 }
 /* 08/12/2026: bậc đổi từ 700 → 740px vì đo ở 1280x720 còn tràn 14px. */
 @media (max-height:740px){
   .nav-item{min-height:26px;font-size:13px}
-  .nav-group>.lb{margin:3px 0 1px;font-size:11px}
-  .nav-group+.nav-group{margin-top:3px}
+  .nav-group>.lb{margin:12px 8px 4px;font-size:10px}
   .side-scroll{padding:3px 10px 4px}
   .side-foot{padding-top:5px}
   .side-foot .note{margin-bottom:0}

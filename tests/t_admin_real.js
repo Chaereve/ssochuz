@@ -576,15 +576,20 @@ function confirmStrong(phrase) {
     /* `\.` không khớp `\n` nên không dùng lookbehind `(?:^|\})`; lấy khối đầu
        tiên rồi cắt theo dấu `}` — CSS ở đây là một dòng đã minify. */
     const ngBase = (css.match(/\.nav-group\+\.nav-group\{([^}]*)\}/) || [])[1] || '';
-    /* C: nhãn nhóm là chữ SERIF THƯỜNG (bỏ gạch ngắn — kẻ tóc dưới từng hàng mục
-       đã làm việc ngăn nhịp). */
+    /* 09/12/2026 — CHỦ TRANG ĐỔI CHỦ TRƯƠNG: “Nav bar admin phải giống trang
+       chủ nha.” Ba luật dưới đây từng khoá bản admin RIÊNG (serif thường,
+       --mut, kẻ ở cuối nhóm); nay chúng đổi thành khoá ĐÚNG hệ của nav đọc, và
+       bài t_nav_parity.js so số đo hai tệp với nhau. */
     ok(/\.nav-group>\.lb\{[^}]*font-family:var\(--head\)/.test(css)
-      && /\.nav-group>\.lb\{[^}]*text-transform:none/.test(css),
-      'admin.html: nhãn nhóm phải là chữ serif thường (--head + text-transform:none)');
-    ok(/\.nav-group>\.lb\{[^}]*color:var\(--mut\)/.test(css),
-      'admin.html: nhãn nhóm phải ở bậc --mut, không phải --dim (nhãn bị dìm)');
-    ok(/\.nav-group>\.nav-item:last-of-type\{border-bottom:1px solid var\(--bd\)\}/.test(css),
-      'admin.html: kẻ ngang phải ở cuối NHÓM (cùng luật với drawer đọc)');
+      && /\.nav-group>\.lb\{[^}]*text-transform:uppercase/.test(css)
+      && /\.nav-group>\.lb\{[^}]*letter-spacing:\.12em/.test(css),
+      'admin.html: nhãn nhóm = serif IN HOA 11px thưa .12em như .mnav .nav-cap (nav đọc)');
+    ok(/\.nav-group>\.lb\{[^}]*color:var\(--dim\)/.test(css),
+      'admin.html: nhãn nhóm ở bậc --dim — mờ hơn chữ mục, không lẫn với mục (bản --mut trông như một mục)');
+    ok(/\.nav-group>\.lb::after\{[^}]*background:var\(--bd\)/.test(css),
+      'admin.html: kẻ ngăn nhóm phải ở .lb::after (dính vào NHÃN, như .mnav .nav-cap::after)');
+    ok(!/\.nav-group>\.nav-item:last-of-type\{border-bottom/.test(css),
+      'admin.html: KHÔNG kẻ dưới hàng cuối của nhóm (lỗi “title phân loại bị dìm” đã sửa ở nav đọc)');
     ok(ngBase !== '' && !/border-top/.test(ngBase),
       'admin.html: LUẬT GỐC .nav-group+.nav-group không được có border-top (thấy “' + ngBase.slice(0, 70) + '”)');
     const side = dom.window.document.querySelector('#sidebar');
