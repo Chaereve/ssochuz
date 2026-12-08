@@ -119,8 +119,12 @@ ok(/\.mnav-scroll > #czNav[^{]*\{[^}]*overflow-y:\s*auto/.test(cssNoComment),
   '#czNav phải là phần tử cuộn THẬT bên trong khung — paintMore()/scroll listener đang nghe nó');
 ok(/\.mnav-scroll > #czNav > \*\s*\{[^}]*flex:\s*0 0 auto/.test(cssNoComment),
   'con của #czNav phải flex:0 0 auto — nếu không, nhóm cuối bị bóp dẹt (bệnh đã gặp)');
-ok(/\.mnav a\.on[^{]*\{[^}]*background:\s*var\(--acc-soft\)/.test(cssNoComment)
-  && /\.mnav a\.on[^{]*\{[^}]*--acc-line/.test(cssNoComment),
+/* 08/12/2026 (vòng 3): mục đang xem đổi từ “nền nhạt + viền” sang KHỐI SON ĐẶC
+   với mực tối (--on-acc). Ba dấu hiệu chồng nhau ở vòng 1–2 đọc ra như hàng bị
+   lỗi vẽ; một khối đặc cho panel đúng một điểm nhấn màu. Khoá cả hai vế: nền
+   --acc và mực --on-acc (nếu chỉ khoá nền thì chữ son trên nền son sẽ lọt). */
+ok(/\.mnav a\.on[^{]*\{[^}]*background:\s*var\(--acc\)/.test(cssNoComment)
+  && /\.mnav a\.on[^{]*\{[^}]*color:\s*var\(--on-acc\)/.test(cssNoComment),
   'mục đang xem phải là khối nền --acc-soft + viền --acc-line (trạng thái isActive của shadcn)');
 ok(!/\.mnav a\.on::before/.test(cssNoComment),
   'vạch 3px mép trái của mục đang xem phải bỏ — nó nằm ngoài đường bo và bị khung cuộn cắt');
@@ -146,8 +150,17 @@ ok(/border-radius:\s*0 14px 14px 0/.test(mnavPanel),
    khai báo, còn số đo bố cục thì đã đo bằng Chromium thật (xem ghi chú cuối). */
 ok(/\.mnav a\.on[^{]*\{[^}]*inset 3px 0 0 var\(--acc\)/.test(cssNoComment),
   'mục đang xem phải có VẠCH SON 3px vẽ bằng box-shadow inset (vẽ bằng ::before là ra ngoài đường bo ⇒ bị khung cuộn cắt)');
-ok(/\.mnav \.nav-cap::before\s*\{[^}]*background:\s*var\(--acc\)/.test(cssNoComment),
-  'nhãn nhóm phải có CHẤM SON trước chữ — nếu không, ranh giới nhóm chỉ còn một vạch kẻ cùng màu nền, mắt không bám được');
+/* icon của mục đang xem phải dùng mực tối: bản cũ để var(--acc) ⇒ icon son trên
+   nền son, đo được gần như trùng màu nền (đã bắt tận mắt qua ảnh chụp Chromium). */
+ok(/\.mnav a\.on \.i\s*\{[^}]*color:\s*var\(--on-acc\)/.test(cssNoComment),
+  'icon của mục đang xem phải là mực tối (--on-acc), không phải --acc trên nền --acc');
+/* nút tìm trong panel: phải có trong markup và phải mở bảng tìm CÓ SẴN. */
+ok(/id="czMnavSearch"/.test(APP) && /mSearch\.addEventListener\('click', function \(\) \{ closeMenuNav\(\); openJump\(\); \}\)/.test(APP),
+  'nút tìm trong panel phải đóng drawer rồi mới mở openJump (hai lớp phủ cùng lúc ⇒ bẫy Tab giữ focus trong panel)');
+ok(/\.mnav-search \{[^}]*background:\s*var\(--surf2\)/.test(cssNoComment),
+  '.mnav-search phải có nền --surf2 (một “ô” điều khiển, không phải hàng chữ)');
+ok(!/\.mnav \.nav-cap::before/.test(cssNoComment),
+  'nhãn nhóm KHÔNG còn chấm son (::before) — vòng 3 thay bằng gạch ngắn ::after');
 /* Đai thắt lưng theo chiều cao: phải có ĐỦ ba bậc và bậc cuối phải thấp hơn
    bậc đầu, nếu không thì “hết cuộn trên máy thấp” chỉ là lời nói. */
 const maxH = [...cssNoComment.matchAll(/@media \(max-height:\s*(\d+)px\)\s*\{/g)].map(m => +m[1]).sort((a, b) => b - a);
@@ -166,8 +179,11 @@ ok(!/#czAuthMWrap\s*>\s*:last-child\s*\{[^}]*margin-bottom:\s*1[0-9][0-9]px/.tes
   'chân panel KHÔNG được mang margin-bottom 1xx px (đó là chiều cao của dải dính đáy)');
 ok(/body:has\(#toasts \.toast\) \.mnav-scroll > #czNav \{[^}]*padding-bottom/.test(cssNoComment),
   'chỗ chừa cho toast phải nằm ở ĐÁY VÙNG CUỘN và bật bằng :has(#toasts .toast)');
-ok(/\.mnav \.nav-cap \{[^}]*border-top:\s*1px solid var\(--bd\)/.test(cssNoComment),
-  'nhãn nhóm phải có vạch tóc phía trên — không có vạch thì mắt không thấy ranh giới nhóm');
+/* 08/12/2026 (vòng 3): nhãn nhóm BỎ vạch kẻ + chấm, thay bằng gạch ngắn ::after
+   (vạch kẻ ở mọi nhóm biến panel thành bảng biểu — đúng phản hồi “quá xấu”). */
+ok(/\.mnav \.nav-cap::after\s*\{[^}]*height:\s*1px/.test(cssNoComment)
+  && !/\.mnav \.nav-cap \{[^}]*border-top/.test(cssNoComment),
+  'nhãn nhóm phải dùng gạch ngắn ::after, KHÔNG dùng border-top (vạch kẻ ở mọi nhóm chia panel thành ô)');
 ok(/#toTop \{ position: fixed; right: 18px; bottom: calc\(18px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(CSS),
   'nút "lên đầu" cũng phải né thanh home');
 ok(/@media \(pointer: coarse\) \{[^}]*\.mnav a, #czAuthM \{ min-height: 46px; \}/.test(CSS.replace(/\n/g, ' ')) ||

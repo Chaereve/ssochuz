@@ -2409,6 +2409,20 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
           '<span class="logo mnav-brand">' + MARK() + '</span>' +
           '<button class="mnav-x" id="czMnavX" type="button" aria-label="Đóng menu">' + icon('x', 'i-s') + '</button>' +
         '</div>' +
+        /* 08/12/2026 (vòng 3) — TÌM KIẾM NGAY TRONG PANEL. Chủ trang thấy "quá xấu";
+           một lý do là panel chỉ có logo rồi một cột chữ dài, không có gì để mắt
+           bám vào và không có lối tắt (ô tìm thật nằm tận thanh trên). Đây là NÚT
+           mở đúng bảng tìm ⌘K có sẵn (openJump) — không thêm ô nhập thứ hai nên
+           không có nguy cơ hai nơi cùng gõ một cụm từ. Là <button> nên bẫy Tab
+           đếm nó như mọi focusable khác của hộp thoại.
+           MODK đã là "⌘K" hoặc "Ctrl K" nên KHÔNG nối thêm K nữa.
+           CẢNH BÁO: không chèn chú thích vào GIỮA các toán hạng nối chuỗi — mọi
+           thứ sau dấu `+` bị cắt khỏi biểu thức, phần dư thành NaN và panel in ra
+           chữ "NaN" (đã mắc đúng lỗi này một lần). */
+        '<button class="mnav-search" id="czMnavSearch" type="button">' +
+          icon('search', 'i-s') + '<span>Tìm truyện, tác giả, couple…</span>' +
+          '<kbd class="mnav-kbd">' + MODK + '</kbd>' +
+        '</button>' +
         /* danh tính người dùng (vẽ trong paintAuth): bản cũ chỉ có nút Đăng xuất
            ở cuối, nên mở menu ra không biết mình đang đăng nhập bằng tài khoản nào */
         '<span id="czMnavId"></span>' +
@@ -2691,6 +2705,10 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     mnav.addEventListener('pointerup', dgEnd);
     mnav.addEventListener('pointercancel', dgEnd);
     host.querySelector('#czJump').addEventListener('click', function () { openJump(); });
+    /* nút tìm trong panel: đóng drawer TRƯỚC rồi mở bảng tìm — hai lớp phủ cùng
+       lúc thì bẫy Tab của drawer giữ focus trong panel, bảng tìm không nhận phím. */
+    var mSearch = host.querySelector('#czMnavSearch');
+    if (mSearch) mSearch.addEventListener('click', function () { closeMenuNav(); openJump(); });
     d.addEventListener('keydown', function (e) {
       var t = e.target;
       var isForm = t && /^(INPUT|TEXTAREA|SELECT)$/.test((t.tagName || ''));

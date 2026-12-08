@@ -524,14 +524,28 @@ function confirmStrong(phrase) {
       'admin.html: .sidebar phải là flex column ba vùng (brand · scroll · foot)');
     ok(/\.side-foot\{[^}]*border-top:1px solid var\(--bd\)/.test(css),
       'admin.html: chân panel phải có vạch tóc ngăn với danh sách (SidebarFooter)');
-    ok(/\.nav-item\.on\{[^}]*background:var\(--acc-soft\)/.test(css)
-      && /\.nav-item\.on\{[^}]*--acc-line/.test(css),
-      'admin.html: hàng đang chọn phải là nền --acc-soft + viền --acc-line');
+    /* 08/12/2026 (vòng 3): hàng đang chọn đổi sang KHỐI SON ĐẶC + mực tối, cùng
+       ngôn ngữ với drawer đọc. Kiểm cả nền, mực chữ và mực icon. */
+    ok(/\.nav-item\.on\{[^}]*background:var\(--acc\)/.test(css)
+      && /\.nav-item\.on\{[^}]*color:var\(--ink\)/.test(css),
+      'admin.html: hàng đang chọn phải là khối --acc + mực --ink (không phải nền nhạt + viền)');
+    ok(/\.nav-item\.on \.i\{[^}]*color:var\(--ink\)/.test(css),
+      'admin.html: icon của hàng đang chọn phải là mực tối (son trên nền son là tàng hình)');
     ok(!/box-shadow:inset 2px 0 0 var\(--acc\)/.test(css),
       'admin.html: vạch 2px mép trái của hàng đang chọn phải bỏ (nằm ngoài đường bo, đọc như lỗi vẽ)');
     ok(/--acc-line:#/.test(css), 'admin.html: phải khai token --acc-line (viền hàng đang chọn)');
-    ok(/\.nav-group\+\.nav-group\{[^}]*border-top:1px solid var\(--bd\)/.test(css),
-      'admin.html: nhóm phải ngăn nhau bằng vạch tóc — nền panel và nội dung cùng tông, không có vạch là không thấy ranh giới');
+    /* vòng 3: nhãn nhóm dùng gạch ngắn ::after, KHÔNG vạch kẻ (vạch ở mọi nhóm
+       biến panel thành bảng biểu — đúng phản hồi “quá xấu” của chủ trang). */
+    /* Chỉ soi LUẬT GỐC `.nav-group+.nav-group{…}`: các bản trong
+       `.app.collapsed …` / `body.force-drawer …` là của chế độ rail (nhãn bị ẩn
+       nên vạch ngăn vẫn có nghĩa ở đó) — không tính. */
+    /* `\.` không khớp `\n` nên không dùng lookbehind `(?:^|\})`; lấy khối đầu
+       tiên rồi cắt theo dấu `}` — CSS ở đây là một dòng đã minify. */
+    const ngBase = (css.match(/\.nav-group\+\.nav-group\{([^}]*)\}/) || [])[1] || '';
+    ok(/\.nav-group>\.lb::after\{[^}]*height:1px/.test(css),
+      'admin.html: nhãn nhóm phải có gạch ngắn ::after');
+    ok(ngBase !== '' && !/border-top/.test(ngBase),
+      'admin.html: LUẬT GỐC .nav-group+.nav-group không được có border-top (thấy “' + ngBase.slice(0, 70) + '”)');
     const side = dom.window.document.querySelector('#sidebar');
     ok(side && side.querySelector('.side-scroll[role="navigation"]'),
       'admin.html: vùng cuộn phải có role="navigation" + aria-label (máy đọc biết đây là điều hướng)');
