@@ -548,6 +548,22 @@ function confirmStrong(phrase) {
       /Tổng quan/i.test((topGroup.querySelector('.lb') || {}).textContent || ''),
       'admin.html: nhóm “Tổng quan” phải gồm Dashboard + Homepage CMS');
     /* Không mục nào được mất: 13 mục của bản mẫu (đếm thẳng trong NAV). */
+    /* 08/12/2026 (vòng 2) — BA BẬC HẠ NHỊP THEO CHIỀU CAO phải có mặt trong
+       admin.html. Đo bằng Chromium thật: trước khi có chúng, 1366x768 tràn 45px
+       và 1280x720 tràn 93px ⇒ sidebar admin vẫn phải cuộn dù đã gộp nhóm.
+       Khớp cả THỨ TỰ: bậc hạ nhịp phải nằm SAU luật `min-height:44px` của máy
+       chạm, không thì bị đè (đã mắc đúng lỗi này một lần). */
+    ok(/@media \(max-height:800px\)/.test(css) && /@media \(max-height:740px\)/.test(css)
+      && /@media \(max-height:600px\)/.test(css),
+      'admin.html: thiếu bậc @media (max-height:) cho sidebar — panel sẽ phải cuộn ở màn 768px');
+    /* Vị trí so bằng chỉ số của LỆNH min-height:44px ĐẦU TIÊN SAU chú thích hạ
+       nhịp, không so bằng chính chuỗi `.nav-item{min-height:44px` — chuỗi ấy
+       xuất hiện cả trong chú thích (đã tự làm sai phép so một lần). */
+    const iLowBreak = css.indexOf('HẠ NHỊP CHO CỬA SỔ THẤP');
+    const iRow44 = css.indexOf('min-height:44px', iLowBreak);
+    ok(iLowBreak > 0 && iRow44 > iLowBreak
+      && css.lastIndexOf('@media (pointer:coarse) and (max-height:860px)') > iRow44,
+      'admin.html: bậc hạ nhịp cho cửa sổ thấp phải đứng SAU luật min-height:44px của máy chạm (cùng độ ưu tiên ⇒ luật sau mới thắng)');
     ok(side && side.querySelectorAll('.nav-item').length === 13,
       'admin.html: sidebar phải còn đủ 13 mục (thấy ' + (side ? side.querySelectorAll('.nav-item').length : 0) + ')');
   }

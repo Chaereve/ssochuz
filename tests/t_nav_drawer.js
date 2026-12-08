@@ -140,6 +140,22 @@ ok(/border-right:\s*1px solid var\(--bd2\)/.test(mnavPanel),
   'mép phải của panel phải dùng --bd2 (--bd trên --bg2 gần như vô hình)');
 ok(/border-radius:\s*0 14px 14px 0/.test(mnavPanel),
   'panel phải bo góc hai bên phải (đọc như một tấm nổi, không phải cột cắt dọc màn hình)');
+/* 08/12/2026 · VÒNG 2 — “nhìn không khác gì” phải thành lỗi kiểm được.
+   Chủ trang gửi ảnh chụp panel và nói “khác gì đâu”. Ba thứ dưới đây là phần
+   NHÌN THẤY được của vòng 2; bài kiểm jsdom chỉ đọc được CSS nên khoá đúng ba
+   khai báo, còn số đo bố cục thì đã đo bằng Chromium thật (xem ghi chú cuối). */
+ok(/\.mnav a\.on[^{]*\{[^}]*inset 3px 0 0 var\(--acc\)/.test(cssNoComment),
+  'mục đang xem phải có VẠCH SON 3px vẽ bằng box-shadow inset (vẽ bằng ::before là ra ngoài đường bo ⇒ bị khung cuộn cắt)');
+ok(/\.mnav \.nav-cap::before\s*\{[^}]*background:\s*var\(--acc\)/.test(cssNoComment),
+  'nhãn nhóm phải có CHẤM SON trước chữ — nếu không, ranh giới nhóm chỉ còn một vạch kẻ cùng màu nền, mắt không bám được');
+/* Đai thắt lưng theo chiều cao: phải có ĐỦ ba bậc và bậc cuối phải thấp hơn
+   bậc đầu, nếu không thì “hết cuộn trên máy thấp” chỉ là lời nói. */
+const maxH = [...cssNoComment.matchAll(/@media \(max-height:\s*(\d+)px\)\s*\{/g)].map(m => +m[1]).sort((a, b) => b - a);
+ok(maxH.length >= 3 && maxH[0] > maxH[maxH.length - 1],
+  'phải có >=3 bậc @media (max-height:) cho panel, giảm dần (thấy ' + JSON.stringify(maxH) + ')');
+ok(/@media \(max-height:\s*680px\)\s*\{[^}]*\{[^}]*min-height:\s*36px/.test(cssNoComment.replace(/\n/g, ' ')),
+  'bậc max-height 680px phải hạ hàng mục xuống 36px (đo bằng Chromium: 480–560px cao thì 40px vẫn tràn)');
+
 /* 08/12/2026 · CHỖ CHỪA CHO TOAST KHÔNG ĐƯỢC NẰM TRONG CHÂN PANEL.
    Chân panel là dải dính đáy (flex:none): một margin-bottom:168px trên mục cuối
    của nó không phải "khoảng trống sau danh sách" mà là CHIỀU CAO THẬT của chân

@@ -501,7 +501,12 @@ body.nav-open { overflow: hidden; }
    là thứ dễ bị mép khung cắt nhất (đã một lần phải sửa đúng bệnh đó). Một khối
    nền bo tròn đọc "đang chọn" rõ hơn mà không cần thêm hình học nào. */
 .mnav a.on, #czAuthM.on { color: var(--txt); font-weight: 650;
-  background: var(--acc-soft); box-shadow: inset 0 0 0 1px var(--acc-line); }
+  background: var(--acc-soft);
+  /* Vòng 2: nền + viền son nhạt + VẠCH SON 3px ở mép trái. Vòng 1 đã bỏ vạch vì
+     bản cũ vẽ nó bằng ::before nằm NGOÀI đường bo ⇒ bị khung cuộn cắt. Vẽ bằng
+     box-shadow inset thì nó nằm TRONG hàng, bo góc theo hàng, không bao giờ bị
+     cắt — nên giữ được dấu nhận dạng mạnh nhất của mục đang xem. */
+  box-shadow: inset 0 0 0 1px var(--acc-line), inset 3px 0 0 var(--acc); }
 /* nút đăng nhập trong menu ngang phải đọc như một mục menu: hết viền/nền thừa,
    chữ và cỡ hàng y hệt mục liên kết bên cạnh. */
 #czAuthM { width: 100%; border: 0; background: transparent; color: inherit;
@@ -557,14 +562,21 @@ body.nav-open { overflow: hidden; }
    margin-top 12px và KHÔNG có vạch cho nhóm đầu ⇒ "My Space" trôi lơ lửng sát
    mục đầu. Nay mọi nhóm đều có vạch tóc phía trên, kể cả nhóm đầu — đúng cách
    shadcn/ReUI tách nhóm — nên mắt luôn thấy ranh giới nhóm. */
-.mnav .nav-cap { margin: 16px 10px 6px; padding-top: 14px; font-size: 11px; font-weight: 600;
-  letter-spacing: .08em; text-transform: uppercase; color: var(--dim);
+.mnav .nav-cap { display: flex; align-items: center; gap: 8px;
+  margin: 14px 10px 4px; padding-top: 13px; font-size: 10.5px; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--dim);
   border-top: 1px solid var(--bd); }
-/* nhóm đầu tiên (My Space, không nhãn) không có vạch; nhóm kế tiếp thì có, nhờ
-   luật .nav-cap ở trên ⇒ bỏ vạch/margin cũ của .is-next để không thành hai vạch
-   sát nhau. */
-.mnav .nav-grp.is-next { margin-top: 0; padding-top: 0; border-top: 0; }
-.mnav .nav-grp.is-next > .nav-cap { margin-top: 16px; }
+/* 08/12/2026 (vòng 2) — CHẤM SON trước nhãn nhóm. Vòng 1 để nhãn chỉ là chữ
+   xám nhỏ, chủ trang nhìn ảnh chụp và bảo “khác gì đâu”: mắt không có gì bám
+   vào ranh giới nhóm ngoài một vạch kẻ cùng màu nền. Một chấm 5px màu son ở
+   đầu nhãn, đúng kiểu SidebarGroupLabel của ReUI, làm nhóm đọc ra NGAY mà
+   không thêm một chữ nào, không thêm chiều cao. */
+.mnav .nav-cap::before { content: ""; flex: none; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--acc); opacity: .6; }
+/* Vòng 2: MỘT nguồn duy nhất cho vạch ngăn nhóm là .nav-cap (nhãn nào cũng có
+   vạch). Bỏ hẳn luật .is-next ở đây — trước có HAI luật .is-next (một ở trên,
+   một ở dưới) cùng khai border/margin cho cùng phần tử, cái sau đè cái trước,
+   nên “DANH SÁCH” có vạch còn “KHÁM PHÁ” thì không, và không ai đọc ra là cố ý. */
 /* 08/12/2026: luật ẩn mục nav “Ranking” ĐÃ BỎ cùng lúc với bản rút gọn NAV —
    mục ấy không còn trong sidebar (bốn mục anchor của trang chủ gộp vào “Trang
    chủ”). Khối #bxh trên trang chủ vẫn tự ẩn khi chưa có số liệu (cz-home.js),
@@ -637,9 +649,7 @@ body:has(#toasts .toast) .mnav-scroll > #czNav { padding-bottom: 150px; }
 .mnav > nav[data-more="1"]::after { content: ""; position: sticky; bottom: 0; display: block;
   height: 18px; margin-top: -18px; opacity: 1; pointer-events: none;
   background: linear-gradient(to top, var(--bg2), transparent); }
-/* nhóm: vạch ngăn nằm GIỮA hai nhóm, không chạm mép khung cuộn */
-.mnav .nav-grp.is-next { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--bd); }
-.mnav .nav-grp.is-next > .nav-cap { margin-top: 0; }
+/* (vòng 2: luật vạch ngăn nhóm trùng lặp ở đây đã bỏ — xem chú thích trên) */
 /* chân panel: vạch kẻ và đệm phải TRÙNG với vạch nhóm ở trên, nếu không hai đường
    kẻ lệch nhau nhìn rất chướng (bản cũ: chân đệm 10px, nhóm đệm 0). */
 /* 08/12/2026 — CHÂN PANEL kiểu shadcn SidebarFooter: dính đáy, vạch tóc chạy hết
@@ -655,6 +665,33 @@ body:has(#toasts .toast) .mnav-scroll > #czNav { padding-bottom: 150px; }
 @media (min-width: 900px) {
   .mnav { width: min(30vw, 300px); }
   .mnav a, #czAuthM { min-height: 44px; }
+}
+/* 08/12/2026 (vòng 2) — ĐAI THẮT LƯNG THEO CHIỀU CAO MÀN HÌNH.
+   Đo bằng Chromium thật ở các khổ (cùng 7 mục): cao ≥ 700px thì nội dung vừa
+   khít, không cuộn; nhưng 480–560px (điện thoại nằm ngang, cửa sổ thấp) thì
+   mục cuối bị cắt và phải cuộn — đúng thứ chủ trang thấy trong ảnh chụp kèm
+   thanh cuộn lơ lửng giữa panel. Thay vì cắt thêm mục (mất lối vào), ba bậc
+   dưới đây THU NHỊP: hàng thấp hơn, đệm nhóm hẹp hơn.
+   Đây là chỗ duy nhất trong tệp được hạ dưới 44px, và vẫn giữ ≥30px; luật
+   (pointer:coarse) 46px khai Ở TRÊN nên máy chạm thật vẫn thắng như cũ.
+   jsdom trong tests/ không dựng @media ⇒ phần này phải kiểm bằng trình duyệt
+   thật; số đo trước/sau được ghi ở tests/t_nav_drawer.js. */
+@media (max-height: 680px) {
+  .mnav a, #czAuthM { min-height: 36px; }
+  .mnav .nav-cap { margin-top: 9px; padding-top: 9px; }
+  .mnav nav, .mnav-scroll > #czNav { padding-top: 6px; padding-bottom: 8px; }
+}
+@media (max-height: 600px) {
+  .mnav a, #czAuthM { min-height: 32px; font-size: 13px; }
+  .mnav .nav-cap { margin-top: 6px; margin-bottom: 2px; padding-top: 6px; font-size: 10px; }
+  .mnav .nav-grp, .mnav nav, .mnav-scroll > #czNav { gap: 0; }
+  .mnav-ft { padding-top: 6px; }
+  .mnav-id { display: none; }
+}
+@media (max-height: 520px) {
+  .mnav a, #czAuthM { min-height: 30px; }
+  .mnav .nav-cap { padding-top: 4px; margin-top: 4px; margin-bottom: 1px; }
+  .mnav-ft { padding-top: 4px; padding-bottom: 2px; }
 }
 @media (max-width: 380px) {
   .mnav { width: 92vw; }
