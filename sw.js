@@ -90,20 +90,19 @@
    Kèm: icon mang sắc riêng theo NHÓM (hồng/xanh/tím) để 10 mục không đọc thành
    một khối chữ nhạt; panel desktop rộng 272px (nhãn tiếng Việt dài hơn nhãn
    tiếng Anh của shadcn). cz.css đổi ⇒ ?v= cz.css + cz-reader.css đổi theo. */
-/* v65 (07/12/2026): HOÀN NGUYÊN GIAO DIỆN SIDEBAR VỀ BẢN GỐC, CHỈ GIỮ BẢN SỬA
-   LỖI. Chủ trang: "tạm thời ko chỉnh giao diện sidebar, chỉ để sidebar gốc và
-   fix lỗi j nếu có thôi".
-   · src/cz.css lấy lại NGUYÊN VĂN từ main ⇒ giờ chỉ khác main ĐÚNG MỘT DÒNG:
-     `.mnav-ft { margin: auto 0 0 }`. Thiếu dòng đó thì chân panel đứng sát danh
-     sách, "Đăng nhập" lơ lửng giữa panel và phía dưới trống ~40% chiều cao —
-     đúng ảnh chủ trang gửi. Đây là lỗi BỐ CỤC, không phải gu thẩm mỹ.
-   · Mọi thứ khác của ba commit trước (hàng 32px, bỏ vạch accent, icon sắc riêng,
-     khối shadcn, mockup) ĐÃ GỠ khỏi sản phẩm.
-   · src/admin/styles/admin.css lấy lại từ main, chỉ thêm scrollbar-gutter +
-     scroll-padding-block (chống nhảy ngang và cắt cụt mục) — không đổi hình.
-   · src/cz-app.js giữ: paintMore (dấu mép trên/dưới) + scrollTop = 0 khi mở.
-   cz.css đổi ⇒ ?v= cz.css + cz-reader.css đổi theo. */
-var CZ_SW_VER = '20261207f1';
+/* v66 (07/12/2026): SIDEBAR — chỉ còn MỘT bản sửa lỗi, giao diện để nguyên.
+   Chủ trang: "tạm thời ko chỉnh giao diện sidebar, chỉ để sidebar gốc và fix
+   lỗi j nếu có thôi" rồi "phần nào dư thì đừng bỏ vào đợt pr này".
+   cz.css + admin.css KHÔNG còn khác main một dòng nào (ba vòng thử giao diện
+   — Linear, shadcn, mockup — đã gỡ sạch khỏi sản phẩm).
+   Còn lại đúng một thay đổi hành vi trong cz-app.js:
+     openMenu() đặt #czNav.scrollTop = 0 ⇒ panel mở ra LUÔN từ đầu danh sách.
+   Vì sao cần: panel nhớ vị trí cuộn của lần trước, nên mở lại có thể bắt đầu
+   từ giữa — "My Space" và nhãn "Khám phá" trôi khỏi tầm nhìn, danh sách bắt
+   đầu bằng một vạch kẻ lửng giữa trời, đọc thành "menu thiếu mục".
+   cz.css KHÔNG đổi nội dung nhưng ?v= vẫn tăng để trình duyệt bỏ kho shell cũ
+   đang giữ bản thử nghiệm trước đó. */
+var CZ_SW_VER = '20261207g1';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -132,10 +131,10 @@ var PRECACHE = [
   '/profile',
   '/cz-space.js?v=20261012n',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261207f1',
+  '/cz.css?v=20261207g1',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261207f1',
+  '/cz-reader.css?v=20261207g1',
   '/cz-app.js?v=20261201a8',
   '/cz-home.js?v=20261206s1',
   '/cz-sched.js?v=20261206s1',

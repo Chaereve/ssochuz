@@ -89,14 +89,8 @@ body.admin .v2brand .logo i{color:var(--a-dim);font-style:italic;font-size:12px;
 body.admin .v2brand .logo .dot{border-color:var(--a-acc)}
 body.admin .v2side-toggle,body.admin .v2side-close{margin-left:auto;color:var(--a-dim);border-color:transparent;background:transparent}
 body.admin .v2side-toggle:hover,body.admin .v2side-close:hover{color:var(--a-txt);background:var(--a-surf2)}
-/* 07/12/2026 · CHỈ CHỮA LỖI CUỘN, KHÔNG ĐỔI GIAO DIỆN.
-   Giữ nguyên nhịp thị giác cũ; thêm đúng ba khai báo chống ba lỗi cuộn thật:
-     · scrollbar-gutter:stable — hiện/ẩn thanh cuộn không đẩy nhãn mục sang ngang;
-     · scroll-padding-block:8px  — cuộn luôn dừng ở ranh giới một mục, không cắt cụt;
-     · overscroll-behavior:contain — lăn hết danh sách là DỪNG, không đẩy trang sau. */
 body.admin .v2aside{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;
-  gap:0;padding:10px 10px 14px;scrollbar-width:thin;scrollbar-color:var(--a-bd2) transparent;
-  scrollbar-gutter:stable;scroll-padding-block:8px}
+  gap:0;padding:10px 10px 14px;scrollbar-width:thin;scrollbar-color:var(--a-bd2) transparent}
 body.admin .v2nav-group{display:flex;flex-direction:column;gap:1px}
 /* 04/12/2026 · A: nhóm cóVẠCH NGĂN thật (trước chỉ là khoảng trống 16px). */
 body.admin .v2nav-group+.v2nav-group{margin-top:15px;padding-top:15px;border-top:1px solid var(--a-bd)}

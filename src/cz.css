@@ -577,11 +577,7 @@ body.rank-off #czNav a[data-k="rank"] { display: none; }
 /* chân panel: vạch kẻ và đệm phải TRÙNG với vạch nhóm ở trên, nếu không hai đường
    kẻ lệch nhau nhìn rất chướng (bản cũ: chân đệm 10px, nhóm đệm 0). */
 .mnav-ft { flex: none; display: flex; flex-direction: column; gap: 2px;
-  /* 07/12/2026 · FIX: thiếu `margin-top: auto` nên chân panel đứng SÁT danh sách
-     thay vì bị đẩy xuống đáy — "Đăng nhập" lơ lửng giữa panel, phía dưới trống
-     ~40% chiều cao, đọc thành "sidebar sơ sài". Một dòng này là toàn bộ khác
-     biệt: header (trên) → nav (giãn hết phần còn lại) → footer (dính đáy). */
-  margin: auto 0 0; padding: 10px 0 calc(2px + env(safe-area-inset-bottom, 0px));
+  margin: 0; padding: 10px 0 calc(2px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--bd); }
 /* bề rộng panel theo khổ — vẫn là MỘT cấu trúc, chỉ đổi kích thước */
 @media (min-width: 900px) {
