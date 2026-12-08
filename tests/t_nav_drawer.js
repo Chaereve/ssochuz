@@ -193,6 +193,15 @@ ok(/\.mnav \.nav-cap \{[^}]*font-family:\s*var\(--font-head\)/.test(cssNoComment
   && /\.mnav \.nav-cap \{[^}]*text-transform:\s*none/.test(cssNoComment)
   && !/\.mnav \.nav-cap \{[^}]*border-top/.test(cssNoComment),
   'nhãn nhóm phải là CHỮ SERIF THƯỜNG (--font-head + text-transform:none) — phương án C, không border-top');
+/* 09/12/2026 (C bản 2): chủ trang bảo “chữ phân loại bị DÌM quá”. Khoá bậc chữ
+   --mut cho nhãn nhóm: --dim (#8a8174) đọc như chú thích mờ dưới các hàng mục. */
+ok(/\.mnav \.nav-cap \{[^}]*color:\s*var\(--mut\)/.test(cssNoComment),
+  'nhãn nhóm phải ở bậc --mut (6,3:1), không phải --dim (4,5:1) — nhãn đang bị chìm');
+/* và “gạch ngang bị kì”: kẻ ngăn NHÓM (a:last-of-type) chứ không ngăn từng dòng. */
+ok(/\.mnav #czNav \.nav-grp > a:last-of-type\s*\{[^}]*border-bottom:\s*1px solid var\(--bd\)/.test(cssNoComment),
+  'kẻ ngang phải ở CUỐI MỖI NHÓM (a:last-of-type), không ở từng dòng — kẻ mọi dòng biến panel thành bảng');
+ok(!/\.mnav a, #czAuthM \{[^}]*border-bottom:\s*1px/.test(cssNoComment),
+  'hàng mục KHÔNG được có kẻ dưới từng dòng (chỉ cuối nhóm mới có)');
 ok(/#toTop \{ position: fixed; right: 18px; bottom: calc\(18px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(CSS),
   'nút "lên đầu" cũng phải né thanh home');
 ok(/@media \(pointer: coarse\) \{[^}]*\.mnav a, #czAuthM \{ min-height: 46px; \}/.test(CSS.replace(/\n/g, ' ')) ||

@@ -150,11 +150,15 @@ ul,ol{margin:0;padding:0;list-style:none}
 /* vòng 3: nhãn nhóm KHÔNG vạch kẻ, có gạch ngắn nối sau chữ — cùng ngôn ngữ
    với sidebar đọc trong cz.css (panel không bị chia thành ô bảng biểu). */
 /* C: nhãn nhóm là chữ SERIF THƯỜNG, cùng họ font với tiêu đề web */
-.nav-group>.lb{display:block;margin:20px 0 6px;padding:0 8px;font-family:var(--head);font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--dim)}
+/* nhãn nhóm ở bậc --mut: ở --dim nhãn chìm dưới các hàng mục */
+.nav-group>.lb{display:block;margin:22px 0 6px;padding:0 8px;font-family:var(--head);font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--mut)}
+.nav-group>.nav-item:last-of-type{border-bottom:1px solid var(--bd)}
+.nav-group:last-of-type>.nav-item:last-of-type{border-bottom:0}
 /* C: bỏ gạch ngắn sau nhãn — kẻ tóc dưới TỪNG HÀNG đã làm việc ngăn nhịp */
 .nav-group>.lb::after{content:none}
 .nav-group:first-child>.lb{margin-top:4px}
-.nav-item{display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:36px;padding:0 8px;border-radius:0;border-bottom:1px solid var(--bd-soft);color:var(--mut);font:500 13px/1 var(--font);text-align:left;position:relative;white-space:nowrap;
+/* bản 2 (09/12/2026) — như drawer đọc: kẻ ngăn NHÓM, không ngăn dòng */
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:36px;padding:0 8px;border-radius:0;border-bottom:0;color:var(--mut);font:500 13px/1 var(--font);text-align:left;position:relative;white-space:nowrap;
   transition:background-color .15s ease,color .15s ease}
 /* C: trỏ vào chỉ đổi mực — nền hover + kẻ tóc + vạch son là ba lớp chồng nhau */
 .nav-item:hover{background:transparent;color:var(--txt)}

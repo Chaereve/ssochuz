@@ -497,11 +497,14 @@ body.nav-open { overflow: hidden; }
    mực icon ở x=24, trùng trục khoá thương hiệu ở dải đầu (14px). Đây là "mực
    chung" mà mọi thứ trong panel phải rơi vào, nếu lệch một vài px là thấy ngay
    là hàng bị xô. */
-/* PHƯƠNG ÁN C — hàng mục là một DÒNG của trang, không phải một “viên thuốc”:
-   bo góc 0, một kẻ tóc mảnh dưới mỗi hàng (bỏ ở hàng cuối của nhóm). Nhịp chữ
-   to hơn (15px) và nhẹ hơn (500) để cột chữ đọc như mục lục. */
-.mnav a, #czAuthM { position: relative; display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 8px;
-  border-radius: 0; border-bottom: 1px solid var(--bd-soft);
+/* PHƯƠNG ÁN C (bản 2 — 09/12/2026, theo phản hồi “gạch ngang với chữ phân loại
+   bị kì/dìm quá”): hàng mục KHÔNG còn kẻ dưới TỪNG DÒNG. Kẻ ở mọi hàng biến
+   panel thành một cái bảng — 6 đường kẻ ngang chạy hết bề ngang trên 7 mục thì
+   mắt đọc ra bảng tính, không ra mục lục. Nay kẻ CHỈ nằm ở CUỐI MỖI NHÓM
+   (a:last-of-type), tức đúng 3 đường cho 3 nhóm: nó ngăn nhóm, không ngăn dòng.
+   Hàng 44px, bo 0, chữ 15px nhẹ (500) — nhịp mục lục, không viên thuốc. */
+.mnav a, #czAuthM { position: relative; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 8px;
+  border-radius: 0; border-bottom: 0;
   color: var(--mut); font-size: 15px; font-weight: 500;
   transition: color .15s var(--ease-soft), background-color .15s var(--ease-soft),
     transform .18s var(--ease-out); }
@@ -524,6 +527,8 @@ body.nav-open { overflow: hidden; }
    đổi màu chữ và một vạch mảnh ở lề. Không nền, không bóng, không bo.
    Vạch vẽ bằng box-shadow inset (KHÔNG dùng ::before) để nó nằm trong đường bo
    của hàng — bản cũ vẽ ::before ra ngoài nên bị khung cuộn cắt mất. */
+/* kẻ ngăn NHÓM (không phải ngăn dòng) — xem chú thích ở .mnav a phía trên */
+.mnav #czNav .nav-grp > a:last-of-type { border-bottom: 1px solid var(--bd); }
 .mnav a.on, #czAuthM.on { color: var(--acc); font-weight: 700;
   background: transparent; box-shadow: none; }
 .mnav a.on .i, #czAuthM.on .i { color: var(--acc); }
@@ -599,10 +604,13 @@ body.nav-open { overflow: hidden; }
    cùng họ font với tiêu đề của web (Literata). Đây là chi tiết làm panel thôi
    giống một bảng điều khiển: mục lục tạp chí không hét lên bằng chữ in hoa thưa
    chữ, nó dùng đúng font của bài. */
+/* 09/12/2026: nhãn nhóm lên bậc --mut (#a89d8d, 6,3:1 trên #100d0b) và cách
+   nhóm dưới 22px. Ở --dim (#8a8174, 4,5:1) nhãn đọc như chú thích bị DÌM dưới
+   các hàng mục; nhãn phải là bậc chữ rõ nhất của nhịp nhóm, không phải bậc mờ. */
 .mnav .nav-cap { display: block;
-  margin: 20px 8px 6px; padding: 0; font-family: var(--font-head);
+  margin: 22px 8px 6px; padding: 0; font-family: var(--font-head);
   font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none;
-  color: var(--dim); border: 0; }
+  color: var(--mut); border: 0; }
 /* 08/12/2026 (vòng 2) — CHẤM SON trước nhãn nhóm. Vòng 1 để nhãn chỉ là chữ
    xám nhỏ, chủ trang nhìn ảnh chụp và bảo “khác gì đâu”: mắt không có gì bám
    vào ranh giới nhóm ngoài một vạch kẻ cùng màu nền. Một chấm 5px màu son ở
@@ -708,6 +716,9 @@ body:has(#toasts .toast) .mnav-scroll > #czNav { padding-bottom: 150px; }
    bề ngang, đệm ngang 10px = đúng đệm của hàng mục bên trên (panel nay đệm
    ngang 0, đệm nằm ở từng vùng). Toàn bộ đệm đáy (gồm vùng an toàn) đã nằm trên
    panel nên ở đây chỉ cần nhịp dọc. */
+/* My Space là nhóm một mục ở đáy: kẻ dưới nó nằm sát chân panel, đọc như một
+   đường kẻ thừa đứt quãng. Chân panel đã tách bằng khoảng trống nên bỏ kẻ này. */
+.mnav #czNav .nav-grp:last-child > a:last-of-type { border-bottom: 0; }
 .mnav-ft { flex: none; display: flex; flex-direction: column; gap: 0;
   margin: 0; padding: 14px 12px 6px;
   /* vòng 3: chân panel KHÔNG vạch kẻ — chỉ cần một nhịp đệm lớn hơn. Vạch kẻ

@@ -553,6 +553,10 @@ function confirmStrong(phrase) {
     ok(/\.nav-group>\.lb\{[^}]*font-family:var\(--head\)/.test(css)
       && /\.nav-group>\.lb\{[^}]*text-transform:none/.test(css),
       'admin.html: nhãn nhóm phải là chữ serif thường (--head + text-transform:none)');
+    ok(/\.nav-group>\.lb\{[^}]*color:var\(--mut\)/.test(css),
+      'admin.html: nhãn nhóm phải ở bậc --mut, không phải --dim (nhãn bị dìm)');
+    ok(/\.nav-group>\.nav-item:last-of-type\{border-bottom:1px solid var\(--bd\)\}/.test(css),
+      'admin.html: kẻ ngang phải ở cuối NHÓM (cùng luật với drawer đọc)');
     ok(ngBase !== '' && !/border-top/.test(ngBase),
       'admin.html: LUẬT GỐC .nav-group+.nav-group không được có border-top (thấy “' + ngBase.slice(0, 70) + '”)');
     const side = dom.window.document.querySelector('#sidebar');
