@@ -91,9 +91,23 @@ for (const n of slugs) {
   }
 }
 
-/* A (toàn cục): không một tệp thẻ nào còn trỏ Supabase */
-ok(supabaseSeen.length === 0,
-  'còn ' + supabaseSeen.length + ' thẻ trỏ Supabase ⇒ mỗi lần chia sẻ là một lần tải qua Supabase: ' + supabaseSeen.slice(0, 3).join(' · '));
+/* A (toàn cục): không một tệp thẻ nào còn trỏ Supabase — TRỪ KHI bản tĩnh chưa
+   tồn tại. Luật B/C ở trên đã khoá đúng điều kiện đó cho từng thẻ: hễ có tệp
+   trong covers-manifest.json thì thẻ BUỘC phải dùng tệp tĩnh. Vì vậy câu này chỉ
+   bắt phần dư: host ngoài mà KHÔNG có bản tĩnh ⇒ chưa sao lưu, chờ job “Sao lưu
+   ảnh về repo”, không phải lỗi của mã.
+   08/12/2026: trước đây câu này đếm cả những bộ chưa kịp sao lưu, nên mỗi lần
+   thêm bộ mới là CI đỏ oan cho tới lần chạy job kế tiếp (đúng ca oxytoxin thêm
+   07/12 — job 48000780265 đỏ ở bước tự kiểm và bỏ luôn bước commit). */
+const chuaSaoLuu = reg.lib.filter((b) => [b.thumb, b.slide].map((u) => String(u || '').trim())
+  .some((u) => /^https?:\/\//i.test(u) && !keys.has(coverKey(u))))
+  .filter((b) => supabaseSeen.some((x) => x.startsWith(b.slug + ' ')));
+const khongDuocPhep = supabaseSeen.filter((x) => !chuaSaoLuu.some((b) => x.startsWith(b.slug + ' ')));
+ok(khongDuocPhep.length === 0,
+  'thẻ trỏ Supabase dù bìa ĐÃ có bản tĩnh ⇒ rò egress: ' + khongDuocPhep.slice(0, 3).join(' · '));
+if (chuaSaoLuu.length) {
+  console.log(JSON.stringify({ canhBaoChuaSaoLuu: chuaSaoLuu.map((b) => b.slug) }));
+}
 
 /* Đếm theo bộ đã mirror: phải có ít nhất đúng chừng ấy bộ dùng bản tĩnh. */
 const booksMirrored = reg.lib.filter((b) => [b.thumb, b.slide].map((u) => String(u || '').trim())

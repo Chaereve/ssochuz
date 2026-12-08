@@ -583,13 +583,15 @@ function confirmStrong(phrase) {
     ok(/@media \(max-height:800px\)/.test(css) && /@media \(max-height:740px\)/.test(css)
       && /@media \(max-height:600px\)/.test(css),
       'admin.html: thiếu bậc @media (max-height:) cho sidebar — panel sẽ phải cuộn ở màn 768px');
-    /* Vị trí so bằng chỉ số của LỆNH min-height:44px ĐẦU TIÊN SAU chú thích hạ
-       nhịp, không so bằng chính chuỗi `.nav-item{min-height:44px` — chuỗi ấy
-       xuất hiện cả trong chú thích (đã tự làm sai phép so một lần). */
-    const iLowBreak = css.indexOf('HẠ NHỊP CHO CỬA SỔ THẤP');
-    const iRow44 = css.indexOf('min-height:44px', iLowBreak);
-    ok(iLowBreak > 0 && iRow44 > iLowBreak
-      && css.lastIndexOf('@media (pointer:coarse) and (max-height:860px)') > iRow44,
+    /* 08/12/2026 — SO THỨ TỰ TRÊN CSS ĐÃ BỎ CHÚ THÍCH, không bám vào câu chữ
+       trong chú thích nữa. Lý do: bản build có thể rút chú thích CSS để giữ
+       ngân sách tải trang (xem tools/build_admin_html.mjs, cờ
+       CZ_ADMIN_STRIP_CSS_COMMENTS) — khi đó mốc “HẠ NHỊP CHO CỬA SỔ THẤP” biến
+       mất và bài kiểm đỏ oan dù thứ tự luật vẫn ĐÚNG. So bằng chính hai luật. */
+    const cssNoCmt = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const iRow44 = cssNoCmt.indexOf('.nav-item{min-height:44px}');
+    const iLowBreak = cssNoCmt.indexOf('@media (pointer:coarse) and (max-height:860px)');
+    ok(iRow44 > 0 && iLowBreak > iRow44,
       'admin.html: bậc hạ nhịp cho cửa sổ thấp phải đứng SAU luật min-height:44px của máy chạm (cùng độ ưu tiên ⇒ luật sau mới thắng)');
     ok(side && side.querySelectorAll('.nav-item').length === 13,
       'admin.html: sidebar phải còn đủ 13 mục (thấy ' + (side ? side.querySelectorAll('.nav-item').length : 0) + ')');

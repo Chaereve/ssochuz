@@ -84,16 +84,28 @@ function coverAudit() {
       if (!need.has(k)) need.set(k, { slug: b.slug || '', url: u });
     }
   }
+  /* 08/12/2026 — CHỈ BÁO KHI THIẾU TỆP MÀ THẺ SẼ DÙNG.
+     Trước đây: bìa chưa kịp sao lưu (manifest không có khoá) cũng bị coi là lỗi
+     ⇒ mỗi lần thêm bộ mới là CI đỏ cho tới lần chạy job kế tiếp, và đúng ca
+     oxytoxin (thêm 07/12) đã làm job 48000780265 đỏ ở bước tự kiểm rồi bỏ luôn
+     bước commit ⇒ vòng lặp không bao giờ đóng.
+     Nay: bìa chưa có bản tĩnh là CHUYỆN BÌNH THƯỜNG — build_og rơi về link gốc
+     (đúng luật C của tests/t_og_cover_static.mjs). Chỉ khi manifest ĐÃ khai khoá
+     mà tệp không có (thẻ trỏ 404) mới là lỗi, và lỗi đó do vòng lặp bên dưới bắt. */
+  const chuaSaoLuu = [];
   for (const [k, { slug }] of need) {
     if (!keys.has(k)) {
-      errs.push(slug + ': bìa ' + k + ' (' + String(need.get(k) && need.get(k).url || '').slice(0, 60) + '…) đang dùng trong data/registry.json '
-        + 'nhưng KHÔNG có tệp assets/covers/' + k + '.webp. Ba ca có thể, đọc theo thứ tự: '
-        + '(1) job "Sao lưu ảnh về repo" bị ĐỎ ở bước tự kiểm nên bước Commit bị skip ⇒ bìa đã tải về nhưng bị bỏ cùng runner '
-        + '(đúng ca 48000780265, 08/12/2026) — xem `failed`/`downloaded` trong mirror-covers.json của lần chạy đó; '
-        + '(2) chính bước TẢI bìa thất bại (nguồn trả 4xx/402/hết giờ) ⇒ thay bìa trong /admin hoặc chạy lại; '
-        + '(3) registry Worker đã đổi bìa nên lần sao lưu dọn tệp cũ mà data/registry.json chưa đồng bộ ⇒ chạy "Đồng bộ KV → repo". '
-        + 'Sửa xong thì chạy `npm run og` rồi commit CẢ tệp bìa lẫn truyen/<slug>/index.html.');
+      chuaSaoLuu.push(slug + ' ' + k);
+      continue;
     }
+    if (!existsSync(path.join(ROOT, 'assets', 'covers', k + '.webp'))) {
+      errs.push(slug + ': covers-manifest.json đã khai bìa ' + k + ' nhưng THIẾU tệp '
+        + 'assets/covers/' + k + '.webp ⇒ thẻ chia sẻ của bộ này trỏ 404 (bot cache ảnh hỏng). '
+        + 'Chạy lại job "Sao lưu ảnh về repo" rồi `npm run build` + `npm run og`.');
+    }
+  }
+  if (chuaSaoLuu.length) {
+    console.log(JSON.stringify({ canhBaoChuaSaoLuu: chuaSaoLuu }, null, 1));
   }
   /* chiều ngược: manifest khai khoá mà tệp không có ⇒ cz-app.js cũng trỏ 404 */
   for (const k of keys) {
