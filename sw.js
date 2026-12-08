@@ -62,7 +62,21 @@
    Admin: cùng ngôn ngữ (v2aside thêm gutter/padding/contain, bỏ vạch kẻ nhóm).
    cz.css đổi ⇒ ?v= cz.css + cz-reader.css đổi theo (t_css_split khoá bằng nhau).
    admin.css đổi ⇒ build_admin tính hash riêng, không cần khai ở đây. */
-var CZ_SW_VER = '20261207n1';
+/* v63 (07/12/2026): DRAWER DỰNG LẠI THEO SHADCN/UI SIDEBAR.
+   Chủ trang: "quá xấu và gớm, làm lại toàn bộ, có nguồn tham khảo component đầy
+   đủ". Bốn vòng trước đều là tôi tự đoán số đo; nay lấy đúng số từ mã nguồn
+   shadcn ui/sidebar.tsx (new-york-v4) và ghi URL vào đầu khối CSS:
+     panel 16rem/256px (mobile 18rem/288px) · header/footer p-2 flex-none
+     content flex-1 min-h-0 overflow-auto (VÙNG CUỘN DUY NHẤT) · group p-2
+     group-label h-8 px-2 12px 500 72% · menu gap-1 · button h-8 p-2 gap-2
+     rounded 6px text-sm · icon 16px · active = nền accent + font-medium
+   Bỏ vạch accent trái (shadcn đánh dấu bằng nền) — chính vạch đó bị mép khung
+   cuộn cắt cụt suốt ba vòng trước. Bỏ vạch kẻ giữa nhóm: shadcn dùng separator
+   rời mx-2, không tràn mép; viền tràn mép là thứ làm hai đường kẻ lệch nhau.
+   Admin (.v2aside/.v2nav-group/.admin-nav-label) áp CÙNG số đo.
+   cz.css đổi ⇒ ?v= cz.css + cz-reader.css đổi theo (t_css_split khoá bằng nhau).
+   admin.css đổi ⇒ build_admin tự tính hash, không khai ở đây. */
+var CZ_SW_VER = '20261207s1';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -91,10 +105,10 @@ var PRECACHE = [
   '/profile',
   '/cz-space.js?v=20261012n',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261207n1',
+  '/cz.css?v=20261207s1',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261207n1',
+  '/cz-reader.css?v=20261207s1',
   '/cz-app.js?v=20261201a8',
   '/cz-home.js?v=20261206s1',
   '/cz-sched.js?v=20261206s1',
