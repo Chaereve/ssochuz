@@ -139,15 +139,15 @@ ul,ol{margin:0;padding:0;list-style:none}
 .brand .logo{font:600 18px/1 var(--head);letter-spacing:-.02em}
 .brand .logo i{font:600 10px/1 var(--mono);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-left:6px}
 .brand .collapse-btn{margin-left:auto;flex:none}
-.side-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 10px 16px;scrollbar-width:thin;scrollbar-color:var(--bd2) transparent}
+.side-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 10px 10px;scrollbar-width:thin;scrollbar-color:var(--bd2) transparent}
 .nav-group{display:flex;flex-direction:column;gap:2px}
 /* Nhóm: vạch tóc ngăn nhóm chạy hết bề ngang khung cuộn. shadcn ngăn nhóm bằng
    khoảng + nhãn; ở đây thêm vạch vì nền panel và nội dung cùng tông — không có
    vạch thì mắt không thấy ranh giới (đúng lỗi đã ghi 04/12). */
-.nav-group+.nav-group{margin-top:14px;padding-top:2px;border-top:1px solid var(--bd)}
-.nav-group>.lb{display:block;margin:12px 0 6px;padding:0 10px}
+.nav-group+.nav-group{margin-top:10px;padding-top:2px;border-top:1px solid var(--bd)}
+.nav-group>.lb{display:block;margin:9px 0 5px;padding:0 10px}
 .nav-group:first-child>.lb{margin-top:4px}
-.nav-item{display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:38px;padding:0 10px;border-radius:var(--r8);color:var(--mut);font:500 13px/1 var(--font);text-align:left;position:relative;white-space:nowrap;
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:36px;padding:0 10px;border-radius:var(--r8);color:var(--mut);font:500 13px/1 var(--font);text-align:left;position:relative;white-space:nowrap;
   transition:background-color .15s ease,color .15s ease}
 .nav-item:hover{background:var(--surf2);color:var(--txt)}
 .nav-item .ic{width:18px;height:18px}
@@ -743,7 +743,7 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
   .app.collapsed .brand .tx,.app.collapsed .brand .logo,.app.collapsed .brand .logo i,.app.collapsed .nav-group>.lb,.app.collapsed .nav-item>.tx,.app.collapsed .nav-item>.ct,.app.collapsed .side-foot{display:initial}
   .app.collapsed .side-scroll{padding:14px 10px 18px;scrollbar-width:thin}
   .app.collapsed .nav-item{justify-content:flex-start;padding:0 10px;min-height:38px}
-  .app.collapsed .nav-group+.nav-group{margin-top:14px;padding-top:2px;border-top:1px solid var(--bd)}
+  .app.collapsed .nav-group+.nav-group{margin-top:10px;padding-top:2px;border-top:1px solid var(--bd)}
   .app.collapsed .side-foot{display:grid}
   /* #toasts (140) phủ đáy, nằm TRÊN drawer ⇒ chừa chỗ cho hai lối thoát cuối */
   .side-foot>:last-child{margin-bottom:120px}
@@ -764,7 +764,7 @@ body.force-drawer .app.collapsed .brand .collapse-btn{margin-left:auto}
 body.force-drawer .app.collapsed .brand .tx,body.force-drawer .app.collapsed .brand .logo,body.force-drawer .app.collapsed .brand .logo i,body.force-drawer .app.collapsed .nav-group>.lb,body.force-drawer .app.collapsed .nav-item>.tx,body.force-drawer .app.collapsed .nav-item>.ct,body.force-drawer .app.collapsed .side-foot{display:initial}
 body.force-drawer .app.collapsed .side-scroll{padding:14px 10px 18px;scrollbar-width:thin}
 body.force-drawer .app.collapsed .nav-item{justify-content:flex-start;padding:0 10px;min-height:38px}
-body.force-drawer .app.collapsed .nav-group+.nav-group{margin-top:14px;padding-top:2px;border-top:1px solid var(--bd)}
+body.force-drawer .app.collapsed .nav-group+.nav-group{margin-top:10px;padding-top:2px;border-top:1px solid var(--bd)}
 body.force-drawer .app.collapsed .side-foot{display:grid}
 @media (max-width:600px){
   :root{--h:44px;--h-lg:44px;--top:56px}
@@ -1077,11 +1077,18 @@ const SAMPLE_STATS = {
 /* ============================================================
    KIẾN TRÚC THÔNG TIN — giữ nguyên tên và thứ tự bản gốc
    ============================================================ */
+/* 08/12/2026 — GỘP NHÓM (cùng đợt với sidebar đọc): năm nhóm / mười bốn mục làm
+   panel cao ~760px nên phải cuộn trên mọi màn thấp hơn 800px. Nhóm MỘT-MỤC là
+   thứ tốn chỗ nhất: nó ăn thêm 14px đệm + 14px vạch + 23px nhãn mà chỉ đựng một
+   dòng. Nay BỐN nhóm:
+     · Homepage CMS về nhóm Tổng quan (cũng là “trang chủ của một thứ”);
+     · Tác giả (ở nhóm Cộng đồng bên admin thật) giữ nguyên chỗ;
+     · không bỏ mục nào, không đổi mã tab (mọi test theo data-tab vẫn đúng).
+   Cao còn ~= 660px ⇒ hiện trọn trên laptop 768px. */
 const NAV = [
-  {g:'Tổng quan',items:[['dashboard','Dashboard','grid']]},
+  {g:'Tổng quan',items:[['dashboard','Dashboard','grid'],['homepage-cms','Homepage CMS','home']]},
   {g:'Nội dung',items:[['thu-vien','Thư viện','library'],['them-bo','Thêm bộ','plus'],['sua-bo','Sửa bộ','edit'],['chuong','Chương','chapter']]},
   {g:'Cộng đồng',items:[['binh-luan','Bình luận','chat'],['bao-loi','Báo lỗi','alert'],['phieu-bau','Phiếu bầu','vote']]},
-  {g:'Trang chủ',items:[['homepage-cms','Homepage CMS','home']]},
   {g:'Hệ thống',items:[['thong-ke','Thống kê','chart'],['kiem-tra-du-lieu','Kiểm tra dữ liệu','pulse'],['nhat-ky','Nhật ký','history'],['cai-dat','Cài đặt','gear']]}
 ];
 const ROUTES = NAV.reduce(function(acc,g){g.items.forEach(function(it){acc[it[0]]={id:it[0],label:it[1],group:g.g,icon:it[2]};});return acc;},{});

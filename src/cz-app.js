@@ -2289,16 +2289,21 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
        ĐỊNH — “Khám phá” / “Danh sách” — còn My Space (cá nhân) đứng riêng trên
        cùng, không cần nhãn. Thứ tự mục không đổi. */
     var NAV = [
+      /* 08/12/2026 — RÚT GỌN theo ý chủ trang: "mục nào có trong trang chủ thì gộp
+         thành MỘT mục Trang chủ, mục nào có site riêng thì giữ". Bản trước có
+         mười mục, bốn trong đó (Thư viện, Mới cập nhật, Ranking, Lịch ra chương)
+         chỉ là anchor của trang chủ ⇒ panel cao ~755px, phải cuộn ở mọi máy
+         thấp hơn 780px mà mắt không thấy hết danh sách.
+         Nay: My Space · Trang chủ · bốn mục có trang riêng, cao ~= 671px.
+         Không mất lối vào nào: bốn khối ấy vẫn nằm trên trang chủ, và chính mục
+         "Trang chủ" dẫn tới đó. */
       { k: 'space', label: 'My Space', i: 'shelf', h: '/my-space' },
-      { k: 'library', label: 'Thư viện', i: 'library', h: '/#thu-vien', grp: 'Khám phá' },
-      { k: 'new', label: 'Mới cập nhật', i: 'sparkle', h: '/#moi-cap-nhat', grp: 'Khám phá' },
+      { k: 'home', label: 'Trang chủ', i: 'home', h: '/', grp: 'Khám phá' },
       /* “Bốc bài” là TRANG RIÊNG nên chỉ có một lối vào: tab này. Trước đây
          trang chủ còn một nút “Hôm nay đọc gì?” nữa — hai chỗ cùng dẫn một
          đích, nay bỏ nút ấy. `tip` chỉ là tooltip: tên đọc lên vẫn đúng bằng
          chữ người dùng nhìn thấy (WCAG 2.5.3). */
       { k: 'dice', label: 'Bốc bài', i: 'dice', h: '/boc-bai/', tip: 'Bốc bài — hôm nay đọc gì?', grp: 'Khám phá' },
-      { k: 'rank', label: 'Ranking', i: 'trophy', h: '/#bxh', grp: 'Khám phá' },
-      { k: 'sched', label: 'Lịch ra chương', i: 'calendar', h: '/#lich', grp: 'Khám phá' },
       { k: 'authors', label: 'Tác giả', i: 'pen', h: '/tac-gia/', grp: 'Danh sách' },
       { k: 'couples', label: 'Couple', i: 'users', h: '/couple/', grp: 'Danh sách' },
       /* §42 (01/12/2026): trang Thể loại — mọi thể loại + số bộ, bấm vào là về thư
@@ -2309,6 +2314,9 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
          ở trang chủ; nay có một lối riêng trong sidebar như các mục duyệt khác. */
       { k: 'series', label: 'Chuyển thể Series', i: 'film', h: '/chuyen-the', tip: 'Chuyển thể Series — tuyển tập do chủ trang chọn', grp: 'Danh sách' }
     ];
+    /* Khoá 'home' của mục "Trang chủ" là thứ mountShell ở cz-home.js vẫn gửi
+       ({ active: 'home' }) — trước đây không mục nào mang khoá đó nên trang chủ
+       không có mục nào sáng. */
     /* Điều hướng bằng MỘT nút "Danh mục" thay cho dãy mục ngang: tám điểm đến
        nằm trong một bảng hai cột, mở tại chỗ. Dãy ngang cũ phải thu về icon ở
        mọi khổ dưới 1200px (mất nhãn, phải đoán hình), còn nút này giữ nguyên

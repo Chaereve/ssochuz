@@ -537,6 +537,19 @@ function confirmStrong(phrase) {
       'admin.html: vùng cuộn phải có role="navigation" + aria-label (máy đọc biết đây là điều hướng)');
     const foot = side && side.querySelector('.side-foot .note .dot');
     ok(!!foot, 'admin.html: chân panel phải có chấm trạng thái phiên cạnh câu ghi KV');
+    /* 08/12/2026 — BỐN NHÓM, KHÔNG PHẢI NĂM/SÁU. Nhóm một-mục ăn thêm ~36px
+       (đệm + vạch + nhãn) mà chỉ đựng một dòng ⇒ panel cao quá màn 768px và
+       phải cuộn. Homepage CMS đã về nhóm Tổng quan. Khoá cả số nhóm lẫn việc
+       nhóm Tổng quan có ĐÚNG HAI mục, để không ai lặng lẽ tách lại. */
+    const groups = side ? [...side.querySelectorAll('.nav-group')] : [];
+    ok(groups.length === 4, 'admin.html: sidebar phải còn đúng 4 nhóm (thấy ' + groups.length + ')');
+    const topGroup = groups[0];
+    ok(topGroup && topGroup.querySelectorAll('.nav-item').length === 2 &&
+      /Tổng quan/i.test((topGroup.querySelector('.lb') || {}).textContent || ''),
+      'admin.html: nhóm “Tổng quan” phải gồm Dashboard + Homepage CMS');
+    /* Không mục nào được mất: 13 mục của bản mẫu (đếm thẳng trong NAV). */
+    ok(side && side.querySelectorAll('.nav-item').length === 13,
+      'admin.html: sidebar phải còn đủ 13 mục (thấy ' + (side ? side.querySelectorAll('.nav-item').length : 0) + ')');
   }
 
   /* nhãn chương thì mockup tự chuẩn hoá lại theo số chương (hành vi sẵn có,

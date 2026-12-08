@@ -565,17 +565,24 @@ body.nav-open { overflow: hidden; }
    sát nhau. */
 .mnav .nav-grp.is-next { margin-top: 0; padding-top: 0; border-top: 0; }
 .mnav .nav-grp.is-next > .nav-cap { margin-top: 16px; }
-/* 01/12/2026: chưa có /api/stats ⇒ khối Ranking ẩn (cz-home.js renderRank) và
-   mục nav “Ranking” ẩn theo — không đưa người đọc tới một mục không có gì. */
-body.rank-off #czNav a[data-k="rank"] { display: none; }
+/* 08/12/2026: luật ẩn mục nav “Ranking” ĐÃ BỎ cùng lúc với bản rút gọn NAV —
+   mục ấy không còn trong sidebar (bốn mục anchor của trang chủ gộp vào “Trang
+   chủ”). Khối #bxh trên trang chủ vẫn tự ẩn khi chưa có số liệu (cz-home.js),
+   nên không còn lối vào nào dẫn tới một khối rỗng. */
 /* kéo để đóng: tắt transition thì panel mới dính theo ngón tay thay vì trễ một nhịp */
 .mnav.drag { transition: none; }
 .mnav #czAuthMWrap { display: contents; }
 /* .toasts (z-index 85) nổi TRÊN panel (80) và chồng tới ba dòng: mở menu ra là
-   hai mục cuối (Quản trị · Đăng xuất) nằm sau tấm toast, bấm không được — trên
-   điện thoại không còn chỗ nào để cuộn tới. Chừa một khoảng trống SAU mục cuối
-   thay vì hạ z-index toast (toast phải nổi trên mọi thứ khác). */
-#czAuthMWrap > :last-child { margin-bottom: 168px; }
+   mục cuối (Đăng xuất) nằm sau tấm toast, bấm không được.
+   08/12/2026 — CHỖ CHỪA NÀY PHẢI DỜI: bản cũ đặt margin-bottom:168px lên mục
+   cuối của chân panel. Hồi đó chân panel là một PHẦN TỬ CUỘN (thêm 168px chỉ
+   làm dài danh sách). Từ lúc chân thành dải DÍNH ĐÁY (flex:none), cùng con số
+   đó là chiều cao THẬT của chân ⇒ chân cao 168px hơn mức cần, panel tràn, và
+   nút Đăng xuất bị đẩy ra ngoài khung nhìn. Nay chỗ chừa nằm ở ĐÁY VÙNG CUỘN
+   và chỉ tồn tại KHI CÓ TOAST (:has), nên lúc bình thường danh sách không dài
+   thêm một pixel nào. Trình duyệt không có :has() (Safari < 15.4) thì toast che
+   tạm mục cuối — bấm vào toast để nó biến mất, còn hơn để nút Đăng xuất mất hẳn. */
+body:has(#toasts .toast) .mnav-scroll > #czNav { padding-bottom: 150px; }
 
 /* ---- PHƯƠNG ÁN A (04/12/2026): panel gọn, nhóm tách bạch, chân dính đáy ----
    Ba chỗ làm panel khó đọc trước đây:

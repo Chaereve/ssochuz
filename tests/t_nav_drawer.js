@@ -140,6 +140,16 @@ ok(/border-right:\s*1px solid var\(--bd2\)/.test(mnavPanel),
   'mép phải của panel phải dùng --bd2 (--bd trên --bg2 gần như vô hình)');
 ok(/border-radius:\s*0 14px 14px 0/.test(mnavPanel),
   'panel phải bo góc hai bên phải (đọc như một tấm nổi, không phải cột cắt dọc màn hình)');
+/* 08/12/2026 · CHỖ CHỪA CHO TOAST KHÔNG ĐƯỢC NẰM TRONG CHÂN PANEL.
+   Chân panel là dải dính đáy (flex:none): một margin-bottom:168px trên mục cuối
+   của nó không phải "khoảng trống sau danh sách" mà là CHIỀU CAO THẬT của chân
+   ⇒ panel tràn, nút Đăng xuất ra ngoài khung nhìn. Lỗi này lọt qua mọi bài kiểm
+   cũ vì jsdom không dựng bố cục. Khoá bằng ba vế: (1) chân panel không còn
+   margin-bottom lớn, (2) chỗ chừa nằm ở vùng cuộn, (3) nó chỉ bật khi CÓ toast. */
+ok(!/#czAuthMWrap\s*>\s*:last-child\s*\{[^}]*margin-bottom:\s*1[0-9][0-9]px/.test(cssNoComment),
+  'chân panel KHÔNG được mang margin-bottom 1xx px (đó là chiều cao của dải dính đáy)');
+ok(/body:has\(#toasts \.toast\) \.mnav-scroll > #czNav \{[^}]*padding-bottom/.test(cssNoComment),
+  'chỗ chừa cho toast phải nằm ở ĐÁY VÙNG CUỘN và bật bằng :has(#toasts .toast)');
 ok(/\.mnav \.nav-cap \{[^}]*border-top:\s*1px solid var\(--bd\)/.test(cssNoComment),
   'nhãn nhóm phải có vạch tóc phía trên — không có vạch thì mắt không thấy ranh giới nhóm');
 ok(/#toTop \{ position: fixed; right: 18px; bottom: calc\(18px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(CSS),
