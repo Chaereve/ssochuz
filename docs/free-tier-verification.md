@@ -6,7 +6,7 @@ Ngày kiểm: **2026-09-30**. Nguồn: tài liệu pricing chính thức (bên d
 
 | Dịch vụ | Vai trò trong ssochuz | Hạn mức miễn phí (xác minh 2026-09-30) | Cần thẻ? | Tự nâng cấp / vượt hạn mức | Rủi ro cho ssochuz | Nguồn |
 | --- | --- | --- | --- | --- | --- | --- |
-| Cloudflare Pages | Host web tĩnh | Băng thông tĩnh không tính phí/không giới hạn (static assets) | Không | Không auto-upgrade | Rất thấp | [developers.cloudflare.com/workers/platform/pricing](https://developers.cloudflare.com/workers/platform/pricing/) |
+| Cloudflare Pages | Host web tĩnh | Băng thông tĩnh không tính phí/không giới hạn (static assets). Trần CỨNG của một lần deploy: **20.000 tệp/trang**, 25 MB/tệp, **500 lần build/tháng** (vượt số tệp là hỏng cả lần deploy, không chỉ tệp mới) | Không | Không auto-upgrade | Thấp, nhưng phải ĐẾM: `node tools/check_quota.mjs` in "Tệp sẽ deploy: N / trần 20.000" | [developers.cloudflare.com/workers/platform/pricing](https://developers.cloudflare.com/workers/platform/pricing/) |
 | Cloudflare Workers (Free) | Toàn bộ API (`worker/cms.js`) | **100.000 request/ngày**, CPU 10 ms/lượt gọi, log 200k dòng/ngày giữ 3 ngày | Không | Vượt hạn mức ⇒ request lỗi, **không tự tính tiền** khi chưa nâng gói | Trung bình (lưu lượng) | như trên |
 | Workers KV (Free) | Registry, book, stats, comments, report | **100.000 lượt đọc/ngày · 1.000 lượt ghi/ngày · 1.000 xoá/ngày · 1.000 LIST/ngày · 1 GB lưu** — reset 00:00 UTC | Không | Vượt bất kỳ mục nào ⇒ **các thao tác thuộc loại đó lỗi** cho tới khi reset | **Cao** (đọc) | [developers.cloudflare.com/kv/platform/pricing](https://developers.cloudflare.com/kv/platform/pricing/) |
 | Cloudflare Durable Objects + SQLite (Free) | Truyện riêng tư (`PRIVATE_BOOKS`), My Space (`MEMBER_SPACES`) | 100.000 request/ngày · 13.000 GB-s/ngày · 5 triệu dòng đọc/ngày · 100.000 dòng ghi/ngày · 5 GB lưu | Không | Vượt ⇒ thao tác lỗi; không tự tính tiền | Thấp–trung bình | [developers.cloudflare.com/durable-objects/platform/pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) |
@@ -19,7 +19,8 @@ Ngày kiểm: **2026-09-30**. Nguồn: tài liệu pricing chính thức (bên d
 
 | Chỉ số | Số đo | Nguồn | Nhận xét so với hạn mức |
 | --- | --- | --- | --- |
-| Số bộ | 63 | `data/registry.json` | — |
+| Tệp sẽ deploy (Pages) | 1.018 / trần 20.000 (5,1%) — đo 08/12/2026 | `git ls-files`, in ra bởi `node tools/check_quota.mjs` | Còn xa trần, nhưng đây là con số duy nhất cho biết khi nào phải gộp/xoá ảnh tĩnh |
+| Số bộ | 80 | `data/registry.json` | — |
 | Tổng chương | 1.216 | `data/book/*.json` | — |
 | Dung lượng bản tĩnh | 27 MB (63 tệp, TB 439 KB, lớn nhất 1,87 MB) | `data/book/` | KV 1 GB: bản KV là bản gốc; overflow đã có đường Supabase/R2 |
 | Ảnh bìa | 63 bộ, chủ yếu **hotlink host ngoài** (mebmarket 37, mydramalist 11, twimg 7, amazon 4, justwatch 1, tmdb 1, Worker/Supabase 2) | `data/registry.json` | Supabase Storage 1 GB free: dư sức chứa nếu mirror; hiện phụ thuộc host ngoài |

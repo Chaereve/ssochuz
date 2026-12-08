@@ -48,6 +48,7 @@
      · Variable CLOUDFLARE_ACCOUNT_ID    (workflow deploy đã dùng tên này)
      KHÔNG dán token vào tệp trong repo (`check_secrets.js` sẽ báo đỏ).
    ========================================================================== */
+import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -84,6 +85,12 @@ const num = (n) => Number(n || 0).toLocaleString('vi-VN');
    bên khớp nhau nên không thể lệch âm thầm. */
 export const LIMITS = {
   workerRequestsPerDay: 100000,
+  /* TRẦN CLOUDFLARE PAGES — không phải quota theo tháng mà là trần CỨNG của một
+     lần deploy: vượt 20.000 tệp là hỏng TOÀN BỘ lần deploy, không chỉ ảnh mới.
+     Cùng với 500 lần build/tháng và 25 MB/tệp (mirror-covers.yml ghi rõ lý do
+     chọn Pages thay R2). Đếm tệp trong bản deploy = số tệp git theo dõi. */
+  pagesFilesPerDeploy: 20000,
+  pagesBuildsPerMonth: 500,
   kvReadsPerDay: 100000,
   kvWritesPerDay: 1000,
   kvDeletesPerDay: 1000,
@@ -135,6 +142,29 @@ export function measureLocal(root = ROOT) {
   } catch (e) { /* chưa chạy mirror */ }
   const covers = dirSize(path.join(root, 'assets', 'covers'));
 
+  /* SỐ TỆP SẼ DEPLOY (08/12/2026): mỗi tệp trong repo = một tệp trên Pages, và
+     trần 20.000 tệp/lần deploy là trần CỨNG — chạm là deploy hỏng toàn bộ, ảnh
+     chương mới nhất cũng không lên. Trước đây con số này chỉ nằm trong chú thích
+     của mirror-covers.yml, tức là không ai thấy cho tới lúc hỏng.
+     Đếm bằng `git ls-files` (đúng thứ được deploy, không tính node_modules hay
+     tệp nháp); không có git (bản sao lưu trữ) thì đếm cây thư mục trừ node_modules. */
+  let deployFiles = null;
+  try {
+    const out = execFileSync('git', ['-C', root, 'ls-files'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
+    deployFiles = out.split('\n').filter(Boolean).length;
+  } catch (e) {
+    const skip = new Set(['node_modules', '.git', '_backup']);
+    const walk = (d) => {
+      let n = 0;
+      for (const ent of readdirSync(d, { withFileTypes: true })) {
+        if (ent.isDirectory()) { if (!skip.has(ent.name)) n += walk(path.join(d, ent.name)); }
+        else if (ent.isFile()) n++;
+      }
+      return n;
+    };
+    try { deployFiles = walk(root); } catch (e2) { deployFiles = null; }
+  }
+
   /* Z7 (05/12/2026): ảnh chương cũng đi đường TỆP TĨNH như bìa. Đếm riêng để
      người vận hành thấy ngay "còn bao nhiêu ảnh chưa có tệp" thay vì đoán. */
   let chapterMirrored = 0;
@@ -183,6 +213,8 @@ export function measureLocal(root = ROOT) {
     bookFiles: bookFiles.length,
     bookBytes,
     kvStoragePct: +(bookBytes / LIMITS.kvStorageBytes * 100).toFixed(2),
+    deployFiles,
+    pagesFilesPct: deployFiles == null ? null : Math.round((deployFiles / LIMITS.pagesFilesPerDeploy) * 1000) / 10,
     coverFilesMirrored: mirrored,
     coverFilesMirroredUnique: mirroredKeys.size,
     coverFilesOnDisk: covers.files,
@@ -358,6 +390,11 @@ async function main() {
     console.log('=== A · DỮ LIỆU CỦA REPO (không cần token) ===');
     console.log(`  ${local.books} bộ · ${local.chapters} chương · ${local.bookFiles} tệp book`);
     console.log(`  Bản tĩnh: ${fmt(local.bookBytes)} / trần KV ${fmt(LIMITS.kvStorageBytes)} → ${local.kvStoragePct}%`);
+    if (local.deployFiles != null) {
+      const pct = local.pagesFilesPct;
+      const canh = pct >= WARN_AT * 100 ? ' ⚠ ĐÃ QUÁ 70% TRẦN — đừng thêm tệp vô ích, và cân nhắc gộp ảnh' : '';
+      console.log(`  Tệp sẽ deploy: ${local.deployFiles} / trần ${LIMITS.pagesFilesPerDeploy} Pages → ${pct}%${canh}`);
+    }
     console.log(`  Bìa đã sao lưu: ${local.coverFilesMirrored} URL · ${local.coverFilesOnDisk} tệp trên đĩa (${fmt(local.coverBytes)}) — Pages, băng thông $0`);
     /* .gitkeep là tệp giữ thư mục, không phải ảnh — trừ ra cho khỏi in "1 tệp"
        khi chưa sao lưu ảnh nào. */

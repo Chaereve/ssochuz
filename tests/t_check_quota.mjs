@@ -44,6 +44,27 @@ for (const [s, what] of mustDoc) {
   ok(doc.includes(s), `docs/free-tier-verification.md phải ghi "${s}" (${what}) để khớp LIMITS trong tools/check_quota.mjs`);
 }
 ok(/1 GB lưu/.test(doc), 'tài liệu phải còn câu "1 GB lưu" (trần dung lượng KV) — mã đang dùng 1 GiB');
+/* 08/12/2026 — TRẦN PAGES phải thành số ĐO ĐƯỢC, không phải câu chuyện trong
+   chú thích workflow. Vượt 20.000 tệp là hỏng TOÀN BỘ deploy (ảnh chương mới
+   cũng không lên), và mirror-covers.yml tự chạy 30 lần/tháng trên trần 500 lần
+   build — hai con số đều phải khớp tài liệu. */
+ok(LIMITS.pagesFilesPerDeploy === 20000, 'LIMITS.pagesFilesPerDeploy phải là 20000 — trần tệp/lần deploy của Pages');
+ok(LIMITS.pagesBuildsPerMonth === 500, 'LIMITS.pagesBuildsPerMonth phải là 500 — trần build/tháng của Pages');
+ok(doc.includes(vn(LIMITS.pagesFilesPerDeploy) + ' tệp/trang'),
+  'docs/free-tier-verification.md phải ghi "' + vn(LIMITS.pagesFilesPerDeploy) + ' tệp/trang" (trần Pages) khớp LIMITS');
+ok(doc.includes(vn(LIMITS.pagesBuildsPerMonth) + ' lần build/tháng'),
+  'docs/free-tier-verification.md phải ghi "' + vn(LIMITS.pagesBuildsPerMonth) + ' lần build/tháng" khớp LIMITS');
+/* phép ĐO phải thật: đo trên repo này ra số > 0 và < trần, và đúng bằng số tệp git
+   theo dõi (đó chính là thứ Pages deploy) */
+{
+  const local = measureLocal(ROOT);
+  ok(typeof local.deployFiles === 'number' && local.deployFiles > 500,
+    'measureLocal phải đếm được số tệp sẽ deploy (thấy ' + JSON.stringify(local.deployFiles) + ')');
+  ok(local.deployFiles < LIMITS.pagesFilesPerDeploy,
+    'repo hiện tại đã vượt trần tệp Pages: ' + local.deployFiles + '/' + LIMITS.pagesFilesPerDeploy);
+  ok(typeof local.pagesFilesPct === 'number' && Math.abs(local.pagesFilesPct - Math.round((local.deployFiles / LIMITS.pagesFilesPerDeploy) * 1000) / 10) < 0.001,
+    'pagesFilesPct phải là phần trăm của deployFiles/trần: ' + local.pagesFilesPct);
+}
 ok(doc.includes(String(Math.round(WARN_AT * 100)) + '% hạn mức'),
   `tài liệu phải ghi ngưỡng "${Math.round(WARN_AT * 100)}% hạn mức" — mã dùng WARN_AT=${WARN_AT}`);
 
