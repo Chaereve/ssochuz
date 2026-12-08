@@ -527,8 +527,10 @@ body.nav-open { overflow: hidden; }
    đổi màu chữ và một vạch mảnh ở lề. Không nền, không bóng, không bo.
    Vạch vẽ bằng box-shadow inset (KHÔNG dùng ::before) để nó nằm trong đường bo
    của hàng — bản cũ vẽ ::before ra ngoài nên bị khung cuộn cắt mất. */
-/* kẻ ngăn NHÓM (không phải ngăn dòng) — xem chú thích ở .mnav a phía trên */
-.mnav #czNav .nav-grp > a:last-of-type { border-bottom: 1px solid var(--bd); }
+/* 09/12/2026 (C bản 3) — KHÔNG kẻ dưới hàng cuối của nhóm nữa. Chủ trang chỉ
+   đúng chỗ sai: đường kẻ đó nằm ngay dưới “Bốc bài” mà không dính gì vào nhãn
+   phía trên ⇒ đọc ra như GẠCH CHÂN của một mục bị vô hiệu, không ra ranh giới
+   nhóm. Ranh giới nhóm nay do chính NHÃN lo (kẻ dính vào nhãn, xem .nav-cap). */
 .mnav a.on, #czAuthM.on { color: var(--acc); font-weight: 700;
   background: transparent; box-shadow: none; }
 .mnav a.on .i, #czAuthM.on .i { color: var(--acc); }
@@ -604,21 +606,24 @@ body.nav-open { overflow: hidden; }
    cùng họ font với tiêu đề của web (Literata). Đây là chi tiết làm panel thôi
    giống một bảng điều khiển: mục lục tạp chí không hét lên bằng chữ in hoa thưa
    chữ, nó dùng đúng font của bài. */
-/* 09/12/2026: nhãn nhóm lên bậc --mut (#a89d8d, 6,3:1 trên #100d0b) và cách
-   nhóm dưới 22px. Ở --dim (#8a8174, 4,5:1) nhãn đọc như chú thích bị DÌM dưới
-   các hàng mục; nhãn phải là bậc chữ rõ nhất của nhịp nhóm, không phải bậc mờ. */
-.mnav .nav-cap { display: block;
-  margin: 22px 8px 6px; padding: 0; font-family: var(--font-head);
-  font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none;
+/* 09/12/2026 (C bản 3, chủ trang chốt “B3”) — NHÃN NHÓM KIỂU TẠP CHÍ IN: serif
+   IN HOA, 11px, thưa chữ .12em, ở bậc --mut (6,3:1 trên #100d0b). Nhỏ mà thưa và
+   đậm ⇒ đọc ra “nhãn”, không lẫn với chữ mục và không bị chìm như bậc --dim
+   (4,5:1) của bản trước. Đây là mức chữ chủ trang chọn sau khi so ba mức. */
+.mnav .nav-cap { display: flex; align-items: center; gap: 10px;
+  margin: 26px 8px 8px; padding: 0; font-family: var(--font-head);
+  font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
   color: var(--mut); border: 0; }
 /* 08/12/2026 (vòng 2) — CHẤM SON trước nhãn nhóm. Vòng 1 để nhãn chỉ là chữ
    xám nhỏ, chủ trang nhìn ảnh chụp và bảo “khác gì đâu”: mắt không có gì bám
    vào ranh giới nhóm ngoài một vạch kẻ cùng màu nền. Một chấm 5px màu son ở
    đầu nhãn, đúng kiểu SidebarGroupLabel của ReUI, làm nhóm đọc ra NGAY mà
    không thêm một chữ nào, không thêm chiều cao. */
-/* PHƯƠNG ÁN C: bỏ gạch ngắn sau nhãn — đã có kẻ tóc dưới TỪNG HÀNG MỤC làm
-   việc ngăn nhịp; thêm gạch ở nhãn nữa là hai hệ kẻ khác nhau trong một panel. */
-.mnav .nav-cap::after { content: none; }
+/* PHƯƠNG ÁN B (chủ trang chốt): kẻ chạy từ sau CHỮ NHÃN ra mép phải — “KHÁM PHÁ
+   ————. Đường kẻ thuộc về cái nhãn nên nó đánh dấu ĐẦU NHÓM; bản trước đặt kẻ
+   dưới hàng cuối nên nó chỉ còn là gạch chân lơ lửng. */
+.mnav .nav-cap::after { content: ""; flex: 1 1 auto; height: 1px; background: var(--bd);
+  opacity: 1; }
 /* 09/12/2026 — MY SPACE XUỐNG SÁT KHU TÀI KHOẢN (chủ trang: "điều chỉnh vị trí
    my space + account"). Bố cục cũ để My Space ĐẦU danh sách: một lối vào cá
    nhân nằm trên cả điều hướng, và vì nhóm này không có nhãn nên nó trông lạc

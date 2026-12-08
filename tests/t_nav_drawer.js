@@ -190,18 +190,26 @@ ok(/body:has\(#toasts \.toast\) \.mnav-scroll > #czNav \{[^}]*padding-bottom/.te
 /* 08/12/2026 (vòng 3): nhãn nhóm BỎ vạch kẻ + chấm, thay bằng gạch ngắn ::after
    (vạch kẻ ở mọi nhóm biến panel thành bảng biểu — đúng phản hồi “quá xấu”). */
 ok(/\.mnav \.nav-cap \{[^}]*font-family:\s*var\(--font-head\)/.test(cssNoComment)
-  && /\.mnav \.nav-cap \{[^}]*text-transform:\s*none/.test(cssNoComment)
   && !/\.mnav \.nav-cap \{[^}]*border-top/.test(cssNoComment),
-  'nhãn nhóm phải là CHỮ SERIF THƯỜNG (--font-head + text-transform:none) — phương án C, không border-top');
-/* 09/12/2026 (C bản 2): chủ trang bảo “chữ phân loại bị DÌM quá”. Khoá bậc chữ
-   --mut cho nhãn nhóm: --dim (#8a8174) đọc như chú thích mờ dưới các hàng mục. */
+  'nhãn nhóm phải là chữ SERIF (--font-head), không border-top');
+/* 09/12/2026 (bản 3) — chủ trang chốt “B3”: nhãn nhóm là chữ serif IN HOA thưa
+   chữ ở bậc --mut. Khoá đúng ba vế đó; --dim (4,5:1) là bậc chữ đã bị chê là
+   “dìm quá”, và nhãn serif thường 13px cũng đã bị chê. */
 ok(/\.mnav \.nav-cap \{[^}]*color:\s*var\(--mut\)/.test(cssNoComment),
   'nhãn nhóm phải ở bậc --mut (6,3:1), không phải --dim (4,5:1) — nhãn đang bị chìm');
-/* và “gạch ngang bị kì”: kẻ ngăn NHÓM (a:last-of-type) chứ không ngăn từng dòng. */
-ok(/\.mnav #czNav \.nav-grp > a:last-of-type\s*\{[^}]*border-bottom:\s*1px solid var\(--bd\)/.test(cssNoComment),
-  'kẻ ngang phải ở CUỐI MỖI NHÓM (a:last-of-type), không ở từng dòng — kẻ mọi dòng biến panel thành bảng');
+ok(/\.mnav \.nav-cap \{[^}]*text-transform:\s*uppercase/.test(cssNoComment)
+  && /\.mnav \.nav-cap \{[^}]*letter-spacing:\s*\.12em/.test(cssNoComment)
+  && /\.mnav \.nav-cap \{[^}]*font-size:\s*11px/.test(cssNoComment),
+  'nhãn nhóm phải là IN HOA thưa chữ 11px/.12em (mức B3 chủ trang chốt)');
+/* và “gạch ngang bị kì cục”: kẻ phải DÍNH VÀO NHÃN (::after của .nav-cap), KHÔNG
+   nằm dưới hàng cuối của nhóm — kẻ dưới hàng cuối đọc ra gạch chân của mục cuối. */
+ok(/\.mnav \.nav-cap::after \{[^}]*flex:\s*1 1 auto/.test(cssNoComment)
+  && /\.mnav \.nav-cap::after \{[^}]*background:\s*var\(--bd\)/.test(cssNoComment),
+  'kẻ ngăn nhóm phải chạy từ sau CHỮ NHÃN ra mép (::after của .nav-cap) — phương án B');
+ok(!/\.mnav #czNav \.nav-grp > a:last-of-type\s*\{[^}]*border-bottom:\s*1px/.test(cssNoComment),
+  'KHÔNG kẻ dưới hàng cuối của nhóm (đọc ra gạch chân của “Bốc bài” — chủ trang đã chê)');
 ok(!/\.mnav a, #czAuthM \{[^}]*border-bottom:\s*1px/.test(cssNoComment),
-  'hàng mục KHÔNG được có kẻ dưới từng dòng (chỉ cuối nhóm mới có)');
+  'hàng mục không có kẻ dưới từng dòng');
 ok(/#toTop \{ position: fixed; right: 18px; bottom: calc\(18px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(CSS),
   'nút "lên đầu" cũng phải né thanh home');
 ok(/@media \(pointer: coarse\) \{[^}]*\.mnav a, #czAuthM \{ min-height: 46px; \}/.test(CSS.replace(/\n/g, ' ')) ||
