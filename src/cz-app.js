@@ -2404,7 +2404,16 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         /* danh tính người dùng (vẽ trong paintAuth): bản cũ chỉ có nút Đăng xuất
            ở cuối, nên mở menu ra không biết mình đang đăng nhập bằng tài khoản nào */
         '<span id="czMnavId"></span>' +
-        '<nav id="czNav" aria-label="Điều hướng chính">' + mLinks + '</nav>' +
+        /* 08/12/2026 — khung cuộn riêng (.mnav-scroll) thay vì để <nav> tự cuộn:
+           panel giờ có DẢI ĐẦU dính (thương hiệu + nút đóng) và CHÂN dính, nên
+           phần cuộn phải là một phần tử nằm GIỮA hai dải đó. Bản cũ để <nav>
+           cuộn trực tiếp trong panel và mượn .mnav-hd/.mnav-ft làm hai đầu — cùng
+           kết quả, nhưng không đặt được vạch tóc + nền cho dải đầu mà không cắt
+           mất mục đầu tiên (xem luật .mnav-scroll > #czNav trong cz.css).
+           #czNav giữ nguyên là phần tử cuộn thật ⇒ paintMore()/scroll listener
+           không phải sửa; bọc thêm một lớp không đổi số mục, thứ tự, hay bộ chọn
+           `#czNav a` mà mọi bài kiểm đang dùng. */
+        '<div class="mnav-scroll"><nav id="czNav" aria-label="Điều hướng chính">' + mLinks + '</nav></div>' +
         /* Chân panel: tách khỏi danh sách mục để phần điều hướng luôn được cuộn
            trọn, còn tài khoản/Quản trị/Đăng xuất dính đáy panel — không bị đẩy
            xuống dưới cùng và không phải cuộn mới thấy.

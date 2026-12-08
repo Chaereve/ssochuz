@@ -111,6 +111,14 @@ section[id], [id^="pane-"] { scroll-margin-top: 16px; }
   --dim: #8a8174;   /* 4,5:1 trên nền tối (bản cũ #837a6d chỉ 3,8–4,1:1) */
   --acc: #e0859b;
   --acc-soft: rgba(224, 133, 155, .12);
+  /* Viền của mục đang chọn trong sidebar (08/12/2026): nền --acc-soft một mình
+     chỉ chênh nền .12 ⇒ người tương phản thấp không thấy khối "đang ở đây". Một
+     đường viền son mảnh cùng tông làm khối đó đọc được mà không phải tăng nền
+     (tăng nền là đổi tông cả panel). */
+  --acc-line: rgba(224, 133, 155, .34);
+  /* Bóng của sidebar (08/12/2026): một lớp sát chân panel cho thấy nó tách khỏi
+     trang, một lớp loang xa. Khai ở :root để panel chỉ khai TÊN bóng. */
+  --sh-panel: 0 0 0 1px rgba(0, 0, 0, .35), 24px 0 48px -32px rgba(0, 0, 0, .9);
   --ok: #74c69b;
   --warn: #dcae6a;
   --bad: #e58b8b;
@@ -391,16 +399,26 @@ body, .hdr, .hero, .ftr, .sechead { transition: background-color var(--t-theme) 
    Panel là position:fixed nên mở/đóng chỉ chạy transform + visibility — không
    đẩy layout, không làm nhảy nội dung. */
 .mnav { position: fixed; inset: 0 auto 0 0; z-index: 80;
-  width: min(86vw, 304px); display: flex; flex-direction: column; gap: 2px;
+  width: min(86vw, 288px); display: flex; flex-direction: column; gap: 0;
   /* đệm đáy cộng thêm vùng an toàn: iPhone có thanh home thì mục cuối (Đăng xuất)
      nằm ngay dưới thanh đó — cả tệp này chưa từng dùng env(safe-area-inset-*) */
   /* panel chạy hết vách màn hình nên hàng đầu của nó phải ở ĐÚNG độ cao hàng đầu
      trang; đệm trên cùng = vùng an toàn (không cộng 12px, nếu không nút X thấp
      hơn nút ☰ cùng chức năng ⇒ "lệch"). Gộp MỘT khai báo: bản trước khai
      padding rồi padding-top đè lên, đọc rất dễ tưởng vẫn còn 12px. */
-  padding: env(safe-area-inset-top, 0px) 10px calc(12px + env(safe-area-inset-bottom, 0px));
-  border-right: 1px solid var(--bd); background: var(--bg2);
-  box-shadow: 34px 0 60px -40px #000;
+  /* 08/12/2026 — BỐ CỤC KIỂU shadcn/ReUI Sidebar: dải đầu DÍNH (thương hiệu + nút
+     đóng) · phần giữa CUỘN · chân DÍNH. Ba vùng đó là ba flex item của panel, và
+     đệm ngang nằm Ở TỪNG VÙNG (không ở panel) để vạch tóc của dải đầu chạy hết
+     bề ngang panel như một đường kẻ thật, thay vì bị đệm panel cắt cụt hai đầu.
+     Đệm đáy vẫn cộng vùng an toàn (thanh home iPhone) — luật cũ, giữ nguyên. */
+  padding: env(safe-area-inset-top, 0px) 0 calc(env(safe-area-inset-bottom, 0px));
+  /* bo góc trên-phải/dưới-phải: panel đọc như một TẤM nổi trên nội dung chứ
+     không phải một cột cắt dọc màn hình (variant "inset" của shadcn là đúng ý
+     này; bản này giữ nguyên cách mở của web, chỉ đổi hình khối). */
+  border-right: 1px solid var(--bd2); border-radius: 0 14px 14px 0; background: var(--bg2);
+  /* bóng: một lớp sát chân panel cho thấy nó TÁCH khỏi trang + một lớp loang xa.
+     Bản cũ chỉ có lớp loang 60px ⇒ mép panel trông dán vào nội dung. */
+  box-shadow: var(--sh-panel);
   /* PANEL KHÔNG BAO GIỜ CUỘN — chỉ <nav> bên trong cuộn.
      Bản trước panel cũng overflow-y:auto, mà <nav> cũng overflow-y:auto ⇒ HAI
      khung cuộn LỒNG NHAU: lăn chuột ở giữa danh sách thì cuộn <nav>, nhưng ở
@@ -414,20 +432,25 @@ body, .hdr, .hero, .ftr, .sechead { transition: background-color var(--t-theme) 
      bước xử lý mặt sau. */
   transform: translate3d(-102%, 0, 0); backface-visibility: hidden;
   visibility: hidden;
-  /* đóng: 300ms đi thẳng (người dùng đã muốn nó biến đi); mở: 420ms giảm tốc
-     để panel "trôi" vào. visibility đi sau transform để panel không biến mất
-     giữa lúc đang trượt. */
-  transition: transform .3s var(--ease-close), visibility 0s linear .3s; }
+  /* 08/12/2026 — nhịp ÊM HƠN (theo yêu cầu chủ trang): mở 200ms, đóng 150ms.
+     Bản cũ mở 420ms — chủ trang thấy nó "chờ" trước khi đọc được menu; dưới
+     250ms thì panel đọc là "hiện ra" chứ không phải "trôi vào". Thang
+     --t/--t-close có sẵn của tệp này đúng hai giá trị đó, nên dùng token thay vì
+     số cứng. visibility đi sau transform để panel không biến mất giữa lúc trượt. */
+  transition: transform var(--t-close) var(--ease-close), visibility 0s linear var(--t-close); }
 /* .slid do JS thêm (giữ từ bản menu cũ), .on là trạng thái mở — nhận cả hai để
    không bao giờ kẹt ở trạng thái ẩn nếu một nhánh JS quên lớp kia. */
 .mnav.slid, .mnav.on { display: flex; }
 .mnav.on { transform: translate3d(0, 0, 0); visibility: visible;
-  transition: transform .4s var(--ease-out); }
+  transition: transform var(--t) var(--ease-out); }
 /* Nội dung panel mờ dần CÙNG panel (một lớp duy nhất) thay vì so le từng mục.
    Bản trước cho 10 phần tử animate riêng: mỗi phần tử một layer, cộng với panel
    đang trượt ⇒ máy yếu tụt khung ngay lúc mở. Một lớp mờ cho cảm giác "panel đến
    cùng nội dung" mà gần như không tốn gì. */
-.mnav.on > nav, .mnav.on > a, .mnav.on > .mnav-ft { animation: hdrMenuRow .3s var(--ease-out) both; }
+/* Vùng nội dung (khung cuộn + chân) mờ dần CÙNG panel; dải đầu KHÔNG animate để
+   thương hiệu và nút đóng đứng yên ngay từ khung hình đầu — mắt bám vào nút đóng
+   trước tiên, cho nó trượt theo là cảm giác "chậm". */
+.mnav.on > .mnav-scroll, .mnav.on > .mnav-ft { animation: hdrMenuRow .18s var(--ease-out) both; }
 /* Mở panel thì thanh cuộn biến mất ⇒ cả trang rộng thêm ~15px và nội dung nhảy
    ngang đúng lúc panel đang trượt (rất dễ đọc thành "lag"). Giữ chỗ sẵn cho
    thanh cuộn ở mọi trang là cách rẻ nhất để hết nhảy, và cũng bớt một nguồn dịch
@@ -446,25 +469,39 @@ body.nav-open { overflow: hidden; }
    phải hàng ở x=293. Đệm 0 8px cũ đặt logo ở x=18 (lòi ra 2px so với trục icon)
    và nút X kết thúc ở 285 (hụt 8px so với mép hàng) — mực ảnh logo lại chạm sát
    biên ảnh nên lệch 2px là thấy ngay là "sát mép". Dùng đúng 10px hai bên. */
-.mnav-hd { display: flex; align-items: center; gap: 10px; height: var(--hdr-h);
-  padding: 0 10px; margin-bottom: 6px;
+/* 08/12/2026 — dải đầu là một VÙNG riêng của panel (shadcn: SidebarHeader):
+   vạch tóc dưới chạy HẾT bề ngang panel, đệm ngang 14px cho khoá thương hiệu
+   nằm cùng nhịp với tiêu đề nhóm và nhãn mục bên dưới (10 + 4). */
+.mnav-hd { display: flex; align-items: center; gap: 10px; height: var(--hdr-h); flex: none;
+  padding: 0 14px; margin: 0;
   background: var(--bg2); border-bottom: 1px solid var(--bd); }
 .mnav-brand { font-size: 15px; }
 /* ảnh khoá chữ cao 1em ⇒ rộng ~107px */
-.mnav-x { margin-left: auto; display: grid; place-items: center; width: 34px; height: 34px;
+.mnav-x { margin-left: auto; display: grid; place-items: center; width: 34px; height: 34px; flex: none;
   border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--mut); cursor: pointer;
   transition: color .15s var(--ease-soft), background-color .15s var(--ease-soft), transform .2s var(--ease-out); }
 .mnav-x:hover { color: var(--txt); background: var(--surf2); }
 .mnav-x:active { transform: rotate(90deg) scale(.92); transition-duration: .12s; }
 .mnav-x .i { width: 17px; height: 17px; }
 /* mục điều hướng: icon + nhãn chữ, mục đang xem tô mực + gạch nhấn bên trái */
-.mnav a, #czAuthM { position: relative; display: flex; align-items: center; gap: 11px; min-height: 42px; padding: 0 10px;
-  border-radius: 9px; color: var(--mut); font-size: 14px; font-weight: 550;
+/* 08/12/2026 — hình khối hàng mục theo mẫu shadcn/ReUI: cao 40px, bo 10px, đệm
+   ngang 10px BÊN TRONG khung cuộn có đệm 4px ⇒ hàng rộng 264px trong panel 288,
+   mực icon ở x=24, trùng trục khoá thương hiệu ở dải đầu (14px). Đây là "mực
+   chung" mà mọi thứ trong panel phải rơi vào, nếu lệch một vài px là thấy ngay
+   là hàng bị xô. */
+.mnav a, #czAuthM { position: relative; display: flex; align-items: center; gap: 11px; min-height: 40px; padding: 0 10px;
+  border-radius: 10px; color: var(--mut); font-size: 14px; font-weight: 550;
   transition: color .15s var(--ease-soft), background-color .15s var(--ease-soft),
     transform .18s var(--ease-out); }
 .mnav a:active, #czAuthM:active { transform: scale(.985); transition-duration: 90ms; }
 .mnav a:hover, #czAuthM:hover { color: var(--txt); background: var(--surf2); }
-.mnav a.on, #czAuthM.on { color: var(--txt); font-weight: 650; background: var(--surf); }
+/* 08/12/2026 — TRẠNG THÁI "ĐANG Ở ĐÂY" kiểu shadcn (SidebarMenuButton isActive):
+   nền son nhạt + icon son + chữ sáng, BỎ vạch 3px ở mép trái. Vì sao bỏ vạch:
+   vạch nằm ngoài đường bo của hàng nên phải chừa chỗ, và khi <nav> cuộn thì nó
+   là thứ dễ bị mép khung cắt nhất (đã một lần phải sửa đúng bệnh đó). Một khối
+   nền bo tròn đọc "đang chọn" rõ hơn mà không cần thêm hình học nào. */
+.mnav a.on, #czAuthM.on { color: var(--txt); font-weight: 650;
+  background: var(--acc-soft); box-shadow: inset 0 0 0 1px var(--acc-line); }
 /* nút đăng nhập trong menu ngang phải đọc như một mục menu: hết viền/nền thừa,
    chữ và cỡ hàng y hệt mục liên kết bên cạnh. */
 #czAuthM { width: 100%; border: 0; background: transparent; color: inherit;
@@ -477,18 +514,10 @@ body.nav-open { overflow: hidden; }
   transition: color .18s var(--ease-soft), transform .3s var(--ease-spring); }
 .mnav a:hover .i { transform: translateX(1px); }
 .mnav a.on .i { color: var(--acc); }
-/* mục đang xem có thêm một vạch nhấn ở mép trái — cùng ngôn ngữ với .rail a.on
-   của trang chủ, để “đang ở đâu” đọc được cả khi không phân biệt được độ đậm.
-   04/12/2026 · vạch dài bằng cả hàng (top/bottom chỉ chừa 11px) nên hai đầu
-   vạch thò ra ngoài đường bo 9px của hàng: mỗi góc hiện một mẩu vuông vạch màu.
-   Chừa bằng chính bán kính bo và giữ hàng cách mép khối nav vài px để vạch nằm
-   trong đường bo thay vì đè lên nó. */
-/* Vạch accent của mục đang xem. TRƯỚC ĐÂY nó nằm ở left:0 của <a> nên khi <nav>
-   cuộn, vạch bị mép khung cuộn cắt mất một nửa — cuộn xuống là mục đang xem
-   "mất vạch" trong khi chữ vẫn sáng, nhìn như lỗi vẽ. Nay giữ nó trong hàng
-   (left: 0 của hàng, hàng đã có đệm ngang của nav bọc ngoài) và bo tròn hai đầu. */
-.mnav a.on::before { content: ""; position: absolute; left: -6px; top: 8px; bottom: 8px;
-  width: 3px; border-radius: 99px; background: var(--acc); }
+/* icon của mục đang xem không được "nhích" khi trỏ — nếu nhích, khối nền son
+   nhạt đang đánh dấu mục sẽ như rung theo chuột. */
+.mnav a.on:hover .i { transform: none; }
+/* (vạch ::before của mục đang xem đã bỏ 08/12/2026 — xem luật .on phía trên) */
 /* Danh tính trong drawer (§1.38): cùng ngôn ngữ với .amtop của menu tài khoản —
    ảnh tròn, tên đậm, email mờ. Là KHỐI TĨNH (không link/nút) nên không tạo lối vào
    trùng và không đổi số mục điều hướng. */
@@ -523,8 +552,19 @@ body.nav-open { overflow: hidden; }
    aria-labelledby nên máy đọc đọc tên nhóm khi đi vào nhóm. */
 .mnav .nav-grp { display: flex; flex-direction: column; gap: 2px; flex: 0 0 auto; }
 .mnav .nav-grp > a { flex: 0 0 auto; }
-.mnav .nav-cap { margin: 12px 10px 2px; font-size: 11px; font-weight: 600; letter-spacing: .08em;
-  text-transform: uppercase; color: var(--dim); }
+/* 08/12/2026 — NHÃN NHÓM kiểu shadcn (SidebarGroupLabel): chữ 11px thưa, đệm
+   ngang 10px để thẳng trục nhãn mục, nhịp trên 16px / dưới 6px. Bản cũ để
+   margin-top 12px và KHÔNG có vạch cho nhóm đầu ⇒ "My Space" trôi lơ lửng sát
+   mục đầu. Nay mọi nhóm đều có vạch tóc phía trên, kể cả nhóm đầu — đúng cách
+   shadcn/ReUI tách nhóm — nên mắt luôn thấy ranh giới nhóm. */
+.mnav .nav-cap { margin: 16px 10px 6px; padding-top: 14px; font-size: 11px; font-weight: 600;
+  letter-spacing: .08em; text-transform: uppercase; color: var(--dim);
+  border-top: 1px solid var(--bd); }
+/* nhóm đầu tiên (My Space, không nhãn) không có vạch; nhóm kế tiếp thì có, nhờ
+   luật .nav-cap ở trên ⇒ bỏ vạch/margin cũ của .is-next để không thành hai vạch
+   sát nhau. */
+.mnav .nav-grp.is-next { margin-top: 0; padding-top: 0; border-top: 0; }
+.mnav .nav-grp.is-next > .nav-cap { margin-top: 16px; }
 /* 01/12/2026: chưa có /api/stats ⇒ khối Ranking ẩn (cz-home.js renderRank) và
    mục nav “Ranking” ẩn theo — không đưa người đọc tới một mục không có gì. */
 body.rank-off #czNav a[data-k="rank"] { display: none; }
@@ -545,47 +585,74 @@ body.rank-off #czNav a[data-k="rank"] { display: none; }
         trôi khỏi tầm mắt. Nay <nav> tự cuộn, chân panel đứng yên.
      3. Bề rộng cố định 304px ở mọi khổ. Nay theo khổ: điện thoại hẹp thì sát
         mép hơn, màn lớn thì rộng rãi hơn. */
-.mnav > nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+/* 08/12/2026 — KHE GIỮA DẢI ĐẦU VÀ DANH SÁCH (bố cục shadcn: SidebarHeader ·
+   SidebarContent · SidebarFooter). Khung cuộn là một flex item giữa hai dải dính;
+   #czNav bên trong mới là phần tử có overflow. Vì sao tách: dải đầu là vạch tóc
+   chạy hết bề ngang panel, nên đệm ngang của danh sách KHÔNG thể nằm trên cùng
+   phần tử với dải đầu (nếu không, hàng đầu tiên dính sát vạch hoặc vạch bị cắt
+   hai đầu). Một lớp bọc, đúng bốn dòng CSS, đổi lại toàn bộ nhịp dọc của panel.
+   MÉP MỜ cuộn-được cũng chuyển sang lớp bọc này (xem ::after bên dưới). */
+.mnav-scroll { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
+/* Cùng bệnh "bị bóp dẹt" đã gặp ở danh sách (xem chú thích .mnav nav > *): khung
+   cuộn là flex item của panel, mặc định flex-shrink 1; panel thấp thì nó co lại
+   thay vì cho #czNav cuộn. Ghim chiều cao tối thiểu 0 + để nó LẤY phần dư. */
+.mnav-scroll > #czNav { display: flex; flex-direction: column; gap: 2px; }
+.mnav-scroll > #czNav > * { flex: 0 0 auto; }
+.mnav-scroll > #czNav, .mnav > nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   /* TRƯỚC: margin ngang âm + padding 2px ⇒ hàng chọn và vạch nhóm chạm sát mép khung
      cuộn, và thanh cuộn đè lên mép trái của hàng. Nay chừa đệm trên/dưới để hàng
      đầu và hàng cuối không bị cắt cụt khi cuộn, và phần đệm cuối đủ lớn để
      "Đăng xuất"/mục cuối không dính sát vạch chân panel. */
-  padding: 2px var(--sp, 4px) 14px;
+  padding: 8px 4px 14px;
   margin: 0;
   scrollbar-width: thin; scrollbar-color: var(--bd2) transparent; }
 /* KHÔNG đè thanh cuộn lên nội dung: chừa một rãnh cho nó, chỉ khi thật sự tràn
    mới hiện (trình duyệt tự lo phần ẩn/hiện của overflow). */
-.mnav > nav::-webkit-scrollbar { width: 8px; }
-.mnav > nav::-webkit-scrollbar-track { background: transparent; }
-.mnav > nav::-webkit-scrollbar-thumb { background: var(--bd2); border-radius: 99px;
+.mnav-scroll > #czNav::-webkit-scrollbar, .mnav > nav::-webkit-scrollbar { width: 8px; }
+.mnav-scroll > #czNav::-webkit-scrollbar-track, .mnav > nav::-webkit-scrollbar-track { background: transparent; }
+.mnav-scroll > #czNav::-webkit-scrollbar-thumb, .mnav > nav::-webkit-scrollbar-thumb { background: var(--bd2); border-radius: 99px;
   border: 2px solid transparent; background-clip: content-box; }
-.mnav > nav::-webkit-scrollbar-thumb:hover { background: var(--dim); background-clip: content-box; }
+.mnav-scroll > #czNav::-webkit-scrollbar-thumb:hover, .mnav > nav::-webkit-scrollbar-thumb:hover { background: var(--dim); background-clip: content-box; }
 /* MÉP MỜ BÁO HIỆU CÒN NỘI DUNG — đây là chỗ làm cảm giác cuộn "vô duyên":
    panel cắt ngang một mục giữa chừng mà không có dấu hiệu gì cho biết bên dưới
    còn mục. Người dùng thấy mục cụt ở mép dưới và tưởng danh sách hỏng. Một dải
    mờ 18px ở mép (chỉ hiện khi còn cuộn được, do [data-more] bật) đủ để nói
    "còn nữa, cuộn đi" mà không thêm chữ nào. */
-.mnav > nav { position: relative; }
-.mnav > nav::after { content: ""; position: sticky; bottom: 0; display: block;
-  height: 18px; margin-top: -18px; pointer-events: none; opacity: 0;
+/* dải mờ gắn vào KHUNG (không gắn vào #czNav) để nó luôn nằm ở mép dưới của
+   vùng nhìn thấy, kể cả khi #czNav cuộn bên trong — đây là dải báo "còn nữa". */
+.mnav-scroll::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 20px;
+  pointer-events: none; opacity: 0;
   background: linear-gradient(to top, var(--bg2), transparent);
   transition: opacity .18s var(--ease-soft); }
-.mnav > nav[data-more="1"]::after { opacity: 1; }
+.mnav-scroll:has(> #czNav[data-more="1"])::after { opacity: 1; }
+/* fallback khi trình duyệt không có :has() (Safari < 15.4): giữ nguyên cảm giác cũ */
+.mnav > nav { position: relative; }
+.mnav > nav[data-more="1"]::after { content: ""; position: sticky; bottom: 0; display: block;
+  height: 18px; margin-top: -18px; opacity: 1; pointer-events: none;
+  background: linear-gradient(to top, var(--bg2), transparent); }
 /* nhóm: vạch ngăn nằm GIỮA hai nhóm, không chạm mép khung cuộn */
 .mnav .nav-grp.is-next { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--bd); }
 .mnav .nav-grp.is-next > .nav-cap { margin-top: 0; }
 /* chân panel: vạch kẻ và đệm phải TRÙNG với vạch nhóm ở trên, nếu không hai đường
    kẻ lệch nhau nhìn rất chướng (bản cũ: chân đệm 10px, nhóm đệm 0). */
+/* 08/12/2026 — CHÂN PANEL kiểu shadcn SidebarFooter: dính đáy, vạch tóc chạy hết
+   bề ngang, đệm ngang 10px = đúng đệm của hàng mục bên trên (panel nay đệm
+   ngang 0, đệm nằm ở từng vùng). Toàn bộ đệm đáy (gồm vùng an toàn) đã nằm trên
+   panel nên ở đây chỉ cần nhịp dọc. */
 .mnav-ft { flex: none; display: flex; flex-direction: column; gap: 2px;
-  margin: 0; padding: 10px 0 calc(2px + env(safe-area-inset-bottom, 0px));
+  margin: 0; padding: 10px 10px 4px;
   border-top: 1px solid var(--bd); }
-/* bề rộng panel theo khổ — vẫn là MỘT cấu trúc, chỉ đổi kích thước */
+/* bề rộng panel theo khổ — vẫn là MỘT cấu trúc, chỉ đổi kích thước.
+   08/12/2026: panel KHÔNG còn đệm ngang (đệm nằm ở từng vùng) nên ở đây chỉ đổi
+   bề rộng; đệm dọc đáy đã cộng vùng an toàn ở luật gốc. */
 @media (min-width: 900px) {
-  .mnav { width: min(30vw, 320px); padding: 14px 12px calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .mnav { width: min(30vw, 300px); }
   .mnav a, #czAuthM { min-height: 44px; }
 }
 @media (max-width: 380px) {
-  .mnav { width: 92vw; padding-left: 8px; padding-right: 8px; }
+  .mnav { width: 92vw; }
+  /* dải đầu hẹp lại một nhịp để khoá thương hiệu + nút đóng không chen nhau */
+  .mnav-hd { padding: 0 10px; }
 }
 /* scrim: lớp tối phủ nội dung, bấm vào là đóng.
    KHÔNG backdrop-filter (luật số 3 ở đầu tệp): đây là lớp phủ TOÀN màn hình, mờ

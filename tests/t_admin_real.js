@@ -504,6 +504,41 @@ function confirmStrong(phrase) {
   const sentBake = (KV.registry.lib || []).find(m => m.slug === 'bake-love-feelings') || {};
   ok(String(sentBake.updated || '') === '2026-11-20',
     'ghi registry kéo LÙI ngày cập nhật (KV nhận ' + sentBake.updated + ', phải là 2026-11-20)');
+  /* ===================== 08/12/2026 · SIDEBAR ADMIN (shadcn/ReUI) =========
+     Chủ trang yêu cầu làm lại sidebar admin theo mẫu shadcn/ReUI Sidebar. Ba
+     điều dưới đây là HỢP ĐỒNG của bố cục đó, đo trên CHÍNH admin.html đã sinh
+     (không phải trên lời văn trong mockup):
+       A. ba vùng: dải đầu (brand) · vùng cuộn (side-scroll) · chân panel
+          (side-foot). Markup vẫn .nav-group/.nav-item nên không bài nào khác
+          phải sửa — đó là chủ ý, sửa ít mà đổi được nhìn.
+       B. trạng thái "đang ở đây" là khối nền + viền (--acc-soft/--acc-line),
+          KHÔNG còn vạch 2px ở mép trái (vạch nằm ngoài đường bo của hàng).
+       C. vùng cuộn là phần tử mang overflow; dải đầu và chân panel KHÔNG cuộn
+          theo ⇒ danh sách dài không đẩy mất hai lối thoát ở chân. */
+  {
+    const html = R('admin.html');
+    const css = (html.match(/<style[^>]*>([\s\S]*?)<\/style>/) || ['', ''])[1];
+    ok(/\.side-scroll\{[^}]*overflow-y:auto/.test(css),
+      'admin.html: .side-scroll phải là vùng CUỘN (bố cục SidebarContent của shadcn)');
+    ok(/\.sidebar\{[^}]*flex-direction:column/.test(css),
+      'admin.html: .sidebar phải là flex column ba vùng (brand · scroll · foot)');
+    ok(/\.side-foot\{[^}]*border-top:1px solid var\(--bd\)/.test(css),
+      'admin.html: chân panel phải có vạch tóc ngăn với danh sách (SidebarFooter)');
+    ok(/\.nav-item\.on\{[^}]*background:var\(--acc-soft\)/.test(css)
+      && /\.nav-item\.on\{[^}]*--acc-line/.test(css),
+      'admin.html: hàng đang chọn phải là nền --acc-soft + viền --acc-line');
+    ok(!/box-shadow:inset 2px 0 0 var\(--acc\)/.test(css),
+      'admin.html: vạch 2px mép trái của hàng đang chọn phải bỏ (nằm ngoài đường bo, đọc như lỗi vẽ)');
+    ok(/--acc-line:#/.test(css), 'admin.html: phải khai token --acc-line (viền hàng đang chọn)');
+    ok(/\.nav-group\+\.nav-group\{[^}]*border-top:1px solid var\(--bd\)/.test(css),
+      'admin.html: nhóm phải ngăn nhau bằng vạch tóc — nền panel và nội dung cùng tông, không có vạch là không thấy ranh giới');
+    const side = dom.window.document.querySelector('#sidebar');
+    ok(side && side.querySelector('.side-scroll[role="navigation"]'),
+      'admin.html: vùng cuộn phải có role="navigation" + aria-label (máy đọc biết đây là điều hướng)');
+    const foot = side && side.querySelector('.side-foot .note .dot');
+    ok(!!foot, 'admin.html: chân panel phải có chấm trạng thái phiên cạnh câu ghi KV');
+  }
+
   /* nhãn chương thì mockup tự chuẩn hoá lại theo số chương (hành vi sẵn có,
      không liên quan ngày) — ca kiểm nhãn nằm ở t_admin_updated_guard.js */
   /* ---- mergeNewerUpdated phải cứu SỐ CHƯƠNG, không chỉ NGÀY (sự cố 19–21/11) ----

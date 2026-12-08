@@ -35,6 +35,13 @@
   --dim:#A79B8D;         /* nhãn nhỏ, vẫn >= 4.5:1 trên mọi mặt */
   --acc:#F291B4;         /* HỒNG — giá trị tạm, chỉ dùng có chủ đích */
   --acc-soft:#3A2230;    /* nền hồng nhạt cho tab chọn */
+  /* 08/12/2026: viền của hàng ĐANG CHỌN trong sidebar. --acc-soft một mình chỉ
+     chênh nền panel vài bậc ⇒ người tương phản thấp không thấy khối "đang ở đây".
+     Một viền cùng tông, mảnh, đủ để đọc khối đó mà không phải nâng cả nền panel. */
+  --acc-line:#7A4A5E;
+  /* 08/12/2026: bóng của drawer điện thoại — khai ở :root vì CSS của mockup không
+     được dùng màu literal ngoài khối token (tools/check_homepage_css.mjs canh). */
+  --sh-drawer:24px 0 48px -32px rgba(0,0,0,.9);
   --bd:#332C25;          /* vạch tóc */
   --bd2:#4A4036;         /* viền hộp nổi: modal, popover, toast, ô bảng */
   /* WCAG 1.4.11 (Non-text Contrast, 3:1): đường biên dùng để NHẬN DIỆN một
@@ -120,8 +127,12 @@ ul,ol{margin:0;padding:0;list-style:none}
 .app{display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:100vh;transition:grid-template-columns .2s ease}
 .app.collapsed{--side:76px}
 .frame{grid-column:2;min-width:0;display:flex;flex-direction:column;min-height:100vh}
-.sidebar{position:sticky;top:0;grid-column:1;grid-row:1;z-index:45;height:100vh;display:flex;flex-direction:column;background:var(--bg2);border-right:1px solid var(--bd)}
-.brand{display:flex;align-items:center;gap:10px;height:var(--top);flex:none;padding:0 14px 0 18px;border-bottom:1px solid var(--bd)}
+/* 08/12/2026 — HÌNH KHỐI + BỐ CỤC SIDEBAR ( shadcn/ReUI Sidebar): dải đầu
+   DÍNH · phần giữa CUỘN · chân DÍNH. Mép phải dùng --bd2 thay --bd: --bd trên
+   --bg2 là hai bậc tối sát nhau nên đường kẻ gần như vô hình, panel đọc thành
+   "dán" vào nội dung thay vì một mặt phẳng riêng. */
+.sidebar{position:sticky;top:0;grid-column:1;grid-row:1;z-index:45;height:100vh;display:flex;flex-direction:column;background:var(--bg2);border-right:1px solid var(--bd2)}
+.brand{display:flex;align-items:center;gap:10px;height:var(--top);flex:none;padding:0 12px 0 14px;border-bottom:1px solid var(--bd)}
 .brand .logo{display:inline-flex;align-items:center;gap:7px;min-width:0}
 .brand .logo .mark{display:block;height:17px;width:auto;flex:none}
 .gate-brand .logo{display:inline-flex;align-items:center;gap:8px}
@@ -130,14 +141,23 @@ ul,ol{margin:0;padding:0;list-style:none}
 .brand .logo{font:600 18px/1 var(--head);letter-spacing:-.02em}
 .brand .logo i{font:600 10px/1 var(--mono);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-left:6px}
 .brand .collapse-btn{margin-left:auto;flex:none}
-.side-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;padding:14px 10px 18px;scrollbar-width:thin;scrollbar-color:var(--bd2) transparent}
+.side-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 10px 16px;scrollbar-width:thin;scrollbar-color:var(--bd2) transparent}
 .nav-group{display:flex;flex-direction:column;gap:2px}
-.nav-group+.nav-group{margin-top:18px}
-.nav-group>.lb{padding:0 10px 6px}
-.nav-item{display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:38px;padding:0 10px;border-radius:var(--r6);color:var(--mut);font:500 13px/1 var(--font);text-align:left;position:relative;white-space:nowrap}
+/* Nhóm: vạch tóc ngăn nhóm chạy hết bề ngang khung cuộn. shadcn ngăn nhóm bằng
+   khoảng + nhãn; ở đây thêm vạch vì nền panel và nội dung cùng tông — không có
+   vạch thì mắt không thấy ranh giới (đúng lỗi đã ghi 04/12). */
+.nav-group+.nav-group{margin-top:14px;padding-top:2px;border-top:1px solid var(--bd)}
+.nav-group>.lb{display:block;margin:12px 0 6px;padding:0 10px}
+.nav-group:first-child>.lb{margin-top:4px}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:38px;padding:0 10px;border-radius:var(--r8);color:var(--mut);font:500 13px/1 var(--font);text-align:left;position:relative;white-space:nowrap;
+  transition:background-color .15s ease,color .15s ease}
 .nav-item:hover{background:var(--surf2);color:var(--txt)}
 .nav-item .ic{width:18px;height:18px}
-.nav-item.on{background:var(--acc-soft);color:var(--acc);box-shadow:inset 2px 0 0 var(--acc)}
+/* Hàng đang chọn: nền son nhạt + viền son mảnh — BỎ vạch 2px ở mép trái. Vạch
+   nằm ngoài đường bo của hàng nên phải chừa chỗ, và ở drawer nó đọc như "lỗi
+   vẽ". Khối nền bo tròn + viền là tín hiệu "đang ở đây" của shadcn
+   (SidebarMenuButton isActive), đọc được cả khi không phân biệt được độ đậm. */
+.nav-item.on{background:var(--acc-soft);color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc-line)}
 .nav-item .ct{margin-left:auto;flex:none;min-width:20px;height:18px;padding:0 5px;border-radius:99px;background:var(--surf3);color:var(--mut);font:600 10px/18px var(--mono);text-align:center}
 .nav-item.on .ct,.nav-item .ct.hot{background:var(--acc);color:var(--ink)}
 .nav-item.gated{color:var(--dim)}
@@ -157,8 +177,15 @@ ul,ol{margin:0;padding:0;list-style:none}
 .app.collapsed .side-scroll::-webkit-scrollbar{width:0;height:0;display:none}
 .app.collapsed .nav-item{justify-content:center;padding:0;min-height:36px}
 .app.collapsed .nav-group+.nav-group{margin-top:8px;padding-top:8px;border-top:1px solid var(--bd)}
+/* Chân panel = SidebarFooter: dính đáy, vạch tóc chạy hết bề ngang, đệm ngang
+   14px = đệm dải đầu + phần trong của hàng mục ⇒ chữ ở chân thẳng trục nhãn mục
+   (lệch 4px ở đây là thấy ngay vì hai khối sát nhau). */
 .side-foot{flex:none;border-top:1px solid var(--bd);
   padding:12px 14px calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:8px}
+/* Trạng thái phiên trong chân panel: chấm màu + câu nói rõ đang GHI được hay chỉ
+   đọc — cùng ngôn ngữ trạng thái với chip kết nối ở thanh trên. */
+.side-foot .note{display:flex;align-items:flex-start;gap:8px}
+.side-foot .note .dot{width:7px;height:7px;flex:none;margin-top:5px;border-radius:99px;background:var(--warn)}
 .side-foot .note{font-size:11px;line-height:1.5;color:var(--dim)}
 .side-foot button{font:500 12px/1.4 var(--mono);color:var(--mut);text-align:left;text-decoration:underline;text-underline-offset:3px}
 .side-foot button:hover{color:var(--acc)}
@@ -759,7 +786,12 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
 @media (max-width:900px){
   .app{grid-template-columns:minmax(0,1fr)}
   .frame{grid-column:1}
-  .sidebar{position:fixed;inset:0 auto 0 0;width:min(360px,100vw);transform:translateX(-101%);transition:transform .2s ease;z-index:46}
+  /* Drawer điện thoại = Sheet của shadcn: bề rộng theo khổ, nội dung lộ ra một
+     dải để thấy đây là lớp phủ; trượt 160ms (ở khổ này người dùng mở/đóng liên
+     tục nên nhịp cũ 200ms đọc là "chờ"). */
+  .sidebar{position:fixed;inset:0 auto 0 0;width:min(320px,88vw);transform:translateX(-101%);
+    transition:transform .16s ease-out;z-index:46;border-radius:0 14px 14px 0;
+    box-shadow:var(--sh-drawer)}
   .app.drawer .sidebar{transform:none}
   .app.drawer .scrim{display:block}
   .scrim{display:none}
@@ -772,7 +804,7 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
   .app.collapsed .brand .tx,.app.collapsed .brand .logo,.app.collapsed .brand .logo i,.app.collapsed .nav-group>.lb,.app.collapsed .nav-item>.tx,.app.collapsed .nav-item>.ct,.app.collapsed .side-foot{display:initial}
   .app.collapsed .side-scroll{padding:14px 10px 18px;scrollbar-width:thin}
   .app.collapsed .nav-item{justify-content:flex-start;padding:0 10px;min-height:38px}
-  .app.collapsed .nav-group+.nav-group{margin-top:18px;padding-top:0;border-top:0}
+  .app.collapsed .nav-group+.nav-group{margin-top:14px;padding-top:2px;border-top:1px solid var(--bd)}
   .app.collapsed .side-foot{display:grid}
   /* #toasts (140) phủ đáy, nằm TRÊN drawer ⇒ chừa chỗ cho hai lối thoát cuối */
   .side-foot>:last-child{margin-bottom:120px}
@@ -784,7 +816,7 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
   .gate-brand{display:none}
 }
 /* Thu gọn / drawer trên màn nhỏ */
-body.force-drawer .sidebar{position:fixed;inset:0 auto 0 0;width:360px;max-width:100vw;transform:none;z-index:47;display:flex}
+body.force-drawer .sidebar{position:fixed;inset:0 auto 0 0;width:320px;max-width:100vw;transform:none;z-index:47;display:flex;border-radius:0 14px 14px 0}
 body.force-drawer .scrim{display:block;z-index:46}
 body.force-drawer .app.collapsed .brand{justify-content:flex-start;padding:0 14px}
 body.force-drawer .app.collapsed .brand .logo{font-size:18px}
@@ -793,7 +825,7 @@ body.force-drawer .app.collapsed .brand .collapse-btn{margin-left:auto}
 body.force-drawer .app.collapsed .brand .tx,body.force-drawer .app.collapsed .brand .logo,body.force-drawer .app.collapsed .brand .logo i,body.force-drawer .app.collapsed .nav-group>.lb,body.force-drawer .app.collapsed .nav-item>.tx,body.force-drawer .app.collapsed .nav-item>.ct,body.force-drawer .app.collapsed .side-foot{display:initial}
 body.force-drawer .app.collapsed .side-scroll{padding:14px 10px 18px;scrollbar-width:thin}
 body.force-drawer .app.collapsed .nav-item{justify-content:flex-start;padding:0 10px;min-height:38px}
-body.force-drawer .app.collapsed .nav-group+.nav-group{margin-top:18px;padding-top:0;border-top:0}
+body.force-drawer .app.collapsed .nav-group+.nav-group{margin-top:14px;padding-top:2px;border-top:1px solid var(--bd)}
 body.force-drawer .app.collapsed .side-foot{display:grid}
 @media (max-width:600px){
   :root{--h:44px;--h-lg:44px;--top:56px}
@@ -1201,6 +1233,12 @@ function stateBlock(mode,label){
    KHUNG: sidebar, thanh trên, banner
    ============================================================ */
 function renderSidebar(){
+  /* 08/12/2026 — BỐ CỤC KIỂU shadcn/ReUI Sidebar:
+       · dải đầu (brand) DÍNH, vạch tóc chạy hết bề ngang panel;
+       · phần giữa là vùng cuộn riêng (.side-scroll), nhóm ngăn bằng vạch tóc;
+       · chân panel DÍNH đáy (SidebarFooter): tình trạng phiên + hai lối thoát.
+     Markup KHÔNG đổi cấu trúc (vẫn .nav-group/.nav-item/.tx/.ct) nên mọi bộ chọn
+     cũ — và các bài kiểm của admin — vẫn đúng; chỉ thêm aria cho vùng cuộn. */
   var nav = NAV.map(function(g){
     return '<div class="nav-group"><span class="lb">'+esc(g.g)+'</span>'+g.items.map(function(it){
       var id=it[0],label=it[1],ic=it[2],on=state.route===id;
@@ -1213,8 +1251,8 @@ function renderSidebar(){
   document.getElementById('sidebar').innerHTML =
     '<div class="brand"><span class="dot"></span><span class="logo"><img class="mark" src="/assets/brand/ssochuz-logo.png" width="699" height="98" alt="" decoding="async"><i>admin</i></span>'+
     '<button class="tool icon collapse-btn" data-act="toggle-collapse" data-tip="Thu gọn / mở rộng sidebar" aria-label="'+(state.collapsed?'Mở rộng sidebar':'Thu gọn sidebar')+'">'+icon('menu','s')+'</button></div>'+
-    '<div class="side-scroll">'+nav+'</div>'+
-    '<div class="side-foot"><p class="note">Ghi KV cần ADMIN_KEY</p>'+
+    '<div class="side-scroll" role="navigation" aria-label="Điều hướng quản trị">'+nav+'</div>'+
+    '<div class="side-foot"><p class="note"><span class="dot" aria-hidden="true"></span><span>Ghi KV cần ADMIN_KEY</span></p>'+
     '<button data-act="go" data-id="dang-nhap">Đăng nhập / nối Worker</button>'+
     '<button data-act="docs">Tài liệu bàn giao</button>'+
     '</div>';

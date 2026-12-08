@@ -75,6 +75,8 @@ ok(/class="mnav-id"/.test(APP) && /mnav-idtx/.test(APP), 'paintAuth phải vẽ 
 ok(/mid0\.innerHTML = ''/.test(APP), 'đăng xuất rồi phải xoá danh tính cũ — không thì menu còn tên người vừa thoát');
 /* CSS */
 ok(/\.mnav\.drag \{ transition: none; \}/.test(CSS), '.mnav.drag phải tắt transition thì panel mới dính theo ngón tay');
+
+
 /* 07/12/2026: phép kiểm cũ khoá NGUYÊN VĂN "12px 10px calc(16px + env(...))" nên
    chặn luôn việc sửa đệm (giá trị cụ thể không phải hợp đồng — Ý NGHĨA mới là).
    Nay kiểm đúng hai điều cần: đáy CỘNG vùng an toàn, và mép trên cũng có vùng
@@ -96,6 +98,50 @@ ok(/\.mnav nav > \*\s*\{[^}]*flex:\s*0 0 auto/.test(cssNoComment),
   'con của <nav> phải flex:0 0 auto — nếu không, nhóm cuối bị bóp dẹt thay vì cho cuộn');
 ok(/\.mnav \.nav-grp > a\s*\{[^}]*flex:\s*0 0 auto/.test(cssNoComment),
   'mục trong nhóm phải flex:0 0 auto — nếu không, từng hàng cũng bị co lại');
+
+/* ============================================================================
+   08/12/2026 · HÌNH KHỐI + BỐ CỤC MỚI (chủ trang yêu cầu học mẫu shadcn/ReUI
+   Sidebar: SidebarHeader · SidebarContent · SidebarFooter).
+   Bốn điều dưới đây là HỢP ĐỒNG của bố cục đó, không phải sở thích:
+     A. ba vùng dính/cuộn phải là ba flex item của panel, phần giữa mới cuộn —
+        để dải đầu và chân panel đứng yên khi danh sách dài (bản cũ <nav> cuộn
+        trực tiếp trong panel, mục cuối trôi khỏi tầm mắt khi panel thấp);
+     B. mục đang xem phải có TÍN HIỆU nền/viền dùng token --acc-soft/--acc-line;
+        bỏ vạch 3px cũ vì nó nằm ngoài đường bo và bị mép khung cuộn cắt;
+     C. chuyển động mở ≤ 250ms (chủ trang chọn "êm hơn"; bản cũ 420ms đọc là
+        "chờ") và vẫn phải có luật tắt khi prefers-reduced-motion;
+     D. mép panel + vạch tóc dùng --bd2, không phải --bd (--bd trên --bg2 gần
+        như vô hình ⇒ panel dán vào nội dung).
+   ========================================================================== */
+ok(/\.mnav-scroll \{[^}]*flex:\s*1 1 auto/.test(cssNoComment),
+  'phải có khung cuộn riêng .mnav-scroll giữa dải đầu và chân panel (bố cục shadcn)');
+ok(/\.mnav-scroll > #czNav[^{]*\{[^}]*overflow-y:\s*auto/.test(cssNoComment),
+  '#czNav phải là phần tử cuộn THẬT bên trong khung — paintMore()/scroll listener đang nghe nó');
+ok(/\.mnav-scroll > #czNav > \*\s*\{[^}]*flex:\s*0 0 auto/.test(cssNoComment),
+  'con của #czNav phải flex:0 0 auto — nếu không, nhóm cuối bị bóp dẹt (bệnh đã gặp)');
+ok(/\.mnav a\.on[^{]*\{[^}]*background:\s*var\(--acc-soft\)/.test(cssNoComment)
+  && /\.mnav a\.on[^{]*\{[^}]*--acc-line/.test(cssNoComment),
+  'mục đang xem phải là khối nền --acc-soft + viền --acc-line (trạng thái isActive của shadcn)');
+ok(!/\.mnav a\.on::before/.test(cssNoComment),
+  'vạch 3px mép trái của mục đang xem phải bỏ — nó nằm ngoài đường bo và bị khung cuộn cắt');
+{
+  /* khối có transition là khối ĐẦU TIÊN (.mnav.slid{display:flex} cũng khớp
+     ".mnav.on {" ở đầu dòng, nên phải lọc theo transition chứ không lấy match[0]) */
+  const mo = (CSS.match(/\.mnav\.on \{[^}]*transition:[^}]*\}/) || [''])[0];
+  ok(/transition:\s*transform var\(--t\)/.test(mo),
+    'chuyển động MỞ phải dùng token --t (250ms) — nhịp dài hơn làm panel đọc là "chờ": ' + mo);
+  ok(/\.mnav \{[\s\S]*?transition:\s*transform var\(--t-close\)/.test(CSS),
+    'chuyển động ĐÓNG phải dùng token --t-close (150ms)');
+  ok(/--t:\s*\.25s/.test(CSS) && /--t-close:\s*\.15s/.test(CSS),
+    'hai token nhịp phải còn đúng giá trị .25s/.15s — nới chúng là nới cả tệp');
+}
+const mnavPanel = (CSS.match(/\.mnav \{[\s\S]*?\n\s*transition: transform/) || [''])[0];
+ok(/border-right:\s*1px solid var\(--bd2\)/.test(mnavPanel),
+  'mép phải của panel phải dùng --bd2 (--bd trên --bg2 gần như vô hình)');
+ok(/border-radius:\s*0 14px 14px 0/.test(mnavPanel),
+  'panel phải bo góc hai bên phải (đọc như một tấm nổi, không phải cột cắt dọc màn hình)');
+ok(/\.mnav \.nav-cap \{[^}]*border-top:\s*1px solid var\(--bd\)/.test(cssNoComment),
+  'nhãn nhóm phải có vạch tóc phía trên — không có vạch thì mắt không thấy ranh giới nhóm');
 ok(/#toTop \{ position: fixed; right: 18px; bottom: calc\(18px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(CSS),
   'nút "lên đầu" cũng phải né thanh home');
 ok(/@media \(pointer: coarse\) \{[^}]*\.mnav a, #czAuthM \{ min-height: 46px; \}/.test(CSS.replace(/\n/g, ' ')) ||
