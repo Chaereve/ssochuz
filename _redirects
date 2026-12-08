@@ -263,6 +263,8 @@
 /truyen/the-second/  /truyen/the-second/   200
 /truyen/the-first   /truyen/the-first/   200
 /truyen/the-first/  /truyen/the-first/   200
+/truyen/oxytoxin   /truyen/oxytoxin/   200
+/truyen/oxytoxin/  /truyen/oxytoxin/   200
 # -- OG-END --
 # ===== 2) LUẬT ĐỘNG (có dấu *) — PHẢI nằm cuối tệp, TỔNG SỐ ≤ ~20 ==========
 # Sticker assets được giữ nguyên dưới public/; các alias dưới đây phục vụ đúng

@@ -1,5 +1,5 @@
 {
-  "rev": "2026-12-06 23:20",
+  "rev": "2026-12-08 05:40",
   "lib": [
     {
       "title": "HOMETOWN ROMANCE - SPECIAL",
@@ -851,11 +851,11 @@
       "couple": "Claudine x Praew",
       "year": "2026",
       "status": "Đang cập nhật",
-      "chapters": 35,
+      "chapters": 41,
       "is18": true,
       "thumb": "https://i.mydramalist.com/l0zV76_4f.jpg",
-      "countLabel": "35/35",
-      "updated": "2026-11-30",
+      "countLabel": "41/41",
+      "updated": "2026-12-07",
       "slide": "https://i.mydramalist.com/l0zV76_4f.jpg",
       "syn": "Một người trước nay chỉ hẹn hò với đàn ông. Người còn lại là nữ giáo sư y khoa xinh đẹp với tài ăn nói khéo léo, một cô nàng đào hoa chính hiệu chưa từng có ý định dừng bước. Khi định mệnh…",
       "coverAlt": "",
@@ -865,10 +865,11 @@
       "visibility": "public",
       "publishedAt": "2026-10-17",
       "lastChapter": {
-        "t": "Chương 34: Khiến Tôi Tự Hỏi [KEEN]",
-        "no": 34
+        "t": "Chương 40: Tất Cả Những Gì Cô Cần Làm Là Ở Lại [KEEN]",
+        "no": 40
       },
-      "updatedAt": "2026-11-30T16:36:50.692Z"
+      "updatedAt": "2026-11-30T16:36:50.692Z",
+      "pending": 0
     },
     {
       "title": "Vượt Khỏi Đường Chân Trời - endless blue beyond (Special)",
@@ -1399,6 +1400,29 @@
       "visibility": "public",
       "publishedAt": "2026-12-03",
       "chapters": 0
+    },
+    {
+      "title": "Oxytoxin",
+      "slug": "oxytoxin",
+      "author": "Oxin",
+      "couple": "Waifah x Tonkhaw, Yoghurt x Pang",
+      "couples": [
+        "Waifah x Tonkhaw",
+        "Yoghurt x Pang"
+      ],
+      "year": "2026",
+      "status": "Sắp ra mắt",
+      "countLabel": "0/—",
+      "is18": true,
+      "updated": "2026-12-07",
+      "thumb": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/eb89d182-5e2c-4aeb-a837-498cf5484a32.jpg",
+      "slide": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/eb89d182-5e2c-4aeb-a837-498cf5484a32.jpg",
+      "synFull": "Khi hội ngổ ngáo và giàu có nhất trường mang tên TOXXXXIN tình cờ gặp Junjai, một học sinh lớp 11 bị bắt nạt nặng nề, định mệnh và một điều gì đó mang cảm giác đặc biệt dần gắn kết họ lại với nhau.\n\nMột nhiệm vụ lột xác vịt hóa thiên nga bắt đầu, và sau đó là hành trình khám phá bản thân về một thứ gì đó méo mó và cháy bỏng… thứ rồi sẽ dần trở nên đẹp đẽ và tươi sáng.",
+      "syn": "Khi hội ngổ ngáo và giàu có nhất trường mang tên TOXXXXIN tình cờ gặp Junjai, một học sinh lớp 11 bị bắt nạt nặng nề, định mệnh và một điều gì đó mang cảm giác đặc biệt dần gắn kết họ lại với nhau. Một nhiệm vụ lột xác v",
+      "pubStatus": "published",
+      "visibility": "public",
+      "publishedAt": "2026-12-07",
+      "chapters": 0
     }
   ],
   "slides": [
@@ -1545,7 +1569,7 @@
     "updated": "2026-12-03"
   },
   "source": {
-    "synced": "2026-12-05T15:20:08.318Z",
+    "synced": "2026-12-07T16:59:47.291Z",
     "note": "ghi registry từ admin ssochuz"
   },
   "editorChoice": [
