@@ -50,7 +50,12 @@ async function until(fn, msg, tries = 140) {
 
 (async () => {
   const registry = JSON.parse(read('data/registry.json'));
-  const slug = 'third-person';
+  const slug = 'did-you-know';
+  /* 08/12/2026 · ĐỔI BỘ ĐÍCH SANG BỘ MỚI NHẤT TRONG REGISTRY.
+     Bộ cũ ('third-person', 29/09/2026) tụt xuống VỊ TRÍ 25 khi thư viện vượt
+     20 bộ — bot "đồng bộ KV → repo" tự thêm truyện mới mỗi lần chạy, nên test
+     đỏ dù mã KHÔNG sai. Bộ mới nhất luôn nằm trang 1. */
+
   const book = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/book', slug + '.json'), 'utf8'));
   const calls = [];
   const apiFetch = (url, opt = {}) => {
