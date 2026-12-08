@@ -221,6 +221,32 @@ if (existsSync(mcPath)) {
 
   ok(/t_chapter_mirror\.mjs/.test(mcCode),
     'mirror-covers.yml: bước tự kiểm phải chạy cả t_chapter_mirror.mjs (ảnh chương cũng được sao lưu ở đây)');
+
+  /* 08/12/2026 — VÒNG LẶP CHẾT (run 48000780265): bước tải bìa và tải ảnh chương
+     đều XANH, bước tự kiểm ĐỎ, bước Commit bị skip ⇒ bìa vừa tải KHÔNG BAO GIỜ
+     được lưu, và sự cố lặp lại y hệt ở lần chạy kế tiếp.
+     Nguyên nhân: job chỉ `npm run build` mà KHÔNG `npm run og`. Manifest mới có
+     khoá bìa mới ⇒ `build_og` (chạy trong check_og) muốn og:image trỏ tệp tĩnh,
+     còn `truyen/<slug>/index.html` đã commit thì vẫn trỏ link Supabase ⇒ lệch.
+     Hai điều dưới đây khoá lại đúng thứ tự khiến lần chạy tự lành:
+       · `npm run og` phải có, và phải sau `npm run build`, TRƯỚC check_og;
+       · bước commit phải `git add truyen` (và the-loai, _redirects — build_og
+         sửa cả hai) nếu không tệp bìa mới đi lên main mà trang thì không. */
+  const buildAt = mcCode.indexOf('npm run build');
+  const ogAt = mcCode.search(/npm run og\b/);
+  const checkOgAt = mcCode.indexOf('tools/check_og.mjs');
+  ok(ogAt !== -1,
+    'mirror-covers.yml thiếu `npm run og` — bìa mới tải về làm check_og đỏ (thẻ chia sẻ còn trỏ link cũ), '
+    + 'bước Commit bị skip và bìa KHÔNG BAO GIỜ được lưu (run 48000780265)');
+  ok(ogAt === -1 || buildAt === -1 || ogAt > buildAt,
+    'mirror-covers.yml: `npm run og` phải chạy SAU `npm run build` (build_og đọc manifest vừa sinh)');
+  ok(ogAt === -1 || checkOgAt === -1 || ogAt < checkOgAt,
+    'mirror-covers.yml: `npm run og` phải đứng TRƯỚC `tools/check_og.mjs` — ngược lại job vẫn đỏ vì thẻ chia sẻ chưa được sinh lại');
+  ok(/git add[^\n]*\btruyen\b/.test(mcCode),
+    'mirror-covers.yml: bước commit phải `git add truyen` — `npm run og` sinh lại truyen/<slug>/index.html, '
+    + 'bỏ lại thì commit ảnh đi lên main mà thẻ chia sẻ vẫn trỏ link Supabase');
+  ok(/git add[^\n]*\bthe-loai\b/.test(mcCode) && /git add[^\n]*_redirects\b/.test(mcCode),
+    'mirror-covers.yml: bước commit phải `git add the-loai _redirects` — build_og sửa cả hai, thiếu là diff bẩn nằm lại runner');
 }
 
 /* ---------- 3. README phải nói rõ deploy là bắt buộc ---------- */

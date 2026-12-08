@@ -75,20 +75,24 @@ function coverAudit() {
   let reg = null;
   try { reg = JSON.parse(readFileSync(regFile, 'utf8')); } catch (e) { return ['không đọc được data/registry.json: ' + e.message]; }
   const keys = new Set(COVER_KEYS_FOR_AUDIT);
-  const need = new Map();      /* khoá → slug đầu tiên dùng nó */
+  const need = new Map();      /* khoá → { slug, url } đầu tiên dùng nó */
   for (const b of (reg && reg.lib) || []) {
     for (const f of ['thumb', 'slide', 'cover', 'cover_image_url']) {
       const u = String((b && b[f]) || '').trim();
       if (!/^https?:\/\//i.test(u) || SITE_RE.test(u)) continue;
       const k = coverKeyOf(u);
-      if (!need.has(k)) need.set(k, b.slug || '');
+      if (!need.has(k)) need.set(k, { slug: b.slug || '', url: u });
     }
   }
-  for (const [k, slug] of need) {
+  for (const [k, { slug }] of need) {
     if (!keys.has(k)) {
-      errs.push(slug + ': bìa ' + k + ' đang dùng trong data/registry.json nhưng KHÔNG có tệp assets/covers/' + k + '.webp — '
-        + 'workflow sao lưu đã dọn nó (thường vì registry Worker đã đổi bìa) ⇒ chạy "Sao lưu ảnh về repo" rồi npm run og, '
-        + 'hoặc khôi phục tệp. Đừng để bot chia sẻ cache ảnh 404.');
+      errs.push(slug + ': bìa ' + k + ' (' + String(need.get(k) && need.get(k).url || '').slice(0, 60) + '…) đang dùng trong data/registry.json '
+        + 'nhưng KHÔNG có tệp assets/covers/' + k + '.webp. Ba ca có thể, đọc theo thứ tự: '
+        + '(1) job "Sao lưu ảnh về repo" bị ĐỎ ở bước tự kiểm nên bước Commit bị skip ⇒ bìa đã tải về nhưng bị bỏ cùng runner '
+        + '(đúng ca 48000780265, 08/12/2026) — xem `failed`/`downloaded` trong mirror-covers.json của lần chạy đó; '
+        + '(2) chính bước TẢI bìa thất bại (nguồn trả 4xx/402/hết giờ) ⇒ thay bìa trong /admin hoặc chạy lại; '
+        + '(3) registry Worker đã đổi bìa nên lần sao lưu dọn tệp cũ mà data/registry.json chưa đồng bộ ⇒ chạy "Đồng bộ KV → repo". '
+        + 'Sửa xong thì chạy `npm run og` rồi commit CẢ tệp bìa lẫn truyen/<slug>/index.html.');
     }
   }
   /* chiều ngược: manifest khai khoá mà tệp không có ⇒ cz-app.js cũng trỏ 404 */

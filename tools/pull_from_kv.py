@@ -99,9 +99,60 @@ def api_from_config():
     return host.rstrip('/')
 
 
+# --- BỎ DẤU THANH PINYIN MÀ KHÔNG FONT NÀO PHỦ (08/12/2026) -------------------
+# Vì sao phải làm Ở ĐÂY: bản sửa tay trong data/book (07/12/2026) bị chính
+# workflow này ghi đè ngay lần chạy sau — KV là bản gốc, mỗi đêm bot kéo về và
+# trả lại 'ǔ' (U+01D4) / 'ǒ' (U+01D2). Hai ký tự đó KHÔNG có trong bộ vietnamese
+# của Literata lẫn Be Vietnam Pro (chỉ bộ latin-ext, 41,7 kB, mới có) ⇒ chữ nhảy
+# font ngay giữa từ ở câu pinyin "Dàn yuàn yǔ qíngláng, cháng xiàng shǒu."; và
+# tests/t_fonts.js (CAM) đỏ đúng như mong đợi. Bỏ dấu thanh trên nguyên âm đó
+# vẫn đọc đúng theo quy ước La-tinh hoá pinyin, giá 0 byte.
+# Dạng tổ hợp cũng phải ra nguyên âm gốc: 'u' + U+030C (dấu móc) ⇒ 'u'.
+_PINYIN_CAM = {0x01D4: 'u', 0x01D2: 'o'}
+_COMBINING_CARON = 0x030C
+
+
+def strip_uncovered_pinyin(text):
+    """Đổi ký tự pinyin ngoài bộ font về nguyên âm gốc — CHỈ trên chuỗi văn bản.
+
+    KHÔNG chuẩn hoá NFC toàn chuỗi: repo đang lưu đúng dạng hiện có, chuẩn hoá
+    cả câu sẽ tạo diff ở mọi bộ (và đổi byte của chương không liên quan). Chỉ
+    đụng đúng hai ký tự cấm cùng dạng tổ hợp của chúng.
+    """
+    if not isinstance(text, str) or not text:
+        return text
+    if not any(ord(c) in _PINYIN_CAM or ord(c) == _COMBINING_CARON for c in text):
+        return text
+    out = []
+    for c in text:
+        cp = ord(c)
+        if cp in _PINYIN_CAM:
+            out.append(_PINYIN_CAM[cp])
+        elif cp == _COMBINING_CARON and out and out[-1] in 'uUoO':
+            continue                      # bỏ dấu móc, giữ nguyên âm
+        else:
+            out.append(c)
+    return ''.join(out)
+
+
+def clean_book(book):
+    """Chuẩn hoá mọi chuỗi trong một bộ (tên chương + html/nội dung) trước khi ghi.
+
+    Đệ quy cả dict/list vì nội dung chương nằm ở nhiều dạng (html/text/content)
+    và bản KV có thể còn trường khác về sau — bỏ sót một trường là ký tự lọt lại.
+    """
+    if isinstance(book, str):
+        return strip_uncovered_pinyin(book)
+    if isinstance(book, list):
+        return [clean_book(v) for v in book]
+    if isinstance(book, dict):
+        return {k: clean_book(v) for k, v in book.items()}
+    return book
+
+
 def book_text(book):
     """Khuôn file data/book/<slug>.json: JSON nén 1 dòng, không xuống dòng cuối."""
-    return json.dumps(book, ensure_ascii=False, separators=(',', ':'))
+    return json.dumps(clean_book(book), ensure_ascii=False, separators=(',', ':'))
 
 
 def registry_text(reg):
