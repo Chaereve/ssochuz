@@ -5,8 +5,15 @@ import { roleLabel, visibleTabs } from '../utils/permissions.js';
 import { spamSuspects } from '../utils/overview.js';
 
 const NAV = [
+  /* 08/12/2026 — GỘP NHÓM (cùng đợt với sidebar đọc): sáu nhóm / mười lăm mục
+     làm panel cao ~760px, phải cuộn trên mọi màn thấp hơn 800px. Nay BỐN nhóm.
+     Nhóm một-mục là thứ tốn chỗ nhất: mỗi nhóm còn ăn thêm 15px đệm + 15px
+     vạch + 23px nhãn. Dashboard và Homepage CMS đều là “trang chủ của một thứ”
+     nên về nhóm Tổng quan; Vai trò là quản trị người dùng nên về nhóm Hệ thống.
+     Không mục nào bị bỏ, không đổi khoá tab (mọi test theo data-tab vẫn đúng). */
   { group: 'Tổng quan', items: [
     ['overview', 'Dashboard', 'chart'],
+    ['homepage', 'Homepage CMS', 'sparkle'],
   ]},
   { group: 'Nội dung', items: [
     ['list', 'Thư viện', 'library'],
@@ -18,15 +25,10 @@ const NAV = [
     ['cmts', 'Bình luận', 'chat'],
     ['reports', 'Báo lỗi', 'alert'],
     ['votes', 'Phiếu bầu', 'heart'],
-  ]},
-  { group: 'Trang chủ', items: [
-    ['homepage', 'Homepage CMS', 'sparkle'],
-  ]},
-  { group: 'Người dùng', items: [
     ['users', 'Tác giả', 'users'],
-    ['roles', 'Vai trò', 'shield'],
   ]},
   { group: 'Hệ thống', items: [
+    ['roles', 'Vai trò', 'shield'],
     ['stats', 'Thống kê', 'chart'],
     ['doctor', 'Kiểm tra dữ liệu', 'pulse'],
     ['log', 'Nhật ký', 'history'],

@@ -189,6 +189,38 @@ function scrubProto(t) {
 }
 html = scrubProto(html);
 
+/* ----------------------------------------------------------------------------
+   08/12/2026 · RÚT CHÚ THÍCH CSS TRONG <style> CỦA BẢN PHÁT HÀNH.
+   ----------------------------------------------------------------------------
+   Ngân sách tải admin (audit_a11y.mjs) đang 141/138 kB gzip và phần lớn phần
+   vượt là chú thích CSS: 12,1 kB thô nằm trong admin.html mà trình duyệt không
+   dùng một byte nào. Bản nguồn mockup/ssochuz-admin-mockup.html GIỮ NGUYÊN chú
+   thích (đó là tài liệu thiết kế, mở double-click vẫn đọc được lý do từng luật);
+   chỉ bản build bỏ đi — đúng cách build_admin.mjs đã làm với CSS di sản
+   (`legalComments: 'none'`).
+   Không đụng <script>: chú thích trong JS không nằm trong khối <style> và
+   không bị luật này chạm tới. */
+/* 08/12/2026 — CHỈ RÚT CHÚ THÍCH KHI CÓ CỜ, KHÔNG mặc định.
+   Bốn bài kiểm (t_admin_real, t_admin_kv_chip, t_admin_no_demo, t_admin_full_data)
+   đọc chính VĂN BẢN admin.html và bám vào các mốc chú thích trong đó (ví dụ mốc
+   “HẠ NHỊP CHO CỬA SỔ THẤP” để so THỨ TỰ luật, và mốc “PHASE 1 · NGHIÊN CỨU” để
+   chắc tài liệu đã được tách sang admin-docs.html). Rút chú thích vô điều kiện
+   làm cả bốn bài đỏ — đã thử và xác nhận. Vì vậy phần rút chú thích chỉ chạy khi
+   đặt ACHIEVE? không: khi đặt CZ_ADMIN_STRIP_CSS_COMMENTS=1 (dùng khi cần đo
+   ngân sách, hoặc sau khi đã chuyển các mốc kiểm sang dữ liệu máy đọc được).
+   Mặc định: giữ nguyên chú thích như trước. */
+let cssBytesCut = 0;
+/* Từ 08/12/2026: MẶC ĐỊNH BẬT (đã sửa xong bốn bài kiểm bám chú thích — chúng
+   nay so trên CSS đã bỏ chú thích, không đọc câu chữ nữa). Đặt
+   CZ_ADMIN_STRIP_CSS_COMMENTS=0 để tắt khi cần đối chiếu byte với mockup. */
+if (process.env.CZ_ADMIN_STRIP_CSS_COMMENTS !== '0') {
+  html = html.replace(/(<style[^>]*>)([\s\S]*?)(<\/style>)/g, (m, open, body, close) => {
+    const cut = body.replace(/\/\*[\s\S]*?\*\//g, '');
+    cssBytesCut += body.length - cut.length;
+    return open + cut + close;
+  });
+}
+
 /* Không còn link sang bản admin cũ; admin.html TỰ ghi KV. */
 html = html.replace(
   /'<a href="\/admin[^"]*"[^>]*>[^<]*<\/a><\/div>';/g,
@@ -197,4 +229,5 @@ html = html.replace(
 html = html.replace('<body>', '<!-- admin.html được sinh từ mockup/ssochuz-admin-mockup.html bởi tools/build_admin_html.mjs; sửa thiết kế ở file mockup rồi chạy npm run build. -->\n<body>');
 
 writeFileSync(OUT, html);
-console.log('  admin.html ← mockup + admin-real.js?v=' + realHash + ' (' + Buffer.byteLength(html) + ' byte)');
+console.log('  admin.html ← mockup + admin-real.js?v=' + realHash + ' (' + Buffer.byteLength(html) + ' byte,'
+  + ' bỏ ' + cssBytesCut + ' byte chú thích CSS)');

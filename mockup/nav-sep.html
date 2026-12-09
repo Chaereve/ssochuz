@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="vi" data-v="A">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ngăn nhóm trong sidebar — 3 cách</title>
+<link rel="stylesheet" href="/mockup/nav-sep.css">
+<style>
+  :root { --bg:#0b0908; --surf:#141110; --surf2:#1b1715; --bd:rgba(255,240,220,.13);
+          --mut:#a89d8d; --dim:#8a8174; --txt:#f2ebe0; --acc:#e0859b; --on-acc:#231015;
+          --font-head:'Literata','Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,'Times New Roman',serif; }
+  * { box-sizing: border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--txt);
+    font:14px/1.5 'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif; }
+  header { padding:22px 26px 6px; }
+  h1 { margin:0 0 4px; font-family:var(--font-head); font-size:19px; font-weight:600; letter-spacing:-.01em; }
+  p.sub { margin:0; color:var(--dim); font-size:13px; max-width:74ch; }
+  .row { display:flex; gap:26px; padding:20px 26px 32px; align-items:flex-start; flex-wrap:wrap; }
+  figure { margin:0; }
+  figcaption { margin:10px 0 8px; font-family:var(--font-head); font-size:14px; font-weight:600; }
+  figcaption b { color:var(--acc); font-weight:600; }
+  figcaption span { display:block; font-family:inherit; font-size:12px; font-weight:400;
+    color:var(--dim); margin-top:3px; max-width:330px; line-height:1.45; }
+  .stage { width:330px; height:700px; border:1px solid var(--bd); border-radius:12px; overflow:hidden; background:#000; }
+  iframe { width:330px; height:700px; border:0; display:block; }
+  .note { padding:0 26px 34px; color:var(--dim); font-size:12.5px; max-width:80ch; }
+  .note code { color:var(--mut); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ngăn nhóm kiểu B — chọn độ rõ của NHÃN NHÓM</h1>
+  <p class="sub">Anh chốt <b>B — kẻ dính vào nhãn</b>, chỉ còn chê “Khám phá / Danh sách” bị dìm.
+     Ba khung dưới là <b>drawer thật</b>, cùng một cách ngăn nhóm B, khác nhau <b>đúng phần chữ của nhãn</b>.
+     Hàng mục, vạch son, chân panel giữ nguyên.</p>
+</header>
+
+<div class="row">
+  <figure>
+    <figcaption><b>B1 · Nhãn ngang hàng chữ mục</b> — --txt, 14px/600
+      <span>Nhãn sáng bằng chữ mục. “Khám phá ———” đọc như một dòng tiêu đề thật, không còn là chú thích mờ.</span>
+    </figcaption>
+    <div class="stage"><iframe data-v="B1" src="/" title="B1"></iframe></div>
+  </figure>
+
+  <figure>
+    <figcaption><b>B2 · Nhãn đậm hơn, sáng vừa</b> — #cbbfad, 13px/700
+      <span>Không sáng bằng chữ mục nhưng ĐẬM hơn hẳn: tách nhóm bằng sức nặng thay vì độ chói.</span>
+    </figcaption>
+    <div class="stage"><iframe data-v="B2" src="/" title="B2"></iframe></div>
+  </figure>
+
+  <figure>
+    <figcaption><b>B3 · In hoa thưa chữ</b> — --mut, 11px/700, +.12em
+      <span>Kiểu đánh dấu nhóm của tạp chí in: nhỏ nhưng thưa và đậm, đọc ra “nhãn”, không lẫn với chữ mục.</span>
+    </figcaption>
+    <div class="stage"><iframe data-v="B3" src="/" title="B3"></iframe></div>
+  </figure>
+</div>
+
+</div>
+
+<div class="note">
+  Cả ba đều <b>giữ</b> nước đi anh vừa chốt: bỏ kẻ dưới hàng cuối (nó nằm ngay dưới “Bốc bài”, đọc ra như
+  gạch chân của một mục bị vô hiệu), kẻ chuyển lên <b>dính vào nhãn</b>. Khác nhau chỉ ở màu / cỡ / chất chữ
+  của nhãn. Admin để nguyên, chờ anh chốt xong phần đọc.
+</div>
+
+<script>
+/* Nạp drawer THẬT vào từng khung rồi chỉ đặt html[data-vsep] trên tài liệu con —
+   mọi luật thử nghiệm nằm trong /mockup/nav-sep.css (tệp ngoài, CSP không hash
+   inline CSS nên đổi mức chữ không phải sửa _headers). */
+(function () {
+  var frames = [].slice.call(document.querySelectorAll('iframe'));
+  frames.forEach(function (f) {
+    f.addEventListener('load', function () {
+      var d = f.contentDocument; if (!d) return;
+      d.documentElement.setAttribute('data-vsep', f.getAttribute('data-v'));
+      /* tệp CSS thử nghiệm phải gắn vào CHÍNH tài liệu con (không phải trang lab) */
+      var lk = d.createElement('link');
+      lk.rel = 'stylesheet';
+      lk.href = '/mockup/nav-sep.css';
+      d.head.appendChild(lk);
+      var burger = d.querySelector('#czBurger');
+      if (burger) burger.click();
+      /* đo để chắc khung vẫn vừa khít, không phải cuộn */
+      setTimeout(function () {
+        var sc = d.querySelector('.mnav-scroll');
+        f.setAttribute('data-over', sc ? String(Math.max(0, sc.scrollHeight - sc.clientHeight)) : 'n/a');
+      }, 700);
+    });
+  });
+})();
+</script>
+</body>
+</html>

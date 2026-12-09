@@ -400,26 +400,43 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
     out.menuBamNgoai = st();
     out.menuCo = { ariaControls: burger.getAttribute('aria-controls'), soLink: $$('#czMnav a').length, nhan: $$('#czNav a .nav-lbl').map(e => e.textContent.trim()) };
 
-    /* 01/12/2026 · sidebar chia NHÓM theo ý định: chín mục trộn mục trang chủ
-       (anchor /#…) với trang riêng; hai nhãn nhỏ “Khám phá” / “Danh sách” cho
-       người đọc biết mục nào để tìm gì. My Space đứng riêng trên cùng. Mục vẫn
-       là <a> trực tiếp trong nhóm nên số link, nhãn, thứ tự không đổi. */
+    /* 01/12/2026 · sidebar chia NHÓM theo ý định: hai nhãn nhỏ “Khám phá” /
+       “Danh sách” cho người đọc biết mục nào để tìm gì. My Space đứng riêng
+       trên cùng. Mục vẫn là <a> trực tiếp trong nhóm.
+       08/12/2026 · RÚT GỌN theo yêu cầu chủ trang: bốn mục chỉ là anchor của
+       trang chủ (Thư viện, Mới cập nhật, Ranking, Lịch ra chương) gộp thành
+       MỘT mục “Trang chủ” ⇒ 7 mục, không phải 10. Đây là thay đổi CÓ CHỦ Ý,
+       không phải test hỏng: bốn khối ấy vẫn nằm trên trang chủ. */
     const caps = $$('#czNav .nav-cap').map(e => e.textContent.trim());
     const grpOf = (k) => { const a = $(`#czNav a[data-k="${k}"]`); const g = a && a.closest('.nav-grp'); return g && g.querySelector('.nav-cap') ? g.querySelector('.nav-cap').textContent.trim() : ''; };
     out.navNhom = {
       nhan: caps,
       soLink: $$('#czNav a').length,
       thuTu: $$('#czNav a').map(a => a.getAttribute('data-k')),
-      nhom: Object.fromEntries(['space', 'library', 'new', 'dice', 'rank', 'sched', 'authors', 'couples', 'genres', 'series'].map(k => [k, grpOf(k)])),
+      nhom: Object.fromEntries(['space', 'home', 'dice', 'authors', 'couples', 'genres', 'series'].map(k => [k, grpOf(k)])),
+      /* 09/12/2026 — My Space xuống CUỐI (lối vào cá nhân, không phải mục khám
+         phá) và nằm sát cụm tài khoản ở chân panel. Khoá thứ tự ở đây để nó
+         không lặng lẽ nhảy lại lên đầu. */
+      spaceCuoi: (($$('#czNav a').pop() || {}).getAttribute ? $$('#czNav a').pop().getAttribute('data-k') : ''),
       roleGroup: $$('#czNav .nav-grp[role="group"]').length,
       laybId: $$('#czNav .nav-grp[role="group"]').every(g => !!doc.getElementById(g.getAttribute('aria-labelledby'))),
       mySpaceKhongNhan: grpOf('space') === ''
     };
-    if (out.navNhom.soLink !== 10) errors.push('sidebar phải có đủ 10 mục (thấy ' + out.navNhom.soLink + ')');
+    /* 7 mục: My Space + 2 “Khám phá” + 4 “Danh sách”. Số này là hợp đồng với
+       bản rút gọn 08/12 (xem chú thích NAV trong cz-app.js) — đổi NAV thì đổi
+       đây, và phải nói rõ vì sao. */
+    if (out.navNhom.soLink !== 7) errors.push('sidebar phải có đúng 7 mục sau khi gộp (thấy ' + out.navNhom.soLink + ')');
     if (caps.join('|') !== 'Khám phá|Danh sách') errors.push('hai nhãn nhóm sai: ' + caps.join('|'));
-    ['library', 'new', 'dice', 'rank', 'sched'].forEach(k => { if (grpOf(k) !== 'Khám phá') errors.push(k + ' phải thuộc nhóm Khám phá'); });
+    /* Nhóm “Khám phá” phải có MỘT lối vào trang chủ + “Bốc bài” (trang riêng). */
+    ['home', 'dice'].forEach(k => { if (grpOf(k) !== 'Khám phá') errors.push(k + ' phải thuộc nhóm Khám phá'); });
     ['authors', 'couples', 'genres', 'series'].forEach(k => { if (grpOf(k) !== 'Danh sách') errors.push(k + ' phải thuộc nhóm Danh sách'); });
+    /* Bốn mục anchor cũ KHÔNG được quay lại sidebar (đó là cả mục đích của bản
+       rút gọn): trang chủ đã có sẵn bốn khối ấy. */
+    ['library', 'new', 'rank', 'sched'].forEach(k => { if (grpOf(k) !== '') errors.push('mục anchor cũ ' + k + ' không được nằm trong nhóm có nhãn nữa'); });
+    if ($('#czNav a[data-k="library"], #czNav a[data-k="new"], #czNav a[data-k="rank"], #czNav a[data-k="sched"]')) errors.push('sidebar không còn mục Thư viện/Mới cập nhật/Ranking/Lịch (đã gộp vào Trang chủ)');
     if (!out.navNhom.mySpaceKhongNhan) errors.push('My Space đứng riêng, không thuộc nhóm có nhãn');
+    if (out.navNhom.spaceCuoi !== 'space') errors.push('My Space phải là mục CUỐI sidebar (thấy ' + out.navNhom.spaceCuoi + ')');
+    if (!$('.mnav-ft #czMnavId')) errors.push('khối danh tính phải nằm trong chân panel (.mnav-ft), không phải trên dải đầu');
     if (out.navNhom.roleGroup !== 2 || !out.navNhom.laybId) errors.push('nhóm có nhãn phải là role=group với aria-labelledby trỏ tới .nav-cap thật');
   }
 

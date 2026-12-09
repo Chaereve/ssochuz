@@ -98,6 +98,18 @@ jobs:
           # chỉ thấy "exit code 1". In thẳng phần cuối của từng bài kiểm.
           set -euo pipefail
           npm run build
+          # 08/12/2026 — VÒNG LẶP CHẾT ĐÃ XẢY RA THẬT (run 48000780265): bước
+          # "Tải + đổi bìa" tải được bìa MỚI (oxytoxin) vào assets/covers, nhưng
+          # `tools/build_og.mjs` đọc manifest đó ⇒ og:image phải là tệp tĩnh, còn
+          # `truyen/<slug>/index.html` trong repo vẫn trỏ link Supabase cũ ⇒
+          # check_og ĐỎ ⇒ bước Commit bị skip ⇒ BÌA VỪA TẢI KHÔNG BAO GIỜ ĐƯỢC
+          # LƯU. Lần sau lặp y hệt, mỗi lần thêm bộ là một lần kẹt.
+          # Nay sinh lại thẻ chia sẻ ngay trong job: tệp bìa và trang trỏ tới nó
+          # đi lên main trong CÙNG một commit, nên check_og kiểm đúng trạng thái
+          # sẽ được commit (không phải trạng thái nửa vời của bản checkout).
+          # `build_og` chỉ đổi khi tệp bìa THẬT SỰ tồn tại — bìa tải hỏng vẫn rơi
+          # về link gốc như cũ, không bịa ra đường dẫn 404.
+          npm run og
           rc=0
           for t in tests/t_cover_mirror.mjs tests/t_chapter_mirror.mjs tools/check_og.mjs; do
             set +e
@@ -160,7 +172,11 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/covers assets/chapters src/shared/covers-manifest.json src/shared/chapters-manifest.json cz-app.js cz-story.js
+          # `truyen/ the-loai/ _redirects` — bắt buộc: `npm run og` ở bước trên
+          # sinh lại đúng ba thứ đó, và nếu không add thì commit sẽ mang tệp bìa
+          # mới đi mà bỏ lại trang vẫn trỏ link Supabase (đúng cái làm Kiểm thử
+          # đỏ sau commit ảnh).
+          git add assets/covers assets/chapters src/shared/covers-manifest.json src/shared/chapters-manifest.json cz-app.js cz-story.js truyen the-loai _redirects
           if git diff --cached --quiet; then
             echo "Ảnh đã sao lưu đầy đủ — không có gì để commit."
             echo 'pushed=no' >> "$GITHUB_OUTPUT"

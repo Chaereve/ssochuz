@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="vi" data-v="A" data-w="288">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ssochuz · lab sidebar — 4 phương án</title>
+<link rel="stylesheet" href="../admin-fonts.css">
+<style>
+/* ==========================================================================
+   LAB SIDEBAR — 09/12/2026
+   Trang THỬ NGHIỆM, không phải trang thật của web: nó dựng LẠI đúng markup
+   mà cz-app.js sinh ra cho drawer (#czMnav) và đúng markup admin (#sidebar),
+   rồi đặt bốn bộ luật CSS “phương án” lên trên. Đổi phương án bằng data-v trên
+   <html> (A/B/C/D), đổi bề rộng bằng data-w (chỉ để xem trên desktop).
+
+   Vì sao làm lab thay vì sửa thẳng: mỗi lần sửa thật phải đụng 90 tệp HTML
+   (?v=) + _headers + sw.js, và làm lại toàn bộ test chỉ để nghe “vẫn chưa
+   đẹp”. Ở đây đổi một thuộc tính là thấy ngay, không tốn gì.
+
+   NGUYÊN TẮC: mọi màu lấy từ token của cz.css (dán bên dưới, cùng giá trị).
+   Không màu lạ, không cỡ chữ lửng .5px (kho này cấm — t_skeleton/t_admin_polish).
+   ========================================================================== */
+:root{
+  --bg:#14110e; --bg2:#1a1613; --surf:#1e1915; --surf2:#262019; --surf3:#322a20;
+  --txt:#f2ebe0; --mut:#a89d8d; --dim:#8a8174;
+  --acc:#e0859b; --acc-soft:rgba(224,133,155,.12); --acc-line:rgba(224,133,155,.34);
+  --on-acc:#2a1016;
+  --bd:rgba(255,240,220,.13); --bd2:rgba(255,240,220,.3); --bd-soft:rgba(255,240,220,.07);
+  --ring:#e0859b; --ring-halo:rgba(224,133,155,.22);
+  --font:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-head:"Literata","Iowan Old Style",Palatino,Georgia,serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.22,1,.36,1); --ease-soft:cubic-bezier(.4,0,.2,1);
+  --t-fast:.15s; --t:.25s;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--txt);font:400 15px/1.6 var(--font);-webkit-font-smoothing:antialiased}
+
+/* ---------------- thanh điều khiển của lab (không thuộc phương án nào) ------ */
+.labbar{position:sticky;top:0;z-index:100;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;
+  padding:12px 18px;background:var(--bg2);border-bottom:1px solid var(--bd2);font-size:13px}
+.labbar b{font-family:var(--font-head);font-size:15px;letter-spacing:-.01em;margin-right:6px}
+.labbar .grp{display:flex;gap:4px;align-items:center}
+.labbar .grp>span{color:var(--dim);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-right:4px}
+.labbar button{font:inherit;font-size:12.5px;font-weight:600;color:var(--mut);background:var(--surf);
+  border:1px solid var(--bd);border-radius:6px;padding:5px 11px;cursor:pointer;
+  transition:color .15s var(--ease-soft),background-color .15s var(--ease-soft),border-color .15s var(--ease-soft)}
+.labbar button:hover{color:var(--txt);border-color:var(--bd2)}
+.labbar button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
+.labbar .hint{color:var(--dim);font-size:12px;margin-left:auto}
+
+/* hai khung xem cạnh nhau */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;min-height:calc(100vh - 58px)}
+.stage>section{position:relative;padding:26px 22px;min-width:0}
+.stage>section+section{border-left:1px solid var(--bd)}
+.stage h2{font-family:var(--font-head);font-size:15px;font-weight:600;margin:0 0 4px;color:var(--txt)}
+.stage .cap{font-size:12px;color:var(--dim);margin:0 0 18px;max-width:46ch;line-height:1.55}
+/* khung nền giả lập trang để thấy bóng/mép panel rơi lên cái gì */
+.viewport{position:relative;height:660px;border:1px solid var(--bd);border-radius:10px;overflow:hidden;
+  background:
+    radial-gradient(120% 80% at 80% 0%,rgba(224,133,155,.07),transparent 60%),
+    linear-gradient(180deg,#1c1714,#12100d)}
+.viewport::after{content:"nội dung trang (giả lập)";position:absolute;right:14px;bottom:12px;
+  font:600 10px/1 var(--font-mono);letter-spacing:.08em;color:rgba(255,240,220,.18);text-transform:uppercase}
+
+/* ================= PANEL: chỉ những gì KHÔNG đổi theo phương án =========== */
+.panel{position:absolute;inset:0 auto 0 0;width:var(--pw,288px);display:flex;flex-direction:column;
+  background:var(--bg2);z-index:2}
+.phd{display:flex;align-items:center;gap:10px;height:56px;flex:none;padding:0 12px}
+.plogo{display:inline-flex;align-items:center;font-family:var(--font-head);font-size:19px;
+  font-weight:700;color:var(--txt);letter-spacing:-.022em;line-height:1}
+.plogo .dot{width:7px;height:7px;margin-right:9px;border:1px solid var(--acc);border-radius:99px;flex:none}
+.px{margin-left:auto;display:grid;place-items:center;width:34px;height:34px;flex:none;
+  border:1px solid transparent;border-radius:8px;background:transparent;color:var(--mut);cursor:pointer}
+.px:hover{color:var(--txt);background:var(--surf2)}
+.px svg{width:17px;height:17px}
+.pscroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:var(--bd2) transparent}
+.pft{flex:none;display:flex;flex-direction:column;gap:2px}
+.pfoot{display:flex;align-items:center;gap:10px;padding:2px 6px 10px;border-bottom:1px solid var(--bd)}
+.pava{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:var(--acc-soft);color:var(--acc);font-weight:800;font-size:15px}
+.pfoot b{display:block;font-size:13px;font-weight:650;color:var(--txt)}
+.pfoot span span{display:block;font-size:11px;color:var(--dim)}
+
+.proot{display:flex;flex-direction:column;gap:2px}
+.pgrp{display:flex;flex-direction:column;gap:2px}
+.pcap{display:flex;align-items:center;gap:10px;margin:16px 12px 4px;padding:0;
+  font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.pcap::after{content:"";flex:1 1 auto;height:1px;background:var(--bd);opacity:.8}
+.pa{position:relative;display:flex;align-items:center;gap:12px;min-height:38px;padding:0 10px;
+  border-radius:8px;color:var(--mut);font-size:14px;font-weight:550;text-decoration:none}
+.pa:hover{color:var(--txt);background:var(--surf2)}
+.pa svg{width:17px;height:17px;flex:none;color:var(--dim)}
+.pa:hover svg{color:var(--mut)}
+.pa.on{color:var(--on-acc);font-weight:700;background:var(--acc)}
+.pa.on svg{color:var(--on-acc)}
+.pbtn{width:100%;border:0;background:transparent;font:inherit;text-align:left;cursor:pointer}
+
+/* ==========================================================================
+   PHƯƠNG ÁN A · THẺ NỔI
+   Panel lùi vào 8px, bo kín bốn góc, bóng đổ; chân panel là một THẺ PHỤ để cụm
+   “của tôi” (tài khoản · My Space · đăng nhập) đọc thành một khối riêng.
+   ========================================================================== */
+html[data-v="A"] .panel{inset:8px auto 8px 8px;border-radius:16px;border:1px solid var(--bd2);
+  background:linear-gradient(180deg,var(--bg2),#171310);
+  box-shadow:0 18px 60px -24px rgba(0,0,0,.85);overflow:hidden}
+html[data-v="A"] .phd{padding:0 10px 0 16px}
+html[data-v="A"] .pscroll{padding:6px 10px 10px}
+html[data-v="A"] .pft{margin:0 10px 10px;padding:10px;border-radius:12px;
+  background:var(--surf);border:1px solid var(--bd)}
+html[data-v="A"] .pfoot{border-bottom:1px solid var(--bd-soft);padding-bottom:10px}
+
+/* ==========================================================================
+   PHƯƠNG ÁN B · ÔM NỘI DUNG
+   Như A, nhưng panel CAO ĐÚNG BẰNG NỘI DUNG: hết khoảng trống chết ở giữa.
+   Mục cuối dồn sát chân, chân sát ngay dưới nó.
+   ========================================================================== */
+html[data-v="B"] .panel{inset:8px auto auto 8px;height:auto;max-height:calc(100% - 16px);
+  border-radius:16px;border:1px solid var(--bd2);background:var(--bg2);
+  box-shadow:0 18px 60px -24px rgba(0,0,0,.85);overflow:hidden}
+html[data-v="B"] .phd{padding:0 10px 0 16px}
+html[data-v="B"] .pscroll{flex:0 1 auto;padding:6px 10px 10px}
+html[data-v="B"] .pgrp:last-child{margin-top:12px}
+html[data-v="B"] .pft{margin:0 10px 10px;padding:10px;border-radius:12px;
+  background:var(--surf);border:1px solid var(--bd)}
+html[data-v="B"] .pfoot{border-bottom:1px solid var(--bd-soft);padding-bottom:10px}
+
+/* ==========================================================================
+   PHƯƠNG ÁN C · TẠP CHÍ
+   Không viên thuốc, không khối son đặc. Nhãn nhóm là chữ SERIF thường, mỗi mục
+   có kẻ tóc ngăn, mục đang xem là CHỮ SON + vạch 2px. Mượn nhịp của báo in, hợp
+   với font Literata mà web đã dùng cho tiêu đề.
+   ========================================================================== */
+html[data-v="C"] .panel{background:#100d0b;border-right:1px solid var(--bd)}
+html[data-v="C"] .phd{padding:0 10px 0 16px;height:64px}
+html[data-v="C"] .pscroll{padding:6px 12px 12px}
+html[data-v="C"] .proot{gap:0}
+html[data-v="C"] .pgrp{gap:0}
+html[data-v="C"] .pcap{font-family:var(--font-head);font-size:13px;font-weight:600;letter-spacing:0;
+  text-transform:none;color:var(--dim);margin:18px 8px 6px}
+html[data-v="C"] .pcap::after{display:none}
+html[data-v="C"] .pa{min-height:44px;padding:0 8px;border-radius:0;font-size:15px;font-weight:500;
+  border-bottom:1px solid var(--bd-soft)}
+html[data-v="C"] .pa:hover{background:transparent;color:var(--txt)}
+html[data-v="C"] .pa.on{background:transparent;color:var(--acc);font-weight:700;
+  box-shadow:inset 2px 0 0 var(--acc)}
+html[data-v="C"] .pa.on svg{color:var(--acc)}
+html[data-v="C"] .pgrp .pa:last-child{border-bottom:0}
+html[data-v="C"] .pft{padding:12px 12px 8px}
+html[data-v="C"] .pfoot{border-bottom:1px solid var(--bd-soft)}
+
+/* ==========================================================================
+   PHƯƠNG ÁN D · TRỘN A + C
+   Thẻ nổi (A) nhưng nhịp chữ tạp chí (C): serif cho nhãn nhóm, kẻ tóc từng mục,
+   mục đang xem là chữ son + vạch 2px — không khối son đặc, không viên thuốc.
+   ========================================================================== */
+html[data-v="D"] .panel{inset:8px auto 8px 8px;border-radius:16px;border:1px solid var(--bd2);
+  background:linear-gradient(180deg,#100d0b,#141110);
+  box-shadow:0 18px 60px -24px rgba(0,0,0,.85);overflow:hidden}
+html[data-v="D"] .phd{padding:0 10px 0 16px;height:64px}
+html[data-v="D"] .pscroll{padding:6px 12px 10px}
+html[data-v="D"] .proot{gap:0}
+html[data-v="D"] .pgrp{gap:0}
+html[data-v="D"] .pcap{font-family:var(--font-head);font-size:13px;font-weight:600;letter-spacing:0;
+  text-transform:none;color:var(--dim);margin:18px 8px 6px}
+html[data-v="D"] .pcap::after{display:none}
+html[data-v="D"] .pa{min-height:42px;padding:0 8px;border-radius:0;font-size:15px;font-weight:500;
+  border-bottom:1px solid var(--bd-soft)}
+html[data-v="D"] .pa:hover{background:transparent;color:var(--txt)}
+html[data-v="D"] .pa.on{background:transparent;color:var(--acc);font-weight:700;
+  box-shadow:inset 2px 0 0 var(--acc)}
+html[data-v="D"] .pa.on svg{color:var(--acc)}
+html[data-v="D"] .pgrp .pa:last-child{border-bottom:0}
+html[data-v="D"] .pft{margin:0 10px 10px;padding:10px;border-radius:12px;
+  background:var(--surf2);border:1px solid var(--bd)}
+html[data-v="D"] .pfoot{border-bottom:1px solid var(--bd-soft);padding-bottom:10px}
+
+/* bề rộng panel (nút W) */
+html[data-w="288"] .panel{--pw:288px}
+html[data-w="320"] .panel{--pw:320px}
+html[data-w="360"] .panel{--pw:360px}
+
+/* ---------------- ADMIN — dùng cùng bốn phương án, markup .v2side ---------- */
+.adminwrap .panel{--pw:var(--pw)}
+.aproot{display:flex;flex-direction:column;gap:1px}
+.agrp{display:flex;flex-direction:column;gap:1px}
+.acap{display:flex;align-items:center;gap:10px;margin:16px 10px 4px;font:700 10px/1.4 var(--font-mono);
+  letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.acap::after{content:"";flex:1 1 auto;height:1px;background:var(--bd);opacity:.8}
+.aa{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:0 10px;border:0;
+  border-radius:8px;background:transparent;color:var(--mut);font:500 13px/1 var(--font);
+  text-align:left;cursor:pointer}
+.aa:hover{background:var(--surf2);color:var(--txt)}
+.aa svg{width:16px;height:16px;flex:none;color:var(--dim)}
+.aa .ct{margin-left:auto;min-width:20px;padding:1px 6px;border-radius:99px;background:var(--surf3);
+  color:var(--mut);font:600 10.5px/1.6 var(--font);text-align:center}
+.aa.on{background:var(--acc);color:var(--on-acc);font-weight:700}
+.aa.on svg,.aa.on .ct{color:var(--on-acc)}
+.aa.on .ct{background:rgba(0,0,0,.22)}
+.aside-note{display:flex;gap:8px;align-items:flex-start;font-size:11px;line-height:1.5;color:var(--dim)}
+.aside-note .dot{width:7px;height:7px;flex:none;margin-top:5px;border-radius:99px;background:#dcae6a}
+
+html[data-v="A"] .adminwrap .panel,
+html[data-v="B"] .adminwrap .panel,
+html[data-v="D"] .adminwrap .panel{border-right:0}
+html[data-v="A"] .adminwrap .pft,
+html[data-v="B"] .adminwrap .pft,
+html[data-v="D"] .adminwrap .pft{background:var(--surf)}
+html[data-v="C"] .adminwrap .aa,
+html[data-v="D"] .adminwrap .aa{min-height:36px;border-radius:0;border-bottom:1px solid var(--bd-soft)}
+html[data-v="C"] .adminwrap .acap,
+html[data-v="D"] .adminwrap .acap{font-family:var(--font-head);font-size:12.5px;font-weight:600;
+  letter-spacing:0;text-transform:none}
+html[data-v="C"] .adminwrap .acap::after,
+html[data-v="D"] .adminwrap .acap::after{display:none}
+html[data-v="C"] .adminwrap .aa.on,
+html[data-v="D"] .adminwrap .aa.on{background:transparent;color:var(--acc);
+  box-shadow:inset 2px 0 0 var(--acc)}
+html[data-v="C"] .adminwrap .aa.on svg,
+html[data-v="D"] .adminwrap .aa.on svg{color:var(--acc)}
+html[data-v="C"] .adminwrap .aa.on .ct,
+html[data-v="D"] .adminwrap .aa.on .ct{background:var(--surf3);color:var(--acc)}
+
+@media (max-width:900px){
+  .stage{grid-template-columns:minmax(0,1fr)}
+  .stage>section+section{border-left:0;border-top:1px solid var(--bd)}
+}
+</style>
+</head>
+<body>
+
+<header class="labbar">
+  <b>lab sidebar</b>
+  <div class="grp">
+    <span>Phương án</span>
+    <button data-v="A" aria-pressed="true">A · Thẻ nổi</button>
+    <button data-v="B" aria-pressed="false">B · Ôm nội dung</button>
+    <button data-v="C" aria-pressed="false">C · Tạp chí</button>
+    <button data-v="D" aria-pressed="false">D · A + C</button>
+  </div>
+  <div class="grp">
+    <span>Bề rộng</span>
+    <button data-w="288" aria-pressed="true">288</button>
+    <button data-w="320" aria-pressed="false">320</button>
+    <button data-w="360" aria-pressed="false">360</button>
+  </div>
+  <span class="hint">Chưa có gì được sửa trong web thật — đây chỉ là bản thử.</span>
+</header>
+
+<main class="stage">
+  <!-- ======================= SIDEBAR ĐỌC ======================= -->
+  <section>
+    <h2>Sidebar đọc (drawer)</h2>
+    <p class="cap">Đúng markup mà <code>cz-app.js</code> sinh ra: 7 mục, hai nhóm có nhãn, My Space ở cuối, khối tài khoản trong chân panel.</p>
+    <div class="viewport">
+      <aside class="panel" aria-label="Menu điều hướng (bản thử)">
+        <div class="phd">
+          <span class="plogo"><span class="dot"></span>ssochuz library</span>
+          <button class="px" aria-label="Đóng menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+        <div class="pscroll">
+          <nav class="proot" aria-label="Điều hướng chính">
+            <div class="pgrp">
+              <p class="pcap">Khám phá</p>
+              <a class="pa on" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Trang chủ</a>
+              <a class="pa" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1"/><circle cx="16" cy="8" r="1"/><circle cx="8" cy="16" r="1"/><circle cx="16" cy="16" r="1"/><circle cx="12" cy="12" r="1"/></svg>Bốc bài</a>
+            </div>
+            <div class="pgrp">
+              <p class="pcap">Danh sách</p>
+              <a class="pa" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>Tác giả</a>
+              <a class="pa" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17.5" cy="9.5" r="2.6"/><path d="M15 20a5 5 0 0 1 6-4.6"/></svg>Couple</a>
+              <a class="pa" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20.6 13.4 12 22l-9-9V4h9z"/><circle cx="8" cy="8" r="1.4"/></svg>Thể loại</a>
+              <a class="pa" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 10h4M17 10h4M3 15h4M17 15h4"/></svg>Chuyển thể Series</a>
+            </div>
+            <div class="pgrp">
+              <a class="pa" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>My Space</a>
+            </div>
+          </nav>
+        </div>
+        <div class="pft">
+          <div class="pfoot">
+            <span class="pava">S</span>
+            <span><b>SalmonLover</b><span>salmon@example.com</span></span>
+          </div>
+          <button class="pa pbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="8" r="3.4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>Đăng nhập</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ======================= SIDEBAR ADMIN ======================= -->
+  <section>
+    <h2>Sidebar admin</h2>
+    <p class="cap">Bốn nhóm, 13 mục, huy hiệu đếm ở “Báo lỗi”, chân panel có chấm trạng thái KV. Cùng phương án với bên trái.</p>
+    <div class="viewport adminwrap">
+      <aside class="panel" aria-label="Điều hướng quản trị (bản thử)">
+        <div class="phd">
+          <span class="plogo"><span class="dot"></span>ssochuz library</span>
+          <span style="font:600 10px/1 var(--font-mono);letter-spacing:.1em;color:var(--dim)">ADMIN</span>
+          <button class="px" aria-label="Thu gọn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        </div>
+        <div class="pscroll">
+          <nav class="aproot" aria-label="Điều hướng quản trị">
+            <div class="agrp">
+              <p class="acap">Tổng quan</p>
+              <button class="aa on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Dashboard</button>
+              <button class="aa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Homepage CMS</button>
+            </div>
+            <div class="agrp">
+              <p class="acap">Nội dung</p>
+              <button class="aa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 4h4v16h-4z"/></svg>Thư viện</button>
+              <button class="aa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 5v14M5 12h14"/></svg>Thêm bộ</button>
+              <button class="aa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>Sửa bộ</button>
+              <button class="aa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 4h10v16H7zM10 8h4M10 12h4M10 16h4"/></svg>Chương</button>
+            </div>
+            <div class="agrp">
+              <p class="acap">Cộng đồng</p>
+              <button class="aa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16v11H9l-5 4z"/></svg>Bình luận</button>
+              <button class="aa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 2 21h20z"/><path d="M12 9v5M12 17h.01"/></svg>Báo lỗi<span class="ct">3</span></button>
+              <button class="aa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 20s-7-4.6-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.4-7 9-7 9z"/></svg>Phiếu bầu</button>
+            </div>
+            <div class="agrp">
+              <p class="acap">Hệ thống</p>
+              <button class="aa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V9M10 20V4M16 20v-7M22 20H2"/></svg>Thống kê</button>
+              <button class="aa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12h4l3 8 4-16 3 8h6"/></svg>Kiểm tra dữ liệu</button>
+              <button class="aa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Nhật ký</button>
+              <button class="aa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Cài đặt</button>
+            </div>
+          </nav>
+        </div>
+        <div class="pft">
+          <div class="pfoot" style="border-bottom:0;padding-bottom:6px">
+            <span class="aside-note"><span class="dot"></span><span>Ghi KV cần ADMIN_KEY.<br>Đăng nhập / nối Worker</span></span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<script>
+/* Đổi phương án / bề rộng bằng thuộc tính trên <html>.
+   LỖI ĐÃ MẮC (ghi lại): bản đầu dùng một hàm pick(attr,val) rồi trong đó lại
+   forEach qua `[data-<attr>]` — nó khớp LUÔN thẻ <html> (vì html cũng có
+   data-v) và ghi aria-pressed lên đó, không phải lên nút; kết quả là bấm C mà
+   html vẫn quay về A. Nay tách hẳn: đổi thuộc tính ở một chỗ, vẽ trạng thái nút
+   ở chỗ khác, và chỉ quét `button`. */
+(function () {
+  var h = document.documentElement;
+
+  function syncButtons() {
+    var v = h.getAttribute('data-v');
+    var w = h.getAttribute('data-w');
+    var list = document.querySelectorAll('.labbar button');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      var isV = el.hasAttribute('data-v');
+      var on = isV ? el.getAttribute('data-v') === v : el.getAttribute('data-w') === w;
+      el.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
+  var buttons = document.querySelectorAll('.labbar button');
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].addEventListener('click', function (e) {
+      var el = e.currentTarget;
+      if (el.hasAttribute('data-v')) h.setAttribute('data-v', el.getAttribute('data-v'));
+      if (el.hasAttribute('data-w')) h.setAttribute('data-w', el.getAttribute('data-w'));
+      syncButtons();
+    });
+  }
+  syncButtons();
+})();
+</script>
+</body>
+</html>

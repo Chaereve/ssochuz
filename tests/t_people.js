@@ -141,6 +141,37 @@ const byCount = (lib, f) => {
   if (meta.couple) ok(infoText.includes(meta.couple), 'tab Thong tin thieu ten couple');
   ok(!r.doc.querySelector('#storyInfo .ilinks'), 'hang link tac gia/couple phai duoc bo');
 
+  /* ---------- G2. bộ NHIỀU couple: mỗi couple một link riêng ----------
+     Người dùng: “1 bộ mà có nhiều hơn 1 couple… bấm vào để chuyển tiếp tới thì
+     nó lại hiện phân loại TẤT CẢ couple đã điền chứ không tách ra”.
+     Bản cũ ghép cả chuỗi “A x B, C x D” thành MỘT href /couple/?q=A%20x%20B,%20C…
+     ⇒ trang đích không khớp couple nào nên rơi về danh sách tất cả. Nay: một
+     <a> cho mỗi couple, mỗi href đúng một tên. */
+  const multi = LIB.filter(n => Array.isArray(n.couples) ? n.couples.length > 1
+    : String(n.couple || '').split(',').filter(x => x.trim()).length > 1);
+  ok(multi.length >= 2, 'dữ liệu phải còn ít nhất 2 bộ nhiều couple (thấy ' + multi.length + ')');
+  if (multi.length) {
+    const m0 = multi[0];
+    const couples0 = m0.couples || String(m0.couple).split(',').map(x => x.trim()).filter(Boolean);
+    const rm = page('truyen.html', {
+      url: 'https://ssochuz.pages.dev/truyen/' + m0.slug + '/',
+      fetch: dataFetch(),
+    });
+    await wait(1300);
+    out.errors3 = rm.errors.slice(0, 5);
+    const links = [...rm.doc.querySelectorAll('#storyWho a, #storyInfo a')]
+      .map(a => a.getAttribute('href')).filter(h => h && h.indexOf('/couple/?q=') === 0);
+    const qs = links.map(h => decodeURIComponent(h.replace('/couple/?q=', '')));
+    ok(links.length === couples0.length,
+      'bộ ' + m0.slug + ' có ' + couples0.length + ' couple ⇒ phải có ' + couples0.length + ' link /couple/ riêng (thấy ' + links.length + ': ' + JSON.stringify(qs) + ')');
+    /* href dùng slug (trang /couple/ nhận cả slug lẫn tên) — so theo slug */
+    const want0 = couples0.map(c => rm.win.CZ.slugify(c));
+    ok(qs.every((x, i) => x === want0[i]),
+      'mỗi link phải đúng MỘT couple, đúng thứ tự (thấy ' + JSON.stringify(qs) + ' ≠ ' + JSON.stringify(want0) + ')');
+    ok(!qs.some(x => x.indexOf(',') >= 0),
+      'không link nào được gộp nhiều couple bằng dấu phẩy (thấy ' + JSON.stringify(qs) + ')');
+  }
+
   /* ---------- H. link từ bộ lọc thư viện ---------- */
   /* Thanh lọc thư viện (bản D1) bỏ ô chọn tác giả/couple — mỗi couple chỉ có
      tối đa 2 bộ nên danh sách dài không giúp gì. Liên kết chia sẻ ?author=…

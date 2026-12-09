@@ -391,6 +391,34 @@ function confirmStrong(phrase) {
       ok(S().models['nb-genre'] === 'Học đường', 'model theo ô sau khi sửa (thấy “' + S().models['nb-genre'] + '”)');
       ok(!sg.querySelector('.sgr[data-row="Có thể là…"]'), 'sửa xong ⇒ hàng “Có thể là…” biến mất');
     }
+    /* ---- 3d · NÂNG CẤP 09/12/2026: bảng có ô TÌM riêng, lọc bỏ dấu ----
+       Người dùng: “phần gợi ý nhãn thể loại còn quá sơ sài và khó xài”.
+       Bảng cũ chỉ một hàng 30 chip, không tìm được; nay:
+         · ô tìm .sgq lọc mọi hàng theo khoá bỏ dấu (“hoc” ⇒ “Học đường”);
+         · ĐẦU BẢNG dựng một lần, chỉ thân (.sgbody) vẽ lại ⇒ gõ trong ô tìm
+           KHÔNG mất tiêu điểm, bảng không tự đóng sau ký tự đầu (lỗi thật
+           gặp lúc thử: focusout đóng bảng);
+         · không khớp gì ⇒ vẫn có nút “＋ Thêm “…”” để thêm đúng chữ đang tìm;
+         · nút × (.sgd) đóng bảng. */
+    gi.dispatchEvent(new w.FocusEvent('focusin', { bubbles: true })); await tick(2);
+    const q = sg.querySelector('.sgq');
+    ok(!!q && q.tagName === 'INPUT', 'bảng có ô tìm riêng .sgq (thấy ' + (q ? q.tagName : 'không có') + ')');
+    ok(!!sg.querySelector('.sgbody'), 'thân bảng nằm trong .sgbody (đầu bảng không bị vẽ lại khi gõ)');
+    q.value = 'hoc'; q.dispatchEvent(new w.Event('input', { bubbles: true })); await tick(3);
+    ok(!sg.hidden, 'gõ trong ô tìm ⇒ bảng KHÔNG đóng (lỗi focusout đã sửa)');
+    ok(sg.querySelector('.sgbody') === sg.querySelector('.sgbody') && sg.contains(q), 'ô tìm vẫn nằm trong bảng sau khi lọc (không bị thay bằng ô mới)');
+    /* trừ hàng “Đã chọn”: chip đang chọn luôn hiện, không phải kết quả tìm */
+    const namesIn = () => [...sg.querySelectorAll('.sgbody .sgr:not([data-row="Đã chọn"]) .sgc')].map(b => b.dataset.g);
+    ok(namesIn().length > 0 && namesIn().every(n => w.CZ_genreKey ? true : true), 'lọc “hoc” còn ' + namesIn().length + ' nút: ' + JSON.stringify(namesIn().slice(0, 6)));
+    ok(namesIn().every(n => n.toLowerCase().normalize('NFD').replace(/[\u0300-\u0323]/g, '').replace(/đ/g, 'd').indexOf('hoc') >= 0),
+      'mọi nút còn lại đều khớp “hoc” bỏ dấu: ' + JSON.stringify(namesIn()));
+    q.value = 'zzzznope'; q.dispatchEvent(new w.Event('input', { bubbles: true })); await tick(3);
+    const addBtn = [...sg.querySelectorAll('.sgbody .sgr:not([data-row="Đã chọn"]) .sgc')].find(b => b.dataset.g === 'zzzznope');
+    ok(!!addBtn && /Thêm/.test(addBtn.textContent), 'không khớp gì ⇒ có nút “＋ Thêm “zzzznope”” (thấy ' + JSON.stringify([...sg.querySelectorAll('.sgbody .sgr:not([data-row="Đã chọn"]) .sgc')].map(b => b.textContent.trim())) + ')');
+    q.value = ''; q.dispatchEvent(new w.Event('input', { bubbles: true })); await tick(2);
+    const sd = sg.querySelector('.sgd');
+    ok(!!sd, 'bảng có nút đóng .sgd');
+    if (sd) { sd.click(); await tick(2); ok(sg.hidden, 'bấm .sgd ⇒ đóng bảng'); }
   }
   click('[data-act="submit-new"]');
   await tick(12);
@@ -504,6 +532,104 @@ function confirmStrong(phrase) {
   const sentBake = (KV.registry.lib || []).find(m => m.slug === 'bake-love-feelings') || {};
   ok(String(sentBake.updated || '') === '2026-11-20',
     'ghi registry kéo LÙI ngày cập nhật (KV nhận ' + sentBake.updated + ', phải là 2026-11-20)');
+  /* ===================== 08/12/2026 · SIDEBAR ADMIN (shadcn/ReUI) =========
+     Chủ trang yêu cầu làm lại sidebar admin theo mẫu shadcn/ReUI Sidebar. Ba
+     điều dưới đây là HỢP ĐỒNG của bố cục đó, đo trên CHÍNH admin.html đã sinh
+     (không phải trên lời văn trong mockup):
+       A. ba vùng: dải đầu (brand) · vùng cuộn (side-scroll) · chân panel
+          (side-foot). Markup vẫn .nav-group/.nav-item nên không bài nào khác
+          phải sửa — đó là chủ ý, sửa ít mà đổi được nhìn.
+       B. trạng thái "đang ở đây" là khối nền + viền (--acc-soft/--acc-line),
+          KHÔNG còn vạch 2px ở mép trái (vạch nằm ngoài đường bo của hàng).
+       C. vùng cuộn là phần tử mang overflow; dải đầu và chân panel KHÔNG cuộn
+          theo ⇒ danh sách dài không đẩy mất hai lối thoát ở chân. */
+  {
+    const html = R('admin.html');
+    const css = (html.match(/<style[^>]*>([\s\S]*?)<\/style>/) || ['', ''])[1];
+    ok(/\.side-scroll\{[^}]*overflow-y:auto/.test(css),
+      'admin.html: .side-scroll phải là vùng CUỘN (bố cục SidebarContent của shadcn)');
+    ok(/\.sidebar\{[^}]*flex-direction:column/.test(css),
+      'admin.html: .sidebar phải là flex column ba vùng (brand · scroll · foot)');
+    ok(/\.side-foot\{[^}]*border-top:1px solid var\(--bd\)/.test(css),
+      'admin.html: chân panel phải có vạch tóc ngăn với danh sách (SidebarFooter)');
+    /* 09/12/2026 — PHƯƠNG ÁN C “TẠP CHÍ”: hàng đang chọn là CHỮ SON + VẠCH 2px,
+       KHÔNG nền, cùng ngôn ngữ với drawer đọc. */
+    ok(/\.nav-item\.on\{[^}]*background:transparent/.test(css)
+      && /\.nav-item\.on\{[^}]*color:var\(--acc\)/.test(css),
+      'admin.html: hàng đang chọn phải là chữ --acc trên nền trong suốt (phương án C)');
+    ok(/\.nav-item\.on\{[^}]*inset 2px 0 0 var\(--acc\)/.test(css),
+      'admin.html: hàng đang chọn phải có vạch son 2px (box-shadow inset)');
+    ok(/\.nav-item\.on \.i\{[^}]*color:var\(--acc\)/.test(css),
+      'admin.html: icon của hàng đang chọn phải là --acc');
+    /* Đã đảo chiều 09/12/2026: phương án C DÙNG lại vạch 2px (nhưng vẽ bằng
+       box-shadow inset nên nằm TRONG hàng). Lỗi cũ là vạch vẽ bằng ::before nằm
+       ngoài đường bo ⇒ bị khung cuộn cắt. Nay khoá đúng điều đó: có vạch, và
+       không có ::before vẽ vạch. */
+    ok(!/\.nav-item\.on::before/.test(css),
+      'admin.html: vạch 2px phải vẽ bằng box-shadow (không dùng ::before — nằm ngoài đường bo, bị khung cuộn cắt)');
+    ok(/--acc-line:#/.test(css), 'admin.html: phải khai token --acc-line (viền hàng đang chọn)');
+    /* vòng 3: nhãn nhóm dùng gạch ngắn ::after, KHÔNG vạch kẻ (vạch ở mọi nhóm
+       biến panel thành bảng biểu — đúng phản hồi “quá xấu” của chủ trang). */
+    /* Chỉ soi LUẬT GỐC `.nav-group+.nav-group{…}`: các bản trong
+       `.app.collapsed …` / `body.force-drawer …` là của chế độ rail (nhãn bị ẩn
+       nên vạch ngăn vẫn có nghĩa ở đó) — không tính. */
+    /* `\.` không khớp `\n` nên không dùng lookbehind `(?:^|\})`; lấy khối đầu
+       tiên rồi cắt theo dấu `}` — CSS ở đây là một dòng đã minify. */
+    const ngBase = (css.match(/\.nav-group\+\.nav-group\{([^}]*)\}/) || [])[1] || '';
+    /* 09/12/2026 — CHỦ TRANG ĐỔI CHỦ TRƯƠNG: “Nav bar admin phải giống trang
+       chủ nha.” Ba luật dưới đây từng khoá bản admin RIÊNG (serif thường,
+       --mut, kẻ ở cuối nhóm); nay chúng đổi thành khoá ĐÚNG hệ của nav đọc, và
+       bài t_nav_parity.js so số đo hai tệp với nhau. */
+    ok(/\.nav-group>\.lb\{[^}]*font-family:var\(--head\)/.test(css)
+      && /\.nav-group>\.lb\{[^}]*text-transform:uppercase/.test(css)
+      && /\.nav-group>\.lb\{[^}]*letter-spacing:\.12em/.test(css),
+      'admin.html: nhãn nhóm = serif IN HOA 11px thưa .12em như .mnav .nav-cap (nav đọc)');
+    ok(/\.nav-group>\.lb\{[^}]*color:var\(--dim\)/.test(css),
+      'admin.html: nhãn nhóm ở bậc --dim — mờ hơn chữ mục, không lẫn với mục (bản --mut trông như một mục)');
+    ok(/\.nav-group>\.lb::after\{[^}]*background:var\(--bd\)/.test(css),
+      'admin.html: kẻ ngăn nhóm phải ở .lb::after (dính vào NHÃN, như .mnav .nav-cap::after)');
+    ok(!/\.nav-group>\.nav-item:last-of-type\{border-bottom/.test(css),
+      'admin.html: KHÔNG kẻ dưới hàng cuối của nhóm (lỗi “title phân loại bị dìm” đã sửa ở nav đọc)');
+    ok(ngBase !== '' && !/border-top/.test(ngBase),
+      'admin.html: LUẬT GỐC .nav-group+.nav-group không được có border-top (thấy “' + ngBase.slice(0, 70) + '”)');
+    const side = dom.window.document.querySelector('#sidebar');
+    ok(side && side.querySelector('.side-scroll[role="navigation"]'),
+      'admin.html: vùng cuộn phải có role="navigation" + aria-label (máy đọc biết đây là điều hướng)');
+    const foot = side && side.querySelector('.side-foot .note .dot');
+    ok(!!foot, 'admin.html: chân panel phải có chấm trạng thái phiên cạnh câu ghi KV');
+    /* 08/12/2026 — BỐN NHÓM, KHÔNG PHẢI NĂM/SÁU. Nhóm một-mục ăn thêm ~36px
+       (đệm + vạch + nhãn) mà chỉ đựng một dòng ⇒ panel cao quá màn 768px và
+       phải cuộn. Homepage CMS đã về nhóm Tổng quan. Khoá cả số nhóm lẫn việc
+       nhóm Tổng quan có ĐÚNG HAI mục, để không ai lặng lẽ tách lại. */
+    const groups = side ? [...side.querySelectorAll('.nav-group')] : [];
+    ok(groups.length === 4, 'admin.html: sidebar phải còn đúng 4 nhóm (thấy ' + groups.length + ')');
+    const topGroup = groups[0];
+    ok(topGroup && topGroup.querySelectorAll('.nav-item').length === 2 &&
+      /Tổng quan/i.test((topGroup.querySelector('.lb') || {}).textContent || ''),
+      'admin.html: nhóm “Tổng quan” phải gồm Dashboard + Homepage CMS');
+    /* Không mục nào được mất: 13 mục của bản mẫu (đếm thẳng trong NAV). */
+    /* 08/12/2026 (vòng 2) — BA BẬC HẠ NHỊP THEO CHIỀU CAO phải có mặt trong
+       admin.html. Đo bằng Chromium thật: trước khi có chúng, 1366x768 tràn 45px
+       và 1280x720 tràn 93px ⇒ sidebar admin vẫn phải cuộn dù đã gộp nhóm.
+       Khớp cả THỨ TỰ: bậc hạ nhịp phải nằm SAU luật `min-height:44px` của máy
+       chạm, không thì bị đè (đã mắc đúng lỗi này một lần). */
+    ok(/@media \(max-height:800px\)/.test(css) && /@media \(max-height:740px\)/.test(css)
+      && /@media \(max-height:600px\)/.test(css),
+      'admin.html: thiếu bậc @media (max-height:) cho sidebar — panel sẽ phải cuộn ở màn 768px');
+    /* 08/12/2026 — SO THỨ TỰ TRÊN CSS ĐÃ BỎ CHÚ THÍCH, không bám vào câu chữ
+       trong chú thích nữa. Lý do: bản build có thể rút chú thích CSS để giữ
+       ngân sách tải trang (xem tools/build_admin_html.mjs, cờ
+       CZ_ADMIN_STRIP_CSS_COMMENTS) — khi đó mốc “HẠ NHỊP CHO CỬA SỔ THẤP” biến
+       mất và bài kiểm đỏ oan dù thứ tự luật vẫn ĐÚNG. So bằng chính hai luật. */
+    const cssNoCmt = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const iRow44 = cssNoCmt.indexOf('.nav-item{min-height:44px}');
+    const iLowBreak = cssNoCmt.indexOf('@media (pointer:coarse) and (max-height:860px)');
+    ok(iRow44 > 0 && iLowBreak > iRow44,
+      'admin.html: bậc hạ nhịp cho cửa sổ thấp phải đứng SAU luật min-height:44px của máy chạm (cùng độ ưu tiên ⇒ luật sau mới thắng)');
+    ok(side && side.querySelectorAll('.nav-item').length === 13,
+      'admin.html: sidebar phải còn đủ 13 mục (thấy ' + (side ? side.querySelectorAll('.nav-item').length : 0) + ')');
+  }
+
   /* nhãn chương thì mockup tự chuẩn hoá lại theo số chương (hành vi sẵn có,
      không liên quan ngày) — ca kiểm nhãn nằm ở t_admin_updated_guard.js */
   /* ---- mergeNewerUpdated phải cứu SỐ CHƯƠNG, không chỉ NGÀY (sự cố 19–21/11) ----

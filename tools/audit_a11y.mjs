@@ -219,7 +219,13 @@ function gzipSize(relPath) {
   [...pAdmin.doc.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Bảng')?.click();
   await wait(120);
   await wait(120);
+  /* 08/12/2026 — thư viện nay 80 bộ / 20 dòng một trang nên 'third-person' nằm ở
+     trang 2 ⇒ tìm dòng trên trang 1 là TypeError (row undefined). Lọc bằng ô tìm
+     của chính Thư viện trước, đúng đường người dùng vẫn đi. */
+  const qIn = pAdmin.doc.querySelector('main input[placeholder*="Tìm tên"]');
+  if (qIn) { input(qIn, slug); await new Promise((r) => setTimeout(r, 250)); }
   const row = [...pAdmin.doc.querySelectorAll('.v2book-table tbody tr')].find((tr) => tr.textContent.includes(slug));
+  if (!row) throw new Error('a11y: không thấy dòng ' + slug + ' sau khi lọc — dữ liệu đổi hay ô tìm hỏng?');
   click(row.querySelector('.v2actions button'));
   await wait(250);
   axeReports.push(await runAxe(pAdmin.win, 'admin.html (Soạn truyện & chương Tiptap 3)', pAdmin.doc.querySelector('#pane-edit') || pAdmin.doc));

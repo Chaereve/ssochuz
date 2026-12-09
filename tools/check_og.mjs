@@ -75,21 +75,37 @@ function coverAudit() {
   let reg = null;
   try { reg = JSON.parse(readFileSync(regFile, 'utf8')); } catch (e) { return ['không đọc được data/registry.json: ' + e.message]; }
   const keys = new Set(COVER_KEYS_FOR_AUDIT);
-  const need = new Map();      /* khoá → slug đầu tiên dùng nó */
+  const need = new Map();      /* khoá → { slug, url } đầu tiên dùng nó */
   for (const b of (reg && reg.lib) || []) {
     for (const f of ['thumb', 'slide', 'cover', 'cover_image_url']) {
       const u = String((b && b[f]) || '').trim();
       if (!/^https?:\/\//i.test(u) || SITE_RE.test(u)) continue;
       const k = coverKeyOf(u);
-      if (!need.has(k)) need.set(k, b.slug || '');
+      if (!need.has(k)) need.set(k, { slug: b.slug || '', url: u });
     }
   }
-  for (const [k, slug] of need) {
+  /* 08/12/2026 — CHỈ BÁO KHI THIẾU TỆP MÀ THẺ SẼ DÙNG.
+     Trước đây: bìa chưa kịp sao lưu (manifest không có khoá) cũng bị coi là lỗi
+     ⇒ mỗi lần thêm bộ mới là CI đỏ cho tới lần chạy job kế tiếp, và đúng ca
+     oxytoxin (thêm 07/12) đã làm job 48000780265 đỏ ở bước tự kiểm rồi bỏ luôn
+     bước commit ⇒ vòng lặp không bao giờ đóng.
+     Nay: bìa chưa có bản tĩnh là CHUYỆN BÌNH THƯỜNG — build_og rơi về link gốc
+     (đúng luật C của tests/t_og_cover_static.mjs). Chỉ khi manifest ĐÃ khai khoá
+     mà tệp không có (thẻ trỏ 404) mới là lỗi, và lỗi đó do vòng lặp bên dưới bắt. */
+  const chuaSaoLuu = [];
+  for (const [k, { slug }] of need) {
     if (!keys.has(k)) {
-      errs.push(slug + ': bìa ' + k + ' đang dùng trong data/registry.json nhưng KHÔNG có tệp assets/covers/' + k + '.webp — '
-        + 'workflow sao lưu đã dọn nó (thường vì registry Worker đã đổi bìa) ⇒ chạy "Sao lưu ảnh về repo" rồi npm run og, '
-        + 'hoặc khôi phục tệp. Đừng để bot chia sẻ cache ảnh 404.');
+      chuaSaoLuu.push(slug + ' ' + k);
+      continue;
     }
+    if (!existsSync(path.join(ROOT, 'assets', 'covers', k + '.webp'))) {
+      errs.push(slug + ': covers-manifest.json đã khai bìa ' + k + ' nhưng THIẾU tệp '
+        + 'assets/covers/' + k + '.webp ⇒ thẻ chia sẻ của bộ này trỏ 404 (bot cache ảnh hỏng). '
+        + 'Chạy lại job "Sao lưu ảnh về repo" rồi `npm run build` + `npm run og`.');
+    }
+  }
+  if (chuaSaoLuu.length) {
+    console.log(JSON.stringify({ canhBaoChuaSaoLuu: chuaSaoLuu }, null, 1));
   }
   /* chiều ngược: manifest khai khoá mà tệp không có ⇒ cz-app.js cũng trỏ 404 */
   for (const k of keys) {

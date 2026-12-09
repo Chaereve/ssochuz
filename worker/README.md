@@ -208,20 +208,28 @@ curl -X POST -H "x-admin-key: $ADMIN_KEY" \
   https://chuseoz-cms.kimtong1906.workers.dev/api/admin/heal-updated
 ```
 
-## 0. Deploy bản 1.25.1 — CMS cũ + Worker community riêng
+## 0. Deploy bản 1.25.2 — CMS cũ + Worker community riêng
 
-Bản 1.25.0 **không đổi Worker** (không có mã phía Worker nào sửa): đây là bản
-giao diện. Hai thay đổi đáng chú ý:
+Bản 1.25.2 là bản **giảm hạn mức KV** — chỉ đổi mã Worker, không đổi giao diện,
+không cần biến mới, không cần migration. Bốn chỗ đốt hạn mức đã sửa:
 
-- **Trang chủ nhẹ hơn**: khối Lịch ra chương tách khỏi `cz-home.js` sang
-  `src/cz-sched.js` (tệp cũ đã chạm 99% trần 35 kB ⇒ không còn chỗ sửa gì khác).
-  Trang chủ nạp thêm đúng tệp mới này, tổng byte không đổi (cùng một lượng mã,
-  chia hai tệp). `sw.js` precache thêm nó.
-- **Sao lưu bìa không còn xoá ảnh đang dùng**: `tools/mirror_covers.mjs` trước
-  đây dọn mọi tệp `assets/covers/*.webp` không nằm trong danh sách của lần chạy
-  ⇒ một lần tải hỏng là ảnh đã sao lưu biến mất (đã xảy ra ở commit `66b80e8`
-  với 3 bìa). Nay tệp của bộ tải hỏng được GIỮ; chỉ tệp của bộ đã bị gỡ khỏi
-  registry mới bị dọn.
+| Chỗ đốt | Trước | Sau |
+|---|---|---|
+| Đếm lượt đọc (`POST /api/view`) | mỗi người xem một khoá `rl:view-ip:<hash(ip)>` ⇒ **1 lượt đọc + 1 lượt ghi cho mỗi người** | gộp theo lô 30 phút, khoá **không chứa id người xem**, chỉ ghi khi đã đủ 50 lượt (`VIEW_PERSIST_AT`) ⇒ 5 người xem 1 bộ = **1 đọc, 0 ghi** |
+| Khoá hạn mức khi bình chọn | `rl:vote:<user>` + `rl:vote-ip:<ip>` = **2 khoá/người** | bỏ khoá theo người, giữ `rl:vote-ip:` (150 lượt/giờ, ghi mỗi 30 lượt) |
+| `enqueuePush` khi lưu chương | `list({prefix:'push:'})` mỗi lần lưu để xem có ai theo dõi | **bỏ hẳn** — việc dọn việc rỗng để cron lo |
+| `drainPushQueue` (cron 10 phút) | `list` mỗi lần chạy ⇒ 144 LIST/ngày = đúng trần | hàng đợi rỗng ⇒ thoát ngay; biết "chưa có người theo dõi" thì bỏ qua LIST trong 6 giờ (`PUSH_NO_SUBS_MS`), có người theo dõi mới thì xoá cờ |
+
+Đo bằng KV giả (đếm từng lượt op, không chờ `ctx.waitUntil`):
+
+- 5 người xem 1 bộ: **5 đọc + 5 ghi → 1 đọc + 0 ghi**
+- 5 người bấm "thích": **10 đọc + 5 ghi → ~5 đọc `stats`, 0 ghi, 0 LIST**
+- cron rảnh 24 lần: **1 LIST/lần → 0 ghi, 0 LIST, ~4 đọc/lần**
+- 1 người mở trang truyện + 1 chương: 6 đọc, 1 ghi, 1 LIST — **không đổi** (đường này vốn đã nhẹ)
+
+Đánh đổi đã chấp nhận: số lượt đọc có thể trễ một lô (tối đa 30 phút) và hai máy
+sau cùng một IP không còn tách được khoá đếm — bù lại hạn mức không còn bị đốt
+bởi mỗi lượt xem. Bài kiểm `tests/t_kv_writes.js` khoá lại đúng các con số trên.
 
 Bản 1.23.0 đổi Worker ở phần **khóa mật mã** (xem `docs/features/khoa-mat-ma-cai-thien-1.23.md`):
 `POST /api/lock` nhận thêm `remember` (token 30 ngày), trim mật mã, trả `hint` +
@@ -252,7 +260,7 @@ npx wrangler d1 migrations apply ssochuz-community --remote
 npx wrangler deploy
 ```
 
-CMS `/api/health` vẫn trả `"version": "1.25.1"` (bản này: `1.25.1`); Community Worker `https://ssochuz-community.<account-subdomain>.workers.dev/api/health` phải có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. Reaction summary kiểm tra qua Worker mới:
+CMS `/api/health` vẫn trả `"version": "1.25.2"` (bản này: `1.25.2`); Community Worker `https://ssochuz-community.<account-subdomain>.workers.dev/api/health` phải có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. Reaction summary kiểm tra qua Worker mới:
 
 ```bash
 curl -i -X POST https://ssochuz-community.<account-subdomain>.workers.dev/api/community/reactions \

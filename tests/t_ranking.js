@@ -48,7 +48,10 @@ const J = body => Promise.resolve({ok:true,json:async()=>body,text:async()=>JSON
     hiện khối với thông báo .empty. */
  assert.equal(p.doc.querySelector('#bxh').hidden,true);
  assert.ok(p.doc.body.classList.contains('rank-off'));
- assert.equal(p.win.getComputedStyle(p.doc.querySelector('#czNav a[data-k="rank"]')).display,'none');
+ /* 08/12/2026: sidebar gộp bốn mục anchor của trang chủ vào MỘT mục “Trang chủ”
+   ⇒ KHÔNG còn mục nav “Ranking” để ẩn/hiện. Khối #bxh vẫn là thứ bị ẩn theo
+   số liệu; mục nav thì không còn (xem NAV trong cz-app.js). */
+ assert.equal(p.doc.querySelector('#czNav a[data-k="rank"]'),null);
  p.win.CZ._memo.stats.on=true;p.win.CZ.notifyStats();
  assert.equal(p.doc.querySelector('#bxh').hidden,false);
  assert.ok(!p.doc.body.classList.contains('rank-off'));

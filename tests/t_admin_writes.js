@@ -99,6 +99,12 @@ function input(win, el, value) {
   await wait(150);
   /* Thư viện mặc định là LƯỚI; test đếm dòng bảng nên bật chế độ Bảng trước */
   [...doc.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Bảng').click();
+  /* 08/12/2026 — LỌC VỀ ĐÚNG BỘ TRƯỚC KHI TÌM DÒNG. Thư viện nay 80 bộ, mỗi trang
+     20 dòng; bộ thử nằm ở trang 2 nên tìm dòng trên trang 1 là ĐỎ oan — dữ liệu
+     đổi, không phải sản phẩm hỏng (bộ tính năng vẫn đúng). Dùng ô tìm của chính
+     Thư viện (đường người dùng thật vẫn đi) rồi mới đọc bảng. */
+  const qInput = doc.querySelector('#pane-list input[placeholder*="Tìm tên"], main input[placeholder*="Tìm tên"]');
+  if (qInput) { input(win, qInput, targetSlug); await wait(200); }
   await wait(150);
   /* mở ĐÚNG bộ third-person (danh sách sắp theo ngày cập nhật nên dòng đầu
      có thể là bộ khác — trước đây bài test cứ bấm dòng đầu rồi so slug) */

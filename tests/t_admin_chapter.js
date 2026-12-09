@@ -110,6 +110,12 @@ async function until(fn, msg, tries = 140) {
   await new Promise((r) => setTimeout(r, 250));
   /* Thư viện mặc định là LƯỚI; các bước tìm dòng bảng cần bật Bảng */
   [...doc.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Bảng')?.click();
+  /* 08/12/2026 — LỌC VỀ ĐÚNG BỘ TRƯỚC KHI TÌM DÒNG. Thư viện nay 80 bộ, mỗi trang
+     20 dòng; bộ thử nằm ở trang 2 nên tìm dòng trên trang 1 là ĐỎ oan — dữ liệu
+     đổi, không phải sản phẩm hỏng (bộ tính năng vẫn đúng). Dùng ô tìm của chính
+     Thư viện (đường người dùng thật vẫn đi) rồi mới đọc bảng. */
+  const qInput = doc.querySelector('#pane-list input[placeholder*="Tìm tên"], main input[placeholder*="Tìm tên"]');
+  if (qInput) { input(win, qInput, slug); await wait(200); }
   await wait(150);
   await wait(150);
   const row = [...doc.querySelectorAll('.v2book-table tbody tr')].find((tr) => tr.textContent.includes(slug));

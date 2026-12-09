@@ -29,6 +29,19 @@ for (const m of PSEG.matchAll(/^\s{4}'?([a-zA-Z0-9-]+)'?\s*:/gm)) P.add(m[1]);
 ok(P.size >= 70, 'bảng icon phải còn nguyên vẹn (thấy ' + P.size + ' tên, chờ ≥70)');
 ok(P.has('database'), "bảng icon phải có 'database' — từng bị gọi mà không có, icon() rơi âm thầm về P.info");
 
+/* 09/12/2026 — MỌI <g> PHẢI ĐÓNG, VÀ KHÔNG THẺ NÀO ĐƯỢC LỌT RA NGOÀI BẢNG.
+   Bản sửa cỡ icon hôm nay dùng regex để thay <g> của 30 icon; regex đó ăn nhầm
+   `</g>` của chuỗi 'czConfirm' ngay sau bảng ⇒ hộp Xác nhận mất tên truy cập
+   (t_dialog_apg đỏ). Lỗi câm: cú pháp vẫn hợp lệ, chỉ một chuỗi thành 'czConfirm'
+   + '</g>'. Phép kiểm này bắt đúng loại đó. */
+{
+  const opens = (PSEG.match(/<g\b/g) || []).length;
+  const closes = (PSEG.match(/<\/g>/g) || []).length;
+  ok(opens === closes, 'bảng icon: số <g> phải bằng số </g> (' + opens + ' mở / ' + closes + ' đóng)');
+  const rest = APP.slice(0, pi) + APP.slice(pj);
+  ok(!/<\/g>/.test(rest), 'không được còn </g> lạc NGOÀI bảng icon (regex sửa icon từng ăn mất thẻ đóng của chuỗi bên cạnh)');
+}
+
 /* mọi lời gọi icon('X') / ic('X') / CZ.icon('X' trong src/*.js */
 const goi = new Map(); /* tên → tệp đầu tiên gọi */
 for (const f of fs.readdirSync(path.join(ROOT, 'src')).filter((x) => x.endsWith('.js'))) {

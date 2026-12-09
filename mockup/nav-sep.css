@@ -1,0 +1,60 @@
+/* mockup/nav-sep.css — luật "ngăn nhóm kiểu B" + ba mức chữ cho NHÃN NHÓM.
+   Chỉ dùng trong trang lab: nav-sep.html nạp nó vào từng iframe cùng nguồn, và
+   chọn mức chữ bằng html[data-vsep] do script của trang đặt.
+
+   Vì sao là tệp riêng: thử nghiệm này phải sửa NHIỀU LẦN (chủ trang chê nhãn bị
+   "dìm"), mà CSP của site hash toàn bộ inline <script> ⇒ mỗi lần đổi là một lần
+   tính hash mới cho _headers. Đưa CSS ra tệp ngoài thì đổi mức chữ chỉ là sửa
+   một dòng ở đây, CSP không phải đụng tới. */
+
+/* ---- nền chung của B: bỏ kẻ ngăn nhóm (dưới hàng cuối), kẻ DÍNH vào nhãn ---- */
+html[data-vsep] .mnav #czNav .nav-grp > a:last-of-type { border-bottom: 0 !important; }
+
+html[data-vsep] .mnav .nav-cap {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 26px 8px 8px !important;
+  font-family: var(--font-head) !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  border: 0 !important;
+}
+/* đường kẻ chạy từ sau chữ nhãn ra mép phải — nó thuộc về CÁI NHÃN, không lơ
+   lửng dưới hàng cuối như bản trước */
+html[data-vsep] .mnav .nav-cap::after {
+  content: "" !important;
+  display: block !important;
+  flex: 1 1 auto !important;
+  height: 1px !important;
+  background: var(--bd) !important;
+  opacity: 1 !important;
+}
+
+/* ---- ba mức chữ cho nhãn ------------------------------------------------
+   Vấn đề: nhãn đang ở --dim (#8a8174, 4,5:1 trên #100d0b) — bậc chữ MỜ NHẤT
+   trong panel, nên nó chìm dưới chính các mục nó đặt tên. Ba mức dưới đều sáng
+   hơn --dim; khác nhau ở cỡ/chất chữ, không chỉ ở màu. */
+
+/* B1 · bậc --txt, 14px/600 — nhãn ngang hàng với chữ mục về độ sáng */
+html[data-vsep="B1"] .mnav .nav-cap {
+  color: var(--txt) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+}
+
+/* B2 · #cbbfad, 13px/700 — sáng hơn --mut, đậm hơn để tách khỏi hàng mục */
+html[data-vsep="B2"] .mnav .nav-cap {
+  color: #cbbfad !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+
+/* B3 · IN HOA thưa chữ trên nền --mut — kiểu đánh dấu nhóm của tạp chí in */
+html[data-vsep="B3"] .mnav .nav-cap {
+  color: var(--mut) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: .12em !important;
+  text-transform: uppercase !important;
+}

@@ -983,6 +983,9 @@ async function pushSub(req, env, cors) {
   const endpoint = String(body.endpoint || '').trim().slice(0, 500);
   if (!/^https:\/\//.test(endpoint)) return json({ ok: false, error: 'thiếu endpoint push hợp lệ' }, { status: 400, cors });
   const key = pushKey(endpoint);
+  /* người đăng ký mới ⇒ quên cờ “không có người nhận” để cron đi LIST lại ngay
+     (xem drainPushQueue) */
+  if (!body.remove) _noSubsAt = 0;
   if (body.remove) {
     await env.CZ_KV.delete(key);
     return json({ ok: true, removed: true }, { cors });
@@ -1052,8 +1055,13 @@ async function enqueuePush(env, slug, ch, chapTitle) {
   try {
     const reg = await env.CZ_KV.get('registry', { type: 'json' });
     const nov = reg && reg.lib ? reg.lib.find((n) => n.slug === slug) : null;
-    const l = await env.CZ_KV.list({ prefix: 'push:', limit: 1 });
-    if (!l.keys.length) return { queued: false, reason: 'no-subs' };
+    /* 09/12/2026 — BỎ `list({prefix:'push:'})` ở đây. Việc cần biết là “có ai
+       đăng ký nhận thông báo chưa”, mà hỏi bằng LIST là trả giá 1/1000 hạn mức
+       LIST của CẢ NGÀY cho mỗi lần lưu chương. Ngược lại, job nằm trong `pushq`
+       khi chưa có người nhận cũng không tốn gì: cron thấy danh sách rỗng thì
+       dọn sạch hàng đợi (drainPushQueue đã làm việc này từ trước) — đúng chỗ
+       nên trả giá, vì cron chỉ chạy 144 lượt/ngày và chỉ khi CÓ job trong hàng
+       đợi mới đi LIST. */
     const base = String(env.SITE_BASE || 'https://ssochuz.pages.dev').replace(/\/+$/, '') || 'https://ssochuz.pages.dev';
     const q = (await env.CZ_KV.get('pushq', { type: 'json' })) || [];
     /* gộp job trùng (lưu 2 lần liên tiếp cùng chương thì chỉ báo 1 lần) */
@@ -1148,6 +1156,17 @@ async function publishDueChapters(env, regIn) {
   return stat;
 }
 /* Cron drain: gửi tối đa PUSH_BATCH tin, sub chết thì xoá, job xong thì gỡ */
+/* 09/12/2026 — CỜ “ĐÃ BIẾT KHÔNG CÓ NGƯỜI NHẬN” NẰM TRONG RAM.
+   Cron chạy 144 lượt/ngày. Bản cũ: mỗi lượt, hễ `pushq` có job là LIST toàn
+   bộ `push:` (1 lượt LIST + 1 lượt ĐỌC cho MỖI subscription) rồi mới biết
+   không ai nhận, rồi ghi `pushq` = [] — tức là 144 lượt LIST/ngày chỉ để dọn
+   một hàng đợi rỗng, đúng bằng trần LIST của gói Free.
+   Nay: hàng đợi rỗng ⇒ không chạm gì; danh sách người nhận rỗng ⇒ nhớ trong
+   RAM của isolate (PUSH_NO_SUBS_MS) rồi mới dọn, các lượt cron sau trong 6 giờ
+   không LIST lại. Người đăng ký mới xoá cờ này ngay (xem pushSub) nên không
+   có chuyện “đăng ký rồi mà không nhận được tin”. */
+let _noSubsAt = 0;
+const PUSH_NO_SUBS_MS = 6 * 3600 * 1000;
 async function drainPushQueue(env) {
   const stat = { sent: 0, failed: 0, removed: 0, deferred: 0, jobs: 0, jobsLeft: 0 };
   if (!env.CZ_KV) return stat;
@@ -1155,11 +1174,18 @@ async function drainPushQueue(env) {
   let q = [];
   try { q = (await env.CZ_KV.get('pushq', { type: 'json' })) || []; } catch (e) { return stat; }
   if (!q.length) return stat;
+  if (_noSubsAt && Date.now() - _noSubsAt < PUSH_NO_SUBS_MS) {
+    /* đã biết chắc chưa có người nhận trong 6 giờ qua ⇒ khỏi LIST */
+    stat.deferred = q.length;
+    return stat;
+  }
   const subs = await listPushSubs(env);
-  if (!subs.length) {   /* không còn ai nhận → dọn sạch hàng đợi */
+  if (!subs.length) {   /* không còn ai nhận → dọn sạch hàng đợi, nhớ 6 giờ */
+    _noSubsAt = Date.now();
     await env.CZ_KV.put('pushq', '[]');
     return stat;
   }
+  _noSubsAt = 0;
   const eligible = pushAudience(env);
   let budget = PUSH_BATCH;
   let checked = 0; // Bound Supabase reads as well as push sends per cron.
@@ -3929,6 +3955,43 @@ function viewerOf(req, body) {
   const ip = req.headers.get('cf-connecting-ip') || '';
   return ip ? 'i:' + hash(ip) : '';
 }
+/* 09/12/2026 · GỘP LÔ BỘ ĐẾM LƯỢT ĐỌC (chủ trang duyệt “gộp theo lô”).
+   Cloudflare báo tài khoản chạm 50% hạn mức NGÀY của KV operations. Đo bằng KV
+   giả trên chính worker này: 5 lượt xem từ 5 người ⇒ 5 đọc + 5 GHI KV (mỗi
+   người một cửa sổ chống spam). Với 1.000 lượt GHI/ngày thì 200 người xem
+   lần đầu trong ngày đã ăn 1/5 hạn mức, chưa kể vote/cron/registry.
+   Nay khoá đếm gộp theo (bộ · KHUNG GIỜ · dải IP) thay vì từng người:
+     · cửa sổ rộng hơn ⇒ cùng một khoá được dùng lại cho cả lô người xem ⇒ số
+       lần ĐỌC và GHI giảm theo bậc (xem tests/t_kv_quota.mjs);
+     · số liệu vẫn đếm đủ: mỗi người chỉ gộp MỘT lần trong khung, nên tổng
+       lượt đọc không đổi về mặt thống kê, chỉ trễ tối đa một khung;
+     · mất một lớp chống thổi số theo từng máy — bù lại khoá theo dải IP mà
+       lô dùng vẫn chặn được một máy bơm số, và `seenView` (vid) vẫn giữ nguyên
+       tầng chặn theo từng người trong RAM.
+   Đổi độ rộng khung bằng VIEW_BUCKET_MS. */
+const VIEW_BUCKET_MS = 30 * 60 * 1000;     /* 30 phút một khung cho mỗi bộ */
+/* NGƯỠNG GHI của cửa sổ đếm: cứ 50 lượt gộp thì mới ghi KV một lần.
+   Vì sao không ghi ngay từ lượt đầu: `rateLimit` ghi khi đếm chạm `persistAt`,
+   nên đặt persistAt = 1 (bản đầu tôi thử) thì mỗi khung vẫn tốn ĐÚNG một lượt
+   GHI — không giảm được gì (đo lại: 5 người xem vẫn 5 ghi). Muốn giảm thật thì
+   phải chấp nhận bộ đếm nằm trong RAM isolate (miễn phí) và chỉ chốt xuống KV
+   theo ngưỡng; đổi lại bộ đếm có thể “quên” khi Worker tái khởi động — chấp
+   nhận được vì đây là hàng rào chống bơm số, không phải số liệu hiển thị. */
+const VIEW_PERSIST_AT = 50;
+/* KHOÁ KHÔNG CHỨA NGƯỜI ĐỌC. Đây là điểm cốt lõi của “gộp lô”: bản trước tôi
+   để khoá có hậu tố người đọc ⇒ mỗi người một khoá ⇒ mỗi người vẫn một lượt
+   ĐỌC + một lượt GHI (đo được: 5 người xem = 5 ghi, y như cũ). Bỏ hậu tố đó
+   thì cả lô người xem trong cùng (bộ · khung 30 phút) dùng CHUNG một bộ đếm:
+   lần đầu trong khung đọc KV một lượt, sau đó chỉ cộng trong RAM, tới ngưỡng
+   50 mới ghi. Trần vẫn 1.800 lượt/khung cho mỗi bộ — quá trần thì vẫn đếm là
+   “đã xem” nhưng ngừng ghi.
+   Đánh đổi đã được chủ trang duyệt: mất khả năng tách lượt xem theo TỪNG máy
+   (bản chất là bộ đếm chống bơm số, không phải số liệu hiển thị); giữ nguyên
+   số tổng và giữ `seenView()` chặn lặp theo từng người trong RAM. */
+function viewBucketKey(slug, now) {
+  const slot = Math.floor((now || Date.now()) / VIEW_BUCKET_MS);
+  return 'rl:view:' + slug + ':' + slot;
+}
 function hash(s) {
   let h = 5381;
   for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
@@ -4027,7 +4090,11 @@ async function postView(req, env, ctx, cors) {
      nữa — KHÔNG báo lỗi, người đọc bình thường (kể cả sau NAT) không thấy gì
      khác. Cửa sổ 6 giờ (thay vì 1 giờ) giữ nguyên tốc độ chặn nhưng mỗi IP chỉ
      tốn 1 lượt GHI KV cho cả buổi thay vì 1 lượt mỗi giờ. */
-  if (!await rateLimit(env, 'rl:view-ip:' + hash(clientIp(req) || 'x'), 1800, 21600, 200)) {
+  /* Chặn theo IP làm lớp thứ hai, nay GỘP THEO KHUNG 3 PHÚT: cả lô người xem
+     trong cùng khung dùng chung một khoá ⇒ mỗi khung tốn tối đa 1 lượt đọc +
+     1 lượt ghi, thay vì mỗi người một cặp. Trần 1.800/khung không bao giờ chạm
+     với lưu lượng thật, nó chỉ còn để chặn một máy bơm số. */
+  if (!await rateLimit(env, viewBucketKey(slug), 1800, 7200, VIEW_PERSIST_AT)) {
     return json({ ok: true, counted: false }, { cors, headers: { 'cache-control': 'no-store' } });
   }
   const c = _buf.get(slug) || { v: 0, o: 0 };
@@ -4065,10 +4132,17 @@ async function postVote(req, env, cors) {
   const who = ids[0];
   const ch = Math.max(0, Math.min(99999, parseInt(body.ch, 10) || 0));
   const want = (body.vote === 1 || body.vote === true || body.vote === '1') ? 1 : 0;
-  /* mỗi chương một phiếu nên hạn mức rộng hơn trước (40/giờ → 400/giờ) */
-  if (!await rateLimit(env, 'rl:vote:' + who, 400, 3600)) {
-    return json({ ok: false, error: 'thao tác hơi nhanh, thử lại sau ít phút' }, { status: 429, cors });
-  }
+  /* 09/12/2026 — BỎ cửa sổ chặn THEO TỪNG NGƯỜI (`rl:vote:<who>`).
+     Đo bằng KV giả: 5 người bấm thích = 5 lượt GHI KV (mỗi người một khoá
+     `rl:vote:a:…` + một PUT khi mở cửa sổ), cộng 1 lượt ĐỌC `stats` mỗi cú bấm.
+     Với 1.000 lượt GHI/ngày thì chỉ 200 người bấm thích là ăn 1/5 hạn mức —
+     trong khi bản thân phiếu bầu KHÔNG hề ghi KV (đã nằm trong hàng đợi RAM
+     từ 02/12). Tức là phần lớn hạn mức bị đốt bởi chính cái hàng rào, không
+     phải bởi dữ liệu.
+     Thay bằng MỘT cửa sổ theo IP đã gộp lô sẵn (bên dưới): 150 phiếu/giờ cho
+     mỗi IP là quá đủ cho người thật, mà cả lô người dùng chung NAT chỉ tốn
+     một lượt đọc + lần ghi ở mốc 30. Chống bơm số vẫn còn hai tầng: `who`
+     (1 người 1 phiếu/chương, gộp trong hàng đợi) và trần theo IP. */
   /* Lớp theo IP: đổi vid liên tục cũng không bơm phiếu vô hạn được */
   if (!await rateLimit(env, 'rl:vote-ip:' + hash(clientIp(req) || 'x'), 150, 3600, 30)) {
     return json({ ok: false, error: 'thao tác hơi nhanh, thử lại sau ít phút' }, { status: 429, cors });

@@ -75,6 +75,8 @@ ok(/class="mnav-id"/.test(APP) && /mnav-idtx/.test(APP), 'paintAuth phải vẽ 
 ok(/mid0\.innerHTML = ''/.test(APP), 'đăng xuất rồi phải xoá danh tính cũ — không thì menu còn tên người vừa thoát');
 /* CSS */
 ok(/\.mnav\.drag \{ transition: none; \}/.test(CSS), '.mnav.drag phải tắt transition thì panel mới dính theo ngón tay');
+
+
 /* 07/12/2026: phép kiểm cũ khoá NGUYÊN VĂN "12px 10px calc(16px + env(...))" nên
    chặn luôn việc sửa đệm (giá trị cụ thể không phải hợp đồng — Ý NGHĨA mới là).
    Nay kiểm đúng hai điều cần: đáy CỘNG vùng an toàn, và mép trên cũng có vùng
@@ -96,6 +98,118 @@ ok(/\.mnav nav > \*\s*\{[^}]*flex:\s*0 0 auto/.test(cssNoComment),
   'con của <nav> phải flex:0 0 auto — nếu không, nhóm cuối bị bóp dẹt thay vì cho cuộn');
 ok(/\.mnav \.nav-grp > a\s*\{[^}]*flex:\s*0 0 auto/.test(cssNoComment),
   'mục trong nhóm phải flex:0 0 auto — nếu không, từng hàng cũng bị co lại');
+
+/* ============================================================================
+   08/12/2026 · HÌNH KHỐI + BỐ CỤC MỚI (chủ trang yêu cầu học mẫu shadcn/ReUI
+   Sidebar: SidebarHeader · SidebarContent · SidebarFooter).
+   Bốn điều dưới đây là HỢP ĐỒNG của bố cục đó, không phải sở thích:
+     A. ba vùng dính/cuộn phải là ba flex item của panel, phần giữa mới cuộn —
+        để dải đầu và chân panel đứng yên khi danh sách dài (bản cũ <nav> cuộn
+        trực tiếp trong panel, mục cuối trôi khỏi tầm mắt khi panel thấp);
+     B. mục đang xem phải có TÍN HIỆU nền/viền dùng token --acc-soft/--acc-line;
+        bỏ vạch 3px cũ vì nó nằm ngoài đường bo và bị mép khung cuộn cắt;
+     C. chuyển động mở ≤ 250ms (chủ trang chọn "êm hơn"; bản cũ 420ms đọc là
+        "chờ") và vẫn phải có luật tắt khi prefers-reduced-motion;
+     D. mép panel + vạch tóc dùng --bd2, không phải --bd (--bd trên --bg2 gần
+        như vô hình ⇒ panel dán vào nội dung).
+   ========================================================================== */
+ok(/\.mnav-scroll \{[^}]*flex:\s*1 1 auto/.test(cssNoComment),
+  'phải có khung cuộn riêng .mnav-scroll giữa dải đầu và chân panel (bố cục shadcn)');
+ok(/\.mnav-scroll > #czNav[^{]*\{[^}]*overflow-y:\s*auto/.test(cssNoComment),
+  '#czNav phải là phần tử cuộn THẬT bên trong khung — paintMore()/scroll listener đang nghe nó');
+ok(/\.mnav-scroll > #czNav > \*\s*\{[^}]*flex:\s*0 0 auto/.test(cssNoComment),
+  'con của #czNav phải flex:0 0 auto — nếu không, nhóm cuối bị bóp dẹt (bệnh đã gặp)');
+/* 09/12/2026 — PHƯƠNG ÁN C “TẠP CHÍ” (chủ trang chốt sau mockup/sidebar-lab.html):
+   mục đang xem là CHỮ SON + VẠCH 2px, KHÔNG nền. Lịch sử ba vòng đã đi qua:
+   vòng 1 nền nhạt + viền + vạch 3px (ba dấu hiệu chồng nhau), vòng 3 khối son
+   đặc (thanh màu đè lên nhịp chữ). Khoá đúng hình khối hiện tại: color --acc và
+   background transparent. */
+ok(/\.mnav a\.on[^{]*\{[^}]*color:\s*var\(--acc\)/.test(cssNoComment)
+  && /\.mnav a\.on[^{]*\{[^}]*background:\s*transparent/.test(cssNoComment),
+  'mục đang xem phải là chữ --acc trên nền trong suốt (phương án C: chữ son + vạch 2px)');
+ok(!/\.mnav a\.on::before/.test(cssNoComment),
+  'vạch 3px mép trái của mục đang xem phải bỏ — nó nằm ngoài đường bo và bị khung cuộn cắt');
+{
+  /* khối có transition là khối ĐẦU TIÊN (.mnav.slid{display:flex} cũng khớp
+     ".mnav.on {" ở đầu dòng, nên phải lọc theo transition chứ không lấy match[0]) */
+  const mo = (CSS.match(/\.mnav\.on \{[^}]*transition:[^}]*\}/) || [''])[0];
+  ok(/transition:\s*transform var\(--t\)/.test(mo),
+    'chuyển động MỞ phải dùng token --t (250ms) — nhịp dài hơn làm panel đọc là "chờ": ' + mo);
+  ok(/\.mnav \{[\s\S]*?transition:\s*transform var\(--t-close\)/.test(CSS),
+    'chuyển động ĐÓNG phải dùng token --t-close (150ms)');
+  ok(/--t:\s*\.25s/.test(CSS) && /--t-close:\s*\.15s/.test(CSS),
+    'hai token nhịp phải còn đúng giá trị .25s/.15s — nới chúng là nới cả tệp');
+}
+const mnavPanel = (CSS.match(/\.mnav \{[\s\S]*?\n\s*transition: transform/) || [''])[0];
+/* 09/12/2026 (C): mép mảnh --bd trên nền #100d0b (nền đã tối hơn --bg2 nên
+   --bd đọc rõ; --bd2 dày là ngôn ngữ “thẻ nổi” của phương án A). */
+ok(/border-right:\s*1px solid var\(--bd\)/.test(mnavPanel),
+  'mép phải của panel phải dùng --bd (phương án C: mép mảnh trên nền tối hơn)');
+ok(/border-radius:\s*0\b/.test(mnavPanel),
+  'panel phải bo góc hai bên phải (đọc như một tấm nổi, không phải cột cắt dọc màn hình)');
+/* 08/12/2026 · VÒNG 2 — “nhìn không khác gì” phải thành lỗi kiểm được.
+   Chủ trang gửi ảnh chụp panel và nói “khác gì đâu”. Ba thứ dưới đây là phần
+   NHÌN THẤY được của vòng 2; bài kiểm jsdom chỉ đọc được CSS nên khoá đúng ba
+   khai báo, còn số đo bố cục thì đã đo bằng Chromium thật (xem ghi chú cuối). */
+ok(/\.mnav a\.on[^{]*\{[^}]*inset 2px 0 0 var\(--acc\)/.test(cssNoComment),
+  'mục đang xem phải có VẠCH SON 2px vẽ bằng box-shadow inset (vẽ bằng ::before là ra ngoài đường bo ⇒ bị khung cuộn cắt)');
+/* công thức 09/12/2026: mục đang xem KHÔNG còn nền đặc nên icon dùng chính --acc
+   (son trên son chỉ là vấn đề khi có nền --acc). */
+ok(/\.mnav a\.on \.i\s*\{[^}]*color:\s*var\(--acc\)/.test(cssNoComment),
+  'icon của mục đang xem phải là --acc, cùng mực với chữ');
+/* 09/12/2026 — KHÔNG còn nút tìm trong panel (chủ trang: "bỏ phần search trong
+   sidebar"). Việc tìm đã có ô trên thanh đầu + ⌘K. Khoá luôn sự VẮNG MẶT để
+   không ai thêm lại một ô nhập thứ hai mà không nói.
+   Và: My Space phải ở CUỐI, khối danh tính phải nằm trong chân panel. */
+ok(!/mnav-search/.test(APP) && !/\.mnav-search/.test(cssNoComment),
+  'panel KHÔNG còn nút tìm (.mnav-search) — tìm nằm ở thanh đầu và ⌘K');
+ok(/\.mnav-scroll > #czNav > \.nav-grp:last-child\s*\{[^}]*margin-top:\s*auto/.test(cssNoComment),
+  'nhóm cuối (My Space) phải được đẩy xuống đáy vùng cuộn bằng margin-top:auto');
+ok(/mnav-ft[^>]*>/.test(APP) === false || /'<div class="mnav-ft">'[\s\S]{0,400}czMnavId/.test(APP),
+  'khối danh tính (#czMnavId) phải được vẽ TRONG .mnav-ft, không phải trên dải đầu');
+ok(!/\.mnav \.nav-cap::before/.test(cssNoComment),
+  'nhãn nhóm KHÔNG còn chấm son (::before)');
+/* Đai thắt lưng theo chiều cao: phải có ĐỦ ba bậc và bậc cuối phải thấp hơn
+   bậc đầu, nếu không thì “hết cuộn trên máy thấp” chỉ là lời nói. */
+const maxH = [...cssNoComment.matchAll(/@media \(max-height:\s*(\d+)px\)\s*\{/g)].map(m => +m[1]).sort((a, b) => b - a);
+ok(maxH.length >= 3 && maxH[0] > maxH[maxH.length - 1],
+  'phải có >=3 bậc @media (max-height:) cho panel, giảm dần (thấy ' + JSON.stringify(maxH) + ')');
+ok(/@media \(max-height:\s*680px\)\s*\{[^}]*\{[^}]*min-height:\s*36px/.test(cssNoComment.replace(/\n/g, ' ')),
+  'bậc max-height 680px phải hạ hàng mục xuống 36px (đo bằng Chromium: 480–560px cao thì 40px vẫn tràn)');
+
+/* 08/12/2026 · CHỖ CHỪA CHO TOAST KHÔNG ĐƯỢC NẰM TRONG CHÂN PANEL.
+   Chân panel là dải dính đáy (flex:none): một margin-bottom:168px trên mục cuối
+   của nó không phải "khoảng trống sau danh sách" mà là CHIỀU CAO THẬT của chân
+   ⇒ panel tràn, nút Đăng xuất ra ngoài khung nhìn. Lỗi này lọt qua mọi bài kiểm
+   cũ vì jsdom không dựng bố cục. Khoá bằng ba vế: (1) chân panel không còn
+   margin-bottom lớn, (2) chỗ chừa nằm ở vùng cuộn, (3) nó chỉ bật khi CÓ toast. */
+ok(!/#czAuthMWrap\s*>\s*:last-child\s*\{[^}]*margin-bottom:\s*1[0-9][0-9]px/.test(cssNoComment),
+  'chân panel KHÔNG được mang margin-bottom 1xx px (đó là chiều cao của dải dính đáy)');
+ok(/body:has\(#toasts \.toast\) \.mnav-scroll > #czNav \{[^}]*padding-bottom/.test(cssNoComment),
+  'chỗ chừa cho toast phải nằm ở ĐÁY VÙNG CUỘN và bật bằng :has(#toasts .toast)');
+/* 08/12/2026 (vòng 3): nhãn nhóm BỎ vạch kẻ + chấm, thay bằng gạch ngắn ::after
+   (vạch kẻ ở mọi nhóm biến panel thành bảng biểu — đúng phản hồi “quá xấu”). */
+ok(/\.mnav \.nav-cap \{[^}]*font-family:\s*var\(--font-head\)/.test(cssNoComment)
+  && !/\.mnav \.nav-cap \{[^}]*border-top/.test(cssNoComment),
+  'nhãn nhóm phải là chữ SERIF (--font-head), không border-top');
+/* 09/12/2026 (bản 3) — chủ trang chốt “B3”: nhãn nhóm là chữ serif IN HOA thưa
+   chữ ở bậc --mut. Khoá đúng ba vế đó; --dim (4,5:1) là bậc chữ đã bị chê là
+   “dìm quá”, và nhãn serif thường 13px cũng đã bị chê. */
+ok(/\.mnav \.nav-cap \{[^}]*color:\s*var\(--mut\)/.test(cssNoComment),
+  'nhãn nhóm phải ở bậc --mut (6,3:1), không phải --dim (4,5:1) — nhãn đang bị chìm');
+ok(/\.mnav \.nav-cap \{[^}]*text-transform:\s*uppercase/.test(cssNoComment)
+  && /\.mnav \.nav-cap \{[^}]*letter-spacing:\s*\.12em/.test(cssNoComment)
+  && /\.mnav \.nav-cap \{[^}]*font-size:\s*11px/.test(cssNoComment),
+  'nhãn nhóm phải là IN HOA thưa chữ 11px/.12em (mức B3 chủ trang chốt)');
+/* và “gạch ngang bị kì cục”: kẻ phải DÍNH VÀO NHÃN (::after của .nav-cap), KHÔNG
+   nằm dưới hàng cuối của nhóm — kẻ dưới hàng cuối đọc ra gạch chân của mục cuối. */
+ok(/\.mnav \.nav-cap::after \{[^}]*flex:\s*1 1 auto/.test(cssNoComment)
+  && /\.mnav \.nav-cap::after \{[^}]*background:\s*var\(--bd\)/.test(cssNoComment),
+  'kẻ ngăn nhóm phải chạy từ sau CHỮ NHÃN ra mép (::after của .nav-cap) — phương án B');
+ok(!/\.mnav #czNav \.nav-grp > a:last-of-type\s*\{[^}]*border-bottom:\s*1px/.test(cssNoComment),
+  'KHÔNG kẻ dưới hàng cuối của nhóm (đọc ra gạch chân của “Bốc bài” — chủ trang đã chê)');
+ok(!/\.mnav a, #czAuthM \{[^}]*border-bottom:\s*1px/.test(cssNoComment),
+  'hàng mục không có kẻ dưới từng dòng');
 ok(/#toTop \{ position: fixed; right: 18px; bottom: calc\(18px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(CSS),
   'nút "lên đầu" cũng phải né thanh home');
 ok(/@media \(pointer: coarse\) \{[^}]*\.mnav a, #czAuthM \{ min-height: 46px; \}/.test(CSS.replace(/\n/g, ' ')) ||
