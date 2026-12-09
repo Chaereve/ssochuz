@@ -172,12 +172,13 @@ const byCount = (lib, f) => {
       'không link nào được gộp nhiều couple bằng dấu phẩy (thấy ' + JSON.stringify(qs) + ')');
   }
 
-  /* ---------- G3. link CŨ ghép cả chuỗi couple vẫn phải ra đúng bộ ----------
+  /* ---------- G3. link CŨ ghép cả nhóm couple ⇒ MỘT couple, không gộp ----------
      Ảnh chủ trang báo: /couple/?q=waifah-x-tonkhaw-yoghurt-x-pang (slug của CẢ
-     chuỗi “Waifah x Tonkhaw, Yoghurt x Pang”) ⇒ trang in “Không tìm thấy … —
-     hiện tất cả couple”. Link đó do bản cũ sinh ra nhưng vẫn nằm trong bookmark
-     và bài đăng ngoài site, nên trang phải TỰ HIỂU: q khớp (bỏ dấu phân cách)
-     với chuỗi couple của một bộ ⇒ vẽ ĐÚNG các cặp của bộ đó, không có banner. */
+     chuỗi “Waifah x Tonkhaw, Yoghurt x Pang”) từng in ra một trang tiêu đề
+     “Waifah x Tonkhaw · Yoghurt x Pang” gộp hai couple làm một. Chủ trang:
+     “tách 2 couple này ra, nhấp vào 1 trong 2 thì vào trang lọc couple đó”.
+     Nên luật đúng: q ghép được quy về MỘT couple (nhiều bộ nhất) và địa chỉ
+     đổi luôn về trang của couple đó. */
   if (multi.length) {
     const m1 = multi[multi.length - 1];
     const cs1 = m1.couples || String(m1.couple).split(',').map(x => x.trim()).filter(Boolean);
@@ -192,11 +193,20 @@ const byCount = (lib, f) => {
     out.errors4 = pj.errors.slice(0, 5);
     const grid = pj.doc.querySelector('#ppGrid');
     ok(!/Không tìm thấy/.test(grid.textContent),
-      'link ghép cả chuỗi couple KHÔNG được báo "Không tìm thấy" (thấy: ' + JSON.stringify(grid.textContent.slice(0, 90)) + ')');
+      'link ghép cả nhóm couple KHÔNG được báo "Không tìm thấy" (thấy: ' + JSON.stringify(grid.textContent.slice(0, 90)) + ')');
     const title = pj.doc.querySelector('#ppTitle').textContent;
-    ok(cs1.every(c => title.includes(c)),
-      'tiêu đề phải nêu đủ các cặp của bộ ' + m1.slug + ' (thấy: ' + JSON.stringify(title) + ')');
-    ok(pj.doc.querySelectorAll('#ppGrid .cardwrap').length >= 1, 'phải vẽ được truyện của bộ đó');
+    ok(cs1.indexOf(title) >= 0,
+      'q ghép phải mở ĐÚNG MỘT couple của bộ ' + m1.slug + ', không nối nhiều tên (thấy: ' + JSON.stringify(title) + ')');
+    ok(title.indexOf('·') < 0, 'tiêu đề không được gộp hai couple bằng “ · ” (thấy: ' + JSON.stringify(title) + ')');
+    ok(pj.doc.querySelectorAll('#ppGrid .cardwrap').length >= 1, 'phải vẽ được truyện của couple đó');
+    /* địa chỉ đổi về trang của couple đang mở ⇒ chia sẻ lại là chia sẻ đúng */
+    ok(pj.win.location.search === '?q=' + pj.win.CZ.slugify(title),
+      'thanh địa chỉ phải đổi về ?q=<couple đang mở> (thấy: ' + JSON.stringify(pj.win.location.search) + ')');
+    /* và mỗi couple vẫn có trang riêng của nó */
+    const p1 = page('couple/index.html', { url: 'https://ssochuz.pages.dev/couple/?q=' + encodeURIComponent(cs1[0]), fetch: dataFetch() });
+    await wait(1000);
+    ok(p1.doc.querySelector('#ppTitle').textContent === cs1[0],
+      'mỗi couple phải có trang lọc riêng: ' + cs1[0] + ' (thấy: ' + p1.doc.querySelector('#ppTitle').textContent + ')');
   }
 
   /* ---------- H. link từ bộ lọc thư viện ---------- */
