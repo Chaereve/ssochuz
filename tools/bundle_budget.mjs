@@ -17,7 +17,12 @@ export const BUNDLE_BUDGETS = {
   'cz-sched.js':     { warnKb: 11,  maxKb: 14 },
   'cz-story.js':     { warnKb: 78,  maxKb: 90 },
   'cz-people.js':    { warnKb: 10,  maxKb: 15 },
-  'cz-genres.js':    { warnKb: 4,   maxKb: 8 },   /* §42: /the-loai/ — danh sách thể loại */
+  /* §42 (09/12/2026, 1.26.2): trang Thể loại tách thành HAI lớp trong một file —
+     mục lục (ô lớn tên + số bộ) và TRANG CỦA MỘT THỂ LOẠI (lưới bìa truyện +
+     lọc tình trạng/năm + sắp xếp, tự dựng menu chọn-nhiều như trang chủ). Bản cũ
+     4 kB chỉ vẽ một lưới thẻ người; nay 10,6 kB vì phần lọc/định tuyến/địa chỉ.
+     Vẫn là tệp CHỈ trang thể loại nạp — trần 12 kB giữ đúng vai đó. */
+  'cz-genres.js':    { warnKb: 10.6, maxKb: 12 },
   'cz-space.js':     { warnKb: 34,  maxKb: 42 },
   /* 1.19.0 — bộ tương tác (reaction sticker, vòng quay). Hai tệp này
      chỉ nạp ở trang thật sự dùng nên vẫn có trần riêng, khá chặt. */

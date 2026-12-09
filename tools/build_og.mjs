@@ -54,6 +54,14 @@ function genresOf(n) {
   }
   return out;
 }
+/* slug địa chỉ của một thể loại — CHÉP ĐÚNG CZ.slugify của cz-app.js (cùng công
+   thức với /tac-gia/ và /couple/): chữ thường, bỏ dấu, đ→d, mọi cụm không phải
+   chữ/số thành một dấu '-'. Đây là địa chỉ /the-loai/<slug>/ nên hai bên lệch
+   nhau là link chết — sửa công thức thì sửa CẢ HAI chỗ, tests/t_genres.js canh. */
+function slugify(x) {
+  return String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
 /* khoá thể loại không dấu — đúng CZ.fold của cz-app.js: “Học đường” và “học
    đường” là một thể loại ở trang chủ nên ở đây cũng phải gộp làm một */
 function foldVi(x) {
@@ -163,40 +171,144 @@ for (const n of lib) {
   slugs.push(slug);
 }
 
-/* --- /the-loai/ (§42): in sẵn danh sách thể loại vào khối GENRES:START/END -------
-   Trang này JS vẽ lại từ registry, nhưng máy tìm / trình duyệt không chạy JS chỉ
-   đọc được HTML tĩnh ⇒ khối này phải khớp registry HIỆN TẠI (chạy npm run og sau
-   mỗi lần sửa thể loại). Markup y hệt cz-genres.js (card(g, true) nhưng bìa là khối
-   .gnoimg) để lúc JS thay thế không nhảy bố cục. Gom theo khoá foldVi, nhiều bộ
-   xếp trước rồi theo tên; dòng phụ #gSub cũng được in lại cho khớp. */
-{
-  const gp = path.join(ROOT, 'the-loai', 'index.html');
+/* --- /the-loai/ (1.26.2, 09/12/2026) — HÀM, gọi ở trên ---------------
+   Tách thành hàm vì phải chạy TRƯỚC khối sinh luật _redirects: khối đó
+   chèn luật thể loại ngay trước anchor `/truyen/*`, tức TRƯỚC khi ta biết
+   danh sách slug. Gọi sớm cũng giữ đúng thứ tự in log của công cụ.
+   ------------------------------------------------------------------------ */
+function buildGenres() {
+
+  const shellP = path.join(ROOT, 'tools', 'the-loai-shell.html');
+  if (!existsSync(shellP)) throw new Error('thiếu tools/the-loai-shell.html — không có khuôn để sinh trang thể loại');
+  const shellG = readFileSync(shellP, 'utf8');
   const GS = '<!--GENRES:START-->', GE = '<!--GENRES:END-->';
-  let g = readFileSync(gp, 'utf8');
-  if (!g.includes(GS) || !g.includes(GE)) throw new Error('the-loai/index.html mất mốc GENRES:START/END — không biết in danh sách vào đâu');
+  if (!shellG.includes(GS) || !shellG.includes(GE)) throw new Error('tools/the-loai-shell.html mất mốc GENRES:START/END — không biết in danh sách vào đâu');
+
   const map = new Map();
   for (const n of lib) {
     const u = String((n && n.updated) || '');
     for (const name of genresOf(n)) {
       const k = foldVi(name);
-      if (!map.has(k)) map.set(k, { name, c: 0, newest: { u: '', t: '' } });
+      if (!map.has(k)) map.set(k, { name, slug: slugify(name), c: 0, newest: { u: '', t: '' }, rows: [] });
       const G = map.get(k);
       G.c++;
+      G.rows.push(n);
       if (u >= G.newest.u) G.newest = { u, t: String(n.title || '') };
     }
   }
   const gs = [...map.values()].sort((a, b) => (b.c - a.c) || a.name.localeCompare(b.name, 'vi'));
-  const items = gs.map(G => '    <li><a class="gcard" href="/?genre=' + encodeURIComponent(G.name) + '" title="Xem ' + G.c + ' truyện thể loại ' + esc(G.name) + '">' +
-    '<span class="gth" aria-hidden="true"><span class="gnoimg"></span></span>' +
-    '<span class="gbody"><b>' + esc(G.name) + '</b><span class="gmeta"><span class="n">' + G.c + '</span> bộ' +
-    (G.newest.t ? '<span class="sep" aria-hidden="true">·</span>mới nhất ' + esc(G.newest.t) : '') + '</span></span></a></li>').join('\n');
-  const block = items || '    <li class="gempty">Chưa bộ nào được phân loại. Thể loại được nhập trong trang quản trị — quay lại sau nhé.</li>';
-  const sub = gs.length
-    ? gs.length + ' thể loại · ' + lib.length + ' bộ truyện — bấm vào thể loại để xem danh sách'
+
+  /* ---- 1+2. vỏ mục lục + khối thể loại in sẵn ---- */
+  const items = gs.map(G => '      <li><a class="gtile" href="/the-loai/' + esc(G.slug) + '/" title="Xem ' + G.c + ' truyện thể loại ' + esc(G.name) + '">' +
+    '<b>' + esc(G.name) + '</b>' +
+    '<span class="c"><span class="n">' + G.c + '</span> bộ</span></a></li>').join('\n');
+  const block = items || '      <li class="gempty">Chưa bộ nào được phân loại. Thể loại được nhập trong trang quản trị — quay lại sau nhé.</li>';
+  /* dòng phụ đếm trên SỐ BỘ CÓ thể loại, không phải toàn thư viện: 80 bộ mà chỉ
+     14 bộ được phân loại thì “80 bộ truyện” là nói sai */
+  const coLoai = lib.filter((n) => genresOf(n).length).length;
+  const subIx = gs.length
+    ? gs.length + ' thể loại · ' + coLoai + ' bộ truyện — bấm vào thể loại để xem danh sách'
     : 'Chưa có thể loại nào được phân loại';
-  const next = (g.slice(0, g.indexOf(GS) + GS.length) + '\n' + block + '\n' + g.slice(g.indexOf(GE)))
-    .replace(/(<p class="sub" id="gSub"[^>]*>)[^<]*(<\/p>)/, (_, a, b) => a + sub + b);
-  if (next !== g) { writeFileSync(gp, next); console.log('  the-loai/index.html: ' + (gs.length ? gs.length + ' thể loại in sẵn' : 'chưa có thể loại — in dòng trống')); }
+  const indexHTML = shellG
+    .replace(/(<!--GENRES:START-->)\n[\s\S]*?\n(\s*<!--GENRES:END-->)/, (_, a, b) => a + '\n' + block + '\n' + b)
+    .replace(/(<p class="sub" id="gSub"[^>]*>)[^<]*(<\/p>)/, (_, a, b) => a + subIx + b)
+    .replace(/__TITLE__/g, () => esc('Thể loại · ssochuz library'))
+    .replace(/__DESC__/g, () => esc('Mọi thể loại truyện trên ssochuz library kèm số bộ — mỗi thể loại một trang riêng: danh sách truyện, lọc theo tình trạng và năm ra mắt.'))
+    .replace(/__CANONICAL__/g, () => esc(SITE + '/the-loai/'));
+  /* ghi vỏ mục lục ở HAI chỗ: địa chỉ thật và bản dự phòng cho luật splat
+     (`/the-loai/* → /the-loai/thu-muc 200` ở cuối _redirects) */
+  writeFileSync(path.join(ROOT, 'the-loai', 'index.html'), indexHTML);
+  /* giữ đúng byte của tệp đã commit: không đổi thì không ghi (tránh diff bẩn) */
+  const shellDir = path.join(ROOT, 'the-loai', 'thu-muc');
+  mkdirSync(shellDir, { recursive: true });
+  const shellFile = path.join(shellDir, 'index.html');
+  const shellOut = indexHTML.replace(/<link rel="canonical" href="[^"]*">/, '<link rel="canonical" href="' + esc(SITE + '/the-loai/') + '">');
+  if (!existsSync(shellFile) || readFileSync(shellFile, 'utf8') !== shellOut) writeFileSync(shellFile, shellOut);
+  console.log('  the-loai/index.html: ' + (gs.length ? gs.length + ' thể loại in sẵn' : 'chưa có thể loại — in dòng trống'));
+
+  /* ---- 3. một tệp cho mỗi thể loại (chỉ để máy tìm đọc; JS vẫn vẽ lưới) ---- */
+  const dirG = path.join(ROOT, 'the-loai');
+  const wantDir = new Set();
+  let madeG = 0;
+  for (const G of gs) {
+    if (!G.slug) { console.log('  bỏ qua thể loại không có slug đọc được: ' + JSON.stringify(G.name)); continue; }
+    wantDir.add(G.slug);
+    /* danh sách truyện in sẵn: mới cập nhật trước, tối đa 60 dòng — để máy tìm
+       và người tắt JS vẫn có nội dung thật, KHÔNG phải bản thay thế lưới */
+    const rows = G.rows.slice()
+      .sort((a, b) => String((b && b.updated) || '').localeCompare(String((a && a.updated) || '')))
+      .slice(0, 60);
+    const listHTML = '<ul class="gstat">' + rows.map((n) => {
+      const sl = String((n && n.slug) || '');
+      const t = String((n && n.title) || sl);
+      return '<li><a href="/truyen/' + esc(sl) + '/">' + esc(t) + '</a>' +
+        (n && n.author ? ' — ' + esc(String(n.author)) : '') + '</li>';
+    }).join('') + '</ul>';
+    const title = String(G.name);
+    const desc = short(G.c + ' bộ truyện thể loại ' + title + ' trên ssochuz library'
+      + (G.newest.t ? ' — mới nhất: ' + G.newest.t : '') + '. Danh sách đầy đủ, lọc theo tình trạng và năm ra mắt.', 200);
+    const ld = {
+      '@context': 'https://schema.org', '@type': 'CollectionPage',
+      name: title + ' · Thể loại', inLanguage: 'vi',
+      url: SITE + '/the-loai/' + G.slug + '/',
+      description: desc,
+      mainEntity: {
+        '@type': 'ItemList', numberOfItems: G.c,
+        itemListElement: rows.slice(0, 20).map((n, i) => ({
+          '@type': 'ListItem', position: i + 1,
+          url: SITE + '/truyen/' + String((n && n.slug) || '') + '/',
+          name: String((n && n.title) || ''),
+        })),
+      },
+    };
+    /* ?v= của css/js: dùng đúng mốc mà vỏ mục lục đang mang (vỏ là nguồn sự thật
+       duy nhất — tools/build_site.mjs không sửa dấu ?v=, mọi trang phải tự mang
+       cùng mốc, xem tests/t_sw_precache.js) */
+    const verOf = (re, def) => (re.exec(indexHTML) || [, def])[1];
+    const vCss = verOf(/href="\/cz\.css\?v=([^"]+)"/, '20261209a9');
+    const vApp = verOf(/src="\/cz-app\.js\?v=([^"]+)"/, '20261209a9');
+    const vGen = verOf(/src="\/cz-genres\.js\?v=([^"]+)"/, '20261209a9');
+    const out = shellG
+      .replace(/\/cz\.css\?v=[^"]+/, () => '/cz.css?v=' + vCss)
+      .replace(/\/cz-app\.js\?v=[^"]+/, () => '/cz-app.js?v=' + vApp)
+      .replace(/\/cz-genres\.js\?v=[^"]+/, () => '/cz-genres.js?v=' + vGen)
+      .replace(/__TITLE__/g, () => esc(title + ' · Thể loại · ssochuz library'))
+      .replace(/__DESC__/g, () => esc(desc))
+      .replace(/__CANONICAL__/g, () => esc(SITE + '/the-loai/' + G.slug + '/'))
+      /* vỏ mục lục ẩn đi, vỏ MỘT thể loại hiện ra — cz-genres.js cũng tự lo việc
+         này sau khi đọc registry; làm sẵn ở đây để không nháy mục lục */
+      .replace('id="gIndexWrap">', 'id="gIndexWrap" hidden>')
+      .replace('id="gOneWrap" hidden>', 'id="gOneWrap">')
+      .replace('<h1 id="gTitle">Thể loại</h1>', '<h1 id="gTitle">' + esc(title) + '</h1>')
+      .replace('<b id="gCrumb">Thể loại</b>', '<b id="gCrumb">' + esc(title) + '</b>')
+      .replace('id="gSub" aria-live="polite" aria-atomic="true">Đang tải thư viện…', 'id="gSub" aria-live="polite" aria-atomic="true">' + G.c + ' bộ truyện')
+      .replace(/(<div class="grid gbg" id="ppGrid"><\/div>)/, (m) => listHTML.replace('class="gstat"', 'class="gstat" aria-label="Danh sách truyện in sẵn"') + m)
+      /* JSON-LD nằm trong <script>: thoát < để tên truyện có "</script>" không phá trang */
+      .replace('</head>', '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</' + 'script>\n</head>');
+    const dir = path.join(dirG, G.slug);
+    mkdirSync(dir, { recursive: true });
+    const f = path.join(dir, 'index.html');
+    if (!existsSync(f) || readFileSync(f, 'utf8') !== out) writeFileSync(f, out);
+    madeG++;
+  }
+  /* dọn thư mục của thể loại đã biến mất (đổi cách viết, xoá thể loại): giữ lại
+     là đẻ ra một trang 200 rỗng mà Google đã index */
+  let goneG = 0;
+  if (existsSync(dirG)) {
+    for (const name of readdirSync(dirG)) {
+      const full = path.join(dirG, name);
+      if (name === 'index.html' || name === 'thu-muc' || wantDir.has(name)) continue;
+      try {
+        if (!statSync(full).isDirectory()) continue;
+        unlinkSync(path.join(full, 'index.html'));
+        rmdirSync(full);
+        goneG++;
+      } catch (e) { /* thư mục còn tệp lạ: để nguyên, không xoá bừa */ }
+    }
+  }
+  if (madeG || goneG) console.log('  the-loai/: ' + madeG + ' trang thể loại' + (goneG ? ', xoá ' + goneG + ' thư mục cũ' : ''));
+  /* slug của MỌI thể loại — dùng cho khối luật ranh giới `<the-loai>/<slug>')` */
+  return gs.map((G) => G.slug).filter(Boolean);
 }
 
 /* --- viết lại khối luật từng-truyện trong _redirects (giữa 2 mốc) ---
@@ -208,12 +320,29 @@ for (const n of lib) {
    URL nay do MỘT luật splat chung duy nhất ở CUỐI tệp hứng hết:
    /truyen/* → trang truyện. Hai luật tĩnh dưới đây có nhiệm vụ giữ trang
    từng bộ (trả index.html có thẻ OG) đứng TRƯỚC luật chung đó. */
+/* Thể loại: sinh vỏ mục lục + một tệp cho mỗi thể loại, và lấy danh sách slug
+   cho khối luật `(the-loai/<slug>)` ngay dưới. Phải chạy TRƯỚC khối luật vì luật
+   chèn ngay trên anchor /truyen/*. */
+const GENRE_SLUGS = buildGenres();
+
 const BEG = '# -- OG-BEGIN: luật từng truyện do tools/build_og.mjs tự sinh (đừng sửa tay) --';
 const END = '# -- OG-END --';
 const rules = slugs.map((s) =>
   '/truyen/' + s + '   /truyen/' + s + '/   200\n' +
   '/truyen/' + s + '/  /truyen/' + s + '/   200').join('\n');
-const block = BEG + '\n' + rules + '\n' + END;
+/* 09/12/2026 (1.26.2) — LUẬT CHO TỪNG THỂ LOẠI, cùng logic với từng bộ truyện:
+   `/the-loai/<slug>/` là một THƯ MỤC có index.html thật (sinh ở buildGenres) mà
+   lại trùng hình dạng với luật splat `/the-loai/*` ở cuối tệp. Pages áp luật khớp
+   ĐẦU TIÊN, nên nếu splat đứng trước thì mọi thể loại bị đá sang vỏ dự phòng và
+   trang có SEO (title/canonical/JSON-LD riêng) không bao giờ được phục vụ. Đây
+   đúng là cái bẫy đã làm chết link chương /truyen/<slug>/chuong-N/ hồi 17/09.
+   Vì vậy: 2 luật tĩnh cho mỗi thể loại, đặt TRONG khối OG (trước splat), và
+   KHÔNG sinh luật splat riêng cho thể loại. Số luật tĩnh tăng 2/thể loại — chấp
+   nhận được (luật TĨNH không bị Pages bỏ như luật động). */
+const gRules = GENRE_SLUGS.map((s) =>
+  '/the-loai/' + s + '   /the-loai/' + s + '/   200\n' +
+  '/the-loai/' + s + '/  /the-loai/' + s + '/   200').join('\n');
+const block = BEG + '\n' + gRules + (gRules ? '\n' : '') + rules + '\n' + END;
 const rdPath = path.join(ROOT, '_redirects');
 let rd = readFileSync(rdPath, 'utf8');
 if (rd.includes(BEG) && rd.includes(END)) {

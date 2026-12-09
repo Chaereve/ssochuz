@@ -2912,50 +2912,72 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 @media(max-width: 680px) {
 .people #ppGrid.pgrid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 }
-/* ====================== TRANG THỂ LOẠI (/the-loai/) — §42, 01/12/2026 =======
-   Trang anh em của /tac-gia/ + /couple/ (cùng nhóm “Danh sách” ở sidebar) nên vẽ
-   y hệt vỏ trang người: tiêu đề + dòng phụ đếm, rồi lưới THẺ NGANG có khung — một
-   bìa 40×60 của bộ MỚI NHẤT thuộc thể loại, tên thể loại 15px, một dòng con
-   “N bộ · mới nhất …”. Mọi số đo chép từ .pcard (padding 12/14/12/12, bo 12,
-   min-height 88, 3 → 2 → 1 cột) để hai trang đặt cạnh nhau không lệch nhịp.
-   Danh sách in sẵn lúc build dùng đúng markup này (không có bìa — bìa chỉ thêm
-   bằng JS khi registry về) nên khung chờ không cần thiết: khối tĩnh đã có chữ. */
+/* ====================== TRANG THỂ LOẠI (/the-loai/) — dựng lại 09/12/2026 ===
+   HAI lớp, hai hình dạng khác nhau (chủ trang báo 09/12/2026: “giao diện không
+   phù hợp và xấu”, “bấm vào không hoạt động”):
+
+   1. MỤC LỤC /the-loai/ — .gindex > .gtile: ô LỚN, chỉ TÊN thể loại + số bộ.
+      Bản cũ chép nguyên thẻ ngang .pcard của /tac-gia/ (bìa 40×60 của một bộ,
+      tên 15px, dòng “N bộ · mới nhất …”): đọc như danh sách TÁC GIẢ, 14 hộp
+      giống hệt nhau, và hai dòng chữ dài bị cắt “…” trên ô 300px. Nay: ô vuông
+      thoáng, tên là chữ LỚN (17px, đậm), số bộ là con số LỚN in màu son đứng
+      cạnh — mắt quét được “thể loại nào nhiều truyện” mà không phải đọc câu.
+      Không bìa: một bìa đại diện cho thể loại 26 bộ là thông tin SAI (nó chỉ
+      là bộ mới nhất), và 14 tấm bìa nhỏ cạnh nhau thành nhiễu.
+   2. TRANG MỘT THỂ LOẠI /the-loai/<slug>/ — dùng lại đúng thẻ truyện của thư
+      viện (CZ.card) + thanh lọc .libd của trang chủ. Ở đây chỉ thêm phần vỏ
+      (.genres .libd) để thanh lọc và lưới thẳng hàng với tiêu đề 1120px.
+   Số đo: mục lục 4 → 3 → 2 → 1 cột theo bề rộng, ô cao tối thiểu 96px để lưới
+   không thành dải băng dẹt; mọi cỡ chữ đều là bậc có trong thang (17/13/12). */
 .genres { max-width: 1120px; margin: auto; padding: 0 24px 72px; }
-.genres .phead { display: flex; align-items: flex-end; justify-content: space-between;
-  gap: 14px 28px; padding: 10px 0 16px; margin: 0 0 22px; border-bottom: 1px solid var(--bd); }
+.genres .crumb { margin: 18px 0 0; }
+.genres .phead { padding: 10px 0 16px; margin: 0 0 22px; border-bottom: 1px solid var(--bd); }
 .genres .pname { min-width: 0; }
-.genres #gTitle { font-family: var(--font-head); font-weight: 600; letter-spacing: -.022em;
+.genres #gTitle, .genres #ppTitle { font-family: var(--font-head); font-weight: 600; letter-spacing: -.022em;
   font-size: clamp(28px, 3.4vw, 38px); line-height: 1.06; margin: 0; overflow-wrap: anywhere; }
 .genres .sub { color: var(--mut); font-size: 13px; line-height: 1.5; margin: 7px 0 0; }
-.genres .glist { list-style: none; margin: 0; padding: 0; display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 14px; }
-.genres .gcard { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; align-items: center;
-  padding: 12px 14px 12px 12px; border-radius: 12px; min-width: 0; min-height: 88px;
+
+/* --- 1. mục lục: lưới ô LỚN --- */
+.genres .gindex { list-style: none; margin: 0; padding: 0; display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 14px; }
+.genres .gtile { display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+  min-height: 104px; padding: 16px 18px 14px; border-radius: 14px; min-width: 0;
   background: var(--surf); border: 1px solid var(--bd); color: var(--txt);
   transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
-.genres .gcard:hover { background: var(--surf2); border-color: var(--acc); }
-.genres .gcard:focus-visible { outline: 2px solid var(--acc); outline-offset: 4px; }
-.genres .gth { display: block; width: 40px; height: 60px; min-width: 0; }
-.genres .gth img { display: block; width: 40px; height: 60px; border-radius: 4px; object-fit: cover; }
-.genres .gnoimg { display: block; width: 40px; height: 60px; border-radius: 4px; background: var(--surf3); }
-.genres .gbody { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; overflow: hidden; }
-.genres .gbody b { display: block; font-family: var(--font-head); font-size: 15px; font-weight: 600; line-height: 1.3;
-  letter-spacing: -.006em; color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.genres .gmeta { display: block; font-size: 13px; line-height: 1.45; color: var(--mut);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.genres .gmeta .n { color: var(--txt); font-weight: 500; }
-.genres .gmeta .sep { color: var(--dim); margin: 0 6px; }
+.genres .gtile:hover { background: var(--surf2); border-color: var(--acc); }
+.genres .gtile:focus-visible { outline: 2px solid var(--acc); outline-offset: 4px; }
+/* tên thể loại là nội dung chính: chữ LỚN, được xuống dòng (tên dài như “Tình
+   yêu sét đánh” phải đọc đủ, không cắt “…”), tối đa 2 dòng để mọi ô cùng nhịp */
+.genres .gtile b { font-family: var(--font-head); font-size: 17px; font-weight: 600; line-height: 1.25;
+  letter-spacing: -.01em; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; overflow: hidden; }
+.genres .gtile .c { display: flex; align-items: baseline; gap: 5px; font-size: 12px; color: var(--mut); }
+.genres .gtile .n { font-family: var(--font-head); font-size: 21px; font-weight: 600; line-height: 1;
+  color: var(--acc); font-variant-numeric: tabular-nums; }
 /* chưa có thể loại nào: một dòng thôi, không vẽ ô trống */
 .genres .gempty { grid-column: 1 / -1; padding: 22px 4px; color: var(--mut); font-size: 14px; line-height: 1.6; }
-@media (max-width: 1080px) {
-  .genres .glist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* --- 2. trang một thể loại: thanh lọc + lưới truyện --- */
+.genres .libd { min-width: 0; }
+/* lưới truyện của trang thể loại: cách thanh lọc 20px đúng như .libd .grid của
+   thư viện ở trang chủ (ở đó khoảng cách do luật riêng; trang này lưới đứng ngay
+   sau .libd nên khai tường minh, cùng con số) */
+.genres .grid.gbg { margin-top: 20px; }
+@media (max-width: 1120px) {
+  .genres .gindex { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  .genres .gindex { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
   .genres { padding: 0 16px 56px; }
   .genres .phead { padding-bottom: 14px; }
 }
-@media (max-width: 680px) {
-  .genres .glist { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@media (max-width: 560px) {
+  .genres .gindex { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .genres .gtile { min-height: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; }
+  .genres .gtile b { -webkit-line-clamp: 1; }
+  .genres .gtile .c { margin-left: auto; }
 }
 /* Quiet motion: no entry cascade, bounce, image zoom or decorative movement. */
 :root { --t-fast: 180ms; --t: 260ms; --t-mid: 320ms; --t-slow: 400ms; --ease-spring: cubic-bezier(.2,.65,.3,1); }

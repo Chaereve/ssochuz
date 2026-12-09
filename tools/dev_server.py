@@ -176,6 +176,20 @@ class Handler(SimpleHTTPRequestHandler):
                 return dst, status
         return None, 0
 
+    #: đích của luật proxy (200) là một THƯ MỤC: Pages phục vụ index.html của nó,
+    #: nhưng địa chỉ trên trình duyệt KHÔNG đổi (người đọc vẫn thấy
+    #: /the-loai/lang-man/, không bị đá sang /the-loai/thu-muc/). route() phục vụ
+    #: tệp này ở lần lặp kế tiếp, nên chỉ cần bỏ dấu '/' cuối cho khớp bảng luật.
+    def rewrite_dir_alias(self, url_path):
+        for src, dst, status in self.rules:
+            if status != '200' or '*' in src or '*' not in dst:
+                continue
+            want = dst if dst.endswith('/') else dst + '/'
+            if url_path.endswith('/') and url_path != want and url_path.startswith(want):
+                sub = url_path[len(want):]
+                if sub and '/' not in sub.rstrip('/'):
+                    yield want.rstrip('/')
+
     def html_clean(self, url_path):
         """Cloudflare Pages (html_handling = auto-trailing-slash) TỰ đổi đường dẫn:
 
@@ -241,7 +255,13 @@ class Handler(SimpleHTTPRequestHandler):
             if p in seen:
                 return ('loop', seen + [p])
             seen.append(p)
+            # luật proxy 200 "cả thư mục": /the-loai/<x>/ ⇒ phục vụ vỏ của
+            # /the-loai/thu-muc/ (địa chỉ KHÔNG đổi — cắt đúng một đoạn đường dẫn)
+            for w in self.rewrite_dir_alias(p):
+                p = w                           # xét luật cho THƯ MỤC đích
+                break
             dst, status = self.rewrite(p)
+
             if dst:
                 d = urllib.parse.urlsplit(dst)
                 # So sánh ĐƯỜNG DẪN thôi: luật không kèm query thì query của người
