@@ -208,7 +208,7 @@ curl -X POST -H "x-admin-key: $ADMIN_KEY" \
   https://chuseoz-cms.kimtong1906.workers.dev/api/admin/heal-updated
 ```
 
-## 0. Deploy bản 1.25.2 — CMS cũ + Worker community riêng
+## 0. Deploy bản 1.25.3 — CMS cũ + Worker community riêng
 
 Bản 1.25.2 là bản **giảm hạn mức KV** — chỉ đổi mã Worker, không đổi giao diện,
 không cần biến mới, không cần migration. Bốn chỗ đốt hạn mức đã sửa:
@@ -219,12 +219,14 @@ không cần biến mới, không cần migration. Bốn chỗ đốt hạn mứ
 | Khoá hạn mức khi bình chọn | `rl:vote:<user>` + `rl:vote-ip:<ip>` = **2 khoá/người** | bỏ khoá theo người, giữ `rl:vote-ip:` (150 lượt/giờ, ghi mỗi 30 lượt) |
 | `enqueuePush` khi lưu chương | `list({prefix:'push:'})` mỗi lần lưu để xem có ai theo dõi | **bỏ hẳn** — việc dọn việc rỗng để cron lo |
 | `drainPushQueue` (cron 10 phút) | `list` mỗi lần chạy ⇒ 144 LIST/ngày = đúng trần | hàng đợi rỗng ⇒ thoát ngay; biết "chưa có người theo dõi" thì bỏ qua LIST trong 6 giờ (`PUSH_NO_SUBS_MS`), có người theo dõi mới thì xoá cờ |
+| `publishDueChapters` (cron) | bộ còn `pending`/`schedNext` (đang CHỜ GIỜ, mốc ở tương lai) bị coi là "due" ở MỌI lượt ⇒ `readBook` + **ghi lại registry** 144 lần/ngày dù không đổi gì | chỉ ghi khi một trường THẬT SỰ đổi; metadata `saved` giữ mốc cũ nên cron không tự làm mới bằng chứng cho `healStaleUpdated` |
 
 Đo bằng KV giả (đếm từng lượt op, không chờ `ctx.waitUntil`):
 
 - 5 người xem 1 bộ: **5 đọc + 5 ghi → 1 đọc + 0 ghi**
 - 5 người bấm "thích": **10 đọc + 5 ghi → ~5 đọc `stats`, 0 ghi, 0 LIST**
 - cron rảnh 24 lần: **1 LIST/lần → 0 ghi, 0 LIST, ~4 đọc/lần**
+- cron 24 lần trên **registry thật** (`be-my-boo` có 1 chương chờ giờ): **24 ghi → 0 ghi, 0 LIST**, 192 đọc
 - 1 người mở trang truyện + 1 chương: 6 đọc, 1 ghi, 1 LIST — **không đổi** (đường này vốn đã nhẹ)
 
 Đánh đổi đã chấp nhận: số lượt đọc có thể trễ một lô (tối đa 30 phút) và hai máy
@@ -260,7 +262,7 @@ npx wrangler d1 migrations apply ssochuz-community --remote
 npx wrangler deploy
 ```
 
-CMS `/api/health` vẫn trả `"version": "1.25.2"` (bản này: `1.25.2`); Community Worker `https://ssochuz-community.<account-subdomain>.workers.dev/api/health` phải có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. Reaction summary kiểm tra qua Worker mới:
+CMS `/api/health` vẫn trả `"version": "1.25.3"` (bản này: `1.25.3`); Community Worker `https://ssochuz-community.<account-subdomain>.workers.dev/api/health` phải có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. Reaction summary kiểm tra qua Worker mới:
 
 ```bash
 curl -i -X POST https://ssochuz-community.<account-subdomain>.workers.dev/api/community/reactions \

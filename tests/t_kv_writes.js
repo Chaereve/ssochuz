@@ -107,8 +107,64 @@ const ok = (c, m) => { if (!c) bad.push(m); };
   ok(d.lists === 0, 'lưu chương không được LIST toàn KV để dò người nhận thông báo (thấy ' + d.lists + ' lượt LIST)');
 }
 
+/* ---------- 5. cron khi có bộ ĐANG CHỜ GIỜ (chưa tới mốc) ---------- */
+/* Đây là lỗi đo được trên dữ liệu thật 09/12/2026: bộ `be-my-boo` có 1 chương
+   hẹn giờ TƯƠNG LAI nên registry còn `pending`/`schedNext` ⇒ mọi lượt cron đều
+   coi bộ đó là "due", `readBook` rồi GHI LẠI registry dù không có gì đổi (144
+   lượt đọc + 144 lượt ghi/ngày = 14% trần ghi Free, chỉ để ghi lại đúng giá
+   trị cũ). Registry dưới đây ở ĐÚNG trạng thái production sau một lượt cron:
+   đã có `pending`, `schedNext`, `countLabel`, `lastChapter`, `updated`. */
+{
+  const far = new Date(Date.now() + 6 * 3600 * 1000).toISOString();
+  const reg2 = {
+    rev: 'r2',
+    lib: [{
+      slug: 'truyen-b', title: 'B', author: 'Y', chapters: 1, status: 'published',
+      updated: '2026-12-01', countLabel: '1/2', pending: 1, schedNext: far,
+      lastChapter: { t: 'B1', no: 0 },
+    }],
+  };
+  const book2 = {
+    slug: 'truyen-b', title: 'B',
+    chapters: [
+      { t: 'B1', html: '<p>a</p>', status: 'published' },
+      { t: 'B2', html: '<p>b</p>', status: 'scheduled', at: far },
+    ],
+  };
+  const kv2 = new FakeKV({
+    registry: { value: JSON.stringify(reg2) },
+    'book:truyen-b': { value: JSON.stringify(book2) },
+  });
+  const env2 = Object.assign({}, env, { CZ_KV: kv2 });
+  const b2 = kv2.writes;
+  for (let i = 0; i < 6; i++) await worker.scheduled({ cron: '*/10 * * * *' }, env2, ctx);
+  await new Promise((r) => setTimeout(r, 300));
+  const dw = kv2.writes - b2;
+  ok(dw === 0, 'bộ đang CHỜ GIỜ (mốc còn ở tương lai) không được làm cron GHI registry mỗi 10 phút — bản cũ 144 lượt/ngày (thấy ' + dw + ' lượt ghi/6 lần cron)');
+
+  /* …nhưng khi chương ĐÃ tới mốc thì phải ghi thật: không ghi là chương
+     không lên sóng, đúng thứ không được đánh đổi để tiết kiệm hạn mức. */
+  const past = new Date(Date.now() - 60 * 1000).toISOString();
+  const book3 = {
+    slug: 'truyen-b', title: 'B',
+    chapters: [
+      { t: 'B1', html: '<p>a</p>', status: 'published' },
+      { t: 'B2', html: '<p>b</p>', status: 'scheduled', at: past },
+    ],
+  };
+  const kv3 = new FakeKV({
+    registry: { value: JSON.stringify(reg2) },
+    'book:truyen-b': { value: JSON.stringify(book3) },
+  });
+  const env3 = Object.assign({}, env, { CZ_KV: kv3 });
+  const b3 = kv3.writes;
+  await worker.scheduled({ cron: '*/10 * * * *' }, env3, ctx);
+  await new Promise((r) => setTimeout(r, 400));
+  ok(kv3.writes > b3, 'chương hẹn giờ ĐÃ tới mốc thì cron PHẢI ghi registry (nếu không chương không lên sóng)');
+}
+
 if (bad.length) { console.error('✗ t_kv_writes.js — ' + bad.length + ' lỗi:'); bad.forEach((m, i) => console.error('  ' + (i + 1) + '. ' + m)); process.exit(1); }
 console.log(JSON.stringify({
   bai: 't_kv_writes.js', dat: 1, loi: 0,
-  ghiChu: 'gộp lô bộ đếm lượt xem (0 ghi/5 người), bỏ khoá chặn theo từng người khi bỏ phiếu, cron rảnh không LIST, lưu chương không LIST',
+  ghiChu: 'gộp lô bộ đếm lượt xem (0 ghi/5 người), bỏ khoá chặn theo từng người khi bỏ phiếu, cron rảnh không LIST, lưu chương không LIST, bộ chờ giờ không làm cron ghi registry',
 }, null, 1));
