@@ -6,7 +6,7 @@
 
      · không có ADMIN_KEY ⇒ về màn đăng nhập / chế độ chỉ đọc, không ghi gì;
      · có key ⇒ gọi /api/whoami với x-admin-key, đổ registry + 6 nguồn admin
-       vào 13 tab (KHÔNG còn DỮ LIỆU MẪU), khoá chỉ nằm ở sessionStorage;
+       vào 14 tab (KHÔNG còn DỮ LIỆU MẪU), khoá chỉ nằm ở sessionStorage;
      · Thêm bộ / đổi slug / Lưu chương / xử lý báo lỗi / xoá bình luận /
        Lưu trang chủ đều phát sinh request ghi thật lên KV;
      · bản mockup tĩnh vẫn là prototype, không nạp admin-real.js, không fetch;
@@ -242,7 +242,7 @@ function confirmStrong(phrase) {
   const previousVoteKey = KV.voters[voteBefore][0].key;
   ok(voteText.includes(expectedVoteKey) && !voteText.includes(previousVoteKey),
     'đổi bộ phiếu lọc bảng theo bộ mới trước thao tác gỡ/reset');
-  const TABS = ['dashboard', 'thu-vien', 'them-bo', 'sua-bo', 'chuong', 'binh-luan', 'bao-loi', 'phieu-bau', 'homepage-cms', 'thong-ke', 'kiem-tra-du-lieu', 'nhat-ky', 'cai-dat'];
+  const TABS = ['dashboard', 'thu-vien', 'them-bo', 'sua-bo', 'chuong', 'the-loai', 'binh-luan', 'bao-loi', 'phieu-bau', 'homepage-cms', 'thong-ke', 'kiem-tra-du-lieu', 'nhat-ky', 'cai-dat'];
   const STALE = /MẪU|mẫu|mô phỏng|DỮ LIỆU MẪU/;
   TABS.forEach(t => {
     try {
@@ -254,7 +254,9 @@ function confirmStrong(phrase) {
       });
     } catch (e) { ok(false, 'render tab ' + t + ': ' + e.message); }
   });
-  ok(errors.length === 0, '0 lỗi JS khi đổ dữ liệu + mở 13 tab: ' + errors.join(' | '));
+  ok(errors.length === 0, '0 lỗi JS khi đổ dữ liệu + mở 14 tab: ' + errors.join(' | '));
+
+
 
   /* ---- 3 · Thêm bộ ---- */
   nav('them-bo');
@@ -272,6 +274,38 @@ function confirmStrong(phrase) {
     'tải bìa Tạo bộ ⇒ model nb-cover = URL Worker thật (thấy ' + S().models['nb-cover'] + ')');
   ok(calls.filter(c => c.p === '/api/registry' && c.method === 'PUT').length === 0,
     'CHƯA có PUT registry trước khi bấm Tạo bộ');
+
+  /* ---- 2c · tab THỂ LOẠI (08/12/2026) ----
+     Yêu cầu của chủ trang: “hệ thống thể loại hợp lý và có thể tuỳ chỉnh thêm
+     genre ngoài đề xuất”. Tab này là danh mục dùng chung:
+       · đếm đúng thể loại ĐANG DÙNG trong thư viện (gộp chữ hoa/thường);
+       · ô nhập là chữ TỰ DO (thêm tên mới ngoài 32 gợi ý);
+       · Lưu ⇒ ghi registry.settings.genres lên KV, và tên đó xuất hiện ngay ở
+         hàng “Gợi ý” của ô Thể loại trong form bộ;
+       · Đổi tên ⇒ đổi ở MỌI bộ đang dùng, không chỉ trong danh mục. */
+  {
+    nav('the-loai');
+    const v = $('#view');
+    ok(/Danh mục thể loại/.test(v.textContent), 'tab Thể loại phải có card “Danh mục thể loại”');
+    const usedRows = [...v.querySelectorAll('table tbody tr')].map(tr => tr.textContent.replace(/\s+/g, ' ').trim());
+    ok(usedRows.some(x => /Ngôn tình/.test(x)) && usedRows.some(x => /Học đường/.test(x)),
+      'bảng “Đang dùng trong thư viện” phải có thể loại thật của KV (thấy ' + JSON.stringify(usedRows.slice(0, 3)) + ')');
+    /* thêm một thể loại mới ngoài mọi danh sách gợi ý */
+    const gi = $('#gf-new');
+    ok(!!gi && gi.tagName === 'INPUT', 'tab Thể loại có ô nhập tự do #gf-new');
+    setVal('gf-new', 'Trinh thám QA, Đam mỹ QA');
+    $('#view [data-act="genre-save"]').click();
+    await tick(12);
+    const put = calls.filter(c => c.p === '/api/registry' && c.method === 'PUT').pop();
+    const sent = put && put.body && Array.isArray(put.body.settings && put.body.settings.genres) ? put.body.settings.genres : [];
+    ok(sent.indexOf('Trinh thám QA') >= 0 && sent.indexOf('Đam mỹ QA') >= 0,
+      'Lưu danh mục ⇒ PUT registry có settings.genres chứa tên TỰ THÊM (thấy ' + JSON.stringify(sent.slice(0, 6)) + ')');
+    ok(S().genreList.indexOf('Trinh thám QA') >= 0, 'state.genreList có tên vừa thêm ngoài 32 gợi ý');
+    /* tên tự thêm phải xuất hiện trong hàng “Gợi ý” của form bộ (nguồn: danh mục) */
+    ok([...w.document.querySelectorAll('#dl-genre option')].some(o => o.value === 'Trinh thám QA'),
+      '#dl-genre có tên tự thêm trong danh mục');
+    nav('them-bo');   /* trả lại route cho khối kế tiếp (ô nb-genre) */
+  }
   /* ---- 3b · đề xuất thể loại (§43): nút “Đề xuất” mở bảng popup, bấm nút = thêm/bỏ, ô vẫn là nguồn ---- */
   {
     const gi = $('#nb-genre');
@@ -607,7 +641,7 @@ function confirmStrong(phrase) {
     ok(topGroup && topGroup.querySelectorAll('.nav-item').length === 2 &&
       /Tổng quan/i.test((topGroup.querySelector('.lb') || {}).textContent || ''),
       'admin.html: nhóm “Tổng quan” phải gồm Dashboard + Homepage CMS');
-    /* Không mục nào được mất: 13 mục của bản mẫu (đếm thẳng trong NAV). */
+    /* Không mục nào được mất: 14 mục (13 của bản mẫu + Thể loại). */
     /* 08/12/2026 (vòng 2) — BA BẬC HẠ NHỊP THEO CHIỀU CAO phải có mặt trong
        admin.html. Đo bằng Chromium thật: trước khi có chúng, 1366x768 tràn 45px
        và 1280x720 tràn 93px ⇒ sidebar admin vẫn phải cuộn dù đã gộp nhóm.
@@ -626,8 +660,9 @@ function confirmStrong(phrase) {
     const iLowBreak = cssNoCmt.indexOf('@media (pointer:coarse) and (max-height:860px)');
     ok(iRow44 > 0 && iLowBreak > iRow44,
       'admin.html: bậc hạ nhịp cho cửa sổ thấp phải đứng SAU luật min-height:44px của máy chạm (cùng độ ưu tiên ⇒ luật sau mới thắng)');
-    ok(side && side.querySelectorAll('.nav-item').length === 13,
-      'admin.html: sidebar phải còn đủ 13 mục (thấy ' + (side ? side.querySelectorAll('.nav-item').length : 0) + ')');
+    /* 08/12/2026: 14 mục — thêm “Thể loại” (danh mục thể loại dùng chung) */
+    ok(side && side.querySelectorAll('.nav-item').length === 14,
+      'admin.html: sidebar phải còn đủ 14 mục (thấy ' + (side ? side.querySelectorAll('.nav-item').length : 0) + ')');
   }
 
   /* nhãn chương thì mockup tự chuẩn hoá lại theo số chương (hành vi sẵn có,

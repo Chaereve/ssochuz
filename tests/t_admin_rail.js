@@ -95,7 +95,8 @@ const brandIcons = D.querySelectorAll('#sidebar .brand svg.ic');
 ok(brandIcons.length === 1, 'brand khi thu gọn có ĐÚNG 1 icon (cũ: chấm + burger lệch 2 mép), hiện ' + brandIcons.length);
 ok(!!D.querySelector('#sidebar .brand .dot'), 'chấm thương hiệu vẫn nằm trong DOM nhưng bị CSS ẩn');
 const items = D.querySelectorAll('#sidebar .nav-item');
-ok(items.length === 13, '13 mục nav, hiện ' + items.length);
+/* 08/12/2026: 14 mục — thêm tab “Thể loại” (danh mục thể loại dùng chung) */
+ok(items.length === 14, '14 mục nav, hiện ' + items.length);
 let iconBad = 0, tipBad = 0, labelBad = 0;
 items.forEach(it => {
   if (it.querySelectorAll('svg.ic').length !== 1) iconBad++;

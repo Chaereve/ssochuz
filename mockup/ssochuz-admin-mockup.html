@@ -1034,6 +1034,7 @@ const ICONS = {
   chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   pulse:'<path d="M2 12h4l3-7 4 14 3-7h6"/>',
   history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+  tag:'<path d="M3 6v5.2a2 2 0 0 0 .6 1.4l7.7 7.7a2.4 2.4 0 0 0 3.4 0l5.6-5.6a2.4 2.4 0 0 0 0-3.4L12.6 3.6A2 2 0 0 0 11.2 3H6a3 3 0 0 0-3 3z"/><path d="M7.5 7.5h.01"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>',
   bell:'<path d="M6 9a6 6 0 0 1 12 0v5l2 3H4l2-3V9z"/><path d="M10 20h4"/>',
@@ -1196,7 +1197,7 @@ const SAMPLE_STATS = {
    Cao còn ~= 660px ⇒ hiện trọn trên laptop 768px. */
 const NAV = [
   {g:'Tổng quan',items:[['dashboard','Dashboard','grid'],['homepage-cms','Homepage CMS','home']]},
-  {g:'Nội dung',items:[['thu-vien','Thư viện','library'],['them-bo','Thêm bộ','plus'],['sua-bo','Sửa bộ','edit'],['chuong','Chương','chapter']]},
+  {g:'Nội dung',items:[['thu-vien','Thư viện','library'],['them-bo','Thêm bộ','plus'],['sua-bo','Sửa bộ','edit'],['chuong','Chương','chapter'],['the-loai','Thể loại','tag']]},
   {g:'Cộng đồng',items:[['binh-luan','Bình luận','chat'],['bao-loi','Báo lỗi','alert'],['phieu-bau','Phiếu bầu','vote']]},
   {g:'Hệ thống',items:[['thong-ke','Thống kê','chart'],['kiem-tra-du-lieu','Kiểm tra dữ liệu','pulse'],['nhat-ky','Nhật ký','history'],['cai-dat','Cài đặt','gear']]}
 ];
@@ -1243,6 +1244,10 @@ const state = {
   cmtQ:'', cmtBook:'', hpNote:'Lịch có thể thay đổi nếu có việc đột xuất.',
   couples:{nb:[''],eb:['']}, migrateResult:'', mirrorResult:'', overflow:null, authCfg:null, healthAuth:null, uidStatus:null, uidDeps:null, uidResult:'',
   models:{}, errors:{}, notifOpen:false, accountOpen:false, suggestOpen:false, suggestQuery:'',
+  /* Danh mục thể loại (07b): state.genreList = mảng tên do admin-real.js nạp từ
+     registry.settings.genres + bổ sung mọi thể loại đang dùng; genreVariants =
+     số cặp cách-viết khác nhau của cùng một thể loại (báo để dọn chính tả). */
+  genreList:[], genreVariants:0,
   paletteOpen:false, paletteQuery:'', paletteIndex:0,
   demoOpen:false, specOpen:false, modal:null, docsOpen:false, pendingDelete:null,
   editorSeed:'<p>Đây là <b>nội dung chương mẫu</b>. Gõ vào đây để thấy chỉ báo tự lưu nháp cập nhật.</p><p>Mọi tên truyện, tên người và số liệu trong mockup đều là DỮ LIỆU MẪU.</p>'
@@ -1456,6 +1461,7 @@ const PAGES = {
   'them-bo':{label:'Thêm bộ',desc:'Tạo bộ mới, kèm chương đầu nếu có.',act:{l:'Tạo bộ',a:'submit-new',tone:'pri'}},
   'sua-bo':{label:'Sửa bộ',desc:'Sửa metadata, khóa và nhân bản bộ đã chọn.',act:{l:'Lưu metadata',a:'save-edit',tone:'pri'}},
   'chuong':{label:'Chương',desc:'4 hàng đợi và trình soạn chương.',act:{l:'Quản lý chương',a:'focus-editor',tone:'pri'}},
+  'the-loai':{label:'Thể loại',desc:'Danh mục thể loại dùng chung cho cả thư viện.',act:{l:'Dùng lại danh mục thư viện',a:'genre-rebuild',tone:'pri'}},
   'binh-luan':{label:'Bình luận',desc:'Đọc bình luận · xoá nghi spam.',act:{l:'Đọc bình luận',a:'refresh',tone:''}},
   'bao-loi':{label:'Báo lỗi',desc:'Lỗi độc giả gửi · xử lý, mở lại.',act:{l:'Đọc báo lỗi',a:'refresh',tone:''}},
   'phieu-bau':{label:'Phiếu bầu',desc:'Phiếu theo người đọc · gỡ có xác nhận.',act:{l:'Reset phiếu bộ này',a:'reset-votes',tone:'danger pri'}},
@@ -1850,6 +1856,60 @@ function reportsHTML(){
         '<button class="btn '+(r.done?'':'pri ')+'sm" data-act="toggle-report" data-id="'+r.id+'">'+icon(r.done?'refresh':'check','s')+(r.done?'Mở lại':'Đánh dấu đã xử lý')+'</button></div></div>';
     }).join(''):'<div class="state" style="min-height:140px;border:0"><h3>Không có báo lỗi ở nhóm này</h3><p>'+(state.repBook?'Bộ “'+esc(state.repBook)+'” chưa có báo lỗi ở nhóm đang xem.':'Chưa có báo lỗi nào trong KV.')+'</p></div>')+
     '</div></div></div>';
+}
+
+/* ---------- 7b · THỂ LOẠI (08/12/2026) ----------
+   Danh mục thể loại dùng chung: bảng thể loại đang dùng (đếm thật), ô nhập chữ
+   TỰ DO (yêu cầu: thêm thể loại ngoài gợi ý), đổi tên để gộp cách viết lệch.
+   Danh mục lưu ở registry.settings.genres. */
+function adminGenreKey(x){
+  return String(x==null?'':x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/đ/g,'d').replace(/\s+/g,' ').trim();
+}
+function adminGenreNames(v){
+  if(Array.isArray(v)) return v.map(function(x){return String(x==null?'':x);});
+  return String(v==null?'':v).split(/[,;]+/);
+}
+function adminGenreUsed(){
+  var map={},out=[];
+  (state.books||[]).forEach(function(b){
+    adminGenreNames(b.genre).forEach(function(raw){
+      var x=raw.replace(/\s+/g,' ').trim(); if(!x) return;
+      var k=adminGenreKey(x); if(!map[k]){map[k]={k:k,name:x,c:0,books:[]};out.push(map[k]);}
+      var g=map[k]; g.c++;
+      if((x.match(/[A-Z]/g)||[]).length>(g.name.match(/[A-Z]/g)||[]).length) g.name=x;
+      if(g.books.indexOf(b.t)<0) g.books.push(b.t);
+    });
+  });
+  return out.sort(function(a,b){return (b.c-a.c)||a.name.localeCompare(b.name,'vi');});
+}
+function genresAdminHTML(){
+  var used=adminGenreUsed();
+  var list=Array.isArray(state.genreList)?state.genreList:[];
+  var usedTotal=state.books.filter(function(b){return adminGenreNames(b.genre).some(function(x){return x.trim();});}).length;
+  var unassigned=state.books.length-usedTotal;
+  var missing=state.books.filter(function(b){return !adminGenreNames(b.genre).some(function(x){return x.trim();});});
+  var stats='<div class="card"><div class="card-hd"><h3>Danh mục thể loại</h3><span class="right">'+esc(String(used.length))+' thể loại · '+esc(String(usedTotal))+'/'+esc(String(state.books.length))+' bộ có thể loại</span></div><div class="card-bd stack">'+
+    '<p class="sm mut" style="margin:0">Thể loại là <b>chữ tự do</b>: ô này và ô Thể loại của từng bộ đều nhận tên MỚI, không giới hạn ở danh sách gợi ý.</p>'+
+    '<div class="row wrap"><span class="tag"><b>Chữ lệch</b> '+esc(String(state.genreVariants||0))+'</span>'+
+    '<span class="tag"><b>Bộ chưa phân loại</b> '+esc(String(unassigned))+'</span>'+
+    '<span class="grow"></span><button class="btn sm" data-act="genre-save">'+icon('check','s')+'Lưu danh mục lên KV</button></div>'+
+    field('Thể loại trong danh mục','gf-new',list.join(', '),{ph:'Ngôn tình, Trinh thám…',hint:'Phẩy ngăn cách. Tên chưa bộ nào dùng vẫn được giữ.'})+
+    '</div></div>';
+  var rows=used.length?used.map(function(g){
+    return '<tr><td><b>'+esc(g.name)+'</b></td>'+
+      '<td style="text-align:right" class="sm">'+esc(String(g.c))+'</td>'+
+      '<td class="sm mut">'+esc(g.books.slice(0,3).join(', '))+(g.books.length>3?' …':'')+'</td>'+
+      '<td style="text-align:right" class="row"><button class="btn sm ghost" data-act="genre-rename" data-id="'+esc(g.name)+'">Đổi tên</button>'+
+      '<button class="btn sm ghost" data-act="genre-drop" data-id="'+esc(g.name)+'">Bỏ</button></td></tr>';
+  }).join(''):'<tr><td colspan="4" class="sm mut">Chưa bộ nào có thể loại.</td></tr>';
+  var table='<div class="card mt"><div class="card-hd"><h3>Đang dùng trong thư viện</h3><span class="right">đếm từ KV</span></div><div class="card-bd">'+
+    '<div class="table-wrap" style="border-radius:8px"><table><thead><tr><th>Thể loại</th><th style="text-align:right">Bộ</th><th>Tên bộ</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '</div></div>';
+  /* bộ chưa phân loại: một dòng + lối sang Thư viện, không liệt kê từng bộ
+     (bảng dài làm tab nặng thêm gần 1 kB gzip mà thông tin đã có ở Thư viện) */
+  var miss=missing.length?'<p class="sm mut mt" style="margin:12px 0 0"> '+esc(String(missing.length))+' bộ chưa có thể loại — không lên <b>/the-loai/</b>. <a href="#/thu-vien" data-act="go" data-id="thu-vien">Mở Thư viện</a></p>':'';
+  return stats+table+miss;
 }
 
 /* ---------- 8 · Phiếu bầu ---------- */
@@ -3097,7 +3157,7 @@ function selectBook(id){
 
 const BODY = {
   dashboard:dashboardHTML,'thu-vien':libraryHTML,'them-bo':newBookHTML,'sua-bo':editBookHTML,
-  'chuong':function(){return chapterEditorHTML();},'binh-luan':commentsHTML,'bao-loi':reportsHTML,
+  'chuong':function(){return chapterEditorHTML();},'the-loai':genresAdminHTML,'binh-luan':commentsHTML,'bao-loi':reportsHTML,
   'phieu-bau':votesHTML,'homepage-cms':homepageHTML,
   'thong-ke':statsHTML,'kiem-tra-du-lieu':doctorHTML,'nhat-ky':logsHTML,'cai-dat':settingsHTML
 };

@@ -98,7 +98,17 @@ ok(/if \(STARTED\) return; STARTED = true;\s*\n\s*clearPrototypeSeed\(\);\s*\n\s
   'clearPrototypeSeed() chạy TRƯỚC window.render() đầu tiên trong boot()');
 ok(/S\.demoOpen = false;/.test(real) && /panel\.hidden = true/.test(real),
   'mỗi lần render ép bảng demo đóng + rỗng');
-ok(/clearPrototypeSeed\(\);/.test(real.slice(real.indexOf('function hydrate(reg)'), real.indexOf('function hydrate(reg)') + 900)),
+/* 08/12/2026: hydrate() nay có thêm syncGenreState() ở đầu (danh mục thể loại)
+   ⇒ cửa sổ 900 ký tự không còn phủ tới chỗ gọi clearPrototypeSeed(); nới cửa
+   sổ và cắt ở hàm KẾ TIẾP thay vì độ dài cứng. */
+const HYDRATE_END = (() => {
+  const a = real.indexOf('function hydrate(reg)');
+  /* hàm KẾ TIẾP ở cấp ngoài cùng (thụt 2 dấu cách) — không bắt callback
+     `function (m) {` nằm trong thân hydrate */
+  const b = real.indexOf('\n  function ', a + 10);
+  return b > a ? b : a + 2000;
+})();
+ok(/function hydrate\(reg\)[\s\S]*clearPrototypeSeed\(\);/.test(real.slice(real.indexOf('function hydrate(reg)'), HYDRATE_END)),
   'hydrate() vẫn gọi clearPrototypeSeed() (no-op, không dọn mất dữ liệu thật)');
 ok(!/request header/i.test(real) && /var headers = \{\};/.test(real),
   'giữ nguyên fix preflight vòng 10: không gửi custom request header');
@@ -131,8 +141,8 @@ function firstBad(s) {
   return null;
 }
 
-const TABS = ['dashboard', 'thu-vien', 'them-bo', 'sua-bo', 'chuong', 'binh-luan',
-  'bao-loi', 'phieu-bau', 'homepage-cms', 'thong-ke', 'kiem-tra-du-lieu',
+const TABS = ['dashboard', 'thu-vien', 'them-bo', 'sua-bo', 'chuong', 'the-loai',
+  'binh-luan', 'bao-loi', 'phieu-bau', 'homepage-cms', 'thong-ke', 'kiem-tra-du-lieu',
   'nhat-ky', 'cai-dat'];
 
 function buildDom(online) {
@@ -231,7 +241,7 @@ async function runMode(online) {
 
   const before = bad.length;
   TABS.forEach(t => { S.route = t; w.render(); scanRoots(D, w, tag + ' · tab ' + t); });
-  ok(bad.length === before, tag + ': 13 tab sạch dấu vết prototype (' + (bad.length - before) + ' lỗi)');
+  ok(bad.length === before, tag + ': 14 tab sạch dấu vết prototype (' + (bad.length - before) + ' lỗi)');
 
   ['loading', 'error', 'empty'].forEach(mode => {
     S.modes = {}; TABS.forEach(t => S.modes[t] = mode);

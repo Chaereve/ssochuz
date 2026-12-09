@@ -19,7 +19,7 @@
        Phiếu bầu chỉ hỏi voters của 5 bộ đầu; Thư viện 8 bộ/trang.
 
    Bài này khoá 3 tầng: (1) nguồn phát hành + lớp KV thật, (2) DOM online với
-   registry 67 bộ: 13 tab 0 lỗi JS, mọi select đủ bộ, Homepage CMS hiện đúng
+   registry 67 bộ: 14 tab 0 lỗi JS, mọi select đủ bộ, Homepage CMS hiện đúng
    slug/tên/12 lựa chọn, bấm Lưu thật và soi body PUT /api/registry, (3) DOM
    chưa cấu hình không vỡ + prototype vẫn là bản thiết kế.
 
@@ -143,7 +143,7 @@ function build(online) {
   return { w, D, dom, errs, puts };
 }
 
-const TABS = ['dashboard','thu-vien','them-bo','sua-bo','chuong','binh-luan',
+const TABS = ['dashboard','thu-vien','them-bo','sua-bo','chuong','the-loai','binh-luan',
   'bao-loi','phieu-bau','homepage-cms','thong-ke','kiem-tra-du-lieu','nhat-ky','cai-dat'];
 
 function fire(el, type) {
@@ -172,7 +172,7 @@ async function main() {
   ok(S && S.schedule.every(function (x) { return x.c === ''; }),
     'ONLINE: ghi chú dòng lịch rỗng đúng KV (trước bị nhầm thành tên bộ)');
 
-  /* 13 tab: không lỗi JS, view không trống */
+  /* 14 tab: không lỗi JS, view không trống */
   TABS.forEach(function (tab) {
     const before = errs.length;
     try { S.route = tab; w.render(); } catch (e) { errs.push(tab + ': ' + e.message); }

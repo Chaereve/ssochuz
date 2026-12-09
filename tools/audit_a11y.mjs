@@ -325,8 +325,14 @@ function gzipSize(relPath) {
          chỗ (sidebar + màn đăng nhập) — nằm gọn trong mức 138 đã mở ở mốc
          trên. Ảnh KHÔNG tính vào payload (cache riêng, cùng chính sách với
          woff2 ở trên); đã rút chú thích ở mockup + admin.css để bù phần
-         <img> thêm vào. Trang ĐỌC không đổi. */
-      maxGzipKb: 138,
+         <img> thêm vào. Trang ĐỌC không đổi.
+         08/12/2026 · 138 → 141 kB: tab THỂ LOẠI (danh mục thể loại dùng
+         chung — thêm thể loại ngoài danh sách gợi ý, đổi tên để gộp chữ
+         lệch). Đã TỐI ƯU trước khi nới: bỏ hẳn card “bộ chưa có thể loại”
+         dạng lưới nút (thay bằng một dòng + lối sang Thư viện), rút chú
+         thích, gộp câu ⇒ thêm thực tế 1,9 kB gzip cho cả tab mới và phần
+         danh mục trong popup gợi ý thể loại. Trang ĐỌC không đổi. */
+      maxGzipKb: 141,
     },
   };
   const payloadSummary = {};

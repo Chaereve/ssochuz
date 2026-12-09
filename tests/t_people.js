@@ -172,6 +172,33 @@ const byCount = (lib, f) => {
       'không link nào được gộp nhiều couple bằng dấu phẩy (thấy ' + JSON.stringify(qs) + ')');
   }
 
+  /* ---------- G3. link CŨ ghép cả chuỗi couple vẫn phải ra đúng bộ ----------
+     Ảnh chủ trang báo: /couple/?q=waifah-x-tonkhaw-yoghurt-x-pang (slug của CẢ
+     chuỗi “Waifah x Tonkhaw, Yoghurt x Pang”) ⇒ trang in “Không tìm thấy … —
+     hiện tất cả couple”. Link đó do bản cũ sinh ra nhưng vẫn nằm trong bookmark
+     và bài đăng ngoài site, nên trang phải TỰ HIỂU: q khớp (bỏ dấu phân cách)
+     với chuỗi couple của một bộ ⇒ vẽ ĐÚNG các cặp của bộ đó, không có banner. */
+  if (multi.length) {
+    const m1 = multi[multi.length - 1];
+    const cs1 = m1.couples || String(m1.couple).split(',').map(x => x.trim()).filter(Boolean);
+    const pg = page('couple/index.html', { url: 'https://ssochuz.pages.dev/couple/', fetch: dataFetch() });
+    await wait(1000);
+    const joined = pg.win.CZ.slugify(cs1.join(', '));
+    const pj = page('couple/index.html', {
+      url: 'https://ssochuz.pages.dev/couple/?q=' + encodeURIComponent(joined),
+      fetch: dataFetch(),
+    });
+    await wait(1000);
+    out.errors4 = pj.errors.slice(0, 5);
+    const grid = pj.doc.querySelector('#ppGrid');
+    ok(!/Không tìm thấy/.test(grid.textContent),
+      'link ghép cả chuỗi couple KHÔNG được báo "Không tìm thấy" (thấy: ' + JSON.stringify(grid.textContent.slice(0, 90)) + ')');
+    const title = pj.doc.querySelector('#ppTitle').textContent;
+    ok(cs1.every(c => title.includes(c)),
+      'tiêu đề phải nêu đủ các cặp của bộ ' + m1.slug + ' (thấy: ' + JSON.stringify(title) + ')');
+    ok(pj.doc.querySelectorAll('#ppGrid .cardwrap').length >= 1, 'phải vẽ được truyện của bộ đó');
+  }
+
   /* ---------- H. link từ bộ lọc thư viện ---------- */
   /* Thanh lọc thư viện (bản D1) bỏ ô chọn tác giả/couple — mỗi couple chỉ có
      tối đa 2 bộ nên danh sách dài không giúp gì. Liên kết chia sẻ ?author=…

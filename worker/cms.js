@@ -1524,6 +1524,28 @@ const REG_LIMIT = {
   genre: 60,
   status: 40,
 };
+/* Thể loại là MẢNG chuỗi trong registry (admin-real.js ghi out.genre = [...]),
+   nhưng bản dọn dòng cũ chỉ nhận kiểu chuỗi ⇒ MỌI lần ghi registry đều coi
+   `genre: ["Ngôn tình"]` là "kiểu hỏng", xoá sạch thể loại của bộ và đếm vào
+   `fixed`. Đó là lý do chủ trang nhập thể loại xong vẫn thấy trống. Nay nhận
+   cả hai dạng: mảng ⇒ cắt từng phần theo REG_LIMIT.genre (tối đa 12 phần, bỏ
+   phần rỗng/trùng), chuỗi ⇒ giữ như cũ (bản cũ trong KV vẫn đọc được). */
+const GENRE_MAX_ITEMS = 12;
+function regGenre(v) {
+  if (Array.isArray(v)) {
+    const out = [];
+    for (const part of v) {
+      const s = regStr(part, REG_LIMIT.genre);
+      if (!s) continue;
+      const k = s.toLowerCase();
+      if (out.some((x) => x.toLowerCase() === k)) continue;
+      out.push(s);
+      if (out.length >= GENRE_MAX_ITEMS) break;
+    }
+    return out;
+  }
+  return regStr(v, REG_LIMIT.genre);
+}
 function regStr(v, max) {
   if (v === null || v === undefined) return null;
   let s;
@@ -1545,8 +1567,16 @@ function registryRowFix(m, fixes) {
      các trường phụ thiếu thì bỏ hẳn) — TUYỆT ĐỐI không bỏ cả bộ vì một trường */
   ['slug', 'title', 'author', 'cover', 'countLabel', 'genre', 'status'].forEach((k) => {
     if (!(k in m)) return;
-    const s = regStr(m[k], REG_LIMIT[k]);
+    const s = k === 'genre' ? regGenre(m[k]) : regStr(m[k], REG_LIMIT[k]);
     if (s === null) { fixes.push(k); delete m[k]; return; }   // kiểu hỏng
+    if (k === 'genre') {
+      /* mảng rỗng ⇒ bỏ khoá (đừng để `genre: []` nằm lại trong KV); so sánh
+         theo nội dung chứ không theo địa chỉ mảng, kẻo lần đọc nào cũng báo
+         "đã sửa" trong /api/health. */
+      if (!s.length) { fixes.push(k); delete m[k]; return; }
+      if (JSON.stringify(s) !== JSON.stringify(m[k])) { fixes.push(k); m[k] = s; }
+      return;
+    }
     if (s !== m[k]) { fixes.push(k); m[k] = s; }              // cắt/normalize
   });
   if (!m.slug) return null;

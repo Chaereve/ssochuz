@@ -114,7 +114,10 @@ for (const f of files) {
    + bảng rà soát phụ thuộc Supabase — toàn chữ giải thích cho chủ trang, không
    phải trang trí. Đã rút 3 câu dài trước khi nới: phần tăng thực tế ~600 ký tự
    thay vì ~1200. Ngân sách này chỉ áp cho CHỮ trong /admin, không áp trang đọc. */
-ok(tot <= 39000, 'ngân sách chữ admin: thấy ' + tot + ' ký tự, trần 39000 (sau đợt gọn 38276)');
+/* 08/12/2026: 39000 → 40300. Tab THỂ LOẠI (danh mục thể loại dùng chung) là
+   chữ hướng dẫn thật cho chủ trang, không phải trang trí; đã rút chú thích và
+   bỏ card liệt kê “bộ chưa có thể loại” trước khi nới. */
+ok(tot <= 40300, 'ngân sách chữ admin: thấy ' + tot + ' ký tự, trần 40300 (sau đợt gọn 38276)');
 
 /* ---------- 4. bảng thay thế phải là JSON lành lặn ---------- */
 /* (các mục "from" áp TUẦN TỰ lên bản đang sinh, có mục trỏ vào chữ do mục trước
@@ -126,6 +129,6 @@ ok(Array.isArray(rep) && rep.length >= 140 && rep.every((r) => 'from' in r && 't
 console.log(JSON.stringify({
   errors: loi,
   chars: tot,
-  checked: 'câu rút gọn có mặt trong admin.html sinh ra, câu dài dòng biến mất, sentinel giữ nguyên, ngân sách chữ ≤39000, bảng thay thế lành lặn'
+  checked: 'câu rút gọn có mặt trong admin.html sinh ra, câu dài dòng biến mất, sentinel giữ nguyên, ngân sách chữ ≤40300, bảng thay thế lành lặn'
 }, null, 1));
 process.exit(loi ? 1 : 0);

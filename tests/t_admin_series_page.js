@@ -111,7 +111,7 @@ function build(online) {
 }
 const fire = (el, t) => el.dispatchEvent(new el.ownerDocument.defaultView.Event(t, { bubbles: true }));
 const TABS = ['dashboard','thu-vien','them-bo','sua-bo','chuong','binh-luan',
-  'bao-loi','phieu-bau','homepage-cms','thong-ke','kiem-tra-du-lieu','nhat-ky','cai-dat'];
+  'the-loai','bao-loi','phieu-bau','homepage-cms','thong-ke','kiem-tra-du-lieu','nhat-ky','cai-dat'];
 
 async function main() {
   /* ------------------------------------------------------ ONLINE · KV 67 BỘ */

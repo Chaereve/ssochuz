@@ -64,13 +64,28 @@
     });
     return out.sort(az);
   }
-  /* khớp tên chính xác trước (không phân biệt hoa/thường), rồi tới slug */
-  function findName(lib, q) {
-    var names = allNames(lib), ql = q.toLowerCase();
-    var hit = names.filter(function (x) { return x.toLowerCase() === ql; })[0];
-    if (hit) return hit;
-    var qs = CZ.slugify(q);
-    return names.filter(function (x) { return CZ.slugify(x) === qs; })[0] || '';
+  /* so khớp "không còn dấu phân cách": waifah_x_tonkhaw = waifah-x-tonkhaw */
+  function compact(s) { return CZ.slugify(s).replace(/-/g, ''); }
+  /* Tìm MỘT hoặc NHIỀU tên từ ?q=.
+     1. khớp tên nguyên bản (không phân biệt hoa/thường), rồi tới slug, rồi tới
+        dạng bỏ hết dấu phân cách.
+     2. 10/12/2026 — link cũ/ngoài site còn dùng ?q=<ghép toàn bộ couples>, vd
+        “waifah-x-tonkhaw-yoghurt-x-pang” (đúng ảnh chủ trang báo: trang báo
+        “Không tìm thấy … — hiện tất cả couple”). Đó là slug của CẢ chuỗi couple
+        của một bộ, không phải tên một cặp. Nay nhận ra: nếu q (bỏ dấu phân
+        cách) trùng khít chuỗi couple của một bộ thì trả về TẤT CẢ các cặp của
+        bộ đó, để trang vẽ hai cặp thay vì báo không tìm thấy. */
+  function findNames(lib, q) {
+    var names = allNames(lib), ql = q.toLowerCase(), qs = CZ.slugify(q), qc = compact(q);
+    var hit = names.filter(function (x) { return x.toLowerCase() === ql; })[0]
+      || names.filter(function (x) { return CZ.slugify(x) === qs; })[0]
+      || names.filter(function (x) { return compact(x) === qc; })[0];
+    if (hit) return [hit];
+    for (var i = 0; i < lib.length; i++) {
+      var cs = fields(lib[i]);
+      if (cs.length > 1 && compact(cs.join(' ')) === qc) return cs;
+    }
+    return [];
   }
   function personURL(name) { return kindPath() + '?q=' + encodeURIComponent(CZ.slugify(name)); }
   /* "3 truyện · 2 hoàn thành · 1 đang cập nhật" */
@@ -184,7 +199,12 @@
       };
     });
   }
-  function renderOne(name) {
+  /* names = một hoặc nhiều tên (nhiều tên khi ?q= là slug ghép của cả nhóm
+     couple của một bộ — xem findNames()). Tiêu đề khi đó nối bằng “ · ” thay vì
+     rơi về danh sách + banner “Không tìm thấy”. */
+  function renderOne(names) {
+    if (typeof names === 'string') names = [names];
+    var name = names.join(' · ');
     /* trang một người thì cả ô lọc lẫn nút sắp xếp đều vô nghĩa (danh sách dưới này
        là truyện, không phải người) — ẩn cả hai, để dành chỗ cho dòng trạng thái */
     var w = document.querySelector('#ppQWrap'), s = document.querySelector('#ppSort');
@@ -197,7 +217,9 @@
     if (h2) h2.removeAttribute('hidden');
     var g1 = document.querySelector('#ppGrid');
     if (g1) g1.classList.remove('pgrid');
-    var lib = CZ.lib().filter(function (n) { return fields(n).indexOf(name) >= 0 || field(n) === name; });
+    var lib = CZ.lib().filter(function (n) {
+      return names.some(function (nm) { return fields(n).indexOf(nm) >= 0 || field(n) === nm; });
+    });
     lib.sort(function (a, b) { return String(b.updated || '').localeCompare(String(a.updated || '')); });
     document.querySelector('#crumb').innerHTML = '<a href="/">Trang chủ</a> <span>›</span> ' +
       '<a href="/#thu-vien">Thư viện</a> <span>›</span> ' +
@@ -320,8 +342,8 @@
     if (!lib.length) { paintFail(); return; }
     healed = false;
     if (!q) { renderAll(''); return; }
-    var name = findName(lib, q);
-    if (name) renderOne(name);
+    var names = findNames(lib, q);
+    if (names.length) renderOne(names);
     else renderAll(q);
   }
   function init(kind) {
