@@ -219,6 +219,34 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
     eq('registry/GET có 2 bộ', r.body && (r.body.lib || []).length, 2);
     ck('registry/GET etag không phải chữ "undefined"', r.headers.get('etag') !== 'undefined', r.headers.get('etag'), 'etag hợp lệ hoặc trống');
   }
+  /* ---------- 4b. THỂ LOẠI dạng MẢNG phải SỐNG QUA lần ghi (08/12/2026) ----------
+     admin-real.js ghi `genre = ['Ngôn tình', …]`, nhưng lớp dọn dòng của Worker
+     chỉ nhận kiểu CHUỖI ⇒ mọi lần lưu registry đều coi mảng là "kiểu hỏng", xoá
+     sạch thể loại của bộ và đếm vào `fixed`. Chủ trang nhập thể loại xong vẫn
+     thấy trống. Bài này khoá đúng hành vi đó ở cửa ghi duy nhất của registry. */
+  {
+    const G = { rev: '2026-12-08g', lib: [
+      { title: 'Có thể loại', slug: 'co-the-loai', author: 'A', couple: 'B x C', year: '2026', status: 'Hoàn thành', chapters: 1, countLabel: '1/1', updated: '2026-12-08', genre: ['Ngôn tình', 'Học đường'] },
+      { title: 'Một chuỗi', slug: 'mot-chuoi', author: 'A', couple: 'D x E', year: '2026', status: 'Hoàn thành', chapters: 1, countLabel: '1/1', updated: '2026-12-08', genre: 'Bí ẩn' },
+      { title: 'Mảng rỗng', slug: 'mang-rong', author: 'A', couple: 'F x G', year: '2026', status: 'Hoàn thành', chapters: 1, countLabel: '1/1', updated: '2026-12-08', genre: [] },
+    ] };
+    const w = await call('PUT', '/api/registry', { body: G, headers: { 'x-admin-key': ADMIN } });
+    ck('registry/PUT mảng thể loại → ok', !!(w.body && w.body.ok === true), w.body && w.body.error, 'ok');
+    const back = await call('GET', '/api/registry', { headers: { 'x-admin-key': ADMIN } });
+    const row = (sl) => ((back.body && back.body.lib) || []).find((x) => x && x.slug === sl) || {};
+    const g1 = row('co-the-loai').genre;
+    ck('thể loại MẢNG sống qua lần ghi (không bị lớp dọn xoá)',
+      Array.isArray(g1) && g1.join('|') === 'Ngôn tình|Học đường', JSON.stringify(g1), '["Ngôn tình","Học đường"]');
+    eq('thể loại dạng CHUỖI cũ vẫn đọc được', row('mot-chuoi').genre, 'Bí ẩn');
+    ck('mảng rỗng thì bỏ hẳn khoá (không để genre: [])',
+      !Object.prototype.hasOwnProperty.call(row('mang-rong'), 'genre'), JSON.stringify(row('mang-rong').genre), 'không có khoá genre');
+    /* PUT lại y nguyên ⇒ /api/health KHÔNG được báo "đã sửa" loạn xạ vì so sánh
+       mảng theo địa chỉ; và dữ liệu phải ổn định qua nhiều lượt ghi. */
+    const h = await call('GET', '/api/health', { auth: false });
+    ck('ghi lại registry không sinh "fix" giả cho genre',
+      !(h.body && h.body.dropped && h.body.dropped.fixed > 0), JSON.stringify(h.body && h.body.dropped), 'dropped.fixed = 0');
+  }
+
   eq('book/GET chưa có → 404', (await call('GET', '/api/book/lunar-secret')).status, 404);
   {
     await call('PUT', '/api/book/lunar-secret', { body: { title: 'Lunar Secret', slug: 'lunar-secret', chapters: [{ t: 'Chương 1', html: '<p>a</p>' }] }, headers: { 'x-admin-key': ADMIN } });

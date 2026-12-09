@@ -1660,11 +1660,26 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       ? n
       : (Array.isArray(n.couples) && n.couples.length ? n.couples : String(typeof n === 'string' ? n : (n.couple || '')).split(/\s*[,;\n]+\s*/));
     var out = [], seen = {};
-    raw.forEach(function (c) {
-      var s = String(c == null ? '' : c).replace(/\s+/g, ' ').trim();
-      if (!s) return;
-      var k = s.toLowerCase();
-      if (!seen[k]) { seen[k] = 1; out.push(s); }
+    /* 10/12/2026 — "Waifah x Tonkhaw x Yoghurt x Pang" KHÔNG phải một cặp:
+       ai đó gõ ba dấu "x" liền thành một chuỗi (đúng ca trên site: bộ
+       oxytoxin hiện một couple 4 người, bốn cặp thật biến mất). Một chuỗi
+       nhiều "x" là DANH SÁCH cặp bị gõ thiếu dấu phẩy ⇒ cắt theo từng cặp.
+       Cặp thật luôn đúng hai vế, nên chỉ cắt khi số vế là CHẴN. */
+    raw.forEach(function (c0) {
+      String(c0 == null ? '' : c0)
+        .split(/\s*[,;\n]+\s*/)
+        .forEach(function (c) {
+          var parts = String(c || '').split(/\s+[x×]\s+|\s*[x×]\s*/i).filter(function (v) { return v.trim(); });
+          var pieces = (parts.length > 2 && parts.length % 2 === 0)
+            ? parts.reduce(function (acc, v, i) { if (i % 2 === 0) acc.push([v]); else acc[acc.length - 1].push(v); return acc; }, [])
+            : [parts];
+          pieces.forEach(function (pp) {
+            var s = String(pp.join(' x ') || '').replace(/\s+/g, ' ').trim();
+            if (!s) return;
+            var k = s.toLowerCase();
+            if (!seen[k]) { seen[k] = 1; out.push(s); }
+          });
+        });
     });
     return out;
   }

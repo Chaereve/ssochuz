@@ -339,7 +339,7 @@
                        liệu lịch sử) không còn bảng điều khiển demo / 13 mảng
                        SAMPLE_* / số liệu cứng / placeholder "mẫu" / mã chết mô
                        phỏng; DOM render thật ở CẢ HAI chế độ (chưa cấu hình
-                       Worker và online 67 bộ KV) quét 13 tab × 3 trạng thái ×
+                       Worker và online 67 bộ KV) quét 14 tab × 3 trạng thái ×
                        5 mode đăng nhập × popover × palette × modal với 0 lỗi JS;
                        prototype mockup vẫn là bản MẪU offline, bảng thay thế
                        tools/admin_prod_replacements.json có fail-fast
@@ -349,7 +349,7 @@
                        render đầu tiên không tự nhận Online, nhãn gọn lại.
                        121 kiểm × 4 DOM (online / quota cao / chưa cấu hình /
                        parse-time).
-     t_admin_full_data.js  Vòng 14: rà TOÀN BỘ 13 tab — mọi ô chọn bộ
+     t_admin_full_data.js  Vòng 14: rà TOÀN BỘ 14 tab — mọi ô chọn bộ
                        phải đủ 67 bộ, Homepage CMS hiện đúng 6 slug lịch
                        và 12 editorChoice, Lưu trang chủ hết lỗi khi
                        slides=[], banner/ghi chú đọc đúng KV, ảnh bìa thật
