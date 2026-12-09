@@ -34,6 +34,55 @@ def esc(s):
             .replace('"', '&quot;').replace("'", '&apos;'))
 
 
+def genre_pages():
+    """Mỗi thể loại trong registry là MỘT trang /the-loai/<slug>/ (tools/build_og.mjs
+    sinh tệp). Phải đưa vào sitemap: đó là những trang duy nhất của hệ thể loại mà
+    Google cần index; bản cũ chỉ có /?genre=<tên> (một tham số của trang chủ) nên
+    "thể loại" gần như vô hình với máy tìm.
+
+    Dùng ĐÚNG công thức slug của CZ.slugify (cz-app.js) và slugify trong
+    build_og.mjs — lệch một chỗ là sitemap trỏ 404.
+    """
+    def fold(x):
+        s = str(x or '').lower().replace('đ', 'd')
+        import unicodedata
+        s = unicodedata.normalize('NFD', s)
+        return ''.join(c for c in s if unicodedata.category(c) != 'Mn')
+
+    def slug(x):
+        s = fold(x)
+        out, dash = [], False
+        for c in s:
+            if ('a' <= c <= 'z') or ('0' <= c <= '9'):
+                if dash and out:
+                    out.append('-')
+                dash = False
+                out.append(c)
+            else:
+                dash = True
+        return ''.join(out)
+
+    reg_path = os.path.join(ROOT, 'data', 'registry.json')
+    try:
+        with open(reg_path, encoding='utf-8') as f:
+            lib = json.load(f).get('lib', [])
+    except (OSError, ValueError):
+        return []
+    seen, out = set(), []
+    for b in lib:
+        g = b.get('genre')
+        arr = g if isinstance(g, list) else (str(g).split(',') if g else [])
+        for name in arr:
+            name = ' '.join(str(name or '').split())
+            if not name:
+                continue
+            sl = slug(name)
+            if sl and sl not in seen:
+                seen.add(sl)
+                out.append(sl)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--base', default=DEFAULT_BASE, help='tên miền gốc, không có dấu / ở cuối')
@@ -62,6 +111,10 @@ def main():
     urls = [(base + '/', today, '1.0', 'daily')]
     for path, pri, freq in STATIC_PAGES:
         urls.append((base + path, content_day, pri, freq))
+    # 09/12/2026: một URL cho MỖI thể loại (/the-loai/<slug>/) — trang thật, có
+    # tiêu đề + danh sách truyện riêng; xem genre_pages() và tools/build_og.mjs.
+    for sl in genre_pages():
+        urls.append((base + '/the-loai/' + sl + '/', content_day, '0.6', 'weekly'))
     for b in lib:
         slug = b.get('slug')
         if not slug:

@@ -280,6 +280,12 @@
 /blogger-theme/*  /  301
 # slug cũ kèm đường dẫn con (link chương cũ) → slug mới
 /truyen/vuot-khoi-uong-chan-troi-endless-blue_01775777241/* /truyen/vuot-khoi-uong-chan-troi-endless-blue-01775777241/:splat 301
+# MỌI /the-loai/<thể-loại>/ chưa có tệp tĩnh (thể loại mới nhập trong quản trị,
+# chưa chạy lại `npm run og`) đều phục vụ ĐÚNG vỏ trang Thể loại; cz-genres.js
+# đọc đường dẫn rồi vẽ danh sách truyện của thể loại đó. Nhờ luật này link thể
+# loại KHÔNG BAO GIỜ 404. Đích là /the-loai/thu-muc (một THƯ MỤC có index.html),
+# KHÔNG phải tệp .html — tránh đúng vòng lặp 308 đã làm chết /truyen ngày trước.
+/the-loai/*    /the-loai/thu-muc   200
 # Lưới an toàn chung — hứng: link chương của MỌI bộ (/truyen/<slug>/chuong-N/),
 # bộ mới đã có trên KV nhưng chưa kịp deploy tệp tĩnh, và link gõ sai.
 # Trang truyện từng bộ KHÔNG trúng luật này vì khối OG ở trên đứng trước.

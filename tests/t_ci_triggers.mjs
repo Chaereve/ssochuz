@@ -81,12 +81,12 @@ files.forEach((f) => {
     f + ' phải gọi `gh workflow run ... --ref main` — CI cần chạy trên đúng nhánh main');
 
   /* chỉ gọi khi THẬT SỰ có commit: nếu không mỗi lần chạy không có gì đổi cũng
-     đẻ ra một lần kiểm thử vô ích (30 lần/tháng của mirror × 15 phút CI) */
+     đẻ ra một lần kiểm thử vô ích (30 lần/tháng của mirror × 25 phút CI) */
   ok(/pushed=yes/.test(code) && /pushed=no/.test(code),
     f + ' phải ghi `pushed=yes/no` ra $GITHUB_OUTPUT để biết lần chạy này có đẩy commit hay không');
   ok(/if:\s*steps\.commit\.outputs\.pushed\s*==\s*'yes'/.test(code),
     f + ' phải chỉ gọi Kiểm thử khi `steps.commit.outputs.pushed == \'yes\'` — '
-    + 'không có commit thì đừng đốt một lần CI 15 phút');
+    + 'không có commit thì đừng đốt một lần CI 25 phút');
 
   /* thứ tự: commit/push TRƯỚC, gọi CI SAU (gọi trước là kiểm commit cũ) */
   const iPush = code.search(/git\s+push/);

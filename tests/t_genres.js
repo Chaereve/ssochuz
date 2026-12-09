@@ -1,48 +1,81 @@
 /* ============================================================================ */
-/* tests/t_genres.js — §42: TRANG THỂ LOẠI (/the-loai/)                          */
-/*   · shell tĩnh có khối GENRES:START/END (in sẵn lúc build) + dòng phụ #gSub   */
-/*     khớp registry thật; sidebar (NAV cz-app) có mục “Thể loại” nhóm Danh sách */
-/*   · registry KHÔNG có thể loại ⇒ một dòng “chưa bộ nào được phân loại”        */
-/*   · registry có thể loại ⇒ mỗi thể loại một thẻ: tên, ĐÚNG số bộ (gộp chữ     */
-/*     hoa/thường theo CZ.fold), link /?genre=<tên>, bìa bộ mới nhất, “mới nhất”  */
-/*     là bộ mới nhất; nhiều bộ xếp trước; mục nav đang active                    */
+/* tests/t_genres.js — TRANG THỂ LOẠI (/the-loai/ + /the-loai/<slug>/)           */
+/*   Viết lại 09/12/2026 (1.26.2). Chủ trang báo hai lỗi, bài này khoá cả hai:   */
+/*     1. “Chưa hoạt động khi nhấn vào”: ô thể loại từng trỏ /?genre=<tên> ⇒     */
+/*        người đọc về ĐẦU trang chủ, lưới nằm tít dưới ⇒ bấm như không có gì.   */
+/*        Nay mỗi thể loại có TRANG RIÊNG /the-loai/<slug>/ — mở ra là thấy      */
+/*        tiêu đề, số bộ và lưới bìa truyện ngay.                                */
+/*     2. “Giao diện không phù hợp và xấu”: mục lục là lưới ô LỚN, mỗi ô chỉ     */
+/*        TÊN + số bộ (không bìa, không dòng “N bộ · mới nhất …” như thẻ tác giả)*/
+/*                                                                              */
+/*   Khoá 8 điều:                                                                */
+/*     A. vỏ chung in sẵn lúc build: khối GENRES + #gSub khớp registry, có hai  */
+/*        lớp (gIndexWrap/gOneWrap), nạp cz-genres.js đúng ?v=                  */
+/*     B. /the-loai/ = MỤC LỤC: ô .gtile lớn, mỗi ô một link /the-loai/<slug>/,  */
+/*        tên + ĐÚNG số bộ, gộp hoa/thường, nhiều bộ trước; KHÔNG bìa, KHÔNG     */
+/*        dòng “mới nhất” (đó là thẻ tác giả cũ)                                 */
+/*     C. /the-loai/<slug>/ = TRANG THỂ LOẠI: tiêu đề = tên thể loại, lưới bìa    */
+/*        truyện thật (CZ.card), số đếm đúng, slug không dấu đọc được            */
+/*     D. lọc ngay trên trang đó: Tình trạng/Năm đếm TRONG thể loại, chip hiện,   */
+/*        địa chỉ ?status= giữ khung đang xem, menu sắp xếp mở/đóng được          */
+/*     E. thể loại không tồn tại ⇒ lời nhắn + lối về mục lục, KHÔNG lưới trống    */
+/*     F. mục lục khi registry chưa có thể loại ⇒ một dòng, không ô rỗng          */
+/*     G. build_og sinh tệp tĩnh cho MỌI thể loại của registry và xoá thư mục cũ  */
+/*     H. _redirects có luật /the-loai/* → vỏ thư mục (không 404, không lặp 308)  */
 /* ============================================================================ */
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 const { page, dataFetch } = require('./mk');
 const ROOT = path.join(__dirname, '..');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const errors = [];
-const ok = (c, m) => { if (!c) errors.push(m); };
+const ok = (c, m, extra) => { if (!c) errors.push(m + (extra === undefined ? '' : ' — thấy: ' + JSON.stringify(extra))); };
+const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 (async () => {
   const out = {};
-  const shell = fs.readFileSync(path.join(ROOT, 'the-loai/index.html'), 'utf8');
-  const LIB = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/registry.json'), 'utf8')).lib;
+
+  /* ---------- A. vỏ chung in sẵn lúc build ---------- */
+  const shell = read('the-loai/index.html');
+  const shellFallback = read('the-loai/thu-muc/index.html');
+  const LIB = JSON.parse(read('data/registry.json')).lib;
   const hasGenre = LIB.some(n => n.genre && (Array.isArray(n.genre) ? n.genre.length : String(n.genre).trim()));
 
-  /* ---------- 1. shell tĩnh ---------- */
-  const m = /<!--GENRES:START-->\n([\s\S]*?)\n<!--GENRES:END-->/.exec(shell);
+  const m = /<!--GENRES:START-->\n([\s\S]*?)\n\s*<!--GENRES:END-->/.exec(shell);
   out.shell = {
     moc: !!m,
     sub: (/id="gSub"[^>]*>([^<]*)</.exec(shell) || [, ''])[1],
-    khoi: m ? m[1].trim().slice(0, 80) : '',
+    khoi: m ? m[1].trim().slice(0, 90) : '',
     title: /<title>Thể loại · ssochuz library<\/title>/.test(shell),
     desc: /name="description" content="[^"]*thể loại/i.test(shell),
     canonical: /rel="canonical" href="https:\/\/ssochuz\.pages\.dev\/the-loai\/"/.test(shell),
     css: /href="\/cz\.css\?v=\d+[a-z]\d"/.test(shell),
     js: /src="\/cz-genres\.js\?v=\d+[a-z]\d"/.test(shell),
-    lang: /<html lang="vi"/.test(shell)
+    lang: /<html lang="vi"/.test(shell),
+    haiLop: /id="gIndexWrap"/.test(shell) && /id="gOneWrap"/.test(shell),
+    listLon: /class="gindex"/.test(shell),
+    khongBia: !/class="gth"/.test(shell) && !/class="gnoimg"/.test(shell),
+    fallback: shellFallback.replace(/\s+$/, '') === shell.replace(/\s+$/, ''),
+    fallbackCanonical: /rel="canonical" href="https:\/\/ssochuz\.pages\.dev\/the-loai\/"/.test(shellFallback)
   };
   ok(out.shell.moc, 'the-loai/index.html phải có khối <!--GENRES:START-->…<!--GENRES:END--> (build_og in sẵn vào đây)');
-  ok(out.shell.title && out.shell.desc && out.shell.canonical && out.shell.lang, 'shell thiếu title/description/canonical/lang');
-  ok(out.shell.css && out.shell.js, 'shell phải nạp /cz.css và /cz-genres.js với ?v=');
-  if (!hasGenre) ok(/chưa bộ nào được phân loại/i.test(out.shell.khoi) && /chưa có thể loại nào/i.test(out.shell.sub),
-    'registry thật chưa có thể loại ⇒ khối tĩnh phải là dòng trống + #gSub “Chưa có thể loại nào…” (chạy npm run og) — thấy ' + JSON.stringify(out.shell));
-  else ok(/class="gcard"/.test(out.shell.khoi), 'registry đã có thể loại ⇒ khối tĩnh phải in sẵn thẻ (chạy npm run og)');
+  ok(out.shell.title && out.shell.desc && out.shell.canonical && out.shell.lang, 'shell thiếu title/description/canonical/lang', out.shell);
+  ok(out.shell.css && out.shell.js, 'shell phải nạp /cz.css và /cz-genres.js với ?v=', out.shell);
+  ok(out.shell.haiLop, 'vỏ phải có CẢ HAI lớp #gIndexWrap (mục lục) và #gOneWrap (một thể loại) — cz-genres.js ẩn/hiện theo đường dẫn', out.shell);
+  ok(out.shell.listLon, 'mục lục phải dùng lưới ô lớn .gindex (không còn .glist của thẻ tác giả)');
+  ok(out.shell.khongBia, 'mục lục KHÔNG được vẽ bìa (.gth/.gnoimg) — ô thể loại chỉ có tên + số bộ (chủ trang chọn kiểu này)');
+  ok(out.shell.fallback && out.shell.fallbackCanonical,
+    'the-loai/thu-muc/index.html phải là bản sao vỏ mục lục (đích của luật /the-loai/*), canonical trỏ về /the-loai/');
+  if (!hasGenre) {
+    ok(/chưa bộ nào được phân loại/i.test(out.shell.khoi) && /chưa có thể loại nào/i.test(out.shell.sub),
+      'registry thật chưa có thể loại ⇒ khối tĩnh phải là dòng trống + #gSub “Chưa có thể loại nào…” (chạy npm run og)', out.shell);
+  } else {
+    ok(/class="gtile"/.test(out.shell.khoi), 'registry đã có thể loại ⇒ khối tĩnh phải in sẵn ô .gtile (chạy npm run og)', out.shell);
+  }
 
-  /* ---------- 2. registry thật (hiện chưa có thể loại) ---------- */
+  /* ---------- B. mục lục với registry THẬT ---------- */
   const p0 = page('the-loai/index.html', { url: 'https://ssochuz.pages.dev/the-loai/', fetch: dataFetch() });
   await wait(900);
   const d0 = p0.doc;
@@ -50,69 +83,249 @@ const ok = (c, m) => { if (!c) errors.push(m); };
     loi: p0.errors.slice(0, 3),
     dong: [...d0.querySelectorAll('#genreList li')].map(li => li.className + '|' + li.textContent.trim().replace(/\s+/g, ' ')).slice(0, 3),
     sub: (d0.querySelector('#gSub') || {}).textContent,
+    ixHien: !!(d0.querySelector('#gIndexWrap') || {}).hidden === false,
+    oneAn: !!d0.querySelector('#gOneWrap').hidden,
     nav: !!d0.querySelector('#czNav a[data-k="genres"][href="/the-loai/"]'),
-    navNhom: ((d0.querySelector('#czNav a[data-k="genres"]') || {}).closest ? d0.querySelector('#czNav a[data-k="genres"]').closest('.nav-grp') : null) ? (d0.querySelector('#czNav a[data-k="genres"]').closest('.nav-grp').querySelector('.nav-cap') || {}).textContent : '',
+    navNhom: (d0.querySelector('#czNav a[data-k="genres"]') || {}).closest
+      ? (d0.querySelector('#czNav a[data-k="genres"]').closest('.nav-grp').querySelector('.nav-cap') || {}).textContent : '',
     navOn: !!d0.querySelector('#czNav a[data-k="genres"].on[aria-current="page"]'),
     hdr: !!d0.querySelector('#hdr nav, #hdr [role="banner"], #hdr a'),
     ftr: !!d0.querySelector('#ftr a'),
     h1: (d0.querySelector('h1') || {}).textContent
   };
   ok(out.rong.loi.length === 0, 'trang chạy không lỗi JS: ' + out.rong.loi.join(' | '));
+  ok(out.rong.ixHien && out.rong.oneAn, '/the-loai/ phải hiện lớp MỤC LỤC và ẩn lớp MỘT THỂ LOẠI', out.rong);
   ok(out.rong.nav && out.rong.navOn, 'sidebar phải có mục “Thể loại” → /the-loai/ và đang active (aria-current) ở chính trang này');
-  ok(out.rong.navNhom === 'Danh sách', 'mục Thể loại thuộc nhóm “Danh sách” (thấy “' + out.rong.navNhom + '”)');
-  ok(out.rong.hdr && out.rong.ftr && out.rong.h1 === 'Thể loại', 'có header/footer từ mountShell và đúng một h1 “Thể loại”');
-  if (!hasGenre) ok(out.rong.dong.length === 1 && /^gempty\|/.test(out.rong.dong[0]) && /chưa có thể loại nào/i.test(out.rong.sub || ''),
-    'chưa có thể loại ⇒ một dòng trống, không lưới ô rỗng (thấy ' + JSON.stringify(out.rong.dong) + ')');
+  ok(out.rong.navNhom === 'Danh sách', 'mục Thể loại thuộc nhóm “Danh sách”', out.rong.navNhom);
+  ok(out.rong.hdr && out.rong.ftr && out.rong.h1 === 'Thể loại', 'có header/footer từ mountShell và đúng một h1 “Thể loại”', out.rong);
+  if (!hasGenre) {
+    ok(out.rong.dong.length === 1 && /^gempty\|/.test(out.rong.dong[0]) && /chưa có thể loại nào/i.test(out.rong.sub || ''),
+      'chưa có thể loại ⇒ một dòng trống, không lưới ô rỗng', out.rong.dong);
+  }
   p0.win.close();
 
-  /* ---------- 3. registry trồng thể loại ---------- */
-  const reg = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/registry.json'), 'utf8'));
-  const byNew = reg.lib.filter(n => parseInt(n.chapters, 10) > 0).sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')));
+  /* ---------- C. registry TRỒNG thể loại: ô mục lục + trang từng thể loại ---------- */
+  const reg = JSON.parse(read('data/registry.json'));
+  const byNew = reg.lib.filter(n => parseInt(n.chapters, 10) > 0)
+    .sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')));
   const pick = i => byNew[i] || reg.lib[i];
-  /* “Học đường” và “học đường” phải gộp làm một; “Ngôn tình” 3 bộ xếp trước “Hài hước” 1 bộ */
+  /* “Học đường” và “học đường” phải gộp làm một; “Ngôn tình” 3 bộ xếp trước “Hài hước” 1 bộ;
+     “Tình yêu sét đánh” để thử slug nhiều dấu */
   pick(0).genre = ['Ngôn tình', 'Học đường'];
   pick(1).genre = ['ngôn tình', 'học đường'];
   pick(2).genre = 'Ngôn tình, Hài hước';
   pick(3).genre = ['Hài hước'];
-  pick(4).genre = '';
+  pick(4).genre = ['Tình yêu sét đánh'];
+  pick(5).genre = '';
   const base = dataFetch({ slides: 2 });
   const fetchG = (url, opt) => String(url).includes('/data/registry.json')
     ? Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(reg), text: () => Promise.resolve(JSON.stringify(reg)) })
     : base(url, opt);
+
   const p1 = page('the-loai/index.html', { url: 'https://ssochuz.pages.dev/the-loai/', fetch: fetchG });
   await wait(900);
   const d1 = p1.doc;
-  const cards = [...d1.querySelectorAll('#genreList a.gcard')];
-  out.co = {
+  const tiles = [...d1.querySelectorAll('#genreList a.gtile')];
+  out.oi = {
     loi: p1.errors.slice(0, 3),
     sub: (d1.querySelector('#gSub') || {}).textContent,
-    the: cards.map(a => ({
+    the: tiles.map(a => ({
       ten: (a.querySelector('b') || {}).textContent,
-      n: ((a.querySelector('.gmeta .n') || {}).textContent || ''),
-      meta: ((a.querySelector('.gmeta') || {}).textContent || '').replace(/\s+/g, ' ').trim(),
+      n: ((a.querySelector('.c .n') || {}).textContent || ''),
+      meta: (a.querySelector('.c') || {}).textContent,
       href: a.getAttribute('href'),
-      bia: !!a.querySelector('.gth img'),
-      khoi: !!a.querySelector('.gnoimg'),
-      title: a.getAttribute('title')
+      title: a.getAttribute('title'),
+      bia: !!a.querySelector('img, .gth, .gnoimg'),
+      moiNhat: /mới nhất/.test(a.textContent)
     }))
   };
-  const t = out.co.the;
-  ok(out.co.loi.length === 0, 'trang (có thể loại) chạy không lỗi JS: ' + out.co.loi.join(' | '));
-  ok(t.length === 3, 'ba thể loại sau khi gộp chữ hoa/thường (thấy ' + t.length + '): ' + t.map(x => x.ten).join('|'));
-  ok(t[0] && t[0].ten === 'Ngôn tình' && t[0].n === '3', '“Ngôn tình” (3 bộ, kể cả “ngôn tình”) xếp trước, đúng số: ' + JSON.stringify(t[0]));
+  const t = out.oi.the;
+  ok(out.oi.loi.length === 0, 'mục lục (có thể loại) chạy không lỗi JS: ' + out.oi.loi.join(' | '));
+  ok(t.length === 4, 'bốn thể loại sau khi gộp chữ hoa/thường (thấy ' + t.length + ')', t.map(x => x.ten));
+  ok(t[0] && t[0].ten === 'Ngôn tình' && t[0].n === '3', '“Ngôn tình” (3 bộ, kể cả “ngôn tình”) xếp trước, đúng số', t[0]);
   const byName = n => t.find(x => x.ten === n);
-  ok(byName('Học đường') && byName('Học đường').n === '2', '“Học đường” gộp với “học đường” thành 2 bộ: ' + JSON.stringify(byName('Học đường')));
-  ok(byName('Hài hước') && byName('Hài hước').n === '2', '“Hài hước” 2 bộ (mảng lẫn chuỗi “A, B”): ' + JSON.stringify(byName('Hài hước')));
-  ok(t.map(x => x.ten).join('|') === 'Ngôn tình|Hài hước|Học đường', 'nhiều bộ xếp trước, cùng số thì theo tên tiếng Việt: ' + t.map(x => x.ten).join('|'));
-  ok(t.every(x => x.href === '/?genre=' + encodeURIComponent(x.ten)), 'mỗi thẻ là link /?genre=<tên>: ' + t.map(x => x.href).join(' '));
-  ok(t.every(x => /mới nhất /.test(x.meta)), 'dòng phụ phải kèm “mới nhất <bộ mới nhất>”: ' + t.map(x => x.meta).join(' | '));
-  ok(t[0] && t[0].bia && /mới nhất /.test(t[0].meta) && (t[0].meta.indexOf(pick(0).title) >= 0 || t[0].meta.indexOf(pick(1).title) >= 0 || t[0].meta.indexOf(pick(2).title) >= 0),
-    'thẻ có bìa 40×60 của bộ mới nhất có ảnh + “mới nhất” là tên bộ mới nhất: ' + JSON.stringify(t[0]));
-  ok(/^3 thể loại · \d+ bộ truyện/.test(out.co.sub || ''), '#gSub đếm “3 thể loại · N bộ truyện…” (thấy ' + out.co.sub + ')');
+  ok(byName('Học đường') && byName('Học đường').n === '2', '“Học đường” gộp với “học đường” thành 2 bộ', byName('Học đường'));
+  ok(byName('Hài hước') && byName('Hài hước').n === '2', '“Hài hước” 2 bộ (mảng lẫn chuỗi “A, B”)', byName('Hài hước'));
+  ok(t.map(x => x.ten).join('|') === 'Ngôn tình|Hài hước|Học đường|Tình yêu sét đánh',
+    'nhiều bộ xếp trước, cùng số thì theo tên tiếng Việt', t.map(x => x.ten).join('|'));
+  ok(t.every(x => /^\/the-loai\/[a-z0-9-]+\/$/.test(x.href)), 'mỗi ô là link TRANG RIÊNG /the-loai/<slug>/ (không còn /?genre=…)', t.map(x => x.href));
+  ok(byName('Tình yêu sét đánh') && byName('Tình yêu sét đánh').href === '/the-loai/tinh-yeu-set-danh/',
+    'slug bỏ dấu đúng cho tên nhiều dấu', byName('Tình yêu sét đánh'));
+  ok(t.every(x => !x.bia), 'ô mục lục không được có bìa', t.map(x => x.bia));
+  ok(t.every(x => !x.moiNhat), 'ô mục lục không được có dòng “mới nhất …” (đó là thẻ tác giả của bản cũ)', t.map(x => x.meta));
+  ok(t.every(x => /^Xem \d+ truyện thể loại /.test(x.title || '')), 'title của ô phải nói rõ “Xem N truyện thể loại …”', t.map(x => x.title));
+  ok(/^4 thể loại · \d+ bộ truyện/.test(out.oi.sub || ''), '#gSub đếm “4 thể loại · N bộ truyện…”', out.oi.sub);
   ok(d1.querySelectorAll('#genreList .gempty').length === 0, 'có thể loại thì không còn dòng trống');
   p1.win.close();
 
-  out.errors = errors.slice(0, 8);
+  /* ---------- D. trang MỘT thể loại: tiêu đề, lưới truyện, số đếm, slug ---------- */
+  const p2 = page('the-loai/thu-muc/index.html', { url: 'https://ssochuz.pages.dev/the-loai/ngon-tinh/', fetch: fetchG });
+  await wait(1000);
+  const d2 = p2.doc;
+  const cards = [...d2.querySelectorAll('#ppGrid .cardwrap')];
+  const ngon = reg.lib.filter(n => {
+    const g = n.genre; const arr = Array.isArray(g) ? g : (g ? String(g).split(',') : []);
+    return arr.some(x => String(x).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd') === 'ngon tinh');
+  });
+  out.mot = {
+    loi: p2.errors.slice(0, 3),
+    tieuDe: (d2.querySelector('#gTitle') || {}).textContent,
+    docTitle: p2.win.document.title,
+    sub: (d2.querySelector('#gSub') || {}).textContent,
+    cards: cards.length,
+    mongDoi: ngon.length,
+    ixAn: !!d2.querySelector('#gIndexWrap').hidden,
+    oneHien: !d2.querySelector('#gOneWrap').hidden,
+    crumb: (d2.querySelector('#crumb') || {}).textContent.replace(/\s+/g, ' ').trim(),
+    biaThat: cards.filter(c => c.querySelector('.card .th img')).length,
+    status: [...d2.querySelectorAll('#pfStatus .opt')].map(b => b.textContent.trim().replace(/\s+/g, ' ')),
+    statusAll: ((d2.querySelector('#pfStatus .opt') || {}).textContent || '').replace(/\s+/g, ' ').trim(),
+    h1: d2.querySelectorAll('h1').length
+  };
+  ok(out.mot.loi.length === 0, 'trang một thể loại chạy không lỗi JS: ' + out.mot.loi.join(' | '));
+  ok(out.mot.tieuDe === 'Ngôn tình', 'tiêu đề trang phải là TÊN thể loại', out.mot.tieuDe);
+  ok(/^Ngôn tình · Thể loại/.test(out.mot.docTitle), 'title tab phải nêu tên thể loại', out.mot.docTitle);
+  ok(out.mot.oneHien && out.mot.ixAn, 'trang một thể loại phải hiện lớp #gOneWrap và ẩn mục lục', out.mot);
+  ok(out.mot.cards === out.mot.mongDoi && out.mot.cards > 0, 'lưới phải có ĐÚNG ' + out.mot.mongDoi + ' bộ của thể loại', out.mot.cards);
+  ok(out.mot.biaThat > 0, 'lưới phải là thẻ truyện thật của thư viện (CZ.card — có bìa)', out.mot.biaThat);
+  ok(/^3 bộ truyện/.test(out.mot.sub || ''), 'dòng phụ phải đếm số bộ của thể loại', out.mot.sub);
+  ok(/Trang chủ › Thể loại › Ngôn tình/.test(out.mot.crumb), 'breadcrumb: Trang chủ › Thể loại › <tên>', out.mot.crumb);
+  ok(out.mot.h1 === 1, 'đúng MỘT h1 (thẻ truyện dùng h3, không được sinh h1 thứ hai)', out.mot.h1);
+  ok(/Tất cả 3/.test(out.mot.statusAll), 'nút “Tất cả” phải kèm số bộ CỦA THỂ LOẠI (3), không phải toàn thư viện', out.mot.statusAll);
+
+  /* ---------- E. lọc ngay trên trang: tình trạng + chip + địa chỉ + sắp xếp ---------- */
+  /* chọn một tình trạng CÓ trong thể loại này (menu chỉ liệt kê tình trạng có bộ —
+     thể loại 3 bộ thì không được bày ra dòng “Sắp ra mắt 0” để bấm vào rồi trống) */
+  const stBtns = [...d2.querySelectorAll('#pfStatus .opt')].filter(b => !b.dataset.all);
+  const stPick = stBtns[0] || null;
+  const stKey = stPick ? stPick.dataset.k : '';
+  const stLab = stPick ? stPick.textContent.replace(/\s*\d+\s*$/, '').trim() : '';
+  const nPick = reg.lib.filter(n => ngon.indexOf(n) >= 0 && p2.win.CZ.statusCls(n.status) === stKey).length;
+  if (stPick) stPick.dispatchEvent(new p2.win.MouseEvent('click', { bubbles: true }));
+  await wait(200);
+  out.loc = {
+    coNut: stBtns.length, nhan: stLab,
+    cards: d2.querySelectorAll('#ppGrid .cardwrap').length, mongDoi: nPick,
+    chip: (d2.querySelector('#pfPick') || {}).textContent.replace(/\s+/g, ' ').trim(),
+    search: p2.win.location.search,
+    sub: (d2.querySelector('#gSub') || {}).textContent,
+    soNutBangSoTinhTrang: stBtns.length === [...new Set(ngon.map(n => p2.win.CZ.statusCls(n.status)))].length
+  };
+  ok(out.loc.coNut > 0 && out.loc.soNutBangSoTinhTrang,
+    'menu Tình trạng chỉ liệt kê tình trạng CÓ bộ trong thể loại (không bày dòng 0 bộ)', out.loc);
+  ok(out.loc.cards === out.loc.mongDoi && out.loc.mongDoi > 0,
+    'tick “' + stLab + '” phải lọc còn đúng ' + out.loc.mongDoi + ' bộ', out.loc);
+  ok(new RegExp(stLab, 'i').test(out.loc.chip || ''), 'phải hiện chip điều kiện đang bật', out.loc.chip);
+  ok(out.loc.search === '?status=' + stKey, 'địa chỉ phải ghi ?status=' + stKey + ' (tải lại/chia sẻ ra đúng khung)', out.loc.search);
+  /* menu sắp xếp: bấm nút phải MỞ, chọn xong phải ĐÓNG và đổi thứ tự */
+  const sortBtn = d2.querySelector('#pfSort');
+  sortBtn.dispatchEvent(new p2.win.MouseEvent('click', { bubbles: true }));
+  await wait(120);
+  out.sort = { mo: !d2.querySelector('#pfSortPop').hidden, nut: sortBtn.getAttribute('aria-expanded') };
+  ok(out.sort.mo && out.sort.nut === 'true', 'bấm “Sắp xếp” phải MỞ menu và bật aria-expanded', out.sort);
+  const azB = [...d2.querySelectorAll('#pfSortBody .opt')].find(b => b.dataset.v === 'az');
+  if (azB) azB.dispatchEvent(new p2.win.MouseEvent('click', { bubbles: true }));
+  await wait(200);
+  out.sort.sau = {
+    dong: d2.querySelector('#pfSortPop').hidden,
+    val: (d2.querySelector('#pfSortVal') || {}).textContent,
+    dau: ((d2.querySelector('#ppGrid .card h3') || {}).textContent || '').trim(),
+    search: p2.win.location.search
+  };
+  const azFirst = ngon.filter(n => p2.win.CZ.statusCls(n.status) === stKey)
+    .map(n => n.title).sort((a, b) => String(a).localeCompare(String(b), 'vi'))[0];
+  ok(out.sort.sau.dong, 'chọn xong thứ tự thì menu phải ĐÓNG', out.sort.sau);
+  ok(out.sort.sau.val === 'Tên A → Z', 'nhãn nút sắp xếp phải đổi theo lựa chọn', out.sort.sau.val);
+  ok(out.sort.sau.dau === azFirst, 'sắp xếp A→Z: thẻ đầu phải là “' + azFirst + '”', out.sort.sau.dau);
+  ok(/sort=az/.test(out.sort.sau.search) && new RegExp('status=' + stKey).test(out.sort.sau.search),
+    'địa chỉ phải giữ cả ?status= và ?sort=', out.sort.sau.search);
+  /* bỏ chip ⇒ trở lại đủ bộ */
+  const rm = d2.querySelector('#pfPick [data-rm]');
+  if (rm) rm.dispatchEvent(new p2.win.MouseEvent('click', { bubbles: true }));
+  await wait(200);
+  out.loc.boChip = { cards: d2.querySelectorAll('#ppGrid .cardwrap').length, chip: (d2.querySelector('#pfPick') || {}).textContent.trim(), search: p2.win.location.search };
+  ok(out.loc.boChip.cards === ngon.length && !out.loc.boChip.chip && !/status=/.test(out.loc.boChip.search),
+    'bỏ chip phải trả lại đủ ' + ngon.length + ' bộ và xoá ?status=', out.loc.boChip);
+  p2.win.close();
+
+  /* ---------- F. thể loại không tồn tại: lời nhắn + lối về, không lưới trống ---------- */
+  const p3 = page('the-loai/thu-muc/index.html', { url: 'https://ssochuz.pages.dev/the-loai/khong-ton-tai/', fetch: fetchG });
+  await wait(900);
+  const d3 = p3.doc;
+  out.khong = {
+    loi: p3.errors.slice(0, 3),
+    tieuDe: (d3.querySelector('#gTitle') || {}).textContent,
+    box: (d3.querySelector('#ppGrid') || {}).textContent.replace(/\s+/g, ' ').trim().slice(0, 120),
+    cards: d3.querySelectorAll('#ppGrid .cardwrap').length,
+    ve: !!d3.querySelector('#ppGrid a[href="/the-loai/"]')
+  };
+  ok(out.khong.loi.length === 0, 'trang thể loại không tồn tại không được ném lỗi JS: ' + out.khong.loi.join(' | '));
+  ok(/Không tìm thấy/.test(out.khong.tieuDe || ''), 'phải nói rõ không tìm thấy thể loại', out.khong.tieuDe);
+  ok(out.khong.cards === 0 && out.khong.ve, 'phải có lối về /the-loai/ và KHÔNG vẽ lưới truyện', out.khong);
+  p3.win.close();
+
+  /* ---------- G. build_og sinh tệp tĩnh cho MỌI thể loại, xoá thư mục cũ ---------- */
+  /* chạy trên bản sao rút gọn trong thư mục tạm: không đụng cây thật */
+  {
+    const os = require('os');
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cz-genres-'));
+    for (const rel of ['tools/build_og.mjs', 'tools/the-loai-shell.html', 'src/shared/cover-mirror.js',
+      'src/shared/covers-manifest.json', 'truyen.html', '_redirects', 'the-loai/index.html', 'the-loai/thu-muc/index.html']) {
+      fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true });
+      fs.copyFileSync(path.join(ROOT, rel), path.join(tmp, rel));
+    }
+    fs.mkdirSync(path.join(tmp, 'the-loai', 'the-loai-cu'), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'the-loai', 'the-loai-cu', 'index.html'), '<i>cu</i>');
+    fs.mkdirSync(path.join(tmp, 'data'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, 'assets'), { recursive: true });
+    fs.symlinkSync(path.join(ROOT, 'assets', 'covers'), path.join(tmp, 'assets', 'covers'), 'dir');
+    const r2 = JSON.parse(read('data/registry.json'));
+    r2.lib.forEach((n, i) => { if (i < 3) n.genre = ['Thử nghiệm trang', 'Ngôn tình']; else if (i < 5) n.genre = ['ngôn tình']; });
+    fs.writeFileSync(path.join(tmp, 'data', 'registry.json'), JSON.stringify(r2));
+    execFileSync(process.execPath, [path.join(tmp, 'tools', 'build_og.mjs')], { cwd: tmp, stdio: 'ignore' });
+    out.build = {
+      thuNghiem: fs.existsSync(path.join(tmp, 'the-loai', 'thu-nghiem-trang', 'index.html')),
+      ngon: fs.existsSync(path.join(tmp, 'the-loai', 'ngon-tinh', 'index.html')),
+      daXoa: !fs.existsSync(path.join(tmp, 'the-loai', 'the-loai-cu')),
+      canonical: /rel="canonical" href="https:\/\/ssochuz\.pages\.dev\/the-loai\/ngon-tinh\/"/.test(
+        fs.readFileSync(path.join(tmp, 'the-loai', 'ngon-tinh', 'index.html'), 'utf8')),
+      tieuDe: /<h1 id="gTitle">ngôn tình<\/h1>|<h1 id="gTitle">Ngôn tình<\/h1>/.test(
+        fs.readFileSync(path.join(tmp, 'the-loai', 'ngon-tinh', 'index.html'), 'utf8')),
+      jsonld: /"@type":"CollectionPage"/.test(fs.readFileSync(path.join(tmp, 'the-loai', 'ngon-tinh', 'index.html'), 'utf8')),
+      listSan: /class="gstat"/.test(fs.readFileSync(path.join(tmp, 'the-loai', 'ngon-tinh', 'index.html'), 'utf8')),
+      motTheLoai: /id="gOneWrap">/.test(fs.readFileSync(path.join(tmp, 'the-loai', 'ngon-tinh', 'index.html'), 'utf8'))
+    };
+    ok(out.build.thuNghiem && out.build.ngon, 'build_og phải sinh tệp cho MỌI thể loại trong registry', out.build);
+    ok(out.build.daXoa, 'build_og phải xoá thư mục của thể loại đã biến mất (không để trang 200 rỗng cho Google)', out.build);
+    ok(out.build.canonical && out.build.tieuDe && out.build.jsonld && out.build.listSan && out.build.motTheLoai,
+      'trang thể loại sinh ra phải có canonical riêng, h1 = tên thể loại, JSON-LD CollectionPage, danh sách in sẵn, lớp MỘT thể loại đang mở', out.build);
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+
+  /* ---------- H. _redirects: luật thể loại tĩnh + splat dự phòng ---------- */
+  {
+    const rd = read('_redirects');
+    const lines = rd.split('\n').map(l => l.trim()).filter(Boolean);
+    const splat = lines.find(l => /^\/the-loai\/\*\s/.test(l)) || '';
+    const iSplat = lines.indexOf(splat);
+    /* luật TĨNH của từng thể loại phải đứng TRƯỚC splat: Pages áp luật khớp đầu
+       tiên, splat đứng trước là mọi trang thể loại có SEO bị đá sang vỏ dự phòng
+       (đúng cái bẫy đã làm chết link chương /truyen/<slug>/chuong-N/ hồi 17/09) */
+    const tinh = lines.map((l, i) => [l, i]).filter(([l]) => /^\/the-loai\/[a-z0-9-]+\/?\s/.test(l));
+    out.rd = { splat, soLuậtTĩnh: tinh.length, truoc: tinh.every(([, i]) => i < iSplat) };
+    ok(splat === '/the-loai/*    /the-loai/thu-muc   200',
+      'phải có luật /the-loai/* → /the-loai/thu-muc 200 (đích là THƯ MỤC, không phải tệp .html — tránh vòng lặp 308)', splat);
+    ok(!/\/the-loai\/\*\s+\/the-loai\/[a-z-]+\.html/.test(rd), 'đích của luật /the-loai/* không được là tệp .html');
+    const soTheLoai = new Set((JSON.parse(read('data/registry.json')).lib || [])
+      .flatMap(n => (Array.isArray(n.genre) ? n.genre : (n.genre ? String(n.genre).split(',') : []))
+        .map(g => String(g).trim()).filter(Boolean))).size;
+    if (soTheLoai) {
+      ok(out.rd.truoc, 'luật tĩnh của TỪNG thể loại phải đứng TRƯỚC luật splat /the-loai/* (nếu không, trang thể loại có canonical/JSON-LD riêng không bao giờ được phục vụ)', out.rd);
+      ok(tinh.length >= soTheLoai, 'phải có ít nhất ' + soTheLoai + ' luật tĩnh cho thể loại (2 luật/thể loại)', out.rd.soLuậtTĩnh);
+    }
+  }
+
+  out.errors = errors.slice(0, 10);
   console.log(JSON.stringify(out, null, 1));
   assert.ok(errors.length === 0, errors.join('\n - '));
   process.exit(0);

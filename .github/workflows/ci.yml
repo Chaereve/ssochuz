@@ -52,7 +52,13 @@ jobs:
     # ImageMagick/apt và có thể bỏ python3 sẵn có — ba thứ mà mirror + test đang
     # dựa vào. Ghim để bản chạy không tự đổi dưới chân; nâng có chủ đích sau.
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # 09/12/2026 — 15 → 25 phút. Trần 15 phút đã bị chạm thật (run 48371231116:
+    # job bị 'exceeded the maximum execution time of 15m0s' và bị HUỶ giữa lúc
+    # chạy bộ kiểm thử, nên chỉ thấy 'cancelled' chứ không thấy bài nào đỏ —
+    # đúng kiểu đỏ câm). Bộ kiểm nay 171 bài (~15,7 phút trên runner) và còn dài
+    # thêm: mỗi lần thêm bài là một lần sát trần. 25 phút đủ chỗ thở mà vẫn chặn
+    # được một bài treo vô hạn. Sửa trần thì sửa cả browser bên dưới cho đồng bộ.
+    timeout-minutes: 25
     env:
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:
@@ -110,7 +116,7 @@ jobs:
   # (1d9b852). Job vẫn chạy ĐỘC LẬP với `test` nên vẫn thấy riêng bài nào hỏng.
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

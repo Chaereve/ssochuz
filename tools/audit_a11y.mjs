@@ -139,7 +139,16 @@ function gzipSize(relPath) {
     { file: 'my-space.html', url: 'https://ssochuz.pages.dev/my-space.html', label: 'my-space.html (Tủ sách cá nhân)', requireDesc: true, requireSkip: true },
     { file: 'boc-bai/index.html', url: 'https://ssochuz.pages.dev/boc-bai/', label: 'boc-bai/index.html (Bốc bài chọn truyện)', requireDesc: true, requireSkip: true },
     { file: 'tac-gia/index.html', url: 'https://ssochuz.pages.dev/tac-gia/', label: 'tac-gia/index.html (Danh sách tác giả)', requireDesc: true, requireSkip: true },
-    { file: 'the-loai/index.html', url: 'https://ssochuz.pages.dev/the-loai/', label: 'the-loai/index.html (Danh sách thể loại)', requireDesc: true, requireSkip: true },
+    { file: 'the-loai/index.html', url: 'https://ssochuz.pages.dev/the-loai/', label: 'the-loai/index.html (Mục lục thể loại)', requireDesc: true, requireSkip: true },
+    /* 09/12/2026 (1.26.2): trang Thể loại tách làm hai lớp — mục lục ô lớn và
+       TRANG CỦA MỘT THỂ LOẠI (lưới bìa truyện + hai menu chọn-nhiều + menu sắp
+       xếp do cz-genres.js dựng). Chưa quét thì lớp thứ hai chưa một lần qua axe,
+       dù nó là chỗ chủ trang báo “bấm vào không hoạt động”. Đi qua đúng vỏ dự
+       phòng /the-loai/thu-muc/ + slug của một thể loại có thật trong dữ liệu
+       mẫu (fetchPublic gán thể loại cho 12 bộ) — 'tinh-yeu-set-danh' KHÔNG có
+       trong mẫu nên dùng đúng tên mẫu: /the-loai/ngon-tinh/ do cz-genres.js đọc
+       registry đã trồng, không cần tệp tĩnh. */
+    { file: 'the-loai/thu-muc/index.html', url: 'https://ssochuz.pages.dev/the-loai/ngon-tinh/', label: 'the-loai/ (Một thể loại: Ngôn tình)', requireDesc: true, requireSkip: true },
     { file: 'tac-gia/index.html', url: 'https://ssochuz.pages.dev/tac-gia/?q=' + encodeURIComponent(tenTacGia), label: 'tac-gia/index.html (Một tác giả: ' + tenTacGia + ')', requireDesc: true, requireSkip: true },
     /* Màn ?sort=most là trạng thái DUY NHẤT có tiêu đề nhóm <h2 class="plead"> — không
        quét nó thì bậc tiêu đề của nhánh nhóm (h1 → h2 → h3) chưa từng qua axe. */
