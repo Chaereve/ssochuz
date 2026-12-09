@@ -2590,6 +2590,12 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     function openMenu() {
       mnav.classList.add('slid', 'on');
       paintMenu();
+      /* MỞ PANEL LUÔN TỪ ĐẦU DANH SÁCH. Panel mở ra ở tư thế đã cuộn thì "My
+         Space" và nhãn "Khám phá" trôi khỏi tầm nhìn, danh sách bắt đầu bằng
+         một vạch kẻ lửng giữa trời ⇒ đọc thành "menu thiếu mục". Đặt
+         scrollTop = 0 bảo đảm lần mở nào cũng thấy đủ từ mục đầu. */
+      var nv0 = mnav.querySelector('#czNav');
+      if (nv0) nv0.scrollTop = 0;
       paintMore();
       /* tô sáng mục đang đọc đúng lúc panel mở (thay cho listener scroll cũ) */
       if (host._navRefresh) host._navRefresh();

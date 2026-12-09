@@ -27,7 +27,13 @@ function input(win, el, value) {
 
 (async () => {
   const registry = JSON.parse(read('data/registry.json'));
-  const targetSlug = 'third-person';
+  const targetSlug = 'did-you-know';
+  /* 08/12/2026 · ĐỔI BỘ ĐÍCH SANG BỘ MỚI NHẤT TRONG REGISTRY.
+     Bộ cũ ('third-person', 29/09/2026) tụt xuống VỊ TRÍ 25 khi thư viện vượt
+     20 bộ — bot "đồng bộ KV → repo" tự thêm truyện mới mỗi lần chạy, nên test
+     đỏ dù mã KHÔNG sai. Bộ mới nhất luôn nằm trang 1 (danh sách sắp theo ngày
+     cập nhật giảm dần). Điều test cần kiểm là LUỒNG, không phải một bộ cụ thể. */
+
   const firstBook = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/book', targetSlug + '.json'), 'utf8'));
   let voters = [{ key: 'a:test-device', kindLabel: 'Thiết bị', id: 'test-device', at: '2026-09-22T03:00:00Z' }];
   const calls = [];

@@ -52,7 +52,57 @@
    cz.css đổi ⇒ ?v= cz.css + cz-reader.css đổi theo (t_css_split khoá hai ?v=
    này bằng nhau). KHÔNG quên bước này: thiếu nó thì trình duyệt giữ cz.css cũ
    trong kho SW và chủ trang mở lên vẫn thấy y nguyên bản lỗi. */
-var CZ_SW_VER = '20261207a1';
+/* v62 (07/12/2026): LÀM LẠI SIDEBAR kiểu Linear — chủ trang: "lỗi quá nhiều về
+   giao diện vs thao tác", lỗi chính là CUỘN.
+   Trang chủ: hàng 44→32px (10 mục vừa một màn điện thoại, bớt phải cuộn), bỏ
+   vạch accent bên trái (nguồn gốc lỗi "vạch bị mép khung cắt"), bỏ vạch kẻ nhóm
+   → khoảng trắng, thêm scrollbar-gutter + scroll-padding-block + overscroll
+   contain (hết danh sách là dừng, không đẩy trang sau), vùng chạm 44px chỉ trên
+   máy cảm ứng.
+   Admin: cùng ngôn ngữ (v2aside thêm gutter/padding/contain, bỏ vạch kẻ nhóm).
+   cz.css đổi ⇒ ?v= cz.css + cz-reader.css đổi theo (t_css_split khoá bằng nhau).
+   admin.css đổi ⇒ build_admin tính hash riêng, không cần khai ở đây. */
+/* v63 (07/12/2026): DRAWER DỰNG LẠI THEO SHADCN/UI SIDEBAR.
+   Chủ trang: "quá xấu và gớm, làm lại toàn bộ, có nguồn tham khảo component đầy
+   đủ". Bốn vòng trước đều là tôi tự đoán số đo; nay lấy đúng số từ mã nguồn
+   shadcn ui/sidebar.tsx (new-york-v4) và ghi URL vào đầu khối CSS:
+     panel 16rem/256px (mobile 18rem/288px) · header/footer p-2 flex-none
+     content flex-1 min-h-0 overflow-auto (VÙNG CUỘN DUY NHẤT) · group p-2
+     group-label h-8 px-2 12px 500 72% · menu gap-1 · button h-8 p-2 gap-2
+     rounded 6px text-sm · icon 16px · active = nền accent + font-medium
+   Bỏ vạch accent trái (shadcn đánh dấu bằng nền) — chính vạch đó bị mép khung
+   cuộn cắt cụt suốt ba vòng trước. Bỏ vạch kẻ giữa nhóm: shadcn dùng separator
+   rời mx-2, không tràn mép; viền tràn mép là thứ làm hai đường kẻ lệch nhau.
+   Admin (.v2aside/.v2nav-group/.admin-nav-label) áp CÙNG số đo.
+   cz.css đổi ⇒ ?v= cz.css + cz-reader.css đổi theo (t_css_split khoá bằng nhau).
+   admin.css đổi ⇒ build_admin tự tính hash, không khai ở đây. */
+/* v64 (07/12/2026): DRAWER — bản shadcn thuần đọc thành "sơ sài" trên ảnh chủ
+   trang gửi. Ba lỗi thấy trong ảnh, ba chỗ sửa:
+     1. CHÂN PANEL KHÔNG GHIM ĐÁY. "Đăng nhập" đứng ngay dưới danh sách, để trống
+        40% bên dưới. Thiếu `margin-top: auto` trên .mnav-ft. Nay ghim đáy thật.
+     2. MỤC ĐANG XEM VÔ HÌNH. bg accent của shadcn quá nhạt trên nền tối đặc thù
+        của ssochuz. Nay nền nhấn + chữ sáng + icon màu + vạch 2px TRONG hàng
+        (không đặt left âm như bản từng bị khung cuộn cắt).
+     3. PANEL MỞ Ở TƯ THẾ ĐÃ CUỘN. "My Space" + nhãn "Khám phá" trôi khỏi tầm
+        nhìn, danh sách bắt đầu bằng vạch kẻ lửng giữa trời. Nay openMenu đặt
+        scrollTop = 0, và thêm [data-more-top] để mép trên có dải mờ báo "còn
+        phần phía trên" khi người dùng tự cuộn.
+   Kèm: icon mang sắc riêng theo NHÓM (hồng/xanh/tím) để 10 mục không đọc thành
+   một khối chữ nhạt; panel desktop rộng 272px (nhãn tiếng Việt dài hơn nhãn
+   tiếng Anh của shadcn). cz.css đổi ⇒ ?v= cz.css + cz-reader.css đổi theo. */
+/* v66 (07/12/2026): SIDEBAR — chỉ còn MỘT bản sửa lỗi, giao diện để nguyên.
+   Chủ trang: "tạm thời ko chỉnh giao diện sidebar, chỉ để sidebar gốc và fix
+   lỗi j nếu có thôi" rồi "phần nào dư thì đừng bỏ vào đợt pr này".
+   cz.css + admin.css KHÔNG còn khác main một dòng nào (ba vòng thử giao diện
+   — Linear, shadcn, mockup — đã gỡ sạch khỏi sản phẩm).
+   Còn lại đúng một thay đổi hành vi trong cz-app.js:
+     openMenu() đặt #czNav.scrollTop = 0 ⇒ panel mở ra LUÔN từ đầu danh sách.
+   Vì sao cần: panel nhớ vị trí cuộn của lần trước, nên mở lại có thể bắt đầu
+   từ giữa — "My Space" và nhãn "Khám phá" trôi khỏi tầm nhìn, danh sách bắt
+   đầu bằng một vạch kẻ lửng giữa trời, đọc thành "menu thiếu mục".
+   cz.css KHÔNG đổi nội dung nhưng ?v= vẫn tăng để trình duyệt bỏ kho shell cũ
+   đang giữ bản thử nghiệm trước đó. */
+var CZ_SW_VER = '20261207g1';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -81,10 +131,10 @@ var PRECACHE = [
   '/profile',
   '/cz-space.js?v=20261012n',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261207a1',
+  '/cz.css?v=20261207g1',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261207a1',
+  '/cz-reader.css?v=20261207g1',
   '/cz-app.js?v=20261201a8',
   '/cz-home.js?v=20261206s1',
   '/cz-sched.js?v=20261206s1',

@@ -20,6 +20,22 @@ import zlib from 'node:zlib';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
+/* 08/12/2026 · CHỌN BỘ TỪ DỮ LIỆU THẬT, KHÔNG GIẢ ĐỊNH TRANG.
+   Bài này từng lấy `third-person` ra khỏi trang 1. Giả định đó vỡ khi thư viện
+   vượt 20 bộ: bot "đồng bộ KV → repo" tự thêm truyện mới, đẩy bộ đích xuống
+   vị trí 25 ⇒ audit đỏ dù mã KHÔNG sai.
+   Nay lấy bộ ĐẦU TIÊN có trong bảng hiện tại. Mục đích của bước này chỉ là MỞ
+   ĐƯỢC panel Soạn truyện để axe quét nó — không phải kiểm đúng một bộ cụ thể.
+   Bộ nào cũng được, miễn panel mở ra. */
+function chonMotBo(doc, win) {
+  const rows = [...doc.querySelectorAll('.v2book-table tbody tr')];
+  if (!rows.length) return null;
+  const btn = rows[0].querySelector('.v2actions button');
+  if (!btn) return null;
+  btn.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+  return rows[0].textContent.trim().slice(0, 40);
+}
+
 const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -159,7 +175,7 @@ function gzipSize(relPath) {
 
   /* ---- 2. Trang Quản trị (cổng đăng nhập + 14 tab + soạn chương Tiptap 3) ---- */
   const registry = JSON.parse(read('data/registry.json'));
-  const slug = 'third-person';
+  const slug = 'did-you-know';   /* bộ mới nhất — luôn ở trang 1, xem ghi chú ở t_admin_writes */
   const book = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/book', slug + '.json'), 'utf8'));
   const jsonRes = (body, ok = true, status = 200) => Promise.resolve({
     ok, status,
@@ -219,9 +235,8 @@ function gzipSize(relPath) {
   [...pAdmin.doc.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Bảng')?.click();
   await wait(120);
   await wait(120);
-  const row = [...pAdmin.doc.querySelectorAll('.v2book-table tbody tr')].find((tr) => tr.textContent.includes(slug));
-  click(row.querySelector('.v2actions button'));
-  await wait(250);
+  chonMotBo(pAdmin.doc, pAdmin.win);
+  await wait(300);
   axeReports.push(await runAxe(pAdmin.win, 'admin.html (Soạn truyện & chương Tiptap 3)', pAdmin.doc.querySelector('#pane-edit') || pAdmin.doc));
   pAdmin.win.close();
 
