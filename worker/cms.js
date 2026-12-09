@@ -1121,14 +1121,33 @@ async function publishDueChapters(env, regIn) {
         await purgeChapterCache(sorg, encodeURIComponent(n.slug), 0, true);
       }
     }
+    /* 09/12/2026 — CHỈ GHI REGISTRY KHI CÓ GÌ ĐỔI.
+       Bản trước đặt `writeReg = true` cho MỌI bộ "due", mà "due" nghĩa là
+       registry còn `pending`/`schedNext` — tức là bộ đang có chương hẹn giờ
+       TƯƠNG LAI. Bộ đó "due" ở mọi lượt cron cho tới ngày lên sóng: mỗi 10
+       phút một lượt `readBook` + một lượt GHI registry, dù chẳng có gì đổi
+       (đo trên dữ liệu thật 09/12: bộ `be-my-boo` có 1 chương chờ ⇒ 144 lượt
+       ghi/ngày = 14% trần ghi Free, chỉ để ghi lại đúng giá trị cũ).
+       Nay mỗi trường được so TRƯỚC khi gán; chỉ một trường thật sự đổi mới
+       bật cờ ghi. Việc chương lên sóng vẫn được bắt vì `live`/`schedNext`
+       đổi đúng ở lượt đó. */
+    const changed = (obj, key, val) => {
+      if (val == null) { if (key in obj) { delete obj[key]; return true; } return false; }
+      if (obj[key] === val) return false;
+      obj[key] = val; return true;
+    };
     const meta = scheduleMetaOf(book);
     /* Mốc hẹn giờ CỦA LẦN GHI TRƯỚC: còn nó nghĩa là bộ đang có chương chờ
        tới giờ. Nó đã qua ⇒ chính cron này là lúc chương lên sóng. */
     const wasNext = String(n.schedNext || '');
-    if (meta.pending) { n.pending = meta.pending; if (meta.schedNext) n.schedNext = meta.schedNext; else delete n.schedNext; }
+    if (meta.pending) {
+      if (changed(n, 'pending', meta.pending)) writeReg = true;
+      if (changed(n, 'schedNext', meta.schedNext || null)) writeReg = true;
+    }
     else {
       if (n.pending || n.schedNext) stat.published++;
-      delete n.pending; delete n.schedNext;
+      if (changed(n, 'pending', null)) writeReg = true;
+      if (changed(n, 'schedNext', null)) writeReg = true;
     }
     const live = countVisibleChapters(book.chapters, now);
     const labelNow = countLabelOf(n, live, meta.pending);
@@ -1141,17 +1160,27 @@ async function publishDueChapters(env, regIn) {
        độc giả không có gì mới để đọc (lỗi chủ trang báo 23/11). */
     const dueMs = Date.parse(wasNext) || 0;
     const wentLive = dueMs > 0 && dueMs <= now && live > (Number(n.chapters) || 0);
-    if (wentLive) bumpUpdated(n, now);
+    if (wentLive) { bumpUpdated(n, now); writeReg = true; }
     if (Number(n.chapters) !== live || String(n.countLabel || '') !== labelNow) {
-      n.chapters = live; n.countLabel = labelNow;
+      n.chapters = live; n.countLabel = labelNow; writeReg = true;
     }
     /* chương đang hiện mới nhất — mục “Mới cập nhật” gọi đúng chương vừa lên sóng */
-    setLastChapter(n, book);
-    writeReg = true;
+    if (setLastChapter(n, book)) writeReg = true;
   }
   if (writeReg) {
     reg.rev = new Date().toISOString().slice(0, 16).replace('T', ' ');
-    await env.CZ_KV.put('registry', registryJSON(reg), { metadata: { saved: new Date().toISOString(), rev: reg.rev } });
+    /* `saved` của metadata là “bản lưu này mới hơn ngày cập nhật hiển thị” —
+       healStaleUpdated dùng nó làm một trong hai bằng chứng. Cron tự đẩy
+       registry lên thì KHÔNG phải một lần sửa nội dung, nên giữ nguyên mốc
+       cũ: nếu không, mỗi lượt cron lại tự làm mới bằng chứng cho chính nó. */
+    let saved = new Date().toISOString();
+    try {
+      const mv = await env.CZ_KV.getWithMetadata('registry', { type: 'text' });
+      if (mv && mv.metadata && mv.metadata.saved) saved = mv.metadata.saved;
+    } catch (e) { /* không đọc được metadata thì đành lấy giờ hiện tại */ }
+    await env.CZ_KV.put('registry', registryJSON(reg), {
+      metadata: { saved, rev: reg.rev },
+    });
   }
   return stat;
 }
