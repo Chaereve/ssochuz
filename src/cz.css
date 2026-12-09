@@ -300,6 +300,15 @@ kbd { background: var(--surf2); border: 1px solid var(--bd); border-bottom-width
   vertical-align: -.15em; fill: none; stroke: currentColor; stroke-width: 1.7;
   stroke-linecap: round; stroke-linejoin: round; }
 .i-s { width: 14px; height: 14px; min-width: 14px; }
+/* 09/12/2026 — CHẶN ICON MÉO TỈ LỆ, SỬA Ở GỐC. .i-s khai min-width:14px, nên
+   BẤT KỲ luật nào khai cỡ nhỏ hơn (13/11/10/9px — có ~30 chỗ: .sortbtn, .cvol,
+   .arrow, .fchip, .dd .cv, .cha .done…) đều bị ép ngang 14px trong khi cao đúng
+   cỡ ⇒ svg méo, nét mờ một bên. Đo trong Chromium: 3 chỗ méo thật.
+   Vá từng luật là 30 chỗ và sẽ tái phát; ở đây hạ đúng cái sàn đó cho phần tử
+   icon, và tự khoá chiều co của flex bằng flex:none (thay cho tác dụng phụ của
+   min-width). Độ đặc hiệu cao hơn .i-s nên thắng, không phụ thuộc thứ tự tệp. */
+svg.i.i-s { min-width: 0; }
+svg.i { flex: none; }
 .grow { flex: 1; }
 .hide { display: none !important; }
 /* chữ chỉ dành cho trình đọc màn hình (live region của hero, nhãn phụ…): vẫn
@@ -790,6 +799,14 @@ body:has(#toasts .toast) .mnav-scroll > #czNav { padding-bottom: 150px; }
 .hbtn:hover { color: var(--txt); border-color: var(--bd2); background: var(--surf2); }
 /* bấm: lún 4% + viền sáng lên một nhịp — phản hồi tay, không đổi bố cục */
 .hbtn:active { background: var(--surf3); transform: scale(.96); transition-duration: 90ms; }
+/* 09/12/2026 — MỘT CỠ ICON CHO CẢ THANH ĐẦU TRANG. Đo trong Chromium: cùng một
+   hàng mà nút tìm kiếm (#czJump) 17px, còn chuông · tài khoản · burger rơi về
+   .i-s 14px — chỉ vì #czJump được label.srch kéo lên 17, ba nút kia không có
+   luật nào. Ba icon cùng chức năng “mở cái gì đó” mà cỡ lệch 21% thì nhìn
+   nghiêng ngay. Nay .hbtn khai cỡ icon một lần, cả hàng bằng nhau.
+   .hbtn.lg (nút có chữ) giữ icon nhỏ hơn để chữ không bị lấn. */
+.hbtn > .i, .hbtn > .i-s { width: 17px; height: 17px; min-width: 17px; }
+.hbtn:not(.icon):not(.authbtn) > .i, .hbtn:not(.icon):not(.authbtn) > .i-s { width: 16px; height: 16px; min-width: 16px; }
 /* vòng tiêu điểm dạng quầng (không dùng outline) vì thanh đầu trang có nhiều
    nút sát nhau: quầng không chen vào khoảng cách 8px giữa hai nút */
 /* Vòng focus của nút/header/menu: DÙNG CHUNG luật :focus-visible toàn cục
@@ -1287,7 +1304,10 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 /* nút phụ: chỉ icon, nhưng nhãn vẫn trong aria-label/title (và trong DOM cho
    bài kiểm thử + trình đọc màn hình) */
 .hero .btn.hb-cta:not(.pri) { width: 44px; height: 44px; padding: 0; border-radius: 50%; flex: none; }
-.hero .btn.hb-cta:not(.pri) .i { width: 18px; height: 18px; }
+/* 09/12/2026 — hai nút CTA ĐỨNG CẠNH NHAU mà icon lệch cỡ: nút chính “Đọc từ
+   đầu” 16px (.btn .i), nút tròn ⓘ 18px. Cùng một hàng, cùng chiều cao 44px thì
+   icon phải cùng cỡ. */
+.hero .btn.hb-cta:not(.pri) .i { width: 16px; height: 16px; }
 .hero .btn.hb-cta:not(.pri) .hb-cta-lbl { position: absolute; width: 1px; height: 1px;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* ---- 5.5 điều khiển quạt: MŨI TÊN HAI MÉP + BỘ ĐẾM Ở GÓC ---------------
@@ -1309,10 +1329,10 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
   color: var(--hb-dim); background: transparent; cursor: pointer;
   transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease),
     transform var(--t-fast) var(--ease); }
-.hero .arrow .i { width: 15px; height: 15px; }
+.hero .arrow .i { width: 15px; height: 15px; min-width: 15px; }
 /* ⏸ là điều khiển PHỤ: nhỏ, không nền, chỉ sáng lên khi trỏ/focus */
 .hero .arrow.play { width: 28px; height: 28px; }
-.hero .arrow.play .i { width: 13px; height: 13px; }
+.hero .arrow.play .i { width: 13px; height: 13px; min-width: 13px; }
 .hero .arrow.play:hover { background: var(--hb-hover); color: var(--hb-fg); }
 .hero .arrow.play.on { color: var(--hb-acc); }
 .hero .arrow.play:active { transform: scale(.9); transition-duration: 90ms; }
@@ -2462,6 +2482,11 @@ html { scroll-behavior: auto; }
 .authbtn .authic { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
   flex: 0 0 auto; }
 .authbtn .authic img, .authbtn .authic .ava { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+/* 09/12/2026 — ICON TÀI KHOẢN chỉ 14px trong khi chuông/burger cùng hàng 17px:
+   .authic là hộp flex 22px, icon bên trong không được khai cỡ nên rơi về .i-s
+   14px và bị hộp 22 kéo giãn khoảng. Nay icon điền đúng ô 17px — bằng hai nút
+   cạnh nó; khi có ảnh đại diện thì ảnh vẫn phủ kín ô 22px như cũ. */
+.authbtn .authic > .i, .authbtn .authic > .i-s { width: 17px; height: 17px; min-width: 17px; }
 .authbtn .authic img { border: 1px solid var(--bd); }
 .authbtn .authic .ava { display: grid; place-items: center; background: var(--acc-soft); color: var(--acc);
   font-size: 11px; font-weight: 800; letter-spacing: 0; }
