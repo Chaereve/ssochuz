@@ -80,6 +80,17 @@
 # KHÔNG khai báo luật ngược (thêm "/") — Pages không cho 3xx về chính nó và
 # bản có "/" vốn đã được phục vụ 200 sẵn.
 /the-loai      /the-loai/    301
+# KHÔNG có luật /the-loai/thu-muc → /the-loai/ ở đây, và cũng KHÔNG được thêm:
+#   · Pages chỉ nhận 301/302/303/307/308 trong _redirects (304 bị BỎ QUA), nên
+#     không có mã nào “chuyển hướng mà không cache” được ở tầng này;
+#   · 301 thì trình duyệt nhớ VĨNH VIỄN — đúng cái 301 của bản 1.26.2 đã bám
+#     trong cache Edge khiến bấm “Thể loại” mãi về một slug không tồn tại;
+#   · proxy 200 cũng sai: `/the-loai/thu-muc` sẽ hiện NỘI DUNG mục lục ở một địa
+#     chỉ sai (hai địa chỉ cùng nội dung) trong khi thanh địa chỉ vẫn sai.
+# Cách chữa nằm ở phía trình duyệt: cz-genres.js thấy slug không khớp thể loại
+# nào thì history.replaceState về /the-loai/ rồi vẽ mục lục (xem goIndex). Máy
+# nào còn 301 cũ trong cache sẽ tự sửa ngay lần mở đầu tiên, và từ đó về sau thì
+# không còn chỗ nào để 301 cũ xen vào.
 /tac-gia       /tac-gia/     301
 /couple        /couple/      301
 /boc-bai       /boc-bai/     301
