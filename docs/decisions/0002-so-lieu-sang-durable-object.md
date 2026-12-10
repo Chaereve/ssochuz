@@ -84,3 +84,93 @@ và bật DO là một thay đổi cấu hình, không phải một lần "big b
   ⇒ sát trần 13.000 GB-s/ngày. Phải cho DO **ngủ** (alarm thay vì websocket/setInterval).
 - Số liệu nằm ở hai nơi trong lúc chuyển (KV cũ + DO mới) ⇒ cần một lần nhập dữ liệu cũ
   (`/api/admin/migrate-stats`) chạy một lần, có đếm số bản ghi.
+
+## 7. Hướng dẫn bật (đã trích sẵn mã — 16/12/2026)
+
+`worker/stats-hub.js` **đã có** lớp `StatsHub` (schema SQLite + giao thức JSON),
+nhưng **chưa nối vào Worker và chưa có binding**: `worker/cms.js` không import
+tệp đó, `wrangler.toml` không khai báo DO. Bật là 4 bước, làm được từng bước và
+lùi được bất cứ lúc nào (bỏ binding ⇒ về KV ngay, không mất dữ liệu KV).
+
+### Bước 0 — chép mã về máy
+`worker/stats-hub.js` đã nằm trong repo này. Không cần cài gì thêm.
+
+### Bước 1 — khai báo DO trong `worker/wrangler.toml`
+Thêm **hai khối** (đúng thứ tự, `name` phải khớp `binding` mà mã sẽ đọc):
+
+```toml
+[[durable_objects.bindings]]
+name = "STATS_DO"
+class_name = "StatsHub"
+
+[[migrations]]
+tag = "stats-hub-v1"
+new_sqlite_classes = ["StatsHub"]
+```
+
+Rồi xuất lớp đó ra khỏi Worker — thêm một dòng cạnh hai dòng đã có ở đầu
+`worker/cms.js`:
+
+```js
+export { StatsHub } from './stats-hub.js';
+```
+
+### Bước 2 — deploy
+```bash
+npm run build:worker      # tuỳ chọn: tạo bản 1 tệp để dán tay
+cd worker && npx wrangler deploy
+curl https://<worker>/api/health      # thấy "version" mới là đã lên
+```
+Kiểm cái DO đã sống chưa (thay tên worker của bạn):
+```bash
+curl https://<worker>/api/admin/do-health   # (endpoint nhỏ cần thêm — xem bước 3)
+```
+
+### Bước 3 — chuyển đường đọc/ghi (phần phải viết, ~1 buổi)
+Đây là chỗ **cần quyết định**, không phải chép dán. Ít rủi ro nhất là làm từng
+nhóm, mỗi nhóm một PR, mỗi lần đều đo lại bằng `tools/bench_kv.mjs`:
+
+| Thứ tự | Đổi gì | Được gì |
+| --- | --- | --- |
+| 1 | `/api/view` → `STATS_DO.fetch('/view')` | hết hẳn ghi KV cho lượt xem |
+| 2 | `/api/vote`, `/api/rate` → `/vote`, `/rate` | phiếu/điểm không còn 1 đọc + 1 ghi KV mỗi cụm |
+| 3 | `/api/comments` → `/cmt`, `/comments` | bình luận thành 1 dòng INSERT, không còn đọc–sửa–ghi cả mảng (và hết cảnh hai người gửi cùng lúc làm mất câu) |
+| 4 | `rateLimit()` → `/rl` | hết 1 đọc + 1 ghi mỗi cửa sổ |
+| 5 | `/api/stats` → `/stats` | đọc bằng SQL, bỏ khoá JSON vài trăm KB |
+
+Mấu chốt của đường lùi (bắt buộc, đừng bỏ): mỗi hàm đi qua **một cửa duy nhất**
+kiểu `async function soLieu(env) { return env.STATS_DO ? ... : kvFallback; }`.
+Thiếu binding là tự dùng KV, nên 172 bài kiểm hiện tại không phải sửa gì.
+
+### Bước 4 — nhập dữ liệu cũ (một lần)
+```bash
+# lấy khoá `stats` + mọi `cmt:<slug>` từ KV rồi đẩy sang DO
+# (dùng tools/pull_from_kv.py hoặc /api/admin/... của bạn để lấy JSON)
+curl -X POST https://<worker>/api/admin/import-to-do     # endpoint cần thêm ở bước 3
+```
+Gọi `POST /import` của DO với `{ stats, comments }`; nó trả
+`{ ok, statRows, cmtRows }` để bạn đối chiếu số bộ/số bình luận.
+
+### Ba điều sẽ làm hỏng nếu quên
+1. **Đừng giữ DO thức.** Một object luôn thức ≈ 11.059 GB-s/ngày, sát trần
+   13.000 GB-s. Mã đã dùng **Alarm 2 phút + tự tắt**; đừng thay bằng
+   `setInterval` hay websocket.
+2. **Đừng để alarm lặp vô hạn.** `StatsHub.alarm()` chỉ chốt phần đang gộp rồi
+   kết thúc. Nếu bạn thêm `setAlarm` ở cuối `alarm()` thì object không bao giờ
+   ngủ — đúng lỗi làm hết hạn mức thời gian chạy.
+3. **Đừng đổi hình dạng dữ liệu.** `GET /stats` cố tình trả **y hệt** khoá
+   `stats` của KV (`{ items: { slug: { base, got, days, voters, chap } } }`) để
+   web, bài kiểm và trang quản trị không phải biết số liệu nằm ở đâu. Đổi hình
+   dạng là phải sửa cả ba nơi — đúng thứ hướng dẫn này muốn tránh.
+
+### Ước lượng sau khi bật
+| | KV hiện tại | DO |
+| --- | --- | --- |
+| Ghi/ngày | 1.000 (chạm trần là hỏng mọi thứ) | 100.000 dòng |
+| Đọc/ngày | 100.000 | 5.000.000 dòng |
+| Dung lượng | 1 GB | 5 GB |
+| Chi phí | $0 | $0 |
+
+Số liệu thật hiện nay (bench, một “ngày” mô phỏng): **53 ghi / 307 đọc**. Sau
+khi đã gộp lô ở 1.28.3–1.28.4, chỗ còn đau là **bình luận** (1 ghi/câu) và
+**đánh giá sao** (1 ghi/người/lần) — hai thứ đó nằm ở bước 3 bảng trên.
