@@ -52,7 +52,7 @@
    cz.css đổi ⇒ ?v= cz.css + cz-reader.css đổi theo (t_css_split khoá hai ?v=
    này bằng nhau). KHÔNG quên bước này: thiếu nó thì trình duyệt giữ cz.css cũ
    trong kho SW và chủ trang mở lên vẫn thấy y nguyên bản lỗi. */
-var CZ_SW_VER = '20261209a9';
+var CZ_SW_VER = '20261211g1';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -81,16 +81,16 @@ var PRECACHE = [
   '/profile',
   '/cz-space.js?v=20261012n',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261209a9',
+  '/cz.css?v=20261211g1',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261209a9',
-  '/cz-app.js?v=20261209a9',
+  '/cz-reader.css?v=20261211g1',
+  '/cz-app.js?v=20261211g1',
   '/cz-home.js?v=20261206s1',
   '/cz-sched.js?v=20261206s1',
   '/cz-story.js?v=20261205z7',
   '/cz-people.js?v=20261201p1',
-  '/cz-genres.js?v=20261209a9',
+  '/cz-genres.js?v=20261211g1',
   '/cz-config.js?v=20261012n',
   /* 03/12/2026: trang chủ rơi về bản TĨNH khi Worker lỗi (/api/registry hỏng,
      Worker chạm trần 100k request/ngày rồi trả 1027, hoặc Supabase trả 402 từ

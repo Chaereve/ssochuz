@@ -18,7 +18,10 @@
 /*        truyện thật (CZ.card), số đếm đúng, slug không dấu đọc được            */
 /*     D. lọc ngay trên trang đó: Tình trạng/Năm đếm TRONG thể loại, chip hiện,   */
 /*        địa chỉ ?status= giữ khung đang xem, menu sắp xếp mở/đóng được          */
-/*     E. thể loại không tồn tại ⇒ lời nhắn + lối về mục lục, KHÔNG lưới trống    */
+/*     E. slug lạ (vd /the-loai/thu-muc/ do 301 cũ bị cache) ⇒ SỬA ĐỊA CHỈ về   */
+/*        /the-loai/ + vẽ mục lục bình thường: không băng nhắn lỗi, không noindex */
+/*     E2. mỗi ô mang tông .gh-<i%12>; 12 tông khai trong cz.css, chữ trên nền ô */
+/*        đạt AA (đo bằng công thức WCAG, không phải “nhìn thấy được”)           */
 /*     F. mục lục khi registry chưa có thể loại ⇒ một dòng, không ô rỗng          */
 /*     G. build_og sinh tệp tĩnh cho MỌI thể loại của registry và xoá thư mục cũ  */
 /*     H. _redirects có luật /the-loai/* → vỏ thư mục (không 404, không lặp 308)  */
@@ -47,7 +50,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   out.shell = {
     moc: !!m,
     sub: (/id="gSub"[^>]*>([^<]*)</.exec(shell) || [, ''])[1],
-    khoi: m ? m[1].trim().slice(0, 90) : '',
+    khoi: m ? m[1].trim().slice(0, 300) : '',   /* đủ 1–2 ô để soi cấu trúc bên trong */
     title: /<title>Thể loại · ssochuz library<\/title>/.test(shell),
     desc: /name="description" content="[^"]*thể loại/i.test(shell),
     canonical: /rel="canonical" href="https:\/\/ssochuz\.pages\.dev\/the-loai\/"/.test(shell),
@@ -73,6 +76,13 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
       'registry thật chưa có thể loại ⇒ khối tĩnh phải là dòng trống + #gSub “Chưa có thể loại nào…” (chạy npm run og)', out.shell);
   } else {
     ok(/class="gtile"/.test(out.shell.khoi), 'registry đã có thể loại ⇒ khối tĩnh phải in sẵn ô .gtile (chạy npm run og)', out.shell);
+    /* 11/12/2026: khối tĩnh phải GIỐNG ô cz-genres.js vẽ lại — có class tông
+       .gh-<i%12> và số bộ đứng trước tên trong DOM, nếu không trang “nhảy” một
+       nhịp ngay khi JS vẽ đè. */
+    ok(/class="gh-0"/.test(out.shell.khoi) && /class="gh-11"/.test(out.shell.khoi) === false,
+      'ô tĩnh phải mang tông .gh-0 … (12 tông gán vòng)', out.shell.khoi && out.shell.khoi.slice(0, 200));
+    ok(/<span class="n" aria-hidden="true">\d+<\/span>\s*<b>/.test(out.shell.khoi),
+      'thứ tự trong ô tĩnh: số bộ (aria-hidden) TRƯỚC, tên thể loại SAU — trùng với ô JS vẽ', out.shell.khoi && out.shell.khoi.slice(0, 200));
   }
 
   /* ---------- B. mục lục với registry THẬT ---------- */
@@ -138,8 +148,11 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
     sub: (d1.querySelector('#gSub') || {}).textContent,
     the: tiles.map(a => ({
       ten: (a.querySelector('b') || {}).textContent,
-      n: ((a.querySelector('.c .n') || {}).textContent || ''),
+      n: ((a.querySelector('.c') || {}).textContent || '').replace(/\s+/g, ' ').trim(),
       meta: (a.querySelector('.c') || {}).textContent,
+      so: (a.querySelector('.n') || {}).textContent,
+      soAn: (a.querySelector('.n') || {}).getAttribute ? a.querySelector('.n').getAttribute('aria-hidden') : null,
+      tong: tiles.map(x => (x.closest('li') || {}).className || ''),
       href: a.getAttribute('href'),
       title: a.getAttribute('title'),
       bia: !!a.querySelector('img, .gth, .gnoimg'),
@@ -149,10 +162,10 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const t = out.oi.the;
   ok(out.oi.loi.length === 0, 'mục lục (có thể loại) chạy không lỗi JS: ' + out.oi.loi.join(' | '));
   ok(t.length === 4, 'bốn thể loại sau khi gộp chữ hoa/thường (thấy ' + t.length + ')', t.map(x => x.ten));
-  ok(t[0] && t[0].ten === 'Ngôn tình' && t[0].n === '3', '“Ngôn tình” (3 bộ, kể cả “ngôn tình”) xếp trước, đúng số', t[0]);
+  ok(t[0] && t[0].ten === 'Ngôn tình' && t[0].n === '3 bộ', '“Ngôn tình” (3 bộ, kể cả “ngôn tình”) xếp trước, đúng số', t[0]);
   const byName = n => t.find(x => x.ten === n);
-  ok(byName('Học đường') && byName('Học đường').n === '2', '“Học đường” gộp với “học đường” thành 2 bộ', byName('Học đường'));
-  ok(byName('Hài hước') && byName('Hài hước').n === '2', '“Hài hước” 2 bộ (mảng lẫn chuỗi “A, B”)', byName('Hài hước'));
+  ok(byName('Học đường') && byName('Học đường').n === '2 bộ', '“Học đường” gộp với “học đường” thành 2 bộ', byName('Học đường'));
+  ok(byName('Hài hước') && byName('Hài hước').n === '2 bộ', '“Hài hước” 2 bộ (mảng lẫn chuỗi “A, B”)', byName('Hài hước'));
   ok(t.map(x => x.ten).join('|') === 'Ngôn tình|Hài hước|Học đường|Tình yêu sét đánh',
     'nhiều bộ xếp trước, cùng số thì theo tên tiếng Việt', t.map(x => x.ten).join('|'));
   ok(t.every(x => /^\/the-loai\/[a-z0-9-]+\/$/.test(x.href)), 'mỗi ô là link TRANG RIÊNG /the-loai/<slug>/ (không còn /?genre=…)', t.map(x => x.href));
@@ -255,58 +268,50 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
     'bỏ chip phải trả lại đủ ' + ngon.length + ' bộ và xoá ?status=', out.loc.boChip);
   p2.win.close();
 
-  /* ---------- F. địa chỉ thể loại KHÔNG tồn tại ⇒ MỤC LỤC + lời nhắn ----------
-     10/12/2026 (1.27.1) — chủ trang gửi ảnh Edge ở `/the-loai/thu-muc/`: trang
-     TRẮNG, đúng một khung “Không có thể loại … Xem tất cả thể loại”. Đó là địa
-     chỉ của luật redirect CŨ (301 `/the-loai/` → `/the-loai/thu-muc`) mà trình
-     duyệt đã giữ vĩnh viễn, nên bấm “Thể loại” trên thanh điều hướng là tới
-     thẳng đây. Người dùng KHÔNG được rơi vào trang rỗng: phải thấy mục lục
-     thể loại đầy đủ + một dòng nhắn, và không có thanh lọc rỗng của lớp một
-     thể loại. */
-  const p3 = page('the-loai-thu-muc.html', { url: 'https://ssochuz.pages.dev/the-loai/khong-ton-tai/', fetch: fetchG });
+  /* F. SLUG LẠ ⇒ TỰ VỀ /the-loai/ (11/12/2026, 1.28.0).
+     Bối cảnh: máy nào từng mở bản 1.26.2 vẫn dính 301 cũ
+     (`/the-loai/` → `/the-loai/thu-muc`) trong cache trình duyệt, nên bấm
+     “Thể loại” trên thanh điều hướng là rơi vào một slug không tồn tại. Bản
+     1.27.1 vẽ mục lục + băng nhắn + noindex; chủ trang chốt 11/12: đừng nhắc
+     lỗi nữa — SỬA THANH ĐỊA CHỈ về /the-loai/ rồi hiện trang bình thường.
+     Phép kiểm khoá đúng hành vi đó, để không ai “sửa lại” thành trang lỗi. */
+  const p3 = page('the-loai-thu-muc.html', { url: 'https://ssochuz.pages.dev/the-loai/thu-muc/', fetch: fetchG });
   await wait(900);
   const d3 = p3.doc;
   out.khong = {
     loi: p3.errors.slice(0, 3),
     tieuDe: (d3.querySelector('#gTitle') || {}).textContent,
-    /* mục lục + dòng nhắn nằm ở #genreList (lớp MỤC LỤC), không phải #ppGrid */
-    box: (d3.querySelector('#genreList') || {}).textContent.replace(/\s+/g, ' ').trim().slice(0, 160),
+    docTitle: p3.win.document.title,
+    duongDan: p3.win.location.pathname,
+    /* mục lục nằm ở #genreList (lớp MỤC LỤC), không phải #ppGrid */
+    soOTu: d3.querySelectorAll('#genreList a.gtile').length,
+    coNhan: !!d3.querySelector('#genreList .gempty.note'),
+    /* 11/12/2026 — kiểu ô mới: mỗi ô mang tông .gh-<i%12>, số bộ là hình nền */
+    tong: [...d3.querySelectorAll('#genreList a.gtile')].map(a => (a.parentNode || {}).className || ''),
+    soAn: [...d3.querySelectorAll('#genreList a.gtile .n')].map(x => x.getAttribute('aria-hidden')),
     cards: d3.querySelectorAll('#ppGrid .cardwrap').length,
-    ve: !!d3.querySelector('#genreList a[href="/the-loai/"], #genreList a.gtile')
+    robots: (d3.querySelector('meta[name="robots"]') || {}).content || '',
+    canonical: (d3.querySelector('link[rel="canonical"]') || {}).getAttribute
+      ? d3.querySelector('link[rel="canonical"]').getAttribute('href') : ''
   };
-  ok(out.khong.loi.length === 0, 'trang thể loại không tồn tại không được ném lỗi JS: ' + out.khong.loi.join(' | '));
-  /* 10/12/2026 (1.27.1) — KHÔNG còn trang “Không tìm thấy thể loại” rỗng: slug
-     lạ giờ hiện mục lục thể loại (h1 = “Thể loại”) kèm dòng nhắn. Phép kiểm đổi
-     theo: không lưới truyện, có lối về /the-loai/, và CÓ dòng nhắn nêu slug. */
-  ok(/Không có thể loại/.test(out.khong.box || ''), 'phải nói rõ không có thể loại đó', out.khong.box);
-  ok(out.khong.cards === 0 && out.khong.ve, 'phải có lối về /the-loai/ và KHÔNG vẽ lưới truyện', out.khong);
+  ok(out.khong.loi.length === 0, 'slug lạ không được ném lỗi JS: ' + out.khong.loi.join(' | '));
+  ok(out.khong.duongDan === '/the-loai/',
+    'thanh địa chỉ phải được SỬA về /the-loai/ (history.replaceState), không đứng ở slug lạ', out.khong.duongDan);
+  ok(out.khong.tieuDe === 'Thể loại' && /^Thể loại · ssochuz library$/.test(out.khong.docTitle || ''),
+    'tiêu đề trang và tiêu đề tab phải là “Thể loại” — KHÔNG còn “Không tìm thấy thể loại”', [out.khong.tieuDe, out.khong.docTitle]);
+  ok(out.khong.soOTu >= 1 && out.khong.cards === 0, 'phải hiện ĐỦ MỤC LỤC (ô bấm được) và không vẽ lưới truyện', out.khong);
+  /* 11/12/2026 (1.28.0) — kiểu ô chủ trang chốt: 12 tông gán vòng, số bộ đứng
+     trước tên trong DOM và ẩn với trình đọc màn hình. */
+  ok(out.khong.tong.every(c => /(^|\s)gh-\d{1,2}(\s|$)/.test(c)),
+    'mỗi ô phải mang tông .gh-<i%12> (12 tông trong cz.css)', out.khong.tong.slice(0, 4));
+  ok(out.khong.tong.map(c => (/gh-(\d+)/.exec(c) || [, ''])[1]).join(',') === out.khong.tong.map((_, i) => i % 12).join(','),
+    'tông phải gán VÒNG 0,1,2…%12 theo thứ tự đang xếp (thể loại mới nhập vẫn tự có tông)', out.khong.tong.slice(0, 14));
+  ok(out.khong.soAn.every(v => v === 'true'),
+    'con số trang trí phải aria-hidden — trình đọc màn hình đọc “N bộ + tên” một lần, không đọc số hai lần', out.khong.soAn.slice(0, 4));
+  ok(!out.khong.coNhan, 'KHÔNG còn băng nhắn lỗi — người đọc không cần biết địa chỉ cũ', out.khong.coNhan);
+  ok(!/noindex/.test(out.khong.robots), 'không noindex: đây là mục lục thật, không phải trang rác', out.khong.robots);
+  ok(/\/the-loai\/$/.test(out.khong.canonical || ''), 'canonical phải trỏ về /the-loai/', out.khong.canonical);
   p3.win.close();
-
-  /* F2. slug lạ kiểu `/the-loai/thu-muc/` (đích của redirect 301 cũ): KHÔNG
-     được là trang rỗng — phải hiện mục lục thể loại + dòng nhắn, ẩn thanh lọc. */
-  {
-    const p4 = page('the-loai-thu-muc.html', { url: 'https://ssochuz.pages.dev/the-loai/thu-muc/', fetch: fetchG });
-    await wait(900);
-    const d4 = p4.doc;
-    const tiles = [...d4.querySelectorAll('#genreList a.gtile')];
-    const loc = d4.querySelector('#gOneWrap .libd');
-    out.khongMucLuc = {
-      loi: p4.errors.slice(0, 2),
-      ixHien: !!(d4.querySelector('#gIndexWrap') && !d4.querySelector('#gIndexWrap').hasAttribute('hidden')),
-      soOTu: tiles.length,
-      oDau: tiles[0] ? tiles[0].getAttribute('href') : '',
-      coNhan: !!(d4.querySelector('#genreList .gempty.note')),
-      thanhLocAn: !!(d4.querySelector('#gOneWrap') && d4.querySelector('#gOneWrap').hasAttribute('hidden')),
-      robots: (d4.querySelector('meta[name="robots"]') || {}).content || ''
-    };
-    ok(out.khongMucLuc.loi.length === 0, 'slug lạ không được ném lỗi JS: ' + out.khongMucLuc.loi.join(' | '));
-    ok(out.khongMucLuc.ixHien && out.khongMucLuc.soOTu >= 1 && /^\/the-loai\//.test(out.khongMucLuc.oDau),
-      'địa chỉ thể loại không tồn tại phải hiện ĐỦ MỤC LỤC (ô thể loại bấm được), không phải trang rỗng: ' + JSON.stringify(out.khongMucLuc));
-    ok(out.khongMucLuc.coNhan, 'phải có một dòng nhắn vì sao địa chỉ này không tồn tại', out.khongMucLuc);
-    ok(out.khongMucLuc.thanhLocAn, 'lớp MỘT thể loại (thanh lọc rỗng) phải ẩn hẳn — đúng thứ làm trang trông hỏng trong ảnh chủ trang gửi', out.khongMucLuc);
-    ok(/noindex/.test(out.khongMucLuc.robots), 'địa chỉ rác phải noindex (đừng để Google ghi nhận là trang thể loại)', out.khongMucLuc);
-    p4.win.close();
-  }
 
   /* ---------- G. build_og sinh tệp tĩnh cho MỌI thể loại, xoá thư mục cũ ---------- */
   /* chạy trên bản sao rút gọn trong thư mục tạm: không đụng cây thật */
@@ -414,6 +419,44 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
       ok(out.rd.truoc, 'luật tĩnh của TỪNG thể loại phải đứng TRƯỚC luật splat /the-loai/* (nếu không, trang thể loại có canonical/JSON-LD riêng không bao giờ được phục vụ)', out.rd);
       ok(tinh.length >= soTheLoai, 'phải có ít nhất ' + soTheLoai + ' luật tĩnh cho thể loại (2 luật/thể loại)', out.rd.soLuậtTĩnh);
     }
+    /* E3 (11/12/2026) — KHÔNG được có luật chuyển hướng cho /the-loai/thu-muc.
+       Hai mã đều sai, và cả hai đã từng gây lỗi thật trên trang sống:
+         · 301: trình duyệt nhớ VĨNH VIỄN — đúng cái 301 của bản 1.26.2 bám trong
+           cache Edge khiến bấm “Thể loại” mãi về một slug không tồn tại;
+         · 304: Pages BỎ QUA (docs Pages → Redirects: chỉ nhận 301/302/303/307/308)
+           ⇒ luật nằm đó mà không ai thấy, lại tưởng đã sửa.
+       Việc sửa nằm ở phía trình duyệt (cz-genres.js → goIndex/replaceState), đã
+       khoá ở khối F. */
+    const muc = lines.filter(l => /^\/the-loai\/thu-muc\/?\s/.test(l));
+    out.rd.muc = muc;
+    ok(muc.length === 0,
+      'KHÔNG được có luật _redirects cho /the-loai/thu-muc (301 = cache vĩnh viễn, 304 = Pages bỏ qua)', muc);
+  }
+
+  /* ---------- I. tông của ô: 12 token trong cz.css, chữ đạt AA ---------- */
+  {
+    const css = read('src/cz.css');
+    const tok = [...css.matchAll(/--gh-(\d{1,2})\s*:\s*(#[0-9a-fA-F]{6})/g)]
+      .map(m => ({ i: +m[1], hex: m[2] }));
+    out.tong = { so: tok.length, du: tok.every((t, i) => t.i === i) };
+    ok(tok.length === 12 && out.tong.du, 'cz.css phải khai ĐỦ --gh-0…--gh-11, đúng thứ tự', out.tong);
+    ok(new RegExp('\\.genres \\.gh-11 \\{ --gh: var\\(--gh-11\\)').test(css),
+      'phải có luật .genres .gh-11 → var(--gh-11) cho ô cuối của vòng 12 tông');
+    /* Đo tương phản THẬT (công thức WCAG 2.x), không “nhìn thấy được”: kiểu ô 5
+       đặt tên thể loại trên nền --surf và con số mờ 22% trang trí phía sau.
+       Chữ 16px đậm cần ≥ 4,5:1 ⇒ mọi tông phải đạt, nếu không ô nào đó sẽ có
+       chữ tên thể loại không đọc được. */
+    const lum = (hex) => {
+      const c = [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16) / 255)
+        .map(v => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    };
+    const cr = (a, b) => { const x = lum(a), y = lum(b); const hi = Math.max(x, y), lo = Math.min(x, y); return (hi + 0.05) / (lo + 0.05); };
+    const SURF = '#1e1915', TXT = '#f2ebe0';
+    out.tong.chu = tok.map(t => +cr(t.hex, SURF).toFixed(2));
+    out.tong.chuTrenO = +cr(TXT, SURF).toFixed(2);
+    ok(out.tong.chu.every(v => v >= 3), 'mỗi tông phải chênh nền ô ≥ 3:1 (viền/vạch màu vẫn nhận ra được)', out.tong.chu);
+    ok(out.tong.chuTrenO >= 4.5, 'tên thể loại trên nền ô phải ≥ 4,5:1 (AA cho chữ 16px)', out.tong.chuTrenO);
   }
 
   out.errors = errors.slice(0, 10);

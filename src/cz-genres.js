@@ -84,11 +84,23 @@
   /* ô của MỤC LỤC: tên + số bộ. Không bìa, không “mới nhất …” (chủ trang chọn
      kiểu “ô lớn chỉ có tên + số bộ”). Số bộ là .n để CSS in nó to hơn phần chữ
      còn lại — mắt quét được ngay thể loại nào nhiều truyện. */
-  function tile(G) {
-    return '<li><a class="gtile" href="' + esc(genreURL(G.name)) + '"' +
+  /* 11/12/2026 — TÔNG CỦA Ô: 12 tông cố định trong cz.css (--gh-0…--gh-11), gán
+     VÒNG theo thứ tự đang xếp. Vì sao không gán theo tên thể loại: bảng tra tên
+     → màu phải viết tay và sẽ hết màu khi chủ trang nhập thể loại mới (hôm nay
+     23, mai 40); còn `i % 12` thì thể loại thứ 24, 60, 200 vẫn tự có tông, không
+     phải sửa CSS. 12 > 4 cột nên hai ô cạnh nhau — và hai ô cùng cột ở hai hàng
+     liền nhau — không bao giờ trùng tông. Màu chỉ để NHẬN Ô; nghĩa của thể loại
+     luôn nằm ở chữ (WCAG 1.4.1). */
+  var HUES = 12;
+  function tile(G, i) {
+    return '<li class="gh-' + (i % HUES) + '"><a class="gtile" href="' + esc(genreURL(G.name)) + '"' +
       ' title="Xem ' + G.c + ' truyện thể loại ' + esc(G.name) + '">' +
+      /* con số đặt TRƯỚC tên trong DOM nhưng CSS đẩy nó ra sau (position
+         absolute): trình đọc màn hình đọc “64 bộ Lãng mạn” — đúng thứ tự người
+         ta nói; nếu để sau thì nhiều trình đọc bỏ qua span cuối khi đọc link. */
+      '<span class="n" aria-hidden="true">' + G.c + '</span>' +
       '<b>' + esc(G.name) + '</b>' +
-      '<span class="c"><span class="n">' + G.c + '</span> bộ</span></a></li>';
+      '<span class="c">' + G.c + ' bộ</span></a></li>';
   }
 
   var SORTS = [['new', 'Mới cập nhật'], ['az', 'Tên A → Z'], ['chap', 'Nhiều chương nhất'], ['year', 'Năm mới nhất']];
@@ -363,35 +375,36 @@
     render();
   }
 
-  /* 10/12/2026 — ĐỊA CHỈ THỂ LOẠI KHÔNG TỒN TẠI ⇒ VỀ MỤC LỤC, KHÔNG PHẢI TRANG RỖNG.
-     Đo thật: Edge đã giữ VĨNH VIỄN redirect 301 của bản 1.26.2
-     (`/the-loai/` → `/the-loai/thu-muc`), nên bấm “Thể loại” trên thanh điều
-     hướng là nhảy thẳng tới `/the-loai/thu-muc/`. Bản trước coi “thu-muc” là
-     một thể loại tên như vậy rồi vẽ ĐÚNG một khung trống “Không có thể loại …
-     Xem tất cả thể loại”, thanh lọc thì rỗng — nhìn như trang hỏng hẳn (ảnh chủ
-     trang gửi, 10/12).
-     Nay: hiện MỤC LỤC THỂ LOẠI bình thường (đúng cái người bấm “Thể loại” muốn)
-     + một dòng nhắn vì sao địa chỉ này không tồn tại. Không trang rỗng, không
-     bắt bấm thêm một lần nữa. */
-  function paintNotFound(slug) {
+  /* 11/12/2026 — ĐỊA CHỈ THỂ LOẠI KHÔNG TỒN TẠI ⇒ VỀ ĐÚNG /the-loai/.
+     Bệnh cũ: bản 1.26.2 có luật `301 /the-loai/ → /the-loai/thu-muc`, và 301 là
+     thứ TRÌNH DUYỆT NHỚ VĨNH VIỄN. Luật đã bỏ từ 1.27.0 nhưng máy nào từng mở
+     bản cũ thì bấm “Thể loại” trên thanh điều hướng vẫn bị nhảy thẳng sang
+     /the-loai/thu-muc/ (ảnh chủ trang gửi 10/12 và 11/12). Bản 1.27.1 đã vẽ mục
+     lục ở địa chỉ đó, nhưng vẫn còn: thanh địa chỉ sai, tiêu đề tab “Không tìm
+     thấy thể loại”, một băng nhắn lỗi — người đọc tưởng web hỏng.
+     Nay: nhận ra slug không khớp thể loại nào ⇒ SỬA LUÔN THANH ĐỊA CHỈ về
+     /the-loai/ bằng history.replaceState (thay bản ghi, không thêm vào lịch sử
+     nên nút Back vẫn về đúng trang trước), rồi vẽ mục lục bình thường: tiêu đề
+     “Thể loại”, không băng nhắn, không noindex. Tải lại trang là ra đúng
+     /the-loai/ — chỗ 301 cũ không còn chỗ để xen vào.
+     Vì sao replaceState chứ không location.replace: location.replace tải lại
+     trang (thêm một vòng mạng, nháy trắng); replaceState đổi địa chỉ tại chỗ và
+     chỉ chạy khi trang đã có nội dung đúng để hiện. */
+  function goIndex() {
     var lib = [];
     try { lib = CZ.lib() || []; } catch (e) { lib = []; }
+    try {
+      if (String(location.pathname || '') !== '/the-loai/') {
+        history.replaceState(history.state, '', '/the-loai/');
+      }
+    } catch (e) { /* trình duyệt chặn history (file://, sandbox) — vẫn vẽ mục lục */ }
     show('index');
     paintIndex(lib);
-    var box = d.getElementById('genreList');
-    if (box) {
-      var note = d.createElement('li');
-      note.className = 'gempty note';
-      note.innerHTML = 'Không có thể loại nào tên <b>“' + esc(slug) + '”</b> — có thể đường dẫn đã cũ. ' +
-        'Dưới đây là toàn bộ thể loại đang có.';
-      box.insertBefore(note, box.firstChild);
-    }
-    document.title = 'Không tìm thấy thể loại · ssochuz library';
-    /* địa chỉ rác: đừng để công cụ tìm kiếm ghi nhận là một trang thể loại */
+    document.title = 'Thể loại · ssochuz library';
+    /* canonical về đúng địa chỉ thật: địa chỉ cũ có thể đã được chia sẻ/index */
     try {
-      var m = d.querySelector('meta[name="robots"]');
-      if (!m) { m = d.createElement('meta'); m.setAttribute('name', 'robots'); d.head.appendChild(m); }
-      m.setAttribute('content', 'noindex,follow');
+      var c = d.querySelector('link[rel="canonical"]');
+      if (c) c.setAttribute('href', 'https://ssochuz.pages.dev/the-loai/');
     } catch (e) {}
   }
 
@@ -418,7 +431,7 @@
       var gs = group(lib);
       var G = gs.filter(function (x) { return x.slug === slug || x.k === CZ.fold(slug); })[0];
       show('one');
-      if (!G) { paintNotFound(slug); return; }
+      if (!G) { goIndex(); return; }
       paintOne(G, G.rows);
     }).catch(function () {
       if (!slug) {

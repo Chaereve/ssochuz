@@ -31,6 +31,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PUBLIC_PAGES = [
     'index.html', 'truyen.html', 'my-space.html', 'profile.html', 'chuyen-the.html',
     '404.html', 'boc-bai/index.html', 'couple/index.html', 'tac-gia/index.html',
+    # 11/12/2026: trang thể loại (mục lục + một thể loại) cũng là trang công khai,
+    # nhưng vỏ của nó do build_og sinh ra nên trước đây không nằm trong danh sách
+    # ⇒ mọi lớp .genres/.gindex/.gtile/.gh-* bị báo “không ai dùng” (báo nhầm,
+    # đúng loại nhiễu làm người ta bỏ qua cả bảng).
+    'the-loai/index.html', 'the-loai-thu-muc.html', 'the-loai/lang-man/index.html',
 ]
 PUBLIC_JS = [
     'cz-app.js', 'cz-home.js', 'cz-hero.js', 'cz-story.js', 'cz-space.js',
@@ -60,7 +65,9 @@ TABLES = [
         # /couple/, /tac-gia/…) định nghĩa lớp của chính nó — không đọc thì .phead
         # hay .pname bị báo "chưa định nghĩa" oan.
         'inline': PUBLIC_PAGES + ['admin.html'],
-        'src': PUBLIC_PAGES + PUBLIC_JS + ADMIN_SRC,
+        # build_og.mjs sinh vỏ trang thể loại (ul.gstat, .gtile in sẵn) nên nó
+        # cũng là nơi DÙNG lớp của cz.css — không tính thì .gstat bị báo oan.
+        'src': PUBLIC_PAGES + PUBLIC_JS + ADMIN_SRC + ['tools/build_og.mjs', 'tools/the-loai-shell.html'],
     },
     {
         'title': 'CSS BÀN BIÊN TẬP · admin.css + style nội tuyến của admin.html',
@@ -93,6 +100,15 @@ def used_classes(text, is_html=False):
         for c in m.group(1).split():
             out.add(c)
     # Preact/JSX trong bundle admin: t("div", { class: "card2 row" })
+    # 11/12/2026: JS hay GHÉP tên lớp — '<ul class="gstat">' trong chuỗi, hoặc
+    # .replace('class="gstat"', ...) — nên chỉ bắt `class="` cũng đã đủ; trước
+    # đây chỉ dò class=\" với nháy kép nằm NGOÀI chuỗi nên .gstat (build_og sinh
+    # ra) bị báo oan "chưa định nghĩa", trong khi trang thể loại dùng nó thật.
+    for m in re.finditer(r'class=\\*?["\']([\w-]+)', text):
+        # chỉ nhận tên lớp viết THƯỜNG: HTML dán từ Word trong admin-docx có
+        # class="MsoNormal" nằm trong chuỗi, không phải lớp của web.
+        if m.group(1)[:1].islower():
+            out.add(m.group(1))
     for m in re.finditer(r'class:\s*["\']([^"\']+)', text):
         for c in m.group(1).split():
             out.add(c)

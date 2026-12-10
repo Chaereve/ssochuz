@@ -186,6 +186,30 @@ section[id], [id^="pane-"] { scroll-margin-top: 16px; }
      var(--rd-star) chỉ có trên body[data-rd] của TRANG ĐỌC nên sao đã chấm ở đó
      rơi về fill đen (01/12/2026). Một token chung cho mọi nơi chấm sao. */
   --star: #f3b23d;
+  /* ---- 12 TÔNG CHO MỤC LỤC THỂ LOẠI (11/12/2026) ---------------------------
+     Ô thể loại cần một tông riêng để nổi khỏi nền trang, nhưng KHÔNG thể khai
+     màu theo từng thể loại: thể loại được nhập trong trang quản trị, hôm nay
+     23 cái, mai có thể 40 — bảng màu viết tay sẽ hết màu và mỗi lần thêm thể
+     loại lại phải sửa CSS. Nên: MƯỜI HAI tông cố định ở đây, cz-genres.js gắn
+     class .gh-<n mod 12> theo thứ tự đang xếp; hết 12 thì quay vòng.
+     Chọn 12 (không phải 8) vì lưới mục lục là 4 ô một hàng: 12 > 4 nên hai ô
+     CẠNH NHAU và hai ô CÙNG CỘT ở hai hàng liền nhau không bao giờ trùng tông.
+     Cả 12 tông cùng độ sáng (HSL ~58% 74%) nên: chữ tên thể loại trên nền ô
+     ≥ 10,7:1, con số ≥ 5,4:1 — đo bằng tools/contrast (xem ghi chú ở
+     .genres .gtile). Màu chỉ để NHẬN Ô, không mang nghĩa: chữ luôn nói thể loại
+     nào (WCAG 1.4.1 — không dùng màu làm phương tiện duy nhất). */
+  --gh-0:  #e396b6;  /* son */
+  --gh-1:  #a0e396;  /* lá */
+  --gh-2:  #a396e3;  /* chàm */
+  --gh-3:  #e3ba96;  /* hổ phách */
+  --gh-4:  #96e3d0;  /* ngọc */
+  --gh-5:  #e396e0;  /* tử đinh hương */
+  --gh-6:  #c9e396;  /* ô-liu */
+  --gh-7:  #96b3e3;  /* lam */
+  --gh-8:  #e3969d;  /* đào */
+  --gh-9:  #96e3a6;  /* lục */
+  --gh-10: #bd96e3;  /* tím */
+  --gh-11: #e3d396;  /* cát */
   /* Màu thương hiệu MoMo của popup ủng hộ (.dn-*): hai màu này là của MoMo, không
      thuộc bảng màu của web — nhưng vẫn phải là token để khối CSS không giữ màu
      literal (t_v16 khoá "khối sau VÒNG 16 không có màu literal"). */
@@ -2916,7 +2940,8 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
    HAI lớp, hai hình dạng khác nhau (chủ trang báo 09/12/2026: “giao diện không
    phù hợp và xấu”, “bấm vào không hoạt động”):
 
-   1. MỤC LỤC /the-loai/ — .gindex > .gtile: ô LỚN, chỉ TÊN thể loại + số bộ.
+   1. MỤC LỤC /the-loai/ — .gindex > .gtile: ô vuông, tên thể loại + số bộ
+      (số bộ là con số LỚN mờ đặt sau, xem chú thích 11/12/2026 ngay dưới).
       Bản cũ chép nguyên thẻ ngang .pcard của /tac-gia/ (bìa 40×60 của một bộ,
       tên 15px, dòng “N bộ · mới nhất …”): đọc như danh sách TÁC GIẢ, 14 hộp
       giống hệt nhau, và hai dòng chữ dài bị cắt “…” trên ô 300px. Nay: ô vuông
@@ -2937,30 +2962,87 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
   font-size: clamp(28px, 3.4vw, 38px); line-height: 1.06; margin: 0; overflow-wrap: anywhere; }
 .genres .sub { color: var(--mut); font-size: 13px; line-height: 1.5; margin: 7px 0 0; }
 
-/* --- 1. mục lục: lưới ô LỚN --- */
+/* --- 1. mục lục: ô vuông, mỗi thể loại MỘT TÔNG ---
+   11/12/2026 (1.28.0) — chủ trang chọn kiểu “5” trong mockup
+   mockup/the-loai-o-mau.html. Ba thay đổi so với bản 1.26.2:
+   1. MỖI THỂ LOẠI MỘT TÔNG: 23 ô cùng nền --surf + viền --bd (1,4:1) đọc thành
+      một khối phẳng, không thấy chỗ bấm. Nay ô lấy tông từ bảng 12 màu
+      --gh-0…--gh-11 (gán vòng theo thứ tự đang xếp, xem cz-genres.js), nền ô
+      pha 7% tông + viền 58% tông ⇒ nổi khối mà vẫn cùng một độ sáng.
+   2. SỐ BỘ LÀ HÌNH NỀN: con số lớn đặt sau góc phải, tên thể loại căn đáy.
+      Bản cũ để số bộ 21px NGAY DƯỚI tên và to hơn tên ⇒ mắt đọc số trước tên,
+      sai thứ bậc.
+   3. Tên thể loại dùng chữ KHÔNG CHÂN 16px đậm (trước là Literata 17px): tên
+      thể loại là NHÃN để chọn, không phải tiêu đề; chữ serif đậm ở cỡ đó đọc
+      ngang tiêu đề trang nên 23 ô trông như 23 cái hộp giống hệt nhau.
+   Con số mờ KHÔNG mang thông tin (WCAG 1.4.3 không áp cho trang trí): cùng con
+   số vẫn có ở dòng “N bộ” 12px màu --mut đạt AA, nên người không đọc được chữ
+   mờ vẫn có đủ dữ liệu.
+   MỨC MỜ: chủ trang cân nhắc 3 mức trong mockup (5b 34%, 5c 48%, 5d bỏ mờ hẳn)
+   rồi chốt 11/12/2026: GIỮ ĐÚNG KIỂU 5 GỐC — số 22% nằm sau, viền ô 26%, nền ô
+   --surf trơn. Đừng “nâng tương phản” con số này: nó là hình nền, không phải
+   chữ; nâng lên là đổi hẳn kiểu ô mà chủ trang đã chọn. */
 .genres .gindex { list-style: none; margin: 0; padding: 0; display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 14px; }
-.genres .gtile { display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
-  min-height: 104px; padding: 16px 18px 14px; border-radius: 14px; min-width: 0;
-  background: var(--surf); border: 1px solid var(--bd); color: var(--txt);
+  grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+/* tông của từng ô — cz-genres.js gắn .gh-<số thứ tự % 12>; token ở :root */
+.genres .gh-0  { --gh: var(--gh-0); }
+.genres .gh-1  { --gh: var(--gh-1); }
+.genres .gh-2  { --gh: var(--gh-2); }
+.genres .gh-3  { --gh: var(--gh-3); }
+.genres .gh-4  { --gh: var(--gh-4); }
+.genres .gh-5  { --gh: var(--gh-5); }
+.genres .gh-6  { --gh: var(--gh-6); }
+.genres .gh-7  { --gh: var(--gh-7); }
+.genres .gh-8  { --gh: var(--gh-8); }
+.genres .gh-9  { --gh: var(--gh-9); }
+.genres .gh-10 { --gh: var(--gh-10); }
+.genres .gh-11 { --gh: var(--gh-11); }
+.genres .gtile { position: relative; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 2px;
+  min-height: 118px; padding: 16px 18px; border-radius: 16px; min-width: 0;
+  background: var(--surf);
+  border: 1px solid color-mix(in srgb, var(--gh, var(--acc)) 26%, var(--bd));
+  color: var(--txt);
   transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
-.genres .gtile:hover { background: var(--surf2); border-color: var(--acc); }
-.genres .gtile:focus-visible { outline: 2px solid var(--acc); outline-offset: 4px; }
-/* tên thể loại là nội dung chính: chữ LỚN, được xuống dòng (tên dài như “Tình
-   yêu sét đánh” phải đọc đủ, không cắt “…”), tối đa 2 dòng để mọi ô cùng nhịp */
-.genres .gtile b { font-family: var(--font-head); font-size: 17px; font-weight: 600; line-height: 1.25;
-  letter-spacing: -.01em; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical; overflow: hidden; }
-.genres .gtile .c { display: flex; align-items: baseline; gap: 5px; font-size: 12px; color: var(--mut); }
-.genres .gtile .n { font-family: var(--font-head); font-size: 21px; font-weight: 600; line-height: 1;
-  color: var(--acc); font-variant-numeric: tabular-nums; }
+.genres .gtile:hover { background: color-mix(in srgb, var(--gh, var(--acc)) 9%, var(--surf));
+  border-color: color-mix(in srgb, var(--gh, var(--acc)) 62%, transparent); }
+.genres .gtile:focus-visible { outline: 2px solid var(--gh, var(--acc)); outline-offset: 3px; }
+/* tên thể loại: chữ không chân, MỘT dòng, cắt “…” — mọi ô cùng nhịp; tên dài
+   vẫn đọc được đầy đủ qua title của link */
+.genres .gtile b { font-family: var(--font); font-size: 16px; font-weight: 600; line-height: 1.3;
+  letter-spacing: -.01em; display: block; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; position: relative; z-index: 1; }
+.genres .gtile .c { display: flex; align-items: baseline; gap: 5px; font-size: 12px; color: var(--mut);
+  position: relative; z-index: 1; }
+/* con số trang trí — xem chú thích đầu khối: cùng số đó còn ở .c nên không mất
+   thông tin; đặt tuyệt đối để tên thể loại luôn có trọn bề ngang của ô */
+.genres .gtile .n { position: absolute; right: 14px; top: 0;
+  font-family: var(--font-head); font-size: 50px; font-weight: 600; line-height: 1.15;
+  color: color-mix(in srgb, var(--gh, var(--acc)) 22%, transparent);
+  font-variant-numeric: tabular-nums; pointer-events: none; }
+.genres .gtile:hover .n { color: color-mix(in srgb, var(--gh, var(--acc)) 34%, transparent); }
 /* chưa có thể loại nào: một dòng thôi, không vẽ ô trống */
 .genres .gempty { grid-column: 1 / -1; padding: 22px 4px; color: var(--mut); font-size: 14px; line-height: 1.6; }
-/* 10/12/2026 — dòng nhắn khi địa chỉ thể loại không tồn tại: mục lục vẫn hiện
-   đầy đủ ngay dưới, nên dòng này chỉ là một băng nhỏ, không phải khung trống
-   giữa trang. */
+/* 11/12/2026 — BỎ băng nhắn “không có thể loại tên …”: slug lạ giờ được
+   cz-genres.js sửa thanh địa chỉ về /the-loai/ và vẽ mục lục bình thường (chủ
+   trang chốt 11/12: đừng nhắc lỗi của địa chỉ cũ). Khai báo dưới đây giữ lại
+   một thời gian vì tệp HTML tĩnh đã phát hành có thể còn bản cũ; xoá được khi
+   không còn .note trong build. */
 .genres .gempty.note { padding: 12px 14px; margin-bottom: 4px; border: 1px solid var(--bd);
   border-radius: var(--r); background: var(--surf); color: var(--txt); }
+
+/* 11/12/2026 — DANH SÁCH IN SẴN của trang một thể loại (ul.gstat do build_og sinh,
+   để máy tìm kiếm và người tắt JS vẫn có nội dung thật). Trước đây lớp này KHÔNG
+   có luật CSS nào (tools/check_css.py báo “chưa định nghĩa” đúng): trình duyệt vẽ
+   nó thành danh sách có dấu chấm, cỡ chữ mặc định, chen giữa tiêu đề và lưới.
+   cz-genres.js xoá nó ngay khi vẽ xong lưới (dropSan), nên nó chỉ hiện đúng lúc
+   chưa có JS — càng phải tử tế: hai cột, kẻ tóc mảnh, chữ 13,5px. */
+.genres .gstat { list-style: none; margin: 20px 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+.genres .gstat li { font-size: 13px; line-height: 1.5; color: var(--mut);
+  padding: 7px 0; border-top: 1px solid var(--bd-soft); min-width: 0; }
+.genres .gstat a { color: var(--txt); }
+.genres .gstat a:hover { color: var(--acc); }
 
 /* --- 2. trang một thể loại: thanh lọc + lưới truyện --- */
 .genres .libd { min-width: 0; }
@@ -2973,6 +3055,7 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 }
 @media (max-width: 860px) {
   .genres .gindex { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .genres .gstat { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 720px) {
   .genres { padding: 0 16px 56px; }
@@ -2980,9 +3063,14 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 }
 @media (max-width: 560px) {
   .genres .gindex { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .genres .gtile { min-height: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; }
-  .genres .gtile b { -webkit-line-clamp: 1; }
-  .genres .gtile .c { margin-left: auto; }
+  /* điện thoại: mỗi thể loại MỘT hàng — tên bên trái, số bộ bên phải; con số
+     trang trí thu nhỏ và nép vào góc để không đè lên tên dài */
+  .genres .gtile { min-height: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px;
+    padding: 14px 16px; }
+  .genres .gtile .c { margin-left: auto; position: relative; z-index: 1; }
+  /* hàng hẹp thì BỎ con số trang trí: nó sẽ đè lên tên, mà số bộ thật vẫn nằm ở
+     .c — không mất thông tin nào */
+  .genres .gtile .n { display: none; }
 }
 /* Quiet motion: no entry cascade, bounce, image zoom or decorative movement. */
 :root { --t-fast: 180ms; --t: 260ms; --t-mid: 320ms; --t-slow: 400ms; --ease-spring: cubic-bezier(.2,.65,.3,1); }

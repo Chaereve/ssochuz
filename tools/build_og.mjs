@@ -199,9 +199,13 @@ function buildGenres() {
   const gs = [...map.values()].sort((a, b) => (b.c - a.c) || a.name.localeCompare(b.name, 'vi'));
 
   /* ---- 1+2. vỏ mục lục + khối thể loại in sẵn ---- */
-  const items = gs.map(G => '      <li><a class="gtile" href="/the-loai/' + esc(G.slug) + '/" title="Xem ' + G.c + ' truyện thể loại ' + esc(G.name) + '">' +
+  /* Ô mục lục in sẵn trong HTML phải GIỐNG ô cz-genres.js vẽ lại (11/12/2026):
+     cùng class tông .gh-<i % 12>, cùng thứ tự DOM (số bộ trước, tên sau) và cùng
+     chữ — nếu lệch, trang sẽ “nhảy” một nhịp ngay khi JS vẽ đè. */
+  const items = gs.map((G, i) => '      <li class="gh-' + (i % 12) + '"><a class="gtile" href="/the-loai/' + esc(G.slug) + '/" title="Xem ' + G.c + ' truyện thể loại ' + esc(G.name) + '">' +
+    '<span class="n" aria-hidden="true">' + G.c + '</span>' +
     '<b>' + esc(G.name) + '</b>' +
-    '<span class="c"><span class="n">' + G.c + '</span> bộ</span></a></li>').join('\n');
+    '<span class="c">' + G.c + ' bộ</span></a></li>').join('\n');
   const block = items || '      <li class="gempty">Chưa bộ nào được phân loại. Thể loại được nhập trong trang quản trị — quay lại sau nhé.</li>';
   /* dòng phụ đếm trên SỐ BỘ CÓ thể loại, không phải toàn thư viện: 80 bộ mà chỉ
      14 bộ được phân loại thì “80 bộ truyện” là nói sai */
@@ -272,9 +276,9 @@ function buildGenres() {
        duy nhất — tools/build_site.mjs không sửa dấu ?v=, mọi trang phải tự mang
        cùng mốc, xem tests/t_sw_precache.js) */
     const verOf = (re, def) => (re.exec(indexHTML) || [, def])[1];
-    const vCss = verOf(/href="\/cz\.css\?v=([^"]+)"/, '20261209a9');
-    const vApp = verOf(/src="\/cz-app\.js\?v=([^"]+)"/, '20261209a9');
-    const vGen = verOf(/src="\/cz-genres\.js\?v=([^"]+)"/, '20261209a9');
+    const vCss = verOf(/href="\/cz\.css\?v=([^"]+)"/, '20261211g1');
+    const vApp = verOf(/src="\/cz-app\.js\?v=([^"]+)"/, '20261211g1');
+    const vGen = verOf(/src="\/cz-genres\.js\?v=([^"]+)"/, '20261211g1');
     const out = shellG
       .replace(/\/cz\.css\?v=[^"]+/, () => '/cz.css?v=' + vCss)
       .replace(/\/cz-app\.js\?v=[^"]+/, () => '/cz-app.js?v=' + vApp)
