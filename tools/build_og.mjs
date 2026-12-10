@@ -282,9 +282,14 @@ function buildGenres() {
       .replace(/__TITLE__/g, () => esc(title + ' · Thể loại · ssochuz library'))
       .replace(/__DESC__/g, () => esc(desc))
       .replace(/__CANONICAL__/g, () => esc(SITE + '/the-loai/' + G.slug + '/'))
-      /* vỏ mục lục ẩn đi, vỏ MỘT thể loại hiện ra — cz-genres.js cũng tự lo việc
-         này sau khi đọc registry; làm sẵn ở đây để không nháy mục lục */
-      .replace('id="gIndexWrap">', 'id="gIndexWrap" hidden>')
+      /* 10/12/2026 — trang MỘT thể loại KHÔNG còn mang khối mục lục nữa.
+         Bản trước để nó lại với `hidden`: mắt người không thấy, nhưng BOT/trình
+         đọc màn hình vẫn đọc nguyên câu “Chưa bộ nào được phân loại. Thể loại
+         được nhập trong trang quản trị…” ngay dưới tiêu đề “55 bộ truyện”.
+         Chủ trang thấy đúng câu đó khi kiểm trang và tưởng trang hỏng. Khối
+         mục lục chỉ có nghĩa ở `/the-loai/`; ở đây bỏ hẳn markup, còn
+         cz-genres.js vẫn chịu được cả hai kiểu (có/không có #gIndexWrap). */
+      .replace(/<!-- ---------- lớp 1: MỤC LỤC ---------- -->\s*<div id="gIndexWrap"[^>]*>[\s\S]*?<\/div>\s*(?=<!-- ---------- lớp 2)/, '')
       .replace('id="gOneWrap" hidden>', 'id="gOneWrap">')
       .replace('<h1 id="gTitle">Thể loại</h1>', '<h1 id="gTitle">' + esc(title) + '</h1>')
       .replace('<b id="gCrumb">Thể loại</b>', '<b id="gCrumb">' + esc(title) + '</b>')

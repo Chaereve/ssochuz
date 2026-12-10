@@ -309,6 +309,20 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 
+  /* ---------- G1b. trang MỘT thể loại KHÔNG mang khối mục lục ----------
+     10/12/2026: trang tĩnh của từng thể loại từng giữ `#gIndexWrap` (hidden).
+     Mắt người không thấy nhưng bot/trình đọc màn hình vẫn đọc câu “Chưa bộ nào
+     được phân loại…” ngay dưới “55 bộ truyện” — chủ trang đọc đúng câu đó và
+     tưởng trang hỏng. */
+  {
+    const f = fs.readFileSync(path.join(ROOT, 'the-loai', 'lang-man', 'index.html'), 'utf8');
+    const c = fs.readFileSync(path.join(ROOT, 'the-loai', 'index.html'), 'utf8');
+    ok(/id="gOneWrap"/.test(f) && !/id="gIndexWrap"/.test(f),
+      'trang một thể loại phải CHỈ có #gOneWrap, không còn #gIndexWrap (bot đọc câu “Chưa bộ nào được phân loại” là hiểu sai trang)', { one: /id="gOneWrap"/.test(f), ix: /id="gIndexWrap"/.test(f) });
+    ok(/id="gIndexWrap"/.test(c) && /id="gOneWrap"/.test(c),
+      'trang mục lục /the-loai/ phải có CẢ HAI lớp (cz-genres.js ẩn/hiện theo đường dẫn; thiếu lớp nào là bấm thể loại không ra gì)');
+  }
+
   /* ---------- G2. TỆP JS CỦA TRANG THỂ LOẠI PHẢI NO-CACHE ----------
      10/12/2026: trang thể loại “hỏng nặng” vì HTML mới chạy cùng cz-genres.js
      CŨ do `_headers` không có luật cho tệp này (Pages để trình duyệt giữ vài
