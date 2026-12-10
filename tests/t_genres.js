@@ -309,6 +309,23 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 
+  /* ---------- G2. TỆP JS CỦA TRANG THỂ LOẠI PHẢI NO-CACHE ----------
+     10/12/2026: trang thể loại “hỏng nặng” vì HTML mới chạy cùng cz-genres.js
+     CŨ do `_headers` không có luật cho tệp này (Pages để trình duyệt giữ vài
+     giờ). Sửa mã mà khách vẫn chạy bản cũ thì mọi bản sửa đều vô nghĩa ⇒ mọi
+     tệp JS mà HTML gọi KHÔNG kèm ?v= phải có luật no-cache. */
+  {
+    const hd = read('_headers');
+    const napTran = ['cz-genres.js', 'cz-sched.js', 'cz-series.js', 'cz-dice.js'];
+    const thieu = napTran.filter((f) => !new RegExp('^/' + f.replace('.', '\\.') + '\\n\\s+Cache-Control: no-cache', 'm').test(hd));
+    ok(thieu.length === 0, '_headers thiếu no-cache cho tệp JS nạp không kèm ?v= — người đọc sẽ chạy bản cũ sau khi sửa: ' + thieu.join(', '), thieu);
+    /* Trang CÓ tồn tại ?v= (đúng: nó khoá bản mới cho sw.js/precache). Nhưng khi
+       ?v= trùng nhau qua nhiều bản deploy thì URL KHÔNG đổi và trình duyệt giữ
+       bản cũ ⇒ luật no-cache theo đường dẫn vẫn là lớp bảo hiểm bắt buộc. */
+    const dungV = /cz-genres\.js\?v=[a-z0-9]+/.test(read('the-loai/index.html'));
+    ok(dungV, 'the-loai/index.html phải gọi cz-genres.js kèm ?v= (bài t_sw_precache canh) — no-cache là lớp thứ hai', dungV);
+  }
+
   /* ---------- H. _redirects: luật thể loại tĩnh + splat dự phòng ---------- */
   {
     const rd = read('_redirects');

@@ -97,6 +97,12 @@
     return SORTS.some(function (o) { return o[0] === s; }) ? s : 'new';
   }
 
+  /* 10/12: gỡ ul.gstat (lỗi hiện hai lần) + nút xoá lọc trong khối trống. */
+  function dropSan() {
+    var us = d.querySelectorAll('#gOneWrap ul.gstat');
+    for (var i = 0; i < us.length; i++) us[i].parentNode && us[i].parentNode.removeChild(us[i]);
+  }
+
   /* ---------------------------- MỤC LỤC ---------------------------------- */
   function paintIndex(lib) {
     var box = d.getElementById('genreList'), sub = d.getElementById('gSub');
@@ -110,6 +116,7 @@
       return;
     }
     box.innerHTML = gs.map(tile).join('');
+
     if (sub) sub.textContent = gs.length + ' thể loại · ' + total + ' bộ truyện — bấm vào thể loại để xem danh sách';
   }
 
@@ -127,6 +134,7 @@
      Mọi thứ vẽ lại tại chỗ (không tải trang) và ghi lên địa chỉ để tải lại /
      chia sẻ vẫn ra đúng khung đang xem. */
   function paintOne(G, lib) {
+    dropSan();                       /* xem khối 10/12/2026 ở trên — lỗi 1 */
     var st = { status: [], year: [], sort: readSort() };
     var box = d.getElementById('ppGrid'), pick = d.getElementById('pfPick'),
       stat = d.getElementById('pfStatus'), yearB = d.getElementById('pfYearB'),
@@ -262,8 +270,14 @@
         var clear = d.getElementById('pfClr');
         if (clear) clear.addEventListener('click', function () { st.status = []; st.year = []; render(); });
       }
-      var clear2 = d.getElementById('pfClr2');
-      if (clear2) clear2.addEventListener('click', function () { st.status = []; st.year = []; render(); });
+    /* nút xoá lọc bị dựng lại mỗi lần lọc ⇒ uỷ quyền trên #ppGrid */
+    if (box && !box.__czClr) {
+      box.__czClr = true;
+      box.addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('#pfClr2') : null;
+        if (b) { st.status = []; st.year = []; render(); }
+      });
+    }
       /* địa chỉ phản ánh khung đang xem: tải lại trang là ra đúng thứ tự này */
       try {
         var u = new URL(location.href);
