@@ -108,6 +108,24 @@
   Cache-Control: no-cache
 
 
+# 10/12/2026 — TỆP JS CỦA GIAO DIỆN PHẢI NO-CACHE (trang thể loại “hỏng nặng”).
+# cz-genres.js/cz-sched.js/cz-series.js/cz-dice.js từng KHÔNG có luật ở đây nên
+# rơi vào mặc định của Pages (trình duyệt giữ bản cũ vài giờ). Hậu quả thấy thật
+# ngày 10/12: HTML mới + cz-genres.js CŨ ⇒ trang thể loại hiện danh sách chữ,
+# mỗi bộ hai lần, lọc bấm không ăn. Sửa mã mà người đọc vẫn thấy bản cũ thì mọi
+# bản sửa đều vô nghĩa — tệp nào trong HTML gọi KHÔNG kèm ?v= thì phải ở đây.
+/cz-genres.js
+  Cache-Control: no-cache
+
+/cz-sched.js
+  Cache-Control: no-cache
+
+/cz-series.js
+  Cache-Control: no-cache
+
+/cz-dice.js
+  Cache-Control: no-cache
+
 # Dữ liệu: ngắn, để bản mới lên nhanh nhưng vẫn đỡ gọi mạng nhiều lần
 /data/*.json
   Cache-Control: public, max-age=300
