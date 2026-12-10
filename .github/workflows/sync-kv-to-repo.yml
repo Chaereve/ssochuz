@@ -65,11 +65,30 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data sitemap.xml robots.txt _redirects truyen
+          # 10/12/2026 — THÊM `the-loai` + `the-loai-thu-muc.html`. `--derived` chạy
+          # build_og.mjs, mà build_og sinh/cập nhật the-loai/<slug>/index.html và vỏ
+          # dự phòng the-loai-thu-muc.html. Thiếu hai đường dẫn này thì: dữ liệu thể
+          # loại lên KV → build_og sinh trang trên RUNNER → commit bỏ lại → `git diff`
+          # vẫn bẩn → lần commit kế tiếp nuốt luôn cả đám trang đó, hoặc tệp không bao
+          # giờ lên main. Đây đúng kiểu bug đã có ở mirror-covers.yml (t_deploy_config).
+          # KHÔNG dùng `git add the-loai` trần: sẽ bỏ sót the-loai-thu-muc.html ở gốc.
+          git add data sitemap.xml robots.txt _redirects truyen the-loai the-loai-thu-muc.html
           if git diff --cached --quiet; then
             echo "KV và repo đã khớp nhau — không có gì để commit."
             echo 'pushed=no' >> "$GITHUB_OUTPUT"
           else
+            # 10/12/2026 — CHỐT CHẶN: sau khi stage, cây làm việc phải SẠCH. Còn tệp
+            # chưa stage nghĩa là `git add` thiếu đường dẫn — build_og/pull vừa sinh
+            # ra nó trên runner, commit bỏ lại, và main nhận một nửa thay đổi. Đó
+            # đúng là cách `the-loai/<slug>/index.html` bị bỏ rơi trong khi
+            # `_redirects` (có luật trỏ tới chúng) vẫn lên main ⇒ mọi link thể loại
+            # gãy. Thà đỏ ngay tại đây còn hơn để trang sống hỏng.
+            dirty="$(git status --porcelain | grep -v '^?? node_modules' || true)"
+            if [ -n "$dirty" ]; then
+              echo "::error title=Đồng bộ bỏ sót tệp::Sau khi git add mà cây làm việc vẫn bẩn — thiếu đường dẫn trong bước git add. Còn lại:"
+              echo "$dirty" | sed 's/^/  /'
+              exit 1
+            fi
             git commit -m "đồng bộ KV → repo"
             git push
             echo 'pushed=yes' >> "$GITHUB_OUTPUT"

@@ -127,6 +127,17 @@ function redirectTarget(reqPath) {
   REG.lib.forEach(n => {
     try { total += JSON.parse(fs.readFileSync(path.join(ROOT, 'data/book', n.slug + '.json'), 'utf8')).chapters.length; } catch (e) {}
   });
+  /* 10/12/2026 (1.26.2) — sitemap có thêm MỘT URL cho MỖI thể loại
+     (`/the-loai/<slug>/`). Bài này tính tổng theo công thức tay nên phải cộng đúng
+     số thể loại; thiếu thì nó đỏ ngay khi chủ trang bắt đầu phân loại truyện —
+     đúng kiểu "bài kiểm trói vào dữ liệu sống" đáng sửa, không phải bỏ qua. */
+  const foldG = (v) => String(v).trim().toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const genreKeys = new Set();
+  REG.lib.forEach(n => (Array.isArray(n.genre) ? n.genre : (n.genre ? String(n.genre).split(',') : []))
+    .forEach(g => { const k = foldG(String(g || '')); if (k) genreKeys.add(k); }));
+  total += genreKeys.size;
   ok(nUrl === total, 'G: sitemap du ' + total + ' URL (thay ' + nUrl + ')');
 
   out.errors0 = a.errors.slice(0, 5);

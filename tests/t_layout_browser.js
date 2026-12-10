@@ -8,6 +8,15 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');const path=require('node:path');
 const root=path.join(__dirname,'..');
 const reg=JSON.parse(fs.readFileSync(path.join(root,'data/registry.json')));
+/* 10/12/2026 — BỎ tóm tắt trong registry của FIXTURE. cz-story lấy
+   `n.synFull || n.syn` từ registry TRƯỚC, chỉ khi trống mới dùng bản trong
+   /api/book. KV vừa điền `synFull` cho ~40 bộ (mô tả ngắn 1–3 dòng), nên khối
+   giới thiệu của lib[0] không còn dài 5 dòng ⇒ bấm “Đọc giới thiệu đầy đủ”
+   KHÔNG cao thêm và phép đo `expanded.client > collapsed` đỏ, dù giao diện
+   đúng (giới thiệu ngắn thì mở ra vẫn thế). Xoá ở fixture để bài đo dùng đúng
+   đoạn dài nó tự dựng trong /api/book — bài kiểm không được phụ thuộc việc
+   chủ trang đã điền mô tả ngắn hay chưa. */
+(reg.lib||[]).forEach(n=>{delete n.synFull;delete n.syn;});
 const slug=reg.lib[0].slug;
 const BASE=process.env.LAYOUT_BROWSER_BASE||'http://localhost:8001';
 const full='Một đoạn tóm tắt đầy đủ để kiểm tra phần hiển thị trên màn hình nhỏ. '.repeat(60)+'\nĐÂY LÀ ĐOẠN CUỐI.';
