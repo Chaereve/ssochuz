@@ -116,6 +116,12 @@ const env = {
   SESSION_SECRET: 'session-secret-dai-hon-32-ky-tu-cho-chac', GOOGLE_CLIENT_ID: 'CLIENT_ID_TEST',
   ADMIN_EMAILS: 'admin@example.com',
   FIREBASE_PROJECT: 'ssochuz-library', STATS_FLUSH_MS: '50',   /* bản thật gom 20 giây; test gom 50ms */
+  /* 13/12/2026 — BẢN ĐỆM ĐỌC TRONG RAM (15 giây cho `stats`, cho `cmt:<slug>`).
+     Bản thật thì đó là thứ TIẾT KIỆM hạn mức đọc; nhưng bài này có nhiều phép
+     kiểm đếm “lượt đọc KV có tăng không”, nên phải TẮT đệm để số đo nói về
+     tầng KV, không nói về bộ đệm. Riêng bản đệm được khoá bằng bài riêng
+     (tests/t_kv_writes.js, mục 6). */
+  STATS_READ_TTL: '0', CMT_READ_TTL: '0',
 };
 const waits = [];
 const ctx = { waitUntil: (p) => waits.push(Promise.resolve(p)) };
@@ -614,8 +620,12 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
       net.filter((u) => u.includes('firestore')), []);
   }
   {
-    /* hẹn giờ ghi: 1 lượt đọc lẻ loi cũng phải xuống KV dù không ai gọi /api/stats */
+    /* hẹn giờ ghi: 1 lượt đọc lẻ loi cũng phải xuống KV dù không ai gọi /api/stats.
+       13/12/2026 — lượt xem nay ĐẾM GỘP trong RAM rồi mới đổ xuống; vì vậy phải
+       chờ hẹn giờ (STATS_FLUSH_MS) chạy xong rồi mới soi KV. `call()` đã chờ
+       waitUntil, ở đây chờ thêm một nhịp cho chắc (hẹn giờ 50ms). */
     await call('POST', '/api/view', { body: { slug: 'schedule-check', vid: 'may-9' } });
+    await new Promise((r) => setTimeout(r, 120));
     const raw = await kv.get('stats', { type: 'json' });
     const it = (raw && raw.items && raw.items['schedule-check']) || {};
     eq('view/lượt đọc lẻ loi vẫn được ghi (hẹn giờ)', (it.got || {}).views, 1);

@@ -29,9 +29,11 @@ const worker = (await import(pathToFileURL(path.join(ROOT, 'worker', 'cms.js')).
    đồng hồ — ở đây đo số thao tác cho 1.800 lượt xem thật, rồi suy ra cả ngày. */
 
 class KV {
-  constructor() { this.m = new Map(); this.w = 0; this.r = 0; this.l = 0; this.d = 0; }
+  constructor() { this.m = new Map(); this.w = 0; this.r = 0; this.l = 0; this.d = 0; this.log = []; }
+  /* `log` để soi khoá nào bị đọc/ghi nhiều nhất khi còn số lạ cần giải thích:
+     BENCH_LOG=1 node tools/bench_kv.mjs . */
   async get(k, o) {
-    this.r++; const v = this.m.get(k); if (v === undefined) return null;
+    this.r++; if (process.env.BENCH_LOG) this.log.push('R ' + k); const v = this.m.get(k); if (v === undefined) return null;
     if (o && o.type === 'json') { try { return JSON.parse(v.value); } catch (e) { return null; } }
     return v.value;
   }
@@ -39,7 +41,7 @@ class KV {
     this.r++; const v = this.m.get(k); if (v === undefined) return { value: null, metadata: null };
     return { value: o && o.type === 'json' ? JSON.parse(v.value) : v.value, metadata: v.metadata || null };
   }
-  async put(k, v, o) { this.w++; this.m.set(k, { value: String(v), metadata: (o && o.metadata) || null }); }
+  async put(k, v, o) { this.w++; if (process.env.BENCH_LOG) this.log.push('W ' + k); this.m.set(k, { value: String(v), metadata: (o && o.metadata) || null }); }
   async delete(k) { this.d++; this.m.delete(k); }
   async list({ prefix = '', limit = 1000, cursor } = {}) {
     this.l++;
@@ -154,4 +156,9 @@ stages['Cron 1 giờ (6 lần)'] = diff(s, snap());
 }
 
 console.log(JSON.stringify(stages, null, 1));
+if (process.env.BENCH_LOG) {
+  const c = new Map();
+  kv.log.forEach((x) => c.set(x, (c.get(x) || 0) + 1));
+  [...c.entries()].sort((a, b) => b[1] - a[1]).slice(0, 25).forEach(([k, n]) => console.log(n, k));
+}
 console.log('TỔNG KV trong "ngày" giả lập:', JSON.stringify({ ghi: kv.w, doc: kv.r, list: kv.l, xoa: kv.d }));

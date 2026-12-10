@@ -208,7 +208,35 @@ curl -X POST -H "x-admin-key: $ADMIN_KEY" \
   https://chuseoz-cms.kimtong1906.workers.dev/api/admin/heal-updated
 ```
 
-## 0. Deploy bản 1.28.2 — CMS cũ + Worker community riêng
+## 0a. Bản 1.28.3 — cắt lượt ĐỌC KV (bản đệm trong RAM, không đổi hạ tầng)
+
+Vẫn **KV free 1.000 ghi + 1.000 LIST/ngày** và 100.000 đọc/ngày. Bản này không
+đổi giao diện, không cần biến môi trường, không cần migration — chỉ đổi cách
+Worker chạm KV. Đo bằng `BENCH_VIEWS=60 node tools/bench_kv.mjs .` (300 lượt xem,
+60 lần `/api/stats`, 40 phiếu + 15 đánh giá, 20 bình luận + 100 lần đọc, 6 lượt cron):
+
+| Nhóm | Trước | Sau |
+|---|---|---|
+| Lượt xem (300 lượt) | 17 ghi / 17 đọc | **8 ghi / 6 đọc** (ngưỡng gộp 100 lượt = `KV_FLUSH.viewEvents`, không còn nhịp `waitUntil` 30 giây cho mỗi lượt) |
+| 60 lần `/api/stats` | 1 ghi / 61 đọc | **1 ghi / 1 đọc** (bản đệm `stats` 15 giây trong RAM) |
+| 40 phiếu + 15 đánh giá | 31 ghi / 86 đọc | **31 ghi / 31 đọc** (bỏ `rateAggOf(env, true)` — mỗi cú chấm sao không còn đọc KV) |
+| 20 bình luận + 100 đọc | 20 ghi / 129 đọc | **13 ghi / 26 đọc** (`cmt:<slug>` đệm 15 giây cho đường ĐỌC; lớp chặn spam toàn trang dùng chung một khoá theo khung 10 phút, `persistAt=2`) |
+| **Tổng** | **69 ghi / 536 đọc** | **53 ghi / 307 đọc** |
+
+Ba ràng buộc an toàn đi kèm (đều đã khoá bằng `tests/t_kv_writes.js`):
+
+1. **Đường GHI luôn đọc thẳng KV**, không dùng bản đệm — bình luận/điểm sao là dữ
+   liệu người dùng gõ, dùng bản cũ để ghi đè cả mảng là mất thật.
+2. **Quản trị cần số tuyệt đối dùng `readStatsFresh()`** (`/api/admin/stats`,
+   `/api/admin/voters`, gỡ phiếu, reset phiếu, seed, import Firebase).
+3. **Gỡ/reset phiếu phải xoá cả ý định trong hàng đợi RAM** (`dropQueuedVotes`),
+   nếu không lần ghi kế tiếp đặt lại đúng phiếu vừa gỡ.
+
+Cố ý **KHÔNG** làm: tách mỗi bình luận thành một khoá `cmt:<slug>:<id>`. Ghi
+không giảm (vẫn 1 lượt/câu) mà đọc thì phải `LIST` theo tiền tố — hạn mức LIST
+chỉ 1.000/ngày so với 100.000 đọc, nên đây là đổi một chỗ đau lấy một chỗ đau hơn.
+
+## 0. Deploy bản 1.28.3 — CMS cũ + Worker community riêng
 
 Bản 1.25.2 là bản **giảm hạn mức KV** — chỉ đổi mã Worker, không đổi giao diện,
 không cần biến mới, không cần migration. Bốn chỗ đốt hạn mức đã sửa:
@@ -262,7 +290,7 @@ npx wrangler d1 migrations apply ssochuz-community --remote
 npx wrangler deploy
 ```
 
-CMS `/api/health` vẫn trả `"version": "1.28.2"` (bản này: `1.28.2`); Community Worker `https://ssochuz-community.<account-subdomain>.workers.dev/api/health` phải có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. Reaction summary kiểm tra qua Worker mới:
+CMS `/api/health` vẫn trả `"version": "1.28.3"` (bản này: `1.28.3`); Community Worker `https://ssochuz-community.<account-subdomain>.workers.dev/api/health` phải có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. Reaction summary kiểm tra qua Worker mới:
 
 ```bash
 curl -i -X POST https://ssochuz-community.<account-subdomain>.workers.dev/api/community/reactions \

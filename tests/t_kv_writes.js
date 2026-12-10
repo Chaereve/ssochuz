@@ -61,6 +61,16 @@ async function call(method, p, body, extra) {
   let j = null; try { j = JSON.parse(txt); } catch (e) {}
   return { status: res.status, body: j };
 }
+/* gọi worker với MỘT env khác (bài 6 dùng KV riêng để đếm chính xác) */
+async function callWith(envX, method, p, body, extra) {
+  const h = Object.assign({ origin: 'https://web.test' }, extra || {});
+  if (body !== undefined) h['content-type'] = 'application/json';
+  const req = new Request('https://cms.test' + p, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
+  const res = await worker.fetch(req, envX, ctx);
+  const txt = await res.text();
+  let j = null; try { j = JSON.parse(txt); } catch (e) {}
+  return { status: res.status, body: j };
+}
 const snap = () => ({ r: kv.reads, w: kv.writes, l: kv.lists, d: kv.deletes });
 const delta = (a, b) => ({ reads: b.r - a.r, writes: b.w - a.w, lists: b.l - a.l, deletes: b.d - a.d });
 
@@ -161,6 +171,55 @@ const ok = (c, m) => { if (!c) bad.push(m); };
   await worker.scheduled({ cron: '*/10 * * * *' }, env3, ctx);
   await new Promise((r) => setTimeout(r, 400));
   ok(kv3.writes > b3, 'chương hẹn giờ ĐÃ tới mốc thì cron PHẢI ghi registry (nếu không chương không lên sóng)');
+}
+
+
+/* ---------- 6. đọc lại `stats` / `cmt:` không tốn lượt ĐỌC (13/12/2026) ---------- */
+/* Hạn mức Free: 100.000 đọc / 100.000 ghi / 1.000 LIST mỗi ngày. Đo trên web
+   thật thì phần lớn lượt ĐỌC không phải dữ liệu mới, mà là ĐỌC LẠI CÙNG một
+   khoá trong vài giây: mỗi lượt xem, mỗi cú thích, mỗi lần mở trang đọc bình
+   luận đều `get()` cả khoá `stats` / `cmt:<slug>`. Nay có bản đệm trong RAM
+   (15 giây). Bài này khoá lại đúng hành vi đó, và khoá luôn ĐIỀU KIỆN AN TOÀN:
+   đường GHI thì vẫn phải đọc thẳng KV, nếu không sẽ ghi đè mất dữ liệu mới. */
+{
+  const kv4 = new FakeKV({
+    registry: { value: JSON.stringify(reg) },
+    'book:truyen-a': { value: JSON.stringify(book) },
+  });
+  const env4 = Object.assign({}, env, { CZ_KV: kv4 });
+  const r4 = (m, p, b, x) => callWith(env4, m, p, b, x);
+  /* 3 lần đọc /api/stats liên tiếp: chỉ lần đầu chạm KV */
+  const a = { r: kv4.reads, w: kv4.writes, l: kv4.lists, k: kv4.byKey.stats || 0 };
+  for (let i = 0; i < 3; i++) await r4('GET', '/api/stats');
+  const docStats = (kv4.byKey.stats || 0) - a.k;
+  ok(docStats <= 1, '3 lần đọc /api/stats liên tiếp chỉ được ĐỌC khoá `stats` MỘT lần — bản đệm 15 giây trong RAM (thấy ' + docStats + ' lượt đọc)');
+
+  /* 5 người bấm thích: mỗi người trước đây là 1 lượt ĐỌC khoá `stats` */
+  const b = { r: kv4.reads, k: kv4.byKey.stats || 0 };
+  for (let i = 0; i < 5; i++) await r4('POST', '/api/vote', { slug: 'truyen-a', vid: 'may-z' + i, ch: 1, vote: 1 });
+  const docVote = (kv4.byKey.stats || 0) - b.k;
+  ok(docVote === 0, '5 cú bấm thích liên tiếp không được ĐỌC KV (dùng bản đệm `stats`; bản cũ: 5 lượt đọc) — thấy ' + docVote);
+
+  /* bình luận: đọc trang đọc nhiều lần, đăng 1 câu */
+  const w0 = kv4.writes;
+  await r4('POST', '/api/comments/truyen-a', { text: 'xin chào', vid: 'may-c1', ch: 1, chTitle: 'Chương 1' });
+  const wCmt = kv4.writes - w0;
+  ok(wCmt <= 1, 'đăng MỘT bình luận chỉ được ghi MỘT khoá `cmt:<slug>` (không thêm khoá rate limit riêng cho người thứ nhất) — thấy ' + wCmt);
+  const c = { r: kv4.reads };
+  for (let i = 0; i < 3; i++) await r4('GET', '/api/comments/truyen-a');
+  const docCmt = kv4.reads - c.r;
+  ok(docCmt <= 3, '3 lần đọc bình luận liên tiếp không đọc lại KV mỗi lần (bản đệm 15 giây) — thấy ' + docCmt);
+
+  /* ĐIỀU KIỆN AN TOÀN: bình luận thứ hai phải thấy câu thứ nhất (đọc thẳng KV
+     trước khi ghi đè cả mảng) — bản đệm chỉ được dùng cho đường ĐỌC. */
+  await r4('POST', '/api/comments/truyen-a', { text: 'câu hai', vid: 'may-c2', ch: 1 });
+  const arr = JSON.parse(kv4.m.get('cmt:truyen-a').value);
+  ok(arr.length === 2, 'hai bình luận liên tiếp phải còn đủ cả hai trong KV (đường ghi không được dùng bản đệm cũ) — thấy ' + arr.length);
+
+  /* Lượt xem không được ghi KV ngay (đệm tới ngưỡng hoặc hẹn giờ) */
+  const v0 = kv4.writes;
+  for (let i = 0; i < 20; i++) await r4('POST', '/api/view', { slug: 'truyen-a', vid: 'may-v' + i, ch: 1 });
+  ok(kv4.writes - v0 === 0, '20 lượt xem không được ghi KV ngay (ngưỡng gộp 100 lượt) — thấy ' + (kv4.writes - v0));
 }
 
 if (bad.length) { console.error('✗ t_kv_writes.js — ' + bad.length + ' lỗi:'); bad.forEach((m, i) => console.error('  ' + (i + 1) + '. ' + m)); process.exit(1); }

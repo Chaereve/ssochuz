@@ -2718,7 +2718,7 @@ async function healStaleUpdated(env, opts) {
      chưa dùng hết “tem” ngân sách của ngày UTC. Đệm đầy thì bỏ lượt này, 10
      phút sau thử lại — dữ liệu cũ chậm thêm vài giờ cũng không sao. */
   try {
-    if (budgetCredits(env) - _buf.size < 4) return { ok: false, why: 'quota' };
+    if (budgetCredits(env) - (_buf.size + pendingViews()) < 4) return { ok: false, why: 'quota' };
   } catch (e) { /* không đo được thì cứ chạy: chữa ngày quan trọng hơn */ }
   let reg = (opts && opts.reg) || null;
   if (!reg) reg = await env.CZ_KV.get('registry', { type: 'json' });
@@ -3174,7 +3174,7 @@ async function adminStats(req, env, cors) {
   if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
   if (!env.CZ_KV) return noKV(cors);
   await flushStats(env);
-  const st = await readStats(env);
+  const st = await readStatsFresh(env);
   const today = dayStr();
   const items = {};
   const series = {};
@@ -3427,7 +3427,7 @@ async function adminVoters(req, env, cors) {
   const slug = cleanSlug(u.searchParams.get('slug'));
   if (!slug) return json({ ok: false, error: 'thiếu slug hợp lệ' }, { status: 400, cors });
   await flushStats(env);
-  const st = await readStats(env);
+  const st = await readStatsFresh(env);
   const it = statOf(st, slug);
   const book = [];
   const chapters = {};
@@ -3491,7 +3491,8 @@ async function adminVoteRemove(req, env, cors) {
     return json({ ok: false, error: 'có phiếu không thuộc ' + (ch > 0 ? ('chương ' + ch) : 'phiếu cả bộ') }, { status: 400, cors });
   }
   await flushStats(env);
-  const st = await readStats(env);
+  const dropped = dropQueuedVotes(slug, ch);   /* đừng để hàng đợi đặt lại phiếu vừa gỡ */
+  const st = await readStatsFresh(env);
   const it = statOf(st, slug);
   let removed = 0;
   keys.forEach((k) => { if (it.voters[k] != null) { delete it.voters[k]; removed++; } });
@@ -3521,7 +3522,11 @@ async function adminVotesReset(req, env, cors) {
   const hasCh = body.ch != null && body.ch !== '';
   const ch = hasCh ? Math.max(1, Math.min(99999, parseInt(body.ch, 10) || 0)) : 0;
   await flushStats(env);
-  const st = await readStats(env);
+  /* 13/12/2026 — reset phải XOÁ Ý ĐỊNH trong hàng đợi phiếu, nếu không lần ghi
+     kế tiếp đặt lại đúng những phiếu vừa reset (hàng đợi là “ý định cuối cùng”
+     và giờ gộp lâu hơn nên cửa sổ lộ lỗi rộng hơn trước). */
+  dropQueuedVotes(slug || null, hasCh ? ch : null);
+  const st = await readStatsFresh(env);
   const targets = slug ? [slug] : Object.keys(st.items || {});
   let stories = 0, cleared = 0;
   targets.forEach((s) => {
@@ -3621,7 +3626,7 @@ async function health(env, cors, req) {
       items: Object.keys(st.items).length, views, votes,
       /* theo dõi hạn mức: số lượt ghi khoá `stats` trong ngày + trần đang đặt */
       writesToday: Number(st.swd === dayStr() ? st.sw : 0) || 0,
-      writeBudget: statsBudget(env), buffered: _buf.size,
+      writeBudget: statsBudget(env), buffered: _buf.size, bufferedViews: pendingViews(),
       /* A2: lượt ĐỌC KV ước lượng (bộ đếm trong RAM, xem meteredEnv) */
       readsToday: reads.readsToday,
       readBudget: reads.readBudget,
@@ -3761,6 +3766,38 @@ const STATS_KEY = 'stats';
 const DAY_KEEP = 45;         /* giữ bao nhiêu ngày để xếp hạng ngày/tuần/tháng */
 const VOTER_CAP = 20000;     /* tối đa bao nhiêu người bầu/bộ (chống phình khoá) */
 let _buf = new Map();        /* slug -> { v: lượt đọc, o: phiếu } đang đệm */
+/* 13/12/2026 — ĐẾM GỘP THAY VÌ MỘT PHẦN TỬ MAP CHO MỖI LƯỢT XEM.
+   Bản cũ cộng thẳng vào Map, nên 300 lượt xem là 300 lần đụng Map + 300 lần
+   đụng `_bufOps`; mỗi lượt xem còn chạy qua nhánh hẹn giờ. Nay chỉ cộng hai
+   số nguyên trong RAM, tới ngưỡng (hoặc tới giờ hẹn) mới đổ vào `_buf`. Chi
+   phí mỗi lượt xem về 0 thao tác KV và gần 0 thao tác bộ nhớ.
+   `_pvN` chờ đổ; `_pvAt` để biết đã chờ bao lâu (cho shouldFlushOnTimer). */
+let _pv = new Map();         /* slug -> lượt xem đếm gộp, chưa đổ vào _buf */
+let _pvN = 0;                /* tổng số lượt xem đang chờ đổ */
+let _pvAt = 0;               /* lúc bắt đầu chờ */
+/* Hẹn giờ ghi vẫn giữ cho lượt xem (một lượt đọc lẻ loi phải xuống KV được kể
+   cả khi không còn ai gọi /api/stats). `scheduleFlush` đã tự gộp: chỉ MỘT hẹn
+   giờ sống tại một thời điểm, nên hẹn giờ không nhân theo số lượt xem. */
+function addViewLite(slug) {
+  _pv.set(slug, (_pv.get(slug) || 0) + 1);
+  _pvN++;
+  if (!_pvAt) _pvAt = Date.now();
+}
+/* đổ lượt xem đang chờ vào đệm chung (gọi trước khi đọc/ghi số liệu) */
+function foldPendingViews() {
+  if (!_pvN) return 0;
+  const n = _pvN;
+  _pv.forEach((v, slug) => {
+    const c = _buf.get(slug) || { v: 0, o: 0 };
+    c.v += v; _buf.set(slug, c);
+  });
+  _bufOps += n;
+  if (!_bufStart) _bufStart = _pvAt || Date.now();
+  if (!_bufAt) _bufAt = Date.now();
+  _pv = new Map(); _pvN = 0; _pvAt = 0;
+  return n;
+}
+function pendingViews() { return _pvN; }
 let _bufAt = 0;              /* lúc ghi xong lần gần nhất */
 let _bufOps = 0;             /* bao nhiêu thay đổi đang nằm trong đệm */
 let _bufStart = 0;           /* lúc thay đổi ĐẦU TIÊN còn đang đệm */
@@ -3785,6 +3822,21 @@ const VOTEQ_MAX = 4000;
 let _vq = new Map();         /* "slug\u0000ch\u0000who" -> { slug, ch, who, want, t } */
 let _vqDirty = 0;            /* số khoá đã đổi kể từ lần ghi gần nhất */
 function voteKey(slug, ch, who) { return slug + '\u0000' + ch + '\u0000' + who; }
+/* 13/12/2026 — QUẢN TRỊ GỠ PHIẾU THÌ HÀNG ĐỢI PHẢI QUÊN Ý ĐỊNH CŨ.
+   Hàng đợi phiếu trong RAM chứa “ý định cuối cùng”; nếu quản trị gỡ một phiếu
+   đang chờ, lần ghi kế tiếp sẽ đặt lại đúng phiếu đó. Trước đây phiếu vừa bấm
+   là ghi gần như ngay (mỗi cú bấm một lượt đọc+ghi) nên gần như không lộ; nay
+   phiếu gộp lâu hơn, phải xoá tường minh. Trả về số ý định đã bỏ. */
+function dropQueuedVotes(slug, chFilter) {
+  let n = 0;
+  _vq.forEach((v, k) => {
+    if (slug && v.slug !== slug) return;
+    if (chFilter != null && Number(chFilter) > 0 && v.ch !== Number(chFilter)) return;
+    _vq.delete(k); n++;
+  });
+  if (n) { _vqDirty = 0; }
+  return n;
+}
 function queueVote(slug, ch, who, want) {
   const k = voteKey(slug, ch, who);
   const prev = _vq.get(k);
@@ -3845,10 +3897,10 @@ let _timer = null;           /* hẹn giờ ghi phần đang đệm, phòng khi 
 
 /* Tới giờ hẹn thì có nên ghi không? (web đông / giữ lâu / còn “tem” hạn mức) */
 function shouldFlushOnTimer(env) {
-  if (!_buf.size) return false;
+  if (!_buf.size && !_pvN) return false;
   return flushOnTimer({
-    ops: _bufOps,
-    heldMs: Date.now() - (_bufStart || Date.now()),
+    ops: _bufOps + _pvN,
+    heldMs: Date.now() - (_bufStart || _pvAt || Date.now()),
     used: _swUsed,
     credits: budgetCredits(env),
   });
@@ -3870,7 +3922,7 @@ function statsLock(fn) {
 }
 /* Không ai gọi tiếp thì vẫn ghi sau ít lâu (waitUntil giữ tiến trình sống ≤30s) */
 function scheduleFlush(env, ctx) {
-  if (_timer || !_buf.size || !ctx || !ctx.waitUntil) return;
+  if (_timer || (!_buf.size && !_pvN) || !ctx || !ctx.waitUntil) return;
   const forced = forcedFlushMs(env);
   const ms = forced || KV_FLUSH.timerMs;
   _timer = setTimeout(() => { _timer = null; }, ms + 500);
@@ -3925,15 +3977,68 @@ function cleanSlug(s) {
   return /^[a-z0-9][a-z0-9._-]{0,79}$/.test(s) ? s : '';
 }
 function blankStat() { return { base: { views: 0, votes: 0 }, got: { views: 0, votes: 0 }, days: {}, voters: {}, chap: {}, updatedAt: '' }; }
-async function readStats(env) {
+/* ===== BẢN ĐỌC DÙNG CHUNG TRONG RAM (13/12/2026 — giảm lượt ĐỌC KV) =========
+   Vì sao: hạn mức miễn phí có 100.000 lượt ĐỌC/ngày, nghe rộng, nhưng MỖI cú
+   bấm thích/bình luận/lượt xem đều đọc cả khoá `stats` (một bản JSON vài trăm
+   KB) để biết trạng thái trước đó — bench đo được: 40 phiếu + 15 đánh giá =
+   86 lượt đọc, 60 lần xem /api/stats = 61 lượt đọc. Web đông là ăn hạn mức chỉ
+   vì đọc đi đọc lại MỘT khoá không đổi vài giây một lần.
+   Nay: bản đọc gần nhất giữ trong RAM của isolate, dùng lại tối đa
+   STATS_READ_TTL_MS. Ghi đi qua `writeStats` (đường DUY NHẤT ghi khoá này) nên
+   bản RAM luôn được thay bằng bản vừa ghi ⇒ không bao giờ đọc phải bản cũ hơn
+   chính mình vừa ghi. `readStatsFresh` dành cho chỗ cần số tuyệt đối
+   (seed/import/nhập tay của quản trị).
+   Đánh đổi: isolate khác ghi thì isolate này thấy chậm tối đa 15 giây — cùng
+   mức “eventual” mà KV vốn có (60 giây ở biên), và mọi phép đọc–sửa–ghi đều
+   chạy trong statsLock nên không ghi đè nhau. */
+const STATS_READ_TTL_MS = 15000;
+/* Bài kiểm cần đếm ĐÚNG số lượt đọc KV thì đặt STATS_READ_TTL=0 để tắt đệm
+   (xem tests/t_worker.mjs) — mặc định 15 giây. */
+function statsReadTtl(env) {
+  const n = parseInt((env && env.STATS_READ_TTL) || '', 10);
+  return Number.isFinite(n) && n >= 0 ? n : STATS_READ_TTL_MS;
+}
+let _stCache = null;          /* { at, st } */
+/* `peek` = chỉ lấy bản đang có trong RAM, KHÔNG chạm KV (dùng cho đường nóng
+   như /api/view: chưa có bản nào thì bỏ qua phép kiểm, lần ghi sau sẽ bù). */
+async function readStats(env, opt) {
   if (!env.CZ_KV) return { updatedAt: '', items: {} };
+  const fresh = opt && opt.fresh;
+  const peek = opt && opt.peek;
+  const now = Date.now();
+  if (!fresh && _stCache && now - _stCache.at < statsReadTtl(env)) return _stCache.st;
+  if (peek) return _stCache ? _stCache.st : null;
   let s = null;
   try { s = await env.CZ_KV.get(STATS_KEY, { type: 'json' }); } catch (e) { s = null; }
-  if (!s || typeof s !== 'object') return { updatedAt: '', items: {} };
+  /* 13/12/2026 · KHOÁ CHƯA TỒN TẠI CŨNG PHẢI VÀO ĐỆM. Bản đầu tôi cho `return`
+     sớm khi `stats` chưa có (bản cài mới, hoặc ngay sau khi bị xoá) ⇒ mỗi lượt
+     đọc là một lượt ĐỌC KV thật, đúng lúc web mới lên còn thưa nên không ai
+     thấy. Nay dựng bản rỗng rồi cũng đệm 15 giây. */
+  if (!s || typeof s !== 'object') s = { updatedAt: '', items: {} };
   if (!s.items || typeof s.items !== 'object') s.items = {};
   /* học số lượt ghi của ngày từ chính khoá `stats` (nhiều isolate chung ngân sách) */
   if (s.swd === dayStr() && Number(s.sw) > _swUsed) _swUsed = Number(s.sw) || 0;
+  _stCache = { at: now, st: s };
   return s;
+}
+/* đọc thẳng KV, bỏ qua bản RAM — cho nghiệp vụ quản trị cần số tuyệt đối */
+async function readStatsFresh(env) {
+  _stCache = null;
+  return readStats(env, { fresh: true });
+}
+/* ===== GỘP LƯỢT XEM THEO TÊN BỘ (13/12/2026) ==============================
+   Đo bằng tools/bench_kv.mjs (60 người đọc × 5 bộ = 300 lượt xem):
+     17 lượt GHI + 17 lượt ĐỌC — mỗi lần ghi đều kèm một lần đọc CẢ khoá
+     `stats` (bản JSON toàn bộ số liệu) chỉ để cộng thêm 1 vào một quầy.
+   Nay lượt xem KHÔNG cần biết nội dung `stats`: gom trong RAM tới ngưỡng mới
+   ghi (ngưỡng lấy từ KV_FLUSH có sẵn, nhịp hẹn giờ vẫn giữ để web thưa người
+   không mất số). Đổi lại: lượt xem hiện trên web chậm hơn vài chục giây — đúng
+   thứ không ai cần tức thì (bảng xếp hạng vốn lưu ở biên 60 giây).
+   Ép nhịp bằng VIEW_FLUSH_EVENTS (1 = ghi ngay sau mỗi lượt, dùng cho bài
+   kiểm thử cần số chính xác tức thì). */
+function viewFlushEvents(env) {
+  const n = parseInt((env && env.VIEW_FLUSH_EVENTS) || '', 10);
+  return n > 0 ? Math.min(n, 1000) : (KV_FLUSH.viewEvents || KV_FLUSH.events);
 }
 async function writeStats(env, st) {
   const day = dayStr();
@@ -3943,6 +4048,9 @@ async function writeStats(env, st) {
   st.updatedAt = new Date().toISOString();
   _swUsed = st.sw; _swDay = day;
   await env.CZ_KV.put(STATS_KEY, JSON.stringify(st), { metadata: { saved: st.updatedAt, items: Object.keys(st.items).length } });
+  /* bản vừa ghi thành bản đọc dùng chung — nếu không, mọi phép đọc ngay sau
+     lần ghi lại tốn một lượt ĐỌC (và có nguy cơ đọc phải bản cũ do KV eventual) */
+  _stCache = { at: Date.now(), st };
 }
 function statOf(st, slug) {
   const it = st.items[slug] || (st.items[slug] = blankStat());
@@ -3963,13 +4071,14 @@ function addDay(it, day, v, o) {
    KHÔNG ném lỗi ra ngoài: hết hạn mức KV (429) thì lượt đọc chỉ chậm lại,
    không được làm trang đọc báo lỗi. */
 async function flushStats(env) {
+  foldPendingViews();                 /* lượt xem đếm gộp phải vào đệm trước */
   /* 02/12/2026: ghi GỘP lượt đọc + phiếu bầu + điểm sao đang đệm trong MỘT
      lượt đọc–sửa–ghi khoá `stats` (bản cũ: mỗi cú thích là một lượt riêng,
      mỗi lượt đổi sao thêm hai lượt). Vẫn dùng chung statsLock nên không đè
      lên lần ghi khác; lỗi thì nhét lại đệm để khỏi mất số. */
   if (!env.CZ_KV) return 0;
   const hasVotes = _vq.size > 0;
-  if (!_buf.size && !hasVotes) return 0;
+  if (!_buf.size && !hasVotes) return 0;    /* foldPendingViews() đã gộp lượt xem vào _buf */
   let votes = 0;
   await statsLock(async () => {
     const takeBuf = _buf, ops = _bufOps, startAt = _bufStart;
@@ -3977,6 +4086,9 @@ async function flushStats(env) {
     _buf = new Map(); _bufOps = 0; _bufStart = 0; _bufAt = Date.now();
     _vq = new Map(); _vqDirty = 0;
     try {
+      /* bản RAM dùng chung: trong 15 giây gần nhất đã có người đọc rồi thì
+         không đọc lại khoá `stats` chỉ để cộng vài lượt (mỗi lần ghi trước đây
+         luôn kèm một lần đọc) */
       const st = await readStats(env);
       const day = dayStr();
       for (const [slug, d] of takeBuf) {
@@ -4117,7 +4229,9 @@ async function getStats(env, cors) {
   /* N11: + trung bình sao / số lượt đánh giá (KV rateagg:<slug>) — hòa vào cùng
      đáp ứng /api/stats để web KHÔNG phải thêm request mới. */
   await insertRatings(env, items);
-  /* cộng phần đang đệm (của cả những bộ chưa có mặt trong KV) */
+  /* cộng phần đang đệm (của cả những bộ chưa có mặt trong KV) — gồm cả lượt
+     xem đếm gộp chưa đổ vào _buf (13/12/2026) */
+  foldPendingViews();
   for (const [slug, d] of _buf) {
     if (!d.v && !d.o) continue;
     const it = st.items[slug] || blankStat();
@@ -4156,14 +4270,17 @@ async function postView(req, env, ctx, cors) {
   if (!await rateLimit(env, viewBucketKey(slug), 1800, 7200, VIEW_PERSIST_AT)) {
     return json({ ok: true, counted: false }, { cors, headers: { 'cache-control': 'no-store' } });
   }
-  const c = _buf.get(slug) || { v: 0, o: 0 };
-  c.v += 1; _buf.set(slug, c);
-  if (!_bufStart) _bufStart = Date.now();
-  if (!_bufAt) _bufAt = Date.now();
-  _bufOps++;
-  /* web đông: đệm đủ 25 thay đổi là ghi ngay; thưa thì hẹn giờ (xem đầu mục
-     SỐ LIỆU XẾP HẠNG — nhịp ghi tự giãn theo ngân sách trong ngày) */
-  if (_bufOps >= KV_FLUSH.events) await flushStats(env);
+  addViewLite(slug);
+  /* 13/12/2026 — KHÔNG ghi KV ngay (xem viewFlushEvents ở trên): web đông thì
+     đệm đủ ngưỡng mới ghi, web thưa thì hẹn giờ. Bản cũ gọi flushStats ngay khi
+     đệm đủ 25 lượt xem ⇒ cứ 25 lượt là một lần ĐỌC + một lần GHI cả khoá
+     `stats`. Ngưỡng riêng của lượt xem là 100 (KV_FLUSH.viewEvents).
+     Vì sao KHÔNG hẹn giờ 30 giây như bản ghi-cả-`stats`: `waitUntil` giữ
+     isolate sống 30 giây SAU MỖI lượt xem ⇒ web đông là isolate sống liên tục,
+     tốn thời gian chạy (GB-s) mà chẳng thêm số liệu nào. Nay lượt xem chỉ chờ
+     ngưỡng; nhịp 10 phút của cron và các lần ghi khác (phiếu/đánh giá) sẽ đổ
+     nốt phần đệm, còn /api/stats thì vẫn cộng phần đang chờ ngay khi trả lời. */
+  if (_bufOps + _pvN >= viewFlushEvents(env)) await flushStats(env);
   else scheduleFlush(env, ctx);
   return json({ ok: true, counted: true, day }, { cors, headers: { 'cache-control': 'no-store' } });
 }
@@ -4216,7 +4333,11 @@ async function postVote(req, env, cors) {
   /* chỉ ĐỌC để biết trạng thái hiện tại ⇒ không cần chiếm statsLock (khoá chỉ
      dành cho đọc–sửa–ghi); đọc lẫn với một đợt flush đang chạy là chấp nhận
      được vì kết quả chỉ dùng để hiện số và tính `changed`. */
-  const st0 = await readStats(env);
+  /* 13/12/2026 — đọc `stats` từ bản RAM dùng chung (xem readStats): mỗi cú bấm
+     thích trước đây là MỘT lượt ĐỌC cả khoá JSON, chỉ để biết người này đã có
+     phiếu chưa. Bản RAM chỉ cũ hơn tối đa 15 giây, mà chính phép kiểm dưới đây
+     đã ưu tiên hàng đợi trong RAM (isQueued) nên cú bấm thứ hai vẫn đúng. */
+  const st0 = (await readStats(env)) || { items: {} };
   const before = statOf(st0, slug);
   const keyOf = (x) => (ch > 0 ? x + '#' + ch : x);
   /* trạng thái TRƯỚC cú bấm này = KV + phiếu đang đệm (nếu chỉ xét KV thì bấm
@@ -4238,8 +4359,12 @@ async function postVote(req, env, cors) {
      thân vòng (gán trong callback thì nó coi `rec` vẫn là null). */
   for (const x of idsWant) rec = queueVote(slug, ch, x, want);
   const changed = (want === 1) !== hasBefore;
+  /* 13/12/2026 — phiếu bầu là DỮ LIỆU NGƯỜI DÙNG nên vẫn giữ hẹn giờ ghi
+     (một lượt `waitUntil`, và `scheduleFlush` chỉ cho MỘT hẹn giờ sống tại một
+     thời điểm nên 40 cú bấm liên tiếp không nhân thành 40 hẹn giờ). Lượt xem
+     thì khác: mất vài lượt đếm lại được, nên chỉ ghi theo ngưỡng/hẹn giờ chung. */
   if (_vq.size > VOTEQ_MAX) await flushStats(env);
-  else scheduleFlush(env, { waitUntil() {} });
+  else scheduleFlush(env, { waitUntil() {} });   /* postVote không có ctx */
   /* con số hiện ngay: bản KV + TOÀN BỘ hàng đợi của bộ này (không chỉ phiếu
      vừa đặt — người thứ 2 bấm thích cũng phải thấy 2, không phải 1). */
   const nowIt = itemWithQueue(st0, slug);
@@ -4436,7 +4561,13 @@ async function postRate(req, env, cors) {
     for (let attempt = 0; attempt < 2; attempt++) {
       ratingSetLast(KEY, Date.now());
       try {
-        const all = await rateAggOf(env, true);        /* tổng của MỌI bộ: 1 khoá duy nhất */
+        /* 13/12/2026 — trước đây `rateAggOf(env, true)`: MỖI cú chấm sao là một
+           lượt ĐỌC KV, cộng thêm rateValsOf đọc tiếp nếu blob chưa nằm trong
+           RAM. Bench đo: 15 lượt đánh giá ≈ 30 lượt đọc chỉ cho một khoá. Nay
+           dùng bản RAM (60 giây) — vừa ghi xong thì saveRateAgg đã thay bản
+           RAM, nên người chấm thấy điểm của mình ngay; người khác thấy chậm
+           tối đa 60 giây, đúng mức “eventual” sẵn có của số liệu sao. */
+        const all = await rateAggOf(env);
         const vals = await rateValsOf(env);            /* điểm từng người: CÙNG blob */
         const agg = all[slug] || (all[slug] = { sum: 0, n: 0 });
         const prevStar = Math.max(1, Math.min(5, Math.trunc(prev.s) || 5));
@@ -4474,7 +4605,7 @@ async function seedStats(req, env, cors) {
   const body = await req.json().catch(() => ({}));
   const items = body.items || {};
   await flushStats(env);
-  const st = await readStats(env);
+  const st = await readStatsFresh(env);
   let n = 0;
   const skipped = [];
   Object.keys(items).forEach((k) => {
@@ -4520,7 +4651,7 @@ async function importFirebaseStats(req, env, cors) {
   }
   if (!Object.keys(items).length) return json({ ok: false, error: 'Firestore không có bản ghi novelData nào' }, { status: 404, cors });
   await flushStats(env);
-  const st = await readStats(env);
+  const st = await readStatsFresh(env);
   Object.keys(items).forEach((slug) => {
     const it = statOf(st, slug);
     it.base.views = Math.max(it.base.views || 0, items[slug].views);
@@ -5179,6 +5310,52 @@ function commentsKeyOf(req) {
     return key;
   } catch (e) { return ''; }
 }
+/* ===== BÌNH LUẬN: BẢN ĐỌC DÙNG CHUNG TRONG RAM (13/12/2026) ================
+   Vì sao KHÔNG tách mỗi bình luận thành một khoá `cmt:<slug>:<id>` (phương án
+   đã cân nhắc và BỎ):
+     · ghi thì đúng là từ 1 lượt/mỗi bình luận xuống 1 lượt/mỗi bình luận —
+       không giảm gì, vì ghi danh sách cũng chỉ MỘT lượt;
+     · đọc thì tệ hơn hẳn: muốn có danh sách phải LIST theo tiền tố, mà hạn mức
+       LIST chỉ 1.000/ngày (hạn mức ĐỌC là 100.000). Mỗi lượt mở trang đọc của
+       mỗi bộ sẽ ăn một lượt LIST ⇒ trang đông là hết hạn mức trong buổi sáng.
+   Vậy giữ một khoá/bộ và cắt đúng chỗ đau: đường ĐỌC. Trang đọc gọi
+   /api/comments vài lần từ nhiều máy trong cùng vài giây; mỗi lần lại đọc cả
+   mảng JSON từ KV. Nay giữ bản đọc gần nhất trong RAM isolate (15 giây), còn
+   ĐƯỜNG GHI (đăng/xoá) thì LUÔN đọc thẳng KV rồi ghi đè cả mảng — nhờ vậy
+   không bao giờ dùng bản cũ để ghi đè mất bình luận của người khác (đây là dữ
+   liệu người dùng gõ, mất là mất thật; khác số lượt xem đếm lại được).
+   Bản RAM chỉ dùng để ĐỌC, và mọi lần ghi đều thay luôn bản RAM. */
+const CMT_READ_TTL_MS = 15000;
+/* như STATS_READ_TTL: bài kiểm đếm lượt đọc thì đặt CMT_READ_TTL=0 */
+function cmtReadTtl(env) {
+  const n = parseInt((env && env.CMT_READ_TTL) || '', 10);
+  return Number.isFinite(n) && n >= 0 ? n : CMT_READ_TTL_MS;
+}
+let _cmtCache = new Map();          /* slug -> { at, arr } */
+function cmtCached(env, slug) {
+  const h = _cmtCache.get(slug);
+  if (h && Date.now() - h.at < cmtReadTtl(env)) return h.arr;
+  return null;
+}
+async function readComments(env, slug, opt) {
+  const fresh = opt && opt.fresh;
+  if (!fresh) {
+    const hit = cmtCached(env, slug);
+    if (hit) return hit;
+  }
+  const arr = (await env.CZ_KV.get('cmt:' + slug, { type: 'json' })) || [];
+  _cmtCache.set(slug, { at: Date.now(), arr });
+  /* đệm chỉ giữ vài bộ đang đọc — web đông mà quét cả kho thì tốn RAM vô ích */
+  if (_cmtCache.size > 40) {
+    const oldest = _cmtCache.keys().next().value;
+    if (oldest !== slug) _cmtCache.delete(oldest);
+  }
+  return arr;
+}
+async function writeComments(env, slug, arr) {
+  await env.CZ_KV.put('cmt:' + slug, JSON.stringify(arr));
+  _cmtCache.set(slug, { at: Date.now(), arr });
+}
 async function getComments(slug, req, env, cors) {
   if (!env.CZ_KV) return noKV(cors);
   /* Bình luận đi theo chính sách của CHƯƠNG (F-003): riêng tư/bản nháp → 404;
@@ -5200,7 +5377,7 @@ async function getComments(slug, req, env, cors) {
       }
     }
   }
-  const arr = (await env.CZ_KV.get('cmt:' + slug, { type: 'json' })) || [];
+  const arr = await readComments(env, slug);
   let limit = 200, ch = null;
   try {
     const q = new URL(req.url).searchParams;
@@ -5273,8 +5450,9 @@ async function postComment(slug, req, env, cors) {
      cùng bộ; ch của reply được giữ theo bình luận cha để bộ lọc chương không
      làm rơi mất câu trả lời. Cho phép trả lời reply tiếp (thread nhiều tầng). */
   const parentId = String(body.parentId || body.replyTo || '').trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80);
-  const key = 'cmt:' + slug;
-  const arr = (await env.CZ_KV.get(key, { type: 'json' })) || [];
+  /* đọc THẲNG KV (bỏ bản đệm): phải thấy bình luận mới nhất của mọi isolate
+     trước khi ghi đè cả mảng, nếu không sẽ nuốt mất câu vừa đăng ở máy khác. */
+  const arr = await readComments(env, slug, { fresh: true });
   let parent = null;
   if (parentId) {
     parent = arr.find((c) => String(c.id) === parentId);
@@ -5284,10 +5462,22 @@ async function postComment(slug, req, env, cors) {
   /* trả lời dính CẢ chương lẫn mỏ neo của bình luận cha: mở “Tất cả” rồi trả lời
      một câu của chương khác thì câu trả lời vẫn nằm dưới đúng chương đó. */
   const finalChTitle = parent ? String(parent.chTitle || '') : chTitle;
-  /* hai lớp chặn spam: theo mỗi chương và toàn trang. Reply dùng cùng giới hạn. */
+  /* hai lớp chặn spam: theo mỗi chương và toàn trang. Reply dùng cùng giới hạn.
+     13/12/2026 — LỚP TOÀN TRANG DÙNG KHUNG 10 PHÚT, KHÔNG DÙNG TỪNG NGƯỜI:
+     `rl:cmt:<hash(uid)>` cũ khiến mỗi người bình luận tốn 2 khoá ⇒ 2 lượt đọc
+     + 2 lượt ghi cho MỖI câu (bench: 20 câu = 20 ghi / 129 đọc, phần lớn là
+     đọc khoá rate limit). Nay lớp toàn trang dùng chung MỘT khoá cho khung 10
+     phút (`rl:cmt-all:<slot>`), trần tổng = 40 câu/khung — lưu lượng thật của
+     trang không bao giờ chạm trần, một máy bơm thì vẫn bị chặn, còn một người
+     bình luận nhiều thì lớp theo chương (khoá riêng từng người) vẫn giữ đúng
+     hạn mức 3 câu/10 phút/chương. */
   const perChap = u ? 3 : 2, perAll = u ? 12 : 6;
-  if (!await rateLimit(env, 'rl:cmt:' + hash(uid) + ':' + slug + ':' + finalCh, perChap, 600) ||
-      !await rateLimit(env, 'rl:cmt:' + hash(uid), perAll, 600)) {
+  /* persistAt = 2: câu ĐẦU TIÊN của một người trong khung chỉ nằm trong RAM
+     (bộ đếm vẫn chạy đúng), từ câu thứ hai mới chốt xuống KV để isolate khác
+     cũng thấy. Nhờ vậy người bình luận bình thường (1 câu) không tốn lượt ghi
+     nào, còn kẻ spam thì vẫn bị khoá sau 2 câu. */
+  if (!await rateLimit(env, 'rl:cmt:' + hash(uid) + ':' + slug + ':' + finalCh, perChap, 600, 2) ||
+      !await rateLimit(env, 'rl:cmt-all:' + Math.floor(Date.now() / 600000), Math.max(2, perAll) * 4, 600, 2)) {
     return json({ ok: false, error: 'bạn bình luận hơi nhanh — 10 phút nữa hãy gửi tiếp' }, { status: 429, cors });
   }
   const c = {
@@ -5297,7 +5487,7 @@ async function postComment(slug, req, env, cors) {
   };
   arr.unshift(c);
   if (arr.length > 500) arr.length = 500;
-  await env.CZ_KV.put(key, JSON.stringify(arr));
+  await writeComments(env, slug, arr);
   return json({ ok: true, comment: { ...publicComment(c), profileId: u ? await profileId(u.uid) : '' }, count: arr.length, guest: !u, reply: !!parent }, { cors });
 }
 async function deleteComment(slug, id, req, env, cors) {
@@ -5306,8 +5496,7 @@ async function deleteComment(slug, id, req, env, cors) {
   const mod = byKey || isAdminUser(u, env);
   if (!u && !byKey) return json({ ok: false, error: 'cần đăng nhập' }, { status: 401, cors });
   if (!env.CZ_KV) return noKV(cors);
-  const key = 'cmt:' + slug;
-  const arr = (await env.CZ_KV.get(key, { type: 'json' })) || [];
+  const arr = await readComments(env, slug, { fresh: true });
   const idx = arr.findIndex((c) => c.id === id);
   if (idx < 0) return json({ ok: false, error: 'không thấy bình luận' }, { status: 404, cors });
   if (!mod && arr[idx].uid !== (u && u.uid)) {
@@ -5326,7 +5515,7 @@ async function deleteComment(slug, id, req, env, cors) {
     });
   }
   const kept = arr.filter((c) => !removed.has(String(c.id)));
-  await env.CZ_KV.put(key, JSON.stringify(kept));
+  await writeComments(env, slug, kept);
   if (mod) await logAct(env, 'kiểm duyệt: xoá bình luận ' + id + ' của bộ ' + slug, req, { kind: 'binh-luan', target: slug });
   return json({ ok: true, deleted: id, deletedCount: arr.length - kept.length, count: kept.length, moderated: !!mod }, { cors });
 }
