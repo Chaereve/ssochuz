@@ -208,6 +208,25 @@ curl -X POST -H "x-admin-key: $ADMIN_KEY" \
   https://chuseoz-cms.kimtong1906.workers.dev/api/admin/heal-updated
 ```
 
+## 0a0. Bản 1.28.4 — “phần 3”: giảm nhu cầu ghi ngay ở trình duyệt
+
+Ba thay đổi, **không đụng giao diện** (số trên nút vẫn đổi ngay khi bấm):
+
+| Chỗ | Trước | Sau |
+|---|---|---|
+| Lượt xem | khoá chống đếm trùng trong `localStorage`, một ngày một khoá | khoá trong **`sessionStorage`** (phiên đọc); khoá `localStorage` cũ vẫn được tôn trọng |
+| Đánh giá sao | bấm lia 1→2→3→4→5 = **5 lượt GHI**; bấm lại đúng điểm cũ vẫn ghi | chờ 600 ms sau cú bấm CUỐI rồi gửi **một lần**; bấm lại đúng điểm đã gửi thì **không gửi** |
+| Nút sao trong trang truyện | `ratingBusy` disable nút khi đang lưu ⇒ cú bấm sau bị nuốt | sao đổi **ngay** (lạc quan), cú bấm sau thắng, chỉ cú cuối nhận kết quả máy chủ |
+
+Đo bằng `node tests/t_giam_ghi.js` (đếm request thật, không đọc mã): mở chương ⇒
+1 `POST /api/view`; mỗi cú bấm thích ⇒ đúng 1 `POST /api/vote`; bấm lia 5 sao ⇒
+đúng 1 `POST /api/rate` với **điểm cuối**; bấm lại điểm cũ ⇒ 0 request.
+
+Cố ý KHÔNG làm: chặn gửi lại phiếu bầu. Nút thích là công tắc bật/tắt nên mỗi cú
+bấm là một thay đổi thật, và phiếu đã nằm trong hàng đợi RAM ở Worker từ 02/12
+(một cú bấm = 0 lượt ghi KV). Cắt ở đó là bỏ thao tác của người dùng mà không
+tiết kiệm gì.
+
 ## 0a. Bản 1.28.3 — cắt lượt ĐỌC KV (bản đệm trong RAM, không đổi hạ tầng)
 
 Vẫn **KV free 1.000 ghi + 1.000 LIST/ngày** và 100.000 đọc/ngày. Bản này không
@@ -236,7 +255,7 @@ Cố ý **KHÔNG** làm: tách mỗi bình luận thành một khoá `cmt:<slug>
 không giảm (vẫn 1 lượt/câu) mà đọc thì phải `LIST` theo tiền tố — hạn mức LIST
 chỉ 1.000/ngày so với 100.000 đọc, nên đây là đổi một chỗ đau lấy một chỗ đau hơn.
 
-## 0. Deploy bản 1.28.3 — CMS cũ + Worker community riêng
+## 0. Deploy bản 1.28.4 — CMS cũ + Worker community riêng
 
 Bản 1.25.2 là bản **giảm hạn mức KV** — chỉ đổi mã Worker, không đổi giao diện,
 không cần biến mới, không cần migration. Bốn chỗ đốt hạn mức đã sửa:
@@ -290,7 +309,7 @@ npx wrangler d1 migrations apply ssochuz-community --remote
 npx wrangler deploy
 ```
 
-CMS `/api/health` vẫn trả `"version": "1.28.3"` (bản này: `1.28.3`); Community Worker `https://ssochuz-community.<account-subdomain>.workers.dev/api/health` phải có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. Reaction summary kiểm tra qua Worker mới:
+CMS `/api/health` vẫn trả `"version": "1.28.4"` (bản này: `1.28.4`); Community Worker `https://ssochuz-community.<account-subdomain>.workers.dev/api/health` phải có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. Reaction summary kiểm tra qua Worker mới:
 
 ```bash
 curl -i -X POST https://ssochuz-community.<account-subdomain>.workers.dev/api/community/reactions \

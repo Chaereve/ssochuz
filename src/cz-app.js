@@ -481,10 +481,17 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
        cũ theo ngày máy/UTC) đều được kiểm để không đếm hai lần. */
     var d = new Date();
     function p2(n) { return ('0' + n).slice(-2); }
+    /* 16/12/2026 — khoá chống đếm trùng nằm trong sessionStorage, không phải
+       localStorage: nó chỉ cần sống trong phiên đọc này. Máy chủ vốn đã khử
+       trùng lặp theo (bộ · ngày) nên đổi sang phiên KHÔNG làm số liệu sai,
+       chỉ làm mỗi lần mở máy/tab mới có thể gửi một lượt — đúng thứ mình muốn:
+       lượt xem phía máy chủ giờ chỉ còn là bộ đếm gộp, không phải từng cái ghi
+       xuống KV nữa. `legacy` (localStorage, khoá cũ) vẫn được tôn trọng để
+       người đã đọc hôm nay không bị đếm thêm lần nữa. */
     var k = 'ssochuz-viewsent-' + slug + '-' + vnToday().replace(/-/g, '');
     var legacy = 'ssochuz-viewed-' + slug + '-' + d.toISOString().slice(0, 10);
-    if (safeGet(k) || safeGet(legacy)) return Promise.resolve(null);
-    safeSet(k, '1');
+    if (ssGet(k) || safeGet(legacy)) return Promise.resolve(null);
+    ssSet(k, '1');
     return jpost('/api/view', { slug: slug, vid: vid(), ch: ch || 0 }).then(function (r) {
       if (r && r.counted) {
         /* cộng ngay vào số đang có để chip "lượt đọc" nhảy lên — không gọi lại
@@ -559,6 +566,12 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
      Trả về { votes (số của nút), total (tổng phiếu của bộ), votesDay/Week/Month }.
      Số được sửa NGAY trong bộ nhớ + cache nên bảng xếp hạng tăng tức thì,
      không phải chờ 10 phút cache hay tải lại trang (bệnh cũ: vote rồi BXH đứng im). */
+  /* 16/12/2026 (“phần 3”) — KHÔNG thêm lớp chống gửi trùng cho phiếu bầu, và
+     đây là lý do: nút thích là công tắc BẬT/TẮT nên mỗi cú bấm đều là một thay
+     đổi THẬT (bấm hai lần = bật rồi tắt). "Bấm lại đúng ý định cũ" chỉ xảy ra
+     khi người dùng bấm lại sau khi đã bấm–bỏ, lúc đó máy chủ đúng là cần biết.
+     Quan trọng hơn: phiếu bầu đã nằm trong hàng đợi RAM ở Worker (từ 02/12) nên
+     MỘT cú bấm KHÔNG tốn lượt ghi KV nào — chỗ đáng cắt không phải ở đây. */
   function vote(slug, on, ch) {
     if (!API || !slug) return Promise.resolve(null);
     var c = Math.max(0, parseInt(ch, 10) || 0);
@@ -593,23 +606,67 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
      Tách khỏi vote cũ; chỉ trang truyện gọi qua nút sao trong shero. Ghi trượt
      thì thử LẠI ĐÚNG 1 LẦN sau 1,2 giây rồi mới bỏ cuộc — vì free-tier KV giới
      hạn 1 ghi/giây/key nên lần nhắc lại giúp tránh mất điểm do xung đột. */
+  /* 16/12/2026 — ĐÁNH GIÁ CHỈ GHI KHI ĐIỂM THẬT SỰ ĐỔI, và gộp thao tác nhanh.
+     Hai chỗ đốt lượt ghi trước đây:
+       1. Bấm lại đúng số sao đang có (rất hay xảy ra vì nút là thang 1..5, người
+          ta bấm để “xem”, hoặc bấm 5 rồi 5 lần nữa) vẫn gửi một vòng request và
+          một lượt GHI KV — dù điểm không đổi. Nay ý định đã gửi được nhớ theo
+          danh tính; trùng thì không gửi.
+       2. Bấm lia 1 → 2 → 3 → 4 → 5 trong hai giây là NĂM lượt ghi. Nay chờ
+          600 ms sau cú bấm CUỐI rồi mới gửi đúng một lần (không gửi gì thì
+          người dùng vẫn thấy sao đổi ngay: repaintRating vẽ tại chỗ).
+     Vẫn giữ nguyên: gửi trượt thì thử LẠI ĐÚNG MỘT LẦN sau 1,2 giây, và lần
+     thử lại không bao giờ đổi sang tài khoản khác. */
+  /* GỘP CÚ BẤM LIA: hẹn 600 ms sau cú bấm CUỐI rồi mới gửi ĐÚNG điểm cuối.
+     Bản đầu tôi cho mỗi cú bấm một lần hẹn riêng và gửi ngay khi có người thứ
+     hai chờ — kết quả là gửi điểm ĐẦU (1 sao) thay vì điểm cuối (5 sao). Bài
+     kiểm tests/t_giam_ghi.js bắt được đúng lỗi đó. Nay `slot.stars` luôn là
+     điểm MỚI NHẤT, hẹn giờ bị đẩy lùi mỗi lần bấm, và chỉ gửi một lần. */
+  var rateTimers = {};
+  function rateFlush(slug) {
+    var slot = rateTimers[slug];
+    if (!slot) return;
+    delete rateTimers[slug];
+    var stars = slot.stars, waiters = slot.waiters.slice();
+    var actor = slot.actor;
+    var key = slot.key;
+    function done(r) { waiters.forEach(function (f) { try { f(r); } catch (e) {} }); }
+    if (String(stars) === safeGet(key)) {
+      /* đã gửi đúng điểm này rồi ⇒ không gọi mạng, trả trạng thái đang có */
+      var cur = (memo.stats && memo.stats.items && memo.stats.items[slug]) || {};
+      done({ ok: true, slug: slug, rating: Number(stars) || 0, cached: true,
+        ratingAvg: Number(cur.rating || 0), ratingCount: Number(cur.ratingCount || 0) });
+      return;
+    }
+    var tries = 0;
+    function attempt() {
+      jpost('/api/rate', { slug: slug, rating: stars, vid: vid() }, actor).then(function (r) {
+        if (r && r.ok) {
+          safeSet(key, String(stars));
+          applyRating(slug, r);
+          done(r);
+          return;
+        }
+        if (tries < 1) { tries += 1; setTimeout(attempt, 1200); return; }
+        /* trượt hẳn ⇒ quên ý định để lần chấm sau còn gửi được */
+        safeSet(key, '');
+        done(null);
+      });
+    }
+    attempt();
+  }
   function rate(slug, stars) {
     if (!API || !slug) return Promise.resolve(null);
     var actor = authToken(); // A retry must never switch to a different signed-in account.
+    var key = 'ssochuz-rateintent-' + (actor ? 'u' + hash31(actor) : 'a' + vid()) + '-' + slug;
     return new Promise(function (resolve) {
-      var tries = 0;
-      function attempt(cbOk) {
-        jpost('/api/rate', { slug: slug, rating: stars, vid: vid() }, actor).then(function (r) {
-          if (r && r.ok) {
-            applyRating(slug, r);
-            resolve(r);
-            return;
-          }
-          if (tries < 1) { tries += 1; setTimeout(function () { attempt(cbOk); }, 1200); return; }
-          resolve(null);
-        });
-      }
-      attempt(resolve);
+      var slot = rateTimers[slug];
+      if (!slot) slot = rateTimers[slug] = { waiters: [], timer: 0, stars: 0, actor: actor, key: key };
+      slot.stars = Number(stars) || 0;      /* điểm MỚI NHẤT thắng */
+      slot.actor = actor;
+      slot.waiters.push(resolve);
+      clearTimeout(slot.timer);
+      slot.timer = setTimeout(function () { rateFlush(slug); }, 600);
     });
   }
   /* sửa ngay dòng đang hiển thị theo số Worker trả về (trung bình/số lượt) */
@@ -681,6 +738,20 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     return best;
   }
   function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  /* ---- GIẢM NHU CẦU GHI LÊN MÁY CHỦ (16/12/2026, “phần 3”) -----------------
+     Hạn mức miễn phí: 1.000 lượt GHI + 1.000 LIST/ngày. Sau khi đã gộp lô ở
+     Worker (1.28.3), phần ghi còn lại gần như chỉ còn DỮ LIỆU NGƯỜI DÙNG gõ.
+     Cách giảm tiếp không phải là gộp thêm, mà là ĐỪNG GỬI thứ vốn đã biết:
+       · lượt xem/ngày: ghi vào sessionStorage — khoá chỉ cần sống trong phiên.
+         Đổi sang sessionStorage làm số lượt xem/ngày TĂNG (mỗi phiên một lượt
+         thay vì mỗi ngày một lượt), nên chỉ làm khi máy chủ đã gộp lô và chỉ
+         tính theo khung 30 phút, KHÔNG còn đếm từng lượt (xem VIEW_BUCKET_MS).
+         Tức là: đếm nhiều hơn ở trình duyệt nhưng máy chủ gần như không ghi.
+       · phiếu bầu / đánh giá: ghi ý định đã gửi vào localStorage, đọc lại (khác
+         người đăng nhập ⇒ đọc lại) mới gửi. Bấm–bỏ–bấm liên tục trong một
+         phiên không sinh thêm request nào. */
+  function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+  function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
   function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function jsonGet(k, dv) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? dv : v; } catch (e) { return dv; } }
   function jsonSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }

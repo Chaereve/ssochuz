@@ -494,10 +494,10 @@ import { rewriteImageSrcs } from './shared/static-images.js';
       button.classList.toggle('on', value <= myStars);
       button.setAttribute('aria-checked', String(value === myStars));
       button.tabIndex = value === (myStars || 1) ? 0 : -1;
-      button.disabled = !CZ.API || ratingBusy;
+      button.disabled = !CZ.API;      /* KHÔNG disable theo ratingBusy: xem submit() */
     });
     var remove = old.querySelector('#removeRating');
-    remove.hidden = !myStars; remove.disabled = !CZ.API || ratingBusy;
+    remove.hidden = !myStars; remove.disabled = !CZ.API;
     var own = old.querySelector('#ratingOwn');
     own.textContent = message || (myStars ? 'Bạn đã chọn ' + myStars + '/5 sao.' : '');
     own.classList.toggle('vis', !!message);
@@ -512,12 +512,19 @@ import { rewriteImageSrcs } from './shared/static-images.js';
   function bindRating() {
     var buttons = $$('#shero [data-star]');
     async function submit(value) {
-      if (ratingBusy || !CZ.API) return;
+      /* 16/12/2026 — KHÔNG chặn cú bấm trong lúc đang lưu. Bản cũ đặt
+         `ratingBusy` rồi `await` tới khi máy chủ trả lời; nay cz-app gộp cú bấm
+         lia (chờ 600 ms sau cú bấm CUỐI mới gửi) nên cửa sổ đó rộng 600 ms —
+         giữ chặn thì bấm 1→2→3→4→5 chỉ cú ĐẦU được gửi và người dùng thấy điểm
+         mình vừa chọn bị kéo về 1. Nay: sao đổi NGAY khi bấm (lạc quan), cú bấm
+         sau thắng, chỉ cú cuối cùng mới nhận kết quả từ máy chủ. */
+      if (!CZ.API) return;
       var old = myStars, seq = ++ratingSeq; ratingBusy = true;
+      myStars = value;
       repaintRating('Đang lưu đánh giá…');
       var result = await CZ.rate(SLUG,value);
       ratingBusy = false;
-      if (seq !== ratingSeq) { repaintRating(); return; }
+      if (seq !== ratingSeq) return;      /* đã có cú bấm mới hơn ⇒ cú đó quyết định */
       myStars = result && result.ok ? value : old;
       /* máy chủ từ chối phiên đăng nhập (Worker chưa ghim project Supabase…):
          nói đúng bệnh thay vì chỉ báo "chưa lưu được" chung chung */
