@@ -1,7 +1,10 @@
 /* ============================================================================
    Kiểm thử ĐẾM LƯỢT ĐỌC TIẾT KIỆM QUOTA (nhiệm vụ 5)
    - mở chương 1 rồi sang chương 2 (cùng truyện, cùng ngày) → chỉ 1 POST /api/view
-   - localStorage ghi khoá ssochuz-viewsent-<slug>-<yyyymmdd>
+   - sessionStorage ghi khoá ssochuz-viewsent-<slug>-<yyyymmdd>  (16/12/2026:
+     khoá này chỉ cần sống trong PHIÊN đọc; localStorage thì một ngày một lượt,
+     đổi sang phiên để lượt xem không còn là thứ “đáng ghi” ở máy chủ — máy chủ
+     vốn đã gộp lô + khử trùng lặp theo ngày)
    - khoá cũ ssochuz-viewed-… vẫn chặn gửi (không đếm trùng khi chuyển bản)
    - URL /api/registry và /api/stats KHÔNG còn ?_=… (để trúng cache biên)
    - sau khi đếm lượt đọc, web KHÔNG gọi lại /api/stats (tránh nhận số cũ từ cache)
@@ -53,8 +56,8 @@ function api(p, opt) {
      +07:00 rồi lấy ymd, nếu không test flake theo khung giờ chạy. */
   const d = new Date(Date.now() + 7 * 3600e3);
   const ymd = d.toISOString().slice(0, 10).replace(/-/g, '');
-  ok(a.win.localStorage.getItem('ssochuz-viewsent-' + SLUG + '-' + ymd) === '1',
-    'A: phai ghi khoa ssochuz-viewsent-' + SLUG + '-' + ymd);
+  ok(a.win.sessionStorage.getItem('ssochuz-viewsent-' + SLUG + '-' + ymd) === '1',
+    'A: phai ghi khoa ssochuz-viewsent-' + SLUG + '-' + ymd + ' VAO sessionStorage (phien doc)');
   ok(!log.some(u => u.includes('/api/registry?')), 'A: /api/registry khong duoc co query pha cache (de trung cache bien)');
   ok(!log.some(u => u.includes('/api/stats?')), 'A: /api/stats khong duoc co query pha cache');
   ok(log.filter(u => u.includes(' /api/stats') || u.includes(BASE + '/api/stats')).length === 1,

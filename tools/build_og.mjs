@@ -231,10 +231,17 @@ function buildGenres() {
        · `/the-loai` → 301 sang `/the-loai/` → khớp lại splat;
        · đuôi `.html` → Pages tự 308 bỏ đuôi → khớp lại splat. */
   writeFileSync(path.join(ROOT, 'the-loai', 'index.html'), indexHTML);
-  /* giữ đúng byte của tệp đã commit: không đổi thì không ghi (tránh diff bẩn) */
   const shellFile = path.join(ROOT, 'the-loai-thu-muc.html');
   const shellOut = indexHTML.replace(/<link rel="canonical" href="[^"]*">/, '<link rel="canonical" href="' + esc(SITE + '/the-loai/') + '">');
-  if (!existsSync(shellFile) || readFileSync(shellFile, 'utf8') !== shellOut) writeFileSync(shellFile, shellOut);
+  /* 15/12/2026 — HAI TỆP PHẢI LUÔN LÀ HAI BẢN CỦA CÙNG MỘT LẦN SINH.
+     Lỗi thật ngoài production: `/the-loai/` báo “23 thể loại · 56 bộ” còn
+     `/the-loai/thu-muc/` báo “28 thể loại · 80 bộ”. Nguyên nhân: bản cũ chỉ ghi
+     tệp thứ hai KHI NỘI DUNG KHÁC, nên một lần chạy dở (hoặc một lần chạy mà
+     registry đổi giữa hai bước) để lại cặp tệp lệch, và nó lệch mãi cho tới khi
+     ai đó tình cờ sửa tiếp. Nay GHI CẢ HAI mỗi lần chạy — diff chỉ hiện ở tệp
+     thật sự đổi (git so nội dung, không so thời điểm), còn cặp tệp thì không
+     thể lệch nhau được nữa. */
+  writeFileSync(shellFile, shellOut);
   console.log('  the-loai/index.html: ' + (gs.length ? gs.length + ' thể loại in sẵn' : 'chưa có thể loại — in dòng trống'));
 
   /* ---- 3. một tệp cho mỗi thể loại (chỉ để máy tìm đọc; JS vẫn vẽ lưới) ---- */

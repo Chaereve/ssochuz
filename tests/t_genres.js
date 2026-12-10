@@ -69,8 +69,13 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   ok(out.shell.haiLop, 'vỏ phải có CẢ HAI lớp #gIndexWrap (mục lục) và #gOneWrap (một thể loại) — cz-genres.js ẩn/hiện theo đường dẫn', out.shell);
   ok(out.shell.listLon, 'mục lục phải dùng lưới ô lớn .gindex (không còn .glist của thẻ tác giả)');
   ok(out.shell.khongBia, 'mục lục KHÔNG được vẽ bìa (.gth/.gnoimg) — ô thể loại chỉ có tên + số bộ (chủ trang chọn kiểu này)');
+  /* 15/12/2026 — câu báo bệnh phải NÓI ĐÚNG đang lệch cái gì. Lỗi thật ngoài
+     production: `/the-loai/` báo “23 thể loại · 56 bộ”, `/the-loai/thu-muc/` báo
+     “28 thể loại · 80 bộ” — hai tệp sinh ở hai thời điểm khác nhau. Bản cũ chỉ
+     nói “phải là bản sao”, người đọc phải tự đi tìm chỗ lệch. */
   ok(out.shell.fallback && out.shell.fallbackCanonical,
-    'the-loai-thu-muc.html phải là bản sao vỏ mục lục (đích của luật /the-loai/*), canonical trỏ về /the-loai/');
+    'the-loai-thu-muc.html phải là bản sao vỏ mục lục (đích của luật /the-loai/*), canonical trỏ về /the-loai/'
+    + ((out.shell.fallback || out.shell.fallbackCanonical) ? '' : ' — đang lệch (thường là hai tệp sinh ở hai lần `npm run og` khác nhau: chạy lại `npm run og` rồi commit cả hai tệp)'), out.shell);
   if (!hasGenre) {
     ok(/chưa bộ nào được phân loại/i.test(out.shell.khoi) && /chưa có thể loại nào/i.test(out.shell.sub),
       'registry thật chưa có thể loại ⇒ khối tĩnh phải là dòng trống + #gSub “Chưa có thể loại nào…” (chạy npm run og)', out.shell);
@@ -83,6 +88,44 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
       'ô tĩnh phải mang tông .gh-0 … (12 tông gán vòng)', out.shell.khoi && out.shell.khoi.slice(0, 200));
     ok(/<span class="n" aria-hidden="true">\d+<\/span>\s*<b>/.test(out.shell.khoi),
       'thứ tự trong ô tĩnh: số bộ (aria-hidden) TRƯỚC, tên thể loại SAU — trùng với ô JS vẽ', out.shell.khoi && out.shell.khoi.slice(0, 200));
+  }
+
+  /* ---------- A2. KHỐI TĨNH VÀ DÒNG PHỤ PHẢI CÙNG MỘT LẦN SINH (15/12/2026) ----
+     Lỗi người dùng thấy: `/the-loai/` báo “23 thể loại · 56 bộ” trong khi
+     `/the-loai/thu-muc/` báo “28 thể loại · 80 bộ”. Hai tệp là HAI bản sao của
+     cùng một vỏ (`the-loai/index.html` và `the-loai-thu-muc.html`), nhưng
+     `build_og.mjs` ghi chúng theo hai đường khác nhau và bản cũ chỉ ghi tệp thứ
+     hai KHI NỘI DUNG KHÁC — nên chỉ cần một lần registry đổi giữa hai lần chạy
+     là hai tệp lệch số. Người đọc bấm “Thể loại” một lần ra số này, đổi địa chỉ
+     một chút ra số khác, và không có gì trên trang nói bản nào đúng.
+     Phép kiểm dưới đây không so với registry (dữ liệu sống đổi liên tục) mà so
+     HAI NGUỒN SỐ ĐANG NẰM TRONG CHÍNH HAI TỆP: tổng “N bộ” của các ô in sẵn
+     phải bằng số bộ trong dòng phụ, và số ô in sẵn phải bằng số thể loại trong
+     dòng phụ. Lệch = tệp sinh từ hai lần chạy khác nhau. */
+  {
+    const dem = (html) => {
+      const bloc = /<!--GENRES:START-->\n([\s\S]*?)\n\s*<!--GENRES:END-->/.exec(html);
+      const o = [...((bloc && bloc[1]) || '').matchAll(/<b>([^<]*)<\/b><span class="c">(\d+) bộ<\/span>/g)]
+        .map(mo => mo[1] + '=' + mo[2]);
+      const sub = (/id="gSub"[^>]*>([^<]*)</.exec(html) || [, ''])[1];
+      const sm = /(\d+) thể loại · (\d+) bộ truyện/.exec(sub);
+      return { danh: o, soThe: o.length, subThe: sm ? +sm[1] : -1, subBo: sm ? +sm[2] : -1 };
+    };
+    const A = dem(shell), B = dem(shellFallback);
+    out.dongNhat = {
+      index: { soThe: A.soThe, subThe: A.subThe, subBo: A.subBo, dau: A.danh.slice(0, 3) },
+      thuMuc: { soThe: B.soThe, subThe: B.subThe, subBo: B.subBo, dau: B.danh.slice(0, 3) },
+    };
+    if (hasGenre) {
+      ok(A.soThe > 0 && A.soThe === A.subThe,
+        'the-loai/index.html: số ô in sẵn (' + A.soThe + ') phải bằng “N thể loại” ở dòng phụ (' + A.subThe + ') — hai con số này do build_og.mjs ghi cùng lúc, lệch nghĩa là tệp đã bị sửa tay', out.dongNhat.index);
+    }
+    /* So TỪNG ô (tên = số bộ), không so tổng: một bộ mang nhiều thể loại nên tổng
+       các ô lớn hơn “N bộ” là bình thường — bản đầu tôi tưởng hai số phải bằng
+       nhau và phép kiểm đỏ oan (157 ≠ 56). */
+    ok(JSON.stringify(A.danh) === JSON.stringify(B.danh) && A.subBo === B.subBo && A.subThe === B.subThe,
+      'the-loai/index.html và the-loai-thu-muc.html phải là HAI BẢN CỦA CÙNG MỘT LẦN SINH: cùng danh sách ô (tên = số bộ), cùng dòng phụ',
+      [out.dongNhat.index, out.dongNhat.thuMuc]);
   }
 
   /* ---------- B. mục lục với registry THẬT ---------- */

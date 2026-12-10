@@ -64,7 +64,11 @@ function makeApi(log, opts = {}) {
   out.sheroLuot = ($(st.doc, '#shero .rl') || {}).textContent;
   /* bấm sao 5 → gọi /api/rate, retry đúng 1 lần */
   const stars = $$(st.doc, '#shero .stars [data-star]');
-  if (stars.length) { stars[4].dispatchEvent(new st.win.MouseEvent('click', { bubbles: true })); await wait(1600); }
+  /* 16/12/2026 — cz-app.js GỘP cú bấm lia (600 ms sau cú bấm cuối mới gửi) rồi
+     mới thử lại sau 1,2 giây. Tổng thời gian xấu nhất ≈ 1,8 giây, nên phải chờ
+     lâu hơn 1,6 giây cũ; đây là đổi NHỊP GỬI, không phải đổi hành vi (vẫn đúng
+     một lần thử lại). */
+  if (stars.length) { stars[4].dispatchEvent(new st.win.MouseEvent('click', { bubbles: true })); await wait(2600); }
   out.rateCalls = api.calls.rate;
   out.postRateLog = log.filter(u => /POST.*\/api\/rate/.test(u)).length;
   out.diemSauBam = ($(st.doc, '#shero .rating-value') || {}).textContent;
