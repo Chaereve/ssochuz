@@ -39,7 +39,10 @@ class FakeKV {
     return { keys: all.slice(0, limit).map((name) => ({ name })), list_complete: true };
   }
 }
-const env = { CZ_KV: new FakeKV(), ADMIN_KEY: 'k', ADMIN_EMAILS: 'a@b.c', STATS_FLUSH_MS: '30' };
+/* VIEW_FLUSH_EVENTS = 25: ngưỡng gộp lượt xem của bản thật là 100 (web đông thì
+   mỗi 100 lượt xem mới tốn một lượt đọc + ghi KV). Bài này cần ngưỡng thấp cho
+   kịch bản 30 lượt xem, và đúng đây là biến dành cho việc đó. */
+const env = { CZ_KV: new FakeKV(), ADMIN_KEY: 'k', ADMIN_EMAILS: 'a@b.c', STATS_FLUSH_MS: '30', VIEW_FLUSH_EVENTS: '25' };
 const ctx = { waitUntil(p) { return p && p.catch ? p.catch(() => {}) : p; } };
 const post = (p, body) => worker.fetch(new Request('https://chuseoz-cms' + p, {
   method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.9' },

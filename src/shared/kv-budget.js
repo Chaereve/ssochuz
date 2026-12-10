@@ -10,6 +10,11 @@
    ============================================================================ */
 export const KV_FLUSH = {
   events: 25,        /* đệm đủ 25 thay đổi trong RAM → ghi ngay (web đông) */
+  /* 13/12/2026 — riêng LƯỢT XEM thì ngưỡng cao hơn: nó chỉ là một bộ đếm, mất
+     vài phút số (khi isolate chết trước lúc ghi) không ai thấy, trong khi mỗi
+     lần ghi là một lượt ĐỌC + một lượt GHI cả khoá `stats`. 300 lượt xem với
+     ngưỡng 100 chỉ còn ~3 lượt ghi thay vì 17. */
+  viewEvents: 100,
   eventsTimer: 3,    /* tới giờ hẹn: từ 3 thay đổi trở lên là ghi */
   timerMs: 30000,    /* giờ hẹn ghi — waitUntil chỉ giữ isolate sống ≤ 30 giây */
   holdMs: 600000,    /* giữ trong RAM tối đa 10 phút, quá thì ghi cho chắc */
