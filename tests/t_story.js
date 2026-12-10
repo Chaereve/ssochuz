@@ -237,8 +237,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       co: !!dd, tab: !!p9.doc.querySelector('#pane-info:not([hidden])'),
       links: links.map(a => a.textContent.trim() + ' → ' + a.getAttribute('href')), loi: p9.errors.slice(0, 3)
     };
-    if (!dd || links.length !== 3 || links[0].getAttribute('href') !== '/?genre=Ng%C3%B4n%20t%C3%ACnh' || links[2].textContent.trim() !== 'HEA')
-      errors.push('tab Thông tin phải có hàng “Thể loại” là CHIP (.gchip) dẫn /?genre=… cho từng thể loại (đủ 3, đúng thứ tự): ' + JSON.stringify(out.theLoaiStory.links));
+    /* 10/12/2026 — chip thể loại trỏ TRANG THỂ LOẠI /the-loai/<slug>/ (đích cũ
+       /?genre=… là trang chủ: bấm xong người đọc không thấy gì xảy ra). */
+    if (!dd || links.length !== 3 || links[0].getAttribute('href') !== '/the-loai/ngon-tinh/' || links[2].textContent.trim() !== 'HEA')
+      errors.push('tab Thông tin phải có hàng “Thể loại” là CHIP (.gchip) dẫn /the-loai/<slug>/ cho từng thể loại (đủ 3, đúng thứ tự): ' + JSON.stringify(out.theLoaiStory.links));
     /* chip phải CÓ THẬT trong HTML, không phải chữ trần: người đọc bấm được */
     if (dd && dd.querySelectorAll('a.gchip').length && !/class="gchip"/.test(dd.innerHTML))
       errors.push('hàng Thể loại phải render chip thật (.gchip), không phải chữ trần');
