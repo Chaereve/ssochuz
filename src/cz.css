@@ -2956,6 +2956,11 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
   color: var(--acc); font-variant-numeric: tabular-nums; }
 /* chưa có thể loại nào: một dòng thôi, không vẽ ô trống */
 .genres .gempty { grid-column: 1 / -1; padding: 22px 4px; color: var(--mut); font-size: 14px; line-height: 1.6; }
+/* 10/12/2026 — dòng nhắn khi địa chỉ thể loại không tồn tại: mục lục vẫn hiện
+   đầy đủ ngay dưới, nên dòng này chỉ là một băng nhỏ, không phải khung trống
+   giữa trang. */
+.genres .gempty.note { padding: 12px 14px; margin-bottom: 4px; border: 1px solid var(--bd);
+  border-radius: var(--r); background: var(--surf); color: var(--txt); }
 
 /* --- 2. trang một thể loại: thanh lọc + lưới truyện --- */
 .genres .libd { min-width: 0; }

@@ -363,17 +363,36 @@
     render();
   }
 
+  /* 10/12/2026 — ĐỊA CHỈ THỂ LOẠI KHÔNG TỒN TẠI ⇒ VỀ MỤC LỤC, KHÔNG PHẢI TRANG RỖNG.
+     Đo thật: Edge đã giữ VĨNH VIỄN redirect 301 của bản 1.26.2
+     (`/the-loai/` → `/the-loai/thu-muc`), nên bấm “Thể loại” trên thanh điều
+     hướng là nhảy thẳng tới `/the-loai/thu-muc/`. Bản trước coi “thu-muc” là
+     một thể loại tên như vậy rồi vẽ ĐÚNG một khung trống “Không có thể loại …
+     Xem tất cả thể loại”, thanh lọc thì rỗng — nhìn như trang hỏng hẳn (ảnh chủ
+     trang gửi, 10/12).
+     Nay: hiện MỤC LỤC THỂ LOẠI bình thường (đúng cái người bấm “Thể loại” muốn)
+     + một dòng nhắn vì sao địa chỉ này không tồn tại. Không trang rỗng, không
+     bắt bấm thêm một lần nữa. */
   function paintNotFound(slug) {
-    var box = d.getElementById('ppGrid');
-    setHead('Không tìm thấy thể loại', 'Không có thể loại nào tên như vậy.');
-    var crumb = d.getElementById('crumb');
-    if (crumb && crumb.innerHTML.indexOf('ppCrumbName') < 0) {
-      crumb.innerHTML = '<a href="/">Trang chủ</a> <span aria-hidden="true">›</span> <b>Thể loại</b>';
+    var lib = [];
+    try { lib = CZ.lib() || []; } catch (e) { lib = []; }
+    show('index');
+    paintIndex(lib);
+    var box = d.getElementById('genreList');
+    if (box) {
+      var note = d.createElement('li');
+      note.className = 'gempty note';
+      note.innerHTML = 'Không có thể loại nào tên <b>“' + esc(slug) + '”</b> — có thể đường dẫn đã cũ. ' +
+        'Dưới đây là toàn bộ thể loại đang có.';
+      box.insertBefore(note, box.firstChild);
     }
-
-    if (box) box.innerHTML = '<div class="empty wide"><div class="big">Không có thể loại “' + esc(slug) + '”</div>' +
-      'Xem <a href="/the-loai/">tất cả thể loại</a> để chọn lại.</div>';
     document.title = 'Không tìm thấy thể loại · ssochuz library';
+    /* địa chỉ rác: đừng để công cụ tìm kiếm ghi nhận là một trang thể loại */
+    try {
+      var m = d.querySelector('meta[name="robots"]');
+      if (!m) { m = d.createElement('meta'); m.setAttribute('name', 'robots'); d.head.appendChild(m); }
+      m.setAttribute('content', 'noindex,follow');
+    } catch (e) {}
   }
 
   /* hiện đúng MỘT lớp của vỏ chung: mục lục (gIndexWrap) hay một thể loại
