@@ -115,7 +115,12 @@ function plantSlides(reg, n) {
    "hero khi CHƯA cấu hình slide": dữ liệu thật nay đã có slides (chủ trang chọn
    trong CMS) nên đọc thẳng data/registry.json là kiểm nhầm ca đã cấu hình.
    06/12/2026 — thêm sau khi t_home đỏ vì đúng lý do này. */
-function dataFetch({ api = null, apiBase = 'https://cms.test', stats = null, log = null, slides = 0, noSlides = false } = {}) {
+/* stripGenres: 10/12/2026 — KV đã phân loại 56/80 bộ, nên nhánh “thư viện CHƯA có
+   thể loại nào” (nút Thể loại phải ẩn, thẻ chỉ in năm) không còn dựng được từ
+   registry thật. Bài kiểm nào muốn khoá nhánh đó thì xoá thể loại tại nguồn, thay
+   vì trông chờ dữ liệu sống — trông chờ dữ liệu sống là tự làm bài mình đỏ khi
+   chủ trang nhập thể loại. */
+function dataFetch({ api = null, apiBase = 'https://cms.test', stats = null, log = null, slides = 0, noSlides = false, stripGenres = false } = {}) {
   return (url, opt = {}) => {
     url = String(url); opt = opt || {};
     if (log) log.push((opt.method || 'GET') + ' ' + url);
@@ -134,6 +139,7 @@ function dataFetch({ api = null, apiBase = 'https://cms.test', stats = null, log
       }
       if (url.startsWith('/data/registry.json')) {
         const r0 = JSON.parse(read('data/registry.json'));
+        if (stripGenres) (r0.lib || []).forEach((n) => { delete n.genre; });
         if (noSlides) { delete r0.slides; if (r0.settings) delete r0.settings.slides; }
         return ret(noSlides ? r0 : plantSlides(r0, slides));
       }

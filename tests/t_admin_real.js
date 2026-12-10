@@ -29,6 +29,12 @@ const registry = JSON.parse(R('data/registry.json'));
 /* thể loại (01/12, mục 2.1): registry thật chưa nhập — trồng ở HAI BỘ CUỐI để thử
    gợi ý + chuẩn hoá chữ khi lưu mà không đụng bộ nào bài này ghi/sửa */
 (function () {
+  /* 10/12/2026 — XOÁ thể loại THẬT trước khi trồng mẫu. KV nay đã phân loại 56/80
+     bộ (22 thể loại), nên nếu chỉ trồng thêm thì hàng “Đã dùng trong thư viện”
+     có 10 nút thật, “Đã chọn:2” sai (7), và nút “Ngôn tình” không còn ở đúng chỗ
+     ⇒ cả cụm §43 đỏ vì dữ liệu sống chứ không vì tính năng hỏng. Bài kiểm phải
+     tự dựng thế giới của nó. */
+  (registry.lib || []).forEach((b) => { delete b.genre; });
   const n = registry.lib.length;
   registry.lib[n - 1].genre = ['Ngôn tình', 'Học đường'];
   registry.lib[n - 2].genre = 'ngôn tình';

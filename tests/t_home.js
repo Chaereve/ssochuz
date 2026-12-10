@@ -10,7 +10,7 @@ const { page, dataFetch } = require('./mk');
 const fs = require('fs'), path = require('path');
 /* Hero trong bài này dùng 8 slide ĐÃ CẤU HÌNH (trồng vào registry) để phép đổi
    slide có nghĩa; nhánh fallback (chưa cấu hình ⇒ 1 slide) khoá ở mục CUỐI. */
-const p = page('index.html', { fetch: dataFetch({ slides: 8 }) });
+const p = page('index.html', { fetch: dataFetch({ slides: 8, stripGenres: true }) });
 const { win, doc, errors } = p;
 const LS = win.localStorage;
 const $ = s => doc.querySelector(s), $$ = s => [...doc.querySelectorAll(s)];
@@ -129,7 +129,11 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
      in dòng meta chỉ có năm. Muốn xem phép lọc thể loại chạy, xem mục THỂ LOẠI
      bên dưới (registry trồng thể loại). */
   out.theLoaiRong = { an: $('#fGenre').parentNode.hidden, meta: $$('#grid .cardwrap .meta').length, the: $$('#grid .card').length, mau: (($('#grid .cardwrap .meta') || {}).textContent || '').trim() };
-  if (LIB.some(n => n.genre && n.genre.length)) errors.push('registry thật đã có thể loại — sửa phép “nút ẩn” ở đây');
+  /* 10/12/2026 — KHÔNG còn đọc thể loại từ registry THẬT: bài này đã nạp
+     dataFetch({ stripGenres: true }) nên nhánh “chưa có thể loại” luôn dựng được,
+     bất kể chủ trang đã nhập thể loại hay chưa. Trước đây câu kiểm cũ
+     ('registry thật đã có thể loại — sửa phép “nút ẩn” ở đây') tự trói bài kiểm
+     vào dữ liệu sống: vừa nhập thể loại là ba mục đỏ, dù trang chủ chẳng sai gì. */
   if (!out.theLoaiRong.an) errors.push('chưa có thể loại nào thì nút Thể loại phải ẩn (không để nút chết)');
   if (out.theLoaiRong.meta !== out.theLoaiRong.the || !/^\d{4}$/.test(out.theLoaiRong.mau)) errors.push('mọi thẻ phải có dòng meta “năm” khi chưa có thể loại (thấy ' + out.theLoaiRong.mau + ')');
 

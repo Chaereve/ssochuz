@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Y Khoa · Thể loại · ssochuz library</title>
+<meta name="description" content="2 bộ truyện thể loại Y Khoa trên ssochuz library — mới nhất: Did You Know. Danh sách đầy đủ, lọc theo tình trạng và năm ra mắt.">
+<meta name="theme-color" content="#14110e">
+<link rel="icon" type="image/png" href="/ssochuz.png?v=1">
+<link rel="apple-touch-icon" href="/ssochuz.png?v=1">
+<link rel="canonical" href="https://ssochuz.pages.dev/the-loai/y-khoa/">
+<meta property="og:title" content="Y Khoa · Thể loại · ssochuz library">
+<meta property="og:description" content="2 bộ truyện thể loại Y Khoa trên ssochuz library — mới nhất: Did You Know. Danh sách đầy đủ, lọc theo tình trạng và năm ra mắt.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://ssochuz.pages.dev/ssochuz.png">
+<link rel="stylesheet" href="/cz.css?v=20261209a9">
+<!-- ===========================================================================
+     VỎ DÙNG CHUNG của trang Thể loại (09/12/2026, 1.26.2) — do
+     tools/build_og.mjs sinh ra, ĐỪNG sửa tay. Khuôn nằm ở
+     tools/the-loai-shell.html.
+
+     Hai lớp, MỘT vỏ:
+       · /the-loai/          → #gIndexWrap: MỤC LỤC, mỗi thể loại một ô lớn
+                               chỉ có tên + số bộ (không bìa, không dòng phụ).
+       · /the-loai/<slug>/   → #gOneWrap: tiêu đề thể loại + số bộ + thanh lọc
+                               (tình trạng / năm / sắp xếp) + lưới bìa truyện
+                               dùng lại đúng CZ.card của thư viện.
+
+     VÌ SAO ĐỔI (chủ trang báo 09/12/2026):
+       1. “Chưa hoạt động khi nhấn vào” — ô cũ trỏ /?genre=<tên>: bộ lọc có áp
+          nhưng người đọc về ĐẦU trang chủ, lưới truyện nằm tít dưới hero và
+          các mục khác ⇒ bấm xong như không có gì xảy ra. Nay mỗi thể loại là
+          MỘT TRANG: mở ra thấy ngay tiêu đề, số bộ, lưới truyện.
+       2. “Giao diện không phù hợp và xấu” — trang cũ chép nguyên thẻ ngang
+          .pcard của /tac-gia/ (bìa 40×60 của một bộ + “N bộ · mới nhất …”):
+          đọc như danh sách TÁC GIẢ, 14 ô giống hệt nhau, chữ dài bị cắt “…”.
+
+     Vì sao MỘT vỏ chứ không hai: `/the-loai/<slug>/` có thể chưa có tệp tĩnh
+     (thể loại mới nhập trong quản trị, chưa chạy lại `npm run og`). Luật
+     `/the-loai/*  /the-loai  200` ở cuối _redirects phục vụ CHÍNH vỏ này, và
+     cz-genres.js đọc đường dẫn để quyết định vẽ mục lục hay vẽ một thể loại.
+     Nhờ vậy link thể loại không bao giờ 404; trang tĩnh chỉ thêm phần SEO.
+     =========================================================================== -->
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Y Khoa · Thể loại","inLanguage":"vi","url":"https://ssochuz.pages.dev/the-loai/y-khoa/","description":"2 bộ truyện thể loại Y Khoa trên ssochuz library — mới nhất: Did You Know. Danh sách đầy đủ, lọc theo tình trạng và năm ra mắt.","mainEntity":{"@type":"ItemList","numberOfItems":2,"itemListElement":[{"@type":"ListItem","position":1,"url":"https://ssochuz.pages.dev/truyen/did-you-know/","name":"Did You Know"},{"@type":"ListItem","position":2,"url":"https://ssochuz.pages.dev/truyen/love-me-to-hurt-me/","name":"Love Me To Hurt Me"}]}}</script>
+</head>
+<body>
+<header id="hdr"></header>
+<main class="genres" id="the-loai">
+  <nav class="crumb" id="crumb"><a href="/">Trang chủ</a> <span aria-hidden="true">›</span> <b id="gCrumb">Y Khoa</b></nav>
+
+  <!-- Tiêu đề DÙNG CHUNG cho cả hai lớp: mục lục thì là “Thể loại”, trang một thể
+       loại thì là tên thể loại. MỘT <h1> duy nhất trên trang — hai lớp không được
+       mỗi lớp một h1 (thẻ truyện dùng h3, trang sẽ nhảy h1 → h3 hai lần). -->
+  <header class="phead">
+    <div class="pname">
+      <h1 id="gTitle">Y Khoa</h1>
+      <p class="sub" id="gSub" aria-live="polite" aria-atomic="true">2 bộ truyện</p>
+    </div>
+  </header>
+
+  <!-- ---------- lớp 1: MỤC LỤC ---------- -->
+  <div id="gIndexWrap" hidden>
+    <ul class="gindex" id="genreList" aria-labelledby="gTitle">
+<!--GENRES:START-->
+      <li class="gempty">Chưa bộ nào được phân loại. Thể loại được nhập trong trang quản trị — quay lại sau nhé.</li>
+<!--GENRES:END-->
+    </ul>
+  </div>
+
+  <!-- ---------- lớp 2: MỘT THỂ LOẠI ---------- -->
+  <div id="gOneWrap">
+    <!-- Thanh lọc: cùng hệ với thư viện ở trang chủ (nút chữ + menu chọn-nhiều),
+         nhưng số đếm tính TRONG thể loại này. cz-genres.js dựng nội dung menu. -->
+    <div class="libd">
+      <div class="lbtop">
+        <div class="lbtool">
+          <span class="lbwrap">
+            <button class="dd fdd" id="pfStatusBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pfStatusPop"><span data-lab>Tình trạng</span><span class="cv" aria-hidden="true" data-ic="down"></span></button>
+            <div class="fpop" id="pfStatusPop" data-w="280" hidden>
+              <div class="fpop-h"><b>Tình trạng</b>
+                <button class="x" type="button" data-close aria-label="Đóng tình trạng"><span data-ic="x"></span></button></div>
+              <div class="fpop-b" id="pfStatus" role="group" aria-label="Tình trạng"></div>
+              <div class="fpop-f"><button class="ok" type="button" data-close>Xong</button></div>
+            </div>
+          </span>
+          <span class="lbwrap">
+            <button class="dd fdd" id="pfYearBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pfYearPop"><span data-lab>Năm</span><span class="cv" aria-hidden="true" data-ic="down"></span></button>
+            <div class="fpop" id="pfYearPop" data-w="240" hidden>
+              <div class="fpop-h"><b>Năm ra mắt</b>
+                <button class="x" type="button" data-close aria-label="Đóng năm ra mắt"><span data-ic="x"></span></button></div>
+              <div class="fpop-b" id="pfYearB" role="group" aria-label="Năm ra mắt"></div>
+              <div class="fpop-f"><button class="ok" type="button" data-close>Xong</button></div>
+            </div>
+          </span>
+          <span class="sep" aria-hidden="true"></span>
+        </div>
+        <span class="lbwrap lbsort">
+          <button class="dd" id="pfSort" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="pfSortPop">
+            <span class="sr-only">Sắp xếp danh sách: </span><span class="val" id="pfSortVal">Mới cập nhật</span>
+            <span class="cv" aria-hidden="true" data-ic="down"></span>
+          </button>
+          <div class="fpop lpop" id="pfSortPop" data-w="240" hidden>
+            <div class="fpop-b" id="pfSortBody" role="listbox" aria-label="Sắp xếp danh sách"></div>
+          </div>
+        </span>
+      </div>
+      <div class="fpick" id="pfPick" aria-live="polite"></div>
+    </div>
+    <h2 class="sr-only" id="pfListTitle">Truyện thuộc thể loại này</h2>
+    <ul class="gstat" aria-label="Danh sách truyện in sẵn"><li><a href="/truyen/did-you-know/">Did You Know</a> — PSSN</li><li><a href="/truyen/love-me-to-hurt-me/">Love Me To Hurt Me</a> — Lalanon</li></ul><div class="grid gbg" id="ppGrid"></div>
+  </div>
+</main>
+<footer id="ftr"></footer><button id="toTop" aria-label="Lên đầu trang"></button>
+<script src="/cz-config.js?v=20261012n"></script><script src="/cz-app.js?v=20261209a9"></script><script src="/cz-genres.js?v=20261209a9"></script>
+</body></html>

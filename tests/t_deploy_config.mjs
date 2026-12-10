@@ -289,6 +289,37 @@ if (!existsSync(cwPath)) {
   });
 }
 
+/* ---------- 8. Workflow đồng bộ KV phải commit CẢ the-loai ----------
+   10/12/2026 — LỖI THẬT, đã ra trang sống. `sync-kv-to-repo.yml` chạy
+   `pull_from_kv.py --derived` ⇒ build_og.mjs sinh `the-loai/<slug>/index.html`
+   và vỏ dự phòng `the-loai-thu-muc.html`; nhưng bước commit chỉ
+   `git add data sitemap.xml robots.txt _redirects truyen` — KHÔNG có the-loai.
+   Hệ quả dây chuyền, đúng cái chủ trang gặp:
+     · _redirectsĐÃ có 47 luật tĩnh `/the-loai/<slug>/ → chính nó 200` (nằm
+       trong khối OG do `git add _redirects` mang lên), nhưng
+       `the-loai/<slug>/index.html` thì KHÔNG BAO GIỜ lên main;
+     · Pages thấy luật trỏ vào một thư mục KHÔNG tồn tại ⇒ mỗi link thể loại
+       thành vòng/chết (ERR_TOO_MANY_REDIRECTS);
+     · `the-loai/thu-muc/index.html` (vỏ dự phòng cũ) cũng biến mất khỏi main
+       trong khi luật splat còn trỏ tới nó.
+   Bài này khoá cả hai vế: `the-loai` VÀ `the-loai-thu-muc.html` ở gốc.
+   `git add the-loai` trần là KHÔNG đủ — vỏ dự phòng nằm ở gốc repo. */
+{
+  const sync = path.join(ROOT, '.github', 'workflows', 'sync-kv-to-repo.yml');
+  if (existsSync(sync)) {
+    const code = codeOnly(readFileSync(sync, 'utf8'));
+    const adds = code.split('\n').filter((l) => /^\s*git add\b/.test(l));
+    const coTheLoai = adds.some((l) => /(^|\s)the-loai(\s|$)/.test(l.replace(/^\s*git add\s*/, '')));
+    const coVoDuPhong = adds.some((l) => /\bthe-loai-thu-muc\.html\b/.test(l));
+    ok(adds.length > 0, 'sync-kv-to-repo.yml: không thấy bước `git add` nào — dữ liệu KV không lên main');
+    ok(coTheLoai, 'sync-kv-to-repo.yml: `git add` phải có `the-loai` — pull_from_kv --derived chạy build_og, '
+      + 'sinh the-loai/<slug>/index.html; thiếu là main có luật 200 trỏ vào thư mục KHÔNG tồn tại '
+      + '⇒ mọi link thể loại gãy (ERR_TOO_MANY_REDIRECTS, 10/12/2026)');
+    ok(coVoDuPhong, 'sync-kv-to-repo.yml: `git add` phải có `the-loai-thu-muc.html` — vỏ dự phòng nằm ở GỐC repo, '
+      + '`git add the-loai` không với tới; luật splat /the-loai/* trỏ đúng tệp này');
+  }
+}
+
 if (errors0.length) {
   console.error(JSON.stringify({ soLoi: errors0.length, errors0 }, null, 1));
   process.exit(1);

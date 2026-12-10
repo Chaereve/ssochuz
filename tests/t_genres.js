@@ -109,6 +109,13 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const byNew = reg.lib.filter(n => parseInt(n.chapters, 10) > 0)
     .sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')));
   const pick = i => byNew[i] || reg.lib[i];
+  /* 10/12/2026 — XOÁ HẾT thể loại có thật TRƯỚC khi trồng mẫu. Trước đây bài này
+     dựa vào việc registry thật KHÔNG có thể loại nào; nay KV đã phân loại 56/80 bộ
+     (22 thể loại) nên mẫu bị trộn với dữ liệu thật: ô “Lãng mạn 50 bộ” chen lên
+     đầu và mọi con số kỳ vọng (4 thể loại, “Ngôn tình” 3 bộ…) sai hết. Bài kiểm
+     phải độc lập với dữ liệu đang sống, nếu không nó đỏ vì lý do chẳng liên quan
+     gì tới thứ nó định bảo vệ. */
+  (reg.lib || []).forEach((n) => { delete n.genre; });
   /* “Học đường” và “học đường” phải gộp làm một; “Ngôn tình” 3 bộ xếp trước “Hài hước” 1 bộ;
      “Tình yêu sét đánh” để thử slug nhiều dấu */
   pick(0).genre = ['Ngôn tình', 'Học đường'];
