@@ -3046,6 +3046,17 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 
 /* --- 2. trang một thể loại: thanh lọc + lưới truyện --- */
 .genres .libd { min-width: 0; }
+/* 12/12/2026 — thanh lọc của trang này KHÔNG có ô tìm (không cần: cả trang đã là
+   một thể loại). Trang chủ đẩy .lbtools sang phải bằng margin-left:auto vì bên
+   trái đã có ô tìm; ở đây làm vậy thì hai nút lọc trôi vào giữa khoảng trống và
+   ô sắp xếp bám sát chúng — nhìn như một dòng chữ rời. Bố cục đúng cho một thanh
+   lọc không có ô tìm: BỘ LỌC bên trái, SẮP XẾP sang mép phải. */
+.genres .lbtools { margin-left: 0; }
+.genres .lbsort { margin-left: auto; }
+/* vạch ngăn giữa bộ lọc và sắp xếp: ở trang chủ nó nằm cuối .lbtools (ngay trước
+   sắp xếp) nên vẫn đúng; riêng ở đây sắp xếp đã sang mép phải, vạch đứng một
+   mình giữa dòng thành một sợi gạch lạc lõng ⇒ bỏ. */
+.genres .lbtools .sep { display: none; }
 /* lưới truyện của trang thể loại: cách thanh lọc 20px đúng như .libd .grid của
    thư viện ở trang chủ (ở đó khoảng cách do luật riêng; trang này lưới đứng ngay
    sau .libd nên khai tường minh, cùng con số) */

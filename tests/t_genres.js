@@ -268,6 +268,40 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
     'bỏ chip phải trả lại đủ ' + ngon.length + ' bộ và xoá ?status=', out.loc.boChip);
   p2.win.close();
 
+  /* E1 (12/12/2026) — CẤU TRÚC THANH LỌC của trang một thể loại.
+     Lỗi có thật (ảnh chủ trang 12/12): vỏ sinh ra hai nút lọc là con TRỰC TIẾP
+     của .lbtool, thiếu lớp .lbtools — nên .lbtools{display:flex;margin-left:auto}
+     không áp cho ai: “Tình trạng” và “Năm” dính sát nhau ở lề trái, ô sắp xếp
+     nằm ngay dưới cũng ở lề trái, cả cụm đọc như một dòng chữ rời.
+     Nay phải GIỐNG trang chủ: .lbtool > .lbtools (chứa hai nút lọc) + .lbsort. */
+  {
+    /* dùng thể loại CÓ trong registry trồng ở khối C (lang-man không có ⇒ trang
+       tự về mục lục, không có thanh lọc để kiểm) */
+    const p2b = page('the-loai-thu-muc.html', { url: 'https://ssochuz.pages.dev/the-loai/ngon-tinh/', fetch: fetchG });
+    await wait(900);
+    const dd = p2b.doc;
+    const tool = dd.querySelector('#gOneWrap .lbtool');
+    const tools = dd.querySelector('#gOneWrap .lbtools');
+    out.thanhLoc = {
+      loi: p2b.errors.slice(0, 3),
+      con: tool ? [...tool.children].map(c => c.className) : [],
+      trong: tools ? [...tools.children].map(c => c.className) : [],
+      nut: [...dd.querySelectorAll('#gOneWrap .dd')].map(b => b.id),
+      the: dd.querySelectorAll('#ppGrid .cardwrap').length
+    };
+    ok(out.thanhLoc.loi.length === 0, 'thanh lọc không ném lỗi JS: ' + out.thanhLoc.loi.join(' | '));
+    ok(!!tools && /lbtools/.test(out.thanhLoc.con.join(' ')),
+      'hai nút lọc phải nằm TRONG .lbtools (không thì margin-left:auto của trang chủ không áp cho ai)', out.thanhLoc.con);
+    ok(out.thanhLoc.trong.filter(c => /lbwrap/.test(c)).length === 2,
+      'trong .lbtools phải có ĐÚNG hai nút lọc (Tình trạng, Năm)', out.thanhLoc.trong);
+    ok(/lbsort/.test(out.thanhLoc.con.join(' ')),
+      'ô sắp xếp là con TRỰC TIẾP của .lbtool (để máy hẹp nó lên hàng với ô tìm)', out.thanhLoc.con);
+    ok(out.thanhLoc.nut.join(',') === 'pfStatusBtn,pfYearBtn,pfSort',
+      'đúng ba nút điều khiển, đúng thứ tự', out.thanhLoc.nut);
+    ok(out.thanhLoc.the > 0, 'thanh lọc đứng trên lưới truyện thật', out.thanhLoc.the);
+    p2b.win.close();
+  }
+
   /* F. SLUG LẠ ⇒ TỰ VỀ /the-loai/ (11/12/2026, 1.28.0).
      Bối cảnh: máy nào từng mở bản 1.26.2 vẫn dính 301 cũ
      (`/the-loai/` → `/the-loai/thu-muc`) trong cache trình duyệt, nên bấm
