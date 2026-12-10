@@ -39,7 +39,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
   /* ---------- A. vỏ chung in sẵn lúc build ---------- */
   const shell = read('the-loai/index.html');
-  const shellFallback = read('the-loai/thu-muc/index.html');
+  const shellFallback = read('the-loai-thu-muc.html');
   const LIB = JSON.parse(read('data/registry.json')).lib;
   const hasGenre = LIB.some(n => n.genre && (Array.isArray(n.genre) ? n.genre.length : String(n.genre).trim()));
 
@@ -67,7 +67,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   ok(out.shell.listLon, 'mục lục phải dùng lưới ô lớn .gindex (không còn .glist của thẻ tác giả)');
   ok(out.shell.khongBia, 'mục lục KHÔNG được vẽ bìa (.gth/.gnoimg) — ô thể loại chỉ có tên + số bộ (chủ trang chọn kiểu này)');
   ok(out.shell.fallback && out.shell.fallbackCanonical,
-    'the-loai/thu-muc/index.html phải là bản sao vỏ mục lục (đích của luật /the-loai/*), canonical trỏ về /the-loai/');
+    'the-loai-thu-muc.html phải là bản sao vỏ mục lục (đích của luật /the-loai/*), canonical trỏ về /the-loai/');
   if (!hasGenre) {
     ok(/chưa bộ nào được phân loại/i.test(out.shell.khoi) && /chưa có thể loại nào/i.test(out.shell.sub),
       'registry thật chưa có thể loại ⇒ khối tĩnh phải là dòng trống + #gSub “Chưa có thể loại nào…” (chạy npm run og)', out.shell);
@@ -159,7 +159,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   p1.win.close();
 
   /* ---------- D. trang MỘT thể loại: tiêu đề, lưới truyện, số đếm, slug ---------- */
-  const p2 = page('the-loai/thu-muc/index.html', { url: 'https://ssochuz.pages.dev/the-loai/ngon-tinh/', fetch: fetchG });
+  const p2 = page('the-loai-thu-muc.html', { url: 'https://ssochuz.pages.dev/the-loai/ngon-tinh/', fetch: fetchG });
   await wait(1000);
   const d2 = p2.doc;
   const cards = [...d2.querySelectorAll('#ppGrid .cardwrap')];
@@ -249,7 +249,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   p2.win.close();
 
   /* ---------- F. thể loại không tồn tại: lời nhắn + lối về, không lưới trống ---------- */
-  const p3 = page('the-loai/thu-muc/index.html', { url: 'https://ssochuz.pages.dev/the-loai/khong-ton-tai/', fetch: fetchG });
+  const p3 = page('the-loai-thu-muc.html', { url: 'https://ssochuz.pages.dev/the-loai/khong-ton-tai/', fetch: fetchG });
   await wait(900);
   const d3 = p3.doc;
   out.khong = {
@@ -270,7 +270,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
     const os = require('os');
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cz-genres-'));
     for (const rel of ['tools/build_og.mjs', 'tools/the-loai-shell.html', 'src/shared/cover-mirror.js',
-      'src/shared/covers-manifest.json', 'truyen.html', '_redirects', 'the-loai/index.html', 'the-loai/thu-muc/index.html']) {
+      'src/shared/covers-manifest.json', 'truyen.html', '_redirects', 'the-loai/index.html', 'the-loai-thu-muc.html']) {
       fs.mkdirSync(path.dirname(path.join(tmp, rel)), { recursive: true });
       fs.copyFileSync(path.join(ROOT, rel), path.join(tmp, rel));
     }
@@ -313,9 +313,25 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
        (đúng cái bẫy đã làm chết link chương /truyen/<slug>/chuong-N/ hồi 17/09) */
     const tinh = lines.map((l, i) => [l, i]).filter(([l]) => /^\/the-loai\/[a-z0-9-]+\/?\s/.test(l));
     out.rd = { splat, soLuậtTĩnh: tinh.length, truoc: tinh.every(([, i]) => i < iSplat) };
-    ok(splat === '/the-loai/*    /the-loai/thu-muc   200',
-      'phải có luật /the-loai/* → /the-loai/thu-muc 200 (đích là THƯ MỤC, không phải tệp .html — tránh vòng lặp 308)', splat);
-    ok(!/\/the-loai\/\*\s+\/the-loai\/[a-z-]+\.html/.test(rd), 'đích của luật /the-loai/* không được là tệp .html');
+    ok(splat === '/the-loai/*    /the-loai-thu-muc   200',
+      'phải có luật /the-loai/* → /the-loai-thu-muc 200 (đích là TỆP GỐC có địa chỉ sạch)', splat);
+    /* 10/12/2026 — BAO ĐỔI CỦA LỖI THẬT TRÊN TRANG SỐNG: đích của luật splat KHÔNG
+       được nằm dưới tiền tố của chính luật (`/the-loai/...`): lần sau lại khớp đúng
+       luật đó ⇒ Pages lặp vô hạn ⇒ 500 / ERR_TOO_MANY_REDIRECTS cho MỌI /the-loai/…
+       (bản 1.26.2 trỏ vào THƯ MỤC /the-loai/thu-muc và đã hỏng thật).
+       Cũng không được là `/the-loai` (301 sang /the-loai/ rồi khớp lại splat) hay
+       `.html` (Pages tự bỏ đuôi ⇒ 308 ⇒ khớp lại splat), và không được trùng luật 301. */
+    const dich = (splat.split(/\s+/)[1] || '');
+    out.rd.dich = dich;
+    ok(!/^\/the-loai\//.test(dich),
+      'đích của /the-loai/* KHÔNG được nằm dưới chính tiền tố /the-loai/ (Pages lặp vô hạn ⇒ 500 toàn bộ /the-loai/…)', dich);
+    ok(dich !== '/the-loai' && dich !== '/the-loai/',
+      'đích của /the-loai/* không được là /the-loai (301 sang /the-loai/ rồi khớp lại splat)', dich);
+    ok(!/\.html?$/.test(dich), 'đích của /the-loai/* không được có đuôi .html (Pages bỏ đuôi ⇒ 308 ⇒ khớp lại splat)', dich);
+    ok(!new RegExp('^' + dich.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s+/the-loai/\\s+301', 'm').test(rd),
+      'đích của /the-loai/* không được trùng một luật 301 sẵn có (sẽ quay lại splat)', dich);
+    ok(fs.existsSync(path.join(ROOT, dich.replace(/^\//, '') + '.html')),
+      'đích của /the-loai/* phải có tệp thật trong repo (Pages phục vụ tệp đó cho mọi thể loại chưa có trang tĩnh)', dich);
     const soTheLoai = new Set((JSON.parse(read('data/registry.json')).lib || [])
       .flatMap(n => (Array.isArray(n.genre) ? n.genre : (n.genre ? String(n.genre).split(',') : []))
         .map(g => String(g).trim()).filter(Boolean))).size;

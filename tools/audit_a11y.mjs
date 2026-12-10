@@ -144,11 +144,11 @@ function gzipSize(relPath) {
        TRANG CỦA MỘT THỂ LOẠI (lưới bìa truyện + hai menu chọn-nhiều + menu sắp
        xếp do cz-genres.js dựng). Chưa quét thì lớp thứ hai chưa một lần qua axe,
        dù nó là chỗ chủ trang báo “bấm vào không hoạt động”. Đi qua đúng vỏ dự
-       phòng /the-loai/thu-muc/ + slug của một thể loại có thật trong dữ liệu
+       phòng the-loai-thu-muc.html + slug của một thể loại có thật trong dữ liệu
        mẫu (fetchPublic gán thể loại cho 12 bộ) — 'tinh-yeu-set-danh' KHÔNG có
        trong mẫu nên dùng đúng tên mẫu: /the-loai/ngon-tinh/ do cz-genres.js đọc
        registry đã trồng, không cần tệp tĩnh. */
-    { file: 'the-loai/thu-muc/index.html', url: 'https://ssochuz.pages.dev/the-loai/ngon-tinh/', label: 'the-loai/ (Một thể loại: Ngôn tình)', requireDesc: true, requireSkip: true },
+    { file: 'the-loai-thu-muc.html', url: 'https://ssochuz.pages.dev/the-loai/ngon-tinh/', label: 'the-loai/ (Một thể loại: Ngôn tình)', requireDesc: true, requireSkip: true },
     { file: 'tac-gia/index.html', url: 'https://ssochuz.pages.dev/tac-gia/?q=' + encodeURIComponent(tenTacGia), label: 'tac-gia/index.html (Một tác giả: ' + tenTacGia + ')', requireDesc: true, requireSkip: true },
     /* Màn ?sort=most là trạng thái DUY NHẤT có tiêu đề nhóm <h2 class="plead"> — không
        quét nó thì bậc tiêu đề của nhánh nhóm (h1 → h2 → h3) chưa từng qua axe. */

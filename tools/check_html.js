@@ -114,6 +114,21 @@ function auditRedirects() {
     const d = r.dst.split('?')[0];
     if (/^https?:/i.test(d)) continue;                      // trỏ sang web khác
     if (r.code === '200') {
+      /* 10/12/2026 — LỖI ĐÃ RA TRANG SỐNG (1.26.2): luật `/the-loai/* → /the-loai/thu-muc
+         200` có ĐÍCH NẰM DƯỚI CHÍNH TIỀN TỐ của luật. Pages coi proxy là một bước "đổi
+         địa chỉ rồi đi tiếp", nên đích (một THƯ MỤC) lại khớp đúng luật vừa rồi ⇒ lặp
+         vô hạn ⇒ 500 / ERR_TOO_MANY_REDIRECTS cho TOÀN BỘ /the-loai/… kể cả /the-loai/.
+         Đích của luật splat phải là một tệp ở GỐC, ngoài tiền tố của chính nó (đúng
+         khuôn /truyen/* → /truyen). */
+      if (r.src.includes('*')) {
+        const head = r.src.slice(0, r.src.indexOf('*'));
+        if (head && d.startsWith(head)) {
+          problems.push(`_redirects:${r.line} "${r.src} → ${r.dst} 200": đích nằm DƯỚI tiền tố ${head} của chính luật`
+            + ` ⇒ đích lại khớp luật này ⇒ Pages lặp vô hạn ⇒ 500 cho mọi ${head}…`
+            + ` — đổi đích thành một tệp ở gốc, ngoài ${head}`);
+          continue;
+        }
+      }
       if (/\.html?$/i.test(d)) {
         const c = d.replace(/\.html?$/i, '');
         const back = rules.find(x => matches(x.src, c));

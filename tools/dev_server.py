@@ -163,6 +163,18 @@ class Handler(SimpleHTTPRequestHandler):
             return full + '/index.html', p + '/index.html'
         return None, None
 
+    def rule_src_for(self, url_path):
+        """Luật NGUỒN khớp `url_path` — dùng để kiểm đích 200 có nằm dưới tiền tố của
+        chính luật hay không (cái bẫy làm /the-loai/ lặp vô hạn ngày 10/12/2026)."""
+        for src, _dst, _st in self.rules:
+            if '*' in src:
+                head, _, tail = src.partition('*')
+                if url_path.startswith(head) and url_path.endswith(tail):
+                    return src
+            elif src == url_path:
+                return src
+        return None
+
     def rewrite(self, url_path):
         """Áp dụng _redirects. Trả về (đường_dẫn_mới, mã) hoặc (None, 0)."""
         for src, dst, status in self.rules:
@@ -176,19 +188,12 @@ class Handler(SimpleHTTPRequestHandler):
                 return dst, status
         return None, 0
 
-    #: đích của luật proxy (200) là một THƯ MỤC: Pages phục vụ index.html của nó,
-    #: nhưng địa chỉ trên trình duyệt KHÔNG đổi (người đọc vẫn thấy
-    #: /the-loai/lang-man/, không bị đá sang /the-loai/thu-muc/). route() phục vụ
-    #: tệp này ở lần lặp kế tiếp, nên chỉ cần bỏ dấu '/' cuối cho khớp bảng luật.
-    def rewrite_dir_alias(self, url_path):
-        for src, dst, status in self.rules:
-            if status != '200' or '*' in src or '*' not in dst:
-                continue
-            want = dst if dst.endswith('/') else dst + '/'
-            if url_path.endswith('/') and url_path != want and url_path.startswith(want):
-                sub = url_path[len(want):]
-                if sub and '/' not in sub.rstrip('/'):
-                    yield want.rstrip('/')
+    #: 10/12/2026 — BỎ "alias cả thư mục" (bản 1.26.2). Nó giả lập một thứ Cloudflare
+    #: Pages KHÔNG làm: đích 200 trỏ vào thư mục thì lại khớp chính luật splat ⇒
+    #: Pages lặp vô hạn ⇒ 500. Chính lớp giả lập này đã CHE lỗi ấy khi kiểm trên máy
+    #: (máy xanh, trang thật ERR_TOO_MANY_REDIRECTS). Nay đích phải là TỆP GỐC có
+    #: địa chỉ sạch (`/the-loai-thu-muc`), và máy chủ kiểm đúng như Pages: đích nằm
+    #: dưới tiền tố của luật ⇒ COI LÀ VÒNG LẶP, trả 508 kèm lời giải thích.
 
     def html_clean(self, url_path):
         """Cloudflare Pages (html_handling = auto-trailing-slash) TỰ đổi đường dẫn:
@@ -255,11 +260,6 @@ class Handler(SimpleHTTPRequestHandler):
             if p in seen:
                 return ('loop', seen + [p])
             seen.append(p)
-            # luật proxy 200 "cả thư mục": /the-loai/<x>/ ⇒ phục vụ vỏ của
-            # /the-loai/thu-muc/ (địa chỉ KHÔNG đổi — cắt đúng một đoạn đường dẫn)
-            for w in self.rewrite_dir_alias(p):
-                p = w                           # xét luật cho THƯ MỤC đích
-                break
             dst, status = self.rewrite(p)
 
             if dst:
@@ -267,6 +267,15 @@ class Handler(SimpleHTTPRequestHandler):
                 # So sánh ĐƯỜNG DẪN thôi: luật không kèm query thì query của người
                 # đọc vẫn được giữ nguyên (?ch=3 vẫn phải vào tới trang truyện).
                 same = (d.path == p and (not d.query or d.query == query))
+                if status == '200' and not same:
+                    # Pages coi đích 200 là bước "đổi địa chỉ rồi đi tiếp". Đích nằm
+                    # DƯỚI tiền tố của luật (vd `/the-loai/* → /the-loai/x`) thì lần
+                    # sau lại khớp đúng luật đó ⇒ vô hạn ⇒ 500 trên trang thật.
+                    src = self.rule_src_for(p)
+                    if src and '*' in src:
+                        head = src.partition('*')[0]
+                        if head and d.path.startswith(head):
+                            return ('loop', seen + [d.path])
                 if status == '200':                       # proxy: viết lại rồi đi tiếp
                     # Luật TỰ TRỎ VỀ CHÍNH NÓ (mỗi bộ truyện đều có luật
                     # `/truyen/<slug>/ → /truyen/<slug>/ 200`) không phải vòng lặp:
