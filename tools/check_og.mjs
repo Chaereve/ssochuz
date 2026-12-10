@@ -157,15 +157,15 @@ try {
     const rdGot = readFileSync(path.join(ROOT, '_redirects'), 'utf8');
     const rdExp = readFileSync(path.join(tmp, '_redirects'), 'utf8');
     if (rdGot !== rdExp) errors0.push('_redirects: khối luật OG-BEGIN/OG-END lệch registry — chạy npm run og');
-    /* §42 + 09/12/2026: mục lục /the-loai/, vỏ dự phòng /the-loai/thu-muc/ và
+    /* §42 + 09/12/2026: mục lục /the-loai/, vỏ dự phòng the-loai-thu-muc.html và
        TỪNG trang /the-loai/<slug>/ đều phải khớp registry (bot đọc HTML tĩnh) */
     checked++;
     const glGot = readFileSync(path.join(ROOT, 'the-loai/index.html'), 'utf8');
     const glExp = readFileSync(path.join(tmp, 'the-loai/index.html'), 'utf8');
     if (glGot !== glExp) errors0.push('the-loai/index.html: khối GENRES:START/END (hoặc #gSub) lệch registry — chạy npm run og');
-    const shellGot = readFileSync(path.join(ROOT, 'the-loai/thu-muc/index.html'), 'utf8');
-    const shellExp = readFileSync(path.join(tmp, 'the-loai/thu-muc/index.html'), 'utf8');
-    if (shellGot !== shellExp) errors0.push('the-loai/thu-muc/index.html: vỏ dự phòng lệch khuôn (tools/the-loai-shell.html) — chạy npm run og');
+    const shellGot = readFileSync(path.join(ROOT, 'the-loai-thu-muc.html'), 'utf8');
+    const shellExp = readFileSync(path.join(tmp, 'the-loai-thu-muc.html'), 'utf8');
+    if (shellGot !== shellExp) errors0.push('the-loai-thu-muc.html: vỏ dự phòng lệch khuôn (tools/the-loai-shell.html) — chạy npm run og');
     const gDirs = (dir) => (existsSync(dir) ? readdirSync(dir).filter((n) => statSync(path.join(dir, n)).isDirectory()).sort() : []);
     const gWant = gDirs(path.join(tmp, 'the-loai')), gHave = new Set(gDirs(path.join(ROOT, 'the-loai')));
     for (const slug of gWant) {

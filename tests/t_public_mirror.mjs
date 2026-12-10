@@ -67,7 +67,7 @@ try {
   /* §04/12: build_og giờ đọc src/shared/cover-mirror.js + covers-manifest.json để
      đưa bìa TĨNH vào og:image (bot không chạy JS). Cây rút gọn phải có đủ ba thứ
      đó, nếu không build_og gãy vì import thiếu — chứ không phải vì logic mirror. */
-  for (const rel of ['truyen.html', '_redirects', 'tools/build_og.mjs', 'tools/build_sitemap.py', 'tools/pull_from_kv.py', 'the-loai/index.html', 'the-loai/thu-muc/index.html', 'tools/the-loai-shell.html', 'src/shared/cover-mirror.js', 'src/shared/covers-manifest.json']) {
+  for (const rel of ['truyen.html', '_redirects', 'tools/build_og.mjs', 'tools/build_sitemap.py', 'tools/pull_from_kv.py', 'the-loai/index.html', 'the-loai-thu-muc.html', 'tools/the-loai-shell.html', 'src/shared/cover-mirror.js', 'src/shared/covers-manifest.json']) {
     await mkdir(path.dirname(path.join(tmp, rel)), { recursive: true });   /* §42: the-loai/ là thư mục con */
     await cp(path.join(ROOT, rel), path.join(tmp, rel));
   }

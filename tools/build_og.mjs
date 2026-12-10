@@ -215,13 +215,20 @@ function buildGenres() {
     .replace(/__TITLE__/g, () => esc('Thể loại · ssochuz library'))
     .replace(/__DESC__/g, () => esc('Mọi thể loại truyện trên ssochuz library kèm số bộ — mỗi thể loại một trang riêng: danh sách truyện, lọc theo tình trạng và năm ra mắt.'))
     .replace(/__CANONICAL__/g, () => esc(SITE + '/the-loai/'));
-  /* ghi vỏ mục lục ở HAI chỗ: địa chỉ thật và bản dự phòng cho luật splat
-     (`/the-loai/* → /the-loai/thu-muc 200` ở cuối _redirects) */
+  /* Vỏ mục lục ghi ở HAI chỗ: địa chỉ thật `/the-loai/` và tệp GỐC
+     `the-loai-thu-muc.html` — đích của luật splat `/the-loai/*`.
+     ĐÍCH PHẢI LÀ TỆP Ở GỐC, ĐỊA CHỈ SẠCH, NGOÀI TIỀN TỐ `/the-loai/` — đúng khuôn
+     `/truyen/* → /truyen`.
+     10/12/2026: bản 1.26.2 trỏ vào THƯ MỤC `/the-loai/thu-muc`. Thư mục đó nằm
+     DƯỚI chính tiền tố `/the-loai/` nên lại khớp đúng luật splat ⇒ Pages lặp vô
+     hạn ⇒ **500 / ERR_TOO_MANY_REDIRECTS cho MỌI địa chỉ /the-loai/…, kể cả
+     /the-loai/** (chủ trang gặp thật). Ba kiểu đích PHẢI tránh:
+       · dưới tiền tố của chính luật (`/the-loai/...`) → lặp vô hạn;
+       · `/the-loai` → 301 sang `/the-loai/` → khớp lại splat;
+       · đuôi `.html` → Pages tự 308 bỏ đuôi → khớp lại splat. */
   writeFileSync(path.join(ROOT, 'the-loai', 'index.html'), indexHTML);
   /* giữ đúng byte của tệp đã commit: không đổi thì không ghi (tránh diff bẩn) */
-  const shellDir = path.join(ROOT, 'the-loai', 'thu-muc');
-  mkdirSync(shellDir, { recursive: true });
-  const shellFile = path.join(shellDir, 'index.html');
+  const shellFile = path.join(ROOT, 'the-loai-thu-muc.html');
   const shellOut = indexHTML.replace(/<link rel="canonical" href="[^"]*">/, '<link rel="canonical" href="' + esc(SITE + '/the-loai/') + '">');
   if (!existsSync(shellFile) || readFileSync(shellFile, 'utf8') !== shellOut) writeFileSync(shellFile, shellOut);
   console.log('  the-loai/index.html: ' + (gs.length ? gs.length + ' thể loại in sẵn' : 'chưa có thể loại — in dòng trống'));
@@ -297,7 +304,7 @@ function buildGenres() {
   if (existsSync(dirG)) {
     for (const name of readdirSync(dirG)) {
       const full = path.join(dirG, name);
-      if (name === 'index.html' || name === 'thu-muc' || wantDir.has(name)) continue;
+      if (name === 'index.html' || wantDir.has(name)) continue;
       try {
         if (!statSync(full).isDirectory()) continue;
         unlinkSync(path.join(full, 'index.html'));
