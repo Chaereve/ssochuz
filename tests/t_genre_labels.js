@@ -44,9 +44,12 @@ ok(g0 > 0 && c0 > 0, 'không tìm thấy genresOf/cardMeta trong src/cz-app.js')
 const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fold = (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 const storyURL = (sl) => '/truyen/' + sl + '/';
-const mk = new Function('esc', 'fold', 'storyURL',
+/* 10/12/2026 — cardMeta nay dựng href bằng slugify (nhãn trỏ TRANG THỂ LOẠI
+   /the-loai/<slug>/ thay vì /?genre=…), nên phải truyền cả slugify vào. */
+const slugify = (x) => fold(String(x)).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const mk = new Function('esc', 'fold', 'storyURL', 'slugify',
   'var META_GENRES = 1;\n' + app.slice(g0, g1) + '\n' + app.slice(c0, c1) + '\nreturn cardMeta;');
-const cardMeta = mk(esc, fold, storyURL);
+const cardMeta = mk(esc, fold, storyURL, slugify);
 
 /* ── 1. thẻ có 1 thể loại ─────────────────────────────────────────────── */
 {

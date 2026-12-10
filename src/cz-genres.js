@@ -134,7 +134,7 @@
      Mọi thứ vẽ lại tại chỗ (không tải trang) và ghi lên địa chỉ để tải lại /
      chia sẻ vẫn ra đúng khung đang xem. */
   function paintOne(G, lib) {
-    dropSan();                       /* xem khối 10/12/2026 ở trên — lỗi 1 */
+    dropSan();                       /* lỗi 1 — xem chú thích ở hàm dropSan */
     var st = { status: [], year: [], sort: readSort() };
     var box = d.getElementById('ppGrid'), pick = d.getElementById('pfPick'),
       stat = d.getElementById('pfStatus'), yearB = d.getElementById('pfYearB'),

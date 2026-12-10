@@ -728,7 +728,10 @@ import { rewriteImageSrcs } from './shared/static-images.js';
       ['Couple', coupleCells.length ? coupleCells : '—', ''],
       ['Năm', n.year || '—', ''],
       ['Thể loại', genres.length ? genres.map(function (g) {
-        return { t: g, u: '/?genre=' + encodeURIComponent(g) };
+        /* 10/12/2026: chip thể loại về TRANG THỂ LOẠI (/the-loai/<slug>/) thay
+           vì /?genre=… — trang chủ lọc tại chỗ nhưng người đọc không thấy gì
+           xảy ra (lưới nằm dưới hero), nên bấm xong như không ăn. */
+        return { t: g, u: '/the-loai/' + encodeURIComponent(CZ.slugify(g)) + '/' };
       }) : '—', ''],
       ['Tình trạng', CZ.statusLabel(n.statusCls || n.status), ''],
       /* nhãn đã nói “chương” nên giá trị chỉ còn con số (bản cũ in “39 chương”) */

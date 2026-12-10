@@ -249,8 +249,12 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
       const tags = [...m.querySelectorAll('a.tag:not(.more)')], g = n.genre || [];
       const namEl = m.querySelector('.yr');
       const nam = !!namEl && namEl.textContent.trim() === String(n.year);
+      /* 10/12/2026 — nhãn thể loại trỏ về TRANG THỂ LOẠI (/the-loai/<slug>/) chứ
+         không còn /?genre=<tên>: đích cũ là trang chủ, người đọc bấm xong không
+         thấy gì xảy ra (lưới nằm tít dưới hero). Trang chủ vẫn bắt click để lọc
+         tại chỗ (data-inpage + data-genre giữ nguyên). */
       const chinh = tags.every((t, i) => t.textContent.trim() === g[i] &&
-        t.getAttribute('href') === '/?genre=' + encodeURIComponent(g[i]) && t.dataset.genre === g[i]);
+        t.getAttribute('href') === '/the-loai/' + w.CZ.slugify(g[i]) + '/' && t.dataset.genre === g[i]);
       const more = m.querySelector('a.tag.more');
       const conLai = Math.max(0, g.length - META_SHOW);
       const moreDung = conLai > 0
@@ -315,7 +319,17 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
       ? Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(reg), text: () => Promise.resolve(JSON.stringify(reg)) })
       : base(url, opt);
     const co = (g) => reg.lib.filter(n => (n.genre || []).includes(g)).length;
-    const tong = (d) => { const m = /\/\s*(\d+)/.exec(((d.querySelector('#fcount') || {}).textContent || '')); return m ? +m[1] : 0; };
+    /* 10/12/2026 — ô đếm của thư viện in “1–24 / 54” (phân trang). Hàm cũ đọc
+       số ĐẦU TIÊN (“1”) và tưởng chỉ còn 1 bộ, nên mọi phép so số bộ đều sai
+       ngay khi lưới có phân trang. Lấy TỔNG: số sau dấu “/”, không có thì số
+       duy nhất. */
+    const tong = (d) => {
+      const t = ((d.querySelector('#fcount') || {}).textContent || '');
+      const sau = /\/\s*(\d+)/.exec(t);
+      if (sau) return +sau[1];
+      const mot = /(\d+)/.exec(t);
+      return mot ? +mot[1] : 0;
+    };
     const chip = (d) => (((d.querySelector('#fpick') || {}).textContent || '').trim().replace(/\s+/g, ' '));
     const p1 = page('index.html', { fetch: fetchG });
     await wait(900);
@@ -327,7 +341,7 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
     const t2 = tagOf('Hài hước'); if (t2) nhan(t2); await wait(220);
     const lan2 = { n: tong(d1), mongDoi: reg.lib.length, coTag: !!t2 };
     out.theLoaiLink = { href: t1 ? t1.getAttribute('href') : '', lan1, lan2, loi: p1.errors.slice(0, 3) };
-    if (!t1 || out.theLoaiLink.href !== '/?genre=Ng%C3%B4n%20t%C3%ACnh') errors.push('nhãn thể loại trên thẻ phải là link /?genre=<tên>: ' + out.theLoaiLink.href);
+    if (!t1 || out.theLoaiLink.href !== '/the-loai/ngon-tinh/') errors.push('nhãn thể loại trên thẻ phải là link TRANG THỂ LOẠI /the-loai/<slug>/ (10/12/2026): ' + out.theLoaiLink.href);
     if (lan1.n !== lan1.mongDoi || !/Ngôn tình/.test(lan1.chip) || !lan1.on) errors.push('bấm nhãn thể loại phải lọc TẠI CHỖ + hiện chip “Ngôn tình”: ' + JSON.stringify(lan1));
     if (lan2.n !== lan2.mongDoi) errors.push('bấm nhãn thứ hai = HOẶC với thể loại đang chọn: ' + lan2.mongDoi + ' (thấy ' + lan2.n + ')');
     p1.win.close();

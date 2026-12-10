@@ -2020,7 +2020,13 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     if (y) out.push('<span class="yr">' + esc(y) + '</span>');
     var shown = Math.min(g.length, META_GENRES);
     for (var i = 0; i < shown; i++) {
-      out.push('<a class="tag" href="/?genre=' + encodeURIComponent(g[i]) + '" data-genre="' + esc(g[i]) + '" data-inpage' +
+      /* 10/12/2026 — nhãn thể loại trỏ về TRANG THỂ LOẠI THẬT (/the-loai/<slug>/).
+         Bản trước trỏ /?genre=<tên> + data-inpage: ở trang chủ nó chỉ lọc tại
+         chỗ (người đọc không thấy gì xảy ra vì lưới nằm tít dưới hero), còn ở
+         trang truyện/trang thể loại nó nhảy về trang chủ — sai chỗ. Nay mọi
+         nhãn đi thẳng tới trang của thể loại đó. data-inpage + data-genre giữ
+         nguyên để trang chủ vẫn lọc tại chỗ được nếu có nơi cần. */
+      out.push('<a class="tag" href="/the-loai/' + encodeURIComponent(slugify(g[i])) + '/" data-genre="' + esc(g[i]) + '" data-inpage' +
         ' title="Xem mọi truyện thể loại ' + esc(g[i]) + '"><span>' + esc(g[i]) + '</span></a>');
     }
     if (g.length > shown) {
