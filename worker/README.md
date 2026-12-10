@@ -208,7 +208,7 @@ curl -X POST -H "x-admin-key: $ADMIN_KEY" \
   https://chuseoz-cms.kimtong1906.workers.dev/api/admin/heal-updated
 ```
 
-## 0. Deploy bản 1.27.0 — CMS cũ + Worker community riêng
+## 0. Deploy bản 1.27.1 — CMS cũ + Worker community riêng
 
 Bản 1.25.2 là bản **giảm hạn mức KV** — chỉ đổi mã Worker, không đổi giao diện,
 không cần biến mới, không cần migration. Bốn chỗ đốt hạn mức đã sửa:
@@ -262,7 +262,7 @@ npx wrangler d1 migrations apply ssochuz-community --remote
 npx wrangler deploy
 ```
 
-CMS `/api/health` vẫn trả `"version": "1.27.0"` (bản này: `1.27.0`); Community Worker `https://ssochuz-community.<account-subdomain>.workers.dev/api/health` phải có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. Reaction summary kiểm tra qua Worker mới:
+CMS `/api/health` vẫn trả `"version": "1.27.1"` (bản này: `1.27.1`); Community Worker `https://ssochuz-community.<account-subdomain>.workers.dev/api/health` phải có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. Reaction summary kiểm tra qua Worker mới:
 
 ```bash
 curl -i -X POST https://ssochuz-community.<account-subdomain>.workers.dev/api/community/reactions \

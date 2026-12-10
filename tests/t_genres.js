@@ -255,21 +255,58 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
     'bỏ chip phải trả lại đủ ' + ngon.length + ' bộ và xoá ?status=', out.loc.boChip);
   p2.win.close();
 
-  /* ---------- F. thể loại không tồn tại: lời nhắn + lối về, không lưới trống ---------- */
+  /* ---------- F. địa chỉ thể loại KHÔNG tồn tại ⇒ MỤC LỤC + lời nhắn ----------
+     10/12/2026 (1.27.1) — chủ trang gửi ảnh Edge ở `/the-loai/thu-muc/`: trang
+     TRẮNG, đúng một khung “Không có thể loại … Xem tất cả thể loại”. Đó là địa
+     chỉ của luật redirect CŨ (301 `/the-loai/` → `/the-loai/thu-muc`) mà trình
+     duyệt đã giữ vĩnh viễn, nên bấm “Thể loại” trên thanh điều hướng là tới
+     thẳng đây. Người dùng KHÔNG được rơi vào trang rỗng: phải thấy mục lục
+     thể loại đầy đủ + một dòng nhắn, và không có thanh lọc rỗng của lớp một
+     thể loại. */
   const p3 = page('the-loai-thu-muc.html', { url: 'https://ssochuz.pages.dev/the-loai/khong-ton-tai/', fetch: fetchG });
   await wait(900);
   const d3 = p3.doc;
   out.khong = {
     loi: p3.errors.slice(0, 3),
     tieuDe: (d3.querySelector('#gTitle') || {}).textContent,
-    box: (d3.querySelector('#ppGrid') || {}).textContent.replace(/\s+/g, ' ').trim().slice(0, 120),
+    /* mục lục + dòng nhắn nằm ở #genreList (lớp MỤC LỤC), không phải #ppGrid */
+    box: (d3.querySelector('#genreList') || {}).textContent.replace(/\s+/g, ' ').trim().slice(0, 160),
     cards: d3.querySelectorAll('#ppGrid .cardwrap').length,
-    ve: !!d3.querySelector('#ppGrid a[href="/the-loai/"]')
+    ve: !!d3.querySelector('#genreList a[href="/the-loai/"], #genreList a.gtile')
   };
   ok(out.khong.loi.length === 0, 'trang thể loại không tồn tại không được ném lỗi JS: ' + out.khong.loi.join(' | '));
-  ok(/Không tìm thấy/.test(out.khong.tieuDe || ''), 'phải nói rõ không tìm thấy thể loại', out.khong.tieuDe);
+  /* 10/12/2026 (1.27.1) — KHÔNG còn trang “Không tìm thấy thể loại” rỗng: slug
+     lạ giờ hiện mục lục thể loại (h1 = “Thể loại”) kèm dòng nhắn. Phép kiểm đổi
+     theo: không lưới truyện, có lối về /the-loai/, và CÓ dòng nhắn nêu slug. */
+  ok(/Không có thể loại/.test(out.khong.box || ''), 'phải nói rõ không có thể loại đó', out.khong.box);
   ok(out.khong.cards === 0 && out.khong.ve, 'phải có lối về /the-loai/ và KHÔNG vẽ lưới truyện', out.khong);
   p3.win.close();
+
+  /* F2. slug lạ kiểu `/the-loai/thu-muc/` (đích của redirect 301 cũ): KHÔNG
+     được là trang rỗng — phải hiện mục lục thể loại + dòng nhắn, ẩn thanh lọc. */
+  {
+    const p4 = page('the-loai-thu-muc.html', { url: 'https://ssochuz.pages.dev/the-loai/thu-muc/', fetch: fetchG });
+    await wait(900);
+    const d4 = p4.doc;
+    const tiles = [...d4.querySelectorAll('#genreList a.gtile')];
+    const loc = d4.querySelector('#gOneWrap .libd');
+    out.khongMucLuc = {
+      loi: p4.errors.slice(0, 2),
+      ixHien: !!(d4.querySelector('#gIndexWrap') && !d4.querySelector('#gIndexWrap').hasAttribute('hidden')),
+      soOTu: tiles.length,
+      oDau: tiles[0] ? tiles[0].getAttribute('href') : '',
+      coNhan: !!(d4.querySelector('#genreList .gempty.note')),
+      thanhLocAn: !!(d4.querySelector('#gOneWrap') && d4.querySelector('#gOneWrap').hasAttribute('hidden')),
+      robots: (d4.querySelector('meta[name="robots"]') || {}).content || ''
+    };
+    ok(out.khongMucLuc.loi.length === 0, 'slug lạ không được ném lỗi JS: ' + out.khongMucLuc.loi.join(' | '));
+    ok(out.khongMucLuc.ixHien && out.khongMucLuc.soOTu >= 1 && /^\/the-loai\//.test(out.khongMucLuc.oDau),
+      'địa chỉ thể loại không tồn tại phải hiện ĐỦ MỤC LỤC (ô thể loại bấm được), không phải trang rỗng: ' + JSON.stringify(out.khongMucLuc));
+    ok(out.khongMucLuc.coNhan, 'phải có một dòng nhắn vì sao địa chỉ này không tồn tại', out.khongMucLuc);
+    ok(out.khongMucLuc.thanhLocAn, 'lớp MỘT thể loại (thanh lọc rỗng) phải ẩn hẳn — đúng thứ làm trang trông hỏng trong ảnh chủ trang gửi', out.khongMucLuc);
+    ok(/noindex/.test(out.khongMucLuc.robots), 'địa chỉ rác phải noindex (đừng để Google ghi nhận là trang thể loại)', out.khongMucLuc);
+    p4.win.close();
+  }
 
   /* ---------- G. build_og sinh tệp tĩnh cho MỌI thể loại, xoá thư mục cũ ---------- */
   /* chạy trên bản sao rút gọn trong thư mục tạm: không đụng cây thật */
