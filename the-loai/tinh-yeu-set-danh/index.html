@@ -65,6 +65,13 @@
     <div class="libd">
       <div class="lbtop">
         <div class="lbtool">
+          <!-- 12/12/2026 — .lbtools BỌC hai nút lọc, đúng cấu trúc của thư viện ở
+               trang chủ (index.html). Thiếu vỏ này thì .lbtools{display:flex} cùng
+               .lbtools{margin-left:auto} không áp cho ai: hai nút dính sát lề trái,
+               “Năm” đứng ngay sau “Tình trạng”, và ô sắp xếp nằm ngay dưới tít
+               vào lề trái — đúng ảnh chủ trang gửi (12/12). Máy hẹp thì nhờ
+               @media ≤860px của .lbtools mà hai nút xuống thành một hàng riêng. -->
+          <div class="lbtools">
           <span class="lbwrap">
             <button class="dd fdd" id="pfStatusBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="pfStatusPop"><span data-lab>Tình trạng</span><span class="cv" aria-hidden="true" data-ic="down"></span></button>
             <div class="fpop" id="pfStatusPop" data-w="280" hidden>
@@ -84,7 +91,9 @@
             </div>
           </span>
           <span class="sep" aria-hidden="true"></span>
-        </div>
+          </div>
+        <!-- sắp xếp nằm TRONG .lbtool (sau .lbtools), đúng như index.html: nhờ vậy
+             @media ≤860px đưa được nó lên hàng với ô tìm bằng `order`. -->
         <span class="lbwrap lbsort">
           <button class="dd" id="pfSort" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="pfSortPop">
             <span class="sr-only">Sắp xếp danh sách: </span><span class="val" id="pfSortVal">Mới cập nhật</span>
