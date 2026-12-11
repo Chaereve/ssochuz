@@ -306,7 +306,7 @@ Cố ý **KHÔNG** làm: tách mỗi bình luận thành một khoá `cmt:<slug>
 không giảm (vẫn 1 lượt/câu) mà đọc thì phải `LIST` theo tiền tố — hạn mức LIST
 chỉ 1.000/ngày so với 100.000 đọc, nên đây là đổi một chỗ đau lấy một chỗ đau hơn.
 
-## 0. Deploy bản 1.29.1 — CMS cũ + Worker community riêng
+## 0. Deploy bản 1.29.2 — CMS cũ + Worker community riêng
 
 Bản 1.25.2 là bản **giảm hạn mức KV** — chỉ đổi mã Worker, không đổi giao diện,
 không cần biến mới, không cần migration. Bốn chỗ đốt hạn mức đã sửa:
@@ -360,7 +360,7 @@ npx wrangler d1 migrations apply ssochuz-community --remote
 npx wrangler deploy
 ```
 
-CMS `/api/health` vẫn trả `"version": "1.29.1"` (bản này: `1.29.1`); Community Worker `https://ssochuz-community.<account-subdomain>.workers.dev/api/health` phải có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. Reaction summary kiểm tra qua Worker mới:
+CMS `/api/health` vẫn trả `"version": "1.29.2"` (bản này: `1.29.2`); Community Worker `https://ssochuz-community.<account-subdomain>.workers.dev/api/health` phải có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. Reaction summary kiểm tra qua Worker mới:
 
 ```bash
 curl -i -X POST https://ssochuz-community.<account-subdomain>.workers.dev/api/community/reactions \

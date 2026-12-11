@@ -85,8 +85,22 @@ jobs:
             # gãy. Thà đỏ ngay tại đây còn hơn để trang sống hỏng.
             dirty="$(git status --porcelain | grep -v '^?? node_modules' || true)"
             if [ -n "$dirty" ]; then
-              echo "::error title=Đồng bộ bỏ sót tệp::Sau khi git add mà cây làm việc vẫn bẩn — thiếu đường dẫn trong bước git add. Còn lại:"
+              # 11/12/2026 — BẢN SỬA: annotation trước đây chỉ có câu “Còn lại:”
+              # rồi danh sách nằm trong LOG THÔ. Log thô của job nằm ở
+              # results-receiver/blob Azure, có nơi bị chặn (hôm 11/12 không đọc
+              # được từ ngoài) ⇒ thấy job đỏ mà KHÔNG biết tệp nào bỏ sót, không
+              # sửa được. Nay danh sách nằm NGAY TRONG annotation (đọc được qua
+              # api.github.com) và trong Step Summary của lần chạy.
+              list="$(echo "$dirty" | head -20 | tr '\n' ';' | sed 's/;/ · /g')"
+              echo "::error title=Đồng bộ bỏ sót tệp::git add thiếu đường dẫn ⇒ $list"
               echo "$dirty" | sed 's/^/  /'
+              {
+                echo '### Đồng bộ KV → repo: còn tệp chưa stage'
+                echo 'Bước `git add` thiếu đường dẫn. Danh sách (`git status --porcelain`):'
+                echo '```'
+                echo "$dirty"
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
               exit 1
             fi
             git commit -m "đồng bộ KV → repo"
@@ -98,6 +112,22 @@ jobs:
       # nên nếu không gọi lại thì commit dữ liệu vào main mà KHÔNG một bài kiểm nào
       # chạy (đã xảy ra ở 5ae5d5b). Chạy sau bước commit để kiểm ĐÚNG commit vừa
       # đẩy, không phải HEAD cũ.
+      # 11/12/2026 — KHI BƯỚC COMMIT ĐỎ: các tệp build vừa sinh (sitemap.xml ngày
+      # mới, the-loai/*, truyen/*) KHÔNG được vào main và cũng không ai biết vì sao.
+      # Thêm bước chẩn đoán chạy khi hỏng: in đúng lệnh `git add` đã dùng, in
+      # `git status --short` và `git diff --stat` để lần sau khỏi phải mở log thô.
+      - name: Chẩn đoán khi commit hỏng
+        if: failure() && steps.commit.outcome == 'failure'
+        run: |
+          echo '### Vì sao đồng bộ hỏng'
+          echo '```'
+          git status --short
+          echo '--- diff (không staged):'
+          git diff --stat
+          echo '--- đang stage:'
+          git diff --cached --stat
+          echo '```'
+
       - name: Gọi lại Kiểm thử cho commit vừa push
         if: steps.commit.outputs.pushed == 'yes'
         env:

@@ -317,6 +317,15 @@ if (!existsSync(cwPath)) {
       + '⇒ mọi link thể loại gãy (ERR_TOO_MANY_REDIRECTS, 10/12/2026)');
     ok(coVoDuPhong, 'sync-kv-to-repo.yml: `git add` phải có `the-loai-thu-muc.html` — vỏ dự phòng nằm ở GỐC repo, '
       + '`git add the-loai` không với tới; luật splat /the-loai/* trỏ đúng tệp này');
+    /* 11/12/2026 — job đêm đỏ ở chốt “còn tệp chưa stage” nhưng annotation chỉ
+       có câu “Còn lại:”, danh sách tệp nằm trong log thô (hôm đó log thô không
+       đọc được từ ngoài) ⇒ biết đỏ mà không biết tệp nào. Bài này khoá: annotation
+       phải CHỨA danh sách, và lần chạy phải có Step Summary. */
+    ok(/::error title=Đồng bộ bỏ sót tệp::[^"']*\$list/.test(code),
+      'sync-kv-to-repo.yml: thông báo đỏ phải CHÈN danh sách tệp vào annotation ($list) — '
+      + 'chỉ ghi “Còn lại:” rồi in ra log thô thì log bị chặn là không ai biết tệp nào bỏ sót (11/12/2026)');
+    ok(/GITHUB_STEP_SUMMARY'/.test(code) || /\$GITHUB_STEP_SUMMARY/.test(code),
+      'sync-kv-to-repo.yml: lần chạy phải ghi danh sách tệp vào Step Summary để đọc được ngay trên GitHub');
   }
 }
 
