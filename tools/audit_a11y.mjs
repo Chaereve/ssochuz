@@ -340,8 +340,12 @@ function gzipSize(relPath) {
          lệch). Đã TỐI ƯU trước khi nới: bỏ hẳn card “bộ chưa có thể loại”
          dạng lưới nút (thay bằng một dòng + lối sang Thư viện), rút chú
          thích, gộp câu ⇒ thêm thực tế 1,9 kB gzip cho cả tab mới và phần
-         danh mục trong popup gợi ý thể loại. Trang ĐỌC không đổi. */
-      maxGzipKb: 141,
+         danh mục trong popup gợi ý thể loại. Trang ĐỌC không đổi.
+         08/12/2026 · 141 → 142 kB: khối “Số liệu: KV hay Durable Object” ở tab
+         Cài đặt (hai nút kiểm binding + chép dữ liệu cũ, câu giải thích
+         idempotent). Đã rút chú thích trong mockup/admin-real để bù; phần thêm
+         thực tế ~1 kB gzip. Trang ĐỌC không đổi. */
+      maxGzipKb: 142,
     },
   };
   const payloadSummary = {};

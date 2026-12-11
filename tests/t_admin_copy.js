@@ -117,7 +117,12 @@ for (const f of files) {
 /* 08/12/2026: 39000 → 40300. Tab THỂ LOẠI (danh mục thể loại dùng chung) là
    chữ hướng dẫn thật cho chủ trang, không phải trang trí; đã rút chú thích và
    bỏ card liệt kê “bộ chưa có thể loại” trước khi nới. */
-ok(tot <= 40300, 'ngân sách chữ admin: thấy ' + tot + ' ký tự, trần 40300 (sau đợt gọn 38276)');
+/* 08/12/2026 (1.29.1): 40300 → 41200. Khối “Số liệu: KV hay Durable Object”
+   trong tab Cài đặt là chữ hướng dẫn THẬT cho chủ trang: trước đây muốn kiểm
+   binding / chép dữ liệu cũ phải gõ curl trong terminal — chủ trang không làm
+   được. Đã rút hết mức: khối dùng chung câu ngắn, phần giải thích chỉ còn 1
+   đoạn (idempotent + không xoá KV). Thêm thực tế ~900 ký tự. */
+ok(tot <= 41200, 'ngân sách chữ admin: thấy ' + tot + ' ký tự, trần 41200 (sau đợt gọn 38276, +khối DO 1.29.1)');
 
 /* ---------- 4. bảng thay thế phải là JSON lành lặn ---------- */
 /* (các mục "from" áp TUẦN TỰ lên bản đang sinh, có mục trỏ vào chữ do mục trước
@@ -129,6 +134,6 @@ ok(Array.isArray(rep) && rep.length >= 140 && rep.every((r) => 'from' in r && 't
 console.log(JSON.stringify({
   errors: loi,
   chars: tot,
-  checked: 'câu rút gọn có mặt trong admin.html sinh ra, câu dài dòng biến mất, sentinel giữ nguyên, ngân sách chữ ≤40300, bảng thay thế lành lặn'
+  checked: 'câu rút gọn có mặt trong admin.html sinh ra, câu dài dòng biến mất, sentinel giữ nguyên, ngân sách chữ ≤41200, bảng thay thế lành lặn'
 }, null, 1));
 process.exit(loi ? 1 : 0);

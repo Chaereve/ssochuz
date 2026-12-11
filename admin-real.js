@@ -581,6 +581,30 @@
   window.__czIssueBooks = function () { return ISSUE_BOOKS; };
   /* Tab Cài đặt cần thấy tình trạng kho KV ngay (khối “Sức khoẻ KV”). */
   window.__czKv = function () { return KVINFO; };
+  /* 1.29.0 — số liệu đang nằm ở KV hay Durable Object. Khối “Số liệu: KV hay
+     Durable Object” trong tab Cài đặt đọc state này; null = chưa hỏi lần nào. */
+  var DOINFO = null;
+  window.__czDo = function () { return DOINFO; };
+  function loadDo() {
+    /* CÁI BẪY: /api/admin/do-health trả HTTP 200 kèm ok:false khi CHƯA bật
+       binding hoặc DO không trả lời — đó là câu trả lời HỢP LỆ (đường lùi),
+       không phải lỗi. apiCall lại ném khi data.ok === false, nên .catch cũ
+       biến “chưa bật DO” thành null ⇒ nút “Kiểm tra DO” báo “Không đọc được
+       trạng thái”, và khối Cài đặt không bao giờ thấy bound:false. Vì vậy:
+       đọc payload của lỗi nếu có, và chỉ coi là null khi thật sự không có. */
+    return apiCall('/api/admin/do-health').then(function (r) {
+      DOINFO = r || null;
+      return DOINFO;
+    }).catch(function (e) {
+      var p = e && e.payload;
+      if (p && typeof p === 'object' && (p.bound === false || p.bound === true)) {
+        DOINFO = p;
+        return DOINFO;
+      }
+      DOINFO = null;
+      return null;
+    });
+  }
 
   window.__CZ_REAL_EDITOR__ = true;
   var FORCE_EDITOR_SEED = false;
@@ -1486,7 +1510,7 @@
       return Promise.allSettled([
         loadComments(), loadReports(),
         loadStats() /* voters gắn sau loadStats — cần STATS_ITEMS */.then(function () { return loadVoters().catch(function () {}); }),
-        loadLog(), loadKv(), loadBook(S.selectedBook, true)
+        loadLog(), loadKv(), loadDo(), loadBook(S.selectedBook, true)
       ]);
     }).then(function () { setQuota(); redraw(); });
   }
@@ -3495,6 +3519,35 @@
         var diff = (M.SAMPLE_ISSUES || []).filter(function (x) { return x.note; }).length;
         say('Đối chiếu book thật: ' + Object.keys(ISSUE_BOOKS).length + ' bộ đã đọc · ' + diff + ' bộ lệch registry.', diff ? 'warn' : 'ok');
       }).catch(function () {});
+    },
+    /* 1.29.0 — hai việc chỉ làm một lần khi chuyển kho số liệu. Nói rõ kết quả
+       bằng con số (schema, số bộ, số bình luận) thay vì “thành công” chung
+       chung: người bấm cần biết ĐÃ chép được bao nhiêu để đối chiếu. */
+    'do-health': function () {
+      if (!ensureOnline()) return;
+      loadDo().then(function (r) {
+        if (!r) { say('Không đọc được trạng thái DO. Kiểm tra URL Worker + ADMIN_KEY.', 'bad'); return; }
+        if (!r.bound) { say('Chưa bật Durable Object: số liệu vẫn nằm ở KV (đúng đường lùi).', 'info'); }
+        else if (!r.ok) { say('Có binding STATS_DO nhưng DO không trả lời — ' + (r.hint || 'kiểm tra migration stats-hub-v1.'), 'warn'); }
+        else { say('DO sống · ' + (r.schema || 'statshub-v1') + ' · ' + (r.statRows || 0) + ' bộ có số liệu · ' + (r.commentRows || 0) + ' bình luận.', 'ok'); }
+        redraw();
+      }).catch(fail);
+    },
+    'do-import': function () {
+      if (!ensureOnline()) return;
+      M.openSimple('Chép dữ liệu số liệu cũ sang Durable Object',
+        'Đọc stats + rateagg + mọi cmt:* trong KV rồi ghi sang DO. Chạy lại không nhân đôi, không xoá gì trong KV.',
+        function () {
+          say('Đang chép dữ liệu số liệu sang DO…', 'info');
+          apiCall('/api/admin/import-to-do', { method: 'POST', timeout: 120000 }).then(function (r) {
+            say('Đã chép ' + (r.statRows || 0) + ' bộ + ' + (r.cmtRows || 0) + ' bình luận sang DO'
+              + (r.rateagg ? (' · điểm sao: ' + r.rateagg.books + ' bộ / ' + r.rateagg.people + ' người') : '')
+              + '. Dữ liệu KV vẫn còn nguyên.', 'ok');
+            return loadDo().then(function () { return loadStats(); }).then(function () { redraw(); });
+          }).catch(function (e) {
+            say('Chép dữ liệu lỗi: ' + ((e && e.message) || e) + ' — xem nút “Kiểm tra DO”.', 'bad');
+          });
+        }, 'Chép dữ liệu');
     },
     'kv-audit': function () {
       if (!ensureOnline()) return;
