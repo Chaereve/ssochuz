@@ -2546,7 +2546,45 @@ function settingsHTML(){
       '<button class="btn ghost" data-act="go" data-id="kiem-tra-du-lieu">'+icon('pulse','s')+'Đếm lại số chương ở tab Kiểm tra dữ liệu</button></div>'+
     '<p class="xs dim" style="margin:0">Ghi số đang đệm ra KV. “Đếm lại” chỉ có ở <b>Kiểm tra dữ liệu</b> — một chỗ, tránh nhầm.</p>'+
     '</div></div>';
-  return '<div class="grid2">'+backup+blogger+'</div><div class="mt grid2">'+health+maint+'</div>'+authCard();
+  return '<div class="grid2">'+backup+blogger+'</div><div class="mt grid2">'+health+maint+'</div>'+doCard()+'<div class="mt">'+authCard()+'</div>';
+}
+/* ---------- SỐ LIỆU ĐANG NẰM Ở ĐÂU (Durable Object, 1.29.0) ----------
+   Vì sao có khối này: từ 1.29.0 lượt xem / phiếu / sao / bình luận nằm trong
+   Durable Object SQLite thay vì KV. Hai việc chỉ làm MỘT LẦN khi chuyển kho
+   (kiểm binding đã sống chưa, và chép dữ liệu CŨ từ KV sang) trước đây phải gõ
+   curl trong terminal — chủ trang không làm được. Nay là hai nút trong tab
+   Cài đặt, cạnh khối “Sức khoẻ KV”.
+   Nguyên tắc: KHÔNG tự chạy (chép dữ liệu ghi vào kho sống ⇒ phải bấm + xác
+   nhận), và câu mô tả nói rõ “chạy lại không nhân đôi, không xoá gì trong KV”.
+   Bản thật đọc `window.__czDo()` do admin-real.js đặt; bản offline không có
+   hàm đó nên hiện đúng câu “chưa đọc được”. */
+function doCard(){
+  var d=(window.__czDo&&window.__czDo())||null;
+  var st=d?String(d.store||'kv'):'';
+  var bound=!!(d&&d.bound);
+  var okd=!!(d&&d.ok);
+  var badge=(st==='do'&&okd)?'<span class="tag good">Durable Object</span>'
+    :bound?'<span class="tag warn">có binding · DO chưa trả lời</span>'
+    :'<span class="tag">KV (đường cũ)</span>';
+  var lines;
+  if(d){
+    lines='<div class="row wrap mt">'+
+      '<span class="tag"><b>Nơi lưu</b> '+esc(st==='do'?'DO SQLite':'KV')+'</span>'+
+      (d.statRows!==undefined&&d.statRows!==null?'<span class="tag"><b>Bộ có số liệu</b> '+esc(String(d.statRows))+'</span>':'')+
+      (d.commentRows!==undefined&&d.commentRows!==null?'<span class="tag"><b>Bình luận</b> '+esc(String(d.commentRows))+'</span>':'')+
+      (d.schema?'<span class="tag mono">'+esc(String(d.schema))+'</span>':'')+
+      '</div>'+(d.hint?'<p class="xs dim" style="margin:8px 0 0">'+esc(String(d.hint))+'</p>':'');
+  }else{
+    lines='<div class="state-note mt">'+icon('info','s')+' Chưa đọc được trạng thái. Bấm “Kiểm tra DO” khi đã nối Worker.</div>';
+  }
+  return '<div class="card"><div class="card-hd"><h3>Số liệu: KV hay Durable Object</h3><span class="right">'+badge+'</span></div>'+
+    '<div class="card-bd">'+lines+
+    '<div class="row wrap mt">'+
+      '<button class="btn sm" data-act="do-health">'+icon('pulse','s')+'Kiểm tra DO</button>'+
+      '<button class="btn sm" data-act="do-import">'+icon('download','s')+'Chép dữ liệu cũ KV → DO</button>'+
+    '</div>'+
+    '<p class="xs dim" style="margin:10px 0 0">Chép dữ liệu chỉ cần làm <b>một lần</b> sau khi bật DO: nó đọc <span class="mono">stats</span>, <span class="mono">rateagg</span> và mọi <span class="mono">cmt:*</span> trong KV rồi ghi sang DO. Chạy lại <b>không nhân đôi</b> và <b>không xoá gì trong KV</b> — gỡ binding <span class="mono">STATS_DO</span> là quay lại đúng như trước.</p>'+
+    '</div></div>';
 }
 /* ---------- KHỐI ĐĂNG NHẬP (04/12/2026) ----------
    Vì sao có: để "rời Supabase" (đổi sang đăng nhập Google trực tiếp) trước đây
@@ -3227,6 +3265,13 @@ document.addEventListener('click',function(e){
       openSimple('Flush bộ đếm đọc','Đẩy cache stats vào KV.',function(){
         toast('Đã flush stats cache.');
       },'Flush stats',true);break;
+    /* 1.29.0 — hai việc của kho số liệu mới. Bản chạy thật xử lý ở
+       admin-real.js; hai nhánh này để bản offline cũng có phản hồi. */
+    case 'do-health':toast('Kiểm tra Durable Object: xem trạng thái ở thẻ trên.','info');break;
+    case 'do-import':
+      openSimple('Chép dữ liệu số liệu cũ sang Durable Object',
+        'Đọc stats + rateagg + mọi cmt:* trong KV rồi ghi sang DO. Chạy lại không nhân đôi, không xoá gì trong KV.',
+        function(){toast('Đã gửi yêu cầu chép dữ liệu sang DO.','info');},'Chép dữ liệu');break;
     case 'backup':
       download('ssochuz-backup-mau.json',JSON.stringify({note:'DỮ LIỆU THẬT TỪ CLOUDFLARE KV',lib:state.books.slice(0,4)},null,2),'application/json;charset=utf-8');
       toast('Đã tải backup JSON.');break;
@@ -3499,6 +3544,6 @@ window.CZ_MOCKUP = {
   SAMPLE_NOTIFS: SAMPLE_NOTIFS, SAMPLE_LOGS: SAMPLE_LOGS
 };
 </script>
-<script src="/admin-real.js?v=8bbbe1c8cc"></script>
+<script src="/admin-real.js?v=a1635aed41"></script>
 </body>
 </html>

@@ -66,6 +66,21 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   ok(out.shell.moc, 'the-loai/index.html phải có khối <!--GENRES:START-->…<!--GENRES:END--> (build_og in sẵn vào đây)');
   ok(out.shell.title && out.shell.desc && out.shell.canonical && out.shell.lang, 'shell thiếu title/description/canonical/lang', out.shell);
   ok(out.shell.css && out.shell.js, 'shell phải nạp /cz.css và /cz-genres.js với ?v=', out.shell);
+  /* 16/12/2026 — chủ trang báo “bấm vào trang thể loại là bị out tài khoản”.
+     Nguyên nhân: vỏ thể loại nạp cz-app.js (vẽ nút đăng nhập) mà QUÊN
+     cz-auth.js. Thiếu tệp đó thì `CZ_AUTH` không tồn tại ⇒ cz-app.js luôn vẽ
+     nút “Đăng nhập” + ảnh đại diện rỗng, dù người dùng đang có phiên. Không
+     phải phiên bị xoá (localStorage vẫn còn) — chỉ là trang không ai đọc.
+     Phép kiểm này khoá đúng thứ tự: cz-auth.js phải nạp SAU cz-app.js. */
+  out.shell.auth = {
+    co: /<script src="\/cz-auth\.js\?v=\d/.test(shell),
+    sau: shell.indexOf('/cz-auth.js') > -1 && shell.indexOf('/cz-auth.js') > shell.indexOf('/cz-app.js'),
+    fallbackCo: /<script src="\/cz-auth\.js\?v=\d/.test(shellFallback),
+  };
+  ok(out.shell.auth.co && out.shell.auth.sau,
+    'vỏ thể loại phải nạp /cz-auth.js SAU /cz-app.js — thiếu tệp này thì nút tài khoản luôn hiện “Đăng nhập” (người dùng tưởng bị out tài khoản)', out.shell.auth);
+  ok(out.shell.auth.fallbackCo,
+    'the-loai-thu-muc.html (bản sao vỏ) cũng phải nạp /cz-auth.js — đích của luật /the-loai/* dùng chính tệp này', out.shell.auth);
   ok(out.shell.haiLop, 'vỏ phải có CẢ HAI lớp #gIndexWrap (mục lục) và #gOneWrap (một thể loại) — cz-genres.js ẩn/hiện theo đường dẫn', out.shell);
   ok(out.shell.listLon, 'mục lục phải dùng lưới ô lớn .gindex (không còn .glist của thẻ tác giả)');
   ok(out.shell.khongBia, 'mục lục KHÔNG được vẽ bìa (.gth/.gnoimg) — ô thể loại chỉ có tên + số bộ (chủ trang chọn kiểu này)');
@@ -129,6 +144,36 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
   }
 
   /* ---------- B. mục lục với registry THẬT ---------- */
+  /* ---------- A2b. ĐANG CÓ PHIÊN THÌ KHÔNG ĐƯỢC HIỆN “ĐĂNG NHẬP” (16/12/2026) --
+     Lỗi chủ trang báo: “bấm vào trang thể loại thì nó hiện đã bị out tài khoản”.
+     Đây là phép kiểm HÀNH VI (không chỉ soi thẻ <script>): trồng sẵn một phiên
+     trong localStorage rồi mở trang thể loại, nút tài khoản phải hiện TÊN người
+     dùng. Nếu ai đó lại bỏ cz-auth.js khỏi vỏ, mục này đỏ ngay. */
+  {
+    const sess = { uid: 'u-the-loai', email: 'ban.doc@example.com', name: 'Bạn Đọc', exp: Math.floor(Date.now() / 1000) + 3600 };
+    const pa = page('the-loai/index.html', {
+      url: 'https://ssochuz.pages.dev/the-loai/',
+      fetch: dataFetch(),
+      files: ['cz-config.js', 'cz-app.js', 'cz-auth.js', 'cz-genres.js'],
+      setup(w) {
+        try {
+          w.localStorage.setItem('ssochuz-user', JSON.stringify(sess));
+          w.localStorage.setItem('ssochuz-auth-token', 'token-gia');
+          w.localStorage.setItem('ssochuz-auth-via', 'worker');
+          w.localStorage.setItem('ssochuz-confirmed18', String(Date.now()));
+        } catch (e) {}
+      },
+    });
+    await wait(900);
+    const btn = pa.doc.querySelector('#czAuthBtn');
+    const txt = (pa.doc.querySelector('#czAuthTxt') || {}).textContent || '';
+    out.phienTrenTheLoai = { coNut: !!btn, nhan: txt.trim(), loi: pa.errors.slice(0, 3) };
+    ok(!!btn, 'trang thể loại phải vẽ nút tài khoản (#czAuthBtn)');
+    ok(!/Đăng nhập/.test(txt), 'đang có phiên mà nút vẫn hiện “Đăng nhập” ⇒ trang không nạp cz-auth.js (chủ trang tưởng bị out tài khoản)', out.phienTrenTheLoai);
+    ok(out.phienTrenTheLoai.loi.length === 0, 'trang thể loại với phiên có sẵn không được ném lỗi JS: ' + out.phienTrenTheLoai.loi.join(' | '));
+    pa.win.close();
+  }
+
   const p0 = page('the-loai/index.html', { url: 'https://ssochuz.pages.dev/the-loai/', fetch: dataFetch() });
   await wait(900);
   const d0 = p0.doc;
