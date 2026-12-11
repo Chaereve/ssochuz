@@ -249,6 +249,12 @@
                        egress mà nhìn web không thấy); tệp được nêu phải có thật;
                        bộ chưa sao lưu vẫn dùng link gốc; build_og dùng CHUNG
                        cover-mirror.js + covers-manifest.json với cz-app
+     t_stats_do.mjs    SỐ LIỆU TRÊN DURABLE OBJECT (1.29.0): chạy lớp StatsHub THẬT
+                       (node:sqlite đóng vai SQL của DO) + worker/cms.js thật —
+                       lượt xem/phiếu/sao/bình luận đi qua DO mà KHÔNG tốn lượt
+                       ghi KV; hình dạng /api/stats không đổi; luật cũ giữ nguyên;
+                       DO chết thì tự lùi về KV (không mất dữ liệu người dùng);
+                       nhập dữ liệu cũ từ KV không nhân đôi, điểm sao không tụt
      t_kv_quota.mjs    HẠN MỨC KV (thư cảnh báo 90% của Cloudflare): nhịp ghi khoá
                        `stats` tự giãn theo ngân sách ngày (bản cũ ghi mỗi 10 giây
                        = 8.640 lượt/ngày > 1.000 lượt miễn phí), 500 lượt xem /
@@ -428,7 +434,7 @@ const path = require('path'), { spawnSync } = require('child_process');
 const cands = (process.env.CZ_TEST_MODULES || '').split(path.delimiter).filter(Boolean)
   .concat([path.join(__dirname, 'node_modules')]);
 const env = Object.assign({}, process.env, { NODE_PATH: cands.join(path.delimiter) });
-const files = [path.join('..', 'tools', 'check_src.js'), path.join('..', 'tools', 'check_version.mjs'), path.join('..', 'tools', 'check_secrets.js'), path.join('..', 'tools', 'check_headers.js'), path.join('..', 'tools', 'check_csp.mjs'), 't_vendor_supabase.mjs', 't_seed_sanitize.mjs', path.join('..', 'tools', 'check_chapter_html.mjs'), path.join('..', 'tools', 'check_chapter_routes.mjs'), path.join('..', 'tools', 'check_og.mjs'), path.join('..', 'tools', 'audit_a11y.mjs'), path.join('..', 'tools', 'check_homepage_css.mjs'), 't_worker.mjs', 't_community.mjs', 't_community_sql.mjs', 't_kv_quota.mjs', 't_kv_edge.mjs', 't_sanitize.mjs', 't_schedule.mjs', 't_chapter_draft.js', 't_registry_guard.mjs',
+const files = [path.join('..', 'tools', 'check_src.js'), path.join('..', 'tools', 'check_version.mjs'), path.join('..', 'tools', 'check_secrets.js'), path.join('..', 'tools', 'check_headers.js'), path.join('..', 'tools', 'check_csp.mjs'), 't_vendor_supabase.mjs', 't_seed_sanitize.mjs', path.join('..', 'tools', 'check_chapter_html.mjs'), path.join('..', 'tools', 'check_chapter_routes.mjs'), path.join('..', 'tools', 'check_og.mjs'), path.join('..', 'tools', 'audit_a11y.mjs'), path.join('..', 'tools', 'check_homepage_css.mjs'), 't_worker.mjs', 't_community.mjs', 't_community_sql.mjs', 't_stats_do.mjs', 't_kv_quota.mjs', 't_kv_edge.mjs', 't_sanitize.mjs', 't_schedule.mjs', 't_chapter_draft.js', 't_registry_guard.mjs',
     't_registry_validate.mjs',
     't_vote_queue.mjs',
     't_rate_one_write.mjs',

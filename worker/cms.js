@@ -7,6 +7,10 @@ import { handleCommunityTocs } from '../community-worker/community.js';
 import { STICKER_BY_ID } from '../src/shared/stickers.js';
 export { MemberSpaces } from './member-spaces.js';
 export { PrivateBooks } from './private-books.js';
+/* Số liệu (lượt xem · phiếu · sao · bình luận) — xem worker/stats-hub.js.
+   Tách khỏi KV để hết chạm trần 1.000 lượt ghi/ngày. Binding là `STATS_DO`;
+   thiếu binding thì mọi đường đi tự quay về KV (xem soLieuHub ở dưới). */
+export { StatsHub } from './stats-hub.js';
 import { dropOverflow, overflowStatusResolved, missingOverflowVars, persistBook, persistCover, persistChapterImage, persistImage, readBook, readBookChecked, readImage, materializeBookChecked, migrateOverflow, mirrorImages, sbPinUrl, sbPinReset as sbPinResetCache } from './overflow.js';
 import { parseChapterTitle, nextMainChapterNo, chapterTextOf, chapterHasMedia } from '../src/shared/chapters.js';
 import { isChapterPending, countVisibleChapters, countPendingChapters, nextScheduleMs, atMs, chapterAtMs, scheduleLabelOf } from '../src/shared/schedule.js';
@@ -617,6 +621,8 @@ const handler = {
       if (p === '/api/admin/reports' && req.method === 'PATCH') return await patchReport(req, env, cors);
       if (p === '/api/admin/voters' && req.method === 'GET') return await adminVoters(req, env, cors);
       if (p === '/api/admin/kv' && req.method === 'GET') return await kvAudit(req, env, cors);
+      if (p === '/api/admin/do-health' && req.method === 'GET') return await adminDoHealth(req, env, cors);
+      if (p === '/api/admin/import-to-do' && req.method === 'POST') return await adminImportToDo(req, env, cors);
       if (p === '/api/admin/vote-remove' && req.method === 'POST') {
         const r = await adminVoteRemove(req, env, cors);
         if (r.ok) await edgePurge(org + '/api/stats');
@@ -682,6 +688,12 @@ const handler = {
       await publishDueChapters(env, reg);
       await healStaleUpdated(env, { reg });
       await drainPushQueue(env);
+      /* 1.29.0 — DỌN DỮ LIỆU CŨ TRONG DO, 10 phút một lần (đúng nhịp cron).
+         Vì sao không dọn mỗi request: quét bảng ở mỗi lượt xem là tự bắn vào
+         chân. Vì sao KHÔNG hẹn alarm trong DO: object thức = GB-s; cron của
+         Worker đã có sẵn nhịp, dùng nó là đủ và DO vẫn ngủ được. */
+      const hubCron = soLieuHub(env);
+      if (hubCron) await hubJson(hubCron, '/view', { method: 'POST', body: { slug: '', sweep: 1 } });
     })().catch(() => {}));
   },
 };
@@ -3169,10 +3181,102 @@ async function adminComments(req, env, cors) {
   return json({ ok: true, comments: out.slice(0, limit), count: out.length, slugs: keys.length },
     { cors, headers: { 'cache-control': 'no-store' } });
 }
+/* ===== HAI ĐƯỜNG QUẢN TRỊ CỦA DO (bản 1.29.0) ==============================
+   `do-health`  : binding có thật không, DO có trả lời không, đang giữ bao nhiêu.
+   `import-to-do`: chép dữ liệu CŨ từ KV sang DO (chạy một lần sau khi bật).
+   Cả hai chỉ để ĐỌC/chép, không tự xoá gì trong KV — đổi ý thì gỡ binding là
+   mọi thứ quay lại như trước, dữ liệu KV vẫn còn nguyên.
+   ========================================================================== */
+async function adminDoHealth(req, env, cors) {
+  if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
+  const stub = soLieuHub(env);
+  if (!stub) {
+    return json({
+      ok: false, bound: false, store: 'kv',
+      hint: 'Chưa có binding STATS_DO trong worker/wrangler.toml (hoặc bản deploy chưa có migration). Mọi thứ đang chạy bằng KV — đúng như thiết kế đường lùi.',
+    }, { cors, headers: { 'cache-control': 'no-store' } });
+  }
+  const h = await hubJson(stub, '/health');
+  if (!h) {
+    return json({
+      ok: false, bound: true, store: 'kv',
+      hint: 'Có binding nhưng DO không trả lời (chưa chạy migration `stats-hub-v1`?). Worker đang tự dùng KV nên web vẫn chạy bình thường.',
+    }, { status: 200, cors, headers: { 'cache-control': 'no-store' } });
+  }
+  return json({ ok: true, bound: true, store: 'do', object: STATS_OBJECT, ...h },
+    { cors, headers: { 'cache-control': 'no-store' } });
+}
+
+async function adminImportToDo(req, env, cors) {
+  if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
+  if (!env.CZ_KV) return noKV(cors);
+  const stub = soLieuHub(env);
+  if (!stub) return json({ ok: false, error: 'chưa có binding STATS_DO — chưa có gì để nhập' }, { status: 400, cors });
+  /* 1) khối `stats` từ KV (đọc thẳng, bỏ bản RAM để không chép bản cũ) */
+  let stats = null;
+  try { stats = await env.CZ_KV.get('stats', { type: 'json' }); } catch (e) { stats = null; }
+  /* 2) khối `rateagg` — điểm sao cũ (tổng theo bộ + điểm từng người trong `u`) */
+  let rateagg = null;
+  try { rateagg = await env.CZ_KV.get('rateagg', { type: 'json' }); } catch (e) { rateagg = null; }
+  /* 3) mọi khoá `cmt:<slug>` — bình luận. LIST chỉ tốn 1.000/ngày nên chia lô
+     1.000 khoá/lần và DỪNG ở 20 lô (20.000 bộ) để không bao giờ chạy vô hạn. */
+  const comments = {};
+  let cursor, pages = 0;
+  try {
+    do {
+      const l = await env.CZ_KV.list({ prefix: 'cmt:', limit: 1000, cursor });
+      for (const k of l.keys) {
+        const slug = decodeURIComponent(k.name.slice('cmt:'.length));
+        const arr = (await env.CZ_KV.get(k.name, { type: 'json' })) || [];
+        if (Array.isArray(arr) && arr.length) comments[slug] = arr;
+      }
+      cursor = l.list_complete ? null : l.cursor;
+    } while (cursor && ++pages < 20);
+  } catch (e) { /* KV lỗi giữa đường: vẫn nhập phần đã có */ }
+  const nCmt = Object.keys(comments).reduce((a, k) => a + comments[k].length, 0);
+  if (!stats && !nCmt) {
+    return json({ ok: false, error: 'KV không có dữ liệu số liệu/bình luận nào để nhập' }, { status: 404, cors });
+  }
+  const out = await hubJson(stub, '/import', { method: 'POST', body: { stats, rateagg, comments } });
+  if (!out || !out.ok) return json({ ok: false, error: 'DO không nhận được dữ liệu (xem /api/admin/do-health)' }, { status: 502, cors });
+  await logAct(env, 'nhập dữ liệu số liệu từ KV sang DO: ' + out.statRows + ' bộ, ' + out.cmtRows + ' bình luận', req,
+    { kind: 'he-thong', target: 'STATS_DO' });
+  return json({
+    ok: true, ...out,
+    rateagg: rateagg ? { books: Object.keys(rateagg.a || {}).length, people: Object.keys(rateagg.u || {}).length } : null,
+    hint: 'Dữ liệu KV KHÔNG bị xoá. Gỡ binding STATS_DO là quay lại đúng như trước khi nhập.',
+  }, { cors, headers: { 'cache-control': 'no-store' } });
+}
+
 /* GET /api/admin/stats — số liệu chi tiết (kèm chuỗi ngày + phiếu theo chương) */
 async function adminStats(req, env, cors) {
   if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
   if (!env.CZ_KV) return noKV(cors);
+  /* 1.29.0 — trang quản trị cần số TUYỆT ĐỐI: đọc thẳng DO với toàn bộ ngày
+     (không dùng bản RAM 15 giây). Bản KV bên dưới vẫn giữ nguyên. */
+  const hubAdmin = soLieuHub(env);
+  if (hubAdmin) {
+    const full = await readStatsHubFull(env);
+    if (full) {
+      const todayA = dayStr();
+      const itemsA = {};
+      const seriesA = {};
+      Object.keys(full.items).forEach((slug) => {
+        const it = full.items[slug] || {};
+        itemsA[slug] = publicStat(it, todayA);
+        itemsA[slug].voters = Object.keys(it.voters || {}).length;
+        itemsA[slug].chapVotes = it.chap || {};
+        const days = it.days || {};
+        Object.keys(days).forEach((d) => {
+          const sr = seriesA[d] || (seriesA[d] = { views: 0, votes: 0 });
+          sr.views += days[d].v || 0; sr.votes += days[d].o || 0;
+        });
+      });
+      const daysA = Object.keys(seriesA).sort().slice(-60).map((d) => Object.assign({ day: d }, seriesA[d]));
+      return json({ ok: true, updatedAt: full.updatedAt || '', items: itemsA, days: daysA, store: 'do' },
+        { cors, headers: { 'cache-control': 'no-store' } });
+    }
+  }
   await flushStats(env);
   const st = await readStatsFresh(env);
   const today = dayStr();
@@ -3426,6 +3530,39 @@ async function adminVoters(req, env, cors) {
   const u = new URL(req.url);
   const slug = cleanSlug(u.searchParams.get('slug'));
   if (!slug) return json({ ok: false, error: 'thiếu slug hợp lệ' }, { status: 400, cors });
+  const hubV = soLieuHub(env);
+  if (hubV) {
+    /* Có DO: cùng một hình dạng trả về, chỉ khác chỗ lấy dữ liệu. */
+    const one = await hubJson(hubV, '/stats?days=3650');
+    const itV = one && one.items && one.items[slug];
+    if (itV) {
+      const bookV = [];
+      const chaptersV = {};
+      Object.keys(itV.voters || {}).forEach((key) => {
+        const m = String(key).match(/#(\d+)$/);
+        const chV = m ? parseInt(m[1], 10) : 0;
+        const val = itV.voters[key];
+        const info = voterInfo(key, chV);
+        info.at = (val && typeof val === 'object' && val.t) ? val.t : '';
+        if (chV > 0) {
+          const box = chaptersV[chV] || (chaptersV[chV] = { count: 0, voters: [] });
+          box.voters.push(info);
+        } else bookV.push(info);
+      });
+      Object.keys(chaptersV).forEach((chX) => { chaptersV[chX].count = chaptersV[chX].voters.length; });
+      const pubV = publicStat(itV, dayStr());
+      return json({
+        ok: true, slug, source: 'do',
+        total: pubV.votes,
+        counted: Math.max(0, (itV.got || {}).votes || 0),
+        base: Math.max(0, (itV.base || {}).votes || 0),
+        voters: Object.keys(itV.voters || {}).length,
+        book: { count: bookV.length, voters: bookV },
+        chapters: chaptersV, chapVotes: pubV.chapVotes,
+        updatedAt: itV.updatedAt || '',
+      }, { cors, headers: { 'cache-control': 'no-store' } });
+    }
+  }
   await flushStats(env);
   const st = await readStatsFresh(env);
   const it = statOf(st, slug);
@@ -3490,6 +3627,45 @@ async function adminVoteRemove(req, env, cors) {
   if (bad.length) {
     return json({ ok: false, error: 'có phiếu không thuộc ' + (ch > 0 ? ('chương ' + ch) : 'phiếu cả bộ') }, { status: 400, cors });
   }
+  const hubRm = soLieuHub(env);
+  if (hubRm) {
+    /* Có DO: đọc đúng bộ này, bỏ các khoá được chọn, rồi ghi lại giá trị TUYỆT
+       ĐỐI (một dòng). Luật “trừ vào tổng, giữ số không âm” nằm ở decVotes —
+       dùng lại y nguyên, nên số hiển thị khớp bản KV từng li. */
+    const fullRm = await readStatsHubFull(env);
+    const itRm = fullRm && fullRm.items ? fullRm.items[slug] : null;
+    if (itRm) {
+      let removedR = 0;
+      keys.forEach((k) => { if (itRm.voters[k] != null) { delete itRm.voters[k]; removedR++; } });
+      if (removedR) {
+        decVotes(itRm, removedR);
+        if (ch > 0) {
+          itRm.chap[ch] = Math.max(0, (Number(itRm.chap[ch]) || 0) - removedR);
+          if (!itRm.chap[ch]) delete itRm.chap[ch];
+        }
+        const spec = {
+          slug,
+          gotVotes: Math.max(0, (itRm.got || {}).votes || 0),
+          baseVotes: Math.max(0, (itRm.base || {}).votes || 0),
+          voters: Object.keys(itRm.voters || {}),
+          chap: itRm.chap || {},
+          days: itRm.days || {},
+          updatedAt: new Date().toISOString(),
+        };
+        const outRm = await hubJson(hubRm, '/stat', { method: 'POST', body: spec });
+        if (outRm && outRm.ok) {
+          await logAct(env, 'gỡ ' + removedR + ' phiếu ' + (ch > 0 ? ('chương ' + ch) : 'cả bộ') + ' · ' + slug, req, { kind: 'phieu', target: slug });
+          const pubR = publicStat(itRm, dayStr());
+          return json({ ok: true, slug, ch, removed: removedR, total: pubR.votes, chapVotes: pubR.chapVotes },
+            { cors, headers: { 'cache-control': 'no-store' } });
+        }
+      } else {
+        const pubR = publicStat(itRm, dayStr());
+        return json({ ok: true, slug, ch, removed: 0, total: pubR.votes, chapVotes: pubR.chapVotes },
+          { cors, headers: { 'cache-control': 'no-store' } });
+      }
+    }
+  }
   await flushStats(env);
   const dropped = dropQueuedVotes(slug, ch);   /* đừng để hàng đợi đặt lại phiếu vừa gỡ */
   const st = await readStatsFresh(env);
@@ -3521,6 +3697,60 @@ async function adminVotesReset(req, env, cors) {
   const slug = cleanSlug(body.slug);
   const hasCh = body.ch != null && body.ch !== '';
   const ch = hasCh ? Math.max(1, Math.min(99999, parseInt(body.ch, 10) || 0)) : 0;
+  const hubRs = soLieuHub(env);
+  if (hubRs) {
+    /* Có DO: cùng luật reset, chỉ khác là ghi thẳng giá trị tuyệt đối cho từng
+       bộ (một dòng/bộ) thay vì ghi lại cả khoá JSON. */
+    const fullRs = await readStatsHubFull(env);
+    if (fullRs && fullRs.items) {
+      const targetsR = slug ? [slug] : Object.keys(fullRs.items || {});
+      let storiesR = 0, clearedR = 0;
+      const specsR = {};
+      targetsR.forEach((s2) => {
+        const it = fullRs.items[s2];
+        if (!it) return;
+        it.got = it.got || { views: 0, votes: 0 };
+        it.base = it.base || { views: 0, votes: 0 };
+        it.days = it.days || {};
+        let nR = 0;
+        if (ch > 0) {
+          Object.keys(it.voters || {}).forEach((k) => { if (String(k).endsWith('#' + ch)) { delete it.voters[k]; nR++; } });
+          const shown = Number(it.chap[ch]) || 0;
+          if (shown > nR) nR = shown;
+          if (it.chap[ch]) delete it.chap[ch];
+          decVotes(it, nR);
+        } else {
+          nR = Math.max(Object.keys(it.voters || {}).length,
+            (Number(it.got.votes) || 0) + (Number(it.base.votes) || 0));
+          it.voters = {};
+          it.chap = {};
+          it.got.votes = 0;
+          it.base.votes = 0;
+          Object.keys(it.days).forEach((d) => { it.days[d].o = 0; });
+        }
+        specsR[s2] = {
+          gotVotes: Math.max(0, it.got.votes || 0),
+          baseVotes: Math.max(0, it.base.votes || 0),
+          voters: Object.keys(it.voters || {}),
+          chap: it.chap || {},
+          days: it.days,
+          updatedAt: new Date().toISOString(),
+        };
+        if (nR) storiesR++;
+        clearedR += nR;
+      });
+      if (Object.keys(specsR).length) {
+        const outRs = await hubJson(hubRs, '/stat', { method: 'POST', body: { items: specsR } });
+        if (outRs && outRs.ok) {
+          await logAct(env, 'reset phiếu ' + (slug ? ('bộ ' + slug) : 'TẤT CẢ bộ') +
+            (ch > 0 ? (' · chỉ chương ' + ch) : '') + ' — xoá ' + clearedR + ' phiếu', req,
+            { kind: 'phieu', target: slug || 'TẤT CẢ' });
+          return json({ ok: true, slug: slug || '', ch, stories: storiesR, cleared: clearedR },
+            { cors, headers: { 'cache-control': 'no-store' } });
+        }
+      }
+    }
+  }
   await flushStats(env);
   /* 13/12/2026 — reset phải XOÁ Ý ĐỊNH trong hàng đợi phiếu, nếu không lần ghi
      kế tiếp đặt lại đúng những phiếu vừa reset (hàng đợi là “ý định cuối cùng”
@@ -3636,6 +3866,11 @@ async function health(env, cors, req) {
       byKey: reads.byKey,
       listsToday: reads.listsToday,
       listBudget: reads.listBudget,
+      /* 1.29.0 — số liệu đang nằm ở đâu. `do` = Durable Object (đã bật binding);
+         `kv` = đường cũ. `doLastOk` = lần cuối DO trả lời được trong máy chủ
+         này, để nhìn ra “binding có nhưng DO lỗi” mà không phải đoán. */
+      store: soLieuHub(env) ? 'do' : 'kv',
+      doLastOk: hubLastOk() ? new Date(hubLastOk()).toISOString() : '',
     },
     overflow: await overflowStatusResolved(env),
     /* để trang quản trị biết kênh đăng nhập đã sẵn sàng chưa, thiếu biến nào.
@@ -4004,6 +4239,10 @@ let _stCache = null;          /* { at, st } */
 async function readStats(env, opt) {
   if (!env.CZ_KV) return { updatedAt: '', items: {} };
   const fresh = opt && opt.fresh;
+  /* Có DO thì số liệu nằm ở đó; đọc hụt (DO ngủ quá lâu, lỗi mạng) thì rơi
+     xuống đường KV ngay bên dưới, không chặn gì. */
+  const hub = await readStatsHub(env, fresh);
+  if (hub) return hub;
   const peek = opt && opt.peek;
   const now = Date.now();
   if (!fresh && _stCache && now - _stCache.at < statsReadTtl(env)) return _stCache.st;
@@ -4026,6 +4265,35 @@ async function readStatsFresh(env) {
   _stCache = null;
   return readStats(env, { fresh: true });
 }
+
+/* ===== BẢN ĐỌC SỐ LIỆU TỪ DO (bản 1.29.0) ================================
+   Bật STATS_DO thì khối `stats` nằm trong Durable Object, đọc bằng SQL. Vẫn
+   giữ một bản trong RAM 15 giây như đường KV: mỗi lượt mở trang đọc của mỗi bộ
+   đều hỏi số liệu, mà số liệu vốn được phép chậm vài giây.
+   ĐÁNH ĐỔI ĐÃ BIẾT: bản RAM này là của TỪNG isolate, nên hai người ở hai máy
+   chủ khác nhau có thể thấy số lệch nhau trong ≤15 giây. Cùng mức “eventual”
+   mà KV vốn có (60 giây ở biên), và mọi phép GHI đều chạy trong DO nên không
+   có chuyện ghi đè làm mất số. */
+let _hubSt = null;            /* { at, st } — bản đọc DO gần nhất */
+let _hubOk = 0;               /* lần cuối DO trả lời được (để health biết DO sống) */
+async function readStatsHub(env, force) {
+  const stub = soLieuHub(env);
+  if (!stub) return null;
+  if (!force && _hubSt && Date.now() - _hubSt.at < statsReadTtl(env)) return _hubSt.st;
+  const st = await hubJson(stub, '/stats?days=' + DAY_KEEP);
+  if (!st || !st.items || typeof st.items !== 'object') return null;
+  _hubOk = Date.now();
+  _hubSt = { at: Date.now(), st };
+  return st;
+}
+/* Toàn bộ số liệu (mọi ngày) — dùng cho đường quản trị cần số tuyệt đối. */
+async function readStatsHubFull(env) {
+  const stub = soLieuHub(env);
+  if (!stub) return null;
+  const st = await hubJson(stub, '/stats?days=' + 3650);
+  return (st && st.items) ? st : null;
+}
+function hubLastOk() { return _hubOk; }
 /* ===== GỘP LƯỢT XEM THEO TÊN BỘ (13/12/2026) ==============================
    Đo bằng tools/bench_kv.mjs (60 người đọc × 5 bộ = 300 lượt xem):
      17 lượt GHI + 17 lượt ĐỌC — mỗi lần ghi đều kèm một lần đọc CẢ khoá
@@ -4211,6 +4479,25 @@ function publicStat(it, today) {
      sau mỗi lần ghi số liệu, còn web vẽ số mới ngay khi bấm (lạc quan). */
 async function getStats(env, cors) {
   if (!env.CZ_KV) return noKV(cors);
+  /* 1.29.0 — SỐ LIỆU TỪ DO: một câu SQL cho mọi bộ, không còn khoá JSON vài
+     trăm KB phải đọc–cắt–gộp. Hình dạng trả về KHÔNG ĐỔI (đó là điều kiện của
+     cả đợt chuyển này): web, bài kiểm, trang quản trị không phải biết số liệu
+     nằm ở đâu. Phần `_buf`/`pendingVotes` bên dưới chỉ dành cho đường KV. */
+  const stubS = soLieuHub(env);
+  if (stubS) {
+    const hubS = await readStatsHub(env, false);
+    if (hubS) {
+      const todayS = dayStr();
+      const itemsS = {};
+      Object.keys(hubS.items).forEach((slug) => { itemsS[slug] = publicStat(hubS.items[slug], todayS); });
+      /* điểm sao đã nằm trong /stats của DO ⇒ KHÔNG gọi insertRatings (hàm đó
+         đọc blob `rateagg` của KV, và trên đường DO sẽ là một lượt đọc + một
+         lượt ghi KV vô ích — đúng thứ đợt chuyển này muốn bỏ). */
+      applyRateAgg(itemsS, hubS.rateagg);
+      return json({ ok: true, source: 'do', fetchedAt: new Date().toISOString(), updatedAt: hubS.updatedAt || '', items: itemsS },
+        { cors, headers: { 'cache-control': 'public, max-age=0, s-maxage=' + outerTTL(EDGE_TTL.stats) } });
+    }
+  }
   const st = await readStats(env);
   const today = dayStr();
   /* bản sao CHỈ của những bộ đang có phiếu chờ, rồi áp hàng đợi lên đó — nhờ
@@ -4267,6 +4554,18 @@ async function postView(req, env, ctx, cors) {
      trong cùng khung dùng chung một khoá ⇒ mỗi khung tốn tối đa 1 lượt đọc +
      1 lượt ghi, thay vì mỗi người một cặp. Trần 1.800/khung không bao giờ chạm
      với lưu lượng thật, nó chỉ còn để chặn một máy bơm số. */
+  /* 1.29.0 — có DO thì lượt xem KHÔNG chạm KV chút nào: DO tự khử trùng theo
+     (bộ · người · ngày) bằng một dòng `seen`, tự cộng vào `stat`/`stat_day`.
+     Trần theo IP của KV (một khoá mỗi 30 phút cho mỗi bộ) thay bằng chính
+     khoá khử trùng đó, nên bỏ được cả lượt đọc lẫn lượt ghi. */
+  const hubView = soLieuHub(env);
+  if (hubView) {
+    const r = await hubJson(hubView, '/view', { method: 'POST', body: { slug, who: who || '', day, sweep: 0 } });
+    if (r && r.ok) {
+      return json({ ok: true, counted: !!r.counted, day }, { cors, headers: { 'cache-control': 'no-store' } });
+    }
+    /* DO lỗi ⇒ rơi xuống đường KV bên dưới, không làm hỏng trang đọc */
+  }
   if (!await rateLimit(env, viewBucketKey(slug), 1800, 7200, VIEW_PERSIST_AT)) {
     return json({ ok: true, counted: false }, { cors, headers: { 'cache-control': 'no-store' } });
   }
@@ -4319,6 +4618,27 @@ async function postVote(req, env, cors) {
      mỗi IP là quá đủ cho người thật, mà cả lô người dùng chung NAT chỉ tốn
      một lượt đọc + lần ghi ở mốc 30. Chống bơm số vẫn còn hai tầng: `who`
      (1 người 1 phiếu/chương, gộp trong hàng đợi) và trần theo IP. */
+  /* 1.29.0 — CÓ DO THÌ PHIẾU ĐI THẲNG VÀO DO: một dòng `voter` + một dòng
+     `stat`, không đọc–sửa–ghi khoá JSON nào, và số trả về là số THẬT (không
+     phải “số cũ + hàng đợi RAM”). Đây là chỗ KV đắt nhất sau khi gộp lô: mỗi
+     cụm (bộ · chương · người) vẫn phải đọc cả khoá `stats` để biết đã có phiếu
+     chưa. Chặn spam theo IP giữ nguyên, nhưng bộ đếm nằm trong DO nên chính
+     xác toàn cục thay vì chỉ đúng trong một isolate. */
+  const hubVote = soLieuHub(env);
+  if (hubVote) {
+    const rlOk = await hubRateLimit(hubVote, 'rl:vote-ip:' + hash(clientIp(req) || 'x'), 150, 3600);
+    if (rlOk === false) return json({ ok: false, error: 'thao tác hơi nhanh, thử lại sau ít phút' }, { status: 429, cors });
+    const out = await hubJson(hubVote, '/vote', { method: 'POST', body: { slug, ch, who, want } });
+    if (out && out.ok) {
+      return json({
+        ok: true, slug, ch, changed: !!out.changed, voted: want === 1, queued: false,
+        votes: out.votes, total: out.total,
+        votesDay: out.votesDay, votesWeek: out.votesWeek, votesMonth: out.votesMonth,
+        chapVotes: out.chapVotes,
+      }, { cors, headers: { 'cache-control': 'no-store' } });
+    }
+    /* DO lỗi ⇒ rơi xuống đường KV + hàng đợi bên dưới (không mất cú bấm) */
+  }
   /* Lớp theo IP: đổi vid liên tục cũng không bơm phiếu vô hạn được */
   if (!await rateLimit(env, 'rl:vote-ip:' + hash(clientIp(req) || 'x'), 150, 3600, 30)) {
     return json({ ok: false, error: 'thao tác hơi nhanh, thử lại sau ít phút' }, { status: 429, cors });
@@ -4496,6 +4816,21 @@ function publicRateBlob(blob) {
 }
 /* + trung bình/số lượt vào danh sách items của /api/stats — bản trong RAM dùng
    lại 60 giây nên đa số lần gọi KHÔNG tốn lượt đọc/list nào. */
+/* Gộp { slug: {sum, n} } vào danh sách items của /api/stats. Hàm thuần để cả
+   hai đường (KV đọc blob `rateagg`, DO trả `rateagg` trong /stats) dùng chung
+   một luật — trung bình sao hiển thị không được lệch nhau tuỳ chỗ chứa. */
+function applyRateAgg(items, a) {
+  if (!a || typeof a !== 'object') return;
+  Object.keys(a).forEach((slug) => {
+    const box = a[slug] || {};
+    const n = Math.max(0, Math.round(box.n) || 0);
+    const sum = Math.max(0, Math.round(box.sum) || 0);
+    if (n <= 0) return;
+    const it = items[slug] || (items[slug] = { views: 0, votes: 0 });
+    it.rating = Math.round((sum / n) * 10) / 10;
+    it.ratingCount = n;
+  });
+}
 async function insertRatings(env, items) {
   if (!env.CZ_KV) return;
   try {
@@ -4526,6 +4861,13 @@ async function myRating(req, env, cors) {
   if (req.headers.has('authorization') && !auth.user) return json({ error: 'Phiên đăng nhập không hợp lệ.' }, { status: 401, cors });
   const who = auth.user ? 'g:' + hash(auth.user.uid) : viewerOf(req, body);
   if (!who) return json({ error: 'Thiếu danh tính.' }, { status: 400, cors });
+  const hubMine = soLieuHub(env);
+  if (hubMine) {
+    const out = await hubJson(hubMine, '/rate?slug=' + encodeURIComponent(slug) + '&who=' + encodeURIComponent(who));
+    if (out && out.ok) {
+      return json({ ok: true, rating: Number(out.stars) || 0 }, { cors, headers: { 'cache-control': 'private, no-store' } });
+    }
+  }
   const r = await rateMineOf(env, slug, who);
   return json({ ok: true, rating: (r && r.s) || 0 }, { cors, headers: { 'cache-control': 'private, no-store' } });
 }
@@ -4548,6 +4890,20 @@ async function postRate(req, env, cors) {
   }
   const want = wantF;
   const who = ratingWho(ids);
+  /* 1.29.0 — CÓ DO THÌ MỘT CÚ CHẤM SAO = MỘT DÒNG SQL (`rating`), không phải
+     một lượt ghi cả blob `rateagg` (blob đó từng phải chờ 1,1 giây giữa hai
+     lần ghi vì KV giới hạn 1 ghi/giây/khoá). Trung bình sao vẫn trả về y như
+     cũ: { rating, ratingCount, ratingAvg }. */
+  const hubRate = soLieuHub(env);
+  if (hubRate) {
+    const rlOk = await hubRateLimit(hubRate, 'rl:rate:' + who, 60, 3600);
+    if (rlOk === false) return json({ ok: false, error: 'thao tác hơi nhanh, thử lại sau ít phút' }, { status: 429, cors });
+    const out = await hubJson(hubRate, '/rate', { method: 'POST', body: { slug, who, stars: want } });
+    if (out && out.ok) {
+      return json({ ok: true, slug, rating: want, ratingCount: out.ratingCount, ratingAvg: out.ratingAvg, source: 'do' },
+        { cors, headers: { 'cache-control': 'no-store' } });
+    }
+  }
   if (!await rateLimit(env, 'rl:rate:' + who, 60, 3600)) {
     return json({ ok: false, error: 'thao tác hơi nhanh, thử lại sau ít phút' }, { status: 429, cors });
   }
@@ -4604,18 +4960,33 @@ async function seedStats(req, env, cors) {
   if (!env.CZ_KV) return noKV(cors);
   const body = await req.json().catch(() => ({}));
   const items = body.items || {};
-  await flushStats(env);
-  const st = await readStatsFresh(env);
   let n = 0;
   const skipped = [];
+  const cleanItems = {};
   Object.keys(items).forEach((k) => {
     const slug = cleanSlug(k);
     if (!slug) { skipped.push(k); return; }
-    const it = statOf(st, slug);
-    it.base.views = Math.max(0, Math.round(Number(items[k].views) || 0));
-    it.base.votes = Math.max(0, Math.round(Number(items[k].votes) || 0));
-    it.updatedAt = new Date().toISOString();
+    cleanItems[slug] = {
+      baseViews: Math.max(0, Math.round(Number(items[k].views) || 0)),
+      baseVotes: Math.max(0, Math.round(Number(items[k].votes) || 0)),
+      updatedAt: new Date().toISOString(),
+    };
     n++;
+  });
+  /* 1.29.0 — có DO thì nạp số nền là ghi thẳng giá trị TUYỆT ĐỐI vào DO (một
+     dòng/bộ), không đọc–sửa–ghi khoá JSON. */
+  const hubSeed = soLieuHub(env);
+  if (hubSeed) {
+    const outSeed = await hubJson(hubSeed, '/stat', { method: 'POST', body: { items: cleanItems } });
+    if (outSeed && outSeed.ok) return json({ ok: true, updated: n, skipped: skipped.slice(0, 10), source: 'seed', store: 'do' }, { cors });
+  }
+  await flushStats(env);
+  const st = await readStatsFresh(env);
+  Object.keys(cleanItems).forEach((slug) => {
+    const it = statOf(st, slug);
+    it.base.views = cleanItems[slug].baseViews;
+    it.base.votes = cleanItems[slug].baseVotes;
+    it.updatedAt = cleanItems[slug].updatedAt;
   });
   await writeStats(env, st);
   return json({ ok: true, updated: n, skipped: skipped.slice(0, 10), source: 'seed' }, { cors });
@@ -4650,6 +5021,28 @@ async function importFirebaseStats(req, env, cors) {
     return json({ ok: false, error: 'chưa đọc được số liệu Firebase: ' + e.message, hint: 'mở quyền đọc Firestore cho novelData (worker/README.md §5) hoặc dán file JSON vào /api/stats/seed' }, { status: 502, cors });
   }
   if (!Object.keys(items).length) return json({ ok: false, error: 'Firestore không có bản ghi novelData nào' }, { status: 404, cors });
+  const hubFb = soLieuHub(env);
+  if (hubFb) {
+    /* Số nền = MAX(số đang có, số Firebase): nạp lại bao nhiêu lần cũng vậy.
+       Đọc khối hiện tại một lần rồi gửi giá trị tuyệt đối — vẫn ít hơn hẳn
+       đường KV (đọc cả khoá JSON rồi ghi đè cả khoá). */
+    const cur = await readStatsHub(env, true);
+    const specs = {};
+    Object.keys(items).forEach((slug) => {
+      const it = (cur && cur.items && cur.items[slug]) || null;
+      const bv = Math.max(0, Number((it && it.base && it.base.views) || 0));
+      const bo = Math.max(0, Number((it && it.base && it.base.votes) || 0));
+      specs[slug] = {
+        baseViews: Math.max(bv, items[slug].views),
+        baseVotes: Math.max(bo, items[slug].votes),
+        updatedAt: new Date().toISOString(),
+      };
+    });
+    const outFb = await hubJson(hubFb, '/stat', { method: 'POST', body: { items: specs } });
+    if (outFb && outFb.ok) {
+      return json({ ok: true, updated: Object.keys(specs).length, source: 'firebase:' + project + '/novelData', store: 'do' }, { cors });
+    }
+  }
   await flushStats(env);
   const st = await readStatsFresh(env);
   Object.keys(items).forEach((slug) => {
@@ -4671,6 +5064,57 @@ function fbVal(v) {
   if (v.arrayValue !== undefined) return (v.arrayValue.values || []).map(fbVal);
   if (v.mapValue !== undefined) { const o = {}; Object.entries(v.mapValue.fields || {}).forEach(([k, x]) => { o[k] = fbVal(x); }); return o; }
   return null;
+}
+
+/* ============================================================================
+   CỬA DUY NHẤT SANG DURABLE OBJECT “SỐ LIỆU” (bản 1.29.0)
+   ----------------------------------------------------------------------------
+   Vì sao: gói Free của KV cho 1.000 lượt GHI/ngày cho TOÀN hệ thống. Sau khi
+   gộp lô (1.28.3–1.28.4) chỗ còn đau là bình luận (1 ghi/câu) và đánh giá sao
+   (1 ghi/người/lần) — một buổi tối đông là chạm trần, và chạm trần thì MỌI thứ
+   ghi được (kể cả lưu chương của quản trị) hỏng tới 00:00 UTC.
+   DO SQLite cho 100.000 dòng ghi/ngày, vẫn $0.
+
+   LUẬT CỦA CỬA NÀY — đọc trước khi thêm đường mới:
+     1. Thiếu `env.STATS_DO` (máy dev, bài kiểm, deploy chưa bật) ⇒ trả null,
+        mọi hàm gọi nó tự đi đường KV như trước. Bật/tắt chỉ là cấu hình.
+     2. Lỗi khi gọi DO ⇒ cũng trả null (đi tiếp bằng KV). Thà chậm một nhịp còn
+        hơn mất bình luận của người đọc. KHÔNG ném lỗi ra ngoài.
+     3. Một object duy nhất (`idFromName('stats')`) để gộp ghi; object sống
+        trong vùng gần Worker nên mỗi lượt gọi là một chặng nội bộ.
+   ========================================================================== */
+const STATS_OBJECT = 'stats';
+function soLieuHub(env) {
+  const ns = env && env.STATS_DO;
+  if (!ns || typeof ns.idFromName !== 'function') return null;
+  try { return ns.get(ns.idFromName(STATS_OBJECT)); } catch (e) { return null; }
+}
+/* Gọi DO và đọc JSON. Trả null khi không có DO / lỗi mạng / lỗi máy chủ —
+   người gọi PHẢI coi null là “đi đường KV”, không phải “thất bại”. */
+async function hubJson(stub, path, opt) {
+  if (!stub) return null;
+  try {
+    const init = { method: (opt && opt.method) || 'GET', headers: { 'content-type': 'application/json' } };
+    if (init.method === 'POST') init.body = JSON.stringify((opt && opt.body) || {});
+    const res = await stub.fetch(new Request('https://stats.internal' + path, init));
+    const data = await res.json().catch(() => null);
+    if (!data || typeof data !== 'object') return null;
+    /* 500 = DO hỏng thật ⇒ đi đường KV. 400 = yêu cầu sai (thiếu slug…) ⇒ vẫn
+       trả về để người gọi báo đúng lỗi cho người dùng. */
+    if (res.status >= 500) return null;
+    return data;
+  } catch (e) {
+    return null;
+  }
+}
+
+/* Chặn spam qua DO: trả true (được đi tiếp) / false (chạm trần) / null (DO
+   lỗi ⇒ người gọi tự quyết, thường là cho qua rồi dùng đường KV). Chính xác
+   toàn cục vì con số nằm trong một object, không phải trong RAM từng isolate. */
+async function hubRateLimit(stub, key, limit, ttlSec) {
+  const r = await hubJson(stub, '/rl', { method: 'POST', body: { key, limit, ttl: ttlSec } });
+  if (!r) return null;
+  return r.ok !== false;
 }
 
 /* ============================================================================
@@ -5377,8 +5821,31 @@ async function getComments(slug, req, env, cors) {
       }
     }
   }
-  const arr = await readComments(env, slug);
   let limit = 200, ch = null;
+  /* 1.29.0 — có DO thì danh sách bình luận là một câu SQL, không còn đọc–sửa
+     cả mảng JSON trong KV. Phần quyền/lock ở trên vẫn chạy y như cũ (chính
+     sách của chương không đổi). */
+  const hubC = soLieuHub(env);
+  if (hubC) {
+    let qs = 'slug=' + encodeURIComponent(slug);
+    try {
+      const q0 = new URL(req.url).searchParams;
+      const lim0 = Math.max(1, Math.min(parseInt(q0.get('limit') || '200', 10) || 200, 500));
+      qs += '&limit=' + lim0;
+      if (q0.get('ch') != null && q0.get('ch') !== '') qs += '&ch=' + encodeURIComponent(q0.get('ch'));
+    } catch (e) { /* URL lạ: dùng mặc định */ }
+    const outC = await hubJson(hubC, '/comments?' + qs);
+    if (outC && outC.ok && Array.isArray(outC.comments)) {
+      const comments = await Promise.all(outC.comments.map(async c => ({
+        ...publicComment(c), profileId: !c.guest && c.uid ? await profileId(c.uid) : '',
+      })));
+      return json({
+        ok: true, comments, count: outC.count, shown: comments.length, slug,
+        ch: outC.ch, byChapter: outC.byChapter || {},
+      }, { cors, headers: { 'cache-control': 'public, max-age=0, s-maxage=' + EDGE_TTL.comments } });
+    }
+  }
+  const arr = await readComments(env, slug);
   try {
     const q = new URL(req.url).searchParams;
     /* limit âm từng lọt xuống slice(0, -1) ⇒ trả nhiều hơn số khách xin;
@@ -5452,6 +5919,39 @@ async function postComment(slug, req, env, cors) {
   const parentId = String(body.parentId || body.replyTo || '').trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80);
   /* đọc THẲNG KV (bỏ bản đệm): phải thấy bình luận mới nhất của mọi isolate
      trước khi ghi đè cả mảng, nếu không sẽ nuốt mất câu vừa đăng ở máy khác. */
+  /* 1.29.0 — CÓ DO THÌ BÌNH LUẬN LÀ MỘT DÒNG INSERT.
+     Vì sao đây là chỗ đáng chuyển nhất: bản KV phải ĐỌC cả mảng rồi GHI đè cả
+     mảng cho mỗi câu (bench 1.28.4: 20 câu = 20 lượt ghi + 129 lượt đọc, phần
+     lớn là đọc bộ đếm chống spam). Nay 1 câu = 1 dòng `comment` + 2 dòng `rl`.
+     Hai người gửi cùng một giây cũng không còn làm mất câu của nhau (KV là
+     đọc–sửa–ghi cả mảng, hai isolate chen nhau là mất). */
+  const hubCmt = soLieuHub(env);
+  if (hubCmt) {
+    const perChapD = u ? 3 : 2, perAllD = u ? 12 : 6;
+    const ok1 = await hubRateLimit(hubCmt, 'rl:cmt:' + hash(uid) + ':' + slug + ':' + ch, perChapD, 600);
+    const ok2 = await hubRateLimit(hubCmt, 'rl:cmt-all:' + Math.floor(Date.now() / 600000), Math.max(2, perAllD) * 4, 600);
+    if (ok1 === false || ok2 === false) {
+      return json({ ok: false, error: 'bạn bình luận hơi nhanh — 10 phút nữa hãy gửi tiếp' }, { status: 429, cors });
+    }
+    const draft = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      uid, name, picture, text, stickerId, ch, chTitle, parentId, guest: !u,
+      createdAt: new Date().toISOString(),
+    };
+    const outCmt = await hubJson(hubCmt, '/cmt', { method: 'POST', body: { slug, c: draft } });
+    if (outCmt && outCmt.ok) {
+      const saved = outCmt.comment || draft;
+      return json({
+        ok: true,
+        comment: { ...publicComment(saved), profileId: u ? await profileId(u.uid) : '' },
+        count: outCmt.count, guest: !u, reply: !!saved.parentId,
+      }, { cors });
+    }
+    if (outCmt && outCmt.gone) {
+      return json({ ok: false, error: outCmt.error }, { status: 400, cors });
+    }
+    /* DO lỗi ⇒ rơi xuống đường KV bên dưới, không làm mất câu người ta gõ */
+  }
   const arr = await readComments(env, slug, { fresh: true });
   let parent = null;
   if (parentId) {
@@ -5496,6 +5996,36 @@ async function deleteComment(slug, id, req, env, cors) {
   const mod = byKey || isAdminUser(u, env);
   if (!u && !byKey) return json({ ok: false, error: 'cần đăng nhập' }, { status: 401, cors });
   if (!env.CZ_KV) return noKV(cors);
+  const hubDel = soLieuHub(env);
+  if (hubDel) {
+    /* Luật xoá (chỉ của mình / quản trị xoá được mọi câu, xoá cả cây trả lời)
+       vẫn nằm Ở ĐÂY — DO chỉ nhận danh sách id cuối cùng. Nhờ vậy luật chỉ có
+       một chỗ, và bài kiểm hiện tại vẫn kiểm đúng nó. */
+    const listOut = await hubJson(hubDel, '/comments?slug=' + encodeURIComponent(slug) + '&limit=500');
+    if (listOut && listOut.ok && Array.isArray(listOut.comments)) {
+      const arrD = listOut.comments;
+      const idxD = arrD.findIndex((c) => String(c.id) === String(id));
+      if (idxD < 0) return json({ ok: false, error: 'không thấy bình luận' }, { status: 404, cors });
+      if (!mod && arrD[idxD].uid !== (u && u.uid)) {
+        return json({ ok: false, error: 'chỉ xoá được bình luận của chính bạn' }, { status: 403, cors });
+      }
+      const removedD = new Set([String(id)]);
+      let changedD = true;
+      while (changedD) {
+        changedD = false;
+        arrD.forEach((c) => {
+          if (c.parentId && removedD.has(String(c.parentId)) && !removedD.has(String(c.id))) {
+            removedD.add(String(c.id)); changedD = true;
+          }
+        });
+      }
+      const outDel = await hubJson(hubDel, '/cmt-del', { method: 'POST', body: { slug, ids: [...removedD] } });
+      if (outDel && outDel.ok) {
+        if (mod) await logAct(env, 'kiểm duyệt: xoá bình luận ' + id + ' của bộ ' + slug, req, { kind: 'binh-luan', target: slug });
+        return json({ ok: true, deleted: id, deletedCount: removedD.size, count: outDel.count, moderated: !!mod }, { cors });
+      }
+    }
+  }
   const arr = await readComments(env, slug, { fresh: true });
   const idx = arr.findIndex((c) => c.id === id);
   if (idx < 0) return json({ ok: false, error: 'không thấy bình luận' }, { status: 404, cors });

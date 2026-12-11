@@ -110,3 +110,19 @@ class_name = "MemberSpaces"
 [[migrations]]
 tag = "member-spaces-v1"
 new_sqlite_classes = ["MemberSpaces"]
+
+# ===== SỐ LIỆU SANG DURABLE OBJECT SQLite (1.29.0) ==========================
+# Vì sao: KV Free cho 1.000 lượt GHI/ngày cho TOÀN hệ thống; chạm trần là mọi
+# thao tác ghi (kể cả lưu chương của quản trị) hỏng tới 00:00 UTC. DO SQLite
+# cho 100.000 dòng ghi/ngày, vẫn $0. Lớp nằm ở worker/stats-hub.js.
+#
+# ĐƯỜNG LÙI: xoá 6 dòng dưới đây rồi deploy là mọi thứ quay lại KV y như trước
+# (worker/cms.js đi qua cửa soLieuHub(): thiếu binding ⇒ tự dùng KV). Dữ liệu KV
+# KHÔNG bị xoá bởi việc bật DO.
+[[durable_objects.bindings]]
+name = "STATS_DO"
+class_name = "StatsHub"
+
+[[migrations]]
+tag = "stats-hub-v1"
+new_sqlite_classes = ["StatsHub"]
