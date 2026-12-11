@@ -208,6 +208,57 @@ curl -X POST -H "x-admin-key: $ADMIN_KEY" \
   https://chuseoz-cms.kimtong1906.workers.dev/api/admin/heal-updated
 ```
 
+## 0a00. Bản 1.29.0 — SỐ LIỆU SANG DURABLE OBJECT SQLite (bật, có đường lùi)
+
+Bốn nhóm đường ghi đắt nhất rời khỏi KV: **lượt xem · phiếu thích · điểm sao ·
+bình luận**. KV Free chỉ cho 1.000 lượt GHI/ngày cho toàn hệ thống; DO SQLite
+cho **100.000 dòng ghi/ngày**, vẫn $0. Không dùng thêm dịch vụ nào (repo đã có
+`PrivateBooks`, `MemberSpaces` cùng loại).
+
+| Chỗ | Trước (KV) | Sau (DO) |
+|---|---|---|
+| Lượt xem | gộp lô rồi ghi cả khoá `stats` | 1 dòng `seen` + 2 dòng cộng dồn, **0 lượt ghi KV** |
+| Phiếu thích | đọc cả khoá để biết đã bầu chưa, phiếu nằm chờ trong RAM | 1 dòng `voter` + 1 dòng `stat`, số trả về là **số thật** |
+| Điểm sao | ghi lại blob `rateagg` (chờ 1,1 giây giữa hai lần ghi) | 1 dòng `rating` |
+| Bình luận | đọc cả mảng rồi ghi đè cả mảng (**1 ghi/câu**) | 1 dòng `comment` (**hai người gửi cùng lúc không mất câu**) |
+| Chặn spam | bộ đếm trong RAM từng isolate | 1 dòng `rl`, **chính xác toàn cục** |
+
+**Hình dạng dữ liệu KHÔNG đổi**: `/api/stats` vẫn trả `views/votes/viewsDay/…`,
+`rating`, `ratingCount`; `/api/comments` vẫn trả `comments/count/byChapter`;
+quản trị vẫn thấy `source`, `total`, `chapVotes`. Web và 172 bài kiểm cũ không
+phải biết số liệu nằm ở đâu.
+
+### Bật / tắt
+Đã bật sẵn trong `worker/wrangler.toml` (binding `STATS_DO` + migration
+`stats-hub-v1`). Bản deploy đầu tiên sau khi merge sẽ tạo object.
+
+**Tắt (đường lùi)**: xoá 6 dòng `[[durable_objects.bindings]]`/`[[migrations]]`
+cuối `wrangler.toml` rồi deploy. Worker đi qua `soLieuHub()` — thiếu binding là
+tự dùng KV như trước. **Dữ liệu KV không bị xoá** bởi việc bật DO.
+
+### Sau khi deploy: 3 câu curl
+```bash
+# 1) binding có sống không? (bound:true, store:"do", schema:"statshub-v1")
+curl -H "x-admin-key: $ADMIN_KEY" https://<worker>/api/admin/do-health
+# 2) chép dữ liệu CŨ từ KV sang DO (chạy một lần; chạy lại không nhân đôi)
+curl -X POST -H "x-admin-key: $ADMIN_KEY" https://<worker>/api/admin/import-to-do
+# 3) số liệu giờ đọc từ đâu? (stats.store)
+curl https://<worker>/api/health | grep -o '"store":"[a-z]*"'
+```
+
+### Ba điều đừng làm
+1. **Đừng đệm số liệu trong RAM của DO** — object ngủ giữa hai request là mất.
+   Bản nháp đầu của `worker/stats-hub.js` đệm lượt xem + hẹn alarm 2 phút: sai
+   đúng chỗ đó. Nay ghi thẳng, **không có alarm** (object thức = GB-s; một object
+   luôn thức ≈ 11.059 GB-s/ngày, sát trần 13.000).
+2. **Đừng đổi hình dạng `/stats`** — đổi là phải sửa web + bài kiểm + quản trị.
+3. **Đừng chuyển đường nào khác sang DO mà bỏ đường lùi** — mọi hàm phải đi qua
+   một cửa duy nhất, thiếu binding thì về KV.
+
+Kiểm: `node tests/t_stats_do.mjs` (61 mục, chạy lớp `StatsHub` thật trên
+`node:sqlite`) — gồm cả ca **DO chết** và ca **nhập dữ liệu cũ không nhân đôi,
+trung bình sao không tụt**.
+
 ## 0a0. Bản 1.28.4 — “phần 3”: giảm nhu cầu ghi ngay ở trình duyệt
 
 Ba thay đổi, **không đụng giao diện** (số trên nút vẫn đổi ngay khi bấm):
@@ -255,7 +306,7 @@ Cố ý **KHÔNG** làm: tách mỗi bình luận thành một khoá `cmt:<slug>
 không giảm (vẫn 1 lượt/câu) mà đọc thì phải `LIST` theo tiền tố — hạn mức LIST
 chỉ 1.000/ngày so với 100.000 đọc, nên đây là đổi một chỗ đau lấy một chỗ đau hơn.
 
-## 0. Deploy bản 1.28.4 — CMS cũ + Worker community riêng
+## 0. Deploy bản 1.29.0 — CMS cũ + Worker community riêng
 
 Bản 1.25.2 là bản **giảm hạn mức KV** — chỉ đổi mã Worker, không đổi giao diện,
 không cần biến mới, không cần migration. Bốn chỗ đốt hạn mức đã sửa:
@@ -309,7 +360,7 @@ npx wrangler d1 migrations apply ssochuz-community --remote
 npx wrangler deploy
 ```
 
-CMS `/api/health` vẫn trả `"version": "1.28.4"` (bản này: `1.28.4`); Community Worker `https://ssochuz-community.<account-subdomain>.workers.dev/api/health` phải có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. Reaction summary kiểm tra qua Worker mới:
+CMS `/api/health` vẫn trả `"version": "1.29.0"` (bản này: `1.29.0`); Community Worker `https://ssochuz-community.<account-subdomain>.workers.dev/api/health` phải có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. Reaction summary kiểm tra qua Worker mới:
 
 ```bash
 curl -i -X POST https://ssochuz-community.<account-subdomain>.workers.dev/api/community/reactions \

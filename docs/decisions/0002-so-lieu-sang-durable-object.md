@@ -1,6 +1,8 @@
 # 0002 — Đưa số liệu (lượt đọc / phiếu / bình luận) sang Durable Object SQLite
 
-Ngày: **2026-12-10**. Trạng thái: **đề xuất** (chưa làm, chờ chủ trang quyết).
+Ngày: **2026-12-10**. Cập nhật: **2026-12-16** — **ĐÃ LÀM (bản 1.29.0)**.
+Trạng thái: **đã bật**, có đường lùi bằng cấu hình (xem §8). Bài kiểm:
+`tests/t_stats_do.mjs` (61 mục, chạy lớp thật trên `node:sqlite`).
 
 ## 1. Câu hỏi
 
@@ -87,8 +89,13 @@ và bật DO là một thay đổi cấu hình, không phải một lần "big b
 
 ## 7. Hướng dẫn bật (đã trích sẵn mã — 16/12/2026)
 
-`worker/stats-hub.js` **đã có** lớp `StatsHub` (schema SQLite + giao thức JSON),
-nhưng **chưa nối vào Worker và chưa có binding**: `worker/cms.js` không import
+> ⚠ **Mục này là bản KẾ HOẠCH lúc chưa bật.** Bản 1.29.0 đã làm xong và đã bật
+> sẵn — đọc **§8** để biết cái gì khác với kế hoạch dưới đây. Giữ nguyên mục này
+> vì nó ghi lại lý do và thứ tự, để lần sau chuyển nhóm khác (book, ảnh, log)
+> thì có mẫu mà theo.
+
+Lúc viết mục này: `worker/stats-hub.js` **đã có** lớp `StatsHub` (schema SQLite +
+giao thức JSON), nhưng **chưa nối vào Worker và chưa có binding**: `worker/cms.js` không import
 tệp đó, `wrangler.toml` không khai báo DO. Bật là 4 bước, làm được từng bước và
 lùi được bất cứ lúc nào (bỏ binding ⇒ về KV ngay, không mất dữ liệu KV).
 
@@ -174,3 +181,35 @@ Gọi `POST /import` của DO với `{ stats, comments }`; nó trả
 Số liệu thật hiện nay (bench, một “ngày” mô phỏng): **53 ghi / 307 đọc**. Sau
 khi đã gộp lô ở 1.28.3–1.28.4, chỗ còn đau là **bình luận** (1 ghi/câu) và
 **đánh giá sao** (1 ghi/người/lần) — hai thứ đó nằm ở bước 3 bảng trên.
+
+## 8. Đã làm gì (1.29.0) — và ba chỗ khác với bản đề xuất
+
+Bản đề xuất ở §7 nói “làm từng nhóm, mỗi nhóm một PR”. Thực tế chủ trang chọn
+**gộp một đợt** vì nó chỉ là *một* lần deploy và mọi nhóm dùng chung một cửa
+`soLieuHub()`. Đã chuyển **cả bốn nhóm cùng lúc**: lượt xem · phiếu · sao ·
+bình luận, cộng dọn dẹp định kỳ trong cron.
+
+Ba chỗ bản nháp ban đầu SAI, đã sửa — đừng làm lại:
+
+1. **Không đệm trong RAM của DO.** Bản nháp đệm lượt xem rồi chốt bằng alarm
+   2 phút. Object **ngủ được giữa hai request** (đó là cách tiết kiệm GB-s), ngủ
+   là RAM mất ⇒ bốc hơi lượt xem. Nay mỗi request ghi thẳng vài dòng SQL.
+2. **Không có alarm.** Không còn gì để chốt thì hẹn giờ chỉ làm object thức vô
+   ích (mỗi lần thức là GB-s; một object luôn thức ≈ 11.059 GB-s/ngày so với
+   trần 13.000). Việc dọn dữ liệu cũ (>90 ngày) chạy trong **cron 10 phút** của
+   Worker — nhịp đã có sẵn, không cần đánh thức thêm.
+3. **Điểm sao cũ không dựng lại được từng người.** KV chỉ giữ `{sum, n}` gộp cả
+   bộ, nên nhập dữ liệu cũ mà chỉ ghi bảng `rating` thì trung bình **tụt** (ví
+   dụ 14/4 = 3.5 biến thành 5/1 = 5.0). Nay có bảng `rating_base` giữ phần chẹt
+   lại; bài kiểm `t_stats_do.mjs` khoá đúng ca này.
+
+Thêm hai endpoint quản trị (bản đề xuất chỉ ghi tên):
+
+- `GET  /api/admin/do-health` — binding có sống, schema, số dòng, hoặc nói rõ
+  “chưa bật” / “có binding nhưng DO không trả lời”.
+- `POST /api/admin/import-to-do` — chép `stats` + `rateagg` (cả `u`: điểm từng
+  người) + mọi `cmt:<slug>` từ KV sang DO. **Không xoá gì trong KV**, chạy lại
+  không nhân đôi (bài kiểm khoá).
+
+`/api/health` nay có `stats.store` = `do` | `kv` và `stats.doLastOk` — nhìn một
+dòng là biết số liệu đang ở đâu, khỏi phải đoán sau khi deploy.
