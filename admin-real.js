@@ -4057,7 +4057,9 @@
     'insert-image': function () {
       closeInsertMenu();
       ensureEditingMode();
-      var img = $('[data-role="chapter-image"]');
+      /* D.querySelector — $ không tồn tại ở scope admin-real (ReferenceError
+         từng làm nút "đơ"; fail() chỉ hiện toast nên test khó bắt) */
+      var img = D.querySelector('[data-role="chapter-image"]');
       if (img) img.click();
     },
     'insert-image-url': function () {
@@ -4451,9 +4453,9 @@
         '<div class="ed-menu" id="insertMenu" hidden role="menu">' +
           '<button class="btn sm" type="button" role="menuitem" data-act="insert-image">' + window.icon('image', 's') + 'Ảnh từ máy</button>' +
           '<button class="btn sm" type="button" role="menuitem" data-act="insert-image-url">' + window.icon('external', 's') + 'Ảnh từ link</button>' +
-          '<button class="btn sm" type="button" role="menuitem" data-act="insert-separator">' + window.icon('separator', 's') + 'Ngăn cách</button>' +
         '</div>' +
       '</span>' +
+      '<button class="btn sm" type="button" data-act="insert-separator" data-tip="Chèn dấu ngăn cách cảnh (─── ✦ ───)" aria-label="Chèn dấu ngăn cách nội dung">' + window.icon('separator', 's') + 'Ngăn cách</button>' +
       '<span class="grow"></span>' +
       '<button class="btn icon sm" type="button" data-act="find-toggle" data-tip="Tìm / thay thế trong bài" aria-label="Mở ô tìm trong bài">' + window.icon('search', 's') + '</button>' +
       '<span id="findBar" hidden style="display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap">' +
