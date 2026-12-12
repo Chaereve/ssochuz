@@ -439,13 +439,17 @@
        2 hàng tab, trông như hỏng. Nói rõ ở phụ đề cạnh tiêu đề (#rankSummary,
        .sr-only nên đây là chỗ DUY NHẤT đọc được lý do — không bịa con số nào và
        không chèn chữ vào #rank, bài kiểm t_ranking canh đúng chỗ đó). */
+    var stale = !!(CZ._memo.stats && CZ._memo.stats.stale);
     $('#rankSummary').textContent = on
-      ? (rankMode === 'views' ? 'Lượt đọc' : 'Lượt thích') + ' · ' + tabs.find(function (t) { return t.k === rankBy; }).l
+      ? (rankMode === 'views' ? 'Lượt đọc ước tính theo thiết bị/ngày' : 'Lượt thích') +
+        ' · ' + tabs.find(function (t) { return t.k === rankBy; }).l + (stale ? ' · Số liệu lưu tạm' : '')
       : 'Chưa có số liệu để xếp hạng';
     var peak = rows.length ? rows[0].score : 0;
     /* Không có số liệu thì KHÔNG bịa gì trong #rank (bài kiểm canh đúng chỗ này);
-       trạng thái “chưa có số” nói ở phụ đề cạnh tiêu đề. */
-    $('#rank').innerHTML = rows.map(function (row, i) {
+       trạng thái “chưa có số” nói ở phụ đề cạnh tiêu đề. Nếu đang dùng cache do
+       Worker lỗi, báo rõ để không khiến người đọc tưởng đây là số vừa cập nhật. */
+    var staleNote = stale ? '<p class="empty rank-stale" role="status">Số liệu lưu tạm · máy chủ chưa phản hồi.</p>' : '';
+    $('#rank').innerHTML = staleNote + (rows.map(function (row, i) {
       var n = row.n, ratio = peak ? Math.max(.12, row.score / peak) : 0;
       return '<a class="rank" href="' + esc(CZ.storyURL(n.slug)) + '" style="--d:' + (i * 55) + 'ms;--w:' + ratio.toFixed(3) + '">' +
         '<span class="n' + (i < 3 ? ' top t' + (i + 1) : '') + '">' + (i + 1) + '</span>' +
@@ -453,7 +457,7 @@
         (CZ.coverSrc(n) ? '<img src="' + esc(CZ.coverSrc(n)) + '"' + CZ.coverFB(n, CZ.coverSrc(n)) + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') + '</span>' +
         '<span class="tt"><b>' + esc(n.title) + '</b><span>' + esc(n.author || n.couple || '') + '</span></span>' +
         '<span class="v"><b>' + num(row.score) + '</b>' + (rankMode === 'views' ? ' lượt đọc' : ' lượt thích') + '</span><i class="bar" aria-hidden="true"></i></a>';
-    }).join('') || (on ? '<p class="empty">Chưa có hoạt động trong khoảng thời gian này.</p>' : '');
+    }).join('') || (on ? '<p class="empty">Chưa có hoạt động trong khoảng thời gian này.</p>' : ''));
     renderRecommended();
     if (CZ.inkAll) CZ.inkAll();
   }

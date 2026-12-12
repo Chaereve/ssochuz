@@ -113,6 +113,10 @@ function makeApi(log, votes) {
     text: acts ? (acts.querySelector('.chip') || {}).textContent : '',
     likeBtn: acts ? (acts.querySelector('#actLike span') || {}).textContent : ''
   };
+  st.win.CZ._memo.stats.stale = true; st.win.CZ.notifyStats(); await wait(100);
+  out.readerStaleVisible = /Số liệu lưu tạm/.test(acts.textContent);
+  out.readerViewDefinition = /ước tính theo mã trình duyệt/.test((acts.querySelector('#rdViews') || {}).title || '');
+  st.win.CZ._memo.stats.stale = false; st.win.CZ.notifyStats(); await wait(100);
   out.goiApiView = log2.filter(u => u.startsWith('POST /api/view')).length;
   out.viewCoVid = log2.some(u => /view: third-person vid=có/.test(u));
 
@@ -137,6 +141,8 @@ function makeApi(log, votes) {
     errors: old.errors.slice(0, 3)
   };
 
+  if (!out.readerStaleVisible) throw new Error('Số liệu cũ khi Worker lỗi phải có nhãn nhìn thấy được trong trang đọc.');
+  if (!out.readerViewDefinition) throw new Error('Lượt đọc phải giải thích cách đếm theo mã trình duyệt/ngày.');
   console.log(JSON.stringify(out, null, 1));
   const bad = p.errors.length + st.errors.length + old.errors.length;
   console.log(bad ? 'CÒN ' + bad + ' LỖI JS' : 'Không lỗi JS nào');

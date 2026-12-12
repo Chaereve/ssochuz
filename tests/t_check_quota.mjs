@@ -20,6 +20,7 @@
    ========================================================================== */
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -200,50 +201,77 @@ if (fs.existsSync(chMan)) {
 } else {
   ok(false, 'thiếu src/shared/chapters-manifest.json — cz-story.js import tệp này, thiếu là build hỏng');
 }
-/* So với phép đếm ĐỘC LẬP trên registry (không dùng lại hàm của công cụ): nếu
-   công cụ quên nhận diện Supabase thì cả hai đầu cùng về 0 và phép so "hai đầu
-   bằng nhau" vẫn xanh — đúng loại đột biến đã lọt một lần. */
-const sbIndep = new Set();
+/* Tách URL nguồn còn lưu trong dữ liệu khỏi URL người đọc thực sự phải tải.
+   Phép đếm độc lập trên registry chỉ kiểm số URL tham chiếu; sau đó kiểm riêng
+   trạng thái mirror (manifest + tệp tồn tại) để không báo egress giả. */
+const sbIndep = new Set(), sbUrlsIndep = new Set();
 for (const b of (reg.lib || [])) {
   for (const k of ['thumb', 'slide', 'cover', 'cover_image_url']) {
-    if (/supabase\.co/i.test(String(b[k] || ''))) sbIndep.add(b.slug);
+    const u = String(b[k] || '');
+    if (/supabase\.co/i.test(u)) { sbIndep.add(b.slug); sbUrlsIndep.add(u); }
   }
 }
-ok(local.imageUrls.supabaseBooks.length === sbIndep.size,
-  `số bộ còn ảnh ở Supabase phải khớp phép đếm độc lập trên registry (${sbIndep.size}), nhận: ${local.imageUrls.supabaseBooks.length}`);
-if (sbIndep.size) {
-  ok(local.imageUrls.supabase > 0, 'registry còn URL Supabase thì công cụ KHÔNG được báo 0 (đã từng lọt: đếm 0 mà vẫn xanh)');
-  ok([...sbIndep].every((s2) => local.imageUrls.supabaseBooks.includes(s2)), 'phải nêu đúng slug của mọi bộ còn ảnh Supabase');
-}
-ok(Array.isArray(local.imageUrls.supabaseBooks), 'phải có danh sách slug còn ảnh Supabase để biết chạy lô mirror nào');
+ok(local.imageUrls.supabaseReferenceBooks.length === sbIndep.size,
+  `số bộ có URL nguồn Supabase phải khớp registry (${sbIndep.size}), nhận: ${local.imageUrls.supabaseReferenceBooks.length}`);
+ok(local.imageUrls.supabaseReferences === sbUrlsIndep.size,
+  `số URL nguồn Supabase phải khớp registry (${sbUrlsIndep.size}), nhận: ${local.imageUrls.supabaseReferences}`);
+ok(Array.isArray(local.imageUrls.supabaseBooks), 'phải trả danh sách bộ còn thiếu bản mirror');
+ok(local.imageUrls.supabase === 0 && local.imageUrls.supabaseBooks.length === 0,
+  'URL gốc còn trong registry nhưng đã có manifest + tệp Pages không được báo là còn egress');
+ok(local.imageUrls.mirroredSupabase === sbUrlsIndep.size,
+  'mọi URL Supabase hiện tại phải được tính là mirror hoàn chỉnh nếu manifest và tệp đều có');
 
-/* ---------- A3. ẢNH TRONG CHƯƠNG: registry chỉ là nửa câu chuyện ---------- *
- * Bản đầu của công cụ chỉ đếm registry. Ngay khi bìa đã mirror xong, nó in
- * "0 còn trỏ Supabase" — trong khi HTML chương vẫn trỏ thẳng Supabase, tức là
- * egress vẫn chảy đúng chỗ tốn tiền nhất. Phép đếm ở đây là ĐỘC LẬP: quét
- * thẳng data/book/*.json, không dùng lại hàm của công cụ. */
-const chapIndep = { urls: 0, books: [] };
+/* ẢNH CHƯƠNG: URL gốc có thể còn trong JSON; chỉ ảnh src chưa có mirror mới
+   được tính là tải trực tiếp. */
+const chapIndep = new Set();
 for (const f of fs.readdirSync(path.join(ROOT, 'data', 'book'))) {
   if (!f.endsWith('.json')) continue;
-  const raw = fs.readFileSync(path.join(ROOT, 'data', 'book', f), 'utf8');
-  const hits = new Set(raw.match(/https?:\/\/[^"'\s\\)<>]*supabase\.co[^"'\s\\)<>]*/gi) || []);
-  if (hits.size) { chapIndep.urls += hits.size; chapIndep.books.push(f.replace(/\.json$/, '')); }
+  const b = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'book', f), 'utf8'));
+  for (const ch of b.chapters || []) {
+    const html = String(ch.html || '');
+    for (const m of html.matchAll(/<img\b[^>]*?\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
+      const u = String(m[1] || m[2] || '').replace(/&amp;/g, '&');
+      if (/^https?:\/\//i.test(u) && /supabase\.co/i.test(u)) chapIndep.add(u);
+    }
+  }
 }
-ok(typeof local.chapterImagesSupabase === 'number', 'measureLocal() phải trả chapterImagesSupabase (số ảnh chương còn trỏ Supabase)');
-ok(local.chapterImagesSupabase === chapIndep.urls,
-  `số ảnh chương còn trỏ Supabase phải khớp phép quét độc lập data/book (${chapIndep.urls}), nhận: ${local.chapterImagesSupabase}`);
-ok(local.chapterImagesBooks.length === chapIndep.books.length,
-  `số BỘ có ảnh chương trỏ Supabase phải khớp (${chapIndep.books.length}), nhận: ${local.chapterImagesBooks.length}`);
-if (chapIndep.books.length) {
-  ok(local.chapterImagesBooks.every((x) => chapIndep.books.includes(x.slug)),
-    'phải nêu đúng slug của bộ có ảnh chương trỏ Supabase');
+ok(local.chapterImagesSupabaseReferences === chapIndep.size,
+  `số URL ảnh chương nguồn phải khớp HTML (${chapIndep.size}), nhận: ${local.chapterImagesSupabaseReferences}`);
+ok(local.chapterImagesSupabase === 0 && local.chapterImagesBooks.length === 0,
+  'URL ảnh chương đã mirror (manifest + tệp) không được báo là còn egress');
+ok(local.chapterImagesMirrored === chapIndep.size,
+  'mọi ảnh chương Supabase hiện tại phải được tính là mirror hoàn chỉnh');
+
+/* Fixture regression: manifest đơn lẻ không đủ nếu tệp bị thiếu; trong trường
+   hợp đó ứng dụng rơi về URL nguồn và công cụ phải cảnh báo đúng 1 URL. */
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'check-quota-mirror-'));
+  try {
+    const cover = 'https://project.supabase.co/storage/v1/object/public/covers/cover.webp';
+    const chapter = 'https://project.supabase.co/storage/v1/object/public/images/chapter.webp';
+    const key = (url) => {
+      let h = 0x811c9dc5;
+      for (const b of new TextEncoder().encode(url)) h = Math.imul(h ^ b, 0x01000193) >>> 0;
+      return ('0000000' + h.toString(16)).slice(-8);
+    };
+    const dirs = ['data/book', 'src/shared', 'assets/covers', 'assets/chapters'];
+    for (const d of dirs) fs.mkdirSync(path.join(tmp, d), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'data/registry.json'), JSON.stringify({ lib: [{ slug: 'fixture', thumb: cover }] }));
+    fs.writeFileSync(path.join(tmp, 'data/book/fixture.json'), JSON.stringify({ chapters: [{ html: `<img src="${chapter}">` }] }));
+    fs.writeFileSync(path.join(tmp, 'src/shared/covers-manifest.json'), JSON.stringify({ keys: [key(cover)] }));
+    fs.writeFileSync(path.join(tmp, 'src/shared/chapters-manifest.json'), JSON.stringify({ keys: [key(chapter)] }));
+    fs.writeFileSync(path.join(tmp, 'assets/covers', key(cover) + '.webp'), 'cover');
+    fs.writeFileSync(path.join(tmp, 'assets/chapters', key(chapter) + '.webp'), 'chapter');
+    let fixture = measureLocal(tmp);
+    ok(fixture.imageUrls.supabase === 0 && fixture.chapterImagesSupabase === 0,
+      'fixture có manifest + tệp cho cả hai loại ảnh thì không có egress Supabase');
+    fs.unlinkSync(path.join(tmp, 'assets/covers', key(cover) + '.webp'));
+    fs.unlinkSync(path.join(tmp, 'assets/chapters', key(chapter) + '.webp'));
+    fixture = measureLocal(tmp);
+    ok(fixture.imageUrls.supabase === 1 && fixture.chapterImagesSupabase === 1,
+      'thiếu tệp dù manifest còn phải bị tính là fallback/egress');
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
-/* Ca "đã sạch": một bộ không có URL Supabase KHÔNG được xuất hiện trong danh sách. */
-ok(local.chapterImagesBooks.every((x) => x.urls > 0), 'không được liệt kê bộ có 0 ảnh Supabase (báo động giả)');
-/* Đột biến hay lọt: quét nhầm MỌI link http thành "Supabase" ⇒ số phồng lên hàng
-   nghìn và người vận hành tưởng phải chạy hàng trăm lô. Chặn bằng trần thực tế. */
-ok(local.chapterImagesSupabase < 100,
-  'ảnh chương Supabase phải là con số thật (~3), không phải "mọi ảnh ngoài": ' + local.chapterImagesSupabase);
 
 /* ---------- C2. MÃ TÀI KHOẢN: đọc từ wrangler.toml, không bắt chủ trang tự khai ---------- *
  * `wrangler deploy` thay TOÀN BỘ biến thường bằng khối [vars] ⇒ mã tài khoản đặt

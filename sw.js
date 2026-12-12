@@ -52,7 +52,10 @@
    cz.css đổi ⇒ ?v= cz.css + cz-reader.css đổi theo (t_css_split khoá hai ?v=
    này bằng nhau). KHÔNG quên bước này: thiếu nó thì trình duyệt giữ cz.css cũ
    trong kho SW và chủ trang mở lên vẫn thấy y nguyên bản lỗi. */
-var CZ_SW_VER = '20261211g1';
+/* 12/12/2026: Ranking báo số liệu lưu tạm khi Worker chưa phản hồi, và trang đọc
+   giải thích rõ cách đếm lượt đọc. Đổi hai URL script + shell để người dùng PWA
+   không bị kẹt bundle cũ sau khi deploy. */
+var CZ_SW_VER = '20261212f1';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -86,9 +89,9 @@ var PRECACHE = [
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
   '/cz-reader.css?v=20261211g1',
   '/cz-app.js?v=20261211g1',
-  '/cz-home.js?v=20261206s1',
+  '/cz-home.js?v=20261212f1',
   '/cz-sched.js?v=20261206s1',
-  '/cz-story.js?v=20261205z7',
+  '/cz-story.js?v=20261212f1',
   '/cz-people.js?v=20261201p1',
   '/cz-genres.js?v=20261211g1',
   '/cz-config.js?v=20261012n',

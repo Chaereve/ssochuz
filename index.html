@@ -75,10 +75,10 @@
             </div>
             <!-- Vùng thông báo ngắn (ARIA APG “live region”: đặt live region ở
                  CÂU TRẠNG THÁI, không đặt lên cả một danh sách). #rankSummary là
-                 sr-only và đã được cz-home.js cập nhật đúng một câu (“Lượt đọc ·
-                 Tháng” / “Chưa có số liệu để xếp hạng”), nên đây là nơi duy nhất
+                 sr-only và được cz-home.js cập nhật đúng câu trạng thái, gồm cả
+                 nhãn dữ liệu lưu tạm khi Worker chưa phản hồi. Đây là nơi duy nhất
                  cần aria-live. -->
-            <h3 id="rankSummary" class="sr-only" aria-live="polite">Lượt đọc · Tháng</h3>
+            <h3 id="rankSummary" class="sr-only" aria-live="polite">Lượt đọc ước tính theo thiết bị/ngày · Tháng</h3>
             <!-- hai mốc vẽ sẵn trong HTML (vòng 17b: Tháng + Tất cả, bỏ Ngày/Tuần):
                  renderRank thay lại y hệt, nhưng có sẵn từ khung đầu nên đầu mục
                  không cao lên sau khi JS chạy -->
@@ -218,7 +218,7 @@
 <script src="/cz-auth.js?v=20261201a1"></script>
 <script src="/cz-personal.js?v=20261013notif1"></script>
 <script src="/cz-hero.js?v=20261029perf1"></script>
-<script src="/cz-home.js?v=20261206s1"></script>
+<script src="/cz-home.js?v=20261212f1"></script>
 <!-- Lịch ra chương: tách khỏi cz-home.js 06/12/2026 (tệp cũ chạm 99% trần).
      Phải nạp NGAY SAU cz-home.js: cz-home.js gọi CZ.renderSched khi có lịch. -->
 <script src="/cz-sched.js?v=20261206s1"></script>

@@ -28,6 +28,12 @@ const J = body => Promise.resolve({ok:true,json:async()=>body,text:async()=>JSON
   assert.equal(p.doc.querySelectorAll('#rankTabs [aria-pressed="true"]').length,1);
   assert.equal(p.doc.activeElement.dataset.k,period);
  }
+ /* Cache fallback must be obvious to both screen-reader and sighted users. */
+ p.win.CZ._memo.stats.stale = true; p.win.CZ.notifyStats();
+ assert.match(p.doc.querySelector('#rankSummary').textContent, /Số liệu lưu tạm/);
+ assert.match(p.doc.querySelector('#rank').textContent, /Số liệu lưu tạm/);
+ p.win.CZ._memo.stats.stale = false; p.win.CZ.notifyStats();
+ assert.doesNotMatch(p.doc.querySelector('#rank').textContent, /Số liệu lưu tạm/);
  /* r120: “Đáng xem” là một dải RIÊNG dưới Ranking (không còn chung khung hai cột),
     nhưng vẫn giữ nhịp hàng và tối đa 5 dòng; điểm ★ (+ số đánh giá) ở cột phải. */
  const cards=[...p.doc.querySelectorAll('#worthRail .wrank')];

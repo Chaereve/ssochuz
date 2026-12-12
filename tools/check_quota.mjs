@@ -50,6 +50,8 @@
    ========================================================================== */
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { coverKey } from '../src/shared/cover-mirror.js';
+import { imageKey, remoteImageSrcs } from '../src/shared/static-images.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -165,49 +167,87 @@ export function measureLocal(root = ROOT) {
     try { deployFiles = walk(root); } catch (e2) { deployFiles = null; }
   }
 
-  /* Z7 (05/12/2026): ảnh chương cũng đi đường TỆP TĨNH như bìa. Đếm riêng để
-     người vận hành thấy ngay "còn bao nhiêu ảnh chưa có tệp" thay vì đoán. */
+  /* Đo ảnh Supabase mà trình duyệt CÒN PHẢI TẢI TỪ NGUỒN GỐC, không đếm URL
+     gốc còn nằm trong registry/HTML: coverSrc() và staticImgs() có thể đổi chúng
+     sang bản Pages. Chỉ coi là đã mirror khi cả manifest LẪN tệp thật đều tồn tại;
+     nếu thiếu một trong hai, trình duyệt sẽ rơi về URL gốc và vẫn phát sinh egress. */
+  const coverDir = path.join(root, 'assets', 'covers');
+  const chapterDir = path.join(root, 'assets', 'chapters');
   let chapterMirrored = 0;
+  const chapterKeys = new Set();
   try {
     const m = JSON.parse(readFileSync(path.join(root, 'src', 'shared', 'chapters-manifest.json'), 'utf8'));
-    /* keys = ảnh đã có TỆP; đếm tệp thật là phép đo độc lập, bài kiểm so hai đầu. */
-    chapterMirrored = Array.isArray(m.keys) ? m.keys.length : 0;
+    const keys = Array.isArray(m.keys) ? m.keys : [];
+    chapterMirrored = keys.length;
+    keys.forEach((k) => chapterKeys.add(k));
   } catch (e) { /* chưa chạy mirror ảnh chương */ }
-  const chapFiles = dirSize(path.join(root, 'assets', 'chapters'));
+  const chapFiles = dirSize(chapterDir);
 
-  /* ẢNH TRONG CHƯƠNG — bìa trong registry chỉ là MỘT nửa câu chuyện.
-     Bản đầu của công cụ này chỉ đếm registry, nên nó báo "0 ảnh Supabase" ngay
-     sau khi đã mirror bìa, trong khi trong data/book/*.json vẫn còn HTML chương
-     trỏ thẳng Supabase. Bài học: đếm đúng thứ người đọc THẬT SỰ tải. */
-  const chapSb = [];
+  const isCoverMirrored = (url) => {
+    const key = coverKey(url);
+    return mirroredKeys.has(key) && existsSync(path.join(coverDir, key + '.webp'));
+  };
+  const isChapterMirrored = (url) => {
+    const key = imageKey(url);
+    return chapterKeys.has(key) && existsSync(path.join(chapterDir, key + '.webp'));
+  };
+
+  /* Chỉ xét URL src của thẻ img, đúng thứ trình duyệt tải; URL gốc vẫn có thể
+     nằm trong JSON nhưng không phát sinh egress nếu đã map sang tệp Pages. */
+  const chapterSupabaseRefs = new Set();
+  const chapterSupabaseMissing = new Map();
   for (const f of bookFiles) {
-    let raw = '';
-    try { raw = readFileSync(path.join(bookDir, f), 'utf8'); } catch (e) { continue; }
+    let book;
+    try { book = JSON.parse(readFileSync(path.join(bookDir, f), 'utf8')); } catch (e) { continue; }
+    const slug = f.replace(/\.json$/, '');
     const hits = new Set();
-    const re = /https?:\/\/[^"'\s\\)<>]*supabase\.co[^"'\s\\)<>]*/gi;
-    let mm;
-    while ((mm = re.exec(raw))) hits.add(mm[0]);
-    if (hits.size) chapSb.push({ slug: f.replace(/\.json$/, ''), urls: hits.size });
+    for (const ch of (book.chapters || book.ch || [])) {
+      for (const url of remoteImageSrcs(ch && ch.html || '')) {
+        if (!/supabase\.co/i.test(url)) continue;
+        chapterSupabaseRefs.add(url);
+        if (!isChapterMirrored(url)) hits.add(url);
+      }
+    }
+    if (hits.size) chapterSupabaseMissing.set(slug, hits);
   }
+  const chapSb = [...chapterSupabaseMissing].map(([slug, hits]) => ({ slug, urls: hits.size }));
 
-  const urls = { supabase: 0, external: 0, local: 0, supabaseBooks: [] };
+  const urls = {
+    supabase: 0, supabaseReferences: 0, mirroredSupabase: 0,
+    external: 0, local: 0, supabaseBooks: [], supabaseReferenceBooks: [],
+  };
   const seen = new Set();
+  const seenSupabase = new Set();
+  const seenMirroredSupabase = new Set();
   for (const b of lib) {
-    let hasSb = false;
+    let hasRef = false, hasMissingMirror = false;
     for (const k of ['thumb', 'slide', 'cover', 'cover_image_url']) {
       const v = String(b[k] || '').trim();
-      if (!v || seen.has(v)) continue;
-      seen.add(v);
-      if (/supabase\.co/i.test(v)) { urls.supabase++; hasSb = true; if (urls.supabaseBooks.indexOf(b.slug) < 0) urls.supabaseBooks.push(b.slug); }
-      else if (/^https?:/i.test(v)) urls.external++;
-      else urls.local++;
+      if (!v) continue;
+      if (/supabase\.co/i.test(v)) {
+        hasRef = true;
+        if (!seenSupabase.has(v)) { seenSupabase.add(v); urls.supabaseReferences++; }
+        if (isCoverMirrored(v)) {
+          if (!seenMirroredSupabase.has(v)) { seenMirroredSupabase.add(v); urls.mirroredSupabase++; }
+        } else {
+          hasMissingMirror = true;
+          if (!seen.has(v)) { seen.add(v); urls.supabase++; }
+        }
+      } else if (!seen.has(v)) {
+        seen.add(v);
+        if (/^https?:/i.test(v)) urls.external++;
+        else urls.local++;
+      }
     }
-    if (hasSb && urls.supabaseBooks.indexOf(b.slug) < 0) urls.supabaseBooks.push(b.slug);
+    if (hasRef) urls.supabaseReferenceBooks.push(b.slug);
+    if (hasMissingMirror) urls.supabaseBooks.push(b.slug);
   }
 
   return {
     books: lib.length,
     chapterImagesSupabase: chapSb.reduce((a, x) => a + x.urls, 0),
+    chapterImagesSupabaseReferences: chapterSupabaseRefs.size,
+    chapterImagesMirrored: chapterSupabaseRefs.size - chapSb.reduce((a, x) => a + x.urls, 0),
     chapterImagesBooks: chapSb,
     chapters,
     bookFiles: bookFiles.length,
@@ -400,13 +440,15 @@ async function main() {
        khi chưa sao lưu ảnh nào. */
     console.log(`  Ảnh chương đã sao lưu: ${local.chapterFilesMirrored} ảnh · ${local.chapterFilesOnDisk} tệp trên đĩa (${fmt(local.chapterBytes)}) — Pages, băng thông $0`);
     const u = local.imageUrls;
-    console.log(`  URL ảnh: ${u.local} nội bộ · ${u.external} host ngoài · ${u.supabase} còn trỏ Supabase`);
-    if (u.supabase) {
-      const viDu = u.supabaseBooks.slice(0, 4).join(', ');
-      console.log(`  ↳ BÌA còn trỏ Supabase (${u.supabaseBooks.length} bộ: ${viDu}${u.supabaseBooks.length > 4 ? '…' : ''}) ⇒ mỗi lượt xem đi qua Supabase (egress).`);
+    console.log(`  URL ảnh chưa mirror: ${u.local} nội bộ · ${u.external} host ngoài · ${u.supabase} URL còn tải trực tiếp từ Supabase`);
+    if (u.supabaseReferences) {
+      console.log(`  ↳ Bìa: ${u.supabaseReferences} URL gốc trỏ Supabase; ${u.mirroredSupabase} đã được thay bằng tệp Pages; ${u.supabase} còn thiếu bản mirror.`);
+    }
+    if (local.chapterImagesSupabaseReferences) {
+      console.log(`  ↳ Ảnh chương: ${local.chapterImagesSupabaseReferences} URL gốc trỏ Supabase; ${local.chapterImagesMirrored} đã được thay bằng tệp Pages; ${local.chapterImagesSupabase} còn thiếu bản mirror.`);
     }
     if (local.chapterImagesSupabase) {
-      console.log(`  ↳ ẢNH CHƯƠNG còn trỏ Supabase: ${local.chapterImagesSupabase} URL trong ${local.chapterImagesBooks.length} bộ (${local.chapterImagesBooks.map((x) => x.slug).join(', ')})`);
+      console.log(`     Bộ còn ảnh chương tải trực tiếp: ${local.chapterImagesBooks.map((x) => x.slug).join(', ')}`);
       /* Hai chỗ KHÁC nhau và được xử lý khác nhau:
            · bản tĩnh trong repo (data/book/*.json) → chỉ là bản sao lưu; KHÔNG
              phải chỗ người đọc tải ảnh. Số URL này tự hết sau khi workflow
@@ -424,7 +466,7 @@ async function main() {
       console.log('    Muốn làm ngay: tab Actions → "Sao lưu ảnh về repo" → Run workflow.');
       console.log('    Chi tiết: docs/reports/ANH-TINH-TREN-PAGES-2026-12-05.md');
     } else {
-      console.log('  ✓ Không còn ảnh nào trỏ Supabase (bìa + ảnh chương).');
+      console.log('  ✓ Không còn ảnh nào phải tải trực tiếp từ Supabase (bìa + ảnh chương).');
     }
 
     if (!report.account) {
