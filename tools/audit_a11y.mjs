@@ -341,11 +341,32 @@ function gzipSize(relPath) {
          dạng lưới nút (thay bằng một dòng + lối sang Thư viện), rút chú
          thích, gộp câu ⇒ thêm thực tế 1,9 kB gzip cho cả tab mới và phần
          danh mục trong popup gợi ý thể loại. Trang ĐỌC không đổi.
-         08/12/2026 · 141 → 142 kB: khối “Số liệu: KV hay Durable Object” ở tab
-         Cài đặt (hai nút kiểm binding + chép dữ liệu cũ, câu giải thích
-         idempotent). Đã rút chú thích trong mockup/admin-real để bù; phần thêm
-         thực tế ~1 kB gzip. Trang ĐỌC không đổi. */
-      maxGzipKb: 142,
+        08/12/2026 · 141 → 142 kB: khối “Số liệu: KV hay Durable Object” ở tab
+        Cài đặt (hai nút kiểm binding + chép dữ liệu cũ, câu giải thích
+        idempotent). Đã rút chú thích trong mockup/admin-real để bù; phần thêm
+        thực tế ~1 kB gzip. Trang ĐỌC không đổi.
+        ------------------------------------------------------------------
+        11/12/2026 · 142 → 151 kB: chốt an toàn + xử lý cho trình soạn CHƯƠNG —
+        ghi nháp NGAY khi đóng/ẩn tab và khi rời tab đang gõ dở (pagehide +
+        snapshot trước khi dựng lại — trước đây autosave 550ms bắn sau khi
+        #editor đã biến mất ⇒ mất chữ), chặn bấm Lưu/Xuất bản/Thêm/Xoá lặp khi
+        PUT đang bay, cấm lưu Hẹn giờ thiếu mốc giờ (Worker treo chương chờ
+        vô hạn), dời/đổi khoá nháp theo index khi xoá/di chuyển/nhập thay thế,
+        “Nạp lại từ KV” đọc lại KV thật (trước đây chỉ chép từ RAM), Alt+↑/↓
+        đổi thứ tự (bấm lặp phím không đốt quota), bấm lọc chỉ dựng danh sách
+        (giữ #editor + focus), thêm/nhập chương tự bỏ lọc để thấy ngay, trả
+        focus + con trỏ về ô soạn sau khi Lưu, Enter ở ô Tên chương nhảy vào
+        soạn. Tính năng mới theo yêu cầu: nút Chèn liên kết + Gỡ liên kết,
+        Chèn ảnh từ link (validate http(s), XEM TRƯỚC trước khi chèn, chặn
+        javascript:), menu "Chèn" gộp ảnh máy/ảnh link/ngăn cách, ô Tìm +
+        Thay thế trong bài (Enter = match kế, Shift+Enter = match trước,
+        Escape dọn), Ctrl/Cmd+Enter = Xuất bản ngay, khóa nút khi PUT đang
+        bay, thẻ lỗi 403 "Worker từ chối quyền đọc" + Thử lại, nhân bản
+        chương (Nháp), bỏ nháp (xác nhận mạnh), số từ mỗi chương trong danh
+        sách, kéo-thả đổi thứ tự, dòng chú thích thu gọn. Đã TỐI ƯU trước
+        khi nới: rút chú thích + xoá 2 hàm chết (revertChapterBook,
+        voteBookLabel). Phần thêm thực tế ~9,7 kB gzip. Trang ĐỌC không đổi. */
+      maxGzipKb: 151,
     },
   };
   const payloadSummary = {};

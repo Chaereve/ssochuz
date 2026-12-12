@@ -19,9 +19,11 @@
        vào PHỤ — luôn có input type=file thật và bấm vào ảnh là mở trình chọn tệp
        (chú thích trên trang cũng viết “Bấm vào ảnh hoặc kéo tệp vào đây”).
 
-   Bàn biên tập KHÔNG có kéo-thả sắp xếp (admin-real.js và mockup nguồn đều 0
-   lần dragstart/dragover/draggable) — mục 8 khoá luôn điều đó, để ai muốn thêm
-   kéo-thả vào admin thì phải nghĩ tới 2.5.7 trước chứ không âm thầm thêm.
+   Bàn biên tập trước đây KHÔNG có kéo-thả sắp xếp (0 lần dragstart/dragover/
+   draggable) — mục 8 khoá điều đó. 11/12/2026: cho thêm kéo-thả chương theo
+   yêu cầu, mục 8 đổi thành cổng có điều kiện — chỉ bật khi chứng minh được
+   lối KHÔNG kéo song song (nút ↑/↓ trong hàng + phím Alt+↑/↓ + aria-label),
+   để không âm thầm thêm thao tác kéo mà quên 2.5.7.
 
    Bài này soát ở mức NGUỒN (regex), không cần trình duyệt: sandbox không có
    chromium nên mọi bài cần render thật đều không chạy được ở đây.
@@ -93,11 +95,28 @@ ok(/box\.addEventListener\('drop'/.test(space), 'ô thả ảnh mất handler dr
 ok(/cropAvatar: cropDialog/.test(auth), 'CZ_AUTH.cropAvatar không còn trỏ về cropDialog — có bản hộp cắt thứ hai ngoài tầm soát');
 ok(/CZ_AUTH\.cropAvatar\(/.test(space), 'My Space không gọi CZ_AUTH.cropAvatar — nghi tự dựng hộp cắt riêng');
 
-/* ---------- 8. bàn biên tập không có kéo-thả (nếu thêm thì phải có lối không-kéo) ---------- */
+/* ---------- 8. bàn biên tập: kéo-thả chỉ bật khi có lối KHÔNG kéo (2.5.7) ----------
+   11/12/2026: cho phép kéo-thả sắp xếp chương (yêu cầu chủ trì), nhưng chỉ khi
+   chứng minh được lối không-kéo song song: nút ↑/↓ trong hàng + phím Alt+↑/↓
+   (admin-real) và hàng chương mockup vẫn có nút di chuyển. */
 const DRAG = /dragstart|dragover|dragleave|draggable|dropzone/i;
 for (const f of ['admin-real.js', 'mockup/ssochuz-admin-mockup.html']) {
-  const hit = (read(f).match(new RegExp(DRAG.source, 'gi')) || []).length;
-  ok(hit === 0, f + ' xuất hiện ' + hit + ' chỗ kéo-thả — SC 2.5.7 đòi lối không-kéo, hãy bổ sung nút/phím trước khi bật');
+  const src = read(f);
+  const hit = (src.match(new RegExp(DRAG.source, 'gi')) || []).length;
+  if (hit === 0) continue;
+  if (f === 'admin-real.js') {
+    ok(/data-act="chapter-move"/.test(src),
+      'admin-real có kéo-thả nhưng mất nút ↑/↓ trong danh sách — lối không-kéo bị bỏ');
+    ok(/aria-label="Di chuyển lên"/.test(src) && /aria-label="Di chuyển xuống"/.test(src),
+      'nút ↑/↓ thiếu aria-label — trình đọc màn hình không biết đó là lối không-kéo');
+    ok(/e\.altKey/.test(src) && /ArrowDown/.test(src) && /ArrowUp/.test(src),
+      'admin-real có kéo-thả nhưng mất lối phím Alt+↑/↓ đổi thứ tự');
+    ok(/Kéo-thả|kéo-thả/.test(src),
+      'thiếu chú thích giải thích lối không-kéo bên cạnh code kéo-thả (người đến sau không biết 2.5.7 đã được xử lý)');
+  } else {
+    ok(/data-act="chapter-move"/.test(src),
+      'mockup có CSS kéo-thả nhưng hàng chương không còn nút di chuyển ↑/↓');
+  }
 }
 
 /* ---------- 9. bản build ở thư mục gốc phải theo kịp src ---------- */
@@ -110,7 +129,8 @@ const out = {
   checked: 'SC 2.5.7 Dragging Movements: hộp cắt ảnh đại diện có lối KHÔNG kéo (4 phím mũi tên'
     + ' + Shift, +/− thu phóng, 0/Home căn giữa, khung focus được, gợi ý có nói tới phím, kéo xong'
     + ' tự focus), thanh trượt + nút −/+ còn nguyên; ô thả ảnh My Space vẫn có input type=file và'
-    + ' bấm-để-chọn; hộp cắt chỉ một bản dùng chung; bàn biên tập 0 chỗ kéo-thả; bản build theo kịp src',
+    + ' bấm-để-chọn; hộp cắt chỉ một bản dùng chung; bàn biên tập có kéo-thả'
+    + ' chỉ khi đã có nút ↑/↓ + Alt+↑/↓ + aria-label (lối không-kéo); bản build theo kịp src',
 };
 console.log(JSON.stringify(out, null, 1));
 if (errors0.length) { errors0.forEach((e) => console.error('✗ ' + e)); process.exit(1); }

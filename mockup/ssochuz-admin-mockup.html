@@ -40,6 +40,8 @@
   /* 08/12/2026: bóng của drawer điện thoại — khai ở :root vì CSS của mockup không
      được dùng màu literal ngoài khối token (tools/check_homepage_css.mjs canh). */
   --sh-drawer:24px 0 48px -32px rgba(0,0,0,.9);
+  /* 11/12/2026: bóng menu "Chèn" trong trình soạn — cùng lý do với --sh-drawer */
+  --sh-menu:0 10px 26px rgba(0,0,0,.16);
   --bd:#332C25;          /* vạch tóc */
   --bd2:#4A4036;         /* viền hộp nổi: modal, popover, toast, ô bảng */
   /* WCAG 1.4.11 (Non-text Contrast, 3:1): đường biên dùng để NHẬN DIỆN một
@@ -276,6 +278,9 @@ ul,ol{margin:0;padding:0;list-style:none}
 .inp{width:100%;height:var(--h);padding:0 12px;border:1px solid var(--bd-ui);border-radius:var(--r6);background:var(--surf);color:var(--txt);font-size:13px}
 textarea.inp{height:auto;min-height:96px;padding:10px 12px;line-height:1.6;resize:vertical}
 .inp::placeholder{color:var(--dim);opacity:1}
+/* Placeholder khung soạn: #editor rỗng vẫn chứa <p><br></p> nên :empty không
+   khớp — thêm nhánh :has(); pointer-events:none để bấm chữ mờ đặt caret xuống đoạn. */
+#editor.inp:empty::before,#editor.inp:has(> p:only-child:empty)::before,#editor.inp:has(> p:only-child>br:only-child)::before{content:attr(data-placeholder);color:var(--dim);pointer-events:none}
 /* Bỏ `outline:none` của ô nhập: nó đè luật :focus-visible toàn cục (cùng đặc trưng
    nhưng viết sau) nên bàn phím Tab vào ô nhập KHÔNG có vòng focus nào — quầng
    --acc-soft cũ chỉ 1,22:1 trên --surf, tức vô hình. Nay vòng nét 2px --ring
@@ -427,9 +432,10 @@ select.inp{appearance:none;padding-right:32px;cursor:pointer}
 .list-item.cmt>[data-act=delete-comment]{grid-column:3;justify-self:stretch;width:100%}
 .list-item.q{display:grid;grid-template-columns:minmax(0,1fr) 88px;align-items:center;gap:12px}
 .list-item.q>.badge{grid-column:2;justify-self:start}
-.list-item.ch{display:grid;grid-template-columns:minmax(0,1fr) var(--h) var(--h) var(--h);align-items:center;gap:6px}
+.list-item.ch{display:grid;grid-template-columns:minmax(0,1fr) auto var(--h) var(--h) var(--h);align-items:center;gap:6px}
 .list-item.ch>[data-act=chapter-select]{width:100%}
 .list-item.ch>.btn.icon{width:100%}
+.list-item.ch>.ch-meta{display:flex;gap:4px;align-items:center;justify-content:flex-end;min-width:0;flex-wrap:wrap}
 @media (max-width:600px){
   /* hẹp: chữ chiếm cả hàng, badge + nút xuống dưới, không tràn ngang */
   .list-item.rep{grid-template-columns:minmax(0,1fr) auto;gap:8px}
@@ -660,6 +666,14 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
 .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .toolbar .search{flex:1 1 220px;max-width:340px}
 .toolbar .sel{flex:0 1 180px}
+.ed-menu-wrap{position:relative;display:inline-flex}
+.ed-menu{position:absolute;top:calc(100% + 4px);left:0;z-index:40;min-width:190px;padding:6px;border:1px solid var(--bd);border-radius:var(--r8);background:var(--surf);box-shadow:var(--sh-menu);display:flex;flex-direction:column;gap:4px}
+.ed-menu .btn{justify-content:flex-start;width:100%}
+.list-item.ch[draggable="true"]{cursor:grab}
+.list-item.ch[draggable="true"]:active{cursor:grabbing}
+.list-item.ch.drag-over{outline:2px dashed var(--acc);outline-offset:-2px}
+.list-item.ch.dragging{opacity:.45}
+@media(max-width:600px){.ed-menu{left:auto;right:0}}
 .pager{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--mut)}
 .pager .pg{margin-left:auto}
 

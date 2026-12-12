@@ -291,7 +291,9 @@ async function tick(n = 6) { for (let i = 0; i < n; i++) await sleep(20); }
 
   /* ---- 4 · Thanh công cụ định dạng gọn (không còn H2/H3, chèn link, đường kẻ ngang) ---- */
   ok(!$('.ed-toolbar [data-cmd="h2"]') && !$('.ed-toolbar [data-cmd="h3"]'), 'Đã gỡ nút H2 và H3 khỏi thanh công cụ chỉnh sửa chương');
-  ok(!$('.ed-toolbar [data-cmd="link"]') && !$('.ed-toolbar [data-cmd="hr"]'), 'Đã gỡ nút Chèn liên kết và Đường kẻ ngang khỏi thanh công cụ chỉnh sửa chương');
+  ok(!$('.ed-toolbar [data-cmd="hr"]'), 'Đã gỡ nút Đường kẻ ngang khỏi thanh công cụ chỉnh sửa chương');
+  ok(!!$('.ed-toolbar [data-act="link-editor"]'), 'Nút Chèn liên kết trở lại theo yêu cầu mới (nút icon data-act)');
+  ok(!!$('#chapterFind'), 'Có ô "Tìm trong bài" trên thanh công cụ');
 
   $('#editor').innerHTML = '<p id="fmtTarget">Đoạn trích thử nghiệm</p>';
   selectNodeContents($('#editor #fmtTarget'));
