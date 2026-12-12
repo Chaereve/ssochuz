@@ -37,6 +37,28 @@ import { rewriteImageSrcs } from './shared/static-images.js';
     $$('[data-ic]', root || document).forEach(function (el) { el.outerHTML = ic(el.dataset.ic); });
   }
   paintIcons();
+  /* Nếu trạng thái số liệu đổi sau khi trang đọc đã dựng (vd. refresh API rơi về
+     cache), cập nhật nhãn riêng mà không dựng lại các nút tương tác đang mở. */
+  function syncStatsStale(s) {
+    var acts = $('#rdActs');
+    if (!acts) return;
+    var mark = acts.querySelector('.stats-stale');
+    if (s && s.stale) {
+      if (mark) return;
+      var row = acts.querySelector('.racts-nums');
+      if (!row) {
+        row = document.createElement('p');
+        row.className = 'racts-nums';
+        acts.insertBefore(row, acts.firstChild);
+      }
+      mark = document.createElement('span');
+      mark.className = 'n stats-stale';
+      mark.setAttribute('role', 'status');
+      mark.textContent = 'Số liệu lưu tạm';
+      row.appendChild(mark);
+    } else if (mark) mark.remove();
+  }
+  CZ.onStatsChange(syncStatsStale);
 
   /* ======================= 0. ĐỌC URL ==================================== */
   function safeDec(s) {
@@ -1610,8 +1632,9 @@ import { rewriteImageSrcs } from './shared/static-images.js';
     ];
     /* số liệu không chen vào hàng nút nữa: một dòng chữ nhỏ phía trên */
     var nums = [];
-    if (st && st.views) nums.push('<span class="n" id="rdViews" title="lượt đọc thật, lưu trên KV">' + num(st.views) + ' lượt đọc</span>');
+    if (st && st.views) nums.push('<span class="n" id="rdViews" title="Lượt đọc ước tính theo mã trình duyệt; khử trùng lặp theo truyện mỗi ngày. Lưu trên Worker.">' + num(st.views) + ' lượt đọc</span>');
     if (st && st.votes) nums.push('<span class="n" id="rdVotes" title="tổng phiếu thích của bộ (mọi chương)">' + num(st.votes) + ' phiếu</span>');
+    if (CZ._memo.stats && CZ._memo.stats.stale) nums.push('<span class="n" role="status">Số liệu lưu tạm</span>');
     $('#rdActs').innerHTML = (nums.length ? '<p class="racts-nums">' + nums.join('<span class="dot">·</span>') + '</p>' : '') +
       '<div class="racts-row">' + acts.join('') + '</div>';
     paintMark();
