@@ -608,6 +608,31 @@
 
   window.__CZ_REAL_EDITOR__ = true;
   var FORCE_EDITOR_SEED = false;
+  /* PUT chương đang bay ⇒ chặn bấm lần nữa: hai PUT chồng nhau ghi đè nhau
+     và đốt quota (1.000 lượt/ngày) vô ích. */
+  var CH_PUT_BUSY = false;
+  function chPutBusy() {
+    if (!CH_PUT_BUSY) return false;
+    say('Đang ghi lên KV — chờ thao tác trước hoàn tất rồi bấm lại.', 'info');
+    return true;
+  }
+  /* PUT đang bay ⇒ khóa nút bấm (giao diện nói thật). Nút đang disabled
+     sẵn (hết chương để xoá…) giữ nguyên. */
+  var CH_PUT_LOCK_ACTS = ['save-chapter', 'publish-chapter', 'chapter-add', 'chapter-delete', 'chapter-move', 'import-yes'];
+  function setChapterPutLock(on) {
+    CH_PUT_BUSY = !!on;
+    CH_PUT_LOCK_ACTS.forEach(function (act) {
+      var list = D.querySelectorAll('[data-act="' + act + '"]');
+      for (var i = 0; i < list.length; i++) {
+        var b = list[i];
+        if (on) {
+          if (!b.disabled) { b.disabled = true; b.setAttribute('data-ch-lock', '1'); }
+        } else if (b.getAttribute('data-ch-lock') === '1') {
+          b.disabled = false; b.removeAttribute('data-ch-lock');
+        }
+      }
+    });
+  }
   var DIRTY_CHAPTER = false;
   var DRAFT_SAVED_AT = '';
   var LAST_EDITOR_RANGE = null;
@@ -1016,6 +1041,52 @@
     if (!k) return;
     try { localStorage.removeItem(k); } catch (e) {}
   }
+  /* Nháp theo (slug, index): danh sách đổi index ⇒ DỜI nháp theo, nếu không
+     "Khôi phục nháp" sẽ nạp nội dung của chương SAI vị trí. */
+  function chapterDraftKeys(slug) {
+    var prefix = 'cz_chapter_draft:' + slug + ':';
+    var keys = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(prefix) === 0) keys.push(k);
+      }
+    } catch (e) {}
+    return keys;
+  }
+  function rekeyChapterDraftsAfterDelete(slug, idx) {
+    var prefix = 'cz_chapter_draft:' + slug + ':';
+    var moves = [];
+    chapterDraftKeys(slug).forEach(function (k) {
+      var n = Number(k.slice(prefix.length));
+      if (!isFinite(n)) return;
+      var v = null;
+      try { v = localStorage.getItem(k); } catch (e) {}
+      try { localStorage.removeItem(k); } catch (e) {}
+      if (v == null || n === idx) return;   /* nháp của chính chương bị xoá — bỏ */
+      moves.push({ n: n > idx ? n - 1 : n, v: v });
+    });
+    moves.forEach(function (m) {
+      try { localStorage.setItem(prefix + m.n, m.v); } catch (e) {}
+    });
+  }
+  function swapChapterDrafts(slug, a, b) {
+    if (a === b) return;
+    var ka = 'cz_chapter_draft:' + slug + ':' + a;
+    var kb = 'cz_chapter_draft:' + slug + ':' + b;
+    var va = null, vb = null;
+    try { va = localStorage.getItem(ka); } catch (e) {}
+    try { vb = localStorage.getItem(kb); } catch (e) {}
+    try {
+      if (vb != null) localStorage.setItem(ka, vb); else localStorage.removeItem(ka);
+      if (va != null) localStorage.setItem(kb, va); else localStorage.removeItem(kb);
+    } catch (e) {}
+  }
+  function clearChapterDrafts(slug) {
+    chapterDraftKeys(slug).forEach(function (k) {
+      try { localStorage.removeItem(k); } catch (e) {}
+    });
+  }
   function updateSaveNoteDom() {
     var n = D.getElementById('saveNote');
     if (!n) return;
@@ -1057,6 +1128,83 @@
       DRAFT_SAVED_AT = stamp;
       writeChapterDraft(curSlug, idx, { t: curTitle, html: rawStorage, s: S.chapters[idx].s, d: S.chapters[idx].d, savedAt: stamp });
     }
+  }
+
+  /* redraw() dựng lại #view ⇒ Ctrl+S giữa lúc đang gõ đá con trỏ ra body.
+     Chụp vị trí đang đứng rồi trả lại sau khi vẽ. */
+  function captureFocusCap() {
+    try {
+      var a = D.activeElement;
+      if (!a || a === D.body || a === D.documentElement) return null;
+      var cap = { id: a.id || '', act: a.getAttribute ? (a.getAttribute('data-act') || '') : '', edOff: -1, selStart: null };
+      var ed = D.getElementById('editor');
+      if (ed && (a === ed || (a.closest && a.closest('#editor')))) {
+        cap.id = '';
+        cap.edOff = editorTextOffset();
+      } else {
+        try { if (typeof a.selectionStart === 'number') cap.selStart = a.selectionStart; } catch (e) {}
+      }
+      return cap;
+    } catch (e) { return null; }
+  }
+  function editorTextOffset() {
+    try {
+      var ed = D.getElementById('editor');
+      var sel = window.getSelection && window.getSelection();
+      if (!ed || !sel || !sel.rangeCount) return -1;
+      var r = sel.getRangeAt(0);
+      if (!ed.contains(r.startContainer)) return -1;
+      var pre = r.cloneRange();
+      pre.selectNodeContents(ed);
+      pre.setEnd(r.startContainer, r.startOffset);
+      return pre.toString().length;
+    } catch (e) { return -1; }
+  }
+  function setEditorTextOffset(off) {
+    try {
+      var ed = D.getElementById('editor');
+      var sel = window.getSelection && window.getSelection();
+      if (!ed || !sel || off < 0) return;
+      var walker = D.createTreeWalker(ed, NodeFilter.SHOW_TEXT, null);
+      var n, acc = 0;
+      while ((n = walker.nextNode())) {
+        var len = n.nodeValue.length;
+        if (acc + len >= off) {
+          var r = D.createRange();
+          r.setStart(n, off - acc);
+          r.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(r);
+          return;
+        }
+        acc += len;
+      }
+      /* offset vượt nội dung mới (chuẩn hoá cắt bớt thẻ) ⇒ cuối vùng soạn */
+      var r2 = D.createRange();
+      r2.selectNodeContents(ed);
+      r2.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(r2);
+    } catch (e) {}
+  }
+  function restoreFocusCap(cap) {
+    if (!cap) return;
+    try {
+      var ed = D.getElementById('editor');
+      if (cap.edOff >= 0 && ed) {
+        ed.focus();
+        setEditorTextOffset(cap.edOff);
+        return;
+      }
+      var el = null;
+      if (cap.id) el = D.getElementById(cap.id);
+      if (!el && cap.act) el = D.querySelector('[data-act="' + cap.act + '"]');
+      if (!el) return;
+      el.focus();
+      if (cap.selStart != null && typeof el.setSelectionRange === 'function') {
+        try { el.setSelectionRange(cap.selStart, cap.selStart); } catch (e) {}
+      }
+    } catch (e) {}
   }
 
   /* Tách tên chương & tách nhiều chương .txt / .docx (khớp src/shared/chapters.js + docxChapters.js) */
@@ -1300,6 +1448,7 @@
       CHAPTER_LOAD = {
         slug: slug, status: 'error',
         error: String((e && e.message) || 'Không rõ lỗi'),
+        code: st || 0,
         missing: st === 404, at: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
       };
       if (!quiet) redraw();
@@ -1312,7 +1461,7 @@
     return fetch('/data/book/' + encodeURIComponent(slug) + '.json', { cache: 'no-store' })
       .then(function (r) {
         if (r.ok) return r.json();
-        CHAPTER_LOAD = { slug: slug, status: 'error', error: 'Không thấy tệp /data/book/' + slug + '.json', missing: r.status === 404, at: '' };
+        CHAPTER_LOAD = { slug: slug, status: 'error', error: 'Không thấy tệp /data/book/' + slug + '.json', code: r.status, missing: r.status === 404, at: '' };
         redraw();
         return null;
       })
@@ -1322,13 +1471,6 @@
         redraw();
         return null;
       });
-  }
-
-  function revertChapterBook() {
-    if (BOOK_SLUG && S.chapterBook !== BOOK_SLUG) {
-      S.chapterBook = BOOK_SLUG;
-      redraw();
-    }
   }
 
   function loadComments() {
@@ -1870,7 +2012,10 @@
           return apiCall('/api/book/' + encodeURIComponent(sl), { method: 'PUT', body: moved, timeout: 120000 });
         })
         .then(function () { WRITES += 1; renameRefs(next, oldSlug, sl); return writeRegistry(next); })
-        .then(function () { return apiCall('/api/book/' + encodeURIComponent(oldSlug), { method: 'DELETE' }).catch(function () {}); })
+        .then(function () { return apiCall('/api/book/' + encodeURIComponent(oldSlug), { method: 'DELETE' }).catch(function () {
+          /* Bản cũ không xoá được ⇒ 2 quyển trùng slug — báo để xoá tay, đừng nuốt lỗi. */
+          say('Đã lưu slug mới nhưng chưa xoá được bản cũ “' + oldSlug + '” trên KV — xoá tay trong Thư viện để tránh trùng lặp.', 'warn');
+        }); })
         .then(function () { WRITES += 1; });
     } else chain = writeRegistry(next);
     chain.then(function () {
@@ -2022,6 +2167,7 @@
 
   function realSaveChapter(forceStatus) {
     if (!ensureOnline()) return;
+    if (chPutBusy()) return;
     var slug = BOOK_SLUG;
     if (!slug) { say('Chưa nạp dữ liệu chương — chọn bộ rồi bấm Quản lý chương.', 'bad'); return; }
     var idx = Math.max(0, Math.min(S.activeChapter || 0, S.chapters.length));
@@ -2038,8 +2184,22 @@
        xuất bản: bản cũ mặc định 'published' nên bấm Lưu là lên sóng luôn. */
     var status = forceStatus || S.chapterStatus || (S.chapters[idx] && S.chapters[idx].s) || 'draft';
     S.chapterStatus = status;
-    var atIso = status === 'scheduled' ? localInputToIso(S.chapterAt) : '';
+    /* Hẹn giờ thiếu mốc giờ ⇒ cấm PUT: Worker nhận at rỗng sẽ xoá mốc hẹn
+       mà status vẫn 'scheduled' — chương treo chờ vô hạn. Đọc ô đang hiển
+       thị (WYSIWYG) vì state có thể lệch nếu gán giá trị không bắn event. */
+    var atIso = '';
+    if (status === 'scheduled') {
+      var atEl = D.getElementById('chapterAt');
+      var atRaw = (atEl && String(atEl.value || '').trim()) || String(S.chapterAt || '').trim();
+      atIso = localInputToIso(atRaw);
+      if (!atIso) {
+        say('Chương hẹn giờ cần mốc “Chương lên sóng lúc” — hãy chọn ngày giờ rồi lưu lại.', 'bad');
+        return;
+      }
+      S.chapterAt = atRaw;
+    }
     var body = { index: idx, chapter: { t: title, html: html, status: status, at: atIso } };
+    setChapterPutLock(true);
     apiCall('/api/book/' + encodeURIComponent(slug) + '/chapter', { method: 'PUT', body: body, timeout: 120000 })
       .then(function (res) {
         WRITES += 1; setQuota();
@@ -2066,11 +2226,14 @@
             : status === 'scheduled'
               ? ('Đã lưu "' + title + '" · chương lên sóng đúng mốc giờ đã đặt.')
               : ('Đã lưu "' + title + '" ở trạng thái Ẩn · độc giả không thấy.'));
+        var saveCap = captureFocusCap();
         redraw();
-      }).catch(fail);
+        restoreFocusCap(saveCap);
+      }).catch(fail).then(function () { setChapterPutLock(false); });
   }
   function realChapterAdd() {
     if (!ensureOnline()) return;
+    if (chPutBusy()) return;
     var slug = BOOK_SLUG;
     if (!slug) { say('Chưa nạp dữ liệu chương — chọn bộ rồi bấm Quản lý chương.', 'bad'); return; }
     snapshotLiveEditor();
@@ -2080,6 +2243,7 @@
        Bản cũ để 'published' nên vừa bấm Thêm là độc giả đã thấy một chương
        rỗng ngoài web. */
     var ch = { t: nextTitle, html: '<p>' + esc(nextTitle) + '</p>', status: 'draft' };
+    setChapterPutLock(true);
     apiCall('/api/book/' + encodeURIComponent(slug) + '/chapter', { method: 'PUT', body: { index: idx, chapter: ch } })
       .then(function (res) {
         WRITES += 1; setQuota();
@@ -2093,11 +2257,15 @@
         delete S.models['chapter-title'];
         syncChaptersToState();
         syncBookCountsInState(slug, BOOK.chapters);
+        /* Thêm chương mới phải THẤY ngay: đang lọc/tìm thì chương mới (Nháp)
+           dễ bị lọc trôi mất — bỏ lọc */
+        S.chapterFilter = 'all';
+        S.chapterQuery = '';
         say('Đã thêm "' + ch.t + '" ở dạng NHÁP · độc giả chưa thấy. Soạn xong bấm Xuất bản.', 'info');
         redraw();
         var tInp = D.getElementById('chapterTitle');
         if (tInp) { tInp.focus(); try { tInp.select(); } catch (e) {} }
-      }).catch(fail);
+      }).catch(fail).then(function () { setChapterPutLock(false); });
   }
   function realChapterDelete(idx) {
     if (!ensureOnline()) return;
@@ -2106,11 +2274,14 @@
     if (!S.chapters[idx]) return;
     var victimTitle = S.chapters[idx].t || ('Chương ' + (idx + 1));
     M.openStrong('Xoá chương khỏi KV', 'Xoá "' + victimTitle + '" · không hoàn tác.', 'XOÁ', function () {
+      if (chPutBusy()) return;
+      setChapterPutLock(true);
       apiCall('/api/book/' + encodeURIComponent(slug) + '/chapter', { method: 'PUT', body: { index: idx, remove: true } })
         .then(function (res) {
           WRITES += 1; setQuota();
           applySyncMeta(findMeta(slug), res && res.registry);
-          clearChapterDraft(slug, idx);
+          /* Nháp theo index: xoá i ⇒ bỏ nháp i, nháp sau i lùi 1 theo danh sách */
+          rekeyChapterDraftsAfterDelete(slug, idx);
           if (BOOK && Array.isArray(BOOK.chapters)) BOOK.chapters.splice(idx, 1);
           S.chapters.splice(idx, 1);
           S.activeChapter = Math.max(0, Math.min(idx, Math.max(0, S.chapters.length - 1)));
@@ -2119,15 +2290,24 @@
           syncBookCountsInState(slug, BOOK ? BOOK.chapters : []);
           say('Đã xoá chương "' + victimTitle + '" trên KV.');
           redraw();
-        }).catch(fail);
+          /* Trả focus về nút chương sau khi dựng lại — không thì Tab bị văng khỏi danh sách */
+          var delFocus = D.querySelector('#chapterListBody [data-act="chapter-select"][data-idx="' + S.activeChapter + '"]');
+          if (delFocus && delFocus.focus) delFocus.focus();
+        }).catch(fail).then(function () { setChapterPutLock(false); });
     }, 'Xoá chương');
   }
   function realChapterMove(idx, dir) {
+    moveChapterTo(idx, idx + dir);
+  }
+  /* Cung cấp cho cả nút Lên/Xuống lẫn kéo-thả: đưa chương từ idx sang to */
+  function moveChapterTo(idx, to) {
     if (!ensureOnline()) return;
-    var to = idx + dir, slug = BOOK_SLUG;
+    var slug = BOOK_SLUG;
     if (!slug) { say('Chưa nạp dữ liệu chương — chọn bộ rồi bấm Quản lý chương.', 'bad'); return; }
-    if (to < 0 || to >= S.chapters.length) return;
+    if (idx === to || to < 0 || to >= S.chapters.length || idx < 0) return;
+    if (chPutBusy()) return;
     snapshotLiveEditor();
+    setChapterPutLock(true);
     apiCall('/api/book/' + encodeURIComponent(slug) + '/chapter', { method: 'PUT', body: { from: idx, to: to } })
       .then(function (res) { applySyncMeta(findMeta(slug), res && res.registry); return res; })
       .then(function () {
@@ -2136,11 +2316,69 @@
         var tmp = S.chapters[idx]; S.chapters[idx] = S.chapters[to]; S.chapters[to] = tmp;
         if (S.activeChapter === idx) S.activeChapter = to;
         else if (S.activeChapter === to) S.activeChapter = idx;
+        /* Nháp đi theo chương: đổi 2 index ⇒ đổi 2 khoá nháp tương ứng */
+        swapChapterDrafts(slug, idx, to);
         delete S.models['chapter-title'];
         syncChaptersToState();
         say('Đã đổi thứ tự chương trên KV.');
         redraw();
-      }).catch(fail);
+        var mvFocus = D.querySelector('#chapterListBody [data-act="chapter-select"][data-idx="' + to + '"]');
+        if (mvFocus && mvFocus.focus) mvFocus.focus();
+      }).catch(fail).then(function () { setChapterPutLock(false); });
+  }
+  /* Xuất bản ngay — dùng cho nút BẤM và phím tắt Ctrl/Cmd+Enter */
+  function realPublishChapter() {
+    if (chPutBusy()) return;
+    S.chapterStatus = 'published';
+    DIRTY_CHAPTER = true;
+    realSaveChapter('published');
+  }
+  /* Nhân bản: append rồi move về sau bản gốc (Worker {index<len} = GHI ĐÈ,
+     không phải chèn). Bản sao luôn là Nháp. */
+  function realChapterDup() {
+    if (!ensureOnline()) return;
+    if (chPutBusy()) return;
+    var slug = BOOK_SLUG;
+    var from = S.activeChapter;
+    var src = S.chapters[from];
+    if (!src) { say('Chưa có chương để nhân bản.', 'warn'); return; }
+    snapshotLiveEditor();
+    var copy = { t: (src.t || 'Chương') + ' (bản sao)', html: src.html || '<p><br></p>', status: 'draft' };
+    var len = S.chapters.length;
+    setChapterPutLock(true);
+    apiCall('/api/book/' + encodeURIComponent(slug) + '/chapter', { method: 'PUT', body: { index: len, chapter: copy } })
+      .then(function (res) {
+        WRITES += 1; setQuota();
+        applySyncMeta(findMeta(slug), res && res.registry);
+        var appended = (res && typeof res.index === 'number') ? res.index : len;
+        /* Chương cuối: bản sao append đã nằm ngay đúng vị trí — bỏ qua move
+           (Worker chặn from===to bằng 400) */
+        if (appended === from + 1) return null;
+        return apiCall('/api/book/' + encodeURIComponent(slug) + '/chapter', { method: 'PUT', body: { from: appended, to: from + 1 } })
+          .then(function (res2) { WRITES += 1; setQuota(); applySyncMeta(findMeta(slug), res2 && res2.registry); });
+      })
+      .then(function () { return loadBook(slug, true, true); })
+      .then(function () {
+        S.activeChapter = Math.min(from + 1, S.chapters.length - 1);
+        S.chapterFilter = 'all';
+        S.chapterQuery = '';
+        say('Đã nhân bản “' + (src.t || '') + '” thành NHÁP ngay sau bản gốc.');
+        redraw();
+      }).catch(fail).then(function () { setChapterPutLock(false); });
+  }
+  /* Bỏ nháp = quên bản nháp cục bộ, KV giữ nguyên. Chặn khi đang dở chưa
+     lưu (không thì autosave sẽ ghi nháp lại ngay). */
+  function realDropDraft() {
+    var slug = BOOK_SLUG, idx = S.activeChapter;
+    if (!readChapterDraft(slug, idx)) { say('Chương này không có nháp cục bộ.', 'info'); return; }
+    if (DIRTY_CHAPTER) { say('Đang có chỉnh sửa chưa lưu — Lưu chương trước rồi hãy bỏ nháp.', 'warn'); return; }
+    M.openStrong('Bỏ nháp cục bộ', 'Xoá bản nháp đã gõ của chương này — nội dung trên KV giữ nguyên.', 'BỎ NHÁP', function () {
+      var k = draftStorageKey(slug, idx);
+      if (k) { try { localStorage.removeItem(k); } catch (e) {} }
+      DRAFT_SAVED_AT = '';
+      say('Đã bỏ nháp cục bộ — soạn tiếp từ bản trên KV.');
+      redraw();
+    }, 'Bỏ nháp');
   }
   function syncChaptersToState() {
     var cur = S.chapters[S.activeChapter] || null;
@@ -2189,9 +2427,6 @@
      của chính dòng phiếu (mỗi dòng đã mang `s`), và từ chối khi trộn nhiều bộ. */
   function voteSlugOf(v) {
     return (v && (v.s || v.slug)) || '';
-  }
-  function voteBookLabel(v) {
-    return (v && voteSlugOf(v)) ? titleOf(voteSlugOf(v)) : (v && v.b) || '';
   }
   function realRemoveVotes() {
     if (!ensureOnline()) return;
@@ -3115,6 +3350,16 @@
     var bar = D.querySelector('.ed-toolbar');
     if (!ed || !bar) return;
     var sel = window.getSelection && window.getSelection();
+    /* Nút Gỡ liên kết: chỉ bật khi con trỏ thật sự nằm trong <a> */
+    var unlinkBtn = bar.querySelector('[data-act="unlink-editor"]');
+    if (unlinkBtn) {
+      var inLink = false;
+      if (sel && sel.rangeCount && ed.contains(sel.anchorNode)) {
+        var ln = sel.getRangeAt(0).startContainer;
+        while (ln && ln !== ed) { if (ln.nodeType === 1 && ln.tagName === 'A') { inLink = true; break; } ln = ln.parentNode; }
+      }
+      unlinkBtn.disabled = !inLink;
+    }
     if (!sel || !sel.rangeCount || !ed.contains(sel.anchorNode)) return;
     var block = findAncestorInEditor(ed, { p: 1, div: 1, h1: 1, h2: 1, h3: 1, h4: 1, blockquote: 1, li: 1 });
     var inQuote = !!findAncestorInEditor(ed, { blockquote: 1 });
@@ -3234,7 +3479,163 @@
     markEditorDirtyAndAutosave();
     updateToolbarActiveState();
   }
+  /* Chèn liên kết / ảnh từ link — không cần tải tệp */
+  function editorCaretRange(ed) {
+    var sel = D.getSelection && D.getSelection();
+    if (sel && sel.rangeCount) {
+      var r = sel.getRangeAt(0);
+      if (ed.contains(r.commonAncestorContainer)) return r;
+    }
+    if (LAST_EDITOR_RANGE && ed.contains(LAST_EDITOR_RANGE.commonAncestorContainer)) return LAST_EDITOR_RANGE;
+    var end = D.createRange();
+    end.selectNodeContents(ed); end.collapse(false);
+    return end;
+  }
+  function placeCaretAfterNode(node, sel) {
+    var r = D.createRange();
+    r.setStartAfter(node); r.collapse(true);
+    if (sel) { sel.removeAllRanges(); sel.addRange(r); }
+    LAST_EDITOR_RANGE = r;
+  }
+  function insertEditorLink(ed, url) {
+    var sel = D.getSelection && D.getSelection();
+    var range = editorCaretRange(ed);
+    var a = D.createElement('a');
+    a.href = url; a.rel = 'noopener'; a.target = '_blank';
+    try {
+      if (!range.collapsed && ed.contains(range.commonAncestorContainer)) {
+        a.appendChild(range.extractContents());
+        range.insertNode(a);
+      } else {
+        a.appendChild(D.createTextNode(url));
+        range.insertNode(a);
+      }
+      placeCaretAfterNode(a, sel);
+      return true;
+    } catch (e) { return false; }
+  }
+  function insertEditorImg(ed, url) {
+    var sel = D.getSelection && D.getSelection();
+    var range = editorCaretRange(ed);
+    var img = D.createElement('img');
+    img.src = url; img.alt = ''; img.loading = 'lazy';
+    try {
+      range.deleteContents();
+      range.insertNode(img);
+      placeCaretAfterNode(img, sel);
+      return true;
+    } catch (e) { return false; }
+  }
+  /* Tìm trong bài: tô sáng match bằng Selection, không sửa nội dung */
+  var FIND_CURSOR = { q: '', idx: -1 };
+  function editorTextNodes(ed, out) {
+    out = out || [];
+    for (var n = ed.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 3) { if (n.nodeValue) out.push(n); }
+      else if (n.nodeType === 1) editorTextNodes(n, out);
+    }
+    return out;
+  }
+  function findInEditor(step) {
+    var ed = D.getElementById('editor');
+    var input = D.getElementById('chapterFind');
+    if (!ed || !input) return;
+    var q = String(input.value || '').trim();
+    var sel = D.getSelection && D.getSelection();
+    var countEl = D.getElementById('chapterFindCount');
+    if (!q) {
+      if (sel) sel.removeAllRanges();
+      FIND_CURSOR = { q: '', idx: -1 };
+      if (countEl) countEl.textContent = '';
+      return;
+    }
+    var lower = q.toLowerCase();
+    var hits = [];
+    editorTextNodes(ed).forEach(function (node) {
+      var lt = node.nodeValue.toLowerCase(), from = 0, at;
+      while ((at = lt.indexOf(lower, from)) >= 0) {
+        hits.push({ node: node, off: at, len: q.length });
+        from = at + (lower.length || 1);
+      }
+    });
+    if (!hits.length) {
+      FIND_CURSOR = { q: q, idx: -1 };
+      if (countEl) countEl.textContent = '0/0';
+      say('Không thấy “' + q + '” trong bài.', 'warn');
+      return;
+    }
+    var idx;
+    if (FIND_CURSOR.q !== q || FIND_CURSOR.idx < 0) idx = step < 0 ? hits.length - 1 : 0;
+    else idx = (FIND_CURSOR.idx + (step || 1) + hits.length) % hits.length;
+    FIND_CURSOR = { q: q, idx: idx };
+    var h = hits[idx];
+    try {
+      var r = D.createRange();
+      r.setStart(h.node, h.off); r.setEnd(h.node, h.off + h.len);
+      if (sel) { sel.removeAllRanges(); sel.addRange(r); }
+    } catch (e) {}
+    if (countEl) countEl.textContent = (idx + 1) + '/' + hits.length;
+  }
+  /* Nhóm nút trong menu "Chèn" (mũi tên xuống): bấm món nào thì đóng menu */
+  function closeInsertMenu() {
+    var m = D.getElementById('insertMenu'), b = D.getElementById('insertMenuBtn');
+    if (m && !m.hidden) {
+      m.hidden = true;
+      if (b) b.setAttribute('aria-expanded', 'false');
+    }
+  }
+  /* Thay chữ đang tô sáng (= đúng chữ đang tìm); chưa tô thì chọn chỗ khớp
+     đầu tiên giúp */
+  function replaceInEditor() {
+    var ed = D.getElementById('editor');
+    var input = D.getElementById('chapterFind');
+    var rep = D.getElementById('chapterReplace');
+    if (!ed || !input || !rep) return;
+    var q = String(input.value || '').trim();
+    var r = String(rep.value || '');
+    if (!q) { say('Nhập chữ cần tìm trước.', 'warn'); return; }
+    var sel = D.getSelection && D.getSelection();
+    if (!sel || !sel.rangeCount || String(sel) !== q) {
+      findInEditor(0);
+      say('Đã chọn chỗ khớp đầu tiên — bấm Thay để thay.', 'info');
+      return;
+    }
+    var range = sel.getRangeAt(0);
+    if (!ed.contains(range.commonAncestorContainer)) { findInEditor(0); return; }
+    try {
+      range.deleteContents();
+      var node = r ? D.createTextNode(r) : null;
+      if (node) range.insertNode(node);
+      var after = D.createRange();
+      if (node) after.setStartAfter(node);
+      else after.setStart(range.startContainer, Math.min(range.startOffset, range.startContainer.length || 0));
+      after.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(after);
+      LAST_EDITOR_RANGE = after;
+      markEditorDirtyAndAutosave();
+      say(r ? 'Đã thay bằng “' + r + '”.' : 'Đã xoá chữ tìm.');
+      findInEditor(0);
+    } catch (e) { say('Không thay được — thử lại.', 'bad'); }
+  }
+  var PENDING_IMG_URL = '';
+  function openImagePreviewModal(url) {
+    PENDING_IMG_URL = url;
+    var html = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="imgPrevTitle" style="max-width:460px">' +
+      '<div class="modal-hd">' + window.icon('image', 's') + '<h3 id="imgPrevTitle">Xem trước ảnh</h3>' +
+        '<button class="btn icon ghost sm" data-act="close-modal" aria-label="Đóng">' + window.icon('x', 's') + '</button></div>' +
+      '<div class="modal-bd" style="text-align:center">' +
+        '<img src="' + esc(url) + '" alt="Ảnh xem trước" style="max-width:100%;max-height:260px;border-radius:8px;display:block;margin:0 auto">' +
+        '<p class="xs mut mt" style="word-break:break-all">' + esc(url) + '</p>' +
+      '</div>' +
+      '<div class="modal-ft">' +
+        '<button class="btn sm" data-act="close-modal">Huỷ</button>' +
+        '<button class="btn pri sm" data-act="img-preview-ok">Chèn ảnh</button>' +
+      '</div></div>';
+    openCustomModal(html, '[data-act="img-preview-ok"]');
+  }
   function realInsertSeparator() {
+    closeInsertMenu();
     ensureEditingMode();
     var ed = D.getElementById('editor');
     var sep = '<p class="ch-sep">✦</p><p><br></p>';
@@ -3301,9 +3702,24 @@
     var idx = S.activeChapter || 0;
     var draft = readChapterDraft(slug, idx);
     if (!draft) {
-      syncChaptersToState();
-      say('Không có bản nháp cục bộ — đã nạp lại bản đang có trên KV.', 'info');
-      redraw();
+      /* Nút ghi “Nạp lại từ KV” ⇒ PHẢI đọc KV thật (trước đây chỉ chép từ
+         RAM — nói một đằng làm một nằng). Gõ dở được snapshot giữ lại trước. */
+      snapshotLiveEditor();
+      if (!ensureOnline()) {
+        syncChaptersToState();
+        var noCap = captureFocusCap();
+        redraw();
+        restoreFocusCap(noCap);
+        return;
+      }
+      say('Đang đọc lại bản trên KV…', 'info');
+      loadBook(slug, true, true).then(function (b) {
+        if (!b) return;
+        redraw();
+        say('Đã nạp lại bản trên KV' + (readChapterDraft(slug, idx) ? ' · gõ dở (nếu có) còn ở Khôi phục nháp' : '') + '.', 'info');
+      }).catch(function () {
+        redraw();   /* loadBook đã ghi lỗi vào khung — dựng lại để thấy nút Thử lại */
+      });
       return;
     }
     if (S.chapters[idx]) {
@@ -3320,6 +3736,9 @@
     DRAFT_SAVED_AT = draft.savedAt || '';
     say('Đã khôi phục bản nháp cục bộ' + (draft.savedAt ? ' lúc ' + draft.savedAt : '') + ' · bấm Lưu chương để ghi lên KV.');
     redraw();
+    /* Khôi phục xong ⇒ soạn tiếp ngay, không để con trỏ rơi ra body */
+    var resEd = D.getElementById('editor');
+    if (resEd) resEd.focus();
   }
 
   /* ---------------- 5 · chặn action ghi (capture phase) ---------------- */
@@ -3365,7 +3784,9 @@
     'chapter-filter': function (el) {
       snapshotLiveEditor();
       S.chapterFilter = String((el && el.dataset && el.dataset.f) || 'all');
-      redraw();
+      /* Chỉ dựng lại danh sách: dựng cả trang đá focus ra ô soạn đang gõ
+         và tốn ~12ms mỗi lần bấm lọc */
+      renderChapterListOnly();
     },
     'lib-pub-filter': function (el) {
       var pub = String((el && el.dataset && el.dataset.pub) || '');
@@ -3392,6 +3813,8 @@
        Không bắt người sửa phải Lưu rồi đổi trạng thái rồi Lưu lần nữa (2 lượt
        ghi KV mà người dùng quota chỉ có 1.000 lượt/ngày). */
     'publish-chapter': function () {
+      /* Chặn trước khi đổi state: bấm bị chặn không được làm lệch PUT đang bay */
+      if (chPutBusy()) return;
       S.chapterStatus = 'published';
       DIRTY_CHAPTER = true;
       realSaveChapter('published');
@@ -3632,9 +4055,95 @@
       if (ed) ed.focus();
     },
     'insert-image': function () {
+      closeInsertMenu();
       ensureEditingMode();
       var img = $('[data-role="chapter-image"]');
       if (img) img.click();
+    },
+    'insert-image-url': function () {
+      closeInsertMenu();
+      ensureEditingMode();
+      var ed = D.getElementById('editor');
+      if (!ed) { say('Bấm vào vùng nội dung trước khi chèn ảnh.', 'warn'); return; }
+      restoreEditorSelection(ed);
+      var url = '';
+      try { url = window.prompt('Dán địa chỉ ảnh (http:// hoặc https://):', 'https://'); } catch (e) { return; }
+      url = String(url == null ? '' : url).trim();
+      if (!url) return;
+      if (!/^https?:\/\/\S+$/i.test(url)) { say('Cần link ảnh bắt đầu bằng http:// hoặc https://.', 'bad'); return; }
+      openImagePreviewModal(url);
+    },
+    'link-editor': function () {
+      ensureEditingMode();
+      var ed = D.getElementById('editor');
+      if (!ed) { say('Bấm vào vùng nội dung trước khi chèn liên kết.', 'warn'); return; }
+      restoreEditorSelection(ed);
+      var url = '';
+      try { url = window.prompt('Dán địa chỉ liên kết (http:// hoặc https://):', 'https://'); } catch (e) { return; }
+      url = String(url == null ? '' : url).trim();
+      if (!url) return;
+      if (!/^https?:\/\/\S+$/i.test(url)) { say('Liên kết phải bắt đầu bằng http:// hoặc https://.', 'bad'); return; }
+      if (!insertEditorLink(ed, url)) { say('Không chèn được liên kết — thử lại.', 'bad'); return; }
+      markEditorDirtyAndAutosave();
+      updateToolbarActiveState();
+      say('Đã chèn liên kết · bấm Lưu chương để ghi KV.');
+    },
+    'unlink-editor': function () {
+      ensureEditingMode();
+      var ed = D.getElementById('editor');
+      if (!ed) return;
+      restoreEditorSelection(ed);
+      var sel = D.getSelection && D.getSelection();
+      var a = null;
+      if (sel && sel.rangeCount) {
+        var n = sel.getRangeAt(0).startContainer;
+        while (n && n !== ed) { if (n.nodeType === 1 && n.tagName === 'A') { a = n; break; } n = n.parentNode; }
+      }
+      if (!a) { say('Con trỏ chưa ở trong liên kết nào.', 'warn'); return; }
+      var parent = a.parentNode;
+      while (a.firstChild) parent.insertBefore(a.firstChild, a);
+      parent.removeChild(a);
+      if (parent.normalize) try { parent.normalize(); } catch (e) {}
+      markEditorDirtyAndAutosave();
+      updateToolbarActiveState();
+      say('Đã gỡ liên kết · bấm Lưu chương để ghi KV.');
+    },
+    'toggle-insert-menu': function () {
+      var m = D.getElementById('insertMenu'), b = D.getElementById('insertMenuBtn');
+      if (!m) return;
+      m.hidden = !m.hidden;
+      if (b) b.setAttribute('aria-expanded', m.hidden ? 'false' : 'true');
+    },
+    'find-toggle': function () {
+      var bar = D.getElementById('findBar');
+      if (!bar) return;
+      bar.hidden = !bar.hidden;
+      if (!bar.hidden) { var fi = D.getElementById('chapterFind'); if (fi && fi.focus) fi.focus(); }
+    },
+    'find-replace': function () { replaceInEditor(); },
+    'chapter-dup': function () { realChapterDup(); },
+    'drop-draft': function () { realDropDraft(); },
+    'img-preview-ok': function () {
+      var url = PENDING_IMG_URL;
+      if (typeof window.closeModal === 'function') window.closeModal();
+      if (!url) return;
+      ensureEditingMode();
+      var ed = D.getElementById('editor');
+      if (!ed) { say('Không thấy vùng soạn.', 'bad'); return; }
+      restoreEditorSelection(ed);
+      if (!insertEditorImg(ed, url)) { say('Không chèn được ảnh — thử lại.', 'bad'); return; }
+      PENDING_IMG_URL = '';
+      markEditorDirtyAndAutosave();
+      say('Đã chèn ảnh · bấm Lưu chương để ghi KV.');
+    },
+    'toggle-note': function (el) {
+      var extra = D.getElementById('noteExtra');
+      if (!extra) return;
+      extra.hidden = !extra.hidden;
+      if (el) {
+        el.setAttribute('aria-expanded', extra.hidden ? 'false' : 'true');
+        el.textContent = extra.hidden ? 'Thêm ▾' : 'Bớt ▴';
+      }
     },
     'reset-demo': function () { reload(); },
     'toast-demo': function () { say('Dữ liệu thật · Cloudflare KV.'); },
@@ -3793,6 +4302,7 @@
   }
   function chapterLoadErrorHtml(load) {
     var name = titleOf(load.slug) || load.slug || 'bộ này';
+    var denied = load.code === 403 || load.code === 401;
     if (load.missing) {
       return '<div class="card" id="chapterLoadError"><div class="card-hd"><h3>Bộ này chưa có dữ liệu chương</h3>' +
         '<span class="right">404 · ' + esc(load.slug) + '</span></div><div class="card-bd">' +
@@ -3807,23 +4317,40 @@
     return '<div class="card" id="chapterLoadError" role="alert"><div class="card-hd"><h3>Không tải được dữ liệu chương</h3>' +
       '<span class="right">' + esc(load.at || '') + '</span></div><div class="card-bd">' +
       '<div class="state bad" style="min-height:150px;border:0">' + window.icon('alert') +
-        '<h3>Lỗi tải dữ liệu chương</h3>' +
-        '<p>“' + esc(name) + '” · ' + esc(load.error || 'Không rõ lỗi') + '. Chưa có gì bị ghi lên KV — thử lại trước khi sửa.</p>' +
+        '<h3>' + (denied ? 'Worker từ chối quyền đọc (HTTP ' + load.code + ')' : 'Lỗi tải dữ liệu chương') + '</h3>' +
+        '<p>' + (denied
+          ? 'ADMIN_KEY sai hoặc Worker không cho đọc bộ này — mở Cài đặt điền lại khóa rồi bấm Thử lại. Chưa có gì bị ghi lên KV.'
+          : '“' + esc(name) + '” · ' + esc(load.error || 'Không rõ lỗi') + '. Chưa có gì bị ghi lên KV — thử lại trước khi sửa.') + '</p>' +
         '<div class="row wrap" style="gap:8px;justify-content:center">' +
           '<button class="btn pri sm" data-act="retry-chapter">' + window.icon('refresh', 's') + 'Thử lại</button>' +
           '<button class="btn sm ghost" data-act="go" data-id="thu-vien">Về Thư viện</button>' +
           '<button class="btn sm ghost" data-act="go" data-id="cai-dat">Mở Cài đặt</button>' +
         '</div></div></div></div>';
   }
+  /* Đếm từ theo chương — cached theo html: mỗi lần dựng danh sách chỉ đếm
+     lại chương nào thật sự đổi nội dung (tránh parse cả bộ mỗi render). */
+  var WORD_CACHE_HTML = [];
+  var WORD_CACHE_N = [];
+  function chapterWordCount(i, html) {
+    if (WORD_CACHE_HTML[i] === html) return WORD_CACHE_N[i];
+    var st = chapterPlainStats(html || '');
+    WORD_CACHE_HTML[i] = html;
+    WORD_CACHE_N[i] = st.words || 0;
+    return WORD_CACHE_N[i];
+  }
   function chapterRowHtml(c, i) {
     var isAct = i === S.activeChapter;
     var viTri = i === 0 ? -1 : i;
-    return '<div class="list-item ch' + (isAct ? ' active' : '') + '" style="gap:6px">' +
+    var wc = chapterWordCount(i, c.html);
+    return '<div class="list-item ch' + (isAct ? ' active' : '') + '" draggable="true" data-drag-idx="' + i + '" style="gap:6px">' +
       '<button class="btn ghost sm" style="flex:1;min-width:0;text-align:left;justify-content:flex-start;overflow:hidden" data-act="chapter-select" data-idx="' + i + '">' +
         '<span class="mono xs dim" style="flex:none">#' + (i + 1) + '</span>' +
         '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap' + (isAct ? ';color:var(--acc);font-weight:600' : '') + '">' + esc(c.t || ('Chương ' + (i + 1))) + '</span>' +
       '</button>' +
-      chapterRowBadge(c) +
+      '<span class="ch-meta">' +
+        '<span class="xs dim" style="white-space:nowrap" title="Số từ ước tính">' + wc.toLocaleString('vi-VN') + ' từ</span>' +
+        chapterRowBadge(c) +
+      '</span>' +
       '<button class="btn icon ghost sm" data-act="chapter-move" data-dir="-1" data-idx="' + i + '"' + (viTri < 0 ? ' disabled' : '') + ' aria-label="Di chuyển lên">' + window.icon('arrowup', 's') + '</button>' +
       '<button class="btn icon ghost sm" data-act="chapter-move" data-dir="1" data-idx="' + i + '"' + (i === S.chapters.length - 1 ? ' disabled' : '') + ' aria-label="Di chuyển xuống">' + window.icon('arrowdown', 's') + '</button>' +
       '<button class="btn icon ghost sm" data-act="chapter-delete" data-idx="' + i + '" aria-label="Xóa chương">' + window.icon('trash', 's') + '</button>' +
@@ -3917,9 +4444,24 @@
         if (t === '|') return '<span class="ed-sep" aria-hidden="true"></span>';
         return '<button class="btn icon sm" type="button" data-act="format" data-cmd="' + t[1] + '" data-tip="' + esc(t[2]) + '" aria-label="' + esc(t[2]) + '">' + window.icon(t[0], 's') + '</button>';
       }).join('') +
-      '<button class="btn icon sm" type="button" data-act="insert-image" data-tip="Tải ảnh vào vị trí con trỏ" aria-label="Tải ảnh vào chương">' + window.icon('image', 's') + '</button>' +
-      '<button class="btn sm" type="button" data-act="insert-separator" data-tip="Chèn dấu ngăn cách cảnh (─── ✦ ───)" aria-label="Chèn dấu ngăn cách nội dung">' + window.icon('separator', 's') + 'Ngăn cách</button>' +
+      '<button class="btn icon sm" type="button" data-act="link-editor" data-tip="Chèn liên kết vào chữ đang chọn" aria-label="Chèn liên kết">' + window.icon('link', 's') + '</button>' +
+      '<button class="btn icon sm" type="button" data-act="unlink-editor" data-tip="Gỡ liên kết (khi con trỏ đang ở trong link)" aria-label="Gỡ liên kết" disabled>' + window.icon('x', 's') + '</button>' +
+      '<span class="ed-menu-wrap">' +
+        '<button class="btn sm" type="button" id="insertMenuBtn" data-act="toggle-insert-menu" aria-haspopup="true" aria-expanded="false">' + window.icon('plus', 's') + 'Chèn ▾</button>' +
+        '<div class="ed-menu" id="insertMenu" hidden role="menu">' +
+          '<button class="btn sm" type="button" role="menuitem" data-act="insert-image">' + window.icon('image', 's') + 'Ảnh từ máy</button>' +
+          '<button class="btn sm" type="button" role="menuitem" data-act="insert-image-url">' + window.icon('external', 's') + 'Ảnh từ link</button>' +
+          '<button class="btn sm" type="button" role="menuitem" data-act="insert-separator">' + window.icon('separator', 's') + 'Ngăn cách</button>' +
+        '</div>' +
+      '</span>' +
       '<span class="grow"></span>' +
+      '<button class="btn icon sm" type="button" data-act="find-toggle" data-tip="Tìm / thay thế trong bài" aria-label="Mở ô tìm trong bài">' + window.icon('search', 's') + '</button>' +
+      '<span id="findBar" hidden style="display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap">' +
+        '<input class="inp" id="chapterFind" data-role="chapter-find" placeholder="Tìm trong bài…" aria-label="Tìm trong nội dung chương" style="max-width:150px" autocomplete="off">' +
+        '<input class="inp" id="chapterReplace" data-role="chapter-replace" placeholder="Thay bằng…" aria-label="Chữ thay thế" style="max-width:130px" autocomplete="off">' +
+        '<button class="btn sm" type="button" data-act="find-replace">Thay</button>' +
+        '<span class="xs dim" id="chapterFindCount" aria-live="polite"></span>' +
+      '</span>' +
       '<button class="btn sm" type="button" data-act="toggle-preview">' + window.icon('eye', 's') + (S.editorPreview ? 'Đóng xem trước' : 'Xem trước độc giả') + '</button>' +
       '</div>';
 
@@ -3962,10 +4504,14 @@
       }).join('') + '<label class="btn sm">' + window.icon('image', 's') + 'Ảnh vào chương<input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp,image/*" data-role="chapter-image" aria-label="Tải ảnh vào chương"></label></div>' +
       '<div class="row wrap mt" style="gap:8px"><span class="grow"></span>' +
         '<button class="btn sm" type="button" data-act="restore-draft">' + (draft ? 'Khôi phục nháp cục bộ' : 'Nạp lại từ KV') + '</button>' +
+        (draft ? '<button class="btn sm" type="button" data-act="drop-draft" data-tip="Xoá bản nháp cục bộ (KV giữ nguyên)">Bỏ nháp</button>' : '') +
         '<button class="btn pri sm" type="button" data-act="save-chapter">' + window.icon('save', 's') + 'Lưu chương</button>' +
-        (statusNow === 'published' ? '' : '<button class="btn sm" type="button" data-act="publish-chapter" data-tip="Lưu và cho độc giả đọc ngay">' + window.icon('upload', 's') + 'Xuất bản ngay</button>') +
+        (statusNow === 'published' ? '' : '<button class="btn sm" type="button" data-act="publish-chapter" data-tip="Lưu và cho độc giả đọc ngay (Ctrl/Cmd+Enter)">' + window.icon('upload', 's') + 'Xuất bản ngay</button>') +
+        '<button class="btn sm" type="button" data-act="chapter-dup" data-tip="Tạo bản sao NHÁP ngay sau chương này">' + window.icon('copy', 's') + 'Nhân bản</button>' +
         '<button class="btn danger sm" type="button" data-act="chapter-delete" data-idx="' + (S.activeChapter || 0) + '"' + (S.chapters.length ? '' : ' disabled') + '>' + window.icon('trash', 's') + 'Xoá chương</button></div>' +
-      '<div class="state-note mt">' + window.icon('info', 's') + ' Chương mới / chương nhập từ tệp mặc định là <b>Nháp</b> — độc giả chưa thấy, bấm <b>Xuất bản ngay</b> khi đã soát xong. Ctrl/Cmd+S lưu chương lên KV · Ctrl/Cmd+Alt+N thêm chương mới · Dán trực tiếp từ Word/Google Docs giữ nguyên đậm/nghiêng/đoạn văn.</div>' +
+      '<div class="state-note mt">' + window.icon('info', 's') + ' Nháp chưa hiện với độc giả · Ctrl/Cmd+S lưu · Ctrl/Cmd+Enter xuất bản · Ctrl/Cmd+Alt+N thêm chương · Alt+↑/↓ đổi thứ tự ' +
+        '<button class="btn ghost sm" type="button" data-act="toggle-note" id="noteToggle" aria-expanded="false" style="height:20px;padding:0 6px;font-size:11px">Thêm ▾</button>' +
+        '<span id="noteExtra" hidden> · Enter ở ô Tên chương = vào soạn · Dán từ Word/Google Docs giữ nguyên định dạng · Kéo-thả hàng trong danh sách để đổi thứ tự · Bỏ nháp = quên bản nháp cục bộ (KV giữ nguyên)</span></div>' +
       '</div></div>';
 
     var load = (CHAPTER_LOAD && CHAPTER_LOAD.slug === curSlug && CHAPTER_LOAD.status === 'error') ? CHAPTER_LOAD : null;
@@ -4081,6 +4627,12 @@
   D.head.appendChild(st);
 
   var origRender = M.render;
+  /* Tab vừa dựng cuối cùng — để window.render() biết có đang RỜI tab Chương
+     hay không: rời tab lúc đang gõ dở thì #editor sắp bị phá đi và autosave
+     550ms sẽ bắn SAU khi nó biến mất (tự bỏ qua) ⇒ mất nguyên đoạn vừa gõ,
+     nên phải snapshot NGAY trước khi dựng lại. Render trong CHÍNH tab (nhập
+     file, khôi phục nháp…) phải giữ nguyên seed — không được snapshot. */
+  var LAST_RENDER_ROUTE = '';
   /* đồng hồ trên thanh quản trị = giờ VIỆT NAM (chủ trang người Việt), không
      phải giờ của máy đang mở admin */
   var CLOCK = (function () {
@@ -4089,8 +4641,10 @@
     return z(d.getUTCDate()) + '/' + z(d.getUTCMonth() + 1) + ' ' + z(d.getUTCHours()) + ':' + z(d.getUTCMinutes());
   })();
   window.render = function () {
+    if (DIRTY_CHAPTER && LAST_RENDER_ROUTE === 'chuong' && S.route !== 'chuong') { try { snapshotLiveEditor(); } catch (e) {} }
     S.kvWrites = WRITES; S.kvReads = READS;
     origRender();
+    LAST_RENDER_ROUTE = S.route;
     /* sau khi vẽ: đo lại cột xem trước — chỉ trang chủ mới có .hp-side */
     if (S.route === 'homepage-cms') { try { fitPreviewColumn(); } catch (e) {} }
     FORCE_EDITOR_SEED = false;
@@ -4285,6 +4839,7 @@
   }
   function confirmMultiImport() {
     if (!PENDING_IMPORT || !ensureOnline()) return;
+    if (chPutBusy()) return;   /* PUT khác đang bay — giữ modal, bấm lại khi rảnh */
     var job = PENDING_IMPORT;
     var modeEl = D.getElementById('importModeSel');
     var mode = modeEl ? modeEl.value : 'append';
@@ -4299,6 +4854,7 @@
     var ensureBook = (BOOK_SLUG === slug && BOOK && Array.isArray(BOOK.chapters))
       ? Promise.resolve(BOOK)
       : apiCall('/api/book/' + encodeURIComponent(slug)).catch(function () { return { slug: slug, title: titleOf(slug), chapters: [] }; });
+    setChapterPutLock(true);
     ensureBook.then(function (baseBook) {
       var nextBook = clone(baseBook || {});
       nextBook.slug = slug;
@@ -4308,13 +4864,19 @@
       return apiCall('/api/book/' + encodeURIComponent(slug), { method: 'PUT', body: nextBook, timeout: 120000 })
         .then(function () {
           WRITES += 1; setQuota();
+          /* Nhập thay thế xóa danh sách cũ ⇒ nháp theo index cũ vô nghĩa
+             (nạp lại lấy nhầm chương) — dọn hết, nội dung PUT lên KV đã chính thức */
+          if (mode === 'replace') { clearChapterDrafts(slug); DIRTY_CHAPTER = false; DRAFT_SAVED_AT = ''; }
           applyBook(slug, nextBook);
           S.activeChapter = mode === 'replace' ? 0 : Math.max(0, nextBook.chapters.length - incoming.length);
           syncChaptersToState();
+          /* Nhập xong phải THẤY ngay chương vừa nhập — bỏ lọc/tìm đang giữ */
+          S.chapterFilter = 'all';
+          S.chapterQuery = '';
           say('Đã nhập ' + incoming.length + ' chương từ "' + job.file + '" vào dạng NHÁP · độc giả chưa thấy. Soát xong rồi xuất bản.', 'info');
           redraw();
         });
-    }).catch(fail);
+    }).catch(fail).then(function () { setChapterPutLock(false); });
   }
   function realImportFile(el) {
     if (!(el.files && el.files.length)) return;
@@ -4518,6 +5080,13 @@
   });
   D.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
+    /* Ô Tìm trong bài: Escape dọn tìm và bỏ tô sáng */
+    if (e.target && e.target.dataset && e.target.dataset.role === 'chapter-find') {
+      e.target.value = '';
+      findInEditor(0);
+      e.preventDefault();
+      return;
+    }
     var inSg = e.target && e.target.closest ? e.target.closest('.sg') : null;
     var gi = genreFieldOf(e.target) || (inSg ? D.getElementById(inSg.dataset.for) : null);
     if (gi && !genreSuggestBox(gi, false).hidden) { genreSuggestOpen(gi, false); gi.focus({ preventScroll: true }); e.stopPropagation(); }
@@ -4565,7 +5134,29 @@
     }
   }, true);
   D.addEventListener('keydown', function (e) {
+    /* Ctrl/Cmd+Enter = Xuất bản ngay (trên tab Chương, khi không có modal) */
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      if (S.route === 'chuong' && D.getElementById('editor') && !S.modal && !S.paletteOpen) {
+        e.preventDefault();
+        realPublishChapter();
+      }
+      return;
+    }
+    /* Ô Tìm trong bài: Enter = match kế, Shift+Enter = match trước */
+    if (e.target && e.target.dataset && e.target.dataset.role === 'chapter-find') {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      findInEditor(e.shiftKey ? -1 : 1);
+      return;
+    }
     if (e.key !== 'Enter' || e.shiftKey) return;
+    /* Enter ở ô Tên chương ⇒ nhảy thẳng vào vùng soạn (đồng phím admin cũ) */
+    if (e.target && e.target.dataset && e.target.dataset.role === 'chapter-title') {
+      e.preventDefault();
+      var ted = D.getElementById('editor');
+      if (ted) ted.focus();
+      return;
+    }
     var ed = e.target && e.target.closest ? e.target.closest('#editor') : null;
     if (!ed) return;
     var sepEl = findAncestorInEditor(ed, { p: 1, div: 1 });
@@ -4591,6 +5182,7 @@
       if (pv && v) pv.innerHTML = '<img class="cover lg" src="' + esc(v) + '" alt="Ảnh bìa xem trước">';
       return;
     }
+    if (el.dataset.role === 'chapter-find') { findInEditor(0); return; }
     if (el.dataset.role !== 'chapter-q') return;
     S.chapterQuery = String(el.value || '');
     renderChapterListOnly();
@@ -4609,7 +5201,10 @@
       S.chapterStatus = el.value;
       if (S.chapterStatus === 'scheduled' && !S.chapterAt) S.chapterAt = defaultScheduleLocalInput();
       DIRTY_CHAPTER = true;
+      /* redraw dựng lại <select> ⇒ trả focus để đổi trạng thái liên tiếp được */
+      var statusCap = captureFocusCap();
       redraw();
+      restoreFocusCap(statusCap);
     }
     else if (r === 'case-mode') {
       if (el.value && typeof window.applyCase === 'function') {
@@ -4673,6 +5268,103 @@
     e.preventDefault(); e.stopPropagation();
     try { fn(el); } catch (err) { fail(err); }
   }, true);
+
+  /* Đóng/ẩn tab giữa hai lần autosave (550ms) ⇒ mất đoạn vừa gõ — ghi nháp
+     NGAY khi trang ẩn (snapshotLiveEditor tự no-op nếu chưa có gì đổi). */
+  function flushChapterDraftNow() {
+    if (DIRTY_CHAPTER) { try { snapshotLiveEditor(); } catch (e) {} }
+  }
+  window.addEventListener('pagehide', flushChapterDraftNow);
+  D.addEventListener('visibilitychange', function () {
+    if (D.visibilityState === 'hidden') flushChapterDraftNow();
+  });
+
+  /* Kéo-thả hàng đổi thứ tự (bổ trợ Alt+↑/↓) — delegation vì danh sách
+     dựng lại sau mỗi render */
+  var DRAG_FROM = -1;
+  function dragRowOf(e) {
+    var t = e.target;
+    return t && t.closest ? t.closest('.list-item.ch[data-drag-idx]') : null;
+  }
+  function clearDragHints() {
+    Array.prototype.forEach.call(D.querySelectorAll('.list-item.ch.drag-over'), function (el) { el.classList.remove('drag-over'); });
+    Array.prototype.forEach.call(D.querySelectorAll('.list-item.ch.dragging'), function (el) { el.classList.remove('dragging'); });
+  }
+  D.addEventListener('dragstart', function (e) {
+    var row = dragRowOf(e);
+    if (!row) return;
+    DRAG_FROM = parseInt(row.dataset.dragIdx, 10);
+    row.classList.add('dragging');
+    if (e.dataTransfer) { try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(DRAG_FROM)); } catch (err) {} }
+  });
+  D.addEventListener('dragend', function () { DRAG_FROM = -1; clearDragHints(); });
+  D.addEventListener('dragover', function (e) {
+    var row = dragRowOf(e);
+    if (!row || DRAG_FROM < 0) return;
+    e.preventDefault();
+    if (e.dataTransfer) { try { e.dataTransfer.dropEffect = 'move'; } catch (err) {} }
+    row.classList.add('drag-over');
+  });
+  D.addEventListener('dragleave', function (e) {
+    var row = dragRowOf(e);
+    if (row) row.classList.remove('drag-over');
+  });
+  D.addEventListener('drop', function (e) {
+    var row = dragRowOf(e);
+    if (!row || DRAG_FROM < 0) return;
+    e.preventDefault();
+    var to = parseInt(row.dataset.dragIdx, 10);
+    var from = DRAG_FROM;
+    DRAG_FROM = -1;
+    clearDragHints();
+    if (isNaN(to) || from === to) return;
+    moveChapterTo(from, to);
+  });
+  /* Bấm ngoài menu "Chèn" ⇒ tự đóng */
+  D.addEventListener('click', function (e) {
+    var m = D.getElementById('insertMenu');
+    if (!m || m.hidden) return;
+    var wrap = e.target && e.target.closest ? e.target.closest('.ed-menu-wrap') : null;
+    if (!wrap) closeInsertMenu();
+  }, true);
+  /* Thả tệp ẢNH vào ô soạn ⇒ chèn như dán (lối phụ nút tải ảnh). Tệp có dải
+     "Files" — khác hẳn kéo-hàng, không đụng DRAG_FROM. */
+  D.addEventListener('dragover', function (e) {
+    var ed = e.target && e.target.closest ? e.target.closest('#editor') : null;
+    if (!ed) return;
+    var dt = e.dataTransfer;
+    if (dt && dt.types && Array.prototype.indexOf.call(dt.types, 'Files') >= 0) {
+      e.preventDefault();
+      try { dt.dropEffect = 'copy'; } catch (err) {}
+    }
+  });
+  D.addEventListener('drop', function (e) {
+    var ed = e.target && e.target.closest ? e.target.closest('#editor') : null;
+    if (!ed) return;
+    var dt = e.dataTransfer;
+    if (!dt || !dt.types || Array.prototype.indexOf.call(dt.types, 'Files') < 0) return;
+    e.preventDefault();
+    var f = dt.files && dt.files[0];
+    if (f && /^image\//i.test(f.type || '')) realInsertImageFile(f);
+    else say('Chỉ thả được tệp ảnh vào ô soạn.', 'warn');
+  });
+
+  /* Alt+↑/↓ đổi thứ tự chương khi đứng trong danh sách (đồng phím admin cũ).
+     Chỉ chặn khi focus trong #chapterListBody — gõ trong ô soạn dính Alt+↑
+     sẽ không xoá nhầm thứ tự; Alt+↑/↓ trình duyệt không dùng nên không conflict. */
+  D.addEventListener('keydown', function (e) {
+    if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    if (e.repeat) return;   /* giữ phím = lặp keydown ⇒ mỗi lần 1 PUT KV, đốt quota */
+    if (S.route !== 'chuong') return;
+    var list = e.target && e.target.closest ? e.target.closest('#chapterListBody') : null;
+    if (!list) return;
+    var row = e.target.closest('[data-act="chapter-select"]');
+    var idx = row ? Number(row.dataset.idx) : Number(S.activeChapter || 0);
+    if (isNaN(idx)) return;
+    e.preventDefault();
+    realChapterMove(idx, e.key === 'ArrowUp' ? -1 : 1);
+  });
 
   /* ---------------- 8 · khởi động ---------------- */
   function boot() {
