@@ -365,8 +365,12 @@ function gzipSize(relPath) {
         chương (Nháp), bỏ nháp (xác nhận mạnh), số từ mỗi chương trong danh
         sách, kéo-thả đổi thứ tự, dòng chú thích thu gọn. Đã TỐI ƯU trước
         khi nới: rút chú thích + xoá 2 hàm chết (revertChapterBook,
-        voteBookLabel). Phần thêm thực tế ~9,7 kB gzip. Trang ĐỌC không đổi. */
-      maxGzipKb: 151,
+        voteBookLabel). Phần thêm thực tế ~9,7 kB gzip. Trang ĐỌC không đổi.
+        ------------------------------------------------------------------
+        11/12/2026 (sửa sau merge PR #166): nút "Ảnh từ máy" lỗi ReferenceError
+        ($ chưa định nghĩa trong scope admin-real) ⇒ D.querySelector; tách
+        "Ngăn cách" khỏi menu "Chèn" ra thanh công cụ cho dễ bấm. +0,13 kB. */
+      maxGzipKb: 152,
     },
   };
   const payloadSummary = {};

@@ -470,15 +470,27 @@ const putDraft = (i, tag) => w.localStorage.setItem(dKey(i), JSON.stringify({ t:
   ok(!$('#chapterLoadError'), 'Mạng ổn lại ⇒ bấm Thử lại, thẻ lỗi biến mất');
   ok(!!$('#editor'), 'Trình soạn quay lại sau khi tải lại thành công');
 
-  /* ---- 16 · Menu "Chèn" gộp ảnh máy / ảnh link / ngăn cách ---- */
+  /* ---- 16 · Menu "Chèn" (2 món ảnh) + nút Ngăn cách đứng riêng ---- */
   ok(!!$('#insertMenu') && $('#insertMenu').hidden, 'Menu "Chèn" ẩn ban đầu');
   click('[data-act="toggle-insert-menu"]');
   ok(!$('#insertMenu').hidden, 'Bấm "Chèn" ⇒ menu mở');
-  ok(!!$('#insertMenu [data-act="insert-image"]') && !!$('#insertMenu [data-act="insert-image-url"]') && !!$('#insertMenu [data-act="insert-separator"]'), 'Menu có đủ 3 món: ảnh máy, ảnh link, ngăn cách');
-  click('#insertMenu [data-act="insert-separator"]');
+  ok(!!$('#insertMenu [data-act="insert-image"]') && !!$('#insertMenu [data-act="insert-image-url"]') && !$('#insertMenu [data-act="insert-separator"]'), 'Menu còn đúng 2 món ảnh; Ngăn cách đã ra ngoài');
+  ok(!!$('.ed-toolbar [data-act="insert-separator"]'), 'Nút "Ngăn cách" đứng riêng trên thanh công cụ để bấm dễ');
+  /* Bấm "Ảnh từ máy" ⇒ input file phải nhận đúng 1 click. Hồi nào lỗi
+     ReferenceError ($ chưa định nghĩa) bị fail() nuốt thành toast nên test
+     thường không bắt — check cả hai đầu ra. */
+  const imgInp16 = $('[data-role="chapter-image"]');
+  ok(!!imgInp16, 'Có input file ẩn [data-role="chapter-image"]');
+  let imgClicks16 = 0;
+  if (imgInp16) imgInp16.addEventListener('click', function () { imgClicks16++; });
+  click('#insertMenu [data-act="insert-image"]');
   await tick(2);
+  ok(imgClicks16 === 1, 'Món "Ảnh từ máy" bấm ⇒ input file nhận đúng 1 click');
   ok($('#insertMenu').hidden, 'Chọn món ⇒ menu tự đóng');
-  ok(!!$('#editor .ch-sep'), 'Món "Ngăn cách" chèn được từ trong menu');
+  ok(!/ReferenceError|is not defined/.test($('#toasts').textContent), 'Không toast lỗi reference khi bấm "Ảnh từ máy"');
+  click('.ed-toolbar [data-act="insert-separator"]');
+  await tick(2);
+  ok(!!$('#editor .ch-sep'), 'Nút "Ngăn cách" chèn được như thường');
 
   /* ---- 17 · Số từ mỗi chương + dòng chú thích thu gọn ---- */
   ok(/\d[\d.]*\s*từ/.test($('#chapterListBody').textContent), 'Danh sách chương hiện số từ của từng chương');
