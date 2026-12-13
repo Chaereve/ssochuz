@@ -73,36 +73,32 @@ jobs:
           # giờ lên main. Đây đúng kiểu bug đã có ở mirror-covers.yml (t_deploy_config).
           # KHÔNG dùng `git add the-loai` trần: sẽ bỏ sót the-loai-thu-muc.html ở gốc.
           git add data sitemap.xml robots.txt _redirects truyen the-loai the-loai-thu-muc.html
+          # CHỐT CHẶN (chạy cả khi index không có diff): sau khi stage, chỉ còn
+          # thay đổi CHƯA STAGE hoặc tệp chưa theo dõi mới là đường dẫn bị bỏ sót.
+          # Không dùng `git status --porcelain`: nó cũng liệt kê thay đổi ĐÃ STAGE
+          # (cột trái `M `), khiến workflow tự đỏ mỗi lần có dữ liệu mới. Đây là
+          # nguyên nhân hai lần đồng bộ production đỏ ngày 11–12/12/2026.
+          unstaged="$(git diff --name-only --)"
+          untracked="$(git ls-files --others --exclude-standard)"
+          if [ -n "$unstaged" ] || [ -n "$untracked" ]; then
+            dirty="$(printf '%s\n%s\n' "$unstaged" "$untracked" | sed '/^$/d' | sort -u)"
+            # Danh sách nằm trong annotation và Step Summary; log thô có thể không tải được.
+            list="$(echo "$dirty" | head -20 | tr '\n' ';' | sed 's/;/ · /g')"
+            echo "::error title=Đồng bộ bỏ sót tệp::git add thiếu đường dẫn ⇒ $list"
+            echo "$dirty" | sed 's/^/  /'
+            {
+              echo '### Đồng bộ KV → repo: còn tệp chưa stage'
+              echo 'Bước `git add` thiếu đường dẫn hoặc còn thay đổi chưa stage. Danh sách:'
+              echo '```'
+              echo "$dirty"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
           if git diff --cached --quiet; then
             echo "KV và repo đã khớp nhau — không có gì để commit."
             echo 'pushed=no' >> "$GITHUB_OUTPUT"
           else
-            # 10/12/2026 — CHỐT CHẶN: sau khi stage, cây làm việc phải SẠCH. Còn tệp
-            # chưa stage nghĩa là `git add` thiếu đường dẫn — build_og/pull vừa sinh
-            # ra nó trên runner, commit bỏ lại, và main nhận một nửa thay đổi. Đó
-            # đúng là cách `the-loai/<slug>/index.html` bị bỏ rơi trong khi
-            # `_redirects` (có luật trỏ tới chúng) vẫn lên main ⇒ mọi link thể loại
-            # gãy. Thà đỏ ngay tại đây còn hơn để trang sống hỏng.
-            dirty="$(git status --porcelain | grep -v '^?? node_modules' || true)"
-            if [ -n "$dirty" ]; then
-              # 11/12/2026 — BẢN SỬA: annotation trước đây chỉ có câu “Còn lại:”
-              # rồi danh sách nằm trong LOG THÔ. Log thô của job nằm ở
-              # results-receiver/blob Azure, có nơi bị chặn (hôm 11/12 không đọc
-              # được từ ngoài) ⇒ thấy job đỏ mà KHÔNG biết tệp nào bỏ sót, không
-              # sửa được. Nay danh sách nằm NGAY TRONG annotation (đọc được qua
-              # api.github.com) và trong Step Summary của lần chạy.
-              list="$(echo "$dirty" | head -20 | tr '\n' ';' | sed 's/;/ · /g')"
-              echo "::error title=Đồng bộ bỏ sót tệp::git add thiếu đường dẫn ⇒ $list"
-              echo "$dirty" | sed 's/^/  /'
-              {
-                echo '### Đồng bộ KV → repo: còn tệp chưa stage'
-                echo 'Bước `git add` thiếu đường dẫn. Danh sách (`git status --porcelain`):'
-                echo '```'
-                echo "$dirty"
-                echo '```'
-              } >> "$GITHUB_STEP_SUMMARY"
-              exit 1
-            fi
             git commit -m "đồng bộ KV → repo"
             git push
             echo 'pushed=yes' >> "$GITHUB_OUTPUT"

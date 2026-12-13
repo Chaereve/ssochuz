@@ -317,13 +317,21 @@ if (!existsSync(cwPath)) {
       + '⇒ mọi link thể loại gãy (ERR_TOO_MANY_REDIRECTS, 10/12/2026)');
     ok(coVoDuPhong, 'sync-kv-to-repo.yml: `git add` phải có `the-loai-thu-muc.html` — vỏ dự phòng nằm ở GỐC repo, '
       + '`git add the-loai` không với tới; luật splat /the-loai/* trỏ đúng tệp này');
-    /* 11/12/2026 — job đêm đỏ ở chốt “còn tệp chưa stage” nhưng annotation chỉ
-       có câu “Còn lại:”, danh sách tệp nằm trong log thô (hôm đó log thô không
-       đọc được từ ngoài) ⇒ biết đỏ mà không biết tệp nào. Bài này khoá: annotation
-       phải CHỨA danh sách, và lần chạy phải có Step Summary. */
+    /* 13/12/2026 — lỗi thật: `git status --porcelain` sau `git add` vẫn liệt kê
+       thay đổi ĐÃ STAGE ở cột trái (`M `), nên hai lần sync có dữ liệu mới đều tự
+       đỏ trước commit. Chốt đúng phải dò thay đổi chưa stage bằng `git diff`, cộng
+       tệp chưa theo dõi bằng `git ls-files`; staged changes không phải lỗi. */
+    ok(/git diff --name-only --/.test(code),
+      'sync-kv-to-repo.yml: phải dò thay đổi chưa stage bằng `git diff --name-only`');
+    ok(/git ls-files --others --exclude-standard/.test(code),
+      'sync-kv-to-repo.yml: phải dò tệp mới chưa stage bằng `git ls-files --others`');
+    ok(code.indexOf('unstaged=') > 0 && code.indexOf('unstaged=') < code.indexOf('if git diff --cached --quiet'),
+      'sync-kv-to-repo.yml: chốt tệp bỏ sót phải chạy trước nhánh “không có thay đổi staged”, nếu không tệp mới bị bỏ qua hoàn toàn');
+    ok(!/git status --porcelain/.test(code),
+      'sync-kv-to-repo.yml: không dùng `git status --porcelain` làm chốt sau git add vì nó báo nhầm thay đổi đã stage');
     ok(/::error title=Đồng bộ bỏ sót tệp::[^"']*\$list/.test(code),
       'sync-kv-to-repo.yml: thông báo đỏ phải CHÈN danh sách tệp vào annotation ($list) — '
-      + 'chỉ ghi “Còn lại:” rồi in ra log thô thì log bị chặn là không ai biết tệp nào bỏ sót (11/12/2026)');
+      + 'danh sách phải xuất hiện ngay trong annotation để chẩn đoán được khi log thô không tải được');
     ok(/GITHUB_STEP_SUMMARY'/.test(code) || /\$GITHUB_STEP_SUMMARY/.test(code),
       'sync-kv-to-repo.yml: lần chạy phải ghi danh sách tệp vào Step Summary để đọc được ngay trên GitHub');
   }
