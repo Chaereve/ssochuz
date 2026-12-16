@@ -1,5 +1,5 @@
 {
-  "rev": "2026-12-15 17:04",
+  "rev": "2026-12-16 18:25",
   "lib": [
     {
       "title": "HOMETOWN ROMANCE - SPECIAL",
@@ -1410,11 +1410,11 @@
       "couple": "",
       "year": "2025",
       "status": "Đang cập nhật",
-      "chapters": 11,
+      "chapters": 12,
       "is18": false,
       "thumb": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/57dffece-7196-42db-9af0-6fb2e70ce7fb.jpg",
-      "countLabel": "11/11",
-      "updated": "2026-12-09",
+      "countLabel": "12/12",
+      "updated": "2026-12-16",
       "slide": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/57dffece-7196-42db-9af0-6fb2e70ce7fb.jpg",
       "syn": "\"Bộ váy này đẹp thật đấy,\" Warithon lên tiếng, mơn trớn những ngón tay dọc theo sợi dây buộc trên cổ Lalita. Đôi mắt đen láy lấp lánh vẻ mãn nguyện. \"Nhưng tôi lại thích lúc em cởi nó ra…",
       "synFull": "\"Bộ váy này đẹp thật đấy,\" Warithon lên tiếng, mơn trớn những ngón tay dọc theo sợi dây buộc trên cổ Lalita. Đôi mắt đen láy lấp lánh vẻ mãn nguyện. \"Nhưng tôi lại thích lúc em cởi nó ra…",
@@ -1427,8 +1427,8 @@
       "publishedAt": "2026-11-25",
       "updatedAt": "2026-12-02T17:00:04.256Z",
       "lastChapter": {
-        "t": "Chương 10: Bí Mật Được Hé Lộ",
-        "no": 10
+        "t": "Chương 11: Đêm Sắc Hồng",
+        "no": 11
       },
       "pending": 0
     },
@@ -1910,10 +1910,10 @@
       "author": "Khun Phuying",
       "couple": "Yoghurt x Pang",
       "year": "2019",
-      "status": "Đang cập nhật",
-      "countLabel": "18/18",
+      "status": "Hoàn thành",
+      "countLabel": "28/28",
       "is18": false,
-      "updated": "2026-12-13",
+      "updated": "2026-12-17",
       "thumb": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/ff8429be-9fb0-44a7-9107-6408f1ea6739.webp",
       "slide": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/ff8429be-9fb0-44a7-9107-6408f1ea6739.webp",
       "synFull": "",
@@ -1926,12 +1926,13 @@
       "pubStatus": "published",
       "visibility": "public",
       "publishedAt": "2026-11-15",
-      "chapters": 18,
+      "chapters": 28,
       "updatedAt": "2026-12-13T10:46:42.112Z",
       "lastChapter": {
-        "t": "Chương 17: Cứ Thuận Theo Cảm Xúc",
-        "no": 17
-      }
+        "t": "Ngoại Truyện 6: Phép Màu Mùa Giáng Sinh",
+        "no": 6
+      },
+      "pending": 0
     },
     {
       "title": "My Boxing Baby",
@@ -2207,16 +2208,16 @@
       "slug": "lunar-secret"
     },
     {
-      "slug": "love-on-hire"
-    },
-    {
       "slug": "love-me-to-hurt-me"
     },
     {
       "slug": "be-my-sugar"
     },
     {
-      "slug": "beyond-you"
+      "slug": "oxytoxin"
+    },
+    {
+      "slug": "my-beautiful-enemy"
     }
   ],
   "settings": {
@@ -2286,7 +2287,12 @@
       "by-your-side",
       "lucky-one-when-heaven-sent-you",
       "my-gorgeous-wife",
-      "oxytoxin"
+      "oxytoxin",
+      "my-beautiful-enemy",
+      "my-boxing-baby",
+      "occult-exorcism",
+      "sweet-bond",
+      "tiger-heart"
     ],
     "announcement": {
       "enabled": false,
@@ -2303,16 +2309,22 @@
         "detail": ""
       },
       {
-        "days": "Thứ 2, Thứ 3",
-        "slug": "did-you-know",
-        "title": "Did You Know",
-        "detail": ""
+        "days": "Thứ 2",
+        "detail": "",
+        "slug": "my-beautiful-enemy",
+        "title": "My Beautiful Enemy"
       },
       {
         "days": "Thứ 3",
         "slug": "love-in-the-fast-lane",
         "title": "Love in the Fast Lane",
         "detail": ""
+      },
+      {
+        "days": "Thứ 3",
+        "detail": "",
+        "slug": "sweet-bond",
+        "title": "Sweet Bond"
       },
       {
         "days": "Thứ 4",
@@ -2323,8 +2335,8 @@
       {
         "days": "Thứ 5",
         "detail": "",
-        "slug": "more-and-more",
-        "title": "More & More"
+        "slug": "my-beautiful-enemy",
+        "title": "My Beautiful Enemy"
       },
       {
         "days": "Thứ 6",
@@ -2341,15 +2353,15 @@
       {
         "days": "Chủ nhật",
         "detail": "",
-        "slug": "more-and-more",
-        "title": "More & More"
+        "slug": "the-second",
+        "title": "THE SECOND"
       }
     ],
     "note": "Lịch có thể thay đổi nếu có việc đột xuất.",
-    "updated": "2026-12-13"
+    "updated": "2026-12-17"
   },
   "source": {
-    "synced": "2026-12-15T13:28:07.111Z",
+    "synced": "2026-12-16T18:25:56.094Z",
     "note": "ghi registry từ admin ssochuz"
   },
   "editorChoice": [
@@ -2398,7 +2410,12 @@
     "by-your-side",
     "lucky-one-when-heaven-sent-you",
     "my-gorgeous-wife",
-    "oxytoxin"
+    "oxytoxin",
+    "my-beautiful-enemy",
+    "my-boxing-baby",
+    "occult-exorcism",
+    "sweet-bond",
+    "tiger-heart"
   ],
-  "_healed": 1
+  "_healed": 2
 }
