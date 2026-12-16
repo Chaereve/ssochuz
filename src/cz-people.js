@@ -226,7 +226,10 @@
     document.querySelector('#ppSub').textContent = statusLine(lib);
     document.querySelector('#ppGrid').innerHTML = lib.length
       ? lib.map(function (n) { return CZ.card(n, { view: 'grid' }); }).join('')
-      : '<div class="empty">Chưa có truyện nào.</div>';
+      /* `.empty wide` chứ không phải `.empty`: lưới đang auto-fill nên ô trống
+         không span sẽ nằm MỘT CÔNG 154px bên trái, co lại như hộp lỗi — `.wide`
+         (grid-column: 1/-1) trải hết hàng như mọi trạng thái trống trong lưới. */
+      : '<div class="empty wide">Chưa có truyện nào.</div>';
     setHead(name + ' · ' + kindLabel(), statusLine(lib) + ' của ' + name + ' trên ssochuz library.');
     if (CZ.reveal) CZ.reveal();
   }
@@ -387,7 +390,13 @@
          giả và 24/26 couple chỉ có 1 bộ). Thuộc tính vẫn gắn để làm móc soát lỗi và
          để tests/t_skeleton.js biết lưới này do trang người vẽ. */
       g.setAttribute('data-kind', KIND);
-      if (!g.childElementCount) g.innerHTML = CZ.skel(12, 'psk');
+      /* KHUNG CHỜ THEO HÌNH DẢI SẮP HIỆN: không ?q= thì đây là danh sách người
+         (thẻ ngang) ⇒ 12 hàng .psk như cũ; có ?q= thì trang một người sẽ vẽ lưới
+         BÌA truyện nên khung chờ cũng phải là bìa (CZ.skel(12) dựng đứng) — khung
+         chờ 12 hàng nằm ngang rồi bung thành lưới bìa là cả lưới nhảy chỗ và lúc
+         chờ trông như trang danh sách bị lỗi (audit giao diện 15/12/2026). t_skeleton 6a chỉ
+         khoá nhánh KHÔNG có ?q=. */
+      if (!g.childElementCount) g.innerHTML = readQ() ? CZ.skel(12) : CZ.skel(12, 'psk');
     }
     /* registry (KV → cache → file tĩnh) về mới có dữ liệu để vẽ */
     CZ.registry().then(function () { paint(); }).catch(function () { paint(); });

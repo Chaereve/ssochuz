@@ -93,6 +93,76 @@ function makeApi(log, opts = {}) {
 
   out.errors0 = st.errors.slice(0, 5).concat(home.errors.slice(0, 5), rd.errors.slice(0, 5));
 
+  /* ---------- 4. người ĐANG ĐĂNG NHẬP chấm sao (15/12/2026) ---------- */
+  /* Bệnh thật (người dùng báo trên điện thoại lẫn máy tính): CZ.rate() gọi
+     hash31() mà hàm này CHƯA TỪNG được định nghĩa ⇒ ReferenceError ngay khi có
+     token phiên ⇒ lời hứa bị từ chối, `ratingBusy` không bao giờ được bỏ ⇒ giao
+     diện kẹt “Đang lưu đánh giá…” vĩnh viễn và POST /api/rate không bao giờ rời
+     khỏi trình duyệt (điểm không lưu nên tải lại cũng không hiện “đã đánh giá”).
+     Khách không đăng nhập không đụng nhánh này nên mục 1–3 vẫn xanh — mục này
+     khoá nhánh ĐĂNG NHẬP bằng cách giả lập CZ_AUTH.token(), đủ mọi nhánh:
+     nạp điểm cũ, chấm, bấm trùng, rút điểm, và lỗi đồng bộ không được kẹt loading. */
+  {
+    const log2 = [];
+    const base2 = makeApi(log2, {});
+    /* /api/rate/me trả điểm CŨ (4) — kiểm triệu chứng thứ hai: mở trang phải
+       thấy ngay “đã đánh giá”, không phải chờ bấm lại từ đầu. */
+    const api2 = (p, opt) => (p === '/api/rate/me' ? J({ ok: true, rating: 4 }) : base2.api(p, opt));
+    const p2 = page('truyen.html', {
+      url: 'https://ssochuz.pages.dev/truyen/third-person/',
+      config: { CZ_API: BASE },
+      fetch: dataFetch({ apiBase: BASE, api: api2, log: log2 })
+    });
+    await wait(1600);
+    /* authToken() của cz-app đọc đúng CZ_AUTH.token() — ghi đè sau khi trang
+       dựng xong là đủ, không cần dựng cả phiên đăng nhập Supabase thật. */
+    if (p2.win.CZ_AUTH) p2.win.CZ_AUTH.token = () => 'fake.session.token';
+    const star = n => $(p2.doc, '#shero [data-star="' + n + '"]');
+    const soSaoOn = () => $$(p2.doc, '#shero .stars [data-star]').filter(b => b.classList.contains('on')).length;
+    const nhan = () => ($(p2.doc, '#ratingOwn') || {}).textContent || '';
+    const postRate = () => log2.filter(u => u === 'POST /api/rate').length;
+    const bam = (el) => el && el.dispatchEvent(new p2.win.MouseEvent('click', { bubbles: true }));
+
+    out.dangNhap = {};
+    /* (a) MỞ TRANG: điểm cũ từ máy chủ phải hiện ngay (4 sao sáng, ô điểm 4/5) */
+    out.dangNhap.saoTrenTrang = soSaoOn();
+    out.dangNhap.diemTrenTrang = ($(p2.doc, '#ratingValue') || {}).textContent;
+    /* (b) bấm 5 → gửi đúng một lần, hiện “Đã lưu 5/5 sao.”, không kẹt loading */
+    bam(star(5)); await wait(2600);
+    out.dangNhap.postRate1 = postRate();
+    out.dangNhap.nhan1 = nhan();
+    /* (c) bấm lại ĐÚNG 5 → khoá ý định theo tài khoản, KHÔNG gửi lần nữa */
+    bam(star(5)); await wait(1400);
+    out.dangNhap.postRate2 = postRate();
+    /* (d) RÚT đánh giá khi đang đăng nhập — cũng đi qua nhánh hash31 */
+    bam($(p2.doc, '#removeRating')); await wait(2600);
+    out.dangNhap.postRate3 = postRate();
+    out.dangNhap.nhan3 = nhan();
+    out.dangNhap.saoSauRut = soSaoOn();
+    /* (e) CỨNG CHẮN: CZ.rate ném lỗi đồng bộ ⇒ phải hiện “Không lưu được”,
+       KHÔNG bao giờ kẹt “Đang lưu…” (lớp bảo vệ thứ hai sau khi đã định nghĩa
+       hash31 — khoá điều này để lỗi tương lai không tái diễn triệu chứng cũ). */
+    p2.win.CZ.rate = () => { throw new Error('mô phỏng lỗi đồng bộ trong CZ.rate'); };
+    bam(star(3)); await wait(600);
+    out.dangNhap.nhanLoi = nhan();
+    out.dangNhap.ariaBusy = $(p2.doc, '#shero .stars').getAttribute('aria-busy');
+    out.dangNhap.loi = p2.errors.slice(0, 3);
+
+    eq('rating/đăng nhập: mở trang phải hiện điểm cũ 4 sao (đã đánh giá)', out.dangNhap.saoTrenTrang, 4);
+    eq('rating/đăng nhập: ô điểm hiện 4/5 khi tải trang', /4\s*\/\s*5/.test(out.dangNhap.diemTrenTrang || ''), true);
+    eq('rating/đăng nhập: bấm sao phải gửi POST /api/rate', out.dangNhap.postRate1 >= 1, true);
+    eq('rating/đăng nhập: không được kẹt “Đang lưu đánh giá…”', /Đang lưu/.test(out.dangNhap.nhan1 || ''), false);
+    eq('rating/đăng nhập: phải hiện đã lưu 5/5', /Đã lưu 5\/5/.test(out.dangNhap.nhan1 || ''), true);
+    eq('rating/đăng nhập: bấm lại đúng 5 sao không gửi lần nữa', out.dangNhap.postRate2, out.dangNhap.postRate1);
+    eq('rating/đăng nhập: rút điểm phải gửi được', out.dangNhap.postRate3, out.dangNhap.postRate1 + 1);
+    eq('rating/đăng nhập: sau rút phải hiện đã rút', /Đã rút/.test(out.dangNhap.nhan3 || ''), true);
+    eq('rating/đăng nhập: sau rút không còn sao nào sáng', out.dangNhap.saoSauRut, 0);
+    eq('rating/đăng nhập: lỗi đồng bộ trong CZ.rate phải hiện “Không lưu được”', /Không lưu được/.test(out.dangNhap.nhanLoi || ''), true);
+    eq('rating/đăng nhập: sau lỗi đồng bộ aria-busy phải là false', out.dangNhap.ariaBusy, 'false');
+    eq('rating/đăng nhập: không ném lỗi JS', out.dangNhap.loi.length, 0);
+    p2.win.close();
+  }
+
   /* ---------- nghiệm thu ---------- */
   eq('rating/sheAll hero có 5 sao', out.sheroSao, 5);
   eq('rating/hiện điểm trung bình', /4,5\s*\/\s*5/.test(out.sheroDiem || ''), true);

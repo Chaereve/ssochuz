@@ -313,12 +313,35 @@
 
     /* ---- menu xổ: cùng cơ chế với trang chủ (một menu mở một lúc, Esc đóng) ---- */
     var MENUS = [];
+    /* BUNG RA ĐÚNG DƯỚI NÚT + LUÔN KẸP TRONG KHUNG NHÌN (15/12/2026).
+       CHÉP NGUYÊN placePop() của trang chủ (cz-home.js) — trang này KHÔNG nạp
+       cz-home.js nên thiếu nó là tự hỏng: CSS để .fpop { left: 0 } theo nút, mà
+       nút “Sắp xếp” ở mép phải ⇒ menu 232px tràn ra ngoài màn hình (máy ~1120px
+       và điện thoại đều bị, cuộn ngang mới thấy hết); trên điện thoại nút “Năm”
+       đứng khá sâu vào trong nên menu 320px của nó cũng vượt mép phải. Hơn nữa
+       data-w (280/240/240) CHỈ có placePop mới đọc — thiếu nó thì cả ba menu đều
+       lấy width:320px mặc định của CSS, to hơn thiết kế ngay cả trên máy to.
+       Đặt lại cả khi resize: đang mở mà thu nhỏ cửa sổ là menu trôi ra mép. */
+    function placePop(pop, btn) {
+      var vw = document.documentElement.clientWidth;
+      var w = Math.min(+(pop.dataset.w || 320), vw - 32);
+      var r = btn.getBoundingClientRect();
+      var l = Math.min(0, r.width - w);
+      l = Math.max(l, 16 - r.left);
+      if (r.left + l + w > vw - 16) l = vw - 16 - w - r.left;
+      pop.style.width = w + 'px';
+      pop.style.left = Math.round(l) + 'px';
+    }
+    window.addEventListener('resize', function () {
+      MENUS.forEach(function (x) { if (!x.pop.hidden) placePop(x.pop, x.btn); });
+    });
     /* setMenu nhận NÚT (không nhận object) rồi tự tìm mục trong MENUS: so sánh
        danh tính một object literal vừa tạo thì không bao giờ khớp — lỗi từng làm
        bấm “Sắp xếp” không mở được menu nào. */
     function setMenu(btn, open) {
       MENUS.forEach(function (x) {
         var on = open && x.btn === btn;
+        if (on) placePop(x.pop, x.btn);
         x.pop.hidden = !on;
         x.btn.setAttribute('aria-expanded', on ? 'true' : 'false');
       });

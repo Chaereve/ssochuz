@@ -3057,6 +3057,20 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
    sắp xếp) nên vẫn đúng; riêng ở đây sắp xếp đã sang mép phải, vạch đứng một
    mình giữa dòng thành một sợi gạch lạc lõng ⇒ bỏ. */
 .genres .lbtools .sep { display: none; }
+/* 15/12/2026 — MÁY HẸP (≤860px): GỘP MỘT HÀNG (chủ trang chọn sau khi xem). @media
+   dùng chung của thanh lọc thư viện (mục .lbtool/.lbtools) đẩy “Sắp xếp” lên hàng
+   đầu (order 2) và bắt .lbtools xuống hàng sau với width:100% — máy có ô tìm thì
+   hàng trên là [ô tìm … Sắp xếp], nhưng trang thể loại KHÔNG có ô tìm nên hàng
+   trên còn trơ mỗi nút Sắp xếp bám mép phải, hai nút lọc nằm hàng dưới: nhìn
+   như nút bị trôi lạc. Đảo lại cho đúng máy desktop — bộ lọc bên trái, Sắp xếp
+   sang mép phải — và bỏ width:100% để hai cụm chia một hàng. Không vừa (nhãn
+   bộ lọc đang mang “· N” dài) thì .lbtool tự xuống hàng theo flex-wrap sẵn có:
+   hàng sau vẫn bám mép phải, không bao giờ tràn mép. Luật scoped .genres (độ
+   chọn cao hơn) nên @media dùng chung ở trên vẫn giữ nguyên cho trang chủ. */
+@media (max-width: 860px) {
+  .genres .lbtools { order: 2; width: auto; }
+  .genres .lbtool .lbsort { order: 3; }
+}
 /* lưới truyện của trang thể loại: cách thanh lọc 20px đúng như .libd .grid của
    thư viện ở trang chủ (ở đó khoảng cách do luật riêng; trang này lưới đứng ngay
    sau .libd nên khai tường minh, cùng con số) */

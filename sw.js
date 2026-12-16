@@ -55,7 +55,24 @@
 /* 12/12/2026: Ranking báo số liệu lưu tạm khi Worker chưa phản hồi, và trang đọc
    giải thích rõ cách đếm lượt đọc. Đổi hai URL script + shell để người dùng PWA
    không bị kẹt bundle cũ sau khi deploy. */
-var CZ_SW_VER = '20261212f1';
+/* 15/12/2026: CHỮA ĐÁNH GIÁ SAO KẸT “Đang lưu đánh giá…” — cz-app.js gọi hash31()
+   mà hàm này CHƯA TỪNG được định nghĩa ⇒ người ĐANG ĐĂNG NHẬP bấm sao là
+   ReferenceError ngay trong CZ.rate(), lời hứa bị từ chối nên giao diện kẹt
+   loading vĩnh viễn và POST /api/rate không bao giờ rời khỏi trình duyệt (điểm
+   không lưu nên tải lại cũng không hiện “đã đánh giá”); cz-story.js bọc lời hứa
+   + nốt .catch cho nạp điểm cũ để không bao giờ kẹt trạng thái loading. Đổi ?v=
+   hai tệp + CZ_SW_VER để người dùng PWA không nhận bản lỗi từ kho shell. */
+/* 15/12/2026 (lần 2 — audit giao diện 3 trang chi tiết): trang thể loại bấm menu
+   xổ (Sắp xếp/Tình trạng/Năm) là menu tràn mép phải màn hình vì cz-genres.js
+   KHÔNG có placePop() như trang chủ (data-w cũng không được đọc ⇒ menu to hơn
+   thiết kế); trang một người (?q=) khung chờ vẽ 12 hàng .psk của danh sách người
+   trong khi lưới thật là bìa truyện (nhảy bố cục lúc tải) và ô trạng thái trống
+   thiếu lớp .wide (nằm gọn một cột 154px). Chủ trang chọn gộp thanh điều khiển
+   trang thể loại trên máy hẹp (≤860px: bộ lọc trái · Sắp xếp phải cùng một hàng)
+   ⇒ cz.css đổi, ?v= cz.css + cz-reader.css theo lệ t_css_split. Đổi ?v=
+   cz-genres.js, cz-people.js, cz.css, cz-reader.css + CZ_SW_VER; vỏ the-loai
+   sinh lại kèm </div> còn thiếu của #gOneWrap. */
+var CZ_SW_VER = '20261215a2';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -84,16 +101,16 @@ var PRECACHE = [
   '/profile',
   '/cz-space.js?v=20261012n',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261211g1',
+  '/cz.css?v=20261215c1',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261211g1',
-  '/cz-app.js?v=20261211g1',
+  '/cz-reader.css?v=20261215c1',
+  '/cz-app.js?v=20261215a1',
   '/cz-home.js?v=20261212f1',
   '/cz-sched.js?v=20261206s1',
-  '/cz-story.js?v=20261212f1',
-  '/cz-people.js?v=20261201p1',
-  '/cz-genres.js?v=20261211g1',
+  '/cz-story.js?v=20261215a1',
+  '/cz-people.js?v=20261215p1',
+  '/cz-genres.js?v=20261215g1',
   '/cz-config.js?v=20261012n',
   /* 03/12/2026: trang chủ rơi về bản TĨNH khi Worker lỗi (/api/registry hỏng,
      Worker chạm trần 100k request/ngày rồi trả 1027, hoặc Supabase trả 402 từ
