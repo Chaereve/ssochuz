@@ -1,5 +1,5 @@
 {
-  "rev": "2026-12-15 10:09",
+  "rev": "2026-12-15 17:04",
   "lib": [
     {
       "title": "HOMETOWN ROMANCE - SPECIAL",
@@ -1349,11 +1349,11 @@
       "author": "PSSN",
       "couple": "Claudine x Praew",
       "year": "2026",
-      "status": "Đang cập nhật",
-      "chapters": 73,
+      "status": "Hoàn thành",
+      "chapters": 75,
       "is18": true,
       "thumb": "https://i.mydramalist.com/l0zV76_4f.jpg",
-      "countLabel": "73/73",
+      "countLabel": "75/75",
       "updated": "2026-12-15",
       "slide": "https://i.mydramalist.com/l0zV76_4f.jpg",
       "syn": "Một người trước nay chỉ hẹn hò với đàn ông. Người còn lại là nữ giáo sư y khoa xinh đẹp với tài ăn nói khéo léo, một cô nàng đào hoa chính hiệu chưa từng có ý định dừng bước. Khi định mệnh…",
@@ -1369,10 +1369,11 @@
       "visibility": "public",
       "publishedAt": "2026-10-17",
       "lastChapter": {
-        "t": "Ngoại Truyện 4: Điểm Yếu [KEEN]",
-        "no": 4
+        "t": "Ngoại truyện 6: USA",
+        "no": 6
       },
-      "updatedAt": "2026-12-15T10:09:46.634Z"
+      "updatedAt": "2026-12-14T17:05:37.241Z",
+      "pending": 0
     },
     {
       "title": "Vượt Khỏi Đường Chân Trời - endless blue beyond (Special)",
@@ -1723,9 +1724,9 @@
       "couple": "Faye x Atom",
       "year": "2026",
       "status": "Đang cập nhật",
-      "countLabel": "4/4",
+      "countLabel": "23/23",
       "is18": false,
-      "updated": "2026-11-15",
+      "updated": "2026-12-16",
       "thumb": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/7012e981-48cc-4564-ac82-861be6382e65.webp",
       "slide": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/7012e981-48cc-4564-ac82-861be6382e65.webp",
       "coverAlt": "",
@@ -1739,8 +1740,12 @@
       "pubStatus": "published",
       "visibility": "public",
       "publishedAt": "2026-09-30",
-      "chapters": 4,
-      "pending": 0
+      "chapters": 23,
+      "lastChapter": {
+        "t": "Chương 23: Nhiệm Vụ Bí Mật Của Chậu Lan Thơm",
+        "no": 23
+      },
+      "updatedAt": "2026-12-15T17:04:18.913Z"
     },
     {
       "title": "Wathinwanit Memory",
@@ -2344,7 +2349,7 @@
     "updated": "2026-12-13"
   },
   "source": {
-    "synced": "2026-12-13T04:31:32.510Z",
+    "synced": "2026-12-15T13:28:07.111Z",
     "note": "ghi registry từ admin ssochuz"
   },
   "editorChoice": [
@@ -2395,5 +2400,5 @@
     "my-gorgeous-wife",
     "oxytoxin"
   ],
-  "_healed": 2
+  "_healed": 1
 }
