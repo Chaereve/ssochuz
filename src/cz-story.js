@@ -419,8 +419,12 @@ import { rewriteImageSrcs } from './shared/static-images.js';
     if (g === 'extra') return sp.no ? 'S' + sp.no : 'S';
     return sp.no ? String(sp.no) : '';
   }
-  /* hàng không đánh số: “ghi chú” chứ không phải chương đánh số */
+  /* hàng không đánh số: “ghi chú” chứ không phải chương đánh số.
+     “Chương kết”/“Chương cuối” mang group 'chap' (parser) — quy về 'main' để
+     tiêu đề CHỮ TRẮN như mọi chương, không dính luật .cha.k-note .nm { --mut }
+     từng làm chúng xám như ghi chú. */
   function chapKindCls(sp) {
+    if (sp.group === 'chap') return 'main';
     return sp.group || (sp.no ? 'main' : 'note');
   }
   function chapTotal() {

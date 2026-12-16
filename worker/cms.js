@@ -791,11 +791,12 @@ async function importPost(req, env, cors) {
   book.chapters = book.chapters || [];
   /* đặt tên chương theo parser dùng chung (src/shared/chapters.js):
      · tiêu đề đã có số (“Chương 5”, “Chap 3”, “Chương 0”) → giữ nguyên
+     · “Chương kết” / “Chương cuối” (từ “chương” không số, group 'chap') → giữ nguyên, KHÔNG ép thành “Chương N: …”
      · lời mở đầu / giới thiệu nhân vật / thông báo → giữ nguyên, KHÔNG ép thành “Chương N”
      · ngoại truyện / phụ chương (và số của nó) → giữ nguyên
      · còn lại → “Chương <số chính kế tiếp>: <tiêu đề>” (mở đầu không đếm là Chương 1) */
   const info = parseChapterTitle(title);
-  const chapTitle = (info.has || info.kind !== 'main')
+  const chapTitle = (info.has || info.kind !== 'main' || info.group === 'chap')
     ? (title || info.name || title)
     : ('Chương ' + nextMainChapterNo(book.chapters) + (title ? ': ' + title : ''));
   const key = (req.headers.get('x-import-mode') || 'append').toLowerCase();   /* append | replace-last */

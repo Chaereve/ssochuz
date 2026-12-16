@@ -72,7 +72,16 @@
    ⇒ cz.css đổi, ?v= cz.css + cz-reader.css theo lệ t_css_split. Đổi ?v=
    cz-genres.js, cz-people.js, cz.css, cz-reader.css + CZ_SW_VER; vỏ the-loai
    sinh lại kèm </div> còn thiếu của #gOneWrap. */
-var CZ_SW_VER = '20261215a2';
+/* 15/12/2026 (lần 3 — “Chương kết” không được rơi vào Ghi chú): parser dùng
+   chung từng ném mọi tiêu đề “Chương …” KHÔNG đánh số vào nhóm 'note' — trang
+   truyện hiện chúng trong khối “Ghi chú”, tiêu đề xám (.cha.k-note .nm) và
+   mục lục không đếm vào “N chương”; thêm nữa CHAP_NUM_RE nuốt chữ “c” của
+   “cuôi/cuối” thành số La Mã 100 (nhãn “100” oan). Sửa src/shared/chapters.js
+   (nhánh CHAP_WORD_RE + \b sau La Mã + CHAP_TAIL_RE cho .txt), cz-story.js
+   (quy group 'chap' về lớp k-main), worker/cms.js (import giữ nguyên “Chương
+   kết”) và bản copy trong admin-real.js. Đổi ?v= cz-app.js + cz-story.js +
+   CZ_SW_VER. */
+var CZ_SW_VER = '20261215a3';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -105,10 +114,10 @@ var PRECACHE = [
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
   '/cz-reader.css?v=20261215c1',
-  '/cz-app.js?v=20261215a1',
+  '/cz-app.js?v=20261215b1',
   '/cz-home.js?v=20261212f1',
   '/cz-sched.js?v=20261206s1',
-  '/cz-story.js?v=20261215a1',
+  '/cz-story.js?v=20261215b1',
   '/cz-people.js?v=20261215p1',
   '/cz-genres.js?v=20261215g1',
   '/cz-config.js?v=20261012n',

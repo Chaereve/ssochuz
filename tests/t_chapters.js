@@ -25,7 +25,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   /* ---------- 1. corpus parser (import trực tiếp) ---------- */
   const shared = await import('../src/shared/chapters.js');
-  const { parseChapterTitle: parse, nextMainChapterNo, chapterIsEmpty } = shared;
+  const { parseChapterTitle: parse, nextMainChapterNo, chapterIsEmpty, isChapterHeading } = shared;
   const corpus = [
     ['Lờ'+'i mở đầu', 'open', 0, false],
     ['Lờ'+'i Mở Đầu: Khởi nguồn', 'open', 0, false],
@@ -39,6 +39,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     ['Chương 1: Gặp gỡ', 'main', 1, true],
     ['Chương 12', 'main', 12, true],
     ['Chương 12.5: Xen kẽ', 'main', 12.5, true],
+    /* chương cuối KHÔNG đánh số: vẫn là chương chính, không phải ghi chú (15/12) */
+    ['Chương kết', 'main', 0, false],
+    ['Chương cuối', 'main', 0, false],
     ['Chap 3', 'main', 3, true],
     ['Chapter iv', 'main', 4, true],
     ['Hồi 2', 'main', 2, true],
@@ -70,6 +73,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     ['Lờ'+'i bạt', 'end'],
     ['Chương 5: Summer Đặc Biệt Và Ấm', ''],
     ['Chương 12: Gặp gỡ', ''],
+    /* 15/12: “Chương kết” từng rớt vào nhóm 'note' (Ghi chú) vì không có số */
+    ['Chương kết', 'chap'],
+    ['Chương cuối cùng', 'chap'],
+    ['Chương 45: Kết', ''],          /* có số → vẫn là chương thường (group '') */
   ];
   grp.forEach(([title, want], i) => eq('group[' + i + '] ' + title, parse(title).group, want));
   /* chữ “đặc biệt” giữa tên KHÔNG được kéo chương chính sang ngoại truyện */
@@ -118,7 +125,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const METAS = {
     'thu-so': {
       title: 'Bộ Thử Số', slug: 'thu-so', author: 'TG', couple: '', year: '2026',
-      status: 'Đang cập nhật', chapters: 6, countLabel: '6/6', updated: '2026-09-20', syn: 'Mô tả thử',
+      status: 'Đang cập nhật', chapters: 7, countLabel: '7/7', updated: '2026-09-20', syn: 'Mô tả thử',
     },
     'chua-co-chuong': {
       title: 'Bộ Chưa Có Chương', slug: 'chua-co-chuong', author: 'TG', couple: '', year: '2026',
@@ -133,6 +140,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
         { t: 'Chương 0: Trước khi bắt đầu', html: '<p>chương 0</p>' },
         { t: 'Chương 1: Gặp gỡ', html: '<p>một ngày nọ dài thật dài</p>' },
         { t: 'Chương 2: Tình cờ', html: '<p>ngày khác cũng thật dài</p>' },
+        { t: 'Chương kết', html: '<p>hết thật rồi</p>' },
         { t: 'Ngoại truyện 1: Tết', html: '<p>đặc biệt</p>' },
       ],
     },
@@ -165,7 +173,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     /* thông tin bộ */
     eq('truyện/tiêu đề', ($('#shero h1') || {}).textContent, 'Bộ Thử Số');
     /* vòng 77: số chương nằm trên tab, dòng “Đang có N chương” đã bỏ */
-    ok('truyện/tổng chương hiển thị', (($('#tabChapCt') || {}).textContent || '').trim() === '6', (($('#tabChapCt') || {}).textContent || ''));
+    ok('truyện/tổng chương hiển thị', (($('#tabChapCt') || {}).textContent || '').trim() === '7', (($('#tabChapCt') || {}).textContent || ''));
     /* nhóm chương */
     const groups = $$('#chapGrid .cvol').map((b) => b.textContent.trim().replace(/\s+/g, ' '));
     ok('truyện/có nhóm Mở đầu', groups.some((g) => /mở đầu/i.test(g)), groups);
@@ -177,13 +185,22 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     ok('truyện/có S1', labels.includes('S1'), labels);
     ok('truyện/số 1-2', labels.includes('1') && labels.includes('2'), labels);
     ok('truyện/giới thiệu nhân vật nằm trong danh sách', names.some((n) => /nhân vật/i.test(n)), names);
+    /* 15/12: “Chương kết” (không số) phải ở nhóm Chương — không được tách ra
+       nhóm “Ghi chú”, không được tính ra ngoài “N chương”, tiêu đề không xám */
+    ok('truyện/không có nhóm Ghi chú vì “Chương kết”', !groups.some((g) => /ghi chú/i.test(g)), groups);
+    ok('truyện/“Chương kết” có trong danh sách', names.some((n) => /Chương kết/.test(n)), names);
+    const ketRow = $$('#chapGrid .cha').find((a) => /Chương kết/.test(a.textContent));
+    ok('truyện/“Chương kết” là hàng CHƯƠNG (k-main, không k-note)',
+      !!ketRow && /\bk-main\b/.test(ketRow.className) && !/\bk-note\b/.test(ketRow.className),
+      ketRow ? ketRow.className : '<không thấy>');
     /* khối main KHÔNG được tính mở đầu/gtnv là chương 1: “Chương 1: Gặp gỡ” giữ số 1 */
     const mainRow = $$('#chapGrid .cha').find((a) => /Gặp gỡ/.test(a.textContent));
     ok('truyện/Chương 1 giữ đúng số', mainRow && (mainRow.querySelector('.no') || {}).textContent === '1',
       mainRow ? mainRow.textContent : '<không thấy>');
-    /* thứ tự nhãn đúng: 0 ×3 trước, rồi 1, 2, rồi S1 — nhãn lấy từ TÊN chương,
-       không đếm phần mở đầu/ngoại truyện vào số chương chính */
-    eq('truyện/thứ tự nhãn', labels.join('|'), ['0', '0', '0', '1', '2', 'S1'].join('|'));
+    /* thứ tự nhãn đúng: 0 ×3 trước, rồi 1, 2, rồi “Chương kết” (nhãn trống),
+       rồi S1 — nhãn lấy từ TÊN chương, không đếm phần mở đầu/ngoại truyện vào
+       số chương chính */
+    eq('truyện/thứ tự nhãn', labels.join('|'), ['0', '0', '0', '1', '2', '', 'S1'].join('|'));
     ok('truyện/có ô nhảy chương', !!$('#chapJump'));
   }
 
@@ -212,13 +229,21 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const txt = 'Lờ'+'i mở đầu' + '\n\nBức thư gửi tới ngưở'+'i đọc.'
       + '\nGiới thiệu nhân vật\n\nAn và Bình.'
       + '\nChương 1: Gặp nhau\n\nBuổi sáng hôm ấy…\n\nChương 2\n\nChiều hôm sau…'
-      + '\nNgoại truyện 1\n\nChuyện tết…';
+      + '\nNgoại truyện 1\n\nChuyện tết…'
+      + '\nChương kết\n\nHết — cảm ơn bạn đọc.';
     const parts = splitChaptersTxt(txt);
-    eq('split/số phần', parts.length, 5);
+    eq('split/số phần', parts.length, 6);
     eq('split/[0] mở đầu giữ tên', parse(parts[0].t).kind, 'open');
     eq('split/[1] gtnv giữ tên', parse(parts[1].t).kind, 'open');
     eq('split/[2] chương 1 số', parse(parts[2].t).no, 1);
     eq('split/[4] ngoại truyện', parse(parts[4].t).kind, 'extra');
+    /* “Chương kết” trong .txt phải tách thành phần riêng (không dính nội dung
+       ngoại truyện) và parser nhận nó là CHƯƠNG, không phải ghi chú */
+    eq('split/[5] “Chương kết” tách riêng', parts[5].t, 'Chương kết');
+    eq('split/[5] group là chap', parse(parts[5].t).group, 'chap');
+    ok('split/isChapterHeading nhận “Chương kết”', isChapterHeading('Chương kết'), null);
+    ok('split/isChapterHeading nhận “Chương cuối cùng.”', isChapterHeading('Chương cuối cùng.'), null);
+    ok('split/isChapterHeading TỪ CHỐI câu cảm xúc “Chương này…”', !isChapterHeading('Chương này buồn quá'), null);
     /* file bắt đầu bằng prologue không heading: phần đầu được đánh tên theo chương chính kế tiếp */
     const p2 = splitChaptersTxt('Đây là đoạn mở đầu không tiêu đề, nội dung dài.\n\nThêm đoạn nữa.\nChương 2: Bắt đầu\n\nNội dung chương 2.');
     eq('split/không heading → nhận số từ chương kế', parse(p2[0].t).no, 1);

@@ -1208,16 +1208,20 @@
   }
 
   /* Tách tên chương & tách nhiều chương .txt / .docx (khớp src/shared/chapters.js + docxChapters.js) */
-  var CHAP_NUM_RE = /^(?:chương|chuong|chap|chapter|quyển|quyen|khổ|kho|hồi|hoi|tập|tap|ep(?:isode)?)\b\s*[-–—.]?\s*(\d+(?:[.,]\d+)?|[ivxlcdm]+)\s*[:.\-–—]?\s*(.*)$/i;
+  var CHAP_NUM_RE = /^(?:chương|chuong|chap|chapter|quyển|quyen|khổ|kho|hồi|hoi|tập|tap|ep(?:isode)?)\b\s*[-–—.]?\s*(\d+(?:[.,]\d+)?|[ivxlcdm]+\b)\s*[:.\-–—]?\s*(.*)$/i;
   var END_RE = /^(lời\s*kết|loi\s*ket|kết\s*truyện|ket\s*truyen|lời\s*bạt|loi\s*bat|bạt\s*truyện|bat\s*truyen|epilogue|hậu\s*truyện|hau\s*truyen)\s*(\d+(?:[.,]\d+)?)?\s*[:.\-–—]?\s*(.*)$/i;
   var AUTHOR_RE = /^(lời\s*tác\s*giả|loi\s*tac\s*gia|đôi\s*lời|doi\s*loi|lời\s*ngõ|loi\s*ngo|author'?s?\s*note|thông\s*báo|thong\s*bao|notice|credits?)\s*(\d+(?:[.,]\d+)?)?\s*[:.\-–—]?\s*(.*)$/i;
   var EXTRA_RE = /^(ngoại\s*truyện|ngoai\s*truyen|phụ\s*chương|phu\s*chuong|phiên\s*ngoại|phien\s*ngoai|side\s*story|extra|đặc\s*biệt|dac\s*biet)\s*(\d+(?:[.,]\d+)?|[ivxlcdm]+)?\s*[:.\-–—]?\s*(.*)$/i;
   var OPEN_RE = /^(lời\s*mở\s*đầu|loi\s*mo\s*dau|mở\s*đầu|mo\s*dau|prologue|giới\s*thiệu|gioi\s*thieu(\s*\S+)?|nhân\s*vật|nhan\s*vat)\s*(\d+(?:[.,]\d+)?)?\s*[:.\-–—]?\s*(.*)$/i;
+  /* “Chương kết” / “Chương cuối” — chương không số nhưng thật (khớp
+     CHAP_WORD_RE/CHAP_TAIL_RE của src/shared/chapters.js); sau “kết/cuối” chỉ
+     được tới cuối dòng hoặc dấu ngăn — “Chương kết thúc…” không tách oan. */
+  var CHAP_TAIL_RE = /^(chương|chuong|chap|chapter)\s*(kết|ket|cuối|cuoi)(\s+cùng|\s+cuoi\s+cung)?([:.\-–—].*)?$/i;
   function isChapHeadingLine(line) {
     var t = String(line || '').trim();
     if (!t || t.length > 90) return false;
     var bare = t.replace(/^#{1,3}\s+/, '');
-    if (CHAP_NUM_RE.test(bare) || EXTRA_RE.test(bare) || OPEN_RE.test(bare) || END_RE.test(bare) || AUTHOR_RE.test(bare)) return true;
+    if (CHAP_NUM_RE.test(bare) || CHAP_TAIL_RE.test(bare) || EXTRA_RE.test(bare) || OPEN_RE.test(bare) || END_RE.test(bare) || AUTHOR_RE.test(bare)) return true;
     return /^#{1,3}\s+\S/.test(t) && t.length <= 60;
   }
   function suggestNextChapTitle(list) {
