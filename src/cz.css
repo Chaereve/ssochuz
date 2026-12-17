@@ -2422,6 +2422,14 @@ body.page-in main { animation: pageIn var(--t-slow) var(--ease-out) both; }
 /* Lưới truyện khi trỏ: bìa nhấc 2px + bóng sát chân, ảnh phóng 1.03, tiêu đề
    đổi màu. */
 .card:active .th { transform: translateY(0) scale(.995); }
+/* MÁY CHẠM (hover:none): không có chuột để “trỏ”, nên trong lúc NGÓN TAY CHẠM
+   card phải lên ĐÚNG trạng thái desktop thấy khi hover — nhấc2px + vòng accent
+   + bóng, cùng khai báo với .card:hover .th ở trên. Luật hover:none đầu tệp tắt
+   hover-transform mà không có bản :active ⇒ chạm card từng hoàn toàn tĩnh
+   (người dùng báo: “animation trên mobile không hiển thị”). */
+@media (hover: none) {
+  .card:active .th { border-color: var(--bd2); transform: translateY(-2px); box-shadow: inset 0 0 0 2px var(--acc), var(--sh-card); }
+}
 .card .th img { transition: transform var(--t-mid) var(--ease-out); }
 .card:hover .th img, .card:focus-visible .th img { transform: scale(1.03); }
 /* hộp thoại & ngăn kéo: mờ dần + phóng rất nhẹ, không bật ra đột ngột */

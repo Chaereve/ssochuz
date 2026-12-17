@@ -97,7 +97,17 @@
    hình .personal-card) dựng ngay lúc script nạp; nhánh loading giữ nguyên đầu
    mục “Đọc tiếp” + khung chờ, starter chỉ ra khi SẴN mà không có gì. Đổi ?v=
    cz-home.js + cz.css + cz-reader.css (bằng nhau) + CZ_SW_VER. */
-var CZ_SW_VER = '20261215a5';
+/* 15/12/2026 (lần 6 — hiệu ứng CHẠM cho máy cảm ứng): chủ trang báo “animation
+   trên mobile không hiển thị”. Đo code: entrance/shimmer/menu CHẠY bình thường
+   trên mobile — thứ thật sự thiếu là hover (màn cảm ứng không có chuột) mà
+   hover:none lại tắt hover-transform mà không có bản :active tương ứng ⇒ chạm
+   card hoàn toàn tĩnh. Nay: trong lúc chạm, .card:active .th lên đúng trạng
+   thái desktop thấy khi trỏ (nhấc2px + vòng accent + bóng, cùng khai báo với
+   .card:hover .th); hàng chương .cha:active nháy màu ngay (hover trên touch
+   phải đợi và dính). Không đụng prefers-reduced-motion — máy đang bật “Giảm
+   chuyển động” vẫn tắt animation theo cài đặt hệ thống (chuẩn WCAG, test khoá).
+   Đổi ?v= cz.css + cz-reader.css (bằng nhau) + CZ_SW_VER. */
+var CZ_SW_VER = '20261215a6';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -126,10 +136,10 @@ var PRECACHE = [
   '/profile',
   '/cz-space.js?v=20261012n',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261215c3',
+  '/cz.css?v=20261215c4',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261215c3',
+  '/cz-reader.css?v=20261215c4',
   '/cz-app.js?v=20261215b1',
   '/cz-home.js?v=20261215f1',
   '/cz-sched.js?v=20261206s1',
