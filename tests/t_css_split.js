@@ -54,7 +54,7 @@ const ogDirs = fs.readdirSync(path.join(ROOT, 'truyen'))
 ok(ogDirs.length > 50, 'quét được quá ít trang /truyen/<slug>/ (' + ogDirs.length + ') — npm run og chưa chạy?');
 const storyPages = ['truyen.html'].concat(ogDirs);
 const noStory = ['index.html', 'my-space.html', 'profile.html', 'chuyen-the.html', '404.html',
-  'boc-bai/index.html', 'couple/index.html', 'tac-gia/index.html', 'admin.html'];
+  'couple/index.html', 'tac-gia/index.html', 'admin.html'];
 
 let verShell = '';
 for (const p of storyPages) {

@@ -2418,11 +2418,6 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
          khám phá/danh sách · CỦA TÔI. Chỉ đổi THỨ TỰ trong NAV (DOM = NAV), nên
          bàn phím và máy đọc đi đúng thứ tự mắt thấy. */
       { k: 'home', label: 'Trang chủ', i: 'home', h: '/', grp: 'Khám phá' },
-      /* “Bốc bài” là TRANG RIÊNG nên chỉ có một lối vào: tab này. Trước đây
-         trang chủ còn một nút “Hôm nay đọc gì?” nữa — hai chỗ cùng dẫn một
-         đích, nay bỏ nút ấy. `tip` chỉ là tooltip: tên đọc lên vẫn đúng bằng
-         chữ người dùng nhìn thấy (WCAG 2.5.3). */
-      { k: 'dice', label: 'Bốc bài', i: 'dice', h: '/boc-bai/', tip: 'Bốc bài — hôm nay đọc gì?', grp: 'Khám phá' },
       { k: 'authors', label: 'Tác giả', i: 'pen', h: '/tac-gia/', grp: 'Danh sách' },
       { k: 'couples', label: 'Couple', i: 'users', h: '/couple/', grp: 'Danh sách' },
       /* §42 (01/12/2026): trang Thể loại — mọi thể loại + số bộ, bấm vào là về thư
@@ -3218,7 +3213,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       if (ctx) ctx.textContent = 'Truyện';
       res.innerHTML = ql
         ? '<div class="jem"><b>Không tìm thấy “' + esc(String(q).trim()) + '”</b><span>Thử tên khác, hoặc tìm theo tác giả / couple / thể loại.</span>' +
-          '<span class="jlinks">Tìm cụm này ở <a href="/tac-gia/?q=' + encodeURIComponent(slugify(q)) + '">Tác giả</a> · <a href="/couple/?q=' + encodeURIComponent(slugify(q)) + '">Couple</a>, hoặc <a href="/boc-bai/">bốc một lá</a></span></div>'
+          '<span class="jlinks">Tìm cụm này ở <a href="/tac-gia/?q=' + encodeURIComponent(slugify(q)) + '">Tác giả</a> · <a href="/couple/?q=' + encodeURIComponent(slugify(q)) + '">Couple</a></span></div>'
         : '<div class="jem"><b>Đang tải thư viện…</b></div>';
       jumpOpts = [];
       return;

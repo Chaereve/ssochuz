@@ -6,7 +6,7 @@
     python3 tools/build_sitemap.py --base https://abc.pages.dev --dry   # chỉ in, không ghi
 
 Gồm trang chủ + các trang danh sách tĩnh (/the-loai/, /tac-gia/, /couple/,
-/chuyen-the, /boc-bai/ — §42, để Google index được trang Thể loại) + từng truyện +
+/chuyen-the — §42, để Google index được trang Thể loại) + từng truyện +
 từng chương (/truyen/<slug>/chuong-<n>/).
 Chạy lại mỗi khi thêm bộ/chương mới (hoặc sau khi đổi tên miền).
 """
@@ -25,7 +25,6 @@ STATIC_PAGES = [
     ('/tac-gia/', '0.5', 'monthly'),
     ('/couple/', '0.4', 'monthly'),
     ('/chuyen-the', '0.5', 'weekly'),
-    ('/boc-bai/', '0.4', 'monthly'),
 ]
 
 

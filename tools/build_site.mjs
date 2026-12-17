@@ -30,8 +30,9 @@ for (const dir of ['data/book', 'truyen']) {
 
 /* src → thư mục gốc (đúng đường dẫn mà các trang HTML đang gọi) */
 /* admin.js KHÔNG nằm ở đây: bundle Preact/TipTap do tools/build_admin.mjs sinh riêng. */
-/* cz-dice: bộ tính năng tương tác, vẫn để file riêng, KHÔNG gộp vào cz-app.js —
-   trang nào dùng mới tải (/boc-bai/ nạp thật, kèm cz-stickers.js).
+/* cz-dice.js (trang /boc-bai/): 15/12/2026 XOÁ khỏi build + khỏi kho — chủ
+   bắn bỏ tính năng bốc bài; không trang nào nạp, sw không precache. Lịch sử git
+   bình thường nên vẫn lấy lại được (giống cz-react.js bên dưới).
    cz-react.js (khối cảm xúc cuối chương, gỡ từ r89e/r90): 01/12/2026 XOÁ khỏi danh
    sách build + khỏi kho — không trang nào nạp, sw.js không precache, check_css không
    soi; lịch sử git bình thường nên cần vẫn lấy lại được. tests/t_react.js vẫn giữ
@@ -41,7 +42,6 @@ const JS = ['cz-app.js', 'cz-auth.js', 'cz-stickers.js', 'cz-personal.js', 'cz-h
   /* 06/12/2026: khối Lịch ra chương tách khỏi cz-home.js (tệp đó đã ở 99%
      trần 35 kB). Chỉ trang chủ nạp — xem src/cz-sched.js. */
   'cz-sched.js', 'cz-story.js', 'cz-people.js', 'cz-space.js',
-  'cz-dice.js', /* 2026-10-29: hero banner dùng chung (chỉ trang chủ nạp) */
   'cz-hero.js', 'cz-series.js', /* §42: chỉ /the-loai/ nạp */
   'cz-genres.js'];
 /* cz-reader.css (2026-11-26): phần CSS chỉ phục vụ /truyen và /truyen/<slug>/,

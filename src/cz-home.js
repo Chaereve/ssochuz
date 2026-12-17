@@ -697,10 +697,10 @@
       (slice.length ? slice.map(function (n) { return CZ.card(n); }).join('')
       /* trạng thái trống (01/12/2026): nói rõ CỤM đang tìm, và chỉ lối đi tiếp —
          cụm ấy có thể là tên tác giả/couple (hai trang danh sách có ô lọc ?q=),
-         hoặc để máy chọn (Bốc bài). Không có cụm tìm thì vẫn chỉ nhắc bỏ lọc. */
+         Không có cụm tìm thì vẫn chỉ nhắc bỏ lọc. */
       : '<div class="empty wide"><div class="big">Không có truyện nào khớp' + (state.q ? ' “' + esc(state.q) + '”' : '') + '</div>' +
         (state.q
-          ? 'Thử ngắn cụm từ, hoặc tìm tên này ở <a href="/tac-gia/?q=' + encodeURIComponent(CZ.slugify(state.q)) + '">Tác giả</a> · <a href="/couple/?q=' + encodeURIComponent(CZ.slugify(state.q)) + '">Couple</a>, hoặc <a href="/boc-bai/">bốc một lá</a>.'
+          ? 'Thử ngắn cụm từ, hoặc tìm tên này ở <a href="/tac-gia/?q=' + encodeURIComponent(CZ.slugify(state.q)) + '">Tác giả</a> · <a href="/couple/?q=' + encodeURIComponent(CZ.slugify(state.q)) + '">Couple</a>.'
           : 'Thử bỏ một vài tiêu chí lọc.') +
         '<div class="mt"><button class="btn ghost" id="clrAll">Xoá tất cả lọc</button></div></div>');
     stagger(grid);

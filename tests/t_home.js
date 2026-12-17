@@ -192,8 +192,8 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
     q2.value = 'zzz-khong-co-truyen-nay'; q2.dispatchEvent(new win.Event('input', { bubbles: true })); await wait(300);
     out.rong = { chu: txt('#grid'), link: $$('#grid .empty a').map(a => a.getAttribute('href')) };
     if (!/Không có truyện nào khớp “zzz-khong-co-truyen-nay”/.test(out.rong.chu)) errors.push('trạng thái trống phải nhắc đúng cụm đang tìm');
-    if (!out.rong.link.some(h => h.indexOf('/tac-gia/?q=zzz-khong-co-truyen-nay') === 0) || !out.rong.link.some(h => h.indexOf('/couple/?q=') === 0) || !out.rong.link.some(h => h === '/boc-bai/'))
-      errors.push('trạng thái trống phải có lối đi: Tác giả · Couple · Bốc bài (thấy ' + out.rong.link.join(',') + ')');
+    if (!out.rong.link.some(h => h.indexOf('/tac-gia/?q=zzz-khong-co-truyen-nay') === 0) || !out.rong.link.some(h => h.indexOf('/couple/?q=') === 0))
+      errors.push('trạng thái trống phải có lối đi: Tác giả · Couple (thấy ' + out.rong.link.join(',') + ')');
     if (!$('#clrAll')) errors.push('trạng thái trống vẫn phải có nút xoá lọc');
     q2.value = ''; q2.dispatchEvent(new win.Event('input', { bubbles: true })); await wait(200);
     /* bảng ⌘K */
@@ -210,7 +210,7 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
     }
     ji.value = 'zzz-khong-co-truyen-nay'; ji.dispatchEvent(new win.Event('input', { bubbles: true })); await wait(200);
     out.jumpRong = { link: $$('#czJumpRes .jem a').map(a => a.getAttribute('href')) };
-    if (out.jumpRong.link.length < 3) errors.push('⌘K trống phải có lối đi Tác giả · Couple · Bốc bài');
+    if (out.jumpRong.link.length < 2) errors.push('⌘K trống phải có lối đi Tác giả · Couple');
     doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(120);
   }
 
@@ -431,7 +431,7 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
       nhan: caps,
       soLink: $$('#czNav a').length,
       thuTu: $$('#czNav a').map(a => a.getAttribute('data-k')),
-      nhom: Object.fromEntries(['space', 'home', 'dice', 'authors', 'couples', 'genres', 'series'].map(k => [k, grpOf(k)])),
+      nhom: Object.fromEntries(['space', 'home', 'authors', 'couples', 'genres', 'series'].map(k => [k, grpOf(k)])),
       /* 09/12/2026 — My Space xuống CUỐI (lối vào cá nhân, không phải mục khám
          phá) và nằm sát cụm tài khoản ở chân panel. Khoá thứ tự ở đây để nó
          không lặng lẽ nhảy lại lên đầu. */
@@ -440,13 +440,13 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
       laybId: $$('#czNav .nav-grp[role="group"]').every(g => !!doc.getElementById(g.getAttribute('aria-labelledby'))),
       mySpaceKhongNhan: grpOf('space') === ''
     };
-    /* 7 mục: My Space + 2 “Khám phá” + 4 “Danh sách”. Số này là hợp đồng với
+    /* 6 mục: My Space + 1 “Khám phá” + 4 “Danh sách”. Số này là hợp đồng với
        bản rút gọn 08/12 (xem chú thích NAV trong cz-app.js) — đổi NAV thì đổi
-       đây, và phải nói rõ vì sao. */
-    if (out.navNhom.soLink !== 7) errors.push('sidebar phải có đúng 7 mục sau khi gộp (thấy ' + out.navNhom.soLink + ')');
+       đây, và phải nói rõ vì sao. Tab “Bốc bài” gỡ khỏi site 15/12/2026. */
+    if (out.navNhom.soLink !== 6) errors.push('sidebar phải có đúng 6 mục sau khi gộp (thấy ' + out.navNhom.soLink + ')');
     if (caps.join('|') !== 'Khám phá|Danh sách') errors.push('hai nhãn nhóm sai: ' + caps.join('|'));
-    /* Nhóm “Khám phá” phải có MỘT lối vào trang chủ + “Bốc bài” (trang riêng). */
-    ['home', 'dice'].forEach(k => { if (grpOf(k) !== 'Khám phá') errors.push(k + ' phải thuộc nhóm Khám phá'); });
+    /* Nhóm “Khám phá” phải có MỘT lối vào trang chủ. */
+    ['home'].forEach(k => { if (grpOf(k) !== 'Khám phá') errors.push(k + ' phải thuộc nhóm Khám phá'); });
     ['authors', 'couples', 'genres', 'series'].forEach(k => { if (grpOf(k) !== 'Danh sách') errors.push(k + ' phải thuộc nhóm Danh sách'); });
     /* Bốn mục anchor cũ KHÔNG được quay lại sidebar (đó là cả mục đích của bản
        rút gọn): trang chủ đã có sẵn bốn khối ấy. */

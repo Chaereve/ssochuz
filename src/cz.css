@@ -1995,7 +1995,7 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
    CẢ HAI tệp; các trang khác không nạp cz-reader.css.
    Ở lại đây chỉ là luật trang khác đang dùng thật:
      · .crumb — breadcrumb của /my-space, /profile, /chuyen-the, /tac-gia,
-       /couple, /boc-bai (trang truyện cũng có, nhưng không phải của riêng nó);
+       /couple (trang truyện cũng có, nhưng không phải của riêng nó);
      · mark.hit — tô sáng từ khoá khi tìm trong thư viện (cz-home.js/cz-app.js).
    LUẬT CHỈ-TRANG-TRUYỆN THÌ THÊM VÀO src/cz-reader.css, KHÔNG THÊM Ở ĐÂY. */
 .crumb { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 13px; color: var(--mut);
@@ -3709,7 +3709,7 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 /* ============================================================================
    1.19.0 · TĂNG TƯƠNG TÁC & TRẢI NGHIỆM ĐỌC
    ----------------------------------------------------------------------------
-   Gồm: reaction sticker cuối chương · trang “Bốc bài” (/boc-bai/).
+   Gồm: reaction sticker cuối chương.
    Nguyên tắc chung của khối này:
      · mọi chuyển động chỉ chạy trên transform / opacity (không layout lại);
      · màu lấy từ token --rd-* khi đang đọc. */
@@ -3721,123 +3721,6 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
    các nhãn trang đọc đang có luật sống (.rdhead .rdmeta, .racts-nums,
    .rdcmts .cmt-n đều đã đặt cỡ chữ/màu/nhịp dòng riêng) nên xoá phần chết thay
    vì gán bừa một selector — gán sai là tự đẻ ra luật đè lên nhãn thật. */
-/* ===================== 2. TRANG “BỐC BÀI” (/boc-bai/) ===================== */
-/* Nút “Hôm nay đọc gì?” trên trang chủ đã bỏ (trang riêng giờ là tab trong
-   sidebar) nên ba luật .dicebtn dưới đây cũng bỏ theo. */
-.dice-page { max-width: 1040px; margin: 0 auto; padding: 0 24px 48px; }
-.dice-page .crumb { padding: 22px 0 6px; }
-.dice-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding: 20px 0 18px; }
-.dice-hero h1 { font-size: clamp(30px, 4.4vw, 44px); line-height: 1.08; letter-spacing: -.01em; margin: 8px 0 0; }
-.dice-lead { color: var(--mut); font-size: 14px; line-height: 1.6; max-width: 48ch; margin: 10px 0 0; }
-.dice-today { flex: 0 0 auto; text-align: right; color: var(--dim); line-height: 1.9; padding-bottom: 4px;
-  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; }
-.dice-today b { display: block; font-size: 13px; font-weight: 600; letter-spacing: .04em; color: var(--mut); }
-.dice-today b i { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--acc); margin-right: 7px; vertical-align: 1px; }
-/* khung trang: KHÔNG hộp lồng hộp — chỉ là vùng chứa */
-.dicepage-box { border: 0; background: none; padding: 0; border-radius: 0; }
-/* Chừa sẵn chỗ cho bộ bài TRƯỚC khi JS dựng xong. Khung rỗng lúc đầu chỉ cao
-   21 px, dựng xong ~690–770 px ⇒ mọi thứ bên dưới bị đẩy xuống ⇒ Lighthouse đo
-   CLS 0,58 trên chính section này. Số dưới đây là chiều cao THẬT của khung ở
-   từng khoảng bề rộng (đo 2026-11-02, +8 px dư); khung không nền, không viền nên
-   phần dư chỉ là khoảng trống vô hình. Nội dung cao hơn (lúc đã bốc lá, hoặc
-   chip xuống dòng vì font) thì khung tự giãn — không bao giờ cắt. */
-.dicepage-box { min-height: 730px; }
-@media (max-width: 358px) { .dicepage-box { min-height: 776px; } }
-@media (min-width: 510px) { .dicepage-box { min-height: 694px; } }
-@media (min-width: 761px) { .dicepage-box { min-height: 771px; } }
-.dc-body { display: block; }
-/* hàng bộ lọc: một hàng chữ, kẻ trên/dưới */
-.dc-fbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-  padding: 13px 0; border-top: 1px solid var(--bd); border-bottom: 1px solid var(--bd); }
-.dc-chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.dc-chip { font-size: 12px; font-weight: 650; padding: 8px 14px; border-radius: 99px; cursor: pointer;
-  border: 1px solid var(--bd); background: transparent; color: var(--mut);
-  transition: color .15s var(--ease, ease), border-color .15s var(--ease, ease), background .15s var(--ease, ease); }
-.dc-chip:hover { color: var(--txt); border-color: var(--bd2); }
-.dc-chip.on { color: var(--txt); border-color: color-mix(in srgb, var(--acc) 55%, var(--bd)); background: var(--acc-soft); }
-.dc-count { font-size: 12px; color: var(--dim); margin: 0; font-variant-numeric: tabular-nums; }
-.dc-count b { color: var(--mut); font-weight: 600; }
-/* ---- bàn bốc bài: một cột giữa trang ---- */
-.dc-draw { --dc-w: 272px; --dc-h: 380px; padding-top: 6px; position: relative; }
-.dc-board { position: relative; width: var(--dc-w); height: var(--dc-h); margin: 28px auto 0; perspective: 1200px; }
-.dc-pile { position: absolute; inset: 0; transform-style: preserve-3d; }
-.dc-bk { position: absolute; inset: 0; border-radius: 10px; overflow: hidden; background: #211a15;
-  border: 1px solid rgba(255, 240, 220, .16); box-shadow: 0 20px 38px -30px rgba(0, 0, 0, .95); }
-.dc-bk::before { content: ""; position: absolute; inset: 7px; border: 1px solid rgba(255, 240, 220, .09); border-radius: 5px; }
-.dc-bk::after { content: ""; position: absolute; inset: 0; opacity: .5;
-  background: repeating-linear-gradient(45deg, rgba(255, 240, 220, .045) 0 1px, transparent 1px 9px); }
-.dc-bk img { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 40%; height: auto; opacity: .5; z-index: 1; }
-.dc-bk.u3 { transform: translate(-13px, -13px) rotate(-5.4deg) scale(.972); opacity: .38; }
-.dc-bk.u2 { transform: translate(-6px, -7px) rotate(-2.2deg) scale(.986); opacity: .72; }
-.dc-bk.u1 { z-index: 2; cursor: pointer; transition: transform .25s var(--ease, ease); }
-.dc-board:hover .dc-bk.u1 { transform: translateY(-6px); }
-.dc-face { position: absolute; inset: 0; z-index: 3; border-radius: 10px; overflow: hidden; background: var(--surf2);
-  border: 1px solid var(--bd); box-shadow: 0 26px 44px -30px rgba(0, 0, 0, .95); }
-.dc-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.dc-face::after { content: ""; position: absolute; inset: 0; border-radius: 10px; pointer-events: none;
-  box-shadow: inset 0 0 0 1px rgba(255, 240, 220, .10); }
-.dc-face .dc-ph { position: absolute; inset: 0; display: grid; place-items: center;
-  font-family: var(--font-head); font-size: 46px; color: color-mix(in srgb, var(--acc) 55%, transparent);
-  background: linear-gradient(160deg, #2b2319, #1d1812); }
-.dc-ring { position: absolute; inset: -2px; z-index: 4; border-radius: 12px; border: 1px solid var(--acc); opacity: 0; pointer-events: none; }
-.dc-sheen { position: absolute; inset: 0; z-index: 5; border-radius: 10px; overflow: hidden; pointer-events: none; }
-.dc-sheen i { position: absolute; top: -20%; left: 0; width: 55%; height: 140%; opacity: 0;
-  transform: translateX(-160%) rotate(14deg);
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .22), transparent); }
-.dc-floor { width: calc(var(--dc-w, 272px) * .74); height: 14px; margin: 12px auto 0; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, .34), transparent); pointer-events: none; }
-/* lá đang lật */
-.dc-flip { position: absolute; inset: 0; z-index: 6; transform-style: preserve-3d; will-change: transform; }
-.dc-fc { position: absolute; inset: 0; border-radius: 10px; backface-visibility: hidden; overflow: hidden; }
-.dc-fc.back { background: #211a15; border: 1px solid rgba(255, 240, 220, .16); }
-.dc-fc.back::before { content: ""; position: absolute; inset: 7px; border: 1px solid rgba(255, 240, 220, .09); border-radius: 5px; }
-.dc-fc.back::after { content: ""; position: absolute; inset: 0; opacity: .5;
-  background: repeating-linear-gradient(45deg, rgba(255, 240, 220, .045) 0 1px, transparent 1px 9px); }
-.dc-fc.back img { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 40%; height: auto; opacity: .5; }
-.dc-fc.front { transform: rotateY(180deg); background: var(--surf2); border: 1px solid var(--bd); }
-.dc-fc.front img { width: 100%; height: 100%; object-fit: cover; display: block; }
-/* chữ dưới lá bài */
-.dc-copy { max-width: 44ch; margin: 26px auto 0; text-align: center; min-height: 120px; }
-.dc-copy #dcResult:focus { outline: none; border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring), 0 0 0 4px var(--ring-halo); }
-.dc-kick { font-family: var(--font-mono); font-size: 10px; letter-spacing: .16em;
-  text-transform: uppercase; color: var(--acc); margin: 0 0 10px; }
-.dc-tt { font-family: var(--font-head); font-weight: 400; font-size: clamp(22px, 2.8vw, 28px);
-  line-height: 1.2; letter-spacing: -.005em; margin: 0 auto; max-width: 30ch; text-wrap: balance; }
-.dc-sub { font-size: 14px; line-height: 1.65; color: var(--mut); margin: 10px 0 0; }
-.dc-meta { font-size: 12px; line-height: 1.6; color: var(--mut); margin: 9px 0 0; }
-.dc-meta em { font-style: normal; color: var(--dim); }
-.dc-latest { color: var(--txt); }
-.dc-acts { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
-.dc-acts .btn { min-height: 44px; padding: 0 22px; border-radius: 99px; gap: 7px; font-weight: 650; justify-content: center; }
-.dc-foot { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap;
-  margin-top: 18px; min-height: 24px; font-size: 12px; color: var(--dim); }
-.dc-q { padding: 4px 2px; border-radius: 5px; border: 0; background: none; color: var(--dim);
-  font: inherit; font-size: 12px; cursor: pointer; transition: color .15s var(--ease, ease); }
-.dc-q:hover { color: var(--txt); }
-.dc-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--bd2); }
-.dc-cnt { font-variant-numeric: tabular-nums; }
-.dc-cnt b { color: var(--mut); font-weight: 600; }
-.dc-draw.busy .dc-acts, .dc-draw.busy .dc-foot, .dc-draw.busy .dc-board { pointer-events: none; }
-.dc-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.dc-empty { text-align: center; padding: 34px 12px; }
-.dc-empty b { display: block; font-family: var(--font-head); font-size: 18px; margin-bottom: 6px; }
-@media (max-width: 760px) {
-.dice-page { padding: 0 18px 48px; }
-.dice-hero { display: block; padding: 16px 0 14px; gap: 0; }
-.dice-hero h1 { margin-top: 6px; }
-.dice-lead { font-size: 13px; max-width: 34ch; margin-top: 8px; }
-.dice-today { text-align: left; padding: 10px 0 0; font-size: 0; }
-.dice-today b { display: inline; font-size: 11px; letter-spacing: .06em; }
-.dc-draw { --dc-w: 204px; --dc-h: 285px; }
-.dc-board { margin-top: 24px; }
-.dc-copy { margin-top: 22px; min-height: 150px; }
-.dc-sub { font-size: 13px; }
-.dc-acts { margin-top: 16px; }
-.dc-acts .btn { flex: 1 1 auto; min-width: 132px; }
-}
-@media (prefers-reduced-motion: reduce) {
-.dc-flip, .dc-face, .dc-pile { animation: none !important; transition: none !important; }
-}
 /* ===================== 3. GIẢM CHUYỂN ĐỘNG (riêng khối này) =============== */
 @media (prefers-reduced-motion: reduce) { .rx:hover { transform: none; } }
 /* ============================================================================

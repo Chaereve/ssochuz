@@ -205,9 +205,6 @@ const text = (doc, sel) => { const e = doc.querySelector(sel); return e ? e.text
     if (vn) {
       ok(vn.getUTCDate() === Number(vnToday().slice(8, 10)), 'CZ.vnNow(): ngày đọc ra phải khớp vnToday()');
     }
-    /* trang bốc bài: nhãn “Hôm nay” lấy theo lịch VN */
-    const dice = fs.readFileSync(path.join(ROOT, 'src/cz-dice.js'), 'utf8');
-    ok(/CZ\.vnNow/.test(dice), 'trang bốc bài: nhãn “Hôm nay” phải đọc CZ.vnNow() (giờ VN), không dùng getDate() của giờ máy');
     /* 06/12/2026: khối lịch ra chương (renderSched) đã tách sang src/cz-sched.js
        để cz-home.js rời mức 99% trần 35 kB ⇒ phép kiểm "tuần tính theo giờ VN"
        phải soi ĐÚNG tệp đang dựng lịch, không phải tệp cũ. */

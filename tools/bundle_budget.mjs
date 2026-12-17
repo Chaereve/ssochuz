@@ -24,9 +24,8 @@ export const BUNDLE_BUDGETS = {
      Vẫn là tệp CHỈ trang thể loại nạp — trần 12 kB giữ đúng vai đó. */
   'cz-genres.js':    { warnKb: 10.6, maxKb: 12 },
   'cz-space.js':     { warnKb: 34,  maxKb: 42 },
-  /* 1.19.0 — bộ tương tác (reaction sticker, vòng quay). Hai tệp này
-     chỉ nạp ở trang thật sự dùng nên vẫn có trần riêng, khá chặt. */
-  'cz-dice.js':      { warnKb: 13,  maxKb: 18 },
+  /* 1.19.0 — bộ tương tác reaction sticker. Vòng quay (cz-dice) gỡ khỏi
+     site 15/12/2026 nên không còn trần riêng cho tệp đó. */
   /* 2026-10-29 — hero banner dùng chung (src/cz-hero.js). Chỉ trang chủ nạp,
      nhưng vẫn có trần: component này đã “ăn” phần markup/animation trước đây
      nằm rải trong cz-home.js nên tổng trang gần như không đổi. */

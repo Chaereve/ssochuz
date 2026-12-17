@@ -4,7 +4,7 @@
    Tách khỏi src/cz.css ngày 2026-11-26 (v1.22.0): bản build cz.css đã lên
    208,8 kB trên trần cứng 215 kB (97%) nên không còn chỗ cho sửa chữa. Phần
    chỉ trang truyện/trang đọc dùng được dời sang đây, nhờ đó trang chủ, My
-   Space, trang tác giả, /couple, /boc-bai, /chuyen-the… KHÔNG tải nó nữa.
+   Space, trang tác giả, /couple, /chuyen-the… KHÔNG tải nó nữa.
 
    Ai nạp tệp này: truyen.html và các trang /truyen/<slug>/index.html do
    `npm run og` sinh (link đặt ngay sau /cz.css), PRECACHE của sw.js (đọc
