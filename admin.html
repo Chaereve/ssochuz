@@ -976,9 +976,7 @@ body.sim360 .gate-card{padding:20px}
 
 <script>
 "use strict";
-/* ============================================================
-   BỘ ICON SVG INLINE — 24×24, nét 1.75px, đồng nhất
-   ============================================================ */
+
 const ICONS = {
   grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   library:'<path d="M4 4h5v16H4z"/><path d="M10 4h4v16h-4z"/><path d="M16.5 5.2l3.8 1-2.6 13.6-3.8-1z"/>',
@@ -1044,15 +1042,8 @@ function hydrateIcons(root){
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function nfmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
 
-/* ============================================================
-   DỮ LIỆU — mọi bản ghi do Cloudflare KV cung cấp.
-   Chỉ nằm trong các mảng JS dưới đây, không đọc/ghi bộ nhớ trình duyệt.
-   ============================================================ */
-/* ----------------------------------------------------------------------------
-   BẢN PHÁT HÀNH: KHÔNG mang theo bản ghi prototype nào.
-   admin-real.js nạp lại các mảng này từ Cloudflare KV (hydrate / loadComments /
-   loadLog / loadStats). Giữ ĐÚNG cấu trúc để mọi hàm render chạy ngay cả khi
-   chưa cấu hình Worker hoặc KV đang rỗng. */
+
+
 const SAMPLE_BOOKS = [];
 const SAMPLE_METRICS = [
   {n:'0',k:'Bộ truyện',s:'KV'},{n:'0',k:'Chương đã đăng',s:'KV'},
@@ -1071,17 +1062,8 @@ const SAMPLE_SCHEDULE = [];
 const SAMPLE_NOTIFS = [];
 const SAMPLE_STATS = { reads:[], likes:[], voters:[], today:[] };
 
-/* =============================================================
-   KIẾN TRÚC THÔNG TIN — giữ nguyên tên và thứ tự bản gốc
-   ============================================================ */
-/* 08/12/2026 — GỘP NHÓM (cùng đợt với sidebar đọc): năm nhóm / mười bốn mục làm
-   panel cao ~760px nên phải cuộn trên mọi màn thấp hơn 800px. Nhóm MỘT-MỤC là
-   thứ tốn chỗ nhất: nó ăn thêm 14px đệm + 14px vạch + 23px nhãn mà chỉ đựng một
-   dòng. Nay BỐN nhóm:
-     · Homepage CMS về nhóm Tổng quan (cũng là “trang chủ của một thứ”);
-     · Tác giả (ở nhóm Cộng đồng bên admin thật) giữ nguyên chỗ;
-     · không bỏ mục nào, không đổi mã tab (mọi test theo data-tab vẫn đúng).
-   Cao còn ~= 660px ⇒ hiện trọn trên laptop 768px. */
+
+
 const NAV = [
   {g:'Tổng quan',items:[['dashboard','Dashboard','grid'],['homepage-cms','Homepage CMS','home']]},
   {g:'Nội dung',items:[['thu-vien','Thư viện','library'],['them-bo','Thêm bộ','plus'],['sua-bo','Sửa bộ','edit'],['chuong','Chương','chapter'],['the-loai','Thể loại','tag']]},
@@ -1095,7 +1077,7 @@ const PUB = {
   scheduled:['Hẹn giờ','tone-violet'],published:['Xuất bản','tone-ok'],rejected:['Từ chối','tone-bad'],
   archived:['Lưu trữ','tone-neutral']
 };
-/* Nhãn đầy đủ đúng PUB_STATUSES trong utils/books.js — dùng cho ô select. */
+
 const PUB_SELECT = {
   draft:'Nháp (ẩn khỏi trang chủ)',pending_review:'Chờ duyệt (ẩn khỏi trang chủ)',approved:'Đã duyệt',
   scheduled:'Hẹn giờ (tới giờ mới hiện)',published:'Xuất bản',rejected:'Từ chối (ẩn khỏi trang chủ)',
@@ -1109,13 +1091,10 @@ const CONN = {
   badkey:['Sai khoá','t-bad'],workererr:['Mất kết nối','t-bad'],
   static:['Chỉ đọc','t-slate']
 };
-/* Vòng 13: KHÔNG còn txt/banner cứng. Số ghi lấy state.kvWrites do
-   admin-real.js nạp từ /api/admin/kv (writesToday), banner tự sinh bên dưới. */
+
 const QUOTA = {ok:{tone:'t-ok'},warn:{tone:'t-warn'},bad:{tone:'t-bad'},blocked:{tone:'t-blocked'}};
 
-/* ============================================================
-   STATE — chỉ trong bộ nhớ của trang, không lưu trình duyệt
-   ============================================================ */
+
 const state = {
   route:'dashboard', modes:{}, conn:'checking', quota:'ok',
   collapsed:false, drawer:false, forceDrawer:false, sim360:false,
@@ -1128,21 +1107,17 @@ const state = {
   cmtQ:'', cmtBook:'', hpNote:'',
   couples:{nb:[''],eb:['']}, migrateResult:'', mirrorResult:'', overflow:null, authCfg:null, healthAuth:null, uidStatus:null, uidDeps:null, uidResult:'',
   models:{}, errors:{}, notifOpen:false, accountOpen:false, suggestOpen:false, suggestQuery:'',
-  /* Danh mục thể loại (07b): state.genreList = mảng tên do admin-real.js nạp từ
-     registry.settings.genres + bổ sung mọi thể loại đang dùng; genreVariants =
-     số cặp cách-viết khác nhau của cùng một thể loại (báo để dọn chính tả). */
+  
   genreList:[], genreVariants:0,
   paletteOpen:false, paletteQuery:'', paletteIndex:0,
   modal:null, docsOpen:false, pendingDelete:null,
   editorSeed:'<p></p>'
 };
 
-/* ============================================================
-   TIỆN ÍCH DỰNG HTML
-   ============================================================ */
+
 function badge(text,tone,ic){return '<span class="badge '+(tone||'tone-neutral')+'">'+(ic?icon(ic,'xs'):'')+esc(text)+'</span>';}
 function bookBadges(b){
-  /* Thứ tự cố định: Tình trạng → Xuất bản → Đã khóa → 18+ */
+  
   var out = badge(b.st, COMPLETION[b.st]||'tone-neutral');
   out += badge(PUB[b.pub][0], PUB[b.pub][1]);
   if(b.lock) out += badge('Đã khóa','tone-warn','lock');
@@ -1160,16 +1135,7 @@ function field(label,id,val,opts){
   opts=opts||{};
   var err = state.errors[id] ? '<span class="err" id="err-'+id+'">'+esc(state.errors[id])+'</span>' : '<span class="err" id="err-'+id+'"></span>';
   var hint = opts.hint ? '<span class="hint">'+esc(opts.hint)+'</span>' : '';
-  /* autocomplete — 03/12/2026.
-     Ô mật mã của admin KHÔNG có gì để trình duyệt nhớ giúp, nhưng thiếu thuộc
-     tính này thì Chrome/Safari tưởng đây là form đăng nhập ⇒ tự điền ADMIN_KEY
-     của Worker vào ô "Mật mã" và điền mật mã vào ô email/tên. Người dùng thấy ô
-     mật mã đã có sẵn chữ, bấm "Đặt / đổi mật mã" là vô tình đặt mật mã truyện
-     thành khoá quản trị. Mọi input của admin đều là dữ liệu KV, không phải thông
-     tin đăng nhập ⇒ chặn hết.
-       · type=password ⇒ new-password (Chrome phớt lờ "off" với ô mật khẩu)
-       · còn lại       ⇒ off
-     Phải khai báo `var ac` TRƯỚC chuỗi if/else bên dưới. */
+  
   var ac = (opts.type||'text')==='password' ? 'new-password' : 'off';
   var ctl;
   if(opts.type==='textarea') ctl='<textarea class="inp'+(state.errors[id]?' invalid':'')+'" id="'+id+'" data-model="'+id+'" rows="'+(opts.rows||4)+'" placeholder="'+esc(opts.ph||'')+'" autocomplete="'+ac+'">'+esc(val)+'</textarea>';
@@ -1178,8 +1144,7 @@ function field(label,id,val,opts){
   return '<div class="field"><label for="'+id+'">'+esc(label)+'</label>'+ctl+hint+err+'</div>';
 }
 
-/* Nhiều dòng Couple theo NewBook.jsx / BookEditor.jsx: Enter thêm dòng, × xoá,
-   giá trị gộp bằng ", " và ghi vào state.models['nb-c' | 'eb-c']. */
+
 function syncCouples(form){
   var arr=state.couples[form]||[''];
   state.models[form==='nb'?'nb-c':'eb-c']=arr.filter(function(x){return String(x||'').trim();}).join(', ');
@@ -1192,9 +1157,7 @@ function coupleBlock(form){
       '<span class="lb">Couple</span><span class="row" style="gap:6px"><button class="btn ghost sm" data-act="couple-add" data-form="'+form+'">+ Thêm couple</button><button class="btn ghost sm" data-act="couple-clear" data-form="'+form+'">Không có couple</button></span></div>'+
     '<datalist id="'+form+'-couples">'+known.map(function(x){return '<option value="'+esc(x)+'"></option>';}).join('')+'</datalist>'+
     '<div class="stack" style="gap:6px">'+arr.map(function(v,i){
-      /* autocomplete="off": ô này nằm sát ô mật mã trong cùng form "Thông tin
-         bộ"; để trống thuộc tính thì trình duyệt hay nhét email/tên đăng nhập
-         vào đây (thấy được qua việc couple tự có chữ lạ sau khi mở trang). */
+      
       return '<div class="row" style="gap:6px"><input class="inp" style="flex:1 1 auto" data-role="couple-row" data-form="'+form+'" data-idx="'+i+'" list="'+form+'-couples" value="'+esc(v)+'" placeholder="'+(i?'Couple tiếp theo…':'VD: Nhân vật A × B')+'" autocomplete="off" aria-label="Couple '+(i+1)+'">'+
         ((arr.length>1||v)?'<button class="btn icon ghost sm" data-act="couple-remove" data-form="'+form+'" data-idx="'+i+'" aria-label="Xoá couple '+(i+1)+'">'+icon('x','s')+'</button>':'')+'</div>';
     }).join('')+'</div><span class="hint">Enter thêm dòng · bấm “Không có couple” để giữ trống.</span></div>';
@@ -1251,16 +1214,9 @@ function stateBlock(mode,label){
   return '';
 }
 
-/* ============================================================
-   KHUNG: sidebar, thanh trên, banner
-   ============================================================ */
+
 function renderSidebar(){
-  /* 08/12/2026 — BỐ CỤC KIỂU shadcn/ReUI Sidebar:
-       · dải đầu (brand) DÍNH, vạch tóc chạy hết bề ngang panel;
-       · phần giữa là vùng cuộn riêng (.side-scroll), nhóm ngăn bằng vạch tóc;
-       · chân panel DÍNH đáy (SidebarFooter): tình trạng phiên + hai lối thoát.
-     Markup KHÔNG đổi cấu trúc (vẫn .nav-group/.nav-item/.tx/.ct) nên mọi bộ chọn
-     cũ — và các bài kiểm của admin — vẫn đúng; chỉ thêm aria cho vùng cuộn. */
+  
   var nav = NAV.map(function(g){
     return '<div class="nav-group"><span class="lb">'+esc(g.g)+'</span>'+g.items.map(function(it){
       var id=it[0],label=it[1],ic=it[2],on=state.route===id;
@@ -1335,9 +1291,7 @@ function paletteRows(q){
   }).join('');
 }
 function getBook(id){return state.books.find(function(b){return b.id===id;})||state.books[0];}
-/* Vòng 14: mọi ô chọn bộ phải liệt kê TOÀN BỘ registry KV, sắp A–Z. Nếu slug
-   đang lưu không còn trong KV vẫn giữ option đó (đừng để select tự nhảy sang
-   bộ đầu rồi ghi đè mất dữ liệu thật). useTitle=true dùng cho bộ lọc bình luận. */
+
 function bookOptions(sel,useTitle){
   var list=state.books.slice().sort(function(a,b){return String(a.t||'').localeCompare(String(b.t||''),'vi');});
   var v=function(b){return useTitle?b.t:b.id;};
@@ -1348,9 +1302,7 @@ function bookOptions(sel,useTitle){
 function slugOf(b){return b.slug||'bo-'+b.id;}
 function titleOf(id){var b=getBook(id);return esc(b.t);}
 
-/* ============================================================
-   PHASE 3 · MÀN HÌNH — tiêu đề + mô tả + 1 hành động chính cố định
-   ============================================================ */
+
 const PAGES = {
   dashboard:{label:'Hôm nay',desc:'Số liệu thư viện và việc cần làm.',act:{l:'Đọc lại dữ liệu',a:'refresh',tone:''}},
   'thu-vien':{label:'Thư viện',desc:'Lọc, sửa, xuất bản hàng loạt.',act:{l:'Thêm bộ',a:'go',id:'them-bo',tone:'pri'}},
@@ -1361,9 +1313,7 @@ const PAGES = {
   'binh-luan':{label:'Bình luận',desc:'Đọc bình luận · xoá nghi spam.',act:{l:'Đọc bình luận',a:'refresh',tone:''}},
   'bao-loi':{label:'Báo lỗi',desc:'Báo lỗi độc giả',act:{l:'Đọc báo lỗi',a:'refresh',tone:''}},
   'phieu-bau':{label:'Phiếu bầu',desc:'Phiếu theo người đọc · gỡ có xác nhận.',act:{l:'Reset phiếu bộ này',a:'reset-votes',tone:'danger pri'}},
-  /* Vòng 17b: trang chủ KHÔNG đặt nút Lưu ở pagehead nữa. Thanh tóm tắt dính
-     đã có Lưu + Hoàn tác + trạng thái ● Chưa lưu; hai nút cùng tên ở hai nơi
-     làm người dùng băn khoăn “bấm cái nào mới lưu”. Một hành động, một chỗ. */
+  
   'homepage-cms':{label:'Trang chủ',desc:'Slide, bộ chọn và lịch ra chương.',act:null},
   'thong-ke':{label:'Thống kê',desc:'Lượt đọc và phiếu bầu từ KV.',act:{l:'Đọc thống kê KV',a:'refresh',tone:''}},
   'kiem-tra-du-lieu':{label:'Kiểm tra dữ liệu',desc:'Đối chiếu KV, chương và bộ thiếu dữ liệu.',act:{l:'Đếm lại số chương',a:'recount',tone:'danger pri'}},
@@ -1372,7 +1322,7 @@ const PAGES = {
 };
 
 function pageHead(p){
-  var a=p.act;   /* act:null ⇒ màn tự đặt hành động (trang chủ: thanh tóm tắt dính) */
+  var a=p.act;   
   return '<div class="pagehead"><div class="hh"><span class="eyebrow">'+esc((ROUTES[state.route]||{}).group||'Quản trị')+'</span>'+
     '<h2>'+esc(p.label)+'</h2><p class="desc">'+esc(p.desc)+'</p>'+
     '<p class="meta">DỮ LIỆU THẬT · <span id="czClock"></span></p></div>'+
@@ -1380,7 +1330,7 @@ function pageHead(p){
     '</div>';
 }
 
-/* ---------- 1 · Dashboard ---------- */
+
 function dashboardHTML(){
   var metrics='<div class="metrics">'+SAMPLE_METRICS.map(function(m){
     return '<div class="metric"><div class="n">'+esc(m.n)+'</div><span class="k">'+esc(m.k)+'</span><span class="sub">'+esc(m.s)+'</span></div>';
@@ -1401,10 +1351,7 @@ function dashboardHTML(){
     '<div class="sysrow"><span class="dot'+(state.conn==='workererr'||state.conn==='badkey'?' bad':state.conn==='checking'?' warn':'')+'"></span><div><b>Worker: '+esc((CONN[state.conn]||CONN.online)[0])+'</b><span>Sửa ở đây sẽ đi qua API tập trung.</span></div></div>'+
     '<div class="sysrow"><span class="dot '+(state.quota==='ok'?'':'warn')+'"></span><div><b>Quota ghi KV: '+nfmt(state.kvWrites||0)+'/1000</b><span>Worker trả writesToday/lastReset.</span></div></div>'+
     '<div class="sysrow"><span class="dot"></span><div><b>Quota đọc KV: '+nfmt(SAMPLE_METRICS[5].n)+'/100.000</b><span>Worker trả readsToday / readWarn.</span></div></div>'+
-    /* Đợt 03/12/2026: trước đây dòng này ghi cứng trạng thái kho (chữ "unavail…")
-       ⇒ người dùng thấy thông tin SAI (họ tưởng R2
-       chưa bật dù đã bật). Nay đọc state.overflow (do admin-real.js lấy từ
-       /api/health) và chỉ nói điều đã biết; chưa đọc được thì nói đang đọc. */
+    
     '<div class="sysrow"><span class="dot '+(state.quota==='blocked'?'bad':'')+'"></span><div><b>Kho ảnh</b><span>'+(function(){
       var o=state.overflow; if(!o) return 'Đang đọc trạng thái kho từ Worker…';
       return 'R2: '+(o.r2?'bật':'chưa bật')+' · Supabase: '+(o.supabase?'còn dùng':'đã tắt')
@@ -1422,7 +1369,7 @@ function dashboardHTML(){
   return metrics+'<div class="grid2">'+todo+sys+'</div><div class="grid2 mt">'+chart+recent+'</div>';
 }
 
-/* ---------- 2 · Thư viện ---------- */
+
 function filteredBooks(){
   var q=state.lib.q.trim().toLowerCase(),st=state.lib.status;
   var arr=state.books.filter(function(b){
@@ -1442,8 +1389,7 @@ function filteredBooks(){
   else arr.sort(function(a,b){return state.books.indexOf(a)-state.books.indexOf(b);});
   return arr;
 }
-/* Lượt đọc theo bộ: lấy từ /api/admin/stats mà admin-real đã giữ ở
-   window.__czStats(). Prototype không có hàm này ⇒ hiện “—” thay vì số bịa. */
+
 function bookViews(b){
   var st=(typeof window.__czStats==='function')?window.__czStats():null;
   var it=st&&st.items&&st.items[b.id];
@@ -1489,7 +1435,7 @@ function libraryHTML(){
   return toolbar+bulk+table+empty+pagination(arr.length,page,pages,'page-lib',per);
 }
 
-/* ---------- 3 · Thêm bộ ---------- */
+
 function newBookHTML(){
   var m=state.models;
   var v=function(k,d){return m[k]==null?(d||''):m[k];};
@@ -1523,7 +1469,7 @@ function newBookHTML(){
   return '<div class="split">'+form+side+'</div>';
 }
 
-/* ---------- 4 · Sửa bộ ---------- */
+
 function initEditModels(b){
   state.models['eb-t']=b.t;state.models['eb-slug']=slugOf(b);state.models['eb-a']=b.a;state.models['eb-c']=b.c;
   state.models['eb-st']=b.st;state.models['eb-pub']=b.pub;state.models['eb-year']='2026';state.models['eb-genre']=b.genre||'';
@@ -1577,11 +1523,8 @@ function editBookHTML(){
   return picker+'<div class="split mt">'+main+side+'</div>';
 }
 
-/* ---------- 5 · Chương + trình soạn ---------- */
-/* Chặn HTML độc hại trước khi đưa nội dung chương vào innerHTML (kể cả
-   nội dung dán vào contenteditable). render() vẫn
-   dựng lại editorSeed, nên lọc 2 lớp: regex chặn handler/script TRƯỚC khi
-   parse, rồi DOM bỏ thẻ không cho phép và URL javascript:/data:/blob:. */
+
+
 function sanitizeEditorHtml(input){return window.__CZ_SANITIZE__?window.__CZ_SANITIZE__(input):String(input==null?'':input).replace(/<(?:script|iframe|object|embed|style|svg|math|template|form)[\s\S]*?>/gi,'');}
 function editorHtml(){return sanitizeEditorHtml(state.editorSeed);}
 function sanitizeEditorDom(){
@@ -1617,7 +1560,7 @@ function chapterPipeline(){
 }
 function chapterEditorHTML(){return window.__CZ_CHAPTER_VIEW__?window.__CZ_CHAPTER_VIEW__():chapterPipeline();}
 
-/* ---------- 6 · Bình luận ---------- */
+
 function commentsHTML(){
   var q=state.cmtQ.trim().toLowerCase();
   var arr=state.comments.filter(function(c){
@@ -1630,18 +1573,13 @@ function commentsHTML(){
     '<button class="tab'+(state.commentTab==='spam'?' on':'')+'" data-act="comment-tab" data-tab="spam">Chỉ nghi spam · '+state.comments.filter(function(c){return c.spam;}).length+'</button></div>'+
     '<span class="right" id="cmtCount">'+state.comments.length+' bình luận</span></div><div class="card-bd">'+
     '<div class="toolbar mb"><div class="search">'+icon('search','xs')+'<input class="inp" data-role="cmt-q" placeholder="Tìm nội dung, người gửi, bộ…" value="'+esc(state.cmtQ)+'" aria-label="Tìm bình luận" autocomplete="off"></div>'+
-    /* Vòng 18d: trước chỉ 8 bộ đầu (8 bộ mới cập nhật) ⇒ không lọc được bình
-       luận của 59 bộ còn lại. Nay đủ thư viện, sắp A–Z (bản phát hành dùng
-       bookOptions() của admin-real; mockup tự dựng danh sách tương đương). */
+    
     '<span class="sel"><select class="inp" data-role="cmt-book" aria-label="Lọc theo bộ"><option value="">Mọi bộ · '+state.comments.length+' bình luận</option>'+
       (typeof bookOptions==='function'?bookOptions(state.cmtBook,true):state.books.slice().sort(function(a,b){return String(a.t||'').localeCompare(String(b.t||''),'vi');}).map(function(b){return '<option value="'+esc(b.t)+'"'+(state.cmtBook===b.t?' selected':'')+'>'+esc(b.t)+'</option>';}).join(''))+
     '</select></span></div>'+
     '<div class="card-bd tight" style="padding:0">'+
     (arr.length?arr.map(function(c){
-      /* Hiện cả CHƯƠNG và slug: trước chỉ có tên bộ nên 2 bình luận của cùng
-         một bộ ở 2 chương khác nhau trông y hệt nhau. Ưu tiên TÊN CHƯƠNG đã lưu
-         (chTitle) — “Chương 3: Thịt Viên…” thay vì “chương 4” (vị trí trong kho
-         chương, lệch với tên chương thật ở bộ có lời mở đầu). */
+      
       var chTxt=c.ct||(Number(c.ch)>0?('chương '+String(c.ch)):'');
       var meta=esc(c.b)+(chTxt?(' · '+esc(chTxt)):'')+(c.slug?(' · '+esc(c.slug)):'')+' · '+esc(c.date);
       return '<div class="list-item cmt"><div class="t"><b>'+esc(c.r)+'</b><span>'+meta+'</span><span>'+esc(c.txt)+'</span></div>'+
@@ -1652,11 +1590,9 @@ function commentsHTML(){
   return '<div class="state-note mb">'+icon('info','s')+' Xoá <b>vĩnh viễn trên KV</b>, gồm cả câu trả lời bên dưới · bấm Xoá rồi gõ <b>XOÁ</b>.</div>'+head;
 }
 
-/* ---------- 7 · Báo lỗi ---------- */
+
 function reportsHTML(){
-  /* Vòng 18d: trước đây không lọc được theo bộ, không đi được tới bộ đang bị
-     báo lỗi, và nội dung dài bị cắt mất. Nay: ô lọc theo bộ (chỉ bộ có báo
-     lỗi), nút mở bộ, nội dung hiện đủ và có nút “Sửa bộ” trên từng dòng. */
+  
   var pending=state.reports.filter(function(r){return !r.done;}).length;
   var tabs=[['all','Tất cả · '+state.reports.length],['open','Chưa xử lý · '+pending],['done','Đã xử lý']];
   var arr=state.reports.filter(function(r){
@@ -1689,10 +1625,7 @@ function reportsHTML(){
     '</div></div></div>';
 }
 
-/* ---------- 7b · THỂ LOẠI (08/12/2026) ----------
-   Danh mục thể loại dùng chung: bảng thể loại đang dùng (đếm thật), ô nhập chữ
-   TỰ DO (yêu cầu: thêm thể loại ngoài gợi ý), đổi tên để gộp cách viết lệch.
-   Danh mục lưu ở registry.settings.genres. */
+
 function adminGenreKey(x){
   return String(x==null?'':x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
     .replace(/đ/g,'d').replace(/\s+/g,' ').trim();
@@ -1737,22 +1670,14 @@ function genresAdminHTML(){
   var table='<div class="card mt"><div class="card-hd"><h3>Đang dùng trong thư viện</h3><span class="right">đếm từ KV</span></div><div class="card-bd">'+
     '<div class="table-wrap" style="border-radius:8px"><table><thead><tr><th>Thể loại</th><th style="text-align:right">Bộ</th><th>Tên bộ</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
     '</div></div>';
-  /* bộ chưa phân loại: một dòng + lối sang Thư viện, không liệt kê từng bộ
-     (bảng dài làm tab nặng thêm gần 1 kB gzip mà thông tin đã có ở Thư viện) */
+  
   var miss=missing.length?'<p class="sm mut mt" style="margin:12px 0 0"> '+esc(String(missing.length))+' bộ chưa có thể loại — không lên <b>/the-loai/</b>. <a href="#/thu-vien" data-act="go" data-id="thu-vien">Mở Thư viện</a></p>':'';
   return stats+table+miss;
 }
 
-/* ---------- 8 · Phiếu bầu ---------- */
+
 function votesHTML(){
-  /* Vòng 18d — bảng này phải TỰ NÓI nó đang thao tác trên bộ nào. Ba lỗi cũ:
-       · “Reset phiếu bộ này” / “Gỡ phiếu đã chọn” lấy bộ đang chọn ở tab SỬA
-         BỘ ⇒ reset/gỡ phiếu của sai bộ (selectedBook rỗng = reset MỌI BỘ);
-       · dòng phiếu không cho biết phiếu của chương nào;
-       · số phiếu đang chọn hiện ở góc card nhưng không có nút thao tác nào gắn
-         với vùng chọn.
-     Nay có ô chọn BỘ (mặc định bộ của dòng đầu), chip cho biết đang thao tác
-     trên bộ nào, và cột “Phạm vi” (Cả bộ / Chương n). */
+  
   var all=state.votes||[];
   var bookOf=function(v){return (v&&(v.s||v.slug))||'';};
   var names=[];
@@ -1791,13 +1716,7 @@ function votesHTML(){
     '</div></div>'+pagination(list.length,page,pages,'page-votes',6);
 }
 
-/* ---------------------------------------------------------------------------
-   Vòng 15 · TRANG "CHUYỂN THỂ SERIES"
-   Card trên Homepage CMS chỉ hiện TỐI ĐA 12 bộ (đã chọn trước, fills by other
-   books). Số lượng ĐƯỢC CHỌN KHÔNG BỊ GIỚI HẠN 12 nữa — mọi thao tác thêm/bớt
-   thật sự diễn ra ở trang này, nơi liệt kê TOÀN BỘ registry KV. Overlay nằm
-   ngoài #view nên không bị render() ghi đè, không thêm route/tab vào NAV.
-   ------------------------------------------------------------------------- */
+
 function syncSeriesCount(){
   var n=String(state.picked.length);
   ['hpPickedCount','seriesPageCount','seriesPageFootCount'].forEach(function(id){
@@ -1869,19 +1788,15 @@ function openSeriesPage(){
   var q=host.querySelector('[data-role="series-q"]');if(q&&q.focus)try{q.focus();}catch(e){}
 }
 
-/* ---------- 9 · Homepage CMS ---------- */
+
 function homepageHTML(){
-  /* VÒNG 17 · Trang chủ: sửa tại chỗ → thấy ngay ở cột “Xem trước” → Lưu MỘT
-     lần. Thao tác chỉ đổi state (bản cũ ghi KV sau từng cú bấm và bị hydrate
-     đè mất phần đang sửa). Hợp đồng dữ liệu KV giữ nguyên: slides[{slug,reason}],
-     editorChoice, schedule{items[{days,slug,title,detail}],note},
-     settings.announcement. */
+  
   var SL=state.slides||[],PK=state.picked||[],SC=hpSortSchedule(state.schedule||[]);
   var bookOpts=function(sel){return bookOptions(sel);};
   var bannerOn=!!state.models['hp-banner']&&String(state.models['hp-text']||'').trim()!=='';
   var dirty=hpDirty();
 
-  /* ---------- thanh tóm tắt (dính) ---------- */
+  
   var sum='<div class="hp-sum" role="group" aria-label="Tóm tắt trang chủ và nút lưu">'+
     '<div class="hp-sum-txt"><span class="lb">Tóm tắt trang chủ</span>'+
       '<span class="hp-pills">'+
@@ -1897,7 +1812,7 @@ function homepageHTML(){
     '<button class="btn sm pri" type="button" data-act="save-homepage">'+icon('save','s')+'Lưu trang chủ</button>'+
   '</div>';
 
-  /* ---------- 1 · hero ---------- */
+  
   var rowOf=function(x,i){
     var b=hpBook(x.b);
     var meta=b?(String(Number(b.ch)||0)+' chương · '+String(b.a||b.c||'—')):'Không còn trong KV — gỡ slide hoặc chọn bộ khác.';
@@ -1926,8 +1841,7 @@ function homepageHTML(){
     (SL.length
       ? '<div class="hp-list">'+SL.map(rowOf).join('')+'</div>'
       : '<div class="hp-empty">'+icon('image')+'<div><b>Chưa chọn slide</b><p>KV chưa có slide; web tự lấy 5 bộ mới nhất. Vẫn lưu được lịch, Series và thông báo.</p></div></div>')+
-    /* Đủ 8 slide vẫn HIỆN ô thêm bộ nhưng khoá lại kèm lý do — bản trước ẩn
-       hẳn đi, người dùng tưởng chức năng thêm slide biến mất. */
+    
     '<div class="hp-add'+(SL.length>=8?' is-full':'')+'">'+
       '<span class="search">'+icon('search','xs')+'<input class="inp" id="hpSlideQ" data-role="hp-slide-q" type="search" autocomplete="off" placeholder="Tìm bộ để thêm…" aria-label="Tìm bộ để thêm vào hero"'+(SL.length>=8?' disabled':'')+'>'+
       '</span>'+
@@ -1937,7 +1851,7 @@ function homepageHTML(){
     (SL.length>=8?'<p class="hp-hint hp-hint-tight">'+icon('info','xs')+'Đủ 8 slide — trần của hero. Gỡ một slide để thêm bộ khác.</p>':'')+
     '</div></section>';
 
-  /* ---------- 2 · Chuyển thể Series ---------- */
+  
   var byId={};state.books.forEach(function(b){byId[b.id]=b;});
   var shown=state.picked.slice(0,12).map(function(id){return byId[id];}).filter(Boolean);
   var seriesBody=!state.books.length
@@ -1956,15 +1870,7 @@ function homepageHTML(){
     '<span class="grow"></span><span class="xs dim">Thêm/bớt ở trang riêng, lưu bằng nút bên dưới.</span></div>'+
     '</div></section>';
 
-  /* ---------- 3 · Lịch ra chương ----------
-     Vòng 19 · ĐĂNG NHIỀU BỘ TRONG MỘT NGÀY.
-     Dữ liệu KV vốn cho phép nhiều dòng cùng thứ (chủ trang muốn 2 bộ ra cùng
-     một hôm) nhưng admin không hề nói ra: bấm chip không biết thứ đó đã có bộ
-     nào, cũng không biết mình vừa tạo ngày có 2 bộ. Nay:
-       · mỗi chip thứ mang SỐ BỘ đang ra trong ngày đó (chấm nhỏ, chỉ hiện khi >0);
-       · dòng lịch có cảnh báo khi thứ của nó trùng với dòng khác;
-       · mỗi dòng có nút “+” thêm nhanh MỘT BỘ NỮA cho đúng thứ đó;
-       · đầu card có bảng đếm theo ngày: 2 bộ/T3, 1 bộ/T5… */
+  
   var dayCount={};
   HP_DAYS.forEach(function(d){dayCount[d[0]]=0;});
   SC.forEach(function(x){
@@ -1978,7 +1884,7 @@ function homepageHTML(){
       return '<button class="hp-day'+(on?' on':'')+'" type="button" data-act="hp-day" data-idx="'+i+'" data-day="'+d[0]+'" aria-pressed="'+(on?'true':'false')+'" aria-label="'+esc(d[1])+(n?' · đang có '+n+' bộ':'')+'" title="'+esc(d[1])+(n?' · đang có '+n+' bộ':'')+'">'+esc(d[0])+
         (n?('<span class="hp-day-n" data-day="'+esc(d[0])+'" data-n="'+n+'">'+n+'</span>'):'')+'</button>';
     }).join('');
-    /* cảnh báo trùng thứ: thứ nào của dòng này cũng có dòng khác chạm vào */
+    
     var shared=days.filter(function(d){
       var n=0;SC.forEach(function(y){if(hpDaysOf(y.d).indexOf(d)>=0)n++;});
       return n>1;
@@ -1997,13 +1903,12 @@ function homepageHTML(){
       (shared.length?'<p class="hp-share">'+icon('info','xs')+'Trùng lịch: '+esc(shared.join(', '))+' đã có dòng khác — ngày đó sẽ ra '+shared.map(function(d){return dayCount[d]+' bộ';}).join(', ')+'.</p>':'')+
     '</div>';
   };
-  /* Bảng đếm theo ngày: nhìn một chỗ là biết ngày nào 2 bộ. */
+  
   var dayBoard=HP_DAYS.map(function(d){
     var n=dayCount[d[0]]||0;
     return '<span class="hp-dcount'+(n>1?' multi':'')+(n===0?' none':'')+'" data-day="'+esc(d[0])+'" data-role="day-count" title="'+esc(d[1])+' · '+n+' bộ">'+esc(d[0])+' <b>'+n+'</b></span>';
   }).join('');
-  /* Bộ xuất hiện ở NHIỀU dòng lịch: web vẽ một tấm tiêu điểm + danh sách nên
-     bộ đó hiện hai lần, dễ tưởng lỗi. Cảnh báo ngay trên card. */
+  
   var dupB={},dup=[];
   SC.forEach(function(x){if(!x.b)return;if(dupB[x.b]){if(dup.indexOf(x.b)<0)dup.push(x.b);}else dupB[x.b]=1;});
   var dupNote=dup.length
@@ -2020,7 +1925,7 @@ function homepageHTML(){
     '<div class="mt">'+field('Ghi chú lịch','hp-note',state.models['hp-note']||state.hpNote||'',{ph:'Ghi chú lịch'})+'</div>'+
     '</div></section>';
 
-  /* ---------- 4 · thông báo ---------- */
+  
   var announce='<section class="card hp-block"><div class="card-hd"><h3>'+icon('bell','s')+'Thông báo trang chủ</h3>'+
       '<span class="right">banner đầu trang</span></div><div class="card-bd">'+
     '<label class="sw"><input type="checkbox" id="hp-banner" data-model="hp-banner"'+(state.models['hp-banner']?' checked':'')+'><span class="track"></span><span>Bật banner</span></label>'+
@@ -2032,7 +1937,7 @@ function homepageHTML(){
     '<p class="hp-hint hp-hint-tight">Link chỉ nhận “/…” nội bộ hoặc https://. Thiếu nội dung thì banner không hiện dù công tắc bật.</p>'+
     '</div></section>';
 
-  /* ---------- cột phải: xem trước ---------- */
+  
   var side='<aside class="hp-side" aria-label="Xem trước trang chủ">'+
     '<div class="card hp-pv-card"><div class="card-hd"><h3>Xem trước</h3>'+
       '<div class="hp-seg" role="group" aria-label="Khung xem trước">'+
@@ -2049,13 +1954,7 @@ function homepageHTML(){
 }
 
 
-/* ============================================================================
-   VÒNG 17 · TRỢ THỦ CHO TRANG CHỦ
-   ----------------------------------------------------------------------------
-   HP_DAYS: đúng 7 token mà cz-home.js `parseDays()` sinh ra và so với
-   WD = ['T2'…'T7','CN'] — lưu xuống KV vẫn là chuỗi "Thứ 2, Thứ 5" như cũ,
-   chỉ khác là người dùng bấm chip thay vì gõ.
-   ========================================================================== */
+
 var HP_DAYS=[['T2','Thứ 2'],['T3','Thứ 3'],['T4','Thứ 4'],['T5','Thứ 5'],['T6','Thứ 6'],['T7','Thứ 7'],['CN','Chủ nhật']];
 function hpDaysOf(s){
   return String(s||'').split(/[,/–—]+/).map(function(p){
@@ -2065,8 +1964,7 @@ function hpDaysOf(s){
     var m=p.match(/(\d+)/);return m?('T'+m[1]):p;
   }).filter(Boolean);
 }
-/* Dùng cùng thứ tự cho dòng sửa, chỉ số data-idx, xem trước và bản lưu.
-   Dòng nhiều thứ lấy thứ sớm nhất; chưa chọn thứ thì nằm cuối. */
+
 function hpFirstDay(s){
   var tokens=hpDaysOf(s);
   var rank=HP_DAYS.findIndex(function(day){return tokens.indexOf(day[0])>=0;});
@@ -2075,7 +1973,7 @@ function hpFirstDay(s){
 function hpSortSchedule(rows){
   return rows.sort(function(a,b){return hpFirstDay(a.d)-hpFirstDay(b.d);});
 }
-/* Tên để ghi ra KV: đọc lại đúng dạng "Thứ 2, Thứ 5" mà syncBlogger/CMS quen. */
+
 function hpDaysText(tokens){
   var out=[];
   HP_DAYS.forEach(function(d){if(tokens.indexOf(d[0])>=0)out.push(d[1]);});
@@ -2093,9 +1991,7 @@ function hpSnapshotObj(){
   };
 }
 function hpSnapshot(){return JSON.stringify(hpSnapshotObj());}
-/* Lần render ĐẦU sau khi hydrate (hoặc sau khi lưu) là mốc sạch: state.hpBase
-   do lớp KV đặt, thiếu thì tự lấy chính dữ liệu đang có — và giữ luôn một bản
-   sao trong state.hpKeep để nút Hoàn tác quay về đúng dữ liệu đã lưu. */
+
 function hpDirty(){
   var cur=hpSnapshot();
   if(state.hpBase==null){
@@ -2105,18 +2001,13 @@ function hpDirty(){
   }
   return cur!==state.hpBase;
 }
-/* Đặt lại mốc: dùng khi nạp lại dữ liệu (Đọc lại / resetDemo của prototype) để
-   lần render sau lấy dữ liệu mới làm mốc “đã lưu”, không báo Chưa lưu oan. */
+
 function hpClear(){state.hpBase=null;state.hpKeep=null;}
 function hpBanner(){
   var on=!!state.models['hp-banner'],tx=String(state.models['hp-text']||'').trim();
   return (on&&tx)?tx:'';
 }
-/* Danh sách lên hero — PHẢI khớp src/cz-home.js:
-     có slides  → đúng thứ tự slides[] (tối đa 5)
-     không có   → 5 bộ mới cập nhật nhất (sắp theo ngày, KHÔNG theo thứ tự lib)
-   Bản trước gán đè bằng `state.books.slice(0,5)` nên preview hiện 5 bộ đầu
-   registry trong khi trang thật hiện 5 bộ mới nhất — preview nói dối. */
+
 function hpHeroList(){
   var list=(state.slides||[]).map(function(x){return hpBook(x.b);}).filter(Boolean);
   if(!list.length){
@@ -2125,7 +2016,7 @@ function hpHeroList(){
   }
   return list.slice(0,5);
 }
-/* Cột “Xem trước”: dựng từ CHÍNH state đang sửa, không phải ảnh chụp tay. */
+
 function hpPvHTML(){
   var mob=state.hpPreview==='mobile';
   var banner=hpBanner();
@@ -2170,15 +2061,14 @@ function hpPvHTML(){
         }).join('')+'</div>':'')+
     '</div></div>';
 }
-/* Trạng thái banner, nói đúng cái người dùng cần biết NGAY tại ô nhập. */
+
 function hpAnnStatus(){
   var tx=hpBanner();
   if(tx)return '<span class="hp-ann-on">'+icon('check','xs')+'Banner đang bật: '+esc(tx)+'</span>';
   if(state.models['hp-banner'])return '<span class="hp-ann-warn">'+icon('alert','xs')+'Công tắc BẬT nhưng chưa có nội dung — trang chủ không hiện banner. Nhập nội dung hoặc tắt.</span>';
   return '<span class="hp-ann-off">'+icon('info','xs')+'Banner đang tắt — trang chủ không hiện thông báo.</span>';
 }
-/* Cập nhật những phần ĐỔI THEO TỪNG PHÍM GÕ mà KHÔNG render lại cả trang
-   (render lại sẽ cướp focus khỏi ô đang gõ). */
+
 function hpSyncLive(){
   var pv=document.getElementById('hpPvBody');
   if(pv)pv.innerHTML=hpPvHTML();
@@ -2192,8 +2082,7 @@ function hpSyncLive(){
   if(sum)sum.textContent=hpBanner()?'bật':'tắt';
 }
 
-/* Bật/tắt một thứ cho dòng lịch. Ghi ra KV vẫn là chuỗi "Thứ 2, Thứ 5" nên
-   `CZ.schedule()` và cz-home.js không phải đổi gì. */
+
 function hpToggleDay(idx,day){
   var it=state.schedule[idx];if(!it)return;
   var cur=hpDaysOf(it.d),at=cur.indexOf(day);
@@ -2204,8 +2093,7 @@ function hpToggleDay(idx,day){
   });
   it.d=hpDaysText(cur);
 }
-/* Hoàn tác: đọc lại đúng mốc đã lưu. Giữ object cũ trong state.hpKeep để bấm
-   Hoàn tác nhiều lần vẫn quay về dữ liệu KV, không quay về bản vừa sửa. */
+
 function hpResetAll(){
   var snap=state.hpKeep||null;
   if(!snap){state.hpBase=null;hpDirty();hpSyncLive();return;}
@@ -2218,8 +2106,7 @@ function hpResetAll(){
   state.hpBase=hpSnapshot();
   hpSyncLive();
 }
-/* Lọc tại chỗ danh sách bộ trong ô "Thêm slide": chỉ ẩn/hiện <option>, KHÔNG
-   render lại — render lại là mất focus và mất chữ đang gõ. */
+
 function hpSlideFilter(q){
   var sel=document.getElementById('addSlideSel');if(!sel)return;
   var kw=String(q||'').toLowerCase().trim(),first='';
@@ -2233,28 +2120,21 @@ function hpSlideFilter(q){
   });
   sel.value=first;
 }
-/* Số trên thanh tóm tắt đổi ngay khi thêm/bớt (không cần render lại cả trang). */
+
 function hpSyncSum(){
   var map=[['hpSumSlides',(state.slides||[]).length],['hpSumSeries',(state.picked||[]).length],
     ['hpSumSched',(state.schedule||[]).length]];
   map.forEach(function(p){var e=document.getElementById(p[0]);if(e)e.textContent=String(p[1]);});
   hpSyncLive();
 }
-/* ---------- 12 · Thống kê ---------- */
-/* ISO “2026-10-20” → “20/10”: nhãn trục và tooltip đọc được ngay, không phải
-   giải mã ngược ngày ISO như trước. */
+
+
 function dayLabel(d){
   var m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m?(m[3]+'/'+m[2]):String(d||'');
 }
 function statsHTML(){
-  /* Vòng 18: tab Thống kê đọc đúng dữ liệu Worker (/api/admin/stats) mà
-     admin-real.js đã giữ trong window.__czStats(). Bốn lỗi cũ:
-       · “Phiếu theo chương” đọc state.votes (danh sách NGƯỜI bầu) ⇒ luôn rỗng;
-       · “Bộ có số liệu” đếm state.books.length ⇒ 67 dù chỉ 3 bộ có số;
-       · bảng đệm dòng “—” cho đủ 5 ⇒ trông như có bộ tên “—” thật;
-       · chuỗi ngày của Worker bị bỏ đi ⇒ không thấy xu hướng.
-     Prototype (không có __czStats) dùng SAMPLE_STATS như cũ. */
+  
   var st=(typeof window.__czStats==='function')?window.__czStats():{items:{},days:[],chapters:[],top:0};
   var rows=SAMPLE_STATS.reads.map(function(x,i){return [x[0],x[1],SAMPLE_STATS.likes[i][1],SAMPLE_STATS.voters[i][1],SAMPLE_STATS.today[i][1]];});
   var has=rows.length&&rows[0][0]!=='—';
@@ -2274,7 +2154,7 @@ function statsHTML(){
       : '<div class="state" style="min-height:160px"><p>Chưa có lượt đọc nào trong KV. Số liệu xuất hiện sau lượt đọc đầu tiên.</p></div>')+
     '</div></div>';
 
-  /* Xu hướng: vẽ bằng <i> cao theo tỉ lệ — không canvas, không thư viện. */
+  
   var days=(st.days||[]).slice(-14);
   var maxD=days.reduce(function(a,d){return Math.max(a,Number(d.views)||0);},0)||1;
   var trend=days.length
@@ -2287,7 +2167,7 @@ function statsHTML(){
       '</div></div>'
     : '';
 
-  /* Phiếu theo chương: chapVotes từ Worker. */
+  
   var chaps=st.chapters||[];
   var chap='<div class="card"><div class="card-hd"><h3>Phiếu theo chương</h3><span class="right">'+(chaps.length?chaps.length+' chương có phiếu':'từ KV')+'</span></div><div class="card-bd tight" style="padding:0 18px">'+
     (chaps.length
@@ -2298,16 +2178,9 @@ function statsHTML(){
   return kpi+'<div class="grid2">'+table+'<div class="stack">'+trend+chap+'</div></div>';
 }
 
-/* ---------- 13 · Kiểm tra dữ liệu ---------- */
+
 function doctorHTML(){
-  /* Vòng 18b: bảng này để SỬA, không phải để đọc. Bốn lỗi cũ:
-       · nút “Sửa” chỉ hiện toast rồi đứng yên (nút chết);
-       · cột “Book” luôn “—” vì dữ liệu quét không có số chương thật;
-       · 12 dòng cùng một loại phải bấm 12 lần;
-       · không lọc/sắp xếp được theo mức độ.
-     Nay mỗi dòng có slug → “Sửa” mở đúng bộ; cột Registry/Book tách riêng
-     (book đọc từ /api/book, xem admin-real.js loadIssueBooks); có ô lọc và
-     nút sửa cả nhóm cùng loại vấn đề. */
+  
   var all=SAMPLE_ISSUES||[];
   var q=String(state.issueQ||'').toLowerCase().trim();
   var lv=state.issueLv||'all';
@@ -2345,7 +2218,7 @@ function doctorHTML(){
         '</tr>';
       }).join('')+'</tbody></table></div>'
     : '<div class="state" style="min-height:150px"><p>'+(all.length?'Không dòng nào khớp bộ lọc.':'Sạch — registry và book khớp nhau.')+'</p></div>';
-  /* Nút sửa cả nhóm: chỉ hiện khi nhóm đang xem có ≥2 dòng cùng một loại. */
+  
   var byType={};shown.forEach(function(x){byType[x.t]=(byType[x.t]||0)+1;});
   var bulkType=Object.keys(byType).filter(function(t){return byType[t]>=2;})
     .sort(function(a,b){return byType[b]-byType[a];})[0];
@@ -2361,9 +2234,7 @@ function doctorHTML(){
     '</div></div>'+migrationCard();
 }
 function migrationCard(){
-  /* 03/12/2026: card này phải BẤM ĐƯỢC, chủ trang không gõ curl được.
-     state.overflow (từ /api/health) cho biết kho thật; 2 nút pri chép ảnh
-     Supabase → R2; 3 nút ghost cũ chuyển DỮ LIỆU tràn (khác việc). */
+  
   var blocked=state.conn!=='online'||state.quota==='blocked';
   var opts=[['','Chuyển tất cả'],['covers','Chỉ bìa'],['books','Chỉ book']];
   var ov=state.overflow||null;
@@ -2392,12 +2263,7 @@ function migrationCard(){
     uidCard();
 }
 
-/* ── CHUYỂN DỮ LIỆU NGƯỜI DÙNG RA KHỎI SUPABASE (05/12/2026) ──────────────
-   Vì sao cần card này: uid do Supabase cấp là UUID, còn uid Google là `sub`
-   — khác nhau. Đổi nhà cung cấp đăng nhập mà không chuyển dữ liệu thì bình
-   luận mất chủ, phiếu bầu lại được, tủ truyện trống. Ba bước dưới đây chép
-   sang KV rồi đổi chủ, theo đúng thứ tự; mỗi bước tự chặn nếu thiếu người.
-   Chủ trang chỉ bấm — không gõ lệnh. */
+
 function uidCard(){
   var blocked=state.conn!=='online'||state.quota==='blocked';
   var st=state.uidStatus||null;
@@ -2437,10 +2303,7 @@ function uidCard(){
     '</div></div>';
 }
 
-/* ── BẢN ĐỒ PHỤ THUỘC: còn gì dính Supabase ───────────────────────────────
-   Câu hỏi thật của chủ trang là "còn cái gì?", không phải một chữ "xong".
-   Mỗi dòng nói rõ: tên, đang thế nào, và cách gỡ. Dòng nào còn đỏ thì chưa
-   được xoá project. */
+
 function depsBlock(){
   var d=state.uidDeps; if(!d||!d.items) return '';
   var row=d.items.map(function(x){
@@ -2456,11 +2319,8 @@ function depsBlock(){
     '</div>';
 }
 
-/* ---------- 14 · Nhật ký ---------- */
-/* Trước: 5 cột nhưng “Thao tác” và “Đối tượng” in CÙNG một chuỗi (worker chỉ
-   lưu {at,text,who}) còn “Kết quả” luôn “Thành công” — 2/5 cột vô nghĩa.
-   Nay: 3 cột có nghĩa (Thời gian · Người · Hành động) + đối tượng tách riêng
-   khi có, lọc theo loại + tìm chữ + phân trang 20 dòng. */
+
+
 var LOG_KIND_LABEL={all:'Tất cả',chuong:'Chương',bo:'Bộ',registry:'Registry','binh-luan':'Bình luận','bao-loi':'Báo lỗi',phieu:'Phiếu',anh:'Ảnh','bao-mat':'Bảo mật','he-thong':'Hệ thống'};
 var LOG_KIND_TONE={chuong:'tone-info',bo:'tone-ok',registry:'tone-violet','binh-luan':'tone-info','bao-loi':'tone-bad',phieu:'tone-warn',anh:'tone-neutral','bao-mat':'tone-warn','he-thong':'tone-neutral'};
 function logKind(l){var k=String((l&&l.k)||'');return LOG_KIND_LABEL[k]?k:'he-thong';}
@@ -2514,15 +2374,10 @@ function logsHTML(){
     '</div>';
 }
 
-/* ---------- 15 · Cài đặt ---------- */
+
 function settingsHTML(){
   var m=state.models;
-  /* Vòng 18c — ba lỗi của tab này:
-       · “Khôi phục” ghi “Ghi đè gõ KHÔI PHỤC” nhưng KHÔNG có ô nào để gõ
-         (khoá xác nhận nằm trong hộp thoại) ⇒ câu hướng dẫn chỉ sai địa chỉ;
-       · “Bảo trì số liệu” không cho thấy tình trạng kho KV dù mọi dữ liệu đều
-         nằm ở đó ⇒ thêm khối Sức khoẻ KV (đọc /api/admin/kv qua window.__czKv);
-       · hai cột không nói được bản backup chứa gì. */
+  
   var kv = (window.__czKv && window.__czKv()) || null;
   var groups = (kv && Array.isArray(kv.groups)) ? kv.groups : [];
   var totalB = groups.reduce(function(n,g){return n+(Number(g.bytes)||0);},0);
@@ -2561,16 +2416,7 @@ function settingsHTML(){
     '</div></div>';
   return '<div class="grid2">'+backup+blogger+'</div><div class="mt grid2">'+health+maint+'</div>'+doCard()+'<div class="mt">'+authCard()+'</div>';
 }
-/* ---------- SỐ LIỆU ĐANG NẰM Ở ĐÂU (Durable Object, 1.29.0) ----------
-   Vì sao có khối này: từ 1.29.0 lượt xem / phiếu / sao / bình luận nằm trong
-   Durable Object SQLite thay vì KV. Hai việc chỉ làm MỘT LẦN khi chuyển kho
-   (kiểm binding đã sống chưa, và chép dữ liệu CŨ từ KV sang) trước đây phải gõ
-   curl trong terminal — chủ trang không làm được. Nay là hai nút trong tab
-   Cài đặt, cạnh khối “Sức khoẻ KV”.
-   Nguyên tắc: KHÔNG tự chạy (chép dữ liệu ghi vào kho sống ⇒ phải bấm + xác
-   nhận), và câu mô tả nói rõ “chạy lại không nhân đôi, không xoá gì trong KV”.
-   Bản thật đọc `window.__czDo()` do admin-real.js đặt; bản offline không có
-   hàm đó nên hiện đúng câu “chưa đọc được”. */
+
 function doCard(){
   var d=(window.__czDo&&window.__czDo())||null;
   var st=d?String(d.store||'kv'):'';
@@ -2599,15 +2445,7 @@ function doCard(){
     '<p class="xs dim" style="margin:10px 0 0">Chép dữ liệu chỉ cần làm <b>một lần</b> sau khi bật DO: nó đọc <span class="mono">stats</span>, <span class="mono">rateagg</span> và mọi <span class="mono">cmt:*</span> trong KV rồi ghi sang DO. Chạy lại <b>không nhân đôi</b> và <b>không xoá gì trong KV</b> — gỡ binding <span class="mono">STATS_DO</span> là quay lại đúng như trước.</p>'+
     '</div></div>';
 }
-/* ---------- KHỐI ĐĂNG NHẬP (04/12/2026) ----------
-   Vì sao có: để "rời Supabase" (đổi sang đăng nhập Google trực tiếp) trước đây
-   phải sửa cz-config.js rồi deploy lại — chủ trang không làm được. Nay đổi ngay
-   trong tab Cài đặt: Worker lưu vào registry.settings.auth, web đọc qua
-   applySettings() (cz-auth.js) nên KHÔNG cần deploy lại trang.
-   Cái bẫy phải chặn: đặt 'google' khi Worker chưa có GOOGLE_CLIENT_ID (secret)
-   ⇒ khách bấm đăng nhập là hỏng, không ai vào được. Nên nút Lưu CHỈ bật khi
-   /api/health báo auth.google === true, và nói rõ phải chạy lệnh nào nếu chưa.
-   Không bao giờ cho lưu 'google' mà chưa qua kiểm này. */
+
 function authCard(){
   var cur=(state.authCfg&&state.authCfg.provider)||'supabase';
   var h=state.healthAuth||null;
@@ -2622,17 +2460,8 @@ function authCard(){
   var warn=(cur==='google'&&gReady===false)
     ? '<div class="warnbox">'+icon('alert','s')+'<span>Chọn Google nhưng Worker CHƯA có GOOGLE_CLIENT_ID — không ai đăng nhập được. Đặt <b>npx wrangler secret put GOOGLE_CLIENT_ID</b> rồi bấm Đọc lại.</span></div>'
     : '';
-  /* Còn một chốt nữa: khi đang là Supabase mà muốn đổi SANG Google thì bước
-     chuyển dữ liệu phải xong (worker/uid-migrate.js). Không chặn thì kịch bản
-     rất dễ xảy ra: bấm đổi provider trước, thấy web vẫn chạy, rồi mới phát
-     hiện bình luận mất chủ và tủ truyện trống — lúc đó uid cũ không còn ai
-     dùng để đối chiếu. */
-  /* CHỐT CỨNG (05/12/2026): trước đây chỉ là một dòng cảnh báo — bấm qua được.
-     Đổi sang Google khi chưa chuyển dữ liệu là mất chủ bình luận VĨNH VIỄN (mã
-     cũ không còn ai dùng để đối chiếu). Với người không rành kỹ thuật, dòng
-     cảnh báo không phải chốt. Nay nút Lưu BỊ TẮT, và nói rõ đang vướng gì.
-     `state.uidRemain` đọc từ Worker (/api/admin/uid-remain), không phải từ biến
-     trong trang — đúng cả khi người dùng đã bấm riêng lẻ ở tab khác. */
+  
+  
   var rem=state.uidRemain||null;
   var moved=!!(rem&&rem.xong===true);
   var switchWarn=(cur==='google'&&!moved)
@@ -2662,7 +2491,7 @@ function authCard(){
     '</div></div>';
 }
 
-/* ---------- Đăng nhập / nối Worker ---------- */
+
 function loginStateBlock(mode){
   var back='<button class="btn sm" data-act="set-mode" data-mode="normal">Quay lại</button>';
   if(mode==='loading') return '<div class="state-note">'+icon('info','s')+' ĐANG KIỂM TRA KẾT NỐI</div><div class="stack"><div class="sk sk-line" style="width:60%"></div><div class="sk sk-line" style="width:90%"></div><div class="sk sk-block" style="height:120px"></div><p class="xs dim">Đang kiểm tra kết nối</p>'+back+'</div>';
@@ -2697,15 +2526,11 @@ function loginHTML(){
     '<div class="gate-foot">ADMIN_KEY chỉ lưu trong phiên (sessionStorage).<br>URL Worker nhớ trên máy; khoá không gửi bên thứ ba.</div></div></div>';
 }
 
-/* ============================================================
-   TÀI LIỆU BÀN GIAO — nhúng trong HTML để file tự chứa
-   ============================================================ */
+
 const DOCS_HTML = '';
 var DOCS_CACHE = DOCS_HTML;
 
-/* ============================================================
-   MODAL · TOAST · ĐIỀU HƯỚNG · RENDER
-   ============================================================ */
+
 state.confirmValue='';
 state.modalJustOpened=false;
 state.lastFocus=null;
@@ -2776,8 +2601,7 @@ function applyConfirm(){
 }
 function openDocs(){
   openModal({kind:'docs',title:'Tài liệu bàn giao'});
-  /* Mockup giữ DOCS_HTML nhúng để mở offline; bản phát hành build DOCS_HTML
-     rỗng và chỉ tải khối lịch sử này khi admin chủ động mở tài liệu. */
+  
   if(DOCS_HTML)return;
   var host=document.getElementById('docsContent');
   if(!host)return;
@@ -2987,7 +2811,7 @@ function resetViewState(){
 }
 
 
-/* ---------- Đổi case: CHỈ áp dụng cho Tên chương ---------- */
+
 function transformCase(text,mode){
   var t=String(text||'');
   if(mode==='upper')return t.toLocaleUpperCase('vi');
@@ -3009,7 +2833,7 @@ function applyCase(mode){
   if(n)n.innerHTML=icon('check','xs')+' Đã lưu lúc '+esc(state.savedAt)+'';
   toast('Đã đổi case tên chương.');
 }
-/* Dấu ngăn cách nội dung: chèn tại con trỏ, hoặc cuối chương nếu chưa có caret */
+
 function insertSeparator(){
   var sep='<p class="ch-sep">•••</p><p><br></p>';
   var ed=document.getElementById('editor');
@@ -3033,10 +2857,7 @@ function insertSeparator(){
   toast('Đã chèn dấu ngăn cách.');
 }
 
-/* Phím tắt theo src/admin/main.jsx:
-   Ctrl/Cmd+S lưu chương hoặc metadata; nếu không có gì để lưu thì báo.
-   Ctrl/Cmd+N thêm chương, nhưng Chrome/Edge GIỮ Ctrl+N nên bản chắc chắn là
-   Ctrl/Cmd+Alt+N; ở màn khác để nguyên hành vi native của trình duyệt. */
+
 function shortcutSave(){
   if(state.route==='chuong'){
     var ed=document.getElementById('editor');if(ed)state.editorSeed=sanitizeEditorHtml(ed.innerHTML);
@@ -3050,13 +2871,13 @@ function shortcutSave(){
   toast('Không có gì để lưu ở màn hình này.','info');
 }
 function shortcutNewChapter(){
-  /* bản phát hành: chapter-add do admin-real.js ghi KV thật */
+  
   state.activeChapter=state.chapters.length-1;state.chapterStatus='draft';
   toast('Ctrl+Alt+N · đã thêm chương.');
   if(state.route!=='chuong')navigate('chuong');else render();
 }
 
-/* ---------- CLICK ---------- */
+
 document.addEventListener('click',function(e){
   var el=e.target.closest?e.target.closest('[data-act]'):null;
   if(!el){
@@ -3078,8 +2899,7 @@ document.addEventListener('click',function(e){
     case 'toggle-account':state.accountOpen=!state.accountOpen;state.notifOpen=false;renderTopbar();break;
     case 'view-web':break;
     case 'demo':break;
-    /* Trước đây case này nằm nhầm trong listener 'input' (chỉ chạy khi gõ vào
-       ô nhập) nên nút “Mở bộ” trên dòng báo lỗi bấm KHÔNG có gì xảy ra. */
+    
     case 'open-report-book':{
       var bid=el.dataset.id;
       if(!bid)break;
@@ -3089,7 +2909,7 @@ document.addEventListener('click',function(e){
       }
       state.selectedBook=bid;navigate('sua-bo');break;
     }
-    /* Cùng lỗi: nút “Bỏ lọc” của tab Báo lỗi chỉ có case trong listener input. */
+    
     case 'clear-rep-book':state.repBook='';render();break;
     case 'docs':openDocs();break;
     case 'close-modal':closeModal();break;
@@ -3156,7 +2976,7 @@ document.addEventListener('click',function(e){
       var mc=document.getElementById('editorCard');if(mc)mc.scrollIntoView({behavior:'smooth',block:'center'});
       toast('Đang quản lý chương của bộ.');break;
     case 'chapter-add':
-      /* bản phát hành: chapter-add do admin-real.js ghi KV thật */
+      
       state.activeChapter=state.chapters.length-1;state.chapterStatus='draft';toast('Đã thêm chương.');render();break;
     case 'chapter-move':
       var j=idx+Number(el.dataset.dir);
@@ -3178,7 +2998,7 @@ document.addEventListener('click',function(e){
       if(!state.couples[cf2].length)state.couples[cf2].push('');
       syncCouples(cf2);render();break;
     case 'couple-clear':
-      /* Truyền lựa chọn "Không có couple": gộp về 1 dòng trống, couple ghi '' khi lưu. */
+      
       var cf3=el.dataset.form;state.couples[cf3]=[''];syncCouples(cf3);render();break;
     case 'migrate':
       var only=el.dataset.only||'';
@@ -3250,9 +3070,7 @@ document.addEventListener('click',function(e){
       break;
     case 'slide-remove':state.slides.splice(idx,1);render();break;
     case 'sched-add':state.schedule.push({d:'Thứ 5',b:'b01',c:'Ghi chú'});render();break;
-    /* Vòng 19: thêm MỘT BỘ NỮA cho đúng thứ của dòng này — ca “đăng 2 bộ trong
-       một ngày”. Chép nguyên chuỗi thứ, chọn bộ khác dòng gốc để không tạo ra
-       hai dòng y hệt. */
+    
     case 'sched-dup-day':
       (function(){
         var it=state.schedule[Number(el.dataset.idx)];
@@ -3278,8 +3096,7 @@ document.addEventListener('click',function(e){
       openSimple('Flush bộ đếm đọc','Đẩy cache stats vào KV.',function(){
         toast('Đã flush stats cache.');
       },'Flush stats',true);break;
-    /* 1.29.0 — hai việc của kho số liệu mới. Bản chạy thật xử lý ở
-       admin-real.js; hai nhánh này để bản offline cũng có phản hồi. */
+    
     case 'do-health':toast('Kiểm tra Durable Object: xem trạng thái ở thẻ trên.','info');break;
     case 'do-import':
       openSimple('Chép dữ liệu số liệu cũ sang Durable Object',
@@ -3297,7 +3114,7 @@ document.addEventListener('click',function(e){
   }
 });
 
-/* ---------- CHANGE / INPUT ---------- */
+
 document.addEventListener('change',function(e){
   var el=e.target;if(!el||!el.dataset)return;
   if(el.dataset.model){
@@ -3307,12 +3124,8 @@ document.addEventListener('change',function(e){
   }
   var r=el.dataset.role;if(!r)return;
   switch(r){
-    /* Ô chọn bộ ở tab Phiếu bầu: trước đây case này nằm nhầm trong listener
-       'click' nên đổi bộ KHÔNG lọc lại bảng — bảng vẫn hiện phiếu của bộ
-       cũ trong khi nút Gỡ/Reset lại đọc đúng bộ mới ⇒ dễ gỡ nhầm phiếu. */
-    /* Hai ô <select> này trước chỉ có case trong listener 'input' — trình duyệt
-       thật có bắn 'input' cho select nên vẫn chạy, nhưng mọi bài kiểm và môi
-       trường không bắn 'input' thì ô lọc im lặng. Đặt ở 'change' cho đúng chuẩn. */
+    
+    
     case 'issue-filter':state.issueLv=el.value;render();break;
     case 'rep-book':state.repBook=el.value;render();break;
     case 'vote-book':state.voteBook=el.value;state.votePage=1;state.voteSel.clear();render();break;
@@ -3364,7 +3177,7 @@ document.addEventListener('change',function(e){
       if(el.files&&el.files.length){
         var kind=el.dataset.kind,name=el.files[0].name;
         if(kind==='multi'){
-          for(var i=0;i<3;i++)/* bản phát hành: import-file do admin-real.js xử lý, ghi KV thật */
+          for(var i=0;i<3;i++)
           toast('Đã nhập chương từ '+name+'.');
         }else toast('Đã nạp '+kind.toUpperCase()+': '+name+'.','info');
         el.value='';render();
@@ -3397,8 +3210,7 @@ function scheduleSearchRender(r,p){
     if(f){var n=document.querySelector('[data-role="'+r+'"]');if(n){n.focus();try{n.setSelectionRange(p,p);}catch(e){}}}
   },160);
 }
-/* Dán vào trình soạn: chỉ chèn text thường. Nếu để trình duyệt tự dán HTML,
-   onerror của <img> chạy ngay trong DOM sống trước khi sự kiện input kịp lọc. */
+
 document.addEventListener('paste',function(e){
   if(window.__CZ_REAL_EDITOR__)return;
   var t=e.target;
@@ -3476,7 +3288,7 @@ document.addEventListener('input',function(e){
   }
 });
 
-/* ---------- BÀN PHÍM ---------- */
+
 document.addEventListener('keydown',function(e){
   if(e.key==='Enter'&&e.target&&e.target.dataset&&e.target.dataset.role==='couple-row'){
     e.preventDefault();
@@ -3537,15 +3349,13 @@ document.addEventListener('keydown',function(e){
   }
 });
 
-/* ---------- KHỞI ĐỘNG ---------- */
+
 window.addEventListener('hashchange',function(){syncRoute();render();});
 state.defaultEditor=state.editorSeed;
 syncRoute();
 render();
 
-/* ---------- CẦU NỐI DỮ LIỆU THẬT (chỉ có ở admin.html, không có ở mockup) ----------
-   admin-real.js chạy SAU script inline; lấy state/render và các hàm gốc qua đây rồi
-   đổ dữ liệu KV thật vào giao diện. Không đổi mã render của bản thiết kế. */
+
 window.CZ_MOCKUP = {
   state: state, render: render, toast: toast, esc: esc, cover: cover,
   navigate: navigate, getBook: getBook, initEditModels: initEditModels,
@@ -3557,6 +3367,6 @@ window.CZ_MOCKUP = {
   SAMPLE_NOTIFS: SAMPLE_NOTIFS, SAMPLE_LOGS: SAMPLE_LOGS
 };
 </script>
-<script src="/admin-real.js?v=65d5685c70"></script>
+<script src="/admin-real.js?v=ccab885f37"></script>
 </body>
 </html>

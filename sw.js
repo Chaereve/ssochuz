@@ -106,7 +106,16 @@
    phải đợi và dính). Không đụng prefers-reduced-motion — máy đang bật “Giảm
    chuyển động” vẫn tắt animation theo cài đặt hệ thống (chuẩn WCAG, test khoá).
    Đổi ?v= cz.css + cz-reader.css (bằng nhau) + CZ_SW_VER. */
-var CZ_SW_VER = '20261215a7';
+/* v62 (15/12/2026): Đợt “nợ còn lại” 8 mục chủ trang duyệt (PR #172) —
+   (1) Wake Lock giữ màn hình khi đọc (cz-story.js), (2) tìm kiếm trong Lịch
+   sử đọc ở My Space (cz-space.js + cz.css), (3) nhãn rail “Mới cập nhật”
+   chấp nhận đầu tiêu đề ngoại truyện (chỉ sửa bài kiểm t_home), (4) trang
+   truyện 0 chương không còn TypeError (cz-story.js), (6) JSON-LD ba trang
+   (html tĩnh — không cần ?v=), (7) toast reader cộng safe-area iPhone
+   (cz-reader.css), (8) ⌘K tìm cả TÊN CHƯƠNG (cz-app.js). Đổi ?v=:
+   cz-app.js b2→b3, cz-story.js b1→b2, cz.css + cz-reader.css c5→c6 (bằng
+   nhau), cz-space.js 20261012n→20261215n; CZ_SW_VER a7→a8. */
+var CZ_SW_VER = '20261215a8';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -132,16 +141,16 @@ var PRECACHE = [
   '/the-loai/',
   '/my-space',
   '/profile',
-  '/cz-space.js?v=20261012n',
+  '/cz-space.js?v=20261215n',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261215c5',
+  '/cz.css?v=20261215c6',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261215c5',
-  '/cz-app.js?v=20261215b2',
+  '/cz-reader.css?v=20261215c6',
+  '/cz-app.js?v=20261215b3',
   '/cz-home.js?v=20261215f2',
   '/cz-sched.js?v=20261206s1',
-  '/cz-story.js?v=20261215b1',
+  '/cz-story.js?v=20261215b2',
   '/cz-people.js?v=20261215p1',
   '/cz-genres.js?v=20261215g1',
   '/cz-config.js?v=20261012n',

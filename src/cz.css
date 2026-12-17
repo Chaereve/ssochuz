@@ -3174,6 +3174,14 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .local-book { min-width: 0; }
 .local-book > button { margin-top: 8px; }
 .space-history .space-history-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 12px; border-bottom: 1px solid var(--bd); color: var(--txt); }
+/* Ô tìm trong Lịch sử đọc (15/12/2026 — mục rà soát duyệt): bộ lọc ẩn dòng
+   tại chỗ; [hidden] phải thắng display:grid của luật trên. */
+.hist-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#histQ { width: min(220px, 56vw); padding: 7px 12px; font-size: 13px; color: var(--txt);
+  background: var(--surf); border: 1px solid var(--bd); border-radius: var(--r); }
+#histQ:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+#histQ::placeholder { color: var(--mut); }
+.space-history .space-history-row[hidden] { display: none; }
 .space-history-cover { width: 44px; height: 62px; border-radius: 5px; object-fit: cover; background: var(--surf2); }
 .space-history-cover.noimg { display: grid; place-items: center; color: var(--dim); font: 700 15px var(--font-head); }
 .space-history-main { min-width: 0; }

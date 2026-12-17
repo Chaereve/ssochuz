@@ -139,6 +139,26 @@
     if (!ms) return '';
     try { return CZ.timeAgo(new Date(ms).toISOString()); } catch (e) { return ''; }
   }
+  /* Tìm trong “Lịch sử đọc” (mục rà soát duyệt 15/12/2026): lọc tại chỗ theo
+     tên truyện — so khớp KHÔNG DẤU (NFD) để “nang” tìm “nàng” cũng ra. Chỉ ẩn
+     dòng, không vẽ lại list, nên vị trí/anim giữ nguyên. */
+  function histFilter() {
+    var hq = $('#histQ'), box = $('#spaceHistory'), note = $('#histEmpty');
+    if (!hq || !box) return;
+    var norm = function (t) {
+      return String(t || '').toLowerCase().normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+    };
+    var q = norm(hq.value).trim();
+    var rows = box.querySelectorAll('.space-history-row'), hit = 0;
+    Array.prototype.forEach.call(rows, function (row) {
+      var b = row.querySelector('b');
+      var show = !q || norm(b && b.textContent).indexOf(q) >= 0;
+      row.hidden = !show;
+      if (show) hit++;
+    });
+    if (note) note.hidden = !(q && rows.length && !hit);
+  }
   function localData() {
     var ids = CZ.shelfIds();
     var localSection = document.querySelector('.local-shelf');
@@ -176,6 +196,7 @@
           '<button class="btn ghost sm" type="button" data-forget="' + esc(n.slug) + '" title="Xoá tiến độ truyện này" aria-label="Xoá tiến độ đọc truyện ' + esc(n.title) + '">Xoá</button></div>' +
       '</div>';
     }).join('') || '<p class="empty">Những truyện bạn đã đọc sẽ xuất hiện tại đây. <a href="/">Chọn một bộ để bắt đầu →</a></p>';
+    histFilter();   /* ô tìm đang gõ gì thì áp lại sau khi vẽ lại danh sách */
 
     var s = CZ.myReadSummary(), max = Math.max(1, ...s.week.map(function (d) { return d.n; }));
     var tiles = [[s.total, 'Chương đã đọc'], [s.today, 'Chương hôm nay'], [s.streak, 'Ngày liên tiếp'], [history.length, 'Truyện đã mở']];
@@ -695,6 +716,8 @@
       localData();
       if (CZ.toast) CZ.toast('Đã xoá tiến độ của bộ này.');
     };
+    var hq = $('#histQ');
+    if (hq) hq.oninput = function () { histFilter(); };
     $('#clearHistory').onclick = async function () {
       if (!await CZ.confirm('Xoá lịch sử và tiến độ đọc trên thiết bị này? Thống kê và tủ truyện vẫn giữ nguyên.', 'Xoá lịch sử')) return;
       CZ.lib().forEach(function (n) {

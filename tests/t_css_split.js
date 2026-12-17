@@ -130,6 +130,11 @@ ok(/^[a-zA-Z@#.:[\]]/.test(builtReader),
   'bản build cz-reader.css mở đầu bằng ký tự lạ — nghi chú thích hở biến chữ thành selector');
 ok(!builtReader.includes('\\1'), 'bản build cz-reader.css còn chữ Việt thoát mã (\\1…) ở selector — chú thích hở');
 
+/* toast reader cộng vùng an toàn iPhone (15/12/2026): đáy 24px rơi vào dải
+   thanh home — toast bị “nuốt” dưới indicator. */
+ok(/\.toastline\s*\{[^}]*safe-area-inset-bottom/.test(builtReader),
+  'bản build cz-reader.css: .toastline phải cộng env(safe-area-inset-bottom)');
+
 const out = {
   errors0,
   checked: 'tách cz.css ↔ cz-reader.css: ' + storyPages.length + ' trang truyện nạp đúng thứ tự + ?v= ' + verShell

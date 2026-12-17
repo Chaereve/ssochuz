@@ -1,4 +1,4 @@
-/* admin-real.js · Lớp dữ liệu thật KV cho giao diện quản trị mới (admin.html) */
+
 (function () {
   'use strict';
   var M = window.CZ_MOCKUP;
@@ -9,16 +9,14 @@
   var CFG = { base: '', key: '' };
   var STARTED = false;
 
-  /* ---------------- 1 · tiện ích ---------------- */
+  
   function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function ssGet(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
   function norm(v) { v = String(v || '').trim().replace(/\/+$/, ''); if (v && !/^https?:\/\//i.test(v)) v = 'https://' + v; return v; }
   function clone(o) { return JSON.parse(JSON.stringify(o || { lib: [] })); }
-  /* Ngày “hôm nay” theo GIỜ VIỆT NAM (UTC+7) — khớp vnDay() của worker/cms.js.
-     Bản cũ lấy toISOString() (UTC) nên từ 0h tới 7h sáng giờ VN vẫn ra ngày
-     HÔM QUA: tạo bộ / lưu ngày cập nhật lúc 1 giờ sáng là web ghi ngày cũ. */
+  
   function today() { return new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); }
   function nowStamp() { return new Date().toISOString().slice(0, 16).replace('T', ' '); }
   function teaser(t, n) { return String(t || '').replace(/\s+/g, ' ').trim().slice(0, n || 220); }
@@ -33,22 +31,14 @@
     return String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   }
-  /* khoá thể loại: thường + bỏ dấu (đ→d) + gộp khoảng trắng — “Học đường”,
-     “học đường”, “Hoc duong” cùng một khoá, giống CZ.fold ở cz-app.js */
+  
   function genreKey(x) {
     return String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .replace(/đ/g, 'd').replace(/\s+/g, ' ').trim();
   }
-  /* Thể loại đã có trong thư viện (01/12, mục 2.1): [{ k, name, c }] — nhiều bộ
-     xếp trước, rồi theo tên. Dùng để (1) gợi ý trong ô nhập qua datalist
-     #dl-genre, (2) sửa lại chữ khi lưu: gõ “học đường” mà thư viện đã có “Học
-     đường” thì lưu đúng “Học đường”, nếu không bộ lọc ở trang chủ sẽ hiện hai
-     thể loại nhìn giống hệt nhau. exceptSlug = bộ đang sửa (không tự làm chuẩn
-     theo chính nó cũng chẳng sao, bỏ đi cho gọn). */
+  
   function genreCatalog(exceptSlug) {
-    /* mỗi khoá nhớ MỌI cách viết gặp được kèm số lần; tên đại diện = cách viết
-       gặp nhiều nhất, hoà thì ưu tiên bản có chữ hoa (“Ngôn tình” > “ngôn tình”),
-       vẫn hoà thì lấy bản gặp trước */
+    
     var map = {}, out = [];
     (S.books || []).forEach(function (b) {
       if (exceptSlug && b.id === exceptSlug) return;
@@ -73,8 +63,7 @@
   function fillGenreDatalist() {
     var dl = D.getElementById('dl-genre');
     if (!dl) return;
-    /* danh mục chủ trang (settings.genres) đứng trước, rồi tới thể loại đang
-       dùng trong thư viện — cùng một khoá thì giữ cách viết đang dùng. */
+    
     var seen = {}, names = [];
     function add(x) {
       x = String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
@@ -91,15 +80,7 @@
     var html = names.map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join('');
     if (dl.dataset.sig !== html) { dl.dataset.sig = html; dl.innerHTML = html; }
   }
-  /* ĐỀ XUẤT THỂ LOẠI (§43, 01/12/2026) — “nhập lẹ”: ô Thể loại có nút “Đề xuất” ở góc
-     nhãn; bấm ra BẢNG POPUP bên dưới ô với ba hàng nút: “Đã chọn” (đang có trong ô),
-     “Đã dùng trong thư viện” (lấy từ dữ liệu thật, nhiều bộ trước, kèm số) và “Gợi ý”
-     (danh sách sẵn, chỉ tên chưa có trong thư viện). Bấm một nút = THÊM vào ô (hoặc BỎ
-     nếu đang có) — không phải gõ; gõ vẫn có datalist. Ô vẫn là nguồn thật (lưu qua
-     metaFromForm), nút chỉ đổi giá trị ô rồi bắn 'change' như người gõ. Các phần người
-     đang gõ dở được giữ nguyên, chỉ thêm/bớt theo khoá genreKey. Bảng đóng khi gõ chữ
-     (tránh chồng với datalist), khi rời ô, khi bấm ngoài hoặc Esc. Hàng dài hơn 10 nút
-     thu gọn còn “＋N khác”. Bảng mở khi vào ô (focus) hoặc bấm nút “Đề xuất”. */
+  
   var GENRE_PRESETS = ['Ngôn tình', 'Học đường', 'Thanh xuân', 'Hài hước', 'HEA', 'BE', 'Tổng tài', 'Cổ trang', 'Đô thị', 'Văn phòng',
     'Showbiz', 'Thể thao', 'Gia đình', 'Tâm lý', 'Bí ẩn', 'Kinh dị', 'Hành động', 'Phiêu lưu', 'Học viện', 'Ma thuật', 'Tương lai',
     'Không tưởng', 'Nữ cường', 'Sủng', 'Ngược', 'Trùng sinh', 'Xuyên không', 'Mạt thế', 'Hệ thống', 'Truyện tranh'];
@@ -130,12 +111,8 @@
     var btn = box.closest('.field').querySelector('.sgt');
     if (btn) btn.setAttribute('aria-expanded', show ? 'true' : 'false');
   }
-  /* §43+ (02/12/2026) · hai hàng lấy từ DỮ LIỆU THẬT, không tốn lượt đọc KV:
-     · coOccur: thể loại thường ĐI CÙNG những gì đang có trong ô (đếm trên
-       S.books, bỏ chính bộ đang sửa);
-     · nearMiss: phần gõ chưa khớp thư viện → gợi ý chữ đúng (“Hoc duong” →
-       “Học đường”, ≤2 phép sửa trên khoá bỏ dấu). */
-  /* slug của BỘ ĐANG SỬA (#eb-genre) để coOccur bỏ chính nó khi đếm */
+  
+  
   function genreFieldSlug(input) {
     if (!input) return '';
     if (input.id === 'eb-genre') return String((S.models && S.models['eb-slug']) || '');
@@ -143,7 +120,7 @@
   }
   function coOccur(input) {
     var cur = splitGenres(input.value).map(genreKey);
-    if (!cur.length) return [];                 /* ô trống ⇒ rỗng (xem ghi chú đầu mục) */
+    if (!cur.length) return [];                 
     var self = genreFieldSlug(input), have = {};
     (S.books || []).forEach(function (b) {
       if (!b || (self && (b.id === self || b.slug === self))) return;
@@ -158,7 +135,7 @@
     return Object.keys(have).map(function (k) { return have[k]; })
       .sort(function (a, b) { return (b.c - a.c) || a.name.localeCompare(b.name, 'vi'); });
   }
-  function editDist(a, b, max) {                 /* Levenshtein trên chuỗi bỏ dấu */
+  function editDist(a, b, max) {                 
     if (Math.abs(a.length - b.length) > max) return max + 1;
     var p = [], c, i, j;
     for (j = 0; j <= b.length; j++) p[j] = j;
@@ -173,9 +150,9 @@
     var names = splitGenres(input.value), used = genreCatalog(), out = [];
     names.forEach(function (n) {
       var k = genreKey(n), best = null;
-      if (used.some(function (g) { return g.name === n; })) return;   /* đúng chữ rồi */
+      if (used.some(function (g) { return g.name === n; })) return;   
       used.forEach(function (g) {
-        /* cùng khoá, khác chữ ⇒ gợi ý một bấm cho đúng chữ thư viện */
+        
         if (g.k === k) { if (g.name !== n && (!best || best.d > 0)) best = { d: 0, g: g, kind: 'chữ' }; return; }
         var d = editDist(k, g.k, 2);
         if (d <= 2 && (!best || d < best.d || (d === best.d && !best.kind && g.c > best.g.c))) best = { d: d, g: g, kind: 'typo' };
@@ -184,34 +161,19 @@
     });
     return out;
   }
-  /* 09/12/2026 — BẢNG GỢI Ý LÀM LẠI (chủ trang: “còn quá sơ sài và khó xài”).
-     Bản cũ chỉ đổ 30 từ vào một hàng chip, KHÔNG tận dụng dữ liệu thật, không
-     tìm được, và bảng rộng 620px đè lên các ô phía dưới.
-     Bốn việc đã sửa:
-       1. Ô TÌM trong bảng (gõ không dấu vẫn khớp) — 30+ chip vẫn tìm được;
-       2. hàng “Nổi bật” = thể loại dùng nhiều nhất trong thư viện thật, để bấm;
-       3. mỗi chip mang con số số bộ đang dùng, và chip đã chọn hiện “✓”;
-       4. bảng hẹp bằng đúng ô nhập (max 420px) và chỉ CAO TỐI ĐA 300px nên
-          không che hết ô Couple/18+ bên dưới.
-     DÙNG ĐƯỢC KHI THƯ VIỆN TRỐNG: 32 thể loại dưới đây đã phủ đúng thể loại
-     truyện của web (ngôn tình · học đường · cổ trang…) nên vẫn bấm chọn được
-     ngay từ bộ đầu tiên, không phải gõ tay. */
+  
   function renderGenreSuggest(input) {
     var box = genreSuggestBox(input, true); if (!box) return;
     var opened = String(box.dataset.open || '').split('|');
     var cur = splitGenres(input.value), curK = cur.map(genreKey);
     var used = genreCatalog();
     var usedK = used.map(function (g) { return g.k; });
-    /* ô tìm của chính bảng — giữ nguyên chữ đang gõ khi vẽ lại */
+    
     var qEl = box.querySelector('.sgq');
     var query = String((qEl && qEl.value) || '').trim();
     var qk = genreKey(query);
     var hit = function (name) { return !qk || genreKey(name).indexOf(qk) >= 0; };
-    /* 08/12/2026 — hàng “Gợi ý” = DANH MỤC CỦA CHỦ TRANG (registry.settings.genres,
-       tab Thể loại) đứng trước, rồi tới 32 tên sẵn có. Bản trước chỉ có 32 tên
-       cứng ⇒ thể loại chủ trang tự khai (vd “Trinh thám”, “Đam mỹ”) không bao
-       giờ xuất hiện để bấm. Danh mục rỗng thì vẫn còn 32 tên, không bao giờ
-       trống trơn. */
+    
     var custom = (function () {
       var st = REG.settings && Array.isArray(REG.settings.genres) ? REG.settings.genres : [];
       var out = [], seen = {};
@@ -241,12 +203,12 @@
         shown.join('') + (chips.length > SG_CAP ? '<button type="button" class="sgx" data-x="' + esc(label) + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '">' +
           (isOpen ? 'Thu gọn' : '＋' + more + ' khác') + '</button>' : '') + '</span></div>';
     };
-    /* “Cùng xuất hiện” đứng đầu để bấm tiếp */
-    /* lọc theo KHOÁ (bỏ dấu): “ngôn tình” đã chọn thì “Ngôn tình” không gợi lại */
+    
+    
     var co = coOccur(input).filter(function (g) { return curK.indexOf(g.k) < 0; });
-    var coK = co.map(function (g) { return g.k; });            /* tránh một tên nằm hai hàng */
+    var coK = co.map(function (g) { return g.k; });            
     var near = nearMiss(input), nearTo = near.map(function (x) { return genreKey(x.to); });
-    /* hàng “Có thể là…”: chỉ hiện khi người gõ CÓ gì đó chưa trùng thư viện */
+    
     var typoRow = near.length
       ? '<div class="sgr" data-row="Có thể là…"><span class="sgl">Có thể là…</span><span class="sgb">' +
         near.map(function (x) {
@@ -254,11 +216,7 @@
             '"><s>' + esc(x.from) + '</s><span class="ar">→</span>' + esc(x.to) + '</button>';
         }).join('') + '</span></div>'
       : '';
-    /* 09/12/2026 — ĐẦU BẢNG CHỈ DỰNG MỘT LẦN, phần thân thay riêng.
-       Bản vừa rồi gán box.innerHTML cho cả bảng ⇒ mỗi lần gõ trong ô tìm, ô
-       input bị xoá và tạo lại ⇒ mất tiêu điểm ⇒ handler focusout đóng bảng ngay
-       sau ký tự đầu (đo được: gõ “xyz” là bảng tắt). Nay ô tìm sống ngoài phần
-       được vẽ lại. */
+    
     if (!box.querySelector('.sgbody')) {
       box.innerHTML = '<div class="sghead">' +
         '<input class="sgq" type="search" placeholder="Tìm thể loại…" aria-label="Tìm thể loại" autocomplete="off">' +
@@ -267,22 +225,15 @@
     }
     var qBox = box.querySelector('.sgq');
     if (qBox && D.activeElement !== qBox && qBox.value !== query) qBox.value = query;
-    /* chip đã chọn luôn hiện (kể cả khi đang tìm) để bỏ được ngay */
+    
     var html = row('Đã chọn', cur.map(function (n) { return chip(n, 0, true); }));
-    /* 09/12/2026: đếm nút của các hàng GỢI Ý (trừ “Đã chọn”) để biết có gì
-       khớp. Bản trước dò cả chuỗi html ⇒ chip “Đã chọn” luôn làm hàm tưởng
-       “có khớp”, nên đang chọn sẵn một thể loại mà tìm chữ lạ thì KHÔNG bao
-       giờ hiện nút thêm (đo được: tìm “zzzznope” chỉ còn chip đã chọn). */
+    
     var suggestCount = 0;
     html += typoRow; suggestCount += near.length;
     var coShown = co.filter(function (g) { return hit(g.name); });
     suggestCount += coShown.length;
     html += row('Cùng xuất hiện', coShown.map(function (g) { return chip(g.name, g.c, false); }));
-    /* 09/12/2026 — BỎ hàng “Nổi bật”: nó là cùng một danh sách với “Đã dùng
-       trong thư viện”, chỉ khác cách cắt ⇒ hai hàng gần giống nhau, bảng dài
-       mà không thêm thông tin (ảnh chụp cho thấy “Cổ trang 1 / Hài hước 1 /
-       Thanh xuân 1” nằm ở cả hai hàng). Nay MỘT hàng, xếp theo số bộ giảm dần
-       — thể loại nhiều bộ nhất đứng đầu, đúng ý “nổi bật”. */
+    
     var usedShown = used.filter(function (g) {
       return curK.indexOf(g.k) < 0 && hit(g.name) && coK.indexOf(g.k) < 0 && nearTo.indexOf(g.k) < 0;
     });
@@ -290,7 +241,7 @@
     html += row('Đã dùng trong thư viện', usedShown.map(function (g) { return chip(g.name, g.c, false); }));
     var presetShown = presets.filter(hit);
     suggestCount += presetShown.length;
-    html += row('Gợi ý', presetShown.map(function (p) { return chip(p, 0, false); }));  /* presets đã loại used+cur */
+    html += row('Gợi ý', presetShown.map(function (p) { return chip(p, 0, false); }));  
     if (qk && !suggestCount) {
       html += '<div class="sgr"><span class="sgl">Không có thể loại nào khớp “' + esc(query) + '”</span>' +
         '<span class="sgb"><button type="button" class="sgc" data-g="' + esc(query) + '" title="Thêm đúng chữ đang tìm">＋ Thêm “' + esc(query) + '”</button></span></div>';
@@ -302,7 +253,7 @@
     }
     if (box.hidden && box.dataset.show) genreSuggestOpen(input, true);
   }
-  /* bấm gợi ý sửa chính tả: thay đúng phần sai, giữ phần khác */
+  
   function fixGenreInField(input, from, to) {
     var fk = genreKey(from), parts = String(input.value || '').split(/[,;]+/);
     var out = [], seen = {};
@@ -320,7 +271,7 @@
   }
   function toggleGenreInField(input, name) {
     var k = genreKey(name), parts = String(input.value || '').split(/[,;]+/).map(function (x) { return x.trim(); });
-    /* giữ nguyên các phần người gõ dở (không trùng khoá), bỏ phần trùng, rồi thêm mới vào CUỐI */
+    
     var keep = parts.filter(function (x) { return x && genreKey(x) !== k; });
     if (!parts.some(function (x) { return x && genreKey(x) === k; })) keep.push(name);
     input.value = keep.join(', ');
@@ -329,7 +280,7 @@
   }
   function genreSuggestToggle(input, force) {
     var box = genreSuggestBox(input, true); if (!box) return;
-    var open = force == null ? !!box.hidden : !!force;   /* tính TRƯỚC khi vẽ lại (vẽ lại có thể tự mở) */
+    var open = force == null ? !!box.hidden : !!force;   
     box.dataset.show = open ? '1' : '';
     renderGenreSuggest(input);
     genreSuggestOpen(input, open);
@@ -352,7 +303,7 @@
   var WRAPPED = false;
   var SAMPLE_CLEARED = false;
 
-  /* Vòng 12: dọn sạch seed prototype ngay tại boot() trước render đầu tiên. */
+  
   function clearPrototypeSeed() {
     if (SAMPLE_CLEARED) return;
     SAMPLE_CLEARED = true;
@@ -361,7 +312,7 @@
     S.picked = []; S.selectedBook = null; S.chapterBook = null;
     S.savedAt = ''; S.chapterAt = ''; S.hpNote = ''; S.hpText = ''; S.hpHref = '';
     S.migrateResult = ''; S.demoOpen = false;
-    /* Vòng 13: counter KV thật, renderTopbar() đọc để vẽ chip. */
+    
     S.kvWrites = 0; S.kvReads = 0;
     S.couples = { nb: [''], eb: [''] };
     var zeroRows = [['—', 0], ['—', 0], ['—', 0], ['—', 0], ['—', 0]];
@@ -382,11 +333,10 @@
     replaceArr(M.SAMPLE_READS, [0]);
   }
 
-  /* Mỗi lần render: ép bảng demo luôn ĐÓNG + RỖNG. Dù còn sót một
-     data-act="demo" nào đó trong tương lai, panel không bao giờ hiện. */
+  
   function redraw() {
     S.demoOpen = false;
-    /* Chip KV phải hiện writesToday thật, không phải hằng 120/1000 của prototype. */
+    
     S.kvWrites = WRITES; S.kvReads = READS;
     var demo = D.getElementById('demo');
     if (demo) { demo.hidden = true; if (demo.innerHTML) demo.innerHTML = ''; }
@@ -408,7 +358,7 @@
     };
   }
 
-  /* ---------------- 2 · Worker API (theo src/admin/api.js) ---------------- */
+  
   CFG.base = norm(lsGet('cz_kv_api'));
   CFG.key = ssGet('cz_kv_key');
 
@@ -434,7 +384,7 @@
   async function apiCall(path, opts) {
     opts = opts || {};
     if (!CFG.base) throw new Error('Chưa có URL Worker — vào Đăng nhập / nối Worker.');
-    /* Chỉ gửi header nằm trong access-control-allow-headers của worker/cms.js; dùng cache:'no-store'. */
+    
     var headers = {};
     var hasBody = opts.body !== undefined && opts.body !== null;
     if (hasBody && !(opts.body instanceof FormData)) headers['content-type'] = 'application/json';
@@ -466,16 +416,16 @@
     } finally { if (timer) clearTimeout(timer); }
   }
 
-  /* ---------------- 3 · đổ dữ liệu thật vào state ---------------- */
+  
   function hydrate(reg) {
     REG = reg || { lib: [] };
-    /* Bỏ dòng rác (null/không slug): metaToBook(null), findMeta() từng ném TypeError khi mở /admin. */
+    
     var lib = (Array.isArray(REG.lib) ? REG.lib : []).filter(function (m) {
       return !!m && typeof m === 'object' && !Array.isArray(m) && String(m.slug || '').trim() !== '';
     });
-    REG.lib = lib;      /* findMeta/titleOf đọc REG.lib — để nguyên dòng rác là ném lỗi */
+    REG.lib = lib;      
     S.books = lib.map(metaToBook);
-    /* đổi bộ/thư viện ⇒ danh mục thể loại cũng phải vẽ lại (tab Thể loại) */
+    
     try { syncGenreState(); } catch (e) { fillGenreDatalist(); }
     var choice = (Array.isArray(REG.editorChoice) && REG.editorChoice.length)
       ? REG.editorChoice
@@ -494,32 +444,25 @@
       return { b: (typeof x === 'string' ? x : (x && x.slug) || ''), r: (x && (x.reason || x.note)) || '' };
     });
     var sch = (REG.schedule && Array.isArray(REG.schedule.items)) ? REG.schedule.items : [];
-    /* dòng lịch rác (null, số, object rỗng) không dẫn được tới bộ nào, lại làm
-       realSaveHomepage() từ chối lưu (“thiếu thứ hoặc bộ”) ⇒ bỏ ngay từ hydrate.
-       Dòng CHỈ có title là dạng syncBlogger ghi ra (trang chủ ghép bộ theo tên),
-       giữ lại kèm title để bấm Lưu không xoá mất lịch cũ. */
+    
     S.schedule = sch.filter(function (x) {
       return !!x && typeof x === 'object' &&
         (String(x.slug || '').trim() !== '' || String(x.title || '').trim() !== '');
     }).map(function (x) {
-      /* detail là GHI CHÚ (thường rỗng); title là TÊN BỘ — trước đây gộp
-         title vào ô ghi chú rồi ghi ngược lại vào KV. */
+      
       return { d: x.days || x.day || '', b: x.slug || '', c: x.detail || x.note || '',
         t: x.slug ? '' : (x.title || '') };
     });
-    window.hpSortSchedule(S.schedule); // Lấy mốc hoàn tác sau khi xếp lịch cũ theo thứ.
+    window.hpSortSchedule(S.schedule); 
     var ann = (REG.settings && REG.settings.announcement) || {};
     S.hpNote = (REG.schedule && REG.schedule.note) || '';
     S.hpText = ann.text || ''; S.hpHref = ann.href || '';
-    /* Gán SAU khi đã đọc ann: trước đây gán trước nên 2 ô luôn rỗng dù KV có
-       nội dung thông báo, và công tắc banner luôn tắt. */
+    
     S.models['hp-text'] = S.hpText;
     S.models['hp-href'] = S.hpHref;
     S.models['hp-banner'] = !!ann.enabled;
     S.models['hp-note'] = S.hpNote;
-    /* Vòng 17: trang chủ sửa tại chỗ rồi lưu MỘT lần, nên cần mốc “đã lưu”
-       để biết khi nào có thay đổi chưa ghi và nút Hoàn tác quay về đâu.
-       `hpKeep` là bản sao của đúng dữ liệu KV vừa nạp. */
+    
     try {
       S.hpBase = window.hpSnapshot ? window.hpSnapshot() : null;
       S.hpKeep = S.hpBase ? JSON.parse(S.hpBase) : null;
@@ -545,20 +488,15 @@
       if (!(m.synFull || m.syn)) issues.push({ t: 'Thiếu mô tả', b: m.title, slug: m.slug, d: 'chưa có syn', reg: '', lv: 'warn' });
       if (!(Number(m.chapters) > 0)) issues.push({ t: 'Chưa có chương', b: m.title, slug: m.slug, d: '0 chương', reg: '', lv: 'warn' });
     });
-    /* Vòng 18b: mỗi dòng phải mang SLUG (để nút “Sửa” mở đúng bộ) và ô
-       registry/book TÁCH RIÊNG — trước đây nhồi một chuỗi “chapters = 0” rồi
-       tách bằng dấu “·” nên cột Book luôn “—”, người quản lý không biết
-       registry ghi 0 hay book thật sự 0 chương. */
+    
     issues.forEach(function (x) { x.reg = x.d; x.book = ''; });
     replaceArr(M.SAMPLE_ISSUES, issues.slice(0, 60));
-    /* Nạp số chương THẬT của book ngay sau khi có registry (nền, không chặn vẽ
-       màn hình) — trước đây cột Book luôn “—” nên không ai thấy lệch. */
+    
     try { setTimeout(function () { loadIssueBooks(); }, 0); } catch (e) {}
   }
 
-  /* Đối chiếu registry ↔ book thật: chỉ hỏi những bộ ĐANG có vấn đề, chạy nền
-     để bảng hiện ngay. Kết quả ghi vào issues.book rồi vẽ lại bảng. */
-  var ISSUE_BOOKS = {};      /* slug → số chương thật | 'missing' */
+  
+  var ISSUE_BOOKS = {};      
   function loadIssueBooks() {
     var slugs = [];
     (M.SAMPLE_ISSUES || []).forEach(function (x) { if (x.slug && slugs.indexOf(x.slug) < 0) slugs.push(x.slug); });
@@ -579,19 +517,13 @@
     })).then(function () { try { redraw(); } catch (e) {} });
   }
   window.__czIssueBooks = function () { return ISSUE_BOOKS; };
-  /* Tab Cài đặt cần thấy tình trạng kho KV ngay (khối “Sức khoẻ KV”). */
+  
   window.__czKv = function () { return KVINFO; };
-  /* 1.29.0 — số liệu đang nằm ở KV hay Durable Object. Khối “Số liệu: KV hay
-     Durable Object” trong tab Cài đặt đọc state này; null = chưa hỏi lần nào. */
+  
   var DOINFO = null;
   window.__czDo = function () { return DOINFO; };
   function loadDo() {
-    /* CÁI BẪY: /api/admin/do-health trả HTTP 200 kèm ok:false khi CHƯA bật
-       binding hoặc DO không trả lời — đó là câu trả lời HỢP LỆ (đường lùi),
-       không phải lỗi. apiCall lại ném khi data.ok === false, nên .catch cũ
-       biến “chưa bật DO” thành null ⇒ nút “Kiểm tra DO” báo “Không đọc được
-       trạng thái”, và khối Cài đặt không bao giờ thấy bound:false. Vì vậy:
-       đọc payload của lỗi nếu có, và chỉ coi là null khi thật sự không có. */
+    
     return apiCall('/api/admin/do-health').then(function (r) {
       DOINFO = r || null;
       return DOINFO;
@@ -608,16 +540,14 @@
 
   window.__CZ_REAL_EDITOR__ = true;
   var FORCE_EDITOR_SEED = false;
-  /* PUT chương đang bay ⇒ chặn bấm lần nữa: hai PUT chồng nhau ghi đè nhau
-     và đốt quota (1.000 lượt/ngày) vô ích. */
+  
   var CH_PUT_BUSY = false;
   function chPutBusy() {
     if (!CH_PUT_BUSY) return false;
     say('Đang ghi lên KV — chờ thao tác trước hoàn tất rồi bấm lại.', 'info');
     return true;
   }
-  /* PUT đang bay ⇒ khóa nút bấm (giao diện nói thật). Nút đang disabled
-     sẵn (hết chương để xoá…) giữ nguyên. */
+  
   var CH_PUT_LOCK_ACTS = ['save-chapter', 'publish-chapter', 'chapter-add', 'chapter-delete', 'chapter-move', 'import-yes'];
   function setChapterPutLock(on) {
     CH_PUT_BUSY = !!on;
@@ -638,16 +568,11 @@
   var LAST_EDITOR_RANGE = null;
   var EDITOR_AUTOSAVE_TIMER = null;
   var PENDING_IMPORT = null;
-  /* Trạng thái TẢI BỘ cho tab Chương. Trước đây loadBook() chỉ reject rồi im
-     lặng: bộ 404/500 vẫn hiện khung soạn của bộ CŨ (hoặc rỗng) nên người sửa
-     tưởng đang sửa đúng bộ. Giờ mỗi lần tải đều ghi lại kết quả để khung
-     chương dựng được thông báo + nút Thử lại. */
+  
   var CHAPTER_LOAD = { slug: '', status: 'idle', error: '', missing: false, at: '' };
   window.__czChapterLoad = function () { return CHAPTER_LOAD; };
 
-  /* ==========================================================================
-     TRÌNH SOẠN CHƯƠNG & XEM TRƯỚC ĐỘC GIẢ (chuẩn truyen.html + sanitize.js)
-     ========================================================================== */
+  
   function toSetMap(csv) {
     var m = {};
     csv.split(',').forEach(function (k) { m[k] = 1; });
@@ -922,7 +847,7 @@
     normalizeBlocksInContainer(box);
     return box.innerHTML.trim() || '<p></p>';
   }
-  /* Dựng HTML xem trước khớp 1:1 với cleanHTML() của src/cz-story.js trên truyen.html */
+  
   function renderReaderHtml(rawHtml) {
     var tmp = boxFromHtml(realSanitizeEditorHtml(rewriteImgForEditor(rawHtml)));
     Array.prototype.slice.call(tmp.querySelectorAll('a')).forEach(function (a) {
@@ -939,7 +864,7 @@
     return tmp.innerHTML.trim() || '<p class="mut"><em>Chương chưa có nội dung văn bản.</em></p>';
   }
 
-  /* Đếm từ / ký tự / thời gian đọc & hẹn giờ chuẩn ISO <-> datetime-local */
+  
   function chapterPlainStats(html) {
     var tmpl = D.createElement('template');
     tmpl.innerHTML = String(html || '').replace(/<\/(p|div|h[1-6]|li|blockquote|tr)>/gi, '</$1> ').replace(/<br\s*\/?>/gi, ' ');
@@ -983,9 +908,7 @@
     var ms = d.getTime() > Date.now() ? d.getTime() : (Date.now() + 3600000);
     return isoToLocalInput(new Date(ms).toISOString());
   }
-  /* Mốc Date ĐÃ CỘNG +07:00 — đọc getDate()/getHours() ra LỊCH/ GIỜ Việt Nam
-     trên mọi máy. Admin mở ở múi giờ khác từng thấy nhãn hẹn giờ lệch 7 tiếng
-     so với lúc chương thật sự lên sóng. */
+  
   function vnDate(ms) { return new Date((Number(ms) || Date.now()) + 7 * 3600000); }
   function vnStamp(ms) {
     var d = vnDate(ms);
@@ -1011,7 +934,7 @@
     return out;
   }
 
-  /* Bản nháp cục bộ theo từng (slug, index) trong localStorage */
+  
   function draftStorageKey(slug, idx) {
     return slug ? ('cz_chapter_draft:' + slug + ':' + Number(idx || 0)) : '';
   }
@@ -1041,8 +964,7 @@
     if (!k) return;
     try { localStorage.removeItem(k); } catch (e) {}
   }
-  /* Nháp theo (slug, index): danh sách đổi index ⇒ DỜI nháp theo, nếu không
-     "Khôi phục nháp" sẽ nạp nội dung của chương SAI vị trí. */
+  
   function chapterDraftKeys(slug) {
     var prefix = 'cz_chapter_draft:' + slug + ':';
     var keys = [];
@@ -1063,7 +985,7 @@
       var v = null;
       try { v = localStorage.getItem(k); } catch (e) {}
       try { localStorage.removeItem(k); } catch (e) {}
-      if (v == null || n === idx) return;   /* nháp của chính chương bị xoá — bỏ */
+      if (v == null || n === idx) return;   
       moves.push({ n: n > idx ? n - 1 : n, v: v });
     });
     moves.forEach(function (m) {
@@ -1130,8 +1052,7 @@
     }
   }
 
-  /* redraw() dựng lại #view ⇒ Ctrl+S giữa lúc đang gõ đá con trỏ ra body.
-     Chụp vị trí đang đứng rồi trả lại sau khi vẽ. */
+  
   function captureFocusCap() {
     try {
       var a = D.activeElement;
@@ -1179,7 +1100,7 @@
         }
         acc += len;
       }
-      /* offset vượt nội dung mới (chuẩn hoá cắt bớt thẻ) ⇒ cuối vùng soạn */
+      
       var r2 = D.createRange();
       r2.selectNodeContents(ed);
       r2.collapse(false);
@@ -1207,15 +1128,13 @@
     } catch (e) {}
   }
 
-  /* Tách tên chương & tách nhiều chương .txt / .docx (khớp src/shared/chapters.js + docxChapters.js) */
+  
   var CHAP_NUM_RE = /^(?:chương|chuong|chap|chapter|quyển|quyen|khổ|kho|hồi|hoi|tập|tap|ep(?:isode)?)\b\s*[-–—.]?\s*(\d+(?:[.,]\d+)?|[ivxlcdm]+\b)\s*[:.\-–—]?\s*(.*)$/i;
   var END_RE = /^(lời\s*kết|loi\s*ket|kết\s*truyện|ket\s*truyen|lời\s*bạt|loi\s*bat|bạt\s*truyện|bat\s*truyen|epilogue|hậu\s*truyện|hau\s*truyen)\s*(\d+(?:[.,]\d+)?)?\s*[:.\-–—]?\s*(.*)$/i;
   var AUTHOR_RE = /^(lời\s*tác\s*giả|loi\s*tac\s*gia|đôi\s*lời|doi\s*loi|lời\s*ngõ|loi\s*ngo|author'?s?\s*note|thông\s*báo|thong\s*bao|notice|credits?)\s*(\d+(?:[.,]\d+)?)?\s*[:.\-–—]?\s*(.*)$/i;
   var EXTRA_RE = /^(ngoại\s*truyện|ngoai\s*truyen|phụ\s*chương|phu\s*chuong|phiên\s*ngoại|phien\s*ngoai|side\s*story|extra|đặc\s*biệt|dac\s*biet)\s*(\d+(?:[.,]\d+)?|[ivxlcdm]+)?\s*[:.\-–—]?\s*(.*)$/i;
   var OPEN_RE = /^(lời\s*mở\s*đầu|loi\s*mo\s*dau|mở\s*đầu|mo\s*dau|prologue|giới\s*thiệu|gioi\s*thieu(\s*\S+)?|nhân\s*vật|nhan\s*vat)\s*(\d+(?:[.,]\d+)?)?\s*[:.\-–—]?\s*(.*)$/i;
-  /* “Chương kết” / “Chương cuối” — chương không số nhưng thật (khớp
-     CHAP_WORD_RE/CHAP_TAIL_RE của src/shared/chapters.js); sau “kết/cuối” chỉ
-     được tới cuối dòng hoặc dấu ngăn — “Chương kết thúc…” không tách oan. */
+  
   var CHAP_TAIL_RE = /^(chương|chuong|chap|chapter)\s*(kết|ket|cuối|cuoi)(\s+cùng|\s+cuoi\s+cung)?([:.\-–—].*)?$/i;
   function isChapHeadingLine(line) {
     var t = String(line || '').trim();
@@ -1344,19 +1263,9 @@
     });
   }
 
-  /* Worker là nguồn sự thật của số chương VÀ NGÀY CẬP NHẬT (xem
-     syncCountToRegistry trong worker/cms.js): nó ghi `updated` khi có chương
-     mới lên sóng. Bản registry admin đang giữ trong bộ nhớ thì cũ, nên phải vá
-     theo đúng phản hồi vừa nhận — nếu không, lần bấm “Lưu trang chủ” kế tiếp
-     (ghi CẢ registry) sẽ đẩy ngày cũ trở lại KV, xoá mất việc Worker vừa làm.
-     Ngày chỉ TIẾN: phản hồi cũ/vắng thì giữ nguyên ngày đang có. */
-  /* Trước khi ghi registry từ trang Sửa bộ: số chương + nhãn của bộ đang sửa
-     phải lấy theo BẢN LƯU, không lấy bản trong RAM. Ca thật: mở admin (RAM có
-     18 chương) → đăng thêm 6 chương (bản lưu 24) → bấm Lưu bộ ⇒ đường cũ ghi
-     \`chapters: 18\` trở lại KV, web lại hiện số cũ. Hàm này trả về bản meta của
-     bộ đang sửa đã đắp số chương thật; lỗi đọc thì trả null (giữ nguyên). */
-  /* đếm chương ĐANG HIỆN của bộ đang mở trong admin (khớp isChapterPending của
-     web/admin); bộ khác hoặc chưa tải thì trả -1 = “không biết, đừng sửa” */
+  
+  
+  
   function liveCountOfBook(slug) {
     if (!slug || BOOK_SLUG !== slug || !BOOK || !Array.isArray(BOOK.chapters)) return -1;
     var live = 0;
@@ -1367,9 +1276,7 @@
     });
     return live;
   }
-  /* vá meta của MỘT bộ trong bản registry sắp ghi: số chương lấy từ bản lưu,
-     nhãn tính lại, và chỉ đặt ngày khi bộ CHƯA có ngày (không đè ngày mới hơn
-     mà Worker vừa ghi). */
+  
   function syncMetaCounts(reg, slug, live) {
     if (!reg || !Array.isArray(reg.lib) || !slug || !(live >= 0)) return false;
     var m = null;
@@ -1389,8 +1296,7 @@
   function applySyncMeta(m, sync) {
     if (!m || !sync) return false;
     var changed = false;
-    /* số chương + nhãn: chép đúng con số Worker vừa tính (cả tăng lẫn giảm —
-       xoá chương là giảm thật, không được giữ số cũ) */
+    
     if (Number.isFinite(Number(sync.now)) && Number(m.chapters) !== Number(sync.now)) { m.chapters = Number(sync.now); changed = true; }
     if (sync.labelNow && String(m.countLabel || '') !== String(sync.labelNow)) { m.countLabel = String(sync.labelNow); changed = true; }
     var upd = String(sync.updated || '').slice(0, 10);
@@ -1407,8 +1313,7 @@
     list.forEach(function (c) {
       var st = String((c && (c.status || c.s)) || 'published').toLowerCase();
       var at = parseAtMs(c && (c.at || c.d));
-      /* phải khớp isChapterPending() của src/shared/schedule.js: nháp cũng là
-         “chưa lên sóng”, nếu không admin đếm 3 chương còn web chỉ thấy 2. */
+      
       var held = st === 'hidden' || st === 'draft' || (st === 'scheduled' && at > now);
       if (held) pending++; else visible++;
     });
@@ -1429,8 +1334,7 @@
       : 0;
     S.chapterBook = slug;
     delete S.models['chapter-title'];
-    /* gợi ý mật mã của bộ đang mở Sửa bộ: lấy từ bản trọn vừa tải (KV), không
-       phải từ registry (registry chỉ có cờ lock, không có gợi ý) */
+    
     if (slug === S.selectedBook) S.models['eb-hint'] = bookHint(slug);
     S.savedAt = '';
     syncChaptersToState();
@@ -1446,8 +1350,7 @@
       if (!quiet) redraw();
       return b;
     }).catch(function (e) {
-      /* 404 = bộ chưa có dữ liệu chương (không phải lỗi hệ thống) — vẫn mở được
-         khung soạn để tạo chương đầu. 500/mạng = lỗi tải, phải hiện Thử lại. */
+      
       var st = e && e.status;
       CHAPTER_LOAD = {
         slug: slug, status: 'error',
@@ -1483,12 +1386,9 @@
       S.comments = list.map(function (c, i) {
         return {
           id: c.id || ('c' + i), r: c.name || c.uid || 'Bạn đọc', b: titleOf(c.slug),
-          /* giữ số chương: trước bị bỏ nên mọi bình luận của một bộ trông giống
-             nhau, không biết đang nói về chương nào */
+          
           ch: Number(c.ch) || 0,
-          /* chTitle: tên chương lúc gửi — hiện TÊN CHƯƠNG THẬT thay cho vị trí
-             (“chương 4” trong khi chương có tên “Chương 3”). Bình luận cũ chưa
-             có chTitle thì giữ “chương <vị trí>” như trước. */
+          
           ct: String(c.chTitle || '').replace(/\s+/g, ' ').trim().slice(0, 200),
           txt: c.text || '', d: String(c.createdAt || '').slice(0, 16).replace('T', ' '),
           spam: /https?:\/\/|kiếm tiền|inbox|kiếm thêm/i.test(String(c.text || '')),
@@ -1504,7 +1404,7 @@
         return {
           id: x.id || ('r' + i), b: titleOf(x.slug), ch: x.ch ? ('Chương ' + x.ch) : (x.title || ''),
           txt: x.text || x.title || '', by: x.name || x.email || x.by || 'Độc giả',
-          /* vòng 18d: giữ slug để nút “Mở bộ” trên dòng báo lỗi đi đúng chỗ */
+          
           slug: x.slug || '',
           date: String(x.createdAt || x.at || '').slice(0, 16).replace('T', ' '), done: !!x.done
         };
@@ -1521,8 +1421,7 @@
   function fmtLogTime(at) {
     var d = new Date(at);
     if (!at || isNaN(d.getTime())) return String(at || '').slice(0, 16).replace('T', ' ');
-    /* giờ Việt Nam: Worker ghi log bằng ISO UTC, đọc theo giờ máy thì người mở
-       admin ở múi giờ khác thấy lệch (và lệch cả ngày khi qua nửa đêm) */
+    
     var v = vnDate(d.getTime());
     function p(n) { return (n < 10 ? '0' : '') + n; }
     return p(v.getUTCDate()) + '/' + p(v.getUTCMonth() + 1) + '/' + v.getUTCFullYear() + ' ' + p(v.getUTCHours()) + ':' + p(v.getUTCMinutes());
@@ -1543,9 +1442,7 @@
     return apiCall('/api/admin/log').then(function (r) {
       var list = r.items || r.log || [];
       replaceArr(M.SAMPLE_LOGS, list.slice(0, 200).map(function (x) {
-        /* Bản ghi cũ (trước 18/11) chỉ có {at,text,who}: kind suy từ tiền tố
-           câu chữ để bộ lọc vẫn dùng được; target để trống chứ KHÔNG lặp lại
-           nguyên câu “Thao tác” ở cột Đối tượng như trước. */
+        
         return {
           t: fmtLogTime(x.at),
           a: x.who || 'admin-key',
@@ -1566,8 +1463,8 @@
       if (m2) m2.n = String(READS);
     });
   }
-  var STATS_ITEMS = {};   /* /api/admin/stats · dùng để biết bộ nào CÓ phiếu */
-  /* Toàn bộ dữ liệu tab Thống kê, giữ đúng những gì Worker trả về. */
+  var STATS_ITEMS = {};   
+  
   var STATS = { items: {}, days: [], chapters: [], top: 0, votes: 0 };
   function loadStats() {
     return apiCall('/api/admin/stats').then(function (r) {
@@ -1581,15 +1478,13 @@
       });
       var pairs = all.filter(function (x) { return x.views || x.votes; })
         .sort(function (a, b) { return b.views - a.views; }).slice(0, 5);
-      /* KHÔNG đệm dòng “—” cho đủ 5: dòng tên “—” với 0 lượt đọc trông y như
-         một bộ thật tên “—” trong KV. Ít dữ liệu thì hiện ít dòng. */
+      
       replaceArr(M.SAMPLE_STATS.reads, pairs.map(function (p) { return [p.name, p.views]; }));
       replaceArr(M.SAMPLE_STATS.likes, pairs.map(function (p) { return [p.name, p.votes]; }));
       replaceArr(M.SAMPLE_STATS.voters, pairs.map(function (p) { return [p.name, p.voters]; }));
       replaceArr(M.SAMPLE_STATS.today, pairs.map(function (p) { return [p.name, p.today]; }));
 
-      /* S1: “Phiếu theo chương” phải đọc chapVotes của Worker. Bản trước đọc
-         state.votes (danh sách NGƯỜI bầu) nên luôn rỗng dù KV có phiếu. */
+      
       var chapters = [];
       all.forEach(function (x) {
         Object.keys(x.chap || {}).forEach(function (ch) {
@@ -1626,12 +1521,11 @@
           var rows = list.map(function (v) {
             return {
               k: v.key || v.id || v.name || 'Độc giả', b: titleOf(slug), d: String(v.at || v.t || '').slice(0, 10),
-              /* giữ bộ + chương của CHÍNH phiếu: trước đây gỡ/reset phiếu lấy
-                 S.selectedBook (bộ đang sửa) nên rất dễ ghi sai bộ. */
+              
               s: slug, ch: Number(v.ch) || 0, kind: v.kindLabel || ''
             };
           });
-          /* phiếu từng chương nằm ở r.chapters, không ở book.voters */
+          
           Object.keys((r && r.chapters) || {}).forEach(function (n) {
             (((r.chapters || {})[n] || {}).voters || []).forEach(function (v) {
               rows.push({
@@ -1655,7 +1549,7 @@
     return first.then(function () {
       return Promise.allSettled([
         loadComments(), loadReports(),
-        loadStats() /* voters gắn sau loadStats — cần STATS_ITEMS */.then(function () { return loadVoters().catch(function () {}); }),
+        loadStats() .then(function () { return loadVoters().catch(function () {}); }),
         loadLog(), loadKv(), loadDo(), loadBook(S.selectedBook, true)
       ]);
     }).then(function () { setQuota(); redraw(); });
@@ -1674,15 +1568,14 @@
     });
   }
   function reload() {
-    /* Nạp lại dữ liệu thì trang chủ lấy bản mới làm mốc “đã lưu” (nếu không
-       sẽ báo ● Chưa lưu oan cho mọi thay đổi của người khác). */
+    
     if (typeof window.hpClear === 'function') window.hpClear();
     if (S.conn === 'static') return loadStatic().catch(fail);
     if (!S.conn || S.conn === 'badkey' || S.conn === 'workererr') { go('dang-nhap'); return Promise.resolve(); }
     return loadAll().then(function () { say('Đã đọc lại dữ liệu thật từ KV.'); }).catch(function (e) { setConn(classify(e)); fail(e); });
   }
 
-  /* ---------------- 4 · ghi dữ liệu thật ---------------- */
+  
   function metaFromForm(base, m, couples) {
     var out = Object.assign({}, base || {});
     var cp = (couples || []).filter(function (x) { return String(x || '').trim(); });
@@ -1695,22 +1588,16 @@
     out.status = m.status || 'Đang cập nhật';
     out.countLabel = m.countLabel || out.countLabel || '0/—';
     out.is18 = !!m.is18;
-    /* `updated` = NGÀY CÓ CHƯƠNG MỚI (worker tự ghi khi số chương đọc được
-       tăng). Sửa mô tả / ảnh bìa / tình trạng mà gán lại hôm nay là bịa “vừa
-       cập nhật”: trang chủ nhảy ngày dù độc giả chẳng có chương nào mới. Chỉ
-       dùng ngày hôm nay cho BỘ MỚI (chưa có ngày). */
+    
     out.updated = m.updated || out.updated || today();
     out.thumb = m.thumb === undefined ? (out.thumb || '') : m.thumb;
     out.slide = out.thumb;
     out.synFull = m.synopsis || '';
     out.syn = teaser(m.synopsis || out.synFull || out.syn || '', 220);
-    /* Thể loại (01/12/2026, mục 2.1): form là MỘT ô chữ “Ngôn tình, Học đường”
-       nhưng registry lưu MẢNG chuỗi. Rỗng ⇒ bỏ khoá (không ghi [] cho cả thư
-       viện); cắt khoảng trắng thừa, bỏ trùng, giữ thứ tự nhập (chính đứng đầu). */
+    
     var graw = m.genre != null ? m.genre : (out.genre != null ? out.genre : '');
     if (Array.isArray(graw)) graw = graw.join(', ');
-    /* chữ hoa/thường của tên thể loại lấy theo bản đã có trong thư viện (cùng
-       khoá genreKey) — xem genreCatalog(); trùng khoá thì chỉ giữ lần đầu */
+    
     var canon = {}, gl = [];
     genreCatalog(base && base.slug).forEach(function (g) { canon[g.k] = g.name; });
     String(graw).split(/[,;]+/).forEach(function (x) {
@@ -1727,31 +1614,8 @@
     delete out.tags;
     return out;
   }
-  /* --------------------------------------------------------------------------
-     CHẶN GHI ĐÈ NGÀY CẬP NHẬT Ở TẦNG GHI (đừng bỏ, rất dễ tái phát)
-     --------------------------------------------------------------------------
-     REG là ẢNH CHỤP registry lúc mở /admin. Worker thì tự bump `updated` của
-     một bộ ngay khi có chương mới lên sóng (syncCountToRegistry). Admin ghi lại
-     cả registry (Lưu trang chủ, lưu metadata, mốc lịch, xoá bộ, nhân bản…) mà
-     dùng bản trong RAM là mỗi lần lưu lại đẩy NGÀY CŨ trở lại KV — đăng chương
-     xong trang chủ vẫn hiện ngày cũ (đúng lỗi chủ trang báo 20/11).
-     Nên: đọc bản mới nhất từ KV rồi hợp nhất NGÀY (chỉ tiến). Chỉ trường
-     `updated` được lấy từ KV; `chapters`/`countLabel` giữ nguyên bản admin vì
-     chủ trang có thể vừa sửa tay. Đọc lỗi thì ghi như cũ (không chặn thao tác).
-  ------------------------------------------------------------------------- */
-  /* TRƯỚC KHI GHI registry: chép lại những gì KV đang có mà bản trong RAM
-     KHÔNG biết. Bản RAM là ảnh chụp lúc mở /admin (hoặc lúc nạp xong), nên nó
-     thiếu mọi thứ đã xảy ra sau đó — kể cả chương vừa đăng từ tab khác.
-
-     Sự cố 19–21/11: admin mở (RAM: bộ 6 chương, ngày 15/11) → đăng chương thứ
-     7 (Worker ghi đúng: 7 chương, ngày 21/11) → bấm **Lưu bộ** ⇒ ghi đè bằng
-     bản RAM ⇒ số chương về 6, NGÀY VỀ 15/11. Người dùng thấy "ngày vẫn sai"
-     dù Worker thừa sự đúng. Bản cũ chỉ cứu `updated`, nên số chương vẫn lùi —
-     và ngày cũng lùi theo vì bộ không còn "có chương mới".
-
-     Nay chép lại ĐỦ: ngày (chỉ tiến), số chương + nhãn, trạng thái chờ, và cờ
-     xuất bản. Số chương lấy theo bản GHI của Worker (đếm từ bản lưu chương),
-     không theo con số trong RAM. */
+  
+  
   function mergeNewerUpdated(next, current) {
     if (!next || !current || !Array.isArray(next.lib) || !Array.isArray(current.lib)) return false;
     var fresh = {};
@@ -1761,17 +1625,16 @@
       if (!m || !m.slug) return;
       var kv = fresh[String(m.slug)];
       if (!kv) return;
-      /* ngày cập nhật: chỉ tiến */
+      
       var kvDay = String(kv.updated || '').slice(0, 10);
       if (kvDay && kvDay > String(m.updated || '').slice(0, 10)) { m.updated = kvDay; touched = true; }
-      /* số chương: Worker đếm từ BẢN LƯU CHƯƠNG nên nó là sự thật. Nhận cả
-         tăng lẫn giảm (xoá chương là giảm thật) — RAM không được kéo lùi. */
+      
       if (Number.isFinite(Number(kv.chapters)) && Number(m.chapters) !== Number(kv.chapters)) {
         m.chapters = Number(kv.chapters); touched = true;
       }
       if (kv.countLabel && String(m.countLabel || '') !== String(kv.countLabel)) { m.countLabel = String(kv.countLabel); touched = true; }
       if (Number.isFinite(Number(kv.pending)) && Number(m.pending) !== Number(kv.pending)) { m.pending = Number(kv.pending); touched = true; }
-      /* cờ xuất bản / riêng tư: đổi ở tab khác thì cũng phải giữ */
+      
       ['pubStatus', 'visibility', 'lock'].forEach(function (k) {
         if (kv[k] !== undefined && String(m[k] === undefined ? '' : m[k]) !== String(kv[k])) { m[k] = kv[k]; touched = true; }
       });
@@ -1780,7 +1643,7 @@
   }
   function putRegistryLatest(next) {
     return apiCall('/api/registry').then(function (current) {
-      /* chỉ nhận object registry hợp lệ; lỗi/khác kiểu thì bỏ qua */
+      
       if (current && Array.isArray(current.lib)) mergeNewerUpdated(next, current);
       return null;
     }, function () { return null; }).then(function () {
@@ -1796,10 +1659,7 @@
     });
   }
 
-  /* ---------------- 6b · DANH MỤC THỂ LOẠI (tab Thể loại, 08/12/2026) --------
-     Danh mục = registry.settings.genres (mảng chuỗi). Đây là GỢI Ý, không phải
-     hàng rào: ô Thể loại của từng bộ vẫn nhận tên mới tuỳ ý ("tuỳ chỉnh thêm
-     genre ngoài đề xuất"). */
+  
   function genreCatalogNames() {
     var out = [], seen = {};
     function push(x) {
@@ -1811,16 +1671,15 @@
     }
     var st = REG.settings && Array.isArray(REG.settings.genres) ? REG.settings.genres : [];
     st.forEach(push);
-    /* mọi thể loại ĐANG DÙNG trong thư viện cũng thuộc danh mục, kể cả khi
-       settings.genres chưa có (dữ liệu cũ, hoặc nhập từ form bộ). */
+    
     (S.books || []).forEach(function (b) { splitGenres(b.genre).forEach(push); });
     return out;
   }
-  /* đẩy danh mục + số cách viết lệch vào state để tab Thể loại vẽ */
+  
   function syncGenreState() {
     var list = genreCatalogNames();
     S.genreList = list;
-    /* số thể loại có >1 cách viết trong thư viện (cùng genreKey khác chuỗi) */
+    
     var vars = {}, n = 0;
     (S.books || []).forEach(function (b) {
       splitGenres(b.genre).forEach(function (x) {
@@ -1831,7 +1690,7 @@
     });
     Object.keys(vars).forEach(function (k) { if (Object.keys(vars[k]).length > 1) n++; });
     S.genreVariants = n;
-    /* ô nhập của tab: giữ bản đang gõ nếu có, chưa có thì lấy danh mục */
+    
     if (S.models['gf-new'] == null) S.models['gf-new'] = list.join(', ');
     fillGenreDatalist();
   }
@@ -1856,7 +1715,7 @@
   }
   function realGenreSave() {
     var list = parseGenreList(val('gf-new'));
-    /* ghi luôn vào ô đang gõ để hiện đúng dạng đã chuẩn hoá (bỏ trùng) */
+    
     S.models['gf-new'] = list.join(', ');
     saveGenreCatalog(list);
   }
@@ -1874,8 +1733,7 @@
     S.models['gf-new'] = list.join(', ');
     saveGenreCatalog(list);
   }
-  /* Đổi tên = gộp: mọi bộ đang mang tên cũ (cùng genreKey) được ghi thành tên
-     mới, và danh mục thay chỗ. Đúng ca "học đường" ↔ "Học đường". */
+  
   function realGenreRename(el) {
     if (!ensureOnline()) return;
     var from = String(el.dataset.id || ''), k = genreKey(from);
@@ -1910,8 +1768,7 @@
     }, 'Đổi tên');
   }
   function realGenreRebuild() {
-    /* "Dùng lại danh mục thư viện": lấy mọi thể loại ĐANG DÙNG, thêm vào danh mục
-       (giữ tên đang có trong danh mục nếu cùng khoá). Không xoá tên nào. */
+    
     var list = genreCatalogNames();
     S.models['gf-new'] = list.join(', ');
     saveGenreCatalog(list);
@@ -1929,8 +1786,7 @@
     if ((REG.lib || []).some(function (m) { return m.slug === sl; })) { say('Slug đã tồn tại: ' + sl, 'bad'); return; }
     var couples = (S.couples.nb || []).filter(function (x) { return String(x || '').trim(); });
     var first = val('nb-chapter').trim();
-    /* Chương đầu tiên của bộ mới cũng là NHÁP: bộ vừa tạo chưa ai đọc lại.
-       countLabel đếm theo chương ĐANG HIỆN nên bộ mới = 0/1, không phải 1/1. */
+    
     var chapters = first ? [{ t: 'Chương 1', html: textToHtml(first), status: 'draft' }] : [];
     var meta = metaFromForm({}, {
       title: t, slug: sl, author: a, year: val('nb-year') || String(new Date().getFullYear()), genre: val('nb-genre'),
@@ -1967,9 +1823,7 @@
     if (S.errors['eb-t'] || S.errors['eb-slug'] || S.errors['eb-a']) { M.focusFirst(['eb-t', 'eb-slug', 'eb-a']); say('Form còn lỗi.', 'bad'); return; }
     if (sl !== oldSlug && (REG.lib || []).some(function (m) { return m.slug === sl; })) { say('Slug mới đã tồn tại: ' + sl, 'bad'); return; }
     var couples = (S.couples.eb || []).filter(function (x) { return String(x || '').trim(); });
-    /* Chỉ dự phòng lấy couple cũ khi form CHƯA nạp couple (S.couples.eb chưa là mảng).
-       Khi đã nạp — kể cả chọn "Không có couple" ⇒ mảng rỗng — phải tôn trọng giá trị
-       form, không quay lại couple cũ, nếu không clear couple không生效. */
+    
     if (!couples.length && !Array.isArray(S.couples.eb)) couples = String(base.couple || '').split(/,\s*/).filter(Boolean);
     var meta = metaFromForm(base, {
       title: t, slug: sl, author: a, year: val('eb-year') || base.year || '', genre: val('eb-genre'),
@@ -1983,8 +1837,7 @@
     var idx = (next.lib || []).findIndex(function (m) { return m.slug === oldSlug; });
     if (idx < 0) { say('Registry không còn bộ này.', 'bad'); return; }
     next.lib[idx] = meta;
-    /* số chương/nhãn của bộ ĐANG SỬA lấy theo bản lưu đã tải (nguồn sự thật),
-       không theo con số cũ trong RAM — xem syncMetaCounts(). */
+    
     try { syncMetaCounts(next, oldSlug, liveCountOfBook(oldSlug)); } catch (e) {}
     function renameRefs(reg, from, to) {
       if (from === to) return;
@@ -2017,7 +1870,7 @@
         })
         .then(function () { WRITES += 1; renameRefs(next, oldSlug, sl); return writeRegistry(next); })
         .then(function () { return apiCall('/api/book/' + encodeURIComponent(oldSlug), { method: 'DELETE' }).catch(function () {
-          /* Bản cũ không xoá được ⇒ 2 quyển trùng slug — báo để xoá tay, đừng nuốt lỗi. */
+          
           say('Đã lưu slug mới nhưng chưa xoá được bản cũ “' + oldSlug + '” trên KV — xoá tay trong Thư viện để tránh trùng lặp.', 'warn');
         }); })
         .then(function () { WRITES += 1; });
@@ -2073,8 +1926,7 @@
     }, 'Xoá vĩnh viễn');
   }
 
-  /* Gợi ý mật mã đang lưu trên KV của bộ đang mở (GET /api/book với ADMIN_KEY
-     đọc trọn bộ, gồm lock.hint). Chưa tải bộ / bộ khác / chưa khóa ⇒ ''. */
+  
   function bookHint(slug) {
     return (BOOK && BOOK_SLUG === slug && BOOK.lock && BOOK.lock.hint) ? String(BOOK.lock.hint) : '';
   }
@@ -2091,11 +1943,10 @@
     var b = M.getBook(slug);
     if (v === 1) {
       var p1 = val('eb-pass'), p2 = val('eb-pass2'), hint = val('eb-hint');
-      /* công tắc "Đang khóa bộ này" cũng gọi đường này: sai validate phải vẽ lại
-         để công tắc bật nhấp nháy trả về đúng trạng thái KV (nó không có data-model) */
+      
       if (p1.length < 8 || p1 !== p2) { say('Mật mã tối thiểu 8 ký tự và phải khớp nhau.', 'bad'); redraw(); return; }
       if (hint.length > 120) { say('Gợi ý tối đa 120 ký tự (hiện ' + hint.length + ').', 'bad'); redraw(); return; }
-      /* gửi kèm `hint`: Worker lưu gợi ý cùng lúc với mật mã; ô để trống = xoá gợi ý cũ */
+      
       M.openStrong('Đặt / đổi mật mã', 'Ghi mật mã mới lên KV cho bộ này.' + (hint ? ' Gợi ý khi quên: “' + hint + '”.' : ''), 'ĐẶT KHOÁ', function () {
         apiCall('/api/lock/set', { method: 'POST', body: { slug: slug, password: p1, hint: hint } })
           .then(function () {
@@ -2113,10 +1964,7 @@
       }, 'Bỏ khoá');
     }
   }
-  /* Chỉ sửa gợi ý, KHÔNG đổi mật mã: body {slug, hint} KHÔNG có trường password —
-     Worker 1.23.0 coi "thiếu password + có hint + bộ đang khóa" là sửa gợi ý.
-     Gửi password rỗng sẽ là BỎ KHÓA, nên không bao giờ thêm trường đó vào đây.
-     Bộ chưa khóa thì từ chối tại máy (Worker sẽ hiểu là bỏ khóa + ghi nhật ký oan). */
+  
   function realSaveLockHint() {
     if (!ensureOnline()) return;
     var slug = S.selectedBook;
@@ -2133,8 +1981,7 @@
       })
       .catch(fail);
   }
-  /* Lượt nhập sai mật mã của bộ đang mở trong cửa sổ 15 phút (Worker ghi KV từ
-     lần sai thứ 2, nên 0 = chưa ghi nhận). Toạ độ lấy từ /api/admin/lockfail. */
+  
   function realLockFail() {
     if (!ensureOnline()) return;
     var slug = S.selectedBook;
@@ -2184,13 +2031,10 @@
       return;
     }
     var html = htmlForStorage(rawDom);
-    /* Không có trạng thái đang chọn (chương hoàn toàn mới) ⇒ NHÁP, không phải
-       xuất bản: bản cũ mặc định 'published' nên bấm Lưu là lên sóng luôn. */
+    
     var status = forceStatus || S.chapterStatus || (S.chapters[idx] && S.chapters[idx].s) || 'draft';
     S.chapterStatus = status;
-    /* Hẹn giờ thiếu mốc giờ ⇒ cấm PUT: Worker nhận at rỗng sẽ xoá mốc hẹn
-       mà status vẫn 'scheduled' — chương treo chờ vô hạn. Đọc ô đang hiển
-       thị (WYSIWYG) vì state có thể lệch nếu gán giá trị không bắn event. */
+    
     var atIso = '';
     if (status === 'scheduled') {
       var atEl = D.getElementById('chapterAt');
@@ -2207,7 +2051,7 @@
     apiCall('/api/book/' + encodeURIComponent(slug) + '/chapter', { method: 'PUT', body: body, timeout: 120000 })
       .then(function (res) {
         WRITES += 1; setQuota();
-        /* vá số chương + NGÀY CẬP NHẬT theo Worker (nó vừa ghi ngày mới) */
+        
         applySyncMeta(findMeta(slug), res && res.registry);
         if (!BOOK || typeof BOOK !== 'object') BOOK = { chapters: [] };
         if (!Array.isArray(BOOK.chapters)) BOOK.chapters = [];
@@ -2243,9 +2087,7 @@
     snapshotLiveEditor();
     var idx = S.chapters.length;
     var nextTitle = suggestNextChapTitle(S.chapters);
-    /* Chương mới LUÔN vào dạng nháp: nội dung còn trống, chưa ai biên tập.
-       Bản cũ để 'published' nên vừa bấm Thêm là độc giả đã thấy một chương
-       rỗng ngoài web. */
+    
     var ch = { t: nextTitle, html: '<p>' + esc(nextTitle) + '</p>', status: 'draft' };
     setChapterPutLock(true);
     apiCall('/api/book/' + encodeURIComponent(slug) + '/chapter', { method: 'PUT', body: { index: idx, chapter: ch } })
@@ -2261,8 +2103,7 @@
         delete S.models['chapter-title'];
         syncChaptersToState();
         syncBookCountsInState(slug, BOOK.chapters);
-        /* Thêm chương mới phải THẤY ngay: đang lọc/tìm thì chương mới (Nháp)
-           dễ bị lọc trôi mất — bỏ lọc */
+        
         S.chapterFilter = 'all';
         S.chapterQuery = '';
         say('Đã thêm "' + ch.t + '" ở dạng NHÁP · độc giả chưa thấy. Soạn xong bấm Xuất bản.', 'info');
@@ -2284,7 +2125,7 @@
         .then(function (res) {
           WRITES += 1; setQuota();
           applySyncMeta(findMeta(slug), res && res.registry);
-          /* Nháp theo index: xoá i ⇒ bỏ nháp i, nháp sau i lùi 1 theo danh sách */
+          
           rekeyChapterDraftsAfterDelete(slug, idx);
           if (BOOK && Array.isArray(BOOK.chapters)) BOOK.chapters.splice(idx, 1);
           S.chapters.splice(idx, 1);
@@ -2294,7 +2135,7 @@
           syncBookCountsInState(slug, BOOK ? BOOK.chapters : []);
           say('Đã xoá chương "' + victimTitle + '" trên KV.');
           redraw();
-          /* Trả focus về nút chương sau khi dựng lại — không thì Tab bị văng khỏi danh sách */
+          
           var delFocus = D.querySelector('#chapterListBody [data-act="chapter-select"][data-idx="' + S.activeChapter + '"]');
           if (delFocus && delFocus.focus) delFocus.focus();
         }).catch(fail).then(function () { setChapterPutLock(false); });
@@ -2303,7 +2144,7 @@
   function realChapterMove(idx, dir) {
     moveChapterTo(idx, idx + dir);
   }
-  /* Cung cấp cho cả nút Lên/Xuống lẫn kéo-thả: đưa chương từ idx sang to */
+  
   function moveChapterTo(idx, to) {
     if (!ensureOnline()) return;
     var slug = BOOK_SLUG;
@@ -2320,7 +2161,7 @@
         var tmp = S.chapters[idx]; S.chapters[idx] = S.chapters[to]; S.chapters[to] = tmp;
         if (S.activeChapter === idx) S.activeChapter = to;
         else if (S.activeChapter === to) S.activeChapter = idx;
-        /* Nháp đi theo chương: đổi 2 index ⇒ đổi 2 khoá nháp tương ứng */
+        
         swapChapterDrafts(slug, idx, to);
         delete S.models['chapter-title'];
         syncChaptersToState();
@@ -2330,15 +2171,14 @@
         if (mvFocus && mvFocus.focus) mvFocus.focus();
       }).catch(fail).then(function () { setChapterPutLock(false); });
   }
-  /* Xuất bản ngay — dùng cho nút BẤM và phím tắt Ctrl/Cmd+Enter */
+  
   function realPublishChapter() {
     if (chPutBusy()) return;
     S.chapterStatus = 'published';
     DIRTY_CHAPTER = true;
     realSaveChapter('published');
   }
-  /* Nhân bản: append rồi move về sau bản gốc (Worker {index<len} = GHI ĐÈ,
-     không phải chèn). Bản sao luôn là Nháp. */
+  
   function realChapterDup() {
     if (!ensureOnline()) return;
     if (chPutBusy()) return;
@@ -2355,8 +2195,7 @@
         WRITES += 1; setQuota();
         applySyncMeta(findMeta(slug), res && res.registry);
         var appended = (res && typeof res.index === 'number') ? res.index : len;
-        /* Chương cuối: bản sao append đã nằm ngay đúng vị trí — bỏ qua move
-           (Worker chặn from===to bằng 400) */
+        
         if (appended === from + 1) return null;
         return apiCall('/api/book/' + encodeURIComponent(slug) + '/chapter', { method: 'PUT', body: { from: appended, to: from + 1 } })
           .then(function (res2) { WRITES += 1; setQuota(); applySyncMeta(findMeta(slug), res2 && res2.registry); });
@@ -2370,8 +2209,7 @@
         redraw();
       }).catch(fail).then(function () { setChapterPutLock(false); });
   }
-  /* Bỏ nháp = quên bản nháp cục bộ, KV giữ nguyên. Chặn khi đang dở chưa
-     lưu (không thì autosave sẽ ghi nháp lại ngay). */
+  
   function realDropDraft() {
     var slug = BOOK_SLUG, idx = S.activeChapter;
     if (!readChapterDraft(slug, idx)) { say('Chương này không có nháp cục bộ.', 'info'); return; }
@@ -2387,9 +2225,7 @@
   function syncChaptersToState() {
     var cur = S.chapters[S.activeChapter] || null;
     S.editorSeed = htmlForEditor(cur ? cur.html : '');
-    /* Chưa có chương nào để mở ⇒ đang viết chương MỚI ⇒ mặc định Nháp.
-       Chương đã có luôn mang trạng thái của chính nó (dữ liệu cũ không có
-       trường status được applyBook quy về 'published'). */
+    
     S.chapterStatus = (cur && cur.s) || 'draft';
     S.chapterAt = cur && cur.d ? isoToLocalInput(cur.d) : '';
     DIRTY_CHAPTER = !!(cur && cur._dirty);
@@ -2401,9 +2237,7 @@
     if (!ensureOnline()) return;
     var c = S.comments.find(function (x) { return x.id === id; });
     if (!c) return;
-    /* Vòng 18d: xoá 2 bước mà hộp thoại chỉ nói “xoá bình luận” thì người quản
-       lý không biết mình đang xoá bình luận NÀO — phải thấy người gửi, nội
-       dung và bộ. */
+    
     var who = c.r || 'Bạn đọc';
     var excerpt = String(c.txt || '').slice(0, 140) + (String(c.txt || '').length > 140 ? '…' : '');
     var about = '"' + excerpt + '" — ' + who + ' · ' + (c.b || '') + (c.date ? ' · ' + c.date : '');
@@ -2423,12 +2257,7 @@
       .then(function () { WRITES += 1; r.done = !r.done; say(r.done ? 'Đã đánh dấu xử lý trên KV.' : 'Đã mở lại báo lỗi trên KV.'); redraw(); })
       .catch(fail);
   }
-  /* Vòng 18d — lỗi nặng nhất của tab Phiếu bầu: cả “Gỡ phiếu đã chọn” lẫn
-     “Reset phiếu bộ này” đều gửi `S.selectedBook`, tức bộ đang chọn ở tab SỬA
-     BỘ, chứ không phải bộ của dòng phiếu người quản lý đang nhìn. Đứng ở tab
-     Phiếu bầu mà selectedBook trỏ bộ khác (hoặc rỗng) là reset/gỡ phiếu của
-     SAI BỘ — slug rỗng còn bị Worker hiểu là reset MỌI BỘ. Nay khoá theo bộ
-     của chính dòng phiếu (mỗi dòng đã mang `s`), và từ chối khi trộn nhiều bộ. */
+  
   function voteSlugOf(v) {
     return (v && (v.s || v.slug)) || '';
   }
@@ -2457,11 +2286,8 @@
     if (!ensureOnline()) return;
     var rc = D.querySelector('[data-role="reset-ch"]');
     var ch = rc ? String(rc.value || '') : '';
-    /* Bộ để reset: bộ đang lọc ở bảng phiếu (state.voteBook) → bộ của dòng
-       được chọn → bộ đang mở ở Sửa bộ. Không bao giờ rơi về chuỗi rỗng, vì
-       Worker hiểu slug rỗng là reset TOÀN BỘ bộ. */
-    /* Bộ đang chọn đọc THẲNG từ ô select trên màn hình: nextTick/render có thể
-       chưa kịp ghi `S.voteBook` (cùng lý do như collectHomepageDraft). */
+    
+    
     var box = D.querySelector('[data-role="vote-book"]');
     var fromBox = box && box.value ? String(box.value) : '';
     var picked = null;
@@ -2478,10 +2304,7 @@
       }, 'Reset phiếu');
   }
 
-  /* Vòng 17b: giá trị NGƯỜI DÙNG ĐANG GÕ chưa chắc đã vào state — handler
-     ‘input’ chỉ chạy khi trình duyệt phát sự kiện, còn bấm Lưu bằng chuột ngay
-     sau khi gõ (chưa blur) vẫn có thể lệch một nhịp. Trước khi dựng registry,
-     đọc thẳng những ô đang có trên màn hình. */
+  
   function collectHomepageDraft() {
     var each = function (sel, fn) { Array.prototype.forEach.call(D.querySelectorAll(sel), fn); };
     each('[data-role="slide-reason"]', function (el) {
@@ -2508,8 +2331,7 @@
     var origSlides = Array.isArray(REG.slides) ? REG.slides : [];
     var origSlug = function (o) { return typeof o === 'string' ? o : (o && o.slug) || ''; };
     next.slides = S.slides.map(function (x) {
-      /* Khớp bản cũ theo SLUG, không theo vị trí: đổi thứ tự hay chèn slide thì
-         bản cũ vẫn ôm nhầm khoá lạ (`reason` của bộ khác) sang dòng mới. */
+      
       var base = origSlides.filter(function (o) { return origSlug(o) === x.b; })[0];
       if (typeof base === 'string') return x.r ? { slug: x.b, reason: x.r } : x.b;
       var out = Object.assign({}, base || {}, { slug: x.b });
@@ -2518,9 +2340,7 @@
     });
     var origItems = (REG.schedule && Array.isArray(REG.schedule.items)) ? REG.schedule.items : [];
     var nextItems = S.schedule.map(function (x, i) {
-      /* Khớp dòng theo slug/ngày thay vì theo vị trí: xoá hay chèn một dòng
-         không còn làm “base” của các dòng sau lệch sang dòng khác (bản cũ dùng
-         origItems[i], tức là đọc nhầm title của dòng khác). */
+      
       var base = origItems.filter(function (o) {
         return o && ((x.b && o.slug === x.b) || (!x.b && o.slug == null && String(o.days || '') === String(x.d || '')));
       })[0] || {};
@@ -2535,9 +2355,7 @@
       note: val('hp-note') || S.hpNote || '',
       updated: today()
     });
-    /* Vòng 14: checkbox "Chuyển thể Series" phải ghi ra editorChoice, nếu không
-       bấm xong chuyển tab là mất sạch lựa chọn thật của chủ trang (vòng 15 bỏ
-       trần 12 nên ghi nguyên vẹn, có thể hơn 12). */
+    
     var picked = S.picked.slice();
     next.editorChoice = picked;
     next.settings = next.settings || {};
@@ -2549,11 +2367,7 @@
     });
     return next;
   }
-  /* Vòng 17b: overlay “Chuyển thể Series” là một TRANG RIÊNG có nút Lưu riêng.
-     Bản trước nó gọi saveHomepage() ⇒ ghi TOÀN BỘ registry, kéo theo cả bản
-     nháp trang chủ mà người dùng đang sửa dở nhưng CHƯA bấm Lưu (banner, ghi
-     chú, lịch…). Nay chỉ ghi đúng thứ trang đó quản lý: editorChoice +
-     settings.editorChoice; các phần khác giữ nguyên bản đang có trên KV. */
+  
   function realSaveSeriesOnly() {
     if (!ensureOnline()) return;
     var next = clone(REG);
@@ -2563,8 +2377,7 @@
     next.settings.editorChoice = picked.slice();
     writeRegistry(next).then(function () {
       say('Đã lưu ' + picked.length + ' bộ Chuyển thể Series lên KV.');
-      /* Lưu xong thì đóng trang Series (nút “Đóng”/Esc vẫn dùng được), và
-         phần trang chủ trong state vẫn là bản nháp: giữ nguyên ● Chưa lưu. */
+      
       if (typeof window.closeSeriesPage === 'function') { try { window.closeSeriesPage(); } catch (e) {} }
       else redraw();
     }).catch(fail);
@@ -2573,12 +2386,8 @@
 
   function realSaveHomepage() {
     if (!ensureOnline()) return;
-    /* registry thật có slides:[] là HỢP LỆ (web tự lấy 5 bộ mới nhất). Bắt
-       phải có >=1 slide khiến nút Lưu trang chủ luôn báo lỗi dù chỉ muốn sửa
-       lịch / Series / thông báo — đó là lỗi owner gặp ở Homepage CMS. */
-    /* Chặn MỀM có chỉ đích: báo rõ dòng nào thiếu gì, không chỉ “còn dòng
-       thiếu thứ hoặc bộ”. Vẫn cho lưu phần còn lại — nhưng lịch thiếu thứ thì
-       trang chủ xếp vào nhóm “Chưa hẹn”, nên nói thẳng ra. */
+    
+    
     var bad = [];
     (S.schedule || []).forEach(function (x, i) {
       if (!x) return;
@@ -2587,19 +2396,14 @@
     });
     if (bad.length) { say('Lịch ra chương: ' + bad.join(' · ') + '.', 'bad'); return; }
     writeRegistry(currentRegistryFromState()).then(function () {
-      /* Mốc sạch mới: hydrate() đã nạp lại dữ liệu vừa ghi, nên “Chưa lưu”
-         phải tắt và nút Hoàn tác quay về đúng bản vừa lưu. */
+      
       try { S.hpBase = window.hpSnapshot ? window.hpSnapshot() : null; S.hpKeep = S.hpBase ? JSON.parse(S.hpBase) : null; } catch (e) {}
       redraw();
       say(S.slides.length ? 'Đã lưu trang chủ lên KV.'
         : 'Đã lưu lịch, Series và thông báo lên KV · không có slide, web tự lấy 5 bộ mới nhất.');
     }).catch(fail);
   }
-  /* Vòng 17: mọi thao tác trên trang chủ chỉ đổi STATE, không ghi KV.
-     Bản cũ gọi writeRegistry() sau TỪNG lần bấm ⇒ mỗi lần thêm/nhích slide là
-     một lượt ghi quota, và vì registry vừa ghi lại được hydrate() nạp đè lên
-     state nên người dùng mất luôn phần đang sửa dở ở các card khác. Nay:
-     sửa → thấy ngay ở cột “Xem trước” → bấm Lưu trang chủ (một lượt ghi). */
+  
   function realSlideChange(kind, idx, dir, el) {
     var changed = true;
     if (kind === 'add') {
@@ -2614,10 +2418,7 @@
       else { var t = S.slides[idx]; S.slides[idx] = S.slides[j]; S.slides[j] = t; }
     } else if (kind === 'remove') S.slides.splice(idx, 1);
     else if (kind === 'sched-add') {
-      /* Vòng 17b: dòng mới phải DÙNG ĐƯỢC NGAY. Bản trước tạo dòng không có
-         thứ ⇒ bấm Lưu bị chặn ngay (“dòng N thiếu thứ”), người dùng phải tự đi
-         bấm chip. Nay mặc định lấy thứ HÔM NAY (vẫn đổi được bằng chip), chọn
-         bộ đang có ở Series hoặc bộ đầu thư viện. */
+      
       var wd = (typeof window.HP_DAYS !== 'undefined' && window.HP_DAYS)
         ? window.HP_DAYS[(new Date().getDay() + 6) % 7][0] : 'T2';
       S.schedule.push({
@@ -2627,7 +2428,7 @@
     } else if (kind === 'sched-remove') S.schedule.splice(idx, 1);
     if (!changed) return;
     redraw();
-    /* Báo rõ là CHƯA ghi, để không ai tưởng thao tác đã lên KV. */
+    
     if (kind === 'sched-add') say('Đã thêm dòng lịch cho hôm nay — đổi thứ bằng chip rồi bấm Lưu trang chủ.', 'info');
     else say('Đã đổi trang chủ trong bản nháp — bấm Lưu trang chủ để ghi KV.', 'info');
   }
@@ -2658,9 +2459,8 @@
       }).catch(fail);
     }, 'Đếm lại');
   }
-  /* Trạng thái kho ảnh THẬT — /api/health đã trả `overflow`. */
-  /* MỘT lần đọc /api/health cho cả ba card (Kho ảnh, Đăng nhập, Sức khoẻ) —
-     trước đây gọi 2–3 lần mỗi lượt mở trang. */
+  
+  
   var healthAt = 0;
   function applyHealth(h) {
     S.overflow = (h && h.overflow) || null;
@@ -2679,13 +2479,12 @@
       return S.overflow;
     }).catch(function () { return null; });
   }
-  /* Nút "Sao lưu bìa/ảnh chương về R2": server dừng trước hạn 50 subrequest
-     (SUB_BUDGET) nên client phải lặp tới `done`. Bấm chồng thì bỏ qua. */
+  
   var mirrorBusy = false;
   function realMirrorImages(only, label) {
     if (!ensureOnline()) return;
     if (mirrorBusy) { say('Đang sao lưu ' + label + ' — chờ lượt này xong đã.', 'warn'); return; }
-    /* openSimple (KHÔNG phải openStrong: cái đó bắt gõ cụm xác nhận). */
+    
     M.openSimple('Sao lưu ' + label + ' về R2',
       'Chép ' + label + ' đang nằm ở Supabase (hoặc host ngoài) về kho R2 của mình, '
       + 'rồi viết lại link trong dữ liệu sang /api/img. Xong thì người đọc KHÔNG còn '
@@ -2694,8 +2493,7 @@
       function () {
         mirrorBusy = true;
         var rounds = 0, totMirror = 0, totRewrite = 0, failed = [], stopped = '';
-        /* Trần lượt phải nằm TRONG vòng lặp: bản đầu kiểm sau khi thoát nên
-           server trả `done` falsy là lặp vô hạn (đo được 40 lượt/6 giây). */
+        
         var MAX_ROUNDS = 8;
         function oneRound() {
           if (rounds >= MAX_ROUNDS) return Promise.resolve(null);
@@ -2711,9 +2509,9 @@
               + ((r && r.done) ? ' · đã xong' : ' · còn nữa');
             redraw();
             if (r && r.done) return null;
-            /* 0 ảnh + 0 lỗi + 0 viết lại ⇒ không tiến triển, dừng hẳn. */
+            
             if (r && !r.mirrored && !r.rewrites && !(r.failed && r.failed.length)) return null;
-            /* Chưa xong ⇒ còn ảnh. Nghỉ ngắn rồi lượt kế. */
+            
             return new Promise(function (res) { setTimeout(res, (r && r.stopped === 'budget') ? 700 : 150); })
               .then(function () { return oneRound(); });
           });
@@ -2726,7 +2524,7 @@
             + (failed.length ? ', ' + failed.length + ' lỗi' : '') + stopped + '.';
           say('Sao lưu ' + label + ' xong: ' + totMirror + ' ảnh về R2.', failed.length ? 'warn' : 'ok');
           redraw();
-          return loadHealth(); /* cập nhật "còn N ảnh ở Supabase" ngay */
+          return loadHealth(); 
         }).catch(function (e) {
           mirrorBusy = false;
           S.mirrorResult = 'Dừng ở lượt ' + rounds + ' — đã sao lưu ' + totMirror + ' ' + label + '. ' + (e && e.message ? e.message : '');
@@ -2735,14 +2533,10 @@
         });
       }, 'Sao lưu');
   }
-  /* ================= KHỐI ĐĂNG NHẬP ======================================
-     Ghi registry.settings.auth; cz-auth.js đọc bằng applySettings().
-     CHỐT AN TOÀN: không lưu provider='google' khi Worker chưa có
-     GOOGLE_CLIENT_ID — lọt là mọi khách bấm đăng nhập đều hỏng. Trạng thái
-     lấy từ /api/health (auth.google), tức lời khai của chính Worker. */
+  
   function loadAuthCfg() {
     if (!CFG.base) return Promise.resolve(null);
-    /* Dùng lại kết quả /api/health đã đọc (xem loadHealth) — không gọi lần nữa. */
+    
     return Promise.resolve(S.lastHealth).then(function (h) {
       var a = (h && h.auth) || S.healthAuth || null;
       var cfg = (REG && REG.settings && REG.settings.auth) || {};
@@ -2760,20 +2554,7 @@
     S.authCfg.provider = (id === 'google') ? 'google' : 'supabase';
     redraw();
   }
-  /* ── KIỂM TRA ĐĂNG NHẬP GOOGLE (05/12/2026) ─────────────────────────────
-     Vì sao cần: lỗi chặn đường phổ biến nhất khi bỏ Supabase là Google từ chối
-     domain (`origin_mismatch`: "Access blocked: Authorization Error") và lỗi
-     đó KHÔNG hiện trong /admin — nó hiện trong popup Google, hoặc chỉ trong
-     Console trình duyệt. Người không rành kỹ thuật thấy "bấm đăng nhập không
-     được" mà không biết là domain hay Client ID hay mạng.
-
-     Nút này kiểm ba lớp THEO THỨ TỰ, và nói rõ lớp nào hỏng:
-       1. Tải được thư viện Google không            (mạng / chặn CSP / chặn quốc gia)
-       2. Mở được hộp chọn tài khoản của Google không (origin có đúng không)
-       3. Worker có nhận thẻ đăng nhập không         (GOOGLE_CLIENT_ID khớp)
-     Đây cũng chính là luồng thật của khách, không phải mô phỏng.
-
-     Ghi rõ: KHÔNG đăng nhập hộ, KHÔNG ghi gì vào KV. Chỉ kiểm rồi báo. */
+  
   function realAuthProbe() {
     var cid = String((S.authCfg && S.authCfg.googleClientId) || window.CZ_GOOGLE_CLIENT_ID || '').trim();
     var out = [];
@@ -2792,7 +2573,7 @@
     out.push('Client ID: ' + cid.slice(0, 28) + '…');
     S.pending = true; S.authProbe = { ok: null, lines: out }; redraw();
 
-    /* lớp 1 — tải thư viện Google */
+    
     var loading = new Promise(function (resolve, reject) {
       if (window.google && window.google.accounts && window.google.accounts.id) return resolve();
       var sc = document.createElement('script');
@@ -2806,9 +2587,7 @@
       }
       sc.onload = function () { if (settled) return; settled = true; resolve(); };
       sc.onerror = no;
-      /* Giới hạn 8 giây: mạng chặn Google có thể treo request chứ không báo lỗi
-         ngay (jsdom, mạng di động yếu, DNS bị chặn). Không có trần này thì nút
-         Kiểm tra đứng im mãi và người dùng không biết đang chờ cái gì. */
+      
       setTimeout(no, 8000);
       document.head.appendChild(sc);
     });
@@ -2816,9 +2595,7 @@
     loading.then(function () {
       out.push('✓ Tải được thư viện Google');
       redraw();
-      /* lớp 2 — mở hộp chọn tài khoản. Nếu origin chưa khai, Google gọi
-         callback với error='invalid_request' / hiện "Access blocked" và
-         KHÔNG có credential. Đó là dấu hiệu chắc nhất của origin_mismatch. */
+      
       return new Promise(function (resolve) {
         var settled = false;
         function finish(res) { if (settled) return; settled = true; resolve(res); }
@@ -2833,15 +2610,14 @@
             },
           });
           window.google.accounts.id.prompt(function (notice) {
-            /* hộp không hiện được ⇒ KHÔNG phải lỗi origin; là do trình duyệt chặn
-               third-party cookie / người dùng đã tắt "One Tap". Nói đúng bệnh. */
+            
             if (notice && ((notice.isNotDisplayed && notice.isNotDisplayed()) || (notice.isSkipped && notice.isSkipped()))) {
               finish({ suppressed: true, reason: (notice.getNotDisplayedReason && notice.getNotDisplayedReason()) || (notice.getSkippedReason && notice.getSkippedReason()) || 'không rõ' });
             } else if (notice && notice.isDismissed && notice.isDismissed()) {
               finish({ dismissed: true });
             }
           });
-          /* người dùng có thể bỏ qua hộp — coi như "chưa kết luận", không phải lỗi */
+          
           setTimeout(function () { finish({ timeout: true }); }, 12000);
         } catch (e) {
           finish({ error: String((e && e.message) || e) });
@@ -2890,7 +2666,7 @@
     var gid = String(val('auth-gid') || '').trim();
     var h = S.healthAuth || {};
     if (a.provider === 'google' && !h.google) {
-      /* Chặn cứng: nói ĐÚNG việc cần làm, không chỉ "không lưu được". */
+      
       say('Chưa lưu: Worker chưa có GOOGLE_CLIENT_ID. Đặt "npx wrangler secret put GOOGLE_CLIENT_ID" rồi bấm Đọc lại.', 'bad');
       return;
     }
@@ -2900,10 +2676,7 @@
     }
     var next = clone(REG);
     next.settings = next.settings || {};
-    /* LỖI ĐÃ SỬA (05/12/2026): trước đây gán ĐÈ cả cụm `auth`, nên khi ô Client
-       ID để trống (người dùng không gõ lại) thì googleClientId đã lưu bị XOÁ —
-       đổi provider xong là đăng nhập Google hỏng ngay, không có thông báo.
-       Nay: giữ nguyên các trường cũ, chỉ ghi cái đang có. */
+    
     var prevAuth = next.settings.auth || {};
     next.settings.auth = {
       provider: a.provider,
@@ -2917,13 +2690,11 @@
       return loadAuthCfg();
     }).catch(fail);
   }
-  /* 4 bước ở worker/uid-migrate.js */
+  
 
   function loadUidStatus() {
     if (!CFG.base) return Promise.resolve(null);
-    /* uid-remain đi CÙNG lượt: nút Lưu provider cần nó để biết khoá hay mở.
-       Không đọc được thì để nguyên (null = chưa biết ⇒ nút Lưu tắt, an toàn hơn
-       là cho bấm khi chưa rõ). */
+    
     var pRemain = apiCall('/api/admin/uid-remain', { auth: true })
       .catch(function () { return null; })
       .then(function (r) { if (r && r.ok !== false) S.uidRemain = r; redraw(); return r; });
@@ -3000,7 +2771,7 @@
         });
       }).catch(fail);
   }
-  /* CHẠY TẤT CẢ: tự đi 1→2→3→4, tự lặp, dừng & nói lý do khi vướng. */
+  
   var allBusy = false;
   function realUidAll() {
     if (!ensureOnline() || allBusy) return;
@@ -3012,16 +2783,14 @@
       S.uidRunLog = S.uidRunLog.slice(-8);
       redraw();
     }
-    /* apiCall NÉM lỗi khi HTTP không ok (401/500/hết giờ/CORS). Không bắt ở
-       đây thì chuỗi promise bị ngắt và trang vẫn kết luận "XONG" (đã tái hiện
-       thật: bước 3 trả 500 mà vẫn báo xong). Đổi lỗi thành {ok:false}. */
+    
     function call(path, body) {
       return apiCall(path, { method: 'POST', body: body || {}, timeout: 29000 })
         .catch(function (e) {
           return { ok: false, error: (e && e.message) || 'không nối được Worker', netError: true };
         });
     }
-    /* trần cứng: 20 lượt/bước, 60 request cả lượt */
+    
     var guard = 0, noProgress = 0;
     function step1(n) {
       if (n > 20 || ++guard > 60) return finish('Dừng: quá nhiều lượt — có gì đó không tiến triển. Bấm lại sau, hoặc bấm riêng từng bước để xem nó báo gì.');
@@ -3045,7 +2814,7 @@
         if (r.failed && r.failed.length) return finish('Bước 2 có ' + r.failed.length + ' người lỗi — dừng để bạn xem: ' + JSON.stringify(r.failed.slice(0, 2)) + '. Không mất gì, bấm lại sau.');
         if (!r.done) {
           var made = (r.written || 0) + (r.merged || 0);
-          /* 3 lượt liền không chép thêm ai ⇒ DỪNG, đừng lặp 20 lần vô ích */
+          
           if (made === 0) { noProgress = (noProgress || 0) + 1; } else { noProgress = 0; }
           if (noProgress >= 3) return finish('Bước 2 dừng: 3 lượt liền không chép thêm được ai. Có thể Worker chưa ghi xong chỉ dấu "personalFinished", hoặc mọi người đã chép rồi. Bấm lại sau ít phút; nếu vẫn vậy, bấm riêng nút 2 để xem phản hồi đầy đủ.');
           log('Bước 2: đã chép ' + made + ', còn tiếp…');
@@ -3077,7 +2846,7 @@
         return verify();
       }, errFinish);
     }
-    /* kiểm lại bằng sự thật của Worker, không tin chuỗi vừa chạy */
+    
     function verify() {
       log('Kiểm tra lại trạng thái…');
       return apiCall('/api/admin/uid-remain', { auth: true }).then(function (r) {
@@ -3103,7 +2872,7 @@
     step1(1);
   }
 
-  /* lùi bước 3 — chỉ lùi được CHỦ BÌNH LUẬN (phiếu/điểm đã gộp khoá) */
+  
   function realUidUndo() {
     if (!ensureOnline()) return;
     M.openStrong('Lùi đổi chủ bình luận', 'Chỉ lùi được CHỦ BÌNH LUẬN, không lùi được phiếu bầu và điểm đánh giá (khoá đã gộp). Gõ chữ LÙI để xác nhận.', 'LÙI', function () {
@@ -3128,8 +2897,7 @@
   }
   function realBlogSync() {
     if (!ensureOnline()) return;
-    /* K3: nói rõ nó ghi đè cái gì, bao nhiêu bộ, và nhắc backup trước — trước
-       đây chỉ có một câu “KV vẫn là nguồn thắng” rồi ghi ngay. */
+    
     var n = (REG.lib || []).length;
     M.openStrong('Đồng bộ metadata Blogger',
       'Ghi đè metadata của ' + n + ' bộ trong registry bằng list-novel lấy từ Blogger '
@@ -3151,11 +2919,7 @@
       .then(function () { WRITES += 1; say('Đã nhập chương từ Blogger lên KV.'); return loadBook(slug, true); })
       .then(function () { redraw(); }).catch(fail);
   }
-  /* Vòng 18c: trang này registry LÀ toàn bộ dữ liệu (thông báo trang chủ,
-     editorChoice, lịch ra chương nằm trong registry.settings/schedule) nhưng
-     bình luận, báo lỗi, số liệu đọc/phiếu nằm ở khoá RIÊNG trên KV. Bản backup
-     cũ chỉ có `registry` ⇒ khôi phục lại tưởng đã đủ mà mất sạch 3 thứ đó.
-     Nay gom thêm comments/reports/stats/settings/schedule từ Worker. */
+  
   var BACKUP_PARTS = ['registry', 'comments', 'reports', 'stats', 'settings', 'schedule'];
   function realBackup() {
     say('Đang gom dữ liệu để sao lưu…', 'info');
@@ -3192,7 +2956,7 @@
     say('Đã xuất ' + arr.length + ' bộ từ dữ liệu thật.');
   }
 
-  /* ---------------- 4b · công cụ soạn thảo, chèn link/ảnh, nhập file ---------------- */
+  
   var EXTRA_ICONS = {
     underline: '<path d="M6 4v7a6 6 0 0 0 12 0V4M4 20h16"/>',
     h3: '<path d="M4 5v14M12 5v14M4 12h8M16 10h4l-2.2 3.8a2.6 2.6 0 1 1-1.3 4.6"/>',
@@ -3354,7 +3118,7 @@
     var bar = D.querySelector('.ed-toolbar');
     if (!ed || !bar) return;
     var sel = window.getSelection && window.getSelection();
-    /* Nút Gỡ liên kết: chỉ bật khi con trỏ thật sự nằm trong <a> */
+    
     var unlinkBtn = bar.querySelector('[data-act="unlink-editor"]');
     if (unlinkBtn) {
       var inLink = false;
@@ -3483,7 +3247,7 @@
     markEditorDirtyAndAutosave();
     updateToolbarActiveState();
   }
-  /* Chèn liên kết / ảnh từ link — không cần tải tệp */
+  
   function editorCaretRange(ed) {
     var sel = D.getSelection && D.getSelection();
     if (sel && sel.rangeCount) {
@@ -3530,7 +3294,7 @@
       return true;
     } catch (e) { return false; }
   }
-  /* Tìm trong bài: tô sáng match bằng Selection, không sửa nội dung */
+  
   var FIND_CURSOR = { q: '', idx: -1 };
   function editorTextNodes(ed, out) {
     out = out || [];
@@ -3580,7 +3344,7 @@
     } catch (e) {}
     if (countEl) countEl.textContent = (idx + 1) + '/' + hits.length;
   }
-  /* Nhóm nút trong menu "Chèn" (mũi tên xuống): bấm món nào thì đóng menu */
+  
   function closeInsertMenu() {
     var m = D.getElementById('insertMenu'), b = D.getElementById('insertMenuBtn');
     if (m && !m.hidden) {
@@ -3588,8 +3352,7 @@
       if (b) b.setAttribute('aria-expanded', 'false');
     }
   }
-  /* Thay chữ đang tô sáng (= đúng chữ đang tìm); chưa tô thì chọn chỗ khớp
-     đầu tiên giúp */
+  
   function replaceInEditor() {
     var ed = D.getElementById('editor');
     var input = D.getElementById('chapterFind');
@@ -3706,8 +3469,7 @@
     var idx = S.activeChapter || 0;
     var draft = readChapterDraft(slug, idx);
     if (!draft) {
-      /* Nút ghi “Nạp lại từ KV” ⇒ PHẢI đọc KV thật (trước đây chỉ chép từ
-         RAM — nói một đằng làm một nằng). Gõ dở được snapshot giữ lại trước. */
+      
       snapshotLiveEditor();
       if (!ensureOnline()) {
         syncChaptersToState();
@@ -3722,7 +3484,7 @@
         redraw();
         say('Đã nạp lại bản trên KV' + (readChapterDraft(slug, idx) ? ' · gõ dở (nếu có) còn ở Khôi phục nháp' : '') + '.', 'info');
       }).catch(function () {
-        redraw();   /* loadBook đã ghi lỗi vào khung — dựng lại để thấy nút Thử lại */
+        redraw();   
       });
       return;
     }
@@ -3740,12 +3502,12 @@
     DRAFT_SAVED_AT = draft.savedAt || '';
     say('Đã khôi phục bản nháp cục bộ' + (draft.savedAt ? ' lúc ' + draft.savedAt : '') + ' · bấm Lưu chương để ghi lên KV.');
     redraw();
-    /* Khôi phục xong ⇒ soạn tiếp ngay, không để con trỏ rơi ra body */
+    
     var resEd = D.getElementById('editor');
     if (resEd) resEd.focus();
   }
 
-  /* ---------------- 5 · chặn action ghi (capture phase) ---------------- */
+  
   var REAL_CLICK = {
     'delete-book': function (el) { realDeleteBook(el.dataset.id); },
     'clone-book': realCloneBook,
@@ -3767,8 +3529,7 @@
       if (ce) ce.focus();
     },
     'chapter-pick-book': function (el) { openChapterBook(el.dataset.id, false); },
-    /* Từ Thư viện / Dashboard: mở đúng bộ đó ở tab Chương (1 cú bấm, không phải
-       nhớ slug rồi sang tab kia chọn lại). */
+    
     'open-chapters': function (el) { openChapterBook(el.dataset.id, true); },
     'log-kind': function (el) {
       S.logKind = String((el && el.dataset && el.dataset.k) || 'all');
@@ -3788,8 +3549,7 @@
     'chapter-filter': function (el) {
       snapshotLiveEditor();
       S.chapterFilter = String((el && el.dataset && el.dataset.f) || 'all');
-      /* Chỉ dựng lại danh sách: dựng cả trang đá focus ra ô soạn đang gõ
-         và tốn ~12ms mỗi lần bấm lọc */
+      
       renderChapterListOnly();
     },
     'lib-pub-filter': function (el) {
@@ -3813,11 +3573,9 @@
       say('Đã đặt mốc hẹn giờ · bấm Lưu chương để ghi lên KV.', 'info');
     },
     'save-chapter': function () { realSaveChapter(); },
-    /* Xuất bản = ghi 1 lượt: lưu nội dung hiện tại + đặt trạng thái Xuất bản.
-       Không bắt người sửa phải Lưu rồi đổi trạng thái rồi Lưu lần nữa (2 lượt
-       ghi KV mà người dùng quota chỉ có 1.000 lượt/ngày). */
+    
     'publish-chapter': function () {
-      /* Chặn trước khi đổi state: bấm bị chặn không được làm lệch PUT đang bay */
+      
       if (chPutBusy()) return;
       S.chapterStatus = 'published';
       DIRTY_CHAPTER = true;
@@ -3834,8 +3592,7 @@
     'delete-comment': function (el) { realDeleteComment(el.dataset.id); },
     'toggle-report': function (el) { realToggleReport(el.dataset.id); },
     'remove-votes': realRemoveVotes,
-    /* “Đọc lại KV” ở trạng thái rỗng của bảng phiếu: nạp lại thư viện + phiếu
-       thay vì đứng yên như trước. */
+    
     'vote-reload': function () {
       if (!ensureOnline()) return;
       say('Đang đọc lại phiếu từ KV…', 'info');
@@ -3843,8 +3600,7 @@
     },
     'reset-votes': realResetVotes,
     'slide-add': function (el) { realSlideChange('add', 0, 0, el); },
-    /* Lối tắt “Sửa bộ” ngay trên dòng slide: chọn bộ rồi sang tab Sửa bộ với
-       đúng bộ đó, khỏi phải nhớ slug rồi quay lại Thư viện tìm. */
+    
     'hp-edit-book': function (el) {
       var id = el.dataset.id;
       if (!id) return;
@@ -3853,8 +3609,7 @@
       say('Đang sửa bộ: ' + (titleOf(id) || id));
     },
     'hp-day': function (el) {
-      /* Chip thứ của dòng lịch: đổi state rồi vẽ lại đúng card đó, KHÔNG ghi KV
-         (xem realSlideChange). */
+      
       if (!window.hpToggleDay) return;
       window.hpToggleDay(Number(el.dataset.idx), el.dataset.day);
       redraw();
@@ -3869,10 +3624,7 @@
     'slide-remove': function (el) { realSlideChange('remove', Number(el.dataset.idx), 0, el); },
     'sched-add': function (el) { realSlideChange('sched-add', 0, 0, el); },
     'sched-remove': function (el) { realSlideChange('sched-remove', Number(el.dataset.idx), 0, el); },
-    /* Vòng 19: thêm MỘT BỘ NỮA cho đúng thứ của dòng đang xem — ca “đăng 2 bộ
-       trong một ngày”. Trước đây muốn vậy phải Thêm dòng rồi bấm lại đúng chip
-       thứ và tự nhớ mình đã chọn thứ nào. Chép nguyên chuỗi thứ của dòng gốc,
-       chọn sẵn một bộ CHƯA có trong lịch để không tạo hai dòng y hệt. */
+    
     'sched-dup-day': function (el) {
       var i = Number(el && el.dataset && el.dataset.idx);
       var it = S.schedule[i];
@@ -3891,13 +3643,11 @@
       say('Đã thêm “' + title + '” vào ' + dayTxt + ' — giờ ngày đó có 2 bộ. Chọn bộ khác nếu cần rồi bấm Lưu trang chủ.', 'info');
     },
     'series-save': function (e) {
-      /* overlay chặn nổi bọt ⇒ phải bắt ở capture (xem capture click cuối file) */
+      
       realSaveSeriesOnly();
     },
     'series-page': function () {
-      /* Overlay dựng bằng mã của mockup và nằm NGOÀI #view nên render() không
-         xoá. Lớp KV chỉ cần MỞ nó và đồng bộ bộ đếm — trước đây hàm này chỉ
-         đồng bộ mà không mở, nên nút Xem thêm im lặng. */
+      
       if (typeof window.openSeriesPage === 'function') { try { window.openSeriesPage(); } catch (e) { fail(e); } }
       if (typeof window.syncSeriesCount === 'function') { try { window.syncSeriesCount(); } catch (e) {} }
     },
@@ -3928,17 +3678,13 @@
     'genre-rebuild': realGenreRebuild,
     'export': function (el) { realExport(el.dataset.type); },
     'refresh': function () {
-      /* Vòng 17b: trang chủ giữ bản nháp trong state. Nạp lại dữ liệu là XOÁ
-         bản nháp đó, nên phải hỏi trước — bản trước xoá im lặng, ai đang sửa
-         dở mất trắng mà không hiểu vì sao. */
+      
       var draft = false;
       try { draft = typeof window.hpDirty === 'function' && window.hpDirty(); } catch (e) { draft = false; }
       if (draft && !window.confirm('Trang chủ đang có thay đổi CHƯA lưu.\nĐọc lại dữ liệu sẽ bỏ các thay đổi đó. Tiếp tục?')) return;
       reload();
     },
-    /* “Quét book” trước đây chỉ báo lại đúng những gì registry đã có — quét mà
-       không đọc gì cả. Nay đọc số chương THẬT của từng bộ đang có vấn đề để
-       cột Book trên bảng có số, và nêu rõ bao nhiêu bộ lệch. */
+    
     'scan': function () {
       if (!ensureOnline()) return;
       say('Đã quét ' + (REG.lib || []).length + ' bộ từ registry KV · ' + M.SAMPLE_ISSUES.length + ' vấn đề.');
@@ -3947,9 +3693,7 @@
         say('Đối chiếu book thật: ' + Object.keys(ISSUE_BOOKS).length + ' bộ đã đọc · ' + diff + ' bộ lệch registry.', diff ? 'warn' : 'ok');
       }).catch(function () {});
     },
-    /* 1.29.0 — hai việc chỉ làm một lần khi chuyển kho số liệu. Nói rõ kết quả
-       bằng con số (schema, số bộ, số bình luận) thay vì “thành công” chung
-       chung: người bấm cần biết ĐÃ chép được bao nhiêu để đối chiếu. */
+    
     'do-health': function () {
       if (!ensureOnline()) return;
       loadDo().then(function (r) {
@@ -3981,8 +3725,7 @@
       apiCall('/api/admin/kv').then(function (r) {
         KVINFO = r; WRITES = Number(r.writesToday || 0); READS = Number(r.readsToday || 0); setQuota();
         var g = r.groups || {};
-        /* 24/11/2026: nói rõ THỨ GÌ đang ăn hạn mức — trước đây chỉ có tổng số,
-           Cloudflare báo 50% hạn mức mà không biết đường nào để mà sửa. */
+        
         var top = (r.byKey || []).slice(0, 3).map(function (x) { return x.key + ' ' + x.n; }).join(' · ');
         say('Audit KV: ' + (r.keys || r.totalKeys || 0) + ' khoá · ' + (Array.isArray(g) ? g.length : Object.keys(g).length)
           + ' prefix · ' + (r.bytes || r.totalBytes || 0) + ' byte · đọc nhiều nhất: ' + (top || '—')
@@ -3990,8 +3733,7 @@
         redraw();
       }).catch(fail);
     },
-    /* Vòng 18b: đây là bảng ĐỂ SỬA — nút “Sửa” phải mở đúng bộ, không phải
-       toast rồi đứng yên. */
+    
     'fix-row': function (el) {
       var slug = (el && el.dataset && el.dataset.id) || '';
       if (!slug) { say('Dòng này không có slug để mở bộ.', 'warn'); return; }
@@ -3999,8 +3741,7 @@
       go('sua-bo');
       say('Đang sửa bộ: ' + (titleOf(slug) || slug));
     },
-    /* Sửa cả nhóm cùng một loại vấn đề: mở bộ đầu tiên và nêu rõ còn bao nhiêu
-       bộ nữa, kèm danh sách slug trong toast để không phải dò lại từ đầu. */
+    
     'fix-all': function (el) {
       var type = (el && el.dataset && el.dataset.type) || '';
       var list = (M.SAMPLE_ISSUES || []).filter(function (x) { return !type || x.t === type; });
@@ -4046,8 +3787,7 @@
         if (mc && mc.scrollIntoView) mc.scrollIntoView({ behavior: 'smooth', block: 'start' });
         say('Đang quản lý chương của ' + titleOf(cb) + '.');
       }).catch(function () {
-        /* Không revert: quay về bộ cũ sẽ GIẤU lỗi và người sửa tưởng đang ở bộ
-           mình vừa chọn. Khung chương dựng thông báo + nút Thử lại. */
+        
         say('Không tải được chương của “' + (titleOf(cb) || cb) + '” — bấm Thử lại trong khung.', 'bad');
         redraw();
       });
@@ -4061,8 +3801,7 @@
     'insert-image': function () {
       closeInsertMenu();
       ensureEditingMode();
-      /* D.querySelector — $ không tồn tại ở scope admin-real (ReferenceError
-         từng làm nút "đơ"; fail() chỉ hiện toast nên test khó bắt) */
+      
       var img = D.querySelector('[data-role="chapter-image"]');
       if (img) img.click();
     },
@@ -4160,7 +3899,7 @@
     'connect': function () { realConnect(); }
   };
 
-  /* ---------------- 6 · override hàm gọi tên trong switch ---------------- */
+  
   function realConnect() {
     var api = val('gate-api'), key = val('gate-key'), staticMode = checked('gate-static');
     M.clearErrors(['gate-api', 'gate-key']);
@@ -4178,7 +3917,7 @@
     setConn('checking');
     apiCall('/api/health', { auth: false })
       .then(function (h) {
-        /* Dùng LUÔN kết quả này cho ba card — đừng gọi lại lần nữa. */
+        
         applyHealth(h);
         return apiCall('/api/whoami');
       })
@@ -4213,13 +3952,12 @@
     hidden: 'Chương nằm trong bộ nhưng độc giả không thấy.',
     draft: 'Nháp — chỉ admin thấy, độc giả CHƯA đọc được cho tới khi bấm Xuất bản.'
   };
-  /* ---------------- Tab Chương · chọn bộ + tìm/lọc chương ---------------- */
+  
   var CH_FILTERS = [
     ['all', 'Tất cả'], ['draft', 'Nháp'], ['published', 'Xuất bản'], ['scheduled', 'Hẹn giờ'], ['hidden', 'Ẩn']
   ];
   var PUB_LABEL = { draft: 'Nháp', pending_review: 'Chờ duyệt', approved: 'Đã duyệt', scheduled: 'Hẹn giờ', published: 'Xuất bản', rejected: 'Từ chối', archived: 'Lưu trữ' };
-  /* Mở 1 bộ ở tab Chương. Dùng chung cho chip “mới cập nhật”, nút “Chương” ở
-     Thư viện và nút Quản lý chương — một đường, một cách báo lỗi. */
+  
   function openChapterBook(slug, nav) {
     if (!slug) return;
     snapshotLiveEditor();
@@ -4255,7 +3993,7 @@
     });
     return out;
   }
-  /* Bộ mới cập nhật trước — chuyển bộ bằng 1 cú bấm thay vì mở select 67 dòng. */
+  
   function chapterRecentBooks(n) {
     var lib = (REG.lib || []).slice();
     lib.sort(function (a, b) {
@@ -4333,8 +4071,7 @@
           '<button class="btn sm ghost" data-act="go" data-id="cai-dat">Mở Cài đặt</button>' +
         '</div></div></div></div>';
   }
-  /* Đếm từ theo chương — cached theo html: mỗi lần dựng danh sách chỉ đếm
-     lại chương nào thật sự đổi nội dung (tránh parse cả bộ mỗi render). */
+  
   var WORD_CACHE_HTML = [];
   var WORD_CACHE_N = [];
   function chapterWordCount(i, html) {
@@ -4394,9 +4131,7 @@
   }
 
   window.__CZ_CHAPTER_VIEW__ = window.chapterEditorHTML = function () {
-    /* Ưu tiên bộ ĐANG CHỌN ở tab Chương: khi tải lỗi, ô chọn vẫn phải chỉ đúng
-       bộ người dùng vừa bấm (nếu lấy BOOK_SLUG trước, lỗi sẽ hiện dưới tên bộ cũ
-       và nút “Thử lại” tải nhầm bộ). */
+    
     var curSlug = String(S.chapterBook || BOOK_SLUG || S.selectedBook || (S.books[0] || {}).id || '');
     var curBookTitle = titleOf(curSlug) || 'Chưa chọn bộ';
     var active = S.chapters[S.activeChapter] || { t: '', s: 'draft', d: '', html: '' };
@@ -4529,7 +4264,7 @@
   window.connect = realConnect;
   window.submitNew = realSubmitNew;
   window.saveEdit = realSaveEdit;
-  /* xuất để bài kiểm gọi trực tiếp (không có UI nào chạm tới hàm này) */
+  
   window.mergeNewerUpdated = mergeNewerUpdated;
   window.setLock = realSetLock;
   window.saveLockHint = realSaveLockHint;
@@ -4553,7 +4288,7 @@
     }
   };
   window.initEditModels = function (b) {
-    if (!b) return;                       /* không có bộ đang chọn — đừng ném TypeError */
+    if (!b) return;                       
     var meta = findMeta(b.id) || {};
     S.models['eb-t'] = b.t; S.models['eb-slug'] = b.slug || b.id;
     S.models['eb-a'] = b.a; S.models['eb-c'] = b.c;
@@ -4581,7 +4316,7 @@
     } else say('Vào tab Chương để thêm chương.', 'info');
   };
 
-  /* ---------------- 7 · nhãn giao diện: THẬT thay vì MẪU ---------------- */
+  
   var origToast = M.toast;
   window.toast = function (msg, kind) {
     msg = String(msg || '')
@@ -4596,10 +4331,7 @@
     return '<p class="sample-note">DỮ LIỆU THẬT · CLOUDFLARE KV · ' + esc(host) + '</p>';
   };
   var origCover = M.cover;
-  /* Vòng 17b: cột “Xem trước” dính theo cuộn, nhưng chỉ dính khi nó THẤP hơn
-     màn hình. Cao hơn thì phải để nó cuộn theo trang, nếu không phần dưới
-     (lịch, chân thẻ) bị cắt và không có cách nào xem — lỗi rất dễ gặp ở màn
-     900px. Đo bằng JS chứ không đoán bằng CSS. */
+  
   function fitPreviewColumn() {
     var side = D.querySelector('.hp-side'), card = D.querySelector('.hp-pv-card');
     if (!side || !card) return;
@@ -4633,14 +4365,9 @@
   D.head.appendChild(st);
 
   var origRender = M.render;
-  /* Tab vừa dựng cuối cùng — để window.render() biết có đang RỜI tab Chương
-     hay không: rời tab lúc đang gõ dở thì #editor sắp bị phá đi và autosave
-     550ms sẽ bắn SAU khi nó biến mất (tự bỏ qua) ⇒ mất nguyên đoạn vừa gõ,
-     nên phải snapshot NGAY trước khi dựng lại. Render trong CHÍNH tab (nhập
-     file, khôi phục nháp…) phải giữ nguyên seed — không được snapshot. */
+  
   var LAST_RENDER_ROUTE = '';
-  /* đồng hồ trên thanh quản trị = giờ VIỆT NAM (chủ trang người Việt), không
-     phải giờ của máy đang mở admin */
+  
   var CLOCK = (function () {
     function z(n) { return ('0' + n).slice(-2); }
     var d = vnDate();
@@ -4651,7 +4378,7 @@
     S.kvWrites = WRITES; S.kvReads = READS;
     origRender();
     LAST_RENDER_ROUTE = S.route;
-    /* sau khi vẽ: đo lại cột xem trước — chỉ trang chủ mới có .hp-side */
+    
     if (S.route === 'homepage-cms') { try { fitPreviewColumn(); } catch (e) {} }
     FORCE_EDITOR_SEED = false;
     try {
@@ -4687,7 +4414,7 @@
     }
   }
 
-  /* ---------------- 5b · upload, import, restore ---------------- */
+  
   function readAsDataURL(file) {
     return new Promise(function (resolve, reject) {
       var fr = new FileReader();
@@ -4845,15 +4572,14 @@
   }
   function confirmMultiImport() {
     if (!PENDING_IMPORT || !ensureOnline()) return;
-    if (chPutBusy()) return;   /* PUT khác đang bay — giữ modal, bấm lại khi rảnh */
+    if (chPutBusy()) return;   
     var job = PENDING_IMPORT;
     var modeEl = D.getElementById('importModeSel');
     var mode = modeEl ? modeEl.value : 'append';
     PENDING_IMPORT = null;
     if (typeof window.closeModal === 'function') window.closeModal();
     var slug = job.slug;
-    /* Nhập từ tệp = nội dung thô vừa đọc vào, chưa ai đọc lại ⇒ NHÁP. Xuất
-       bản từng chương (hoặc cả bộ) sau khi đã soát. */
+    
     var incoming = job.parts.map(function (p) {
       return { t: p.t, html: htmlForStorage(p.html), status: 'draft' };
     });
@@ -4870,13 +4596,12 @@
       return apiCall('/api/book/' + encodeURIComponent(slug), { method: 'PUT', body: nextBook, timeout: 120000 })
         .then(function () {
           WRITES += 1; setQuota();
-          /* Nhập thay thế xóa danh sách cũ ⇒ nháp theo index cũ vô nghĩa
-             (nạp lại lấy nhầm chương) — dọn hết, nội dung PUT lên KV đã chính thức */
+          
           if (mode === 'replace') { clearChapterDrafts(slug); DIRTY_CHAPTER = false; DRAFT_SAVED_AT = ''; }
           applyBook(slug, nextBook);
           S.activeChapter = mode === 'replace' ? 0 : Math.max(0, nextBook.chapters.length - incoming.length);
           syncChaptersToState();
-          /* Nhập xong phải THẤY ngay chương vừa nhập — bỏ lọc/tìm đang giữ */
+          
           S.chapterFilter = 'all';
           S.chapterQuery = '';
           say('Đã nhập ' + incoming.length + ' chương từ "' + job.file + '" vào dạng NHÁP · độc giả chưa thấy. Soát xong rồi xuất bản.', 'info');
@@ -4973,14 +4698,12 @@
       var eu = D.getElementById('eb-cover'); if (eu) eu.value = src;
       var ep = D.getElementById('eb-cover-preview');
       if (ep) ep.innerHTML = '<img class="cover lg" src="' + esc(src) + '" alt="Ảnh bìa xem trước">';
-      /* Tạo bộ đã báo riêng */
+      
       return writeRegistry(next).then(function () { say('Đã lưu ảnh bìa lên KV.'); });
     }).catch(fail);
   }
 
-  /* Dán nội dung thông minh vào #editor: giữ đậm/nghiêng/gạch chân/tiêu đề/đoạn văn
-     từ Word/Google Docs/HTML qua <template> trơ (chặn mọi script & onerror),
-     hoặc tải ảnh nếu dán ảnh từ clipboard. */
+  
   D.addEventListener('paste', function (e) {
     var t = e.target;
     var ed = t && t.closest ? t.closest('#editor') : null;
@@ -5023,30 +4746,29 @@
   D.addEventListener('focusin', function (e) {
     var gi = genreFieldOf(e.target);
     if (gi) {
-      fillGenreDatalist();   /* gợi ý luôn mới nhất */
-      genreSuggestToggle(gi, true);   /* vào ô là mở bảng (bấm chuột vào ô rỗng Chrome không bật datalist; gõ chữ thì đóng bảng bên dưới) */
+      fillGenreDatalist();   
+      genreSuggestToggle(gi, true);   
     }
     var ed = e.target && e.target.id === 'editor' ? e.target : null;
     if (!ed) return;
     try { if (D.execCommand) D.execCommand('defaultParagraphSeparator', false, 'p'); } catch (err) {}
     saveEditorSelection(); updateToolbarActiveState();
   });
-  /* ô Thể loại: gõ thì tô lại nút đang khớp (và đóng bảng — datalist lo phần gõ);
-     nút “Đề xuất” mở/đóng; nút trong bảng thêm/bỏ khỏi ô; “＋N khác” mở rộng hàng */
+  
   D.addEventListener('input', function (e) {
     var gi = genreFieldOf(e.target); if (!gi) return;
     var gb = genreSuggestBox(gi, false);
-    if (gb && gi.value.trim()) gb.dataset.show = '';   /* đang gõ ⇒ datalist lo, bảng đóng hẳn */
+    if (gb && gi.value.trim()) gb.dataset.show = '';   
     renderGenreSuggest(gi);
     if (gi.value.trim()) genreSuggestOpen(gi, false);
   });
   D.addEventListener('mousedown', function (e) {
     var sg = e.target && e.target.closest ? e.target.closest('.sg') : null;
-    if (sg) e.preventDefault();   /* giữ tiêu điểm trong ô (không nháy off) */
+    if (sg) e.preventDefault();   
   });
   D.addEventListener('click', function (e) {
     var t = e.target; if (!t || !t.closest) return;
-    /* đóng bảng gợi ý bằng nút × trong bảng */
+    
     var sd = t.closest('.sg .sgd');
     if (sd) {
       var di = D.getElementById(sd.closest('.sg').dataset.for); if (!di) return;
@@ -5067,7 +4789,7 @@
       renderGenreSuggest(xi); genreSuggestOpen(xi, true);
       return;
     }
-    /* gợi ý sửa chính tả (.sgf) phải xử lý TRƯỚC .sgc vì cùng mang data-g */
+    
     var fb = t.closest('.sg .sgf[data-from]');
     if (fb) {
       var fi = D.getElementById(fb.closest('.sg').dataset.for); if (!fi) return;
@@ -5086,7 +4808,7 @@
   });
   D.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    /* Ô Tìm trong bài: Escape dọn tìm và bỏ tô sáng */
+    
     if (e.target && e.target.dataset && e.target.dataset.role === 'chapter-find') {
       e.target.value = '';
       findInEditor(0);
@@ -5120,7 +4842,7 @@
   D.addEventListener('input', function (e) {
     var el = e.target;
     if (!el) return;
-    /* ô tìm của bảng gợi ý: vẽ lại bảng theo từ khoá, KHÔNG đóng bảng */
+    
     if (el.classList && el.classList.contains('sgq')) {
       var qi = D.getElementById(el.closest('.sg').dataset.for);
       if (qi) { renderGenreSuggest(qi); genreSuggestOpen(qi, true); }
@@ -5140,7 +4862,7 @@
     }
   }, true);
   D.addEventListener('keydown', function (e) {
-    /* Ctrl/Cmd+Enter = Xuất bản ngay (trên tab Chương, khi không có modal) */
+    
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       if (S.route === 'chuong' && D.getElementById('editor') && !S.modal && !S.paletteOpen) {
         e.preventDefault();
@@ -5148,7 +4870,7 @@
       }
       return;
     }
-    /* Ô Tìm trong bài: Enter = match kế, Shift+Enter = match trước */
+    
     if (e.target && e.target.dataset && e.target.dataset.role === 'chapter-find') {
       if (e.key !== 'Enter') return;
       e.preventDefault();
@@ -5156,7 +4878,7 @@
       return;
     }
     if (e.key !== 'Enter' || e.shiftKey) return;
-    /* Enter ở ô Tên chương ⇒ nhảy thẳng vào vùng soạn (đồng phím admin cũ) */
+    
     if (e.target && e.target.dataset && e.target.dataset.role === 'chapter-title') {
       e.preventDefault();
       var ted = D.getElementById('editor');
@@ -5176,13 +4898,12 @@
     }
   });
 
-  /* Ô tìm chương: cập nhật TẠI CHỖ danh sách (không redraw toàn trang) để
-     không mất focus / không rơi chữ đang gõ trong trình soạn. */
+  
   D.addEventListener('input', function (e) {
     var el = e.target;
     if (!el || !el.dataset) return;
     if (el.dataset.role === 'cover-url') {
-      /* Đường dẫn ảnh bìa (URL): xem trước trực tiếp khi gõ, không cần đợi lưu. */
+      
       var v = String(el.value || '').trim();
       var pv = D.getElementById(String(el.id || '').replace('-cover', '-cover-preview'));
       if (pv && v) pv.innerHTML = '<img class="cover lg" src="' + esc(v) + '" alt="Ảnh bìa xem trước">';
@@ -5207,7 +4928,7 @@
       S.chapterStatus = el.value;
       if (S.chapterStatus === 'scheduled' && !S.chapterAt) S.chapterAt = defaultScheduleLocalInput();
       DIRTY_CHAPTER = true;
-      /* redraw dựng lại <select> ⇒ trả focus để đổi trạng thái liên tiếp được */
+      
       var statusCap = captureFocusCap();
       redraw();
       restoreFocusCap(statusCap);
@@ -5223,15 +4944,13 @@
       }
     }
     else if (r === 'log-q') {
-      /* Tìm trong nhật ký: chạy ở 'change' (Enter / rời ô) để không dựng lại
-         cả trang sau từng phím — dựng lại sẽ cướp focus khỏi ô đang gõ. */
+      
       e.preventDefault(); e.stopPropagation();
       S.logQ = String(el.value || ''); S.logPage = 1;
       redraw();
     }
     else if (r === 'chapter-book') {
-      /* Đổi bộ qua ô chọn: đi CÙNG một đường với chip/nút “Chương” để lỗi tải
-         hiện đúng khung + Thử lại, không lặng lẽ quay về bộ cũ. */
+      
       e.preventDefault(); e.stopPropagation();
       openChapterBook(el.value, false);
     }
@@ -5246,8 +4965,7 @@
     }
   }, true);
 
-  /* CSP có script-src-attr 'none' nên KHÔNG dùng onerror inline. Ảnh bìa lỗi:
-     ẩn <img> để lộ chữ dự phòng (cover() luôn đặt sẵn .cv-fb bên dưới). */
+  
   D.addEventListener('error', function (e) {
     var im = e.target;
     if (!im || im.tagName !== 'IMG' || !im.getAttribute('data-cover')) return;
@@ -5259,24 +4977,20 @@
     if (im.parentNode) im.parentNode.replaceChild(out, im);
   }, true);
 
-  /* capture: chặn trước khi listener bubble của mockup chạy */
+  
   D.addEventListener('click', function (e) {
     var el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
     if (!el) return;
     var fn = REAL_CLICK[el.dataset.act];
     if (!fn) return;
-    /* Vòng 17b: overlay #seriesPage gắn listener RIÊNG ở chính nó và tự
-       stopPropagation. Nếu ta chặn ở capture với mọi data-act thì nút
-       “Lưu lựa chọn” trong overlay bị chặn luôn trước khi tới listener đó ⇒
-       bấm không có gì xảy ra. Chỉ nhường những act overlay thật sự xử lý. */
+    
     var OVERLAY = { 'series-close': 1, 'series-all': 1, 'series-none': 1 };
     if (el.closest('#seriesPage') && OVERLAY[el.dataset.act]) return;
     e.preventDefault(); e.stopPropagation();
     try { fn(el); } catch (err) { fail(err); }
   }, true);
 
-  /* Đóng/ẩn tab giữa hai lần autosave (550ms) ⇒ mất đoạn vừa gõ — ghi nháp
-     NGAY khi trang ẩn (snapshotLiveEditor tự no-op nếu chưa có gì đổi). */
+  
   function flushChapterDraftNow() {
     if (DIRTY_CHAPTER) { try { snapshotLiveEditor(); } catch (e) {} }
   }
@@ -5285,8 +4999,7 @@
     if (D.visibilityState === 'hidden') flushChapterDraftNow();
   });
 
-  /* Kéo-thả hàng đổi thứ tự (bổ trợ Alt+↑/↓) — delegation vì danh sách
-     dựng lại sau mỗi render */
+  
   var DRAG_FROM = -1;
   function dragRowOf(e) {
     var t = e.target;
@@ -5326,15 +5039,14 @@
     if (isNaN(to) || from === to) return;
     moveChapterTo(from, to);
   });
-  /* Bấm ngoài menu "Chèn" ⇒ tự đóng */
+  
   D.addEventListener('click', function (e) {
     var m = D.getElementById('insertMenu');
     if (!m || m.hidden) return;
     var wrap = e.target && e.target.closest ? e.target.closest('.ed-menu-wrap') : null;
     if (!wrap) closeInsertMenu();
   }, true);
-  /* Thả tệp ẢNH vào ô soạn ⇒ chèn như dán (lối phụ nút tải ảnh). Tệp có dải
-     "Files" — khác hẳn kéo-hàng, không đụng DRAG_FROM. */
+  
   D.addEventListener('dragover', function (e) {
     var ed = e.target && e.target.closest ? e.target.closest('#editor') : null;
     if (!ed) return;
@@ -5355,13 +5067,11 @@
     else say('Chỉ thả được tệp ảnh vào ô soạn.', 'warn');
   });
 
-  /* Alt+↑/↓ đổi thứ tự chương khi đứng trong danh sách (đồng phím admin cũ).
-     Chỉ chặn khi focus trong #chapterListBody — gõ trong ô soạn dính Alt+↑
-     sẽ không xoá nhầm thứ tự; Alt+↑/↓ trình duyệt không dùng nên không conflict. */
+  
   D.addEventListener('keydown', function (e) {
     if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-    if (e.repeat) return;   /* giữ phím = lặp keydown ⇒ mỗi lần 1 PUT KV, đốt quota */
+    if (e.repeat) return;   
     if (S.route !== 'chuong') return;
     var list = e.target && e.target.closest ? e.target.closest('#chapterListBody') : null;
     if (!list) return;
@@ -5372,7 +5082,7 @@
     realChapterMove(idx, e.key === 'ArrowUp' ? -1 : 1);
   });
 
-  /* ---------------- 8 · khởi động ---------------- */
+  
   function boot() {
     if (STARTED) return; STARTED = true;
     clearPrototypeSeed();
@@ -5383,9 +5093,7 @@
       regP.catch(function () {});
       apiCall('/api/whoami').then(function () {
         setConn('online');
-        /* LỖI ĐÃ SỬA: nhánh này (mở /admin khi đã lưu key — đường đi thường
-           ngày) thiếu phần đọc trạng thái mà realConnect() có ⇒ ba card đứng ở
-           "Đang đọc trạng thái…" mãi, không báo lỗi. */
+        
         apiCall('/api/health', { auth: false })
           .then(function (h) { applyHealth(h); redraw(); })
           .catch(function () {});

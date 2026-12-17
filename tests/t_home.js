@@ -394,7 +394,13 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
      đúng số của chương 2 đang là nháp, nên người viết tưởng nháp lọt ra ngoài
      web. Dữ liệu cũ chưa có lastChapter thì in “N chương” (một LƯỢNG). Ca có
      lastChapter nằm ở t_new_rail.js. */
-  if (!/^(Chương \d+|\d+ chương)$/.test(out.newRail.chap)) errors.push('Mới cập nhật: nhãn chương phải là “Chương N” hoặc “N chương”');
+  /* 01/12/2026: ngoại truyện/mở đầu in ĐẦU TIÊU ĐỀ (“Ngoại Truyện 6”), không
+     phải “Chương N” — chủ trang báo bản cũ gọi nhầm ngoại thành chương chính;
+     hợp đồng đầy đủ nằm ở t_new_rail.js (qua CZ.chapLabel). Dòng dưới đây chỉ
+     là lưới chặn nhanh ở trang chủ: chấp nhận “Chương N”, “N chương” hoặc đầu
+     tiêu đề không còn dấu “:” (bản đầy đủ “Ngoại Truyện 6: USA” rò ra rail là
+     lỗi). */
+  if (!/^(Chương \d+|\d+ chương)$/.test(out.newRail.chap) && !/^[^:]{1,40}$/.test(out.newRail.chap)) errors.push('Mới cập nhật: nhãn chương phải là “Chương N”, “N chương” hoặc đầu tiêu đề ngoại truyện (không chứa “:”)');
   if (/^Chương \d+$/.test(out.newRail.chap) && !LIB.some((b) => b.lastChapter)) errors.push('Mới cập nhật: mẫu chưa có lastChapter thì phải in “N chương”, không được đoán “Chương N”');
   if (out.newRail.flag !== 'Mới') errors.push('Mới cập nhật: thiếu cờ “MỚI”');
   if ($('#newSub')) errors.push('Mới cập nhật: phải bỏ nhãn đếm “N bộ · 1 nêu bật”');
