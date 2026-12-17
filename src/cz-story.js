@@ -419,8 +419,12 @@ import { rewriteImageSrcs } from './shared/static-images.js';
     if (g === 'extra') return sp.no ? 'S' + sp.no : 'S';
     return sp.no ? String(sp.no) : '';
   }
-  /* hàng không đánh số: “ghi chú” chứ không phải chương đánh số */
+  /* hàng không đánh số: “ghi chú” chứ không phải chương đánh số.
+     “Chương kết”/“Chương cuối” mang group 'chap' (parser) — quy về 'main' để
+     tiêu đề CHỮ TRẮN như mọi chương, không dính luật .cha.k-note .nm { --mut }
+     từng làm chúng xám như ghi chú. */
   function chapKindCls(sp) {
+    if (sp.group === 'chap') return 'main';
     return sp.group || (sp.no ? 'main' : 'note');
   }
   function chapTotal() {
@@ -529,7 +533,10 @@ import { rewriteImageSrcs } from './shared/static-images.js';
     if (!N || !CZ.API || (!force && key === ratingKey)) return;
     ratingKey = key; myStars = 0; var seq = ++ratingSeq;
     repaintRating();
-    CZ.myRating(SLUG).then(function(r){if(seq !== ratingSeq)return;myStars = r && r.ok ? Number(r.rating) || 0 : 0;repaintRating(r && r.ok ? '' : 'Không tải được đánh giá. Bạn vẫn chấm điểm được.');});
+    CZ.myRating(SLUG).then(function(r){if(seq !== ratingSeq)return;myStars = r && r.ok ? Number(r.rating) || 0 : 0;repaintRating(r && r.ok ? '' : 'Không tải được đánh giá. Bạn vẫn chấm điểm được.');})
+      /* 15/12/2026 — nốt chặn cuối: lời hứa này từ chối thì cũng phải vẽ lại,
+         không để im lặng (trước đây không có .catch). */
+      .catch(function(){if(seq !== ratingSeq)return;myStars = 0;repaintRating('Không tải được đánh giá. Bạn vẫn chấm điểm được.');});
   }
   function bindRating() {
     var buttons = $$('#shero [data-star]');
@@ -544,7 +551,13 @@ import { rewriteImageSrcs } from './shared/static-images.js';
       var old = myStars, seq = ++ratingSeq; ratingBusy = true;
       myStars = value;
       repaintRating('Đang lưu đánh giá…');
-      var result = await CZ.rate(SLUG,value);
+      /* 15/12/2026 — BỌC LỜI HỨA: trước đây `await CZ.rate(...)` trần truồng —
+         một lỗi đồng bộ trong đó (đúng bệnh hash31 chưa định nghĩa) làm lời hứa
+         TỪ CHỐI ngay, dòng `ratingBusy = false` bên dưới không bao giờ chạy ⇒
+         giao diện kẹt “Đang lưu đánh giá…” vĩnh viễn, không lỗi nào hiện ra.
+         Lỗi nào cũng phải rơi về nhánh “không lưu được” bên dưới. */
+      var result = null;
+      try { result = await CZ.rate(SLUG, value); } catch (e) { result = null; }
       ratingBusy = false;
       if (seq !== ratingSeq) return;      /* đã có cú bấm mới hơn ⇒ cú đó quyết định */
       myStars = result && result.ok ? value : old;

@@ -457,16 +457,25 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     }
     return id;
   }
+  /* 15/12/2026 — jpost cũng có hạn MỖI NHƯ jget (10 giây): trước đây fetch POST
+     không hẹn giờ nên máy chủ/treo mạng treo là lời hứa không bao giờ kết thúc —
+     giao diện kẹt “Đang lưu…” tới tận lúc trình duyệt tự bỏ (có thể hàng phút).
+     Mọi nơi gọi jpost đều là JSON nhỏ (view/vote/rate/rate-me/push-sub) — ảnh
+     báo cáo gửi qua fetch riêng nên không dính hạn này. Hết hạn ⇒ trả null, các
+     chỗ gọi tự hiển thị “không lưu được” như lỗi mạng bình thường. */
   function jpost(path, body, auth) {
     if (!API) return Promise.resolve(null);
     var h = { 'content-type': 'application/json' };
     if (auth) h.authorization = 'Bearer ' + auth;
+    var ctl = null, to = null;
+    if (w.AbortController) { ctl = new w.AbortController(); to = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 10000); }
     return fetch(API + path, {
       method: 'POST', headers: h, body: JSON.stringify(body || {}),
-      keepalive: true, cache: 'no-store'
+      keepalive: true, cache: 'no-store', signal: ctl ? ctl.signal : undefined
     }).then(function (r) {
+      if (to) clearTimeout(to);
       return r.json().catch(function () { return null; }).then(function (d) { return (r.ok && d) ? d : null; });
-    }).catch(function () { return null; });
+    }).catch(function () { if (to) clearTimeout(to); return null; });
   }
   function authToken() { try { return (w.CZ_AUTH && w.CZ_AUTH.token) ? (w.CZ_AUTH.token() || '') : ''; } catch (e) { return ''; } }
   /* 1 máy · 1 bộ · 1 ngày = 1 lượt đọc (phía máy và phía Worker đều khử trùng lặp) */
@@ -622,6 +631,20 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
      hai chờ — kết quả là gửi điểm ĐẦU (1 sao) thay vì điểm cuối (5 sao). Bài
      kiểm tests/t_giam_ghi.js bắt được đúng lỗi đó. Nay `slot.stars` luôn là
      điểm MỚI NHẤT, hẹn giờ bị đẩy lùi mỗi lần bấm, và chỉ gửi một lần. */
+  /* 15/12/2026 — hash31: băm chuỗi (token phiên) ra khoá localStorage ngắn để
+     khoá “ý định chấm” theo TÀI KHOẢN thay vì theo mã máy — cùng một điểm thì
+     khỏi gửi lại, kể cả khi đổi máy. BỆNH CỦA BẢN TRƯỚC: hàm này bị GỌI ở rate()
+     mà không hề được định nghĩa ⇒ người ĐANG ĐĂNG NHẬP bấm sao là
+     `ReferenceError: hash31 is not defined` ném ra ngay trong CZ.rate(), lời hứa
+     bị từ chối nên `ratingBusy` không bao giờ được bỏ ⇒ giao diện kẹt vĩnh viễn
+     ở “Đang lưu đánh giá…” trên cả điện thoại lẫn máy tính, và POST /api/rate
+     không bao giờ rời khỏi trình duyệt nên điểm không bao giờ lên máy chủ.
+     Khách không đăng nhập thì nhánh ba chấm không chạy nên bài kiểm cũ vẫn xanh. */
+  function hash31(s) {
+    var h = 0, str = String(s == null ? '' : s);
+    for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0;
+    return String(h >>> 0);
+  }
   var rateTimers = {};
   function rateFlush(slug) {
     var slot = rateTimers[slug];

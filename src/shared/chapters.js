@@ -30,8 +30,20 @@ function numOf(raw) {
   return romanToInt(t);
 }
 
-/* “Chương 12”, “Chap 3.5”, “Chapter iv”, “Hồi 2”, “Quyển 1”, “Tập 7”, “EP 9”… */
-const CHAP_NUM_RE = /^(?:chương|chuong|chap|chapter|quyển|quyen|khổ|kho|hồi|hoi|tập|tap|ep(?:isode)?)\b\s*[-–—.]?\s*(\d+(?:[.,]\d+)?|[ivxlcdm]+)\s*[:.\-–—]?\s*(.*)$/i;
+/* “Chương 12”, “Chap 3.5”, “Chapter iv”, “Hồi 2”, “Quyển 1”, “Tập 7”, “EP 9”…
+   \b sau nhóm La Mã là BẮT BUỘC: không có nó thì “Chương cuối” nuốt chữ “c”
+   thành La Mã c = 100 (no=100, nhãn “100” trên danh sách) thay vì nhận ra đây
+   là từ “cuối” không đánh số (CHAP_WORD_RE phía dưới). */
+const CHAP_NUM_RE = /^(?:chương|chuong|chap|chapter|quyển|quyen|khổ|kho|hồi|hoi|tập|tap|ep(?:isode)?)\b\s*[-–—.]?\s*(\d+(?:[.,]\d+)?|[ivxlcdm]+\b)\s*[:.\-–—]?\s*(.*)$/i;
+
+/* “Chương kết”, “Chương cuối”, “Chap cuoi” — TỪ “chương” đứng đầu KHÔNG kèm số.
+   Vẫn là CHƯƠNG (chương cuối cùng thường không đánh số), không phải ghi chú:
+   thiếu nhánh này thì fallback của trang truyện (`group || (no ? 'chap' :
+   'note')`) đẩy chúng vào nhóm “Ghi chú”, tiêu đề xám như ghi chú và “N chương”
+   không đếm (chủ trang báo 15/12: “một số truyện có chương kết mà ghi vậy thì
+   nó tính vô ghi chú”). CHỈ chạy khi CHAP_NUM_RE phía trên đã fail — “Chương
+   12” vẫn là số, “Chương 0” vẫn là mở đầu. */
+const CHAP_WORD_RE = /^(chương|chuong|chap|chapter)\b\s*[:.\-–—]?\s*(.*)$/i;
 
 /* Bốn loại phụ, TÁCH RIÊNG vì mục lục phải gom thành bốn nhóm khác nhau:
      ends    — lời kết / lời bạt / epilogue      → nhóm “Lời kết”
@@ -74,7 +86,9 @@ export function chapterKind(t) {
 }
 
 /* Nhóm để MỤC LỤC gom hàng: 'prologue' | 'author' | 'extra' | 'end' | ''
-   (rỗng = chương thường). `kind` giữ nguyên ba giá trị cũ để trang quản trị và
+   (rỗng = chương thường). Hàm này KHÔNG trả 'chap' — parseChapterTitle tự gán
+   'chap' cho tiêu đề từ-“chương” không có số (CHAP_WORD_RE, xem trên).
+   `kind` giữ nguyên ba giá trị cũ để trang quản trị và
    Worker đang dùng không phải sửa; đây chỉ là tầng hiển thị chi tiết hơn. */
 export function chapterGroup(t) {
   const full = String(t || '').replace(/\s+/g, ' ').trim();
@@ -87,13 +101,16 @@ export function chapterGroup(t) {
 }
 
 /* Phân tích tiêu đề chương →
-   { no, has, kind, name, full }
+   { no, has, kind, group, name, full }
    · no   : số chương bóc được (0 khi không có / không đọc được; “Chương 0” →
             no = 0 nhưng has = true — hai chuyện khác nhau, đừng gộp)
    · has  : tiêu đề CÓ ghi số tường minh hay không
    · kind : 'open' (lời mở đầu / giới thiệu nhân vật / chương 0 …)
           | 'extra' (ngoại truyện / phụ chương / epilogue …)
           | 'main'  (chương chính; số nguyên hoặc thập phân như 12.5)
+   · group: 'prologue' | 'author' | 'extra' | 'end' — hoặc 'chap' cho tiêu đề
+            “Chương …” KHÔNG có số (“Chương kết”, “Chương cuối”), hoặc '' cho
+            chương đánh số thường (cz-story tự gom chúng thành nhóm 'chap')
    · name : phần tên riêng còn lại sau số chương (hoặc toàn bộ tiêu đề)
    · full : tiêu đề nguyên gốc (đã chuẩn hoá khoảng trắng) */
 export function parseChapterTitle(title) {
@@ -133,6 +150,15 @@ export function parseChapterTitle(title) {
     const name = String(m[2] || '').trim() || full;
     const grp = chapterGroup(full) || (kind === 'open' ? 'prologue' : '');
     return { no, has: true, kind, group: grp, name, full };
+  }
+  /* “Chương kết” / “Chương cuối” — chương KHÔNG đánh số nhưng vẫn là CHƯƠNG
+     (xem CHAP_WORD_RE ở trên). Từ khoá phụ trong tên vẫn thắng: “Chương: Ngoại
+     truyện” ra group 'extra', “Chương Lời kết” ra 'end' — chỉ khi không có từ
+     khoá nào thì mới gán 'chap'. */
+  m = CHAP_WORD_RE.exec(full);
+  if (m) {
+    const name = (sep && String(m[2] || '').trim()) || full;
+    return { no: 0, has: false, kind: chapterKind(full), group: chapterGroup(full) || 'chap', name, full };
   }
   m = OPEN_RE.exec(full);
   if (m) {
@@ -188,6 +214,12 @@ export function suggestChapterTitle(chapters) {
   return 'Chương ' + nextMainChapterNo(chapters);
 }
 
+/* “Chương kết” / “Chương cuối” trong .txt — chương không số nhưng là chương
+   thật (cùng nhánh CHAP_WORD_RE của parseChapterTitle). KHÉP CHẶT hơn CHAP_WORD_RE
+   vì đầu vào là TỆP NỘI DUNG: sau từ “kết/cuối” chỉ được tới cuối dòng hoặc một
+   dấu ngăn có tên riêng — “Chương kết thúc bằng mưa…” (câu cảm xúc ≤90 ký tự)
+   không được tách oan thành chương mới. */
+const CHAP_TAIL_RE = /^(chương|chuong|chap|chapter)\s*(kết|ket|cuối|cuoi)(\s+cùng|\s+cuoi\s+cung)?([:.\-–—].*)?$/i;
 /* Dòng tiêu đề khi tách file .txt: “Chương X …” (kể cả “Hồi”, “Quyển”, số La
    Mã, số thập phân) + phần mở đầu/ngoại truyện; hoặc tiêu đề markdown (# …).
    Chỉ đếm tiêu đề MARKDOWN khi ngắn gọn, không phải mọi dòng ngắn. */
@@ -195,7 +227,7 @@ export function isChapterHeading(line) {
   const t = String(line || '').trim();
   if (!t || t.length > 90) return false;
   const bare = t.replace(/^#{1,3}\s+/, '');
-  if (CHAP_NUM_RE.test(bare) || EXTRA_RE.test(bare) || OPEN_RE.test(bare)) return true;
+  if (CHAP_NUM_RE.test(bare) || CHAP_TAIL_RE.test(bare) || EXTRA_RE.test(bare) || OPEN_RE.test(bare)) return true;
   return /^#{1,3}\s+\S/.test(t) && t.length <= 60;
 }
 
