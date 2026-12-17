@@ -228,6 +228,28 @@ ok(flat.indexOf('mask-composite') < 0, 'bản build còn mask-composite — kỹ
 ok(/#toTop:before\{content:"\\2191"/.test(BUILT) || BUILT.indexOf('#toTop::before') >= 0,
   'BẢN BUILD RƠI MẤT MŨI TÊN ↑ của #toTop — đây chính là lỗi làm nút thành hộp rỗng, minifier đổi ::before thành :before nên phải soi cả hai dạng');
 
+/* ============ 7b. trạng thái NGHỈ của animation dưới reduce ============ */
+/* Luật reduce của repo tắt animation bằng none (khối Quiet motion ghi đè luật
+   .001ms đầu tệp) nên phần tử rơi về style GỐC: entrance nào để opacity:0 ở
+   gốc thì người bật “giảm chuyển động” mất hẳn nội dung — My Space từng trắng
+   ô tủ/ô truyện. Bắt buộc: gốc phải là trạng thái THẤY ĐƯỢC, keyframe from-loại
+   lo phần ẩn, fill both giữ --space-delay (forwards từng để hở gốc thấy nháy). */
+['.space-shelf', '.space-book-cell'].forEach((sel) => {
+  const hit = R.filter((r) => r.sel === sel && /animation:/.test(r.body));
+  ok(hit.length >= 1, 'thiếu luật ' + sel + ' có animation trong src/cz.css');
+  hit.forEach((r) => {
+    ok(!/opacity:\s*0(?:;|\s|$)/.test(r.body),
+      sel + ' không được opacity:0 ở style gốc — reduce tắt animation là mất nội dung vĩnh viễn: ' + r.body.slice(0, 100));
+    ok(/\bboth\b/.test(r.body),
+      sel + ' phải fill both để giữ --space-delay trước khi vào: ' + r.body.slice(0, 100));
+  });
+});
+/* sheen của khung chờ phải bị TẮT hẳn dưới reduce — không thì gradient .1 đứng
+   yên thành sọc chéo trên mọi khối chờ (xem luật mới sau @keyframes shimmer). */
+ok(R.some((r) => r.sel === '.skel::before, .skcard .skth::before, .skcard .skl::before, .rskel::before'
+  && /display:\s*none/.test(r.body) && /prefers-reduced-motion/.test(r.ctx)),
+  'luật reduce phải display:none lớp sheen khung chờ — animation:none để lại sọc trắng đóng băng');
+
 /* ============ 8. hành vi thật trong jsdom ============ */
 async function behaviour() {
   const p = page('index.html', { fetch: dataFetch(), url: 'https://ssochuz.pages.dev/' });

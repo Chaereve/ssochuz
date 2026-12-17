@@ -127,6 +127,10 @@ ok(/\.skel, \.skcard \.skth, \.skcard \.skl, \.rskel \{[^}]*background-color: va
   'nền khung chờ phải là --surf3 (1,33:1 trên --bg), không phải --surf2 (1,17:1 — chìm quá)');
 ok(/body\[data-rd\] \.rskel \{ background-color: color-mix\(in srgb, var\(--rd-tx\) 6%, var\(--rd-surf2\)\); \}/.test(RCSS),
   'trang đọc phải pha nền khung chờ từ token đọc (6% --rd-tx vào --rd-surf2) cho đúng tông trung tính');
+/* sheen dưới reduce phải BIẾN MẤT: animation:none để nguyên gradient .1 thành
+   sọc trắng đứng yên giữa khối chờ (chú thích §5 chỉ nói "shimmer bị tắt"). */
+ok(/@media \(prefers-reduced-motion: reduce\) \{\s*\.skel::before, \.skcard \.skth::before, \.skcard \.skl::before, \.rskel::before \{ display: none; \}/.test(CSS),
+  'luật reduce phải display:none bốn lớp sheen của khung chờ — không thì dải sáng .1 đóng băng trên mọi khối chờ');
 
 (async () => {
   const SLOW = 700;
