@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://ssochuz.pages.dev/ssochuz.png">
   <!-- N13: bỏ preconnect Firestore — không còn đọc thẳng Firestore từ máy khách -->
-<link rel="stylesheet" href="/cz.css?v=20261215c1">
+<link rel="stylesheet" href="/cz.css?v=20261215c3">
 </head>
 <body class="hpage">
 
@@ -46,6 +46,9 @@
         <section id="resumeSec" class="home-personal" hidden aria-labelledby="resumeTitle">
           <div id="resumeRail" class="personal-rail" aria-live="polite"></div>
         </section>
+        <!-- khung chờ: hiện từ lúc script nạp tới khi lịch sử đọc quyết định xong
+             (Đọc tiếp hay “Bắt đầu từ đâu?”) — src/cz-home.js dựng bằng CZ.skel -->
+        <div id="resumeSk" class="home-personal" hidden aria-hidden="true"></div>
         <!-- chưa đọc gì: chỗ này thành “bắt đầu từ đâu” (src/cz-home.js dựng) -->
         <div id="starterBox" class="starter" hidden></div>
       </div>
@@ -218,7 +221,7 @@
 <script src="/cz-auth.js?v=20261201a1"></script>
 <script src="/cz-personal.js?v=20261013notif1"></script>
 <script src="/cz-hero.js?v=20261029perf1"></script>
-<script src="/cz-home.js?v=20261212f1"></script>
+<script src="/cz-home.js?v=20261215f1"></script>
 <!-- Lịch ra chương: tách khỏi cz-home.js 06/12/2026 (tệp cũ chạm 99% trần).
      Phải nạp NGAY SAU cz-home.js: cz-home.js gọi CZ.renderSched khi có lịch. -->
 <script src="/cz-sched.js?v=20261206s1"></script>

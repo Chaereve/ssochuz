@@ -81,7 +81,23 @@
    (quy group 'chap' về lớp k-main), worker/cms.js (import giữ nguyên “Chương
    kết”) và bản copy trong admin-real.js. Đổi ?v= cz-app.js + cz-story.js +
    CZ_SW_VER. */
-var CZ_SW_VER = '20261215a3';
+/* 15/12/2026 (lần 4 — tinh chỉnh motion/skeleton cho “giảm chuyển động” chuẩn):
+   (a) My Space để opacity:0 ở style gốc của .space-shelf/.space-book-cell và
+   animation bị reduce tắt bằng none ⇒ người bật giảm chuyển động thấy ô tủ và
+   ô truyện MẤT vĩnh viễn (style gốc = vô hình). Nay gốc thấy được, keyframe
+   from-loại lo phần ẩn, fill both giữ --space-delay. (b) sheen của khung chờ
+   cũng rơi về gradient .1 nguyên bản khi reduce tắt animation → sọc chéo đứng
+   yên trên mọi khối chờ; nay display:none đúng như luật forced-colors. Khoá bằng
+   t_motion_ui (7b) + t_skeleton. Đổi ?v= cz.css + cz-reader.css (luật bằng nhau
+   của t_css_split) + CZ_SW_VER. */
+/* 15/12/2026 (lần 5 — đầu trang chủ “lúc chưa hiện lịch sử đọc”): khối Đọc tiếp
+   từng trơ đầu mục trên khoảng trắng từ lúc HTML tới khi registry về, và người
+   đang đồng bộ tài khoản còn bị thấy “Bắt đầu từ đâu?” (sai thông điệp) rồi mới
+   đổi lại “Đọc tiếp”. Nay có khung chờ riêng #resumeSk (CZ.skel(3,'prsk'), đúng
+   hình .personal-card) dựng ngay lúc script nạp; nhánh loading giữ nguyên đầu
+   mục “Đọc tiếp” + khung chờ, starter chỉ ra khi SẴN mà không có gì. Đổi ?v=
+   cz-home.js + cz.css + cz-reader.css (bằng nhau) + CZ_SW_VER. */
+var CZ_SW_VER = '20261215a5';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -110,12 +126,12 @@ var PRECACHE = [
   '/profile',
   '/cz-space.js?v=20261012n',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261215c1',
+  '/cz.css?v=20261215c3',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261215c1',
+  '/cz-reader.css?v=20261215c3',
   '/cz-app.js?v=20261215b1',
-  '/cz-home.js?v=20261212f1',
+  '/cz-home.js?v=20261215f1',
   '/cz-sched.js?v=20261206s1',
   '/cz-story.js?v=20261215b1',
   '/cz-people.js?v=20261215p1',

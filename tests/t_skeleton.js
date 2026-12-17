@@ -127,6 +127,10 @@ ok(/\.skel, \.skcard \.skth, \.skcard \.skl, \.rskel \{[^}]*background-color: va
   'nền khung chờ phải là --surf3 (1,33:1 trên --bg), không phải --surf2 (1,17:1 — chìm quá)');
 ok(/body\[data-rd\] \.rskel \{ background-color: color-mix\(in srgb, var\(--rd-tx\) 6%, var\(--rd-surf2\)\); \}/.test(RCSS),
   'trang đọc phải pha nền khung chờ từ token đọc (6% --rd-tx vào --rd-surf2) cho đúng tông trung tính');
+/* sheen dưới reduce phải BIẾN MẤT: animation:none để nguyên gradient .1 thành
+   sọc trắng đứng yên giữa khối chờ (chú thích §5 chỉ nói "shimmer bị tắt"). */
+ok(/@media \(prefers-reduced-motion: reduce\) \{\s*\.skel::before, \.skcard \.skth::before, \.skcard \.skl::before, \.rskel::before \{ display: none; \}/.test(CSS),
+  'luật reduce phải display:none bốn lớp sheen của khung chờ — không thì dải sáng .1 đóng băng trên mọi khối chờ');
 
 (async () => {
   const SLOW = 700;
@@ -205,8 +209,24 @@ ok(/body\[data-rd\] \.rskel \{ background-color: color-mix\(in srgb, var\(--rd-t
     const d = p.win.document;
     ok(!!d.querySelector('.hsk-hero'), 'trang chủ: hero phải có khung chờ .hsk-hero lúc chưa có dữ liệu');
     ok(d.querySelectorAll('.skcard').length > 0, 'trang chủ: các ray phải có khung chờ');
+    /* khối Đọc tiếp phải có khung chờ RIÊNG từ lúc script nạp tới khi lịch sử
+       quyết định — trước đây đoạn này trơ: đầu mục “Đọc tiếp” trên khoảng
+       trắng, và người đang đồng bộ tài khoản còn bị thấy “Bắt đầu từ đâu?”
+       lúc lịch sử chưa về (sai thông điệp rồi lại phải đổi ngược). */
+    const rsk = d.querySelector('#resumeSk');
+    ok(!!rsk && !rsk.hidden, 'trang chủ: #resumeSk phải hiện khung chờ Đọc tiếp lúc chưa có quyết định');
+    ok(!!rsk && rsk.querySelectorAll('.skcard.prsk').length === 3,
+      'trang chủ: khung chờ Đọc tiếp phải là 3 thẻ .skcard.prsk đúng hình personal-card — thấy '
+      + (rsk ? rsk.querySelectorAll('.skcard.prsk').length : -1));
+    ok((d.querySelector('#resumeTitle').textContent || '').trim() === 'Đọc tiếp',
+      'trang chủ: lúc chưa quyết định đầu mục phải giữ “Đọc tiếp” — thấy '
+      + JSON.stringify((d.querySelector('#resumeTitle').textContent || '').trim()));
     await wait(3200);
     ok(d.querySelectorAll('#grid .card').length > 0, 'trang chủ: dữ liệu về phải vẽ thẻ thật vào #grid');
+    ok(!!d.querySelector('#resumeSk') && d.querySelector('#resumeSk').hidden,
+      'trang chủ: hết chờ thì #resumeSk phải ẩn');
+    ok(!d.querySelector('#starterBox').hidden || !d.querySelector('#resumeSec').hidden,
+      'trang chủ: sau khi quyết định phải có starter hoặc ray Đọc tiếp hiển thị');
     ok(p.errors.length === 0,
       'trang chủ không được ném lỗi JS (đợt này từng chết vì `var card = one;` tham chiếu biến của hàm khác) — thấy: '
       + p.errors.slice(0, 2).join(' | '));

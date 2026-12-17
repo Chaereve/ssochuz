@@ -1696,6 +1696,14 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
     transparent 60%, transparent 100%);
   animation: shimmer 1.2s linear infinite; }
 @keyframes shimmer{ from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+/* Giảm chuyển động: dải sheen phải BIẾN MẤT chứ không đứng yên giữa khối.
+   Luật reduce tắt animation bằng none nên pseudo-element rơi về style gốc — mà
+   style gốc CHÍNH là gradient rgba(255,255,255,.1) → một sọc chéo đóng băng trên
+   mọi khối chờ (chú thích §5 bên trên nói "chỉ còn đúng màu nền" thì bản thân
+   pseudo cũng phải tắt theo — đúng cách luật forced-colors bên dưới đã làm). */
+@media (prefers-reduced-motion: reduce) {
+  .skel::before, .skcard .skth::before, .skcard .skl::before, .rskel::before { display: none; }
+}
 .card .th.noimg { background: linear-gradient(160deg, var(--surf3), var(--surf2)); }
 .card .th.noimg::after { content: "ssochuz"; position: absolute; inset: 0; display: grid; place-items: center;
   font: 800 10.5px/1 var(--font); letter-spacing: .22em; text-transform: uppercase; color: var(--mut); }
@@ -3469,7 +3477,11 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .icon-btn { display: grid; place-items: center; width: 29px; height: 29px; border: 1px solid var(--bd); border-radius: 9px; color: var(--acc); font-size: 20px; line-height: 1; transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease); }
 .icon-btn:hover { border-color: var(--acc); background: var(--acc-soft); transform: rotate(90deg); }
 .space-shelf-list { display: flex; flex-direction: column; gap: 5px; margin: 12px 0 0; }
-.space-shelf { position: relative; display: grid; grid-template-columns: 27px minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; gap: 3px 9px; min-height: 62px; padding: 10px 10px; border: 1px solid transparent; border-radius: 12px; background: transparent; text-align: left; opacity: 0; animation: spaceShelfIn .42s var(--ease-out) var(--space-delay, 0ms) forwards; transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), transform var(--t) var(--ease); }
+/* opacity:0 ở style gốc + animation bị reduce tắt = THẺ MẤT VĨNH VIỄN (My Space
+   của người bật “giảm chuyển động” từng trắng trơn — ô tủ và ô truyện không hiện).
+   Gốc phải là trạng thái THẤY ĐƯỢC: keyframe from-loại lo phần ẩn, fill both giữ
+   --space-delay trước khi vào (forwards từng để hở gốc, nay both che luôn). */
+.space-shelf { position: relative; display: grid; grid-template-columns: 27px minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; gap: 3px 9px; min-height: 62px; padding: 10px 10px; border: 1px solid transparent; border-radius: 12px; background: transparent; text-align: left; animation: spaceShelfIn .42s var(--ease-out) var(--space-delay, 0ms) both; transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), transform var(--t) var(--ease); }
 .space-shelf:hover { transform: translateX(3px); border-color: var(--bd); background: color-mix(in srgb, var(--surf) 78%, transparent); }
 .space-shelf.on { border-color: color-mix(in srgb, var(--acc) 32%, var(--bd)); background: color-mix(in srgb, var(--acc) 8%, var(--surf)); }
 .space-shelf-icon { display: grid; place-items: center; width: 27px; height: 27px; grid-row: 1 / span 2; border-radius: 8px; color: var(--mut); background: var(--surf2); }
@@ -3490,7 +3502,8 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .space-empty-mark { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 14px; border: 1px solid color-mix(in srgb, var(--acc) 30%, var(--bd)); border-radius: 50%; color: var(--acc); }
 .shelf-empty-panel h3 { font-size: 19px; }
 .space-public-shelves .space-panel { margin: 0 0 18px; }
-.space-book-cell { min-width: 0; opacity: 0; animation: spaceCardIn .5s var(--ease-out) var(--space-delay, 0ms) forwards; }
+/* cùng lý do với .space-shelf bên trên: gốc phải thấy được để reduce không mất thẻ */
+.space-book-cell { min-width: 0; animation: spaceCardIn .5s var(--ease-out) var(--space-delay, 0ms) both; }
 @keyframes spaceCardIn{ from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .space-page .space-book-cell > .card { transition: transform var(--t) var(--ease), opacity var(--t-fast) var(--ease); }
 .space-page .space-book-cell > .card:hover, .space-page .space-book-cell > .card:focus-visible { transform: translateY(-4px) !important; }
@@ -3838,6 +3851,13 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
    ========================================================================== */
 /* ===================== KHÔNG GIAN CÁ NHÂN TRANG CHỦ ===================== */
 .personal-rail { display: flex; gap: 14px; overflow-x: auto; padding: 2px 2px 12px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+/* khung chờ của ray “Đọc tiếp” (CZ.skel(3, 'prsk')) — đúng hình .personal-card:
+   bìa 80×112 bên trái, khối chữ bên phải, cùng padding/viền/bo nên dữ liệu về
+   thế chỗ không nhảy cột (theo tiền lệ .psk của lưới người). */
+.personal-rail .skcard.prsk { display: grid; grid-template-columns: 80px minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; gap: 12px; flex: 0 0 min(310px, 86vw); min-width: 0; padding: 10px; border: 1px solid var(--bd); border-radius: var(--r-lg); background: var(--surf); scroll-snap-align: start; }
+.personal-rail .skcard.prsk .skth { grid-row: 1 / span 2; width: 80px; height: 112px; aspect-ratio: auto; margin-top: 0; }
+.personal-rail .skcard.prsk .skl { margin-top: 0; align-self: end; }
+.personal-rail .skcard.prsk .skl.short { align-self: start; }
 .personal-card { display: flex; flex: 0 0 min(310px, 86vw); min-width: 0; gap: 12px; padding: 10px; border: 1px solid var(--bd); border-radius: var(--r-lg); background: var(--surf); scroll-snap-align: start; }
 .personal-cover { position: relative; display: grid; place-items: center; width: 80px; height: 112px; flex: 0 0 auto; overflow: hidden; border-radius: var(--r); background: var(--surf2); }
 .personal-cover img { width: 100%; height: 100%; object-fit: cover; }
