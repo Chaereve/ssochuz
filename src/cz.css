@@ -3851,6 +3851,13 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
    ========================================================================== */
 /* ===================== KHÔNG GIAN CÁ NHÂN TRANG CHỦ ===================== */
 .personal-rail { display: flex; gap: 14px; overflow-x: auto; padding: 2px 2px 12px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+/* khung chờ của ray “Đọc tiếp” (CZ.skel(3, 'prsk')) — đúng hình .personal-card:
+   bìa 80×112 bên trái, khối chữ bên phải, cùng padding/viền/bo nên dữ liệu về
+   thế chỗ không nhảy cột (theo tiền lệ .psk của lưới người). */
+.personal-rail .skcard.prsk { display: grid; grid-template-columns: 80px minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; gap: 12px; flex: 0 0 min(310px, 86vw); min-width: 0; padding: 10px; border: 1px solid var(--bd); border-radius: var(--r-lg); background: var(--surf); scroll-snap-align: start; }
+.personal-rail .skcard.prsk .skth { grid-row: 1 / span 2; width: 80px; height: 112px; aspect-ratio: auto; margin-top: 0; }
+.personal-rail .skcard.prsk .skl { margin-top: 0; align-self: end; }
+.personal-rail .skcard.prsk .skl.short { align-self: start; }
 .personal-card { display: flex; flex: 0 0 min(310px, 86vw); min-width: 0; gap: 12px; padding: 10px; border: 1px solid var(--bd); border-radius: var(--r-lg); background: var(--surf); scroll-snap-align: start; }
 .personal-cover { position: relative; display: grid; place-items: center; width: 80px; height: 112px; flex: 0 0 auto; overflow: hidden; border-radius: var(--r); background: var(--surf2); }
 .personal-cover img { width: 100%; height: 100%; object-fit: cover; }

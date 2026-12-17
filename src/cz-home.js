@@ -237,12 +237,30 @@
       '<div class="personal-card-actions"><a class="btn primary sm" href="' + esc(href) + '" aria-label="' + esc(ctaLabel) + '">' + esc(cta) + '</a>' +
       CZ.followBtn(n, 'personal-follow') + '</div></div></article>';
   }
+  /* Khung chờ RIÊNG của khối Đọc tiếp: hiện từ lúc script nạp tới khi có quyết
+     định thật (lịch sử về hay “Bắt đầu từ đâu?”). Trước đây đoạn này trơ đầu
+     mục “Đọc tiếp” trên khoảng trắng, và người đang đồng bộ tài khoản còn bị thấy
+     “Bắt đầu từ đâu?” lúc lịch sử chưa về — sai thông điệp, rồi lại phải đổi
+     ngược lại. Cùng từ vựng với các khối khác: CZ.skel + biến thể .prsk (đúng
+     hình .personal-card, xem cz.css). */
+  function resumeSkeleton(show) {
+    var sk = $('#resumeSk');
+    if (!sk) return;
+    if (show) {
+      if (!sk.childElementCount) sk.innerHTML = '<div class="personal-rail">' + CZ.skel(3, 'prsk') + '</div>';
+      sk.hidden = false;
+    } else {
+      sk.hidden = true;
+    }
+  }
   /* Ô “Đọc tiếp”: gộp chung truyện đang đọc dở và truyện theo dõi có chương mới
-     vào một dải duy nhất; rỗng hoàn toàn thì đổi thành “Bắt đầu từ đâu?”. */
-  function setPersonalParts(hasItems, showStarter) {
+     vào một dải duy nhất; rỗng hoàn toàn thì đổi thành “Bắt đầu từ đâu?”;
+     loading = khung chờ (tham số thứ ba). */
+  function setPersonalParts(hasItems, showStarter, loading) {
     var r = $('#resumeSec'), st = $('#starterBox');
     if (r) r.hidden = !hasItems;
     if (st) { st.hidden = !showStarter; if (showStarter) renderStarter(); }
+    resumeSkeleton(!!loading);
     var dt = $('#doc-tiep');
     if (dt) dt.classList.toggle('is-starter', !!showStarter);
     var t = $('#resumeTitle'), a = $('#doc-tiep .sechead a.btm');
@@ -280,6 +298,10 @@
           '<b>' + esc(x.n.title) + '</b><span class="s-m">' + esc(CZ.countText(x.n)) + '</span></span></a>';
       }).join('');
   }
+  /* hiện khung chờ NGAY khi script nạp (trước cả registry) — cùng nhịp với
+     homeSkel() ở dưới: trang không bao giờ có đoạn đầu mục “Đọc tiếp” trơ
+     trên khoảng trắng */
+  resumeSkeleton(true);
   function renderPersonalBlocks() {
     var service = window.CZPersonal;
     var resumeSection = $('#resumeSec');
@@ -288,9 +310,12 @@
     var requestId = ++personalRenderId;
     var mode = service.mode();
     var resumeRail = $('#resumeRail');
-    /* Đang đồng bộ / lỗi: ô vẫn phải có nội dung — hiện “bắt đầu từ đâu” thay vì
-       một ô trống chỉ có cái nhãn (vừa xấu vừa làm trang nhảy khi dữ liệu về). */
-    if (mode === 'loading' || mode === 'error') { setPersonalParts(false, true); return; }
+    /* Đang đồng bộ: giữ KHUNG CHỜ (đầu mục “Đọc tiếp” đúng với thứ sẽ hiện) —
+       không được phơi “Bắt đầu từ đâu?” cho người đang có lịch sử, rồi lại đổi
+       ngược khi server về. Lỗi: vẫn hiện “bắt đầu từ đâu” — đó là nội dung thật
+       còn dùng được, hơn một ô trống chỉ có cái nhãn. */
+    if (mode === 'loading') { setPersonalParts(false, false, true); return; }
+    if (mode === 'error') { setPersonalParts(false, true); return; }
     var library = CZ.lib();
     var known = Object.create(null);
     library.forEach(function (story) { known[story.slug] = story; });
