@@ -4053,15 +4053,16 @@ html::-webkit-scrollbar-thumb { background: var(--bd2); border-radius: 99px; }
 .hrail .hr:hover .hr-tt, .rkRail .hr:hover .hr-tt { color: var(--acc); }
 .hrail .ntm, .rkRail .ntm { display: block; margin-top: 1px; }
 /* rail BXH: số rose góc bìa + 18+ (phân loại) — không chip chương */
-.rkNum { position: absolute; top: 8px; left: 8px; z-index: 4; font-style: normal;
-  display: grid; place-items: center; width: 30px; height: 30px; box-sizing: border-box;
-  border: 1px solid rgba(255,255,255,.28); border-radius: 5px;
-  background: rgba(18,15,12,.84); color: var(--txt); backdrop-filter: blur(6px);
-  font-family: var(--font-mono); font-size: 13px; font-weight: 750; line-height: 1;
-  font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
-.rkNum--1 { color: #f1d58a; border-color: rgba(241,213,138,.62); background: rgba(52,39,16,.92); }
-.rkNum--2 { color: #e3e7ec; border-color: rgba(227,231,236,.52); background: rgba(36,40,46,.92); }
-.rkNum--3 { color: #e5b08b; border-color: rgba(229,176,139,.52); background: rgba(55,34,23,.92); }
+.rkNum { position: absolute; top: 8px; left: 8px; z-index: 4;
+  display: grid; place-items: center; min-width: 36px; height: 30px; padding: 0 5px; box-sizing: border-box;
+  border: 1px solid var(--bd2); border-radius: 5px;
+  background: color-mix(in srgb, var(--bg) 90%, transparent); color: var(--txt); backdrop-filter: blur(6px);
+  font-family: var(--font-mono); font-size: 13px; font-weight: 800; line-height: 1;
+  font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+.rkNum--1 { color: var(--on-acc); background: var(--acc); border-color: var(--acc); font-size: 14px; }
+.rkNum--2, .rkNum--3 { color: var(--acc); border-color: color-mix(in srgb, var(--acc) 66%, var(--bd));
+  background: color-mix(in srgb, var(--bg) 82%, var(--acc)); }
+.rkNum--3 { border-color: color-mix(in srgb, var(--acc) 42%, var(--bd)); }
 .rkRail .ntm { font-size: 12px; }
 .rkRail .ntm b { color: var(--txt); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .hr18 { position: absolute; right: 8px; top: 8px; bottom: auto; z-index: 3;
