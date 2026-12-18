@@ -38,10 +38,11 @@ const items={}; reg.lib.slice(0,5).forEach((n,i)=>items[n.slug]={views:100-i*5,v
  for(const width of [1440,768,390,320]) {
   await page.setViewportSize({width,height:1000});
   await page.goto(BASE+'/');
-  await page.waitForSelector('#rank .rank');
+  await page.click('#tab-rank');
+  await page.waitForSelector('#rank .hr');
   for(const mode of ['views','votes']) for(const period of ['month','all']) {
    await page.click('[data-mode="'+mode+'"]');await page.click('#rankTabs [data-k="'+period+'"]');
-   assert.equal(await page.locator('#rank .rank').count(),5);
+   assert.equal(await page.locator('#rank .hr').count(),5);
   }
   /* r120: “Đáng xem” là dải riêng ngay dưới Ranking → vẫn tối đa 5 dòng. */
   assert.equal(await page.locator('#worthRail .wrank').count(),5);
@@ -67,8 +68,8 @@ const items={}; reg.lib.slice(0,5).forEach((n,i)=>items[n.slug]={views:100-i*5,v
   }
   console.log('Browser layout '+width+'px: Ranking (6 modes), ratings rail, full synopsis, people and admin gate passed');
  }
- await page.emulateMedia({reducedMotion:'reduce'});await page.goto(BASE+'/');await page.waitForSelector('#rank .rank');
- assert.equal(await page.locator('#rank .rank').first().evaluate(e=>getComputedStyle(e).animationName),'none');
+ await page.emulateMedia({reducedMotion:'reduce'});await page.goto(BASE+'/');await page.click('#tab-rank');await page.waitForSelector('#rank .hr');
+ assert.equal(await page.locator('#rank .hr').first().evaluate(e=>getComputedStyle(e).animationName),'none');
  assert.deepEqual(errors,[]);await context.close();
  } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -122,7 +122,7 @@
    tuyệt đối “— HH:MM dd/MM/yyyy”. Mã ở cz-home.js, luật .nmeta .b18 ở
    cz.css. Đổi ?v=: cz-home f2→f3, cz.css + cz-reader.css c6→c7 (bằng nhau);
    CZ_SW_VER a8→a9. */
-var CZ_SW_VER = '20261215a9';
+var CZ_SW_VER = '20261215a10';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -150,12 +150,12 @@ var PRECACHE = [
   '/profile',
   '/cz-space.js?v=20261215n',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261215c7',
+  '/cz.css?v=20261215c8',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261215c7',
+  '/cz-reader.css?v=20261215c8',
   '/cz-app.js?v=20261215b3',
-  '/cz-home.js?v=20261215f3',
+  '/cz-home.js?v=20261215f4',
   '/cz-sched.js?v=20261206s1',
   '/cz-story.js?v=20261215b2',
   '/cz-people.js?v=20261215p1',

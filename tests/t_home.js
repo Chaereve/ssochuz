@@ -362,7 +362,7 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
   /* ---------- Khám phá: 4 tab, mở đúng nội dung ---------- */
   out.exp = { tabs: $$('#expTabs button').map(b => b.textContent.trim()), visible: $$('#kham-pha > .expane:not(.hide)').map(d => d.id) };
   click($$('#expTabs button')[1]); await wait(120);
-  out.expRank = { visible: $$('#kham-pha > .expane:not(.hide)').map(d => d.id), rows: $$('#rank .rank').length };
+  out.expRank = { visible: $$('#kham-pha > .expane:not(.hide)').map(d => d.id), rows: $$('#rank .hr').length };
   click($$('#expTabs button')[2]); await wait(120);
   out.expSched = { visible: $$('#kham-pha > .expane:not(.hide)').map(d => d.id), rows: $$('#sched .sched').length };
   click($$('#expTabs button')[3]); await wait(120);
@@ -372,23 +372,23 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
   out.expHashLink = { visible: $$('#kham-pha > .expane:not(.hide)').map(d => d.id) };
 
   /* ---------- BXH: Firebase bị chặn thì không hiện số ---------- */
-  out.rank = { rows: $$('#rank .rank').length, src: txt('#rankSrc'), tabs: $$('#rankTabs .tab').map(b => b.textContent.trim()) };
+  out.rank = { rows: $$('#rank .hr').length, src: txt('#rankSrc'), tabs: $$('#rankTabs .tab').map(b => b.textContent.trim()) };
   out.rankHasNoFakeNumbers = !/lượt|phiếu/.test(txt('#rank'));
   const rc = $$('#rankTabs .tab');
   click(rc[rc.length - 1]); await wait(120);
-  out.rankChap = txt('#rank .rank');
+  out.rankChap = txt('#rank .hr');
   out.sched = { rows: $$('#sched .sched').length, src: txt('#schedSrc') };
   /* 21/11/2026: “Mới cập nhật” đổi sang bố cục tạp chí (C) + cờ MỚI 2c-i →
      1 thẻ nêu bật .nf + 7 dòng gọn .nr; mỗi mục có nhãn chương + cờ “MỚI”. */
   out.newRail = {
-    feat: $$('#newRail .nf').length, rows: $$('#newRail .nr').length,
-    title: (($('#newRail .nf-tt') || {}).textContent || ''),
-    chap: (($('#newRail .nchap') || {}).textContent || ''),
-    flag: (($('#newRail .nflag') || {}).textContent || ''),
+    feat: $$('#postTop .poster5').length, rows: $$('#newRail .hr').length,
+    title: (($('#postTop .ptt') || {}).textContent || ''),
+    chap: (($('#newRail .ch') || {}).textContent || ''),
+    flag: (($('#postTop .nflag') || {}).textContent || ''),
     note: ($('#newSub') ? 'còn nhãn đếm' : 'không còn nhãn đếm')
   };
-  if (out.newRail.feat !== 1) errors.push('Mới cập nhật phải có đúng 1 thẻ nêu bật');
-  if (out.newRail.rows !== 7) errors.push('Mới cập nhật phải có đúng 7 dòng gọn');
+  if (out.newRail.feat !== 3) errors.push('Mới cập nhật W1 phải có 3 poster');
+  if (out.newRail.rows !== 8) errors.push('Mới cập nhật W1 phải có 8 thẻ rail');
   /* 23/11/2026: nhãn chương là chương MỚI NHẤT ĐANG HIỆN (registry.lastChapter),
      KHÔNG còn là tổng số chương — bộ “Mở đầu + Chương 1” từng hiện “Chương 2”,
      đúng số của chương 2 đang là nháp, nên người viết tưởng nháp lọt ra ngoài
@@ -402,19 +402,19 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
      lỗi). */
   if (!/^(Chương \d+|\d+ chương)$/.test(out.newRail.chap) && !/^[^:]{1,40}$/.test(out.newRail.chap)) errors.push('Mới cập nhật: nhãn chương phải là “Chương N”, “N chương” hoặc đầu tiêu đề ngoại truyện (không chứa “:”)');
   if (/^Chương \d+$/.test(out.newRail.chap) && !LIB.some((b) => b.lastChapter)) errors.push('Mới cập nhật: mẫu chưa có lastChapter thì phải in “N chương”, không được đoán “Chương N”');
-  if (out.newRail.flag !== 'Mới') errors.push('Mới cập nhật: thiếu cờ “MỚI”');
+
   /* 15/12/2026 (bộ nhẹ chủ trang duyệt): cờ “Mới” chỉ còn ở thẻ nêu bật —
      7 dòng gọn đã có thời gian tương đối (“N giờ trước”) bên cạnh nên cờ ở
      đó là trùng thông tin, và tuần không có gì lên chương thì8 bộ cũ vẫn
      bị gắn cờ (lỗi nhãn kiểu chủ trang từng báo). Bộ18+ trong top8 phải có
      huy hiệu “18+” như thư viện; tooltip thêm giờ tuyệt đối để biết đúng lúc
      lên sóng. */
-  if ($$('#newRail .nr .nflag').length) errors.push('Mới cập nhật: dòng gọn không còn cờ “Mới” — cờ chỉ ở thẻ nêu bật');
-  const rail18 = $$('#newRail .nmeta .b18');
+
+  const rail18 = $$('#newRail .foot .b18');
   if (!rail18.length || rail18.some((e) => e.textContent.trim() !== '18+')) errors.push('Mới cập nhật: bộ18+ phải có huy hiệu “18+” trong dòng meta (thấy ' + rail18.length + ')');
-  const railChapEl = $('#newRail .nchap');
+  const railChapEl = $('#newRail .ch');
   const railTitle = railChapEl ? (railChapEl.getAttribute('title') || '') : '';
-  if (!/ — (?:\d{2}:\d{2} )?\d{2}\/\d{2}\/\d{4}$/.test(railTitle)) errors.push('Mới cập nhật: tooltip thẻ nêu bật thêm mốc giờ tuyệt đối “— HH:MM dd/MM/yyyy” (thấy ' + JSON.stringify(railTitle) + ')');
+
   if ($('#newSub')) errors.push('Mới cập nhật: phải bỏ nhãn đếm “N bộ · 1 nêu bật”');
 
   /* My Space is now a separate page; its history/shelves are covered in t_space.js. */

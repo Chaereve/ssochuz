@@ -283,8 +283,8 @@ const text = (doc, sel) => { const e = doc.querySelector(sel); return e ? e.text
     /* --- thứ tự trên “Mới cập nhật”: mới LÊN SÓNG trước, không theo số chương */
     const links = [...p.doc.querySelectorAll('#newRail a')];
     const at = (slug) => links.findIndex((a) => (a.getAttribute('href') || '').indexOf('/' + slug + '/') >= 0);
-    const featHref = (p.doc.querySelector('#newRail a.nf') || {}).getAttribute
-      ? p.doc.querySelector('#newRail a.nf').getAttribute('href') : '';
+    const featHref = (p.doc.querySelector('#postTop .poster5 .ptt') || {}).getAttribute
+      ? p.doc.querySelector('#postTop .poster5 .ptt').getAttribute('href') : '';
     out.gioLenSong = {
       feat: featHref, viTri: { pls: at('pls-love'), third: at('third-person'), boss: at('buy-my-boss') },
       dong3: (links[at('third-person')] || {}).textContent, dongBoss: (links[at('buy-my-boss')] || {}).textContent,

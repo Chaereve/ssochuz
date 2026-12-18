@@ -222,26 +222,49 @@
         + '<span class="ntm">' + esc(CZ.timeAgo(when)) + '</span>'
         + (n && n.is18 ? '<b class="b18">18+</b>' : '') + '</span>';
     }
-    function cvHTML(n) {
-      var src = CZ.coverSrc(n);
-      return src
-        ? '<span class="ncv"><img src="' + esc(src) + '"' + CZ.coverFB(n, src) + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>'
-        : '<span class="ncv" aria-hidden="true"></span>';
+    /* W1 (chốt 15/12/2026): khối “Mới cập nhật” = poster số5 (3 poster đầu,
+       chấm chọn) + hàng bìa ngang 8 thẻ. Nhãn dưới bìa copy đúng cấu trúc
+       `.card .th .foot` của thư viện (chip chương + 18+, chữ trắng trên nền
+       tối bo 5px); KHÔNG cờ Mới trên thẻ (chỉ poster nêu bật giữ cờ, như
+       metaHTML(f, true)); giờ (“N giờ trước”) nằm dưới tên. */
+    function footHTML(n) {
+      var lbl = railChapLabel(n);
+      var badge = n && n.is18 ? '<b class="b18">18+</b>' : '';
+      if (!lbl && !badge) return '';
+      return '<span class="foot">' + (lbl ? '<b class="ch">' + esc(lbl) + '</b>' : '') + badge + '</span>';
     }
-    var f = pick[0];
-    var feat = '<a class="nf" href="' + esc(CZ.storyURL(f.slug)) + '">' + cvHTML(f) +
-      '<span class="ntx"><span class="nf-tag">Vừa cập nhật</span>' +
-      '<b class="nf-tt">' + esc(f.title) + '</b>' +
-      '<span class="nwho">' + esc(f.author || f.couple || '') + '</span>' +
-      (f.syn ? '<span class="nsyn">' + esc(f.syn) + '</span>' : '') +
-      metaHTML(f, true) + '</span></a>';
-    var rows = pick.slice(1).map(function (n) {
-      return '<a class="nr" href="' + esc(CZ.storyURL(n.slug)) + '">' + cvHTML(n) +
-        '<span class="ntx"><b class="nr-tt">' + esc(n.title) + '</b>' +
-        '<span class="nwho">' + esc(n.author || n.couple || '') + '</span>' +
-        metaHTML(n) + '</span></a>';
-    }).join('');
-    box.innerHTML = '<div class="nmag">' + feat + '<div class="nside">' + rows + '</div></div>';
+    function railCard(n) {
+      var src = CZ.coverSrc(n);
+      return '<a class="hr" href="' + esc(CZ.storyURL(n.slug)) + '">' +
+        '<span class="ncv"' + (src ? '' : ' aria-hidden="true"') + '>' +
+        (src ? '<img src="' + esc(src) + '"' + CZ.coverFB(n, src) + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') +
+        footHTML(n) + '</span>' +
+        '<b class="hr-tt">' + esc(n.title) + '</b>' +
+        '<span class="ntm">' + esc(CZ.timeAgo(CZ.upAt(n))) + '</span></a>';
+    }
+    var slides = pick.slice(0, 3);
+    var pt = $('#postTop');
+    if (pt) {
+      pt.innerHTML = slides.map(function (f, i) {
+        var src = CZ.coverSrc(f);
+        return '<div class="poster5" data-slide="' + i + '"' + (i ? ' hidden' : '') + '>' +
+          (src ? '<img class="pbg" src="' + esc(src) + '"' + CZ.coverFB(f, src) + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') +
+          '<span class="pscrim" aria-hidden="true"></span>' +
+          '<div class="pcontent">' +
+          '<span class="nf-tag">Vừa cập nhật</span>' +
+          '<a class="ptt" href="' + esc(CZ.storyURL(f.slug)) + '">' + esc(f.title) + '</a>' +
+          '<span class="nwho">' + esc(f.author || f.couple || '') + '</span>' +
+          (f.syn ? '<span class="nsyn">' + esc(f.syn) + '</span>' : '') +
+          metaHTML(f, true) + '</div></div>';
+      }).join('') +
+      (slides.length > 1 ? '<span class="pdots" role="group" aria-label="Chọn poster">' +
+        slides.map(function (_, i) {
+          return '<button type="button" data-dot="' + i + '"' + (i ? '' : ' class="on"') +
+            ' aria-label="Poster ' + (i + 1) + '" aria-pressed="' + (i === 0) + '"></button>';
+        }).join('') + '</span>' : '');
+      pt.hidden = false;
+    }
+    box.innerHTML = pick.map(railCard).join('');
   }
 
   /* ===================== KHÔNG GIAN CÁ NHÂN ============================ */
@@ -473,7 +496,17 @@
     $('#bxh').hidden = !on;
     document.body.classList.toggle('rank-off', !on);
     /* dải “Đáng xem” (cuối hàm này) vẫn phải được vẽ lại để tự ẩn/hiện theo số liệu */
-    if (!on) { $('#rank').innerHTML = ''; $('#rankSummary').textContent = 'Chưa có số liệu để xếp hạng'; renderRecommended(); return; }
+    if (!on) {
+      $('#rank').innerHTML = ''; $('#rankSummary').textContent = 'Chưa có số liệu để xếp hạng';
+      /* đang ở tab “Bảng xếp hạng” mà số liệu tắt → quay về tab Mới cập nhật
+         (tab BXH cũng bị CSS .rank-off ẩn đi, nếu không sẽ có panel trống). */
+      var activeRankTab = $('#homeTabs .ht[data-panel="hp-rank"]');
+      if (activeRankTab && activeRankTab.classList.contains('on')) {
+        var newTab = $('#homeTabs .ht[data-panel="hp-new"]');
+        if (newTab) newTab.click();
+      }
+      renderRecommended(); return;
+    }
     $('#rankModes').querySelectorAll('button').forEach(function (b) {
       var active = b.dataset.mode === rankMode;
       b.classList.toggle('on', active); b.setAttribute('aria-pressed', String(active));
@@ -495,19 +528,22 @@
       ? (rankMode === 'views' ? 'Lượt đọc ước tính theo thiết bị/ngày' : 'Lượt thích') +
         ' · ' + tabs.find(function (t) { return t.k === rankBy; }).l + (stale ? ' · Số liệu lưu tạm' : '')
       : 'Chưa có số liệu để xếp hạng';
-    var peak = rows.length ? rows[0].score : 0;
-    /* Không có số liệu thì KHÔNG bịa gì trong #rank (bài kiểm canh đúng chỗ này);
-       trạng thái “chưa có số” nói ở phụ đề cạnh tiêu đề. Nếu đang dùng cache do
-       Worker lỗi, báo rõ để không khiến người đọc tưởng đây là số vừa cập nhật. */
+    /* Rail BXH (chốt 15/12/2026 · đồng bộ rail tab “Mới cập nhật”): thẻ bìa
+       2:3 + số rose góc bìa + tên + “N lượt đọc/thích”. KHÔNG chip chương
+       (chủ trang: nhãn chương thừa trong BXH), giữ 18+ vì là nhãn phân loại.
+       Không có số liệu thì KHÔNG bịa gì trong #rank (bài kiểm canh đúng chỗ
+       này); trạng thái “chưa có số” nói ở #rankSummary. Cache Worker lỗi →
+       báo rõ (staleNote) để người đọc không tưởng đây là số vừa cập nhật. */
     var staleNote = stale ? '<p class="empty rank-stale" role="status">Số liệu lưu tạm · máy chủ chưa phản hồi.</p>' : '';
     $('#rank').innerHTML = staleNote + (rows.map(function (row, i) {
-      var n = row.n, ratio = peak ? Math.max(.12, row.score / peak) : 0;
-      return '<a class="rank" href="' + esc(CZ.storyURL(n.slug)) + '" style="--d:' + (i * 55) + 'ms;--w:' + ratio.toFixed(3) + '">' +
-        '<span class="n' + (i < 3 ? ' top t' + (i + 1) : '') + '">' + (i + 1) + '</span>' +
-        '<span class="rk-th' + (CZ.coverSrc(n) ? '' : ' noimg') + '">' +
-        (CZ.coverSrc(n) ? '<img src="' + esc(CZ.coverSrc(n)) + '"' + CZ.coverFB(n, CZ.coverSrc(n)) + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') + '</span>' +
-        '<span class="tt"><b>' + esc(n.title) + '</b><span>' + esc(n.author || n.couple || '') + '</span></span>' +
-        '<span class="v"><b>' + num(row.score) + '</b>' + (rankMode === 'views' ? ' lượt đọc' : ' lượt thích') + '</span><i class="bar" aria-hidden="true"></i></a>';
+      var n = row.n, src = CZ.coverSrc(n);
+      return '<a class="hr rk" href="' + esc(CZ.storyURL(n.slug)) + '">' +
+        '<span class="ncv"' + (src ? '' : ' aria-hidden="true"') + '>' +
+        (src ? '<img src="' + esc(src) + '"' + CZ.coverFB(n, src) + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') +
+        '<i class="rkNum" aria-hidden="true">' + (i + 1) + '</i>' +
+        (n.is18 ? '<b class="b18 hr18">18+</b>' : '') + '</span>' +
+        '<b class="hr-tt">' + esc(n.title) + '</b>' +
+        '<span class="ntm"><b>' + num(row.score) + '</b> ' + (rankMode === 'views' ? 'lượt đọc' : 'lượt thích') + '</span></a>';
     }).join('') || (on ? '<p class="empty">Chưa có hoạt động trong khoảng thời gian này.</p>' : ''));
     renderRecommended();
     if (CZ.inkAll) CZ.inkAll();
@@ -521,6 +557,44 @@
     var b = e.target.closest('[data-mode]'); if (!b) return;
     rankMode = b.dataset.mode; renderRank();
   });
+
+  /* ================== W1 · TAB + POSTER (chốt 15/12/2026) ================ */
+  /* Tab “Mới cập nhật / Bảng xếp hạng”: đổi panel, giữ .on + aria-selected.
+     Bấm bằng .click() cũng chạy (renderRank tự quay về đây khi số liệu tắt). */
+  var homeTabs = $('#homeTabs');
+  if (homeTabs) homeTabs.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-panel]'); if (!b || !b.dataset.panel) return;
+    homeTabs.querySelectorAll('.ht[data-panel]').forEach(function (t) {
+      var on = t === b;
+      t.classList.toggle('on', on);
+      t.setAttribute('aria-pressed', String(on));
+    });
+    document.querySelectorAll('.hpanel').forEach(function (p) {
+      p.hidden = (p.id !== b.dataset.panel);
+    });
+  });
+  /* Chấm dưới poster: chỉ đổi poster nào đang hiện (aria-pressed đồng bộ). */
+  var postTop = $('#postTop');
+  if (postTop) postTop.addEventListener('click', function (e) {
+    var d = e.target.closest('[data-dot]'); if (!d) return;
+    postTop.querySelectorAll('.poster5').forEach(function (s) {
+      s.hidden = (s.dataset.slide !== d.dataset.dot);
+    });
+    postTop.querySelectorAll('.pdots [data-dot]').forEach(function (x) {
+      var on = x === d;
+      x.classList.toggle('on', on);
+      x.setAttribute('aria-pressed', String(on));
+    });
+  });
+  /* Deep-link #bxh (link cũ từ trang khác / bookmark): mở tab Bảng xếp hạng
+     thay vì cuộn vào panel đang ẩn. Lắng nghe cả hashchange. */
+  function openRankFromHash() {
+    if (location.hash !== '#bxh') return;
+    var t = $('#homeTabs .ht[data-panel="hp-rank"]');
+    if (t && !t.classList.contains('on')) t.click();
+  }
+  window.addEventListener('hashchange', openRankFromHash);
+  openRankFromHash();
 
   /* ======================= LỊCH RA CHƯƠNG ============================== */
   /* Lịch ra chương (parseDays/schedFind/renderSched/refreshScheduleCounts) đã

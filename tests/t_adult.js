@@ -83,7 +83,7 @@ function api(p, opt, statsItems) {
      Bài kiểm khoá lại đúng luật mới — không còn nhãn mục, có badge trạng thái. */
   out.heroBadge = $$(home.doc, '#stage .slide.on .hb-st').map(e => e.textContent.trim());
   out.heroEyebrow = $$(home.doc, '#stage .slide .eyebrow').length;
-  out.rankTitle = ($(home.doc, '#bxh .sechead h2') || {}).textContent || '';
+  out.rankTitle = ($(home.doc, '#homeTabs #tab-rank') || {}).textContent || '';
   out.rankTabs = $$(home.doc, '#rankTabs .tab').length;
   out.rankRows = $$(home.doc, '#rank .rank').length;
 
@@ -115,7 +115,7 @@ function api(p, opt, statsItems) {
   eq('18+/ghi nhớ 18+ vẫn còn sau khi mở truyện', out.ghiNho18ConNguyen, true);
   eq('hero/slide có badge trạng thái', out.heroBadge.length >= 1, true);
   eq('hero/không còn nhãn mục (eyebrow)', out.heroEyebrow, 0);
-  eq('Ranking giữ đúng tên dù không có phiếu', out.rankTitle, 'Ranking');
+  eq('Tab BXH dùng nhãn mới dù không có phiếu', out.rankTitle, 'Bảng xếp hạng');
   eq('Ranking luôn có hai kỳ (Tháng + Tất cả)', out.rankTabs, 2);
   eq('Không lấy tổng view thay view kỳ còn thiếu', out.rankRows, 0);
   /* 01/12/2026 đổi hành vi: máy chủ trả /api/stats không có phiếu nào ⇒ CZ.stats()

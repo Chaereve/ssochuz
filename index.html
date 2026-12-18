@@ -14,7 +14,7 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://ssochuz.pages.dev/ssochuz.png">
   <!-- N13: bỏ preconnect Firestore — không còn đọc thẳng Firestore từ máy khách -->
-<link rel="stylesheet" href="/cz.css?v=20261215c7">
+<link rel="stylesheet" href="/cz.css?v=20261215c8">
 </head>
 <body class="hpage">
 
@@ -59,45 +59,52 @@
           <h2>Mới cập nhật</h2>
           <a class="btm" href="#thu-vien">Cả thư viện ›</a>
         </div>
-        <div id="newRail"></div>
+        <!-- W1 (chốt 15/12/2026 · mockup đợt6–8): poster số5 làm trung tâm +
+             thanh tab (Mới cập nhật · Bảng xếp hạng · Xem tất cả). Tab “Bảng xếp
+             hạng” GỘP khối Ranking cũ (#bxh) vào đây theo dạng rail BXH — không
+             còn khối Ranking riêng ở .rankpair. Poster + tab do src/cz-home.js
+             dựng (renderPosters / #homeTabs); khối rỗng là CỐ Ý như khối hero. -->
+        <div class="pWrap" id="postTop" hidden></div>
+        <div class="htabs" id="homeTabs" role="group" aria-label="Mới cập nhật và Bảng xếp hạng">
+          <button type="button" class="ht on" id="tab-new" aria-pressed="true" aria-controls="hp-new" data-panel="hp-new">Mới cập nhật</button>
+          <button type="button" class="ht" id="tab-rank" aria-pressed="false" aria-controls="hp-rank" data-panel="hp-rank">Bảng xếp hạng</button>
+          <a class="ht more" href="#thu-vien">Xem tất cả ›</a>
+        </div>
+        <div class="hpanel" id="hp-new" role="tabpanel" aria-labelledby="tab-new">
+          <div id="newRail" class="hrail"></div>
+        </div>
+        <div class="hpanel" id="hp-rank" role="tabpanel" aria-labelledby="tab-rank" hidden>
+          <div class="rankbox" id="bxh" aria-label="Xếp hạng">
+            <div class="sechead tilehead">
+              <span class="right">
+                <div class="tabs sm ranking-modes" id="rankModes" role="group" aria-label="Hạng mục Ranking">
+                  <button class="on" data-mode="views" aria-pressed="true">Lượt đọc</button>
+                  <button data-mode="votes" aria-pressed="false">Lượt thích</button>
+                </div>
+                <!-- Vùng thông báo ngắn (ARIA APG “live region”: đặt live region ở
+                     CÂU TRẠNG THÁI, không đặt lên cả một danh sách). #rankSummary là
+                     sr-only và được cz-home.js cập nhật đúng câu trạng thái, gồm cả
+                     nhãn dữ liệu lưu tạm khi Worker chưa phản hồi. -->
+                <h3 id="rankSummary" class="sr-only" aria-live="polite">Lượt đọc ước tính theo thiết bị/ngày · Tháng</h3>
+                <div class="tabs sm" id="rankTabs" role="group" aria-label="Khoảng thời gian"><button class="tab on" data-k="month" aria-pressed="true">Tháng</button><button class="tab" data-k="all" aria-pressed="false">Tất cả</button></div>
+              </span>
+            </div>
+            <div class="rbody">
+              <!-- #rank KHÔNG aria-live/aria-atomic: đổi mốc thời gian không được
+                   đọc lại toàn bộ danh sách (ARIA APG). -->
+              <div id="rank" class="rkRail"></div>
+            </div>
+          </div>
+        </div>
         <!-- “Bốc bài” KHÔNG còn nút ở đây: trang riêng của nó là một tab trong
              sidebar (src/cz-app.js → NAV), nên trang chủ không còn nút thứ hai
              cùng dẫn một chỗ. -->
       </div>
 
-      <!-- Vòng 16: Ranking và Đáng xem thành HAI Ô song song, lấy cảm hứng từ
-           khung "Hôm Nay Xem Gì" (số lớn · bìa nhỏ · phụ đề · con số bên phải)
-           thay cho hai dải full-width có đường kẻ hồng chạy dài. -->
+      <!-- Vòng 16 → W1 (15/12/2026): khối Ranking (#bxh) đã CHUYỂN vào tab
+           “Bảng xếp hạng” của Mới cập nhật; .rankpair giờ chỉ còn “Đáng xem”
+           (1 cột). Hai cột ngày nào quay lại thì chỉ cần thêm child. -->
       <div class="rankpair">
-      <div class="fsec rankbox" id="bxh" aria-label="Xếp hạng">
-        <div class="sechead tilehead">
-          <h2>Ranking</h2>
-          <span class="right">
-            <div class="tabs sm ranking-modes" id="rankModes" role="group" aria-label="Hạng mục Ranking">
-              <button class="on" data-mode="views" aria-pressed="true">Lượt đọc</button>
-              <button data-mode="votes" aria-pressed="false">Lượt thích</button>
-            </div>
-            <!-- Vùng thông báo ngắn (ARIA APG “live region”: đặt live region ở
-                 CÂU TRẠNG THÁI, không đặt lên cả một danh sách). #rankSummary là
-                 sr-only và được cz-home.js cập nhật đúng câu trạng thái, gồm cả
-                 nhãn dữ liệu lưu tạm khi Worker chưa phản hồi. Đây là nơi duy nhất
-                 cần aria-live. -->
-            <h3 id="rankSummary" class="sr-only" aria-live="polite">Lượt đọc ước tính theo thiết bị/ngày · Tháng</h3>
-            <!-- hai mốc vẽ sẵn trong HTML (vòng 17b: Tháng + Tất cả, bỏ Ngày/Tuần):
-                 renderRank thay lại y hệt, nhưng có sẵn từ khung đầu nên đầu mục
-                 không cao lên sau khi JS chạy -->
-            <div class="tabs sm" id="rankTabs" role="group" aria-label="Khoảng thời gian"><button class="tab on" data-k="month" aria-pressed="true">Tháng</button><button class="tab" data-k="all" aria-pressed="false">Tất cả</button></div>
-          </span>
-        </div>
-        <div class="rbody">
-          <!-- #rank KHÔNG còn aria-live/aria-atomic: khối này chứa tới 5 hàng,
-               mỗi hàng có bìa + tên + số liệu, nên aria-atomic="true" bắt trình
-               đọc màn hình đọc lại TOÀN BỘ bảng mỗi lần người dùng đổi một mốc
-               thời gian. Deque/ARIA APG xếp đó vào lỗi “live region quá lớn”. -->
-          <div id="rank"></div>
-        </div>
-      </div>
-
       <div class="fsec rankbox worth-section" id="dang-xem" aria-label="Đáng xem">
         <div class="sechead">
           <h2 id="worthTitle">Đáng xem</h2>
@@ -222,7 +229,7 @@
 <script src="/cz-auth.js?v=20261201a1"></script>
 <script src="/cz-personal.js?v=20261013notif1"></script>
 <script src="/cz-hero.js?v=20261029perf1"></script>
-<script src="/cz-home.js?v=20261215f3"></script>
+<script src="/cz-home.js?v=20261215f4"></script>
 <!-- Lịch ra chương: tách khỏi cz-home.js 06/12/2026 (tệp cũ chạm 99% trần).
      Phải nạp NGAY SAU cz-home.js: cz-home.js gọi CZ.renderSched khi có lịch. -->
 <script src="/cz-sched.js?v=20261206s1"></script>

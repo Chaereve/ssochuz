@@ -3844,8 +3844,6 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
    Trước đây tilehead tự bỏ kẻ và thu chữ 20/18px ⇒ lệch nhịp toàn trang. */
 #bxh .tilehead { display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
   padding: 0 0 12px; margin: 0; border-bottom: 1px solid var(--bd); }
-#bxh .tilehead h2 { margin: 0; font-family: var(--font-head); font-size: 22px; font-weight: 700;
-  line-height: 1.2; letter-spacing: -.018em; text-transform: none; color: var(--txt); }
 #bxh .tilehead .right { margin-left: auto; padding: 0; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 #bxh .tabs { padding: 0; gap: 2px; }
 #bxh .tabs > button { min-height: 26px; padding: 0 8px; font-size: 12px; font-weight: 600;
@@ -3919,6 +3917,110 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .nr:hover .nr-tt { color: var(--acc); }
 .nr .nwho { margin-top: 1px; font-size: 11px; }
 .nr .nmeta { margin-top: 4px; font-size: 12px; }
+/* ========= W1 (chốt 15/12/2026) · POSTER + TAB + HÀNG BÌA + RAIL BXH ======
+   Mockup đợt6–8 (Webnovel): poster số5 (3 poster + chấm chọn) → thanh tab
+   Mới cập nhật / Bảng xếp hạng / Xem tất cả → panel rail. Tab BXH gộp khối
+   Ranking cũ vào đây theo dạng RAIL BXH (đồng bộ pixel rail tab1: cùng .ncv
+   2:3, cùng foot chip, cùng .ntm). Nhãn dùng đúng class production
+   (.nf-tag/.nwho/.nsyn/.nmeta/.nflag/.nsep/.ntm/.b18) — không bịa style. */
+.pWrap { position: relative; }
+.poster5 { position: relative; overflow: hidden; border-radius: 14px;
+  border: 1px solid var(--bd); min-height: 208px; display: flex; align-items: stretch; }
+.poster5[hidden] { display: none; }
+.poster5 .pbg { position: absolute; background: var(--surf2); inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center 28%; filter: saturate(1.05); }
+.poster5 .pscrim { position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(10,6,4,.94) 0%, rgba(10,6,4,.82) 42%, rgba(10,6,4,.35) 100%); }
+.pcontent { position: relative; padding: 24px 28px; max-width: 620px;
+  display: flex; flex-direction: column; justify-content: center; }
+.ptt { font: 700 26px/1.24 var(--font-head); letter-spacing: -.012em;
+  color: #fff; text-decoration: none; overflow-wrap: anywhere; }
+.ptt:hover { color: var(--acc); }
+.pcontent .nwho { color: rgba(255,255,255,.72); margin-top: 7px; }
+.pcontent .nsyn { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; margin-top: 9px; font-size: 13px; line-height: 1.55; color: rgba(255,255,255,.6); }
+.pcontent .nmeta { margin-top: 14px; }
+.pcontent .ntm { color: rgba(255,255,255,.62); }
+.pcontent .nflag { border-color: rgba(255,255,255,.65); color: #fff; }
+.pcontent .nsep { background: rgba(255,255,255,.4); }
+.pdots { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+  display: flex; gap: 6px; z-index: 3; }
+.pdots [data-dot] { display: block; width: 7px; height: 7px; padding: 0; border: 0;
+  border-radius: 99px; background: rgba(255,255,255,.34); cursor: pointer; }
+.pdots [data-dot].on { width: 20px; background: var(--acc); }
+/* thanh tab: chữ mảnh,.active gạch chân rose — không pill, không tiêu đề “Ranking” */
+.htabs { display: flex; align-items: center; gap: 26px; margin-top: 22px;
+  border-bottom: 1px solid var(--bd-soft); }
+.htabs .ht { font-size: .84375rem; font-weight: 700; color: var(--dim); text-decoration: none;
+  background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  padding: 0 1px 11px; font-family: inherit; cursor: pointer; white-space: nowrap;
+  transition: color .15s, border-color .15s; }
+.htabs .ht:hover { color: var(--tx); }
+.htabs .ht.on { color: var(--tx); border-bottom-color: var(--acc); }
+.htabs .ht.more { margin-left: auto; color: var(--acc); font-weight: 650; font-size: .78125rem; }
+body.rank-off .htabs [data-panel="hp-rank"] { display: none; }
+.hpanel[hidden] { display: none; }
+/* hàng bìa (tab Mới cập nhật) + rail BXH (tab Bảng xếp hạng): CÙNG một thẻ
+   .hr — .ncv 2:3 (production), foot chip copy .card .th .foot, .ntm dưới tên. */
+.hrail, .rkRail { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory;
+  padding: 4px 2px 14px; margin-top: 20px;
+  scrollbar-width: thin; scrollbar-color: rgba(224,133,155,.45) transparent; }
+.hrail::-webkit-scrollbar, .rkRail::-webkit-scrollbar { height: 6px; }
+.hrail::-webkit-scrollbar-track, .rkRail::-webkit-scrollbar-track { background: transparent; }
+.hrail::-webkit-scrollbar-thumb, .rkRail::-webkit-scrollbar-thumb {
+  background: rgba(224,133,155,.4); border-radius: 99px; }
+.hrail .hr, .rkRail .hr { flex: 0 0 158px; scroll-snap-align: start; min-width: 0;
+  text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 9px; }
+.hrail .hr .ncv, .rkRail .hr .ncv { width: 158px; border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(0,0,0,.35); transition: transform .18s, box-shadow .18s; }
+.hrail .hr:hover .ncv, .rkRail .hr:hover .ncv {
+  transform: translateY(-5px); box-shadow: 0 16px 32px rgba(0,0,0,.5); }
+.hrail .hr .ncv img, .rkRail .hr .ncv img { transition: transform .3s; }
+.hrail .hr:hover .ncv img, .rkRail .hr:hover .ncv img { transform: scale(1.045); }
+.hrail .foot, .rkRail .foot { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2;
+  display: flex; align-items: center; gap: 6px; color: #fff; }
+.hrail .foot .ch, .rkRail .foot .ch { display: block; height: 20px; line-height: 20px;
+  padding: 0 7px; border-radius: 5px; background: rgba(14,9,5,.78); box-sizing: border-box;
+  font-family: var(--font-mono); font-size: var(--fs-kick); font-weight: 700;
+  letter-spacing: .01em; font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.hrail .foot:has(.b18) .ch, .rkRail .foot:has(.b18) .ch { max-width: calc(100% - 46px); }
+.hrail .foot .b18, .rkRail .foot .b18 { margin-left: auto; display: inline-flex; align-items: center;
+  height: 20px; min-height: 0; padding: 0 6px; border-radius: 5px; flex: none;
+  border: 1px solid rgba(255,255,255,.5); background: rgba(14,9,5,.72);
+  color: var(--tx-inv); font-size: var(--fs-min); font-weight: 800; letter-spacing: .04em;
+  line-height: 1; box-shadow: none; }
+.hr-tt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; font-size: 14px; font-weight: 650; line-height: 1.42;
+  overflow-wrap: anywhere; min-height: calc(1.42em * 2); transition: color .15s; }
+.hrail .hr:hover .hr-tt, .rkRail .hr:hover .hr-tt { color: var(--acc); }
+.hrail .ntm, .rkRail .ntm { display: block; margin-top: 1px; }
+/* rail BXH: số rose góc bìa + 18+ (phân loại) — không chip chương */
+.rkNum { position: absolute; top: 8px; left: 8px; z-index: 2; font-style: normal;
+  display: flex; align-items: center; justify-content: center; min-width: 24px; height: 24px;
+  padding: 0 6px; box-sizing: border-box; background: var(--acc); color: #12080a;
+  border: 1px solid rgba(0,0,0,.4); border-radius: 6px;
+  font-family: var(--font-mono); font-size: 12px; font-weight: 700; line-height: 1;
+  font-variant-numeric: tabular-nums; }
+.hr18 { position: absolute; right: 8px; bottom: 8px; z-index: 2;
+  display: inline-flex; align-items: center; height: 20px; min-height: 0; padding: 0 6px;
+  border-radius: 5px; border: 1px solid rgba(255,255,255,.5); background: rgba(14,9,5,.72);
+  color: var(--tx-inv); font-size: var(--fs-min); font-weight: 800; letter-spacing: .04em;
+  line-height: 1; box-shadow: none; }
+#hp-rank .rankbox { padding: 0; border: 0; background: none; box-shadow: none; border-radius: 0; }
+/* Bộ lọc BXH gọn MỘT hàng như mockup chốt; reset .rankbox .sechead cũ vốn
+   cho phép wrap (tiêu đề Ranking đã bị bỏ nên không còn lý do tách hàng). */
+#hp-rank .rankbox .sechead { flex-wrap: nowrap; gap: 8px; }
+#hp-rank .rankbox .sechead .right { width: auto; margin-left: auto; flex-wrap: nowrap; }
+#hp-rank .rbody { display: block; min-width: 0; }
+.rkRail .empty { flex: 1 0 100%; margin: 0; }
+@media (max-width: 900px) {
+  .hrail .hr, .rkRail .hr { flex-basis: 142px; }
+  .hrail .hr .ncv, .rkRail .hr .ncv { width: 142px; }
+  .htabs { gap: 18px; overflow-x: auto; }
+  .pcontent { padding: 18px 18px; }
+  .ptt { font-size: 21px; }
+}
 /* ========= CHUYỂN THỂ SERIES · băng ngang 16:10 (2C) ================ */
 .wcards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .wcard { position: relative; display: block; aspect-ratio: 16/10; border-radius: 8px;
@@ -4244,16 +4346,12 @@ img.cmt-ava { border: 0; background: transparent; }
 .announce .an-link:hover, .announce .an-link:focus-visible { text-decoration: underline; }
 
 /* ---- 16.3 Ranking / Đáng xem · hai ô song song --------------------------- */
-.rankpair { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+.rankpair { display: grid; grid-template-columns: minmax(0, 1fr);
   gap: 16px; align-items: start; min-width: 0; }
 /* .fsec:first-child chỉ bỏ padding-top cho ô đầu; trong cặp này cả hai phải
    cùng mép trên nên triệt tiêu padding của ô thứ hai. */
 .rankpair > .fsec { padding-top: 0; gap: 12px; }
 .rankpair > .fsec[hidden] { display: none !important; }
-/* đáy ô phải thoáng như hai bên: 4px cũ khiến thẻ/hàng cuối dính mép khối */
-.rankpair > .rankbox { min-width: 0; padding: 14px 16px;
-  background: var(--surf); border: 1px solid var(--bd);
-  border-radius: var(--r); box-shadow: var(--sh-card); }
 /* đầu mục trong ô dùng đúng nhịp .sechead trang chủ: kẻ dưới cách chữ 12px,
    không margin thừa; cỡ chữ h2 đồng bộ 22px với Đọc tiếp / Mới cập nhật */
 .rankpair .sechead { align-items: center; flex-wrap: wrap; gap: 8px;
@@ -4320,26 +4418,9 @@ img.cmt-ava { border: 0; background: transparent; }
 /* tách khối khỏi dải Mới cập nhật phía trên: .rankpair không phải .fsec nên
    không có padding-top 22px của nhịp trang → thêm margin-top đúng nhịp đó */
 .rankpair { align-items: stretch; margin-top: 22px; }
-.rankpair > .rankbox { display: flex; flex-direction: column; }
-.rankpair #bxh .rbody { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; }
 .rankpair #dang-xem .rbody { flex: 1; justify-content: flex-start; }
 
-/* ---- 17.1 Ranking · bảng xếp hạng dạng danh sách ------------------------- */
-.rankpair #bxh .rank { grid-template-columns: 34px 48px minmax(0, 1fr) auto;
-  gap: 12px; padding: 10px 4px; }
-.rankpair #bxh .rank .n { font-family: var(--font-head); font-size: 26px;
-  font-weight: 500; line-height: 1; color: var(--dim); font-variant-numeric: tabular-nums; }
-.rankpair #bxh .rank .n.top { color: var(--acc); }
-.rankpair #bxh .rank .rk-th { width: 48px; height: 70px; border-radius: 6px; }
-.rankpair #bxh .rank .tt b { font-size: 13px; line-height: 1.35; }
-.rankpair #bxh .rank .tt span { font-size: 11px; }
-/* cột số: con số to đậm ở trên, đơn vị nhỏ mờ ở dưới — canh phải */
-.rankpair #bxh .rank .v { display: inline-flex; flex-direction: column;
-  align-items: flex-end; gap: 1px; font-size: 10px; color: var(--dim); white-space: nowrap; }
-.rankpair #bxh .rank .v b { font-size: 15px; font-weight: 750; color: var(--txt);
-  font-variant-numeric: tabular-nums; line-height: 1.1; }
-
-/* ---- 17.2 Đáng xem · dải thẻ đề cử (khác hẳn Ranking) -------------------- */
+/* ---- 17.2 Đáng xem · dải thẻ đề cử -------------------------------------- */
 .rankpair #dang-xem .rbody { gap: 8px; }
 .rankpair #dang-xem .wrank { position: relative; display: grid;
   grid-template-columns: 54px minmax(0, 1fr) auto; grid-template-rows: auto auto;
