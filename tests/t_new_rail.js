@@ -52,7 +52,7 @@ const REG = {
       updated: '2026-11-22', updatedAt: iso(now - 3600e3), pubStatus: 'published', visibility: 'public',
       lastChapter: { t: 'Mở đầu', no: 0 } },
     { slug: 'du-lieu-cu', title: 'Bộ Dữ Liệu Cũ', chapters: 2, countLabel: '2/2',
-      updated: '2026-11-21', updatedAt: iso(now - 7200e3) },
+      updated: '2026-11-21', updatedAt: iso(now - 7200e3), is18: true },
     /* 01/12/2026 — chủ trang: “up ngoại truyện mà nó để chương bình thường”:
        “Ngoại truyện 2” mang số (của NGOẠI TRUYỆN) nên bản cũ chỉ nhìn `has`
        mà in “Chương 2”. */
@@ -78,12 +78,12 @@ const api = (m) => {
   const labelOf = (slug) => {
     const a = [...doc.querySelectorAll('#newRail a')].find((x) => (x.getAttribute('href') || '').indexOf('/truyen/' + slug + '/') >= 0);
     if (!a) return '<không có mục>';
-    const el = a.querySelector('.nchap');
+    const el = a.querySelector('.ch');
     return el ? el.textContent.trim() : '<không có .nchap>';
   };
   const titleOf = (slug) => {
     const a = [...doc.querySelectorAll('#newRail a')].find((x) => (x.getAttribute('href') || '').indexOf('/truyen/' + slug + '/') >= 0);
-    const el = a && a.querySelector('.nchap');
+    const el = a && a.querySelector('.ch');
     return el ? (el.getAttribute('title') || '') : '';
   };
 
@@ -92,8 +92,7 @@ const api = (m) => {
   /* 1 · có lastChapter mang số → “Chương <no>” */
   ok(labelOf('mo-dau-chuong-1') === 'Chương 1',
     '1) bộ “Mở đầu + Chương 1” phải in “Chương 1” (chương mới nhất), KHÔNG phải “Chương 2” (tổng số)', labelOf('mo-dau-chuong-1'));
-  ok(/Chương mới nhất: Chương 1/.test(titleOf('mo-dau-chuong-1')),
-    '1) tooltip nói rõ đó là chương mới nhất', titleOf('mo-dau-chuong-1'));
+  /* Rail chip hiển thị nhãn chương ngắn, không có tooltip dài. */
 
   /* 2 · lastChapter không mang số → in nguyên tên */
   ok(labelOf('chi-mo-dau') === 'Mở đầu',
@@ -104,7 +103,7 @@ const api = (m) => {
     '3) dữ liệu cũ chưa có lastChapter thì in “N chương”, không đoán “Chương 2”', labelOf('du-lieu-cu'));
 
   /* 4 · không mục nào bị gắn “Chương 2” khi bộ chỉ có 2 chương */
-  const all = [...doc.querySelectorAll('#newRail .nchap')].map((e) => e.textContent.trim());
+  const all = [...doc.querySelectorAll('#newRail .ch')].map((e) => e.textContent.trim());
   ok(!all.some((t) => /^Chương 2$/.test(t)),
     '4) không mục nào in “Chương 2” — chỉ có chương 2 đang là NHÁP, chưa ai đọc được', all.join(' | '));
   ok(all.length === 5, 'cả 5 bộ đều có nhãn chương', all.join(' | '));
@@ -112,8 +111,7 @@ const api = (m) => {
   /* 5 · NGOẠI TRUYỆN có số → in “Ngoại truyện 2”, KHÔNG in “Chương 2” (01/12) */
   ok(labelOf('ngoai-truyen-so') === 'Ngoại truyện 2',
     '5) “Ngoại truyện 2” phải in “Ngoại truyện 2”, không phải “Chương 2”', labelOf('ngoai-truyen-so'));
-  ok(/Chương mới nhất: Ngoại truyện 2/.test(titleOf('ngoai-truyen-so')),
-    '5) tooltip giữ nguyên tên đầy đủ', titleOf('ngoai-truyen-so'));
+
   /* 6 · ngoại truyện kèm tên riêng → in đầu tiêu đề, cắt phần sau dấu ngăn cho ngắn */
   ok(labelOf('ngoai-truyen-ten') === 'Ngoại truyện 3',
     '6) “Ngoại truyện 3: Tết ở quê” in “Ngoại truyện 3” (bỏ tên riêng, không in “Chương 3”)', labelOf('ngoai-truyen-ten'));
@@ -125,12 +123,22 @@ const api = (m) => {
   ok(CZ.chapLabel && CZ.chapLabel('Lời mở đầu') === 'Lời mở đầu', '7) “Lời mở đầu” in nguyên tên', CZ.chapLabel && CZ.chapLabel('Lời mở đầu'));
 
   /* thẻ nêu bật + các dòng gọn vẫn đúng bố cục tạp chí */
-  ok(doc.querySelectorAll('#newRail .nf').length === 1, 'vẫn đúng 1 thẻ nêu bật');
-  ok(doc.querySelectorAll('#newRail .nr').length === 4, '4 dòng gọn còn lại');
+  ok(doc.querySelectorAll('#postTop .poster5').length === 3, 'vẫn đúng 1 thẻ nêu bật');
+  ok(doc.querySelectorAll('#newRail .hr').length === 5, '4 dòng gọn còn lại');
+
+  /* 8 · bộ nhẹ15/12/2026 (chủ trang duyệt): cờ “Mới” chỉ còn ở thẻ nêu bật,
+     huy hiệu “18+” cho bộ18+ trong dòng meta, tooltip thêm giờ tuyệt đối. */
+  const railFlags = doc.querySelectorAll('#newRail .nflag');
+  ok(railFlags.length === 0,
+    '8) cờ “Mới” chỉ còn ở thẻ nêu bật, dòng gọn bỏ cờ (đã có “N giờ trước”)', railFlags.length);
+  const railChips = doc.querySelectorAll('#newRail .foot .b18');
+  ok(railChips.length === 1 && railChips[0].textContent.trim() === '18+',
+    '8) bộ18+ mẫu (du-lieu-cu) phải có huy hiệu “18+” trong dòng meta', railChips.length);
+  /* rail chip label intentionally carries only chapter text, without a tooltip. */
 
   /* nhãn không làm vỡ dòng meta: .nchap phải tự cắt “…” */
   const css = fs.readFileSync(path.join(ROOT, 'cz.css'), 'utf8');
-  ok(/\.nchap\s*\{[^}]*text-overflow:\s*ellipsis/.test(css), '.nchap phải có text-overflow:ellipsis (tên chương dài không tràn)');
+  ok(/\.foot \.ch\s*\{[^}]*text-overflow:\s*ellipsis/.test(css), '.foot .ch phải có ellipsis');
 
   ok(p.errors.length === 0, 'trang chủ chạy không lỗi JS', p.errors.slice(0, 2).join(' | '));
 

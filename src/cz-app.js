@@ -2418,11 +2418,6 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
          khám phá/danh sách · CỦA TÔI. Chỉ đổi THỨ TỰ trong NAV (DOM = NAV), nên
          bàn phím và máy đọc đi đúng thứ tự mắt thấy. */
       { k: 'home', label: 'Trang chủ', i: 'home', h: '/', grp: 'Khám phá' },
-      /* “Bốc bài” là TRANG RIÊNG nên chỉ có một lối vào: tab này. Trước đây
-         trang chủ còn một nút “Hôm nay đọc gì?” nữa — hai chỗ cùng dẫn một
-         đích, nay bỏ nút ấy. `tip` chỉ là tooltip: tên đọc lên vẫn đúng bằng
-         chữ người dùng nhìn thấy (WCAG 2.5.3). */
-      { k: 'dice', label: 'Bốc bài', i: 'dice', h: '/boc-bai/', tip: 'Bốc bài — hôm nay đọc gì?', grp: 'Khám phá' },
       { k: 'authors', label: 'Tác giả', i: 'pen', h: '/tac-gia/', grp: 'Danh sách' },
       { k: 'couples', label: 'Couple', i: 'users', h: '/couple/', grp: 'Danh sách' },
       /* §42 (01/12/2026): trang Thể loại — mọi thể loại + số bộ, bấm vào là về thư
@@ -3154,6 +3149,60 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     setTimeout(function () { inp.focus(); }, 40);
     if (!memo.reg) registry().then(function () { paint(inp.value); });
   }
+  /* Gõ tên CHƯƠNG (mục rà soát duyệt 15/12/2026): hỏi mục lục nhẹ của các bộ
+     người ĐANG ĐỌC — CZ.toc đã memo trong phiên, giới hạn 15 bộ mới đọc nhất
+     để gõ phím không phải chờ cả kho. Nhóm “Chương” chèn lên ĐẦU khi có kết
+     quả; token + so khớp lại câu đang gõ để kết quả của cụm cũ không trộn vào. */
+  var jumpChapToken = 0;
+  function jumpChapters(ql, qf) {
+    if (!ql || typeof toc !== 'function') return;
+    var token = ++jumpChapToken;
+    var bySlug = {};
+    libList().forEach(function (n) { bySlug[n.slug] = n; });
+    var slugs = libList().filter(function (n) { return progress(n) > 0; })
+      .sort(function (a, b) { return (lastReadAt(b) || 0) - (lastReadAt(a) || 0); })
+      .slice(0, 15).map(function (n) { return n.slug; });
+    if (!slugs.length) return;
+    Promise.all(slugs.map(function (s) { return toc(s).catch(function () { return null; }); }))
+      .then(function (tocs) {
+        if (token !== jumpChapToken) return;           /* người đã gõ tiếp */
+        var box = d.getElementById('czJumpBox');
+        if (!box || !box.classList.contains('on')) return;
+        var inp = box.querySelector('#czJumpInput');
+        var nowQ = fold(String((inp && inp.value) || '').trim().toLowerCase());
+        if (nowQ !== qf) return;                       /* câu đang gõ đã đổi */
+        var res = box.querySelector('#czJumpRes');
+        if (!res) return;
+        var rows = [];
+        tocs.forEach(function (tc, si) {
+          if (!tc || !Array.isArray(tc.chapters) || rows.length >= 6) return;
+          var slug = slugs[si];
+          var n = bySlug[slug];
+          tc.chapters.forEach(function (c, idx) {
+            if (rows.length >= 6) return;
+            var t = String((c && c.t) || '').trim();
+            if (!t) return;
+            var lt = t.toLowerCase();
+            if (lt.indexOf(ql) < 0 && fold(lt).indexOf(qf) < 0) return;
+            rows.push('<a href="' + esc(storyURL(slug) + 'chuong-' + (idx + 1) + '/') +
+              '" role="option" aria-selected="false">' +
+              '<span class="th">' + (n && coverSrc(n) ? '<img src="' + esc(coverSrc(n)) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '') + '</span>' +
+              '<span class="tx"><b>' + jumpHL(t, ql) + '</b><span>' + esc(n ? n.title : tc.title || slug) + '</span></span>' +
+              '<span class="ch"></span></a>');
+          });
+        });
+        if (!rows.length) return;
+        var gh = '<div class="jg" role="group" aria-label="Chương"><span class="jgl">Chương</span>' + rows.join('') + '</div>';
+        Array.prototype.forEach.call(res.querySelectorAll('[role="option"]'), function (a) {
+          a.classList.remove('on');
+          a.setAttribute('aria-selected', 'false');
+        });
+        res.innerHTML = gh + res.innerHTML;
+        jumpOpts = Array.prototype.slice.call(res.querySelectorAll('[role="option"]'));
+        jumpCur = 0;
+        if (jumpOpts[0]) { jumpOpts[0].classList.add('on'); jumpOpts[0].setAttribute('aria-selected', 'true'); }
+      });
+  }
   function paint(q) {
     var box = d.getElementById('czJumpBox'); if (!box) return;
     var res = box.querySelector('#czJumpRes');
@@ -3218,9 +3267,10 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       if (ctx) ctx.textContent = 'Truyện';
       res.innerHTML = ql
         ? '<div class="jem"><b>Không tìm thấy “' + esc(String(q).trim()) + '”</b><span>Thử tên khác, hoặc tìm theo tác giả / couple / thể loại.</span>' +
-          '<span class="jlinks">Tìm cụm này ở <a href="/tac-gia/?q=' + encodeURIComponent(slugify(q)) + '">Tác giả</a> · <a href="/couple/?q=' + encodeURIComponent(slugify(q)) + '">Couple</a>, hoặc <a href="/boc-bai/">bốc một lá</a></span></div>'
+          '<span class="jlinks">Tìm cụm này ở <a href="/tac-gia/?q=' + encodeURIComponent(slugify(q)) + '">Tác giả</a> · <a href="/couple/?q=' + encodeURIComponent(slugify(q)) + '">Couple</a></span></div>'
         : '<div class="jem"><b>Đang tải thư viện…</b></div>';
       jumpOpts = [];
+      jumpChapters(ql, qf);   /* không khớp bộ nào vẫn có thể khớp tên chương */
       return;
     }
     /* một khung nhóm dùng ba lần — viết tay ba lần là ba lần lặp chuỗi dài */
@@ -3234,6 +3284,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       if (ctx) ctx.textContent = 'Truyện';
       if (cnt) cnt.textContent = jumpList.length + ' bộ';
       html = jumpList.map(function (n) { return bookRow(n); }).join('');
+      jumpChapters(ql, qf);
     } else {
       /* CHƯA GÕ GÌ (pattern cmdk — MIT, github.com/pacocoursey/cmdk): bảng tìm mở
          ra phải có việc làm ngay. Hai nhóm trên cùng là thứ CỦA RIÊNG người này

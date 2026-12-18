@@ -54,7 +54,7 @@ const ogDirs = fs.readdirSync(path.join(ROOT, 'truyen'))
 ok(ogDirs.length > 50, 'quét được quá ít trang /truyen/<slug>/ (' + ogDirs.length + ') — npm run og chưa chạy?');
 const storyPages = ['truyen.html'].concat(ogDirs);
 const noStory = ['index.html', 'my-space.html', 'profile.html', 'chuyen-the.html', '404.html',
-  'boc-bai/index.html', 'couple/index.html', 'tac-gia/index.html', 'admin.html'];
+  'couple/index.html', 'tac-gia/index.html', 'admin.html'];
 
 let verShell = '';
 for (const p of storyPages) {
@@ -129,6 +129,11 @@ ok(bal(read('src/cz.css')) === 0,
 ok(/^[a-zA-Z@#.:[\]]/.test(builtReader),
   'bản build cz-reader.css mở đầu bằng ký tự lạ — nghi chú thích hở biến chữ thành selector');
 ok(!builtReader.includes('\\1'), 'bản build cz-reader.css còn chữ Việt thoát mã (\\1…) ở selector — chú thích hở');
+
+/* toast reader cộng vùng an toàn iPhone (15/12/2026): đáy 24px rơi vào dải
+   thanh home — toast bị “nuốt” dưới indicator. */
+ok(/\.toastline\s*\{[^}]*safe-area-inset-bottom/.test(builtReader),
+  'bản build cz-reader.css: .toastline phải cộng env(safe-area-inset-bottom)');
 
 const out = {
   errors0,

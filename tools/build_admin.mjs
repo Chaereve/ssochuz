@@ -77,6 +77,17 @@ for (const f of ['admin.css', 'admin.js', 'admin-editor.js', 'admin-docx.js']) {
   }
 }
 
+/* Lớp KV thật (admin-real.js) — nguồn ở src/admin/real.js, build BỎ CHÚ THÍCH
+   ra bản phục vụ ở gốc. Ngân sách /admin (audit_a11y) từng chạm 151,3/152 kB
+   gzip; đo bằng esbuild, chú thích trong admin-real chiếm ~19,5 kB gzip — cắt
+   được mà mỗi byte mã giữ nguyên (esbuild in lại mã sẽ đổi nháy/khoảng trắng
+   nên làm các bài kiểm bám mẫu nguồn đỏ; xem tools/strip_js_comments.mjs).
+   Nguồn trong src/ vẫn đầy đủ chú thích như trước. */
+const { stripJsComments } = await import('./strip_js_comments.mjs');
+const realStripped = stripJsComments(readFileSync(path.join(ROOT, 'src', 'admin', 'real.js'), 'utf8'));
+writeFileSync(path.join(ROOT, 'admin-real.js'), realStripped.code);
+console.log('  admin-real.js ← src/admin/real.js (bỏ ' + realStripped.cut + ' byte chú thích)');
+
 /* admin.html KHÔNG nạp bundle di sản nữa: sinh lại từ mockup + admin-real.js.
    ?v= của admin-real.js là sha1 nội dung, do build_admin_html.mjs tính. */
 await import('./build_admin_html.mjs');

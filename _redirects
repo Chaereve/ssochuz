@@ -48,11 +48,11 @@
 #        (tìm kiếm, bài chia sẻ) không 404. Khi không còn ai dùng thì xoá.
 /truyen/vuot-khoi-uong-chan-troi-endless-blue_01775777241  /truyen/vuot-khoi-uong-chan-troi-endless-blue-01775777241/  301
 /truyen/vuot-khoi-uong-chan-troi-endless-blue_01775777241/ /truyen/vuot-khoi-uong-chan-troi-endless-blue-01775777241/  301
-# --- b2) trang bốc bài đổi slug (r121): /vong-quay → /boc-bai --------
-# Trang không còn “vòng quay” nào từ r115 (bốc bài bằng bộ bài), nên
-# đường dẫn cũng đổi theo. Giữ 301 để link cũ trong bài chia sẻ không 404.
-/vong-quay        /boc-bai/  301
-/vong-quay/       /boc-bai/  301
+# --- b2) slug cũ /vong-quay (15/12/2026: trang bốc bài bị gỡ hẳn) -----
+# Tính năng bốc bài bị chủ bỏ; giữ 301 về trang chủ để link chia sẻ cũ
+# (từng /vong-quay → /boc-bai) không 404.
+/vong-quay        /  301
+/vong-quay/       /  301
 # --- c) URL sạch (proxy 200) ---
 # Trang truyện và trang đọc nằm chung MỘT tệp (truyen.html). Các luật dưới đây
 # mở tệp đó mà KHÔNG đổi URL trên trình duyệt (proxy 200), nhờ vậy
@@ -72,7 +72,7 @@
 /chuyen-the.html   /chuyen-the   200
 /chuyen-the/       /chuyen-the   200
 # --- d) MỤC LỤC DẠNG THƯ MỤC: LUÔN CÓ DẤU "/" Ở CUỐI ---
-# /the-loai, /tac-gia, /couple, /boc-bai là thư mục có index.html. Cloudflare
+# /the-loai, /tac-gia, /couple là thư mục có index.html. Cloudflare
 # Pages tự 308 thêm dấu "/" rồi mới phục vụ — người dùng thấy MỘT nhảy, nhưng
 # công cụ đo (Lighthouse, Search Console) tính cả chuỗi 308 → 200 và mất một
 # vòng. Khai báo 301 tường minh để chỉ còn MỘT nhảy, và để đích luôn có "/"
@@ -93,7 +93,6 @@
 # không còn chỗ nào để 301 cũ xen vào.
 /tac-gia       /tac-gia/     301
 /couple        /couple/      301
-/boc-bai       /boc-bai/     301
 /my-space/    /my-space    200
 /profile/     /profile     200
 # /admin = admin.html (giao diện thiết kế MỚI + admin-real.js ghi KV thật).

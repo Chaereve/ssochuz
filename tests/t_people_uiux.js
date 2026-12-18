@@ -63,17 +63,17 @@ for (const [ten, s] of [['tac-gia/index.html', TG], ['couple/index.html', CP]]) 
   ok(dv.join(',') === 'az,most,new', ten + ': phải đủ ba nút sắp xếp az/most/new (thấy ' + dv.join(',') + ')');
   ok((s.match(/aria-pressed="(true|false)"/g) || []).length === 3, ten + ': cả ba nút sắp xếp phải có aria-pressed');
   ok(/class="on" aria-pressed="true"/.test(s), ten + ': nút A–Z phải sáng sẵn trong shell (trước khi JS chạy)');
-  /* Thẻ chia sẻ: index.html và boc-bai/ đều có 4 thẻ og: còn hai trang người thì
+  /* Thẻ chia sẻ: index.html có đủ 4 thẻ og: còn hai trang người thì
      KHÔNG — cùng một trang được linked từ nav, được PRECACHE, mà dán lên Zalo/Facebook
      thì ra một liên kết trần không tiêu đề không ảnh. */
   ['og:title', 'og:description', 'og:type', 'og:image'].forEach((k) => {
     ok(new RegExp('property="' + k + '" content="[^"]{4,}"').test(s),
-      ten + ' phải có ' + k + ' như index.html và boc-bai/ (chia sẻ link mà thiếu thì bot trả thẻ trắng)');
+      ten + ' phải có ' + k + ' như index.html (chia sẻ link mà thiếu thì bot trả thẻ trắng)');
   });
   ok(/property="og:type" content="website"/.test(s), ten + ': og:type phải là website (trang danh sách, không phải article)');
   ok(/property="og:image" content="https:\/\/ssochuz\.pages\.dev\/ssochuz\.png"/.test(s),
     ten + ': og:image phải trỏ đúng ảnh đại diện site như hai trang kia');
-  ok(/property="og:title" content="[^"]*ssochuz library/.test(s), ten + ': og:title phải kèm tên site (lệ của index.html/boc-bai)');
+    ok(/property="og:title" content="[^"]*ssochuz library/.test(s), ten + ': og:title phải kèm tên site (lệ của index.html)');
   /* og là thẻ TĨNH nên không được nhét số liệu đếm được từ registry (40 tác giả/67
      truyện) — nhét vào là đẻ ra một chỗ lệch theo dữ liệu mà không bài nào bắt được. */
   ok(!/property="og:[^"]*" content="[^"]*\d+ (tác giả|truyện|couple)/.test(s),

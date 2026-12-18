@@ -4,7 +4,7 @@
    Tách khỏi src/cz.css ngày 2026-11-26 (v1.22.0): bản build cz.css đã lên
    208,8 kB trên trần cứng 215 kB (97%) nên không còn chỗ cho sửa chữa. Phần
    chỉ trang truyện/trang đọc dùng được dời sang đây, nhờ đó trang chủ, My
-   Space, trang tác giả, /couple, /boc-bai, /chuyen-the… KHÔNG tải nó nữa.
+   Space, trang tác giả, /couple, /chuyen-the… KHÔNG tải nó nữa.
 
    Ai nạp tệp này: truyen.html và các trang /truyen/<slug>/index.html do
    `npm run og` sinh (link đặt ngay sau /cz.css), PRECACHE của sw.js (đọc
@@ -253,6 +253,10 @@ body.spage .wrap { max-width: 1080px; }
   height: 38px; padding: 0 8px; border-radius: 7px; border: 0; font-size: 13px; color: var(--txt);
   transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease); }
 .cha:hover { color: var(--rd-hi); background: color-mix(in srgb, var(--surf2) 70%, transparent); }
+/* máy chạm: :active có hiệu lực NGAY khi chạm (hover trên touch phải đợi và dính
+   tới lần chạm khác) — hàng chương nháy đúng màu hover trong lúc bấm, không bị
+   “tắt hover” của hover:none làm choáng */
+.cha:active { color: var(--rd-hi); background: color-mix(in srgb, var(--surf2) 70%, transparent); }
 /* hàng chương có hover thì phải có focus-visible y hệt (parity bàn phím, cùng tinh
    thần đợt 1.22 cho .card): người đi phím Tab qua 300 chương phải thấy từng hàng. */
 .cha:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px;
@@ -451,7 +455,9 @@ body.rd-hide .rdbar { transform: translateY(-100%); }
     font-size: 10.5px; line-height: 1.2; text-align: center; border-radius: 0; }
   .racts-row .i { width: 19px; height: 19px; }
   .racts-nums { padding: 0; }}
-.toastline { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 12px); z-index: 80;
+/* bottom cộng vùng an toàn (15/12/2026): đáy24px rơi VÀO dải thanh home của
+   iPhone — toast trôi xuống dưới indicator trông bị “nuốt”. */
+.toastline { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 12px); z-index: 80;
   background: var(--txt); color: var(--bg); padding: 11px 18px; border-radius: var(--r); font-size: 13px;
   font-weight: 600; box-shadow: var(--sh-lg); opacity: 0; transition: opacity var(--t) var(--ease), transform var(--t) var(--ease); pointer-events: none;
   max-width: min(92vw, 560px); text-align: center; }

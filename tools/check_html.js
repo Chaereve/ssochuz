@@ -18,7 +18,7 @@ function srcFile(name) {
   const a = path.join(ROOT, 'src', name);
   return fs.existsSync(a) ? a : path.join(ROOT, name);
 }const PAGES = ['index.html', 'truyen.html', 'admin.html',
-  'boc-bai/index.html', 'my-space.html', 'profile.html'];
+  'my-space.html', 'profile.html'];
 
 /* --- bỏ phần trong dấu nháy để không soi nhầm thẻ nằm trong data-URI --- */
 function stripValues(html) {

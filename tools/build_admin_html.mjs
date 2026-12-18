@@ -30,6 +30,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stripJsComments } from './strip_js_comments.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'mockup', 'ssochuz-admin-mockup.html');
@@ -228,6 +229,21 @@ html = html.replace(
 
 html = html.replace('<body>', '<!-- admin.html được sinh từ mockup/ssochuz-admin-mockup.html bởi tools/build_admin_html.mjs; sửa thiết kế ở file mockup rồi chạy npm run build. -->\n<body>');
 
+/* ----------------------------------------------------------------------------
+   15/12/2026 · RÚT CHÚ THÍCH JS TRONG SCRIPT INLINE (ngân sách /admin).
+   ----------------------------------------------------------------------------   Đo cùng cách như chú thích CSS: script inline của bản build chiếm ~9,5 kB
+   gzip trong admin.html mà logic không dùng một byte nào. Nguồn
+   mockup/ssochuz-admin-mockup.html GIỮ NGUYÊN chú thích (tài liệu thiết kế);
+   chỉ bản build cắt — và cắt theo BYTE qua strip_js_comments (không in lại mã
+   từ AST, nên mọi mẫu nguồn mà t_admin_full_data / t_admin_no_demo… bám vẫn
+   khớp nguyên vẹn, khác với esbuild minify). Cắt SAU mọi thay thế & scrubProto
+   để bảng admin_prod_replacements luôn chạy trên văn bản nguồn. */
+const jsA = html.indexOf('<script>');
+const jsB = jsA < 0 ? -1 : html.indexOf('</script>', jsA);
+if (jsA < 0 || jsB < 0) throw new Error('build_admin_html: không tìm thấy script inline để rút chú thích');
+const inlineStripped = stripJsComments(html.slice(jsA + '<script>'.length, jsB));
+html = html.slice(0, jsA + '<script>'.length) + inlineStripped.code + html.slice(jsB);
+
 writeFileSync(OUT, html);
 console.log('  admin.html ← mockup + admin-real.js?v=' + realHash + ' (' + Buffer.byteLength(html) + ' byte,'
-  + ' bỏ ' + cssBytesCut + ' byte chú thích CSS)');
+  + ' bỏ ' + cssBytesCut + ' byte chú thích CSS + ' + inlineStripped.cut + ' byte chú thích JS)');

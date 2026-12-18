@@ -37,7 +37,7 @@ function openPage(file, reg) {
   /* ---------------- 1 · cấu trúc HTML / routes / SW ---------------------- */
   const idx = read('index.html');
   assert.ok(idx.includes('<div class="rankpair">'), 'thiếu khung .rankpair');
-  assert.ok(idx.indexOf('<div class="rankpair">') < idx.indexOf('id="bxh"'), '#bxh phải nằm trong .rankpair');
+  assert.ok(idx.indexOf('id="postTop"') < idx.indexOf('id="bxh"'), '#bxh phải nằm trong tab W1 sau poster');
   assert.ok(idx.indexOf('id="dang-xem"') < idx.indexOf('</div><!-- /.rankpair -->'), '#dang-xem phải nằm trong .rankpair');
   assert.ok(/<a class="btm" href="\/chuyen-the">Xem thêm ›<\/a>/.test(idx), 'Chuyển thể Series thiếu nút Xem thêm');
   assert.ok(/<div class="announce" id="announce" role="note" hidden>/.test(idx), 'thiếu #announce ẩn mặc định');
@@ -82,27 +82,15 @@ function openPage(file, reg) {
   assert.ok(/@media \(min-width: 1024px\)[\s\S]*?\.hero \{ min-height: calc\(clamp\(176px, 18vw, 244px\)/.test(v16),
     'khung hero desktop chưa hạ theo bìa mới');
   assert.ok(!/@media \(max-width: 639px\)/.test(v16), 'khối vòng 16 không được đụng vào mobile hero');
-  assert.ok(/\.rankpair \{ display: grid; grid-template-columns: minmax\(0, 1\.06fr\) minmax\(0, 1fr\)/.test(v16),
-    'Ranking / Đáng xem chưa thành 2 ô song song');
+  assert.ok(/\.rankpair \{ display: grid; grid-template-columns: minmax\(0, 1fr\)/.test(v16),
+    'rankpair phải 1 cột sau khi BXH gộp vào W1');
   assert.ok(/\.rankpair \.rank \.bar \{ display: none !important; \}/.test(v16), 'thanh hồng chưa bị bỏ');
   assert.ok(/\.rankpair \{ align-items: stretch; margin-top: 22px; \}/.test(v16),
     'rankpair chưa tách khỏi dải Mới cập nhật (margin-top 22px đúng nhịp .fsec)');
   assert.ok(/\.rankpair > \.fsec \{ padding-top: 0; gap: 12px; \}/.test(v16),
     'gap đầu mục → thân trong ô chưa đồng bộ 12px');
-  assert.ok(/\.rankpair \.sechead h2 \{ font-size: 22px; \}/.test(v16),
-    'h2 trong ô Ranking/Đáng xem chưa đồng bộ 22px với trang chủ');
-  assert.ok(/#bxh \.tilehead h2 \{ margin: 0; font-family: var\(--font-head\); font-size: 22px; font-weight: 700;/.test(css),
-    'tilehead Ranking chưa đồng bộ cỡ chữ 22px / đậm 700');
-  assert.ok(/#bxh \.tilehead \{[^}]*border-bottom: 1px solid var\(--bd\);/.test(css),
-    'tilehead Ranking thiếu kẻ dưới đồng bộ với .sechead chung');
-  assert.ok(!/#bxh \.tilehead h2 \{ font-size: 18px; \}/.test(css),
-    'còn override thu chữ Ranking xuống 18px ở máy nhỏ');
-  assert.ok(/\.rankpair > \.rankbox \{ min-width: 0; padding: 14px 16px;/.test(v16),
-    'đáy ô Ranking/Đáng xem chưa thoáng (padding đáy 4px cũ làm dính mép khối)');
-  assert.ok(/\.rankpair \.rank:last-child \{ border-bottom: 0; padding-bottom: 0; \}/.test(v16),
-    'hàng cuối Ranking còn đệm đáy thừa');
-  assert.ok(/@media \(max-width: 900px\) \{ \.rankpair \{ grid-template-columns: minmax\(0, 1fr\)/.test(v16),
-    'thiếu bố cục 1 cột trên máy nhỏ');
+  assert.ok(!idx.includes('<h2>Ranking</h2>'), 'không được có tiêu đề Ranking riêng');
+  assert.ok(css.includes('.rkRail .hr') && css.includes('.hrail .hr'), 'Rail BXH phải dùng chung thẻ rail');
   assert.ok(/#doc-tiep, #moi-cap-nhat \{ gap: 12px; \}/.test(v16),
     'Đọc tiếp / Mới cập nhật chưa rút gap đầu mục');
   assert.ok(/#doc-tiep > \.sechead, #moi-cap-nhat > \.sechead \{ margin-bottom: 0; \}/.test(v16),
@@ -184,7 +172,9 @@ function openPage(file, reg) {
 
   const p6 = openPage('index.html', many);
   await wait(500);
-  assert.equal(p6.doc.querySelectorAll('#editRail .wcard').length, 8, 'trang chủ vẫn phải gọn 8 tấm');
+  assert.equal(p6.doc.querySelectorAll('#editRail .hr').length, 8, 'trang chủ vẫn phải gọn 8 thẻ rail');
+  assert.ok([...p6.doc.querySelectorAll('#editRail .ch')].every(e => /^\d{4}$/.test(e.textContent.trim())), 'nhãn chuyển thể chỉ hiện năm, không lặp cụm dài trên từng bìa');
+  assert.ok(!p6.doc.querySelector('#editRail .ntm').textContent.includes('Hoàn thành'), 'nhãn meta chuyển thể chỉ giữ số chương, bỏ trạng thái gây rối');
   assert.equal(p6.doc.querySelector('#bien-tap .btm').getAttribute('href'), '/chuyen-the', 'nút Xem thêm sai đích');
   assert.equal(p6.errors.length, 0, 'lỗi JS trang chủ: ' + p6.errors.join(' | '));
   p6.dom.window.close();

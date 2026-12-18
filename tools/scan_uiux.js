@@ -8,7 +8,6 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const URLS = [
   ['home', 'https://ssochuz.pages.dev/'],
   ['truyen', 'https://ssochuz.pages.dev/truyen/third-person/'],
-  ['boc-bai', 'https://ssochuz.pages.dev/boc-bai/'],
   ['my-space', 'https://ssochuz.pages.dev/my-space/'],
   ['tac-gia', 'https://ssochuz.pages.dev/tac-gia/'],
   ['404', 'https://ssochuz.pages.dev/khong-co-trang-nay/'],
@@ -44,7 +43,7 @@ function nameOf(el, doc) {
 
 (async () => {
   for (const [tag, url] of URLS) {
-    const p = page(url.startsWith('http') ? (tag === 'truyen' ? 'truyen.html' : tag === 'home' ? 'index.html' : tag === 'boc-bai' ? 'boc-bai/index.html' : tag === 'my-space' ? 'my-space.html' : tag === 'tac-gia' ? 'tac-gia/index.html' : '404.html') : 'index.html',
+    const p = page(url.startsWith('http') ? (tag === 'truyen' ? 'truyen.html' : tag === 'home' ? 'index.html' : tag === 'my-space' ? 'my-space.html' : tag === 'tac-gia' ? 'tac-gia/index.html' : '404.html') : 'index.html',
       { url, fetch: dataFetch({ apiBase: 'https://cms.test', log: [] }) });
     const { win, doc } = p;
     await wait(1400);

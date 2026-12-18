@@ -998,7 +998,10 @@ import { rewriteImageSrcs } from './shared/static-images.js';
   var CMT_STORY = null, CMT_READER = null;
   function mountComments() {
     var box = $('#giscus');
-    if (!box) return;
+    /* N = null trên trang “Không tìm thấy truyện” (showError trả về trước khi
+       gán N) — bấm tab/khối bình luận lúc đó không được ném TypeError (sweep
+       từng bắt: đọc slug của null). Trang đọc có sẵng guard này ở mountReaderComments. */
+    if (!box || !N) return;
     CMT_STORY = CZ.comments.mount(box, {
       slug: N.slug, ch: 0, title: 'Đánh giá & bình luận', chapterFilter: false, hint: '',
       chLabels: chLabels(), chTitles: chTitles(),
@@ -2060,6 +2063,29 @@ import { rewriteImageSrcs } from './shared/static-images.js';
       if (e.key === '3' && !e.ctrlKey && !e.metaKey) showTab('cmt');
     }
   });
+  /* Wake Lock (mục rà soát đã duyệt15/12/2026): giữ màn hình không tối trong lúc
+     trang truyện/đọc đang thấy — tab lật sang nền là nhả ngay (trình duyệt cũng
+     tự nhả khi tab ẩn). Không có API (jsdom, trình duyệt cũ) thì bỏ qua im lặng;
+     quyền bị từ chối (chế độ tiết kiệm pin…) cũng vậy — đọc vẫn bình thường. */
+  var wakeLock = null;
+  function wakeAsk() {
+    if (!navigator.wakeLock || document.visibilityState !== 'visible') return;
+    try {
+      navigator.wakeLock.request('screen').then(function (l) {
+        wakeLock = l;
+        l.addEventListener('release', function () { if (wakeLock === l) wakeLock = null; });
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  function wakeDrop() {
+    if (!wakeLock) return;
+    try { wakeLock.release(); } catch (e) {}
+    wakeLock = null;
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') wakeAsk(); else wakeDrop();
+  });
+  wakeAsk();
   $('#rdBack').addEventListener('click', function () { exitReader(); });
   $('#rdSet').addEventListener('click', function () { sheet('#setSheet', true); paintSettings(); });
   $('#rdToc').addEventListener('click', function () {

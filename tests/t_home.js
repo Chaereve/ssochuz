@@ -192,8 +192,8 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
     q2.value = 'zzz-khong-co-truyen-nay'; q2.dispatchEvent(new win.Event('input', { bubbles: true })); await wait(300);
     out.rong = { chu: txt('#grid'), link: $$('#grid .empty a').map(a => a.getAttribute('href')) };
     if (!/Không có truyện nào khớp “zzz-khong-co-truyen-nay”/.test(out.rong.chu)) errors.push('trạng thái trống phải nhắc đúng cụm đang tìm');
-    if (!out.rong.link.some(h => h.indexOf('/tac-gia/?q=zzz-khong-co-truyen-nay') === 0) || !out.rong.link.some(h => h.indexOf('/couple/?q=') === 0) || !out.rong.link.some(h => h === '/boc-bai/'))
-      errors.push('trạng thái trống phải có lối đi: Tác giả · Couple · Bốc bài (thấy ' + out.rong.link.join(',') + ')');
+    if (!out.rong.link.some(h => h.indexOf('/tac-gia/?q=zzz-khong-co-truyen-nay') === 0) || !out.rong.link.some(h => h.indexOf('/couple/?q=') === 0))
+      errors.push('trạng thái trống phải có lối đi: Tác giả · Couple (thấy ' + out.rong.link.join(',') + ')');
     if (!$('#clrAll')) errors.push('trạng thái trống vẫn phải có nút xoá lọc');
     q2.value = ''; q2.dispatchEvent(new win.Event('input', { bubbles: true })); await wait(200);
     /* bảng ⌘K */
@@ -210,7 +210,7 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
     }
     ji.value = 'zzz-khong-co-truyen-nay'; ji.dispatchEvent(new win.Event('input', { bubbles: true })); await wait(200);
     out.jumpRong = { link: $$('#czJumpRes .jem a').map(a => a.getAttribute('href')) };
-    if (out.jumpRong.link.length < 3) errors.push('⌘K trống phải có lối đi Tác giả · Couple · Bốc bài');
+    if (out.jumpRong.link.length < 2) errors.push('⌘K trống phải có lối đi Tác giả · Couple');
     doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(120);
   }
 
@@ -362,7 +362,7 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
   /* ---------- Khám phá: 4 tab, mở đúng nội dung ---------- */
   out.exp = { tabs: $$('#expTabs button').map(b => b.textContent.trim()), visible: $$('#kham-pha > .expane:not(.hide)').map(d => d.id) };
   click($$('#expTabs button')[1]); await wait(120);
-  out.expRank = { visible: $$('#kham-pha > .expane:not(.hide)').map(d => d.id), rows: $$('#rank .rank').length };
+  out.expRank = { visible: $$('#kham-pha > .expane:not(.hide)').map(d => d.id), rows: $$('#rank .hr').length };
   click($$('#expTabs button')[2]); await wait(120);
   out.expSched = { visible: $$('#kham-pha > .expane:not(.hide)').map(d => d.id), rows: $$('#sched .sched').length };
   click($$('#expTabs button')[3]); await wait(120);
@@ -372,31 +372,51 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
   out.expHashLink = { visible: $$('#kham-pha > .expane:not(.hide)').map(d => d.id) };
 
   /* ---------- BXH: Firebase bị chặn thì không hiện số ---------- */
-  out.rank = { rows: $$('#rank .rank').length, src: txt('#rankSrc'), tabs: $$('#rankTabs .tab').map(b => b.textContent.trim()) };
+  out.rank = { rows: $$('#rank .hr').length, src: txt('#rankSrc'), tabs: $$('#rankTabs .tab').map(b => b.textContent.trim()) };
   out.rankHasNoFakeNumbers = !/lượt|phiếu/.test(txt('#rank'));
   const rc = $$('#rankTabs .tab');
   click(rc[rc.length - 1]); await wait(120);
-  out.rankChap = txt('#rank .rank');
+  out.rankChap = txt('#rank .hr');
   out.sched = { rows: $$('#sched .sched').length, src: txt('#schedSrc') };
   /* 21/11/2026: “Mới cập nhật” đổi sang bố cục tạp chí (C) + cờ MỚI 2c-i →
      1 thẻ nêu bật .nf + 7 dòng gọn .nr; mỗi mục có nhãn chương + cờ “MỚI”. */
   out.newRail = {
-    feat: $$('#newRail .nf').length, rows: $$('#newRail .nr').length,
-    title: (($('#newRail .nf-tt') || {}).textContent || ''),
-    chap: (($('#newRail .nchap') || {}).textContent || ''),
-    flag: (($('#newRail .nflag') || {}).textContent || ''),
+    feat: $$('#postTop .poster5').length, rows: $$('#newRail .hr').length,
+    title: (($('#postTop .ptt') || {}).textContent || ''),
+    chap: (($('#newRail .ch') || {}).textContent || ''),
+    flag: (($('#postTop .nflag') || {}).textContent || ''),
     note: ($('#newSub') ? 'còn nhãn đếm' : 'không còn nhãn đếm')
   };
-  if (out.newRail.feat !== 1) errors.push('Mới cập nhật phải có đúng 1 thẻ nêu bật');
-  if (out.newRail.rows !== 7) errors.push('Mới cập nhật phải có đúng 7 dòng gọn');
+  if (out.newRail.feat !== 3) errors.push('Mới cập nhật W1 phải có 3 poster');
+  if ($('#postTop .nf-tag, #postTop .nflag')) errors.push('Poster không được lặp mác “Vừa cập nhật/Mới” — tiêu đề và thời gian đã đủ');
+  if (!$('#postTop .poster5.is-active')) errors.push('Poster đầu phải có trạng thái hiện hành cho animation');
+  if (out.newRail.rows !== 8) errors.push('Mới cập nhật W1 phải có 8 thẻ rail');
   /* 23/11/2026: nhãn chương là chương MỚI NHẤT ĐANG HIỆN (registry.lastChapter),
      KHÔNG còn là tổng số chương — bộ “Mở đầu + Chương 1” từng hiện “Chương 2”,
      đúng số của chương 2 đang là nháp, nên người viết tưởng nháp lọt ra ngoài
      web. Dữ liệu cũ chưa có lastChapter thì in “N chương” (một LƯỢNG). Ca có
      lastChapter nằm ở t_new_rail.js. */
-  if (!/^(Chương \d+|\d+ chương)$/.test(out.newRail.chap)) errors.push('Mới cập nhật: nhãn chương phải là “Chương N” hoặc “N chương”');
+  /* 01/12/2026: ngoại truyện/mở đầu in ĐẦU TIÊU ĐỀ (“Ngoại Truyện 6”), không
+     phải “Chương N” — chủ trang báo bản cũ gọi nhầm ngoại thành chương chính;
+     hợp đồng đầy đủ nằm ở t_new_rail.js (qua CZ.chapLabel). Dòng dưới đây chỉ
+     là lưới chặn nhanh ở trang chủ: chấp nhận “Chương N”, “N chương” hoặc đầu
+     tiêu đề không còn dấu “:” (bản đầy đủ “Ngoại Truyện 6: USA” rò ra rail là
+     lỗi). */
+  if (!/^(Chương \d+|\d+ chương)$/.test(out.newRail.chap) && !/^[^:]{1,40}$/.test(out.newRail.chap)) errors.push('Mới cập nhật: nhãn chương phải là “Chương N”, “N chương” hoặc đầu tiêu đề ngoại truyện (không chứa “:”)');
   if (/^Chương \d+$/.test(out.newRail.chap) && !LIB.some((b) => b.lastChapter)) errors.push('Mới cập nhật: mẫu chưa có lastChapter thì phải in “N chương”, không được đoán “Chương N”');
-  if (out.newRail.flag !== 'Mới') errors.push('Mới cập nhật: thiếu cờ “MỚI”');
+
+  /* 15/12/2026 (bộ nhẹ chủ trang duyệt): cờ “Mới” chỉ còn ở thẻ nêu bật —
+     7 dòng gọn đã có thời gian tương đối (“N giờ trước”) bên cạnh nên cờ ở
+     đó là trùng thông tin, và tuần không có gì lên chương thì8 bộ cũ vẫn
+     bị gắn cờ (lỗi nhãn kiểu chủ trang từng báo). Bộ18+ trong top8 phải có
+     huy hiệu “18+” như thư viện; tooltip thêm giờ tuyệt đối để biết đúng lúc
+     lên sóng. */
+
+  const rail18 = $$('#newRail .cover-age');
+  if (!rail18.length || rail18.some((e) => e.textContent.trim() !== '18+')) errors.push('Mới cập nhật: bộ18+ phải có huy hiệu “18+” tách khỏi nhãn chương ở góc trên bìa (thấy ' + rail18.length + ')');
+  const railChapEl = $('#newRail .ch');
+  const railTitle = railChapEl ? (railChapEl.getAttribute('title') || '') : '';
+
   if ($('#newSub')) errors.push('Mới cập nhật: phải bỏ nhãn đếm “N bộ · 1 nêu bật”');
 
   /* My Space is now a separate page; its history/shelves are covered in t_space.js. */
@@ -431,7 +451,7 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
       nhan: caps,
       soLink: $$('#czNav a').length,
       thuTu: $$('#czNav a').map(a => a.getAttribute('data-k')),
-      nhom: Object.fromEntries(['space', 'home', 'dice', 'authors', 'couples', 'genres', 'series'].map(k => [k, grpOf(k)])),
+      nhom: Object.fromEntries(['space', 'home', 'authors', 'couples', 'genres', 'series'].map(k => [k, grpOf(k)])),
       /* 09/12/2026 — My Space xuống CUỐI (lối vào cá nhân, không phải mục khám
          phá) và nằm sát cụm tài khoản ở chân panel. Khoá thứ tự ở đây để nó
          không lặng lẽ nhảy lại lên đầu. */
@@ -440,13 +460,13 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
       laybId: $$('#czNav .nav-grp[role="group"]').every(g => !!doc.getElementById(g.getAttribute('aria-labelledby'))),
       mySpaceKhongNhan: grpOf('space') === ''
     };
-    /* 7 mục: My Space + 2 “Khám phá” + 4 “Danh sách”. Số này là hợp đồng với
+    /* 6 mục: My Space + 1 “Khám phá” + 4 “Danh sách”. Số này là hợp đồng với
        bản rút gọn 08/12 (xem chú thích NAV trong cz-app.js) — đổi NAV thì đổi
-       đây, và phải nói rõ vì sao. */
-    if (out.navNhom.soLink !== 7) errors.push('sidebar phải có đúng 7 mục sau khi gộp (thấy ' + out.navNhom.soLink + ')');
+       đây, và phải nói rõ vì sao. Tab “Bốc bài” gỡ khỏi site 15/12/2026. */
+    if (out.navNhom.soLink !== 6) errors.push('sidebar phải có đúng 6 mục sau khi gộp (thấy ' + out.navNhom.soLink + ')');
     if (caps.join('|') !== 'Khám phá|Danh sách') errors.push('hai nhãn nhóm sai: ' + caps.join('|'));
-    /* Nhóm “Khám phá” phải có MỘT lối vào trang chủ + “Bốc bài” (trang riêng). */
-    ['home', 'dice'].forEach(k => { if (grpOf(k) !== 'Khám phá') errors.push(k + ' phải thuộc nhóm Khám phá'); });
+    /* Nhóm “Khám phá” phải có MỘT lối vào trang chủ. */
+    ['home'].forEach(k => { if (grpOf(k) !== 'Khám phá') errors.push(k + ' phải thuộc nhóm Khám phá'); });
     ['authors', 'couples', 'genres', 'series'].forEach(k => { if (grpOf(k) !== 'Danh sách') errors.push(k + ' phải thuộc nhóm Danh sách'); });
     /* Bốn mục anchor cũ KHÔNG được quay lại sidebar (đó là cả mục đích của bản
        rút gọn): trang chủ đã có sẵn bốn khối ấy. */
