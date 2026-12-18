@@ -3997,17 +3997,22 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .rail-controls { display: inline-flex; align-items: center; gap: 5px; }
 /* Điều hướng nằm ngoài mặt bìa, cạnh link của section — không phủ ảnh/tên nên
    không làm tối truyện và không thể bấm nhầm vào nút khi định mở thẻ. */
-.rail-arrow { display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
-  border: 1px solid var(--bd2); border-radius: 8px; color: var(--dim);
-  background: var(--surf); cursor: pointer; font: 500 21px/1 var(--font-sans);
+.rail-arrow { display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
+  border: 1px solid var(--bd2); border-radius: 50%; color: var(--tx);
+  background: color-mix(in srgb, var(--surf2) 62%, transparent); cursor: pointer;
   transition: color .16s, border-color .16s, background .16s, opacity .16s; }
+.rail-arrow span { display: grid; place-items: center; width: 100%; height: 100%; }
+.rail-arrow span::before { content: ""; width: 8px; height: 8px;
+  border-top: 2px solid currentColor; border-right: 2px solid currentColor;
+  transform: rotate(45deg); margin-left: -3px; }
+.rail-arrow[data-rail-dir="-1"] span::before { transform: rotate(225deg); margin-left: 3px; }
 .rail-arrow:hover:not(:disabled) { color: var(--acc); border-color: var(--acc); background: var(--surf2); }
-.rail-arrow:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
-.rail-arrow:disabled { opacity: .28; cursor: default; }
+.rail-arrow:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+.rail-arrow:disabled { opacity: .32; cursor: default; }
 @media (max-width: 620px) {
   .ht-actions, .sechead-actions { gap: 7px; }
   .rail-controls { gap: 3px; }
-  .rail-arrow { width: 28px; height: 28px; border-radius: 7px; }
+  .rail-arrow { width: 30px; height: 30px; border-radius: 50%; }
 }
 .hrail .hr, .rkRail .hr { flex: 0 0 158px; scroll-snap-align: start; min-width: 0;
   text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 8px; }
