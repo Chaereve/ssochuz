@@ -4053,21 +4053,16 @@ html::-webkit-scrollbar-thumb { background: var(--bd2); border-radius: 99px; }
 .hrail .hr:hover .hr-tt, .rkRail .hr:hover .hr-tt { color: var(--acc); }
 .hrail .ntm, .rkRail .ntm { display: block; margin-top: 1px; }
 /* rail BXH: số rose góc bìa + 18+ (phân loại) — không chip chương */
-.rkNum { position: absolute; top: 8px; left: 8px; z-index: 4;
-  display: grid; place-items: center; min-width: 36px; height: 30px; padding: 0 5px; box-sizing: border-box;
-  border: 1px solid var(--bd2); border-radius: 5px;
-  background: color-mix(in srgb, var(--bg) 90%, transparent); color: var(--txt); backdrop-filter: blur(6px);
-  font-family: var(--font-mono); font-size: 13px; font-weight: 800; line-height: 1;
-  font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
-.rkNum--1 { color: var(--on-acc); background: var(--acc); border-color: var(--acc); font-size: 14px; }
-.rkNum--2, .rkNum--3 { color: var(--acc); border-color: color-mix(in srgb, var(--acc) 66%, var(--bd));
-  background: color-mix(in srgb, var(--bg) 82%, var(--acc)); }
-.rkNum--3 { border-color: color-mix(in srgb, var(--acc) 42%, var(--bd)); }
-.rkRail .ntm.rank-metric { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; margin-top: 3px;
-  color: var(--dim); font-size: 10px; font-weight: 650; line-height: 1.2; letter-spacing: .075em; text-transform: uppercase; }
-.rkRail .ntm.rank-metric b { color: var(--txt); font-size: 16px; font-weight: 750; line-height: 1.1;
-  font-variant-numeric: tabular-nums; letter-spacing: -.015em; }
-.rkRail .ntm.rank-metric small { font: inherit; }
+.rk-heading { display: flex; align-items: flex-start; gap: 7px; min-height: calc(1.42em * 2); min-width: 0; }
+.rk-heading .hr-tt { flex: 1 1 auto; min-width: 0; min-height: 0; font-size: 13px; line-height: 1.42; }
+.rk-position { flex: 0 0 26px; padding-top: 1px; color: var(--dim); font: 650 12px/1.4 var(--font);
+  font-variant-numeric: tabular-nums; text-align: left; }
+.rk-position.is-top { color: var(--acc); font-size: 15px; font-weight: 800; }
+.rkRail .ntm.rank-metric { display: flex; align-items: baseline; gap: 5px; margin-top: 2px;
+  color: var(--dim); font-size: 11px; font-weight: 500; line-height: 1.35; }
+.rkRail .ntm.rank-metric b { color: var(--txt); font-size: 13px; font-weight: 700; line-height: 1.2;
+  font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.rkRail .ntm.rank-metric span { color: var(--dim); }
 .hr18 { position: absolute; right: 8px; top: 8px; bottom: auto; z-index: 3;
   display: inline-flex; align-items: center; height: 20px; min-height: 0; padding: 0 6px;
   border-radius: 5px; border: 1px solid rgba(255,255,255,.5); background: rgba(14,9,5,.72);

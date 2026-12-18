@@ -602,10 +602,10 @@
       return '<a class="hr rk" href="' + esc(CZ.storyURL(n.slug)) + '">' +
         '<span class="ncv"' + (src ? '' : ' aria-hidden="true"') + '>' +
         (src ? '<img src="' + esc(src) + '"' + CZ.coverFB(n, src) + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') +
-        '<span class="rkNum' + (i < 3 ? ' rkNum--' + (i + 1) : '') + '" aria-label="Hạng ' + (i + 1) + '">#' + (i + 1) + '</span>' +
         (n.is18 ? '<b class="b18 hr18">18+</b>' : '') + '</span>' +
-        '<b class="hr-tt">' + esc(n.title) + '</b>' +
-        '<span class="ntm rank-metric"><b title="' + num(row.score) + ' ' + (rankMode === 'views' ? 'lượt đọc' : 'lượt thích') + '">' + compactRankCount(row.score) + '</b> <small>' + (rankMode === 'views' ? 'Lượt đọc' : 'Lượt thích') + '</small></span></a>';
+        '<span class="rk-heading"><span class="rk-position' + (i < 3 ? ' is-top' : '') + '" aria-label="Hạng ' + (i + 1) + '">' + String(i + 1).padStart(2, '0') + '</span>' +
+        '<b class="hr-tt">' + esc(n.title) + '</b></span>' +
+        '<span class="ntm rank-metric"><b title="' + num(row.score) + ' ' + (rankMode === 'views' ? 'lượt đọc' : 'lượt thích') + '">' + compactRankCount(row.score) + '</b> <span>' + (rankMode === 'views' ? 'lượt đọc' : 'lượt thích') + '</span></span></a>';
     }).join('') || (on ? '<p class="empty">Chưa có hoạt động trong khoảng thời gian này.</p>' : ''));
     bindRailScroll($('#rank'));
     renderRecommended();
