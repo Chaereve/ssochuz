@@ -3980,10 +3980,15 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 #homeTabs::-webkit-scrollbar { height: 0; }
 #homeTabs::-webkit-scrollbar-button:vertical { display: none !important; width: 0 !important; height: 0 !important; }
 .ht-rail-controls { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; padding: 0 0 0 12px; flex: none; }
-.series-rail-actions { display: inline-flex; align-items: center; gap: 14px; margin-left: auto; flex: none; }
-.series-rail-actions .ht-rail-controls { margin-left: 0; padding-left: 0; }
+#bien-tap .sechead { align-items: center; }
+.series-rail-actions { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
+.series-rail-actions .ht-rail-controls { margin-left: 0; padding: 0; }
 .series-rail-actions .btm { margin-left: 0; }
-@media (max-width: 560px) { .series-rail-actions { gap: 8px; } }
+.series-rail-actions .ht-rail-btn { width: 30px; height: 30px; }
+@media (max-width: 560px) {
+  #bien-tap .sechead { row-gap: 8px; }
+  .series-rail-actions { margin-left: auto; gap: 8px; }
+}
 .ht-rail-btn { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 3px; color: var(--mut); background: transparent; cursor: pointer;
   transition: color .15s, background-color .15s; }
 .ht-rail-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
