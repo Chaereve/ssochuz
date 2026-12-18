@@ -3981,7 +3981,7 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .htabs .ht:hover { color: var(--tx); }
 .htabs .ht.on { color: var(--tx); border-bottom-color: var(--acc); }
 .htabs .ht.more { margin-left: auto; color: var(--acc); font-weight: 650; font-size: .78125rem; }
-body.rank-off .htabs [data-panel="hp-rank"] { display: none; }
+#doc-tiep[hidden] { display: none !important; }
 .hpanel[hidden] { display: none; }
 /* hàng bìa (tab Mới cập nhật) + rail BXH (tab Bảng xếp hạng): CÙNG một thẻ
    .hr — .ncv 2:3 (production), foot chip copy .card .th .foot, .ntm dưới tên. */

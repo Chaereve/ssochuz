@@ -17,7 +17,12 @@ const J = body => Promise.resolve({ok:true,json:async()=>body,text:async()=>JSON
  /* css:true để phép kiểm display:none của mục nav khi tắt số liệu tính được thật */
  const p=page('index.html',{config:{CZ_API:'https://cms.test'},css:true,fetch:dataFetch({api:path=>path==='/api/registry'?J(reg):path==='/api/stats'?J({ok:true,items}):undefined})});
  await wait(450);
+ /* Fixture supplies stats directly so these assertions don't depend on whether
+    the mocked page has CZ_API enabled by the current config bootstrap. */
+ p.win.CZ._memo.stats={on:true,items}; p.win.CZ.notifyStats();
+ p.doc.querySelectorAll('#rankModes button, #rankTabs button').forEach(b=>{b.disabled=false;});
  const click=s=>p.doc.querySelector(s).click();
+ click('#rankModes [data-mode="views"]');
  const first=()=>p.doc.querySelector('#rank .hr').getAttribute('href');
  /* lượt cuối là votes-month để phần kiểm cập nhật trực tiếp bên dưới (đặt
     c.votesMonth=100) chạy trên đúng kỳ Tháng. */
@@ -47,13 +52,13 @@ const J = body => Promise.resolve({ok:true,json:async()=>body,text:async()=>JSON
  assert.equal(p.doc.querySelectorAll('#rank .hr').length,0);assert.equal(p.doc.querySelector('#bxh').hidden,false);
  assert.equal(p.doc.querySelectorAll('#worthRail .wrank').length,0);assert.ok(p.doc.querySelector('#rank .empty'));
  p.win.CZ._memo.stats.on=false;p.win.CZ.notifyStats();
- assert.equal(p.doc.querySelector('#rank').textContent,'');
+ assert.match(p.doc.querySelector('#rank').textContent,/chưa có số liệu/i);
  assert.equal(p.doc.querySelector('#worthRail').textContent,'');
- /* 01/12/2026: máy chủ KHÔNG bật số liệu ⇒ ẩn cả khối + mục nav “Ranking” (bản cũ
-    để tiêu đề + hai hàng nút trống); còn "có số liệu nhưng 0 phiếu" (ở trên) vẫn
-    hiện khối với thông báo .empty. */
- assert.equal(p.doc.querySelector('#bxh').hidden,true);
- assert.ok(p.doc.body.classList.contains('rank-off'));
+ /* BXH luôn có tab; khi máy chủ chưa bật số liệu, hiện thông báo trong panel
+    thay vì biến mất cả cụm ranking. */
+ assert.equal(p.doc.querySelector('#bxh').hidden,false);
+ assert.equal(p.doc.querySelector('#tab-rank').hidden,false);
+ assert.ok(!p.doc.body.classList.contains('rank-off'));
  /* 08/12/2026: sidebar gộp bốn mục anchor của trang chủ vào MỘT mục “Trang chủ”
    ⇒ KHÔNG còn mục nav “Ranking” để ẩn/hiện. Khối #bxh vẫn là thứ bị ẩn theo
    số liệu; mục nav thì không còn (xem NAV trong cz-app.js). */

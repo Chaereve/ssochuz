@@ -118,10 +118,9 @@ function api(p, opt, statsItems) {
   eq('Tab BXH dùng nhãn mới dù không có phiếu', out.rankTitle, 'Bảng xếp hạng');
   eq('Ranking luôn có hai kỳ (Tháng + Tất cả)', out.rankTabs, 2);
   eq('Không lấy tổng view thay view kỳ còn thiếu', out.rankRows, 0);
-  /* 01/12/2026 đổi hành vi: máy chủ trả /api/stats không có phiếu nào ⇒ CZ.stats()
-     coi là KHÔNG bật số liệu (on:false) ⇒ ẩn cả khối Ranking thay vì để tiêu đề +
-     hai hàng nút trống (t_ranking khoá thêm mục nav ẩn theo). */
-  eq('Ranking ẩn khi máy chủ chưa có số liệu', out.rankHiddenWhenEmpty, true);
+  /* BXH luôn giữ tab; khi máy chủ chưa có số liệu, panel hiển thị trạng thái
+     chưa có số liệu thay vì biến mất khỏi trang chủ. */
+  eq('Ranking vẫn hiện khi máy chủ chưa có số liệu', out.rankHiddenWhenEmpty, false);
 
   out.fail = errs;
   console.log(JSON.stringify(out, null, 1));

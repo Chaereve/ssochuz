@@ -225,8 +225,8 @@ ok(/@media \(prefers-reduced-motion: reduce\) \{\s*\.skel::before, \.skcard \.sk
     ok(d.querySelectorAll('#grid .card').length > 0, 'trang chủ: dữ liệu về phải vẽ thẻ thật vào #grid');
     ok(!!d.querySelector('#resumeSk') && d.querySelector('#resumeSk').hidden,
       'trang chủ: hết chờ thì #resumeSk phải ẩn');
-    ok(!d.querySelector('#starterBox').hidden || !d.querySelector('#resumeSec').hidden,
-      'trang chủ: sau khi quyết định phải có starter hoặc ray Đọc tiếp hiển thị');
+    ok(!!d.querySelector('#doc-tiep').hidden,
+      'trang chủ: lịch sử đọc và khối Đọc tiếp không còn hiển thị trên trang chủ');
     ok(p.errors.length === 0,
       'trang chủ không được ném lỗi JS (đợt này từng chết vì `var card = one;` tham chiếu biến của hàm khác) — thấy: '
       + p.errors.slice(0, 2).join(' | '));

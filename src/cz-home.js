@@ -483,28 +483,19 @@
   }
   function renderRank() {
     var on = statsOn(), tabs = rankTabs();
-    /* 01/12/2026: chưa có số liệu (máy chủ chưa bật /api/stats, hoặc tải lỗi) thì
-       ẨN CẢ KHỐI — bản cũ để lại tiêu đề + hai hàng nút mode/kỳ với dòng lý do
-       chỉ nằm trong .sr-only, người nhìn thấy chỉ thấy một cụm nút trống "trông
-       như hỏng". Khối "Đáng xem" (#worthRail) đã làm vậy sẵn. Mục nav “Ranking”
-       ẩn theo qua lớp .rank-off trên <body> (nav dựng lại nhiều lần, lớp trên
-       body sống lâu hơn link). Khi số liệu về sau (notifyStats) thì hiện lại.
-       Riêng trường hợp CÓ số liệu nhưng CHƯA có phiếu nào vẫn giữ khối hiện với
-       thông báo .empty (t_adult, t_ranking khoá) — đó là "trống", không phải "tắt". */
-    $('#bxh').hidden = !on;
-    document.body.classList.toggle('rank-off', !on);
+    /* Luôn giữ tab BXH hiện diện. Khi Worker chưa bật số liệu hoặc tải lỗi,
+       không giấu mục Ranking nữa: giữ nguyên thanh lọc để vị trí không “biến
+       mất”, và nói rõ trạng thái ngay trong panel thay vì để một tab trống. */
+    $('#bxh').hidden = false;
+    document.body.classList.remove('rank-off');
     /* dải “Đáng xem” (cuối hàm này) vẫn phải được vẽ lại để tự ẩn/hiện theo số liệu */
     if (!on) {
-      $('#rank').innerHTML = ''; $('#rankSummary').textContent = 'Chưa có số liệu để xếp hạng';
-      /* đang ở tab “Bảng xếp hạng” mà số liệu tắt → quay về tab Mới cập nhật
-         (tab BXH cũng bị CSS .rank-off ẩn đi, nếu không sẽ có panel trống). */
-      var activeRankTab = $('#homeTabs .ht[data-panel="hp-rank"]');
-      if (activeRankTab && activeRankTab.classList.contains('on')) {
-        var newTab = $('#homeTabs .ht[data-panel="hp-new"]');
-        if (newTab) newTab.click();
-      }
+      $$('#rankModes button, #rankTabs button').forEach(function (b) { b.disabled = true; });
+      $('#rank').innerHTML = '<p class="empty rank-unavailable" role="status">Bảng xếp hạng hiện chưa có số liệu. Vui lòng quay lại sau.</p>';
+      $('#rankSummary').textContent = 'Bảng xếp hạng hiện chưa có số liệu';
       renderRecommended(); return;
     }
+    $$('#rankModes button, #rankTabs button').forEach(function (b) { b.disabled = false; });
     $('#rankModes').querySelectorAll('button').forEach(function (b) {
       var active = b.dataset.mode === rankMode;
       b.classList.toggle('on', active); b.setAttribute('aria-pressed', String(active));

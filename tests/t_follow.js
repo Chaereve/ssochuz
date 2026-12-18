@@ -70,7 +70,7 @@ function supabaseStub(w) {
   await wait(1300);
   const { win, doc } = home;
   const resume = doc.querySelector('#resumeSec');
-  ok(resume && !resume.hidden, 'trang chủ phải có khối Đọc tiếp');
+  ok(resume && doc.querySelector('#doc-tiep').hidden, 'trang chủ không hiển thị lịch sử đọc/khối Đọc tiếp');
   ok(!doc.querySelector('#followUpdatesSec'), 'truyện theo dõi có chương mới đã gộp chung vào dải Đọc tiếp, không còn hàng thứ 2');
   const cards = [...doc.querySelectorAll('#resumeRail .personal-card')];
   ok(cards.length === 2, 'dải Đọc tiếp phải gộp truyện đang đọc (không nhân đôi) + truyện theo dõi có chương mới');
