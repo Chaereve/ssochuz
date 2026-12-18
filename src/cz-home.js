@@ -598,6 +598,21 @@
   /* Tab “Mới cập nhật / Bảng xếp hạng”: đổi panel, giữ .on + aria-selected.
      Bấm bằng .click() cũng chạy (renderRank tự quay về đây khi số liệu tắt). */
   var homeTabs = $('#homeTabs');
+  function updateHomeRailControls() {
+    if (!homeTabs) return;
+    var rail = $('#hp-rank:not([hidden]) #rank') || $('#hp-new:not([hidden]) #newRail');
+    var max = rail ? Math.max(0, rail.scrollWidth - rail.clientWidth) : 0;
+    homeTabs.querySelectorAll('[data-rail-dir]').forEach(function (button) {
+      button.disabled = !rail || max < 2 || (button.dataset.railDir === '-1' ? rail.scrollLeft <= 1 : rail.scrollLeft >= max - 1);
+    });
+  }
+  if (homeTabs) homeTabs.addEventListener('click', function (e) { if (e.target.closest('[data-panel]')) window.requestAnimationFrame(updateHomeRailControls); });
+  ['#newRail', '#rank'].forEach(function (selector) {
+    var rail = $(selector); if (!rail) return;
+    rail.addEventListener('scroll', updateHomeRailControls, { passive: true });
+    new MutationObserver(updateHomeRailControls).observe(rail, { childList: true });
+  });
+  window.addEventListener('resize', updateHomeRailControls, { passive: true });
   if (homeTabs) homeTabs.addEventListener('click', function (e) {
     var railControl = e.target.closest('[data-rail-dir]');
     if (railControl) {
