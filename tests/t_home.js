@@ -412,8 +412,8 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
      huy hiệu “18+” như thư viện; tooltip thêm giờ tuyệt đối để biết đúng lúc
      lên sóng. */
 
-  const rail18 = $$('#newRail .foot .b18');
-  if (!rail18.length || rail18.some((e) => e.textContent.trim() !== '18+')) errors.push('Mới cập nhật: bộ18+ phải có huy hiệu “18+” trong dòng meta (thấy ' + rail18.length + ')');
+  const rail18 = $$('#newRail .cover-age');
+  if (!rail18.length || rail18.some((e) => e.textContent.trim() !== '18+')) errors.push('Mới cập nhật: bộ18+ phải có huy hiệu “18+” tách khỏi nhãn chương ở góc trên bìa (thấy ' + rail18.length + ')');
   const railChapEl = $('#newRail .ch');
   const railTitle = railChapEl ? (railChapEl.getAttribute('title') || '') : '';
 

@@ -4034,14 +4034,14 @@ html::-webkit-scrollbar-thumb { background: var(--bd2); border-radius: 99px; }
 /* Nhãn chương copy đúng thông số của .card .th .foot .ch (khối Thư viện
    trang chủ); chỉ bổ sung max-width/ellipsis để nhãn dài không đè 18+. */
 .hrail .foot .ch, .rkRail .foot .ch { display: inline-flex; align-items: center;
-  height: 20px; padding: 0 5px; border: 0; border-radius: 5px;
+  height: 20px; padding: 0 7px; border: 0; border-radius: 5px;
   background: rgba(14,9,5,.78); box-sizing: border-box;
-  font-size: 10px; font-weight: 700; letter-spacing: .01em; line-height: 1;
+  font-size: var(--fs-kick); font-weight: 700; letter-spacing: .01em; line-height: 1;
   font-variant-numeric: tabular-nums; text-shadow: none; color: #fff;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-/* Keep a comfortable gap before 18+; compact chip typography makes full labels
-   fit within the real space instead of letting the chip crowd the age badge. */
-.hrail .foot:has(.b18) .ch, .rkRail .foot:has(.b18) .ch { max-width: calc(100% - 46px); }
+.hrail .ncv > .cover-age { position: absolute; top: 8px; right: 8px; z-index: 3;
+  min-height: 20px; padding: 0 7px; border-radius: 4px; background: rgba(14,9,5,.82);
+  border-color: rgba(255,255,255,.5); font-size: 10px; line-height: 1; box-shadow: none; }
 .hrail .foot .b18, .rkRail .foot .b18 { margin-left: auto; display: inline-flex;
   align-items: center; height: 20px; min-height: 0; padding: 0 6px; border-radius: 5px;
   flex: none; border: 1px solid rgba(255,255,255,.5); background: rgba(14,9,5,.72);
@@ -4059,7 +4059,7 @@ html::-webkit-scrollbar-thumb { background: var(--bd2); border-radius: 99px; }
   border: 1px solid rgba(0,0,0,.4); border-radius: 6px;
   font-family: var(--font-mono); font-size: 12px; font-weight: 700; line-height: 1;
   font-variant-numeric: tabular-nums; }
-.hr18 { position: absolute; right: 8px; bottom: 8px; z-index: 2;
+.hr18 { position: absolute; right: 8px; top: 8px; bottom: auto; z-index: 3;
   display: inline-flex; align-items: center; height: 20px; min-height: 0; padding: 0 6px;
   border-radius: 5px; border: 1px solid rgba(255,255,255,.5); background: rgba(14,9,5,.72);
   color: var(--tx-inv); font-size: var(--fs-min); font-weight: 800; letter-spacing: .04em;

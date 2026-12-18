@@ -272,16 +272,18 @@
        18+ (phân loại) và thời gian. Rail dưới vẫn dùng chip chương chuẩn. */
     function footHTML(n) {
       var lbl = railChapLabel(n);
-      var badge = n && n.is18 ? '<b class="b18">18+</b>' : '';
-      if (!lbl && !badge) return '';
-      return '<span class="foot">' + (lbl ? '<b class="ch">' + esc(lbl) + '</b>' : '') + badge + '</span>';
+      if (!lbl) return '';
+      return '<span class="foot"><b class="ch">' + esc(lbl) + '</b></span>';
+    }
+    function ageBadgeHTML(n) {
+      return n && n.is18 ? '<b class="b18 cover-age">18+</b>' : '';
     }
     function railCard(n) {
       var src = CZ.coverSrc(n);
       return '<a class="hr" href="' + esc(CZ.storyURL(n.slug)) + '">' +
         '<span class="ncv"' + (src ? '' : ' aria-hidden="true"') + '>' +
         (src ? '<img src="' + esc(src) + '"' + CZ.coverFB(n, src) + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') +
-        footHTML(n) + '</span>' +
+        ageBadgeHTML(n) + footHTML(n) + '</span>' +
         '<b class="hr-tt">' + esc(n.title) + '</b>' +
         '<span class="ntm">' + esc(CZ.timeAgo(CZ.upAt(n))) + '</span></a>';
     }
@@ -745,14 +747,14 @@
     rail.innerHTML = list.slice(0, 8).map(function (n) {
       var src = CZ.coverSrc(n), meta = [];
       if (n.chapters) meta.push(n.chapters + ' chương');
-      var badge = n.is18 ? '<b class="b18">18+</b>' : '';
+      var badge = n.is18 ? '<b class="b18 cover-age">18+</b>' : '';
       /* Section title đã nói “Chuyển thể Series”; không lặp cụm này ở từng
          bìa. Chip chỉ còn năm (ngắn, không ellipsis), meta dưới tên chỉ số chương. */
       var chip = n.year ? String(n.year) : '';
       return '<a class="hr" href="' + esc(CZ.storyURL(n.slug)) + '">' +
         '<span class="ncv"' + (src ? '' : ' aria-hidden="true"') + '>' +
         (src ? '<img src="' + esc(src) + '"' + CZ.coverFB(n, src) + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') +
-        '<span class="foot">' + (chip ? '<b class="ch" title="Năm ' + esc(chip) + '">' + esc(chip) + '</b>' : '') + badge + '</span></span>' +
+        badge + '<span class="foot">' + (chip ? '<b class="ch" title="Năm ' + esc(chip) + '">' + esc(chip) + '</b>' : '') + '</span></span>' +
         '<b class="hr-tt">' + esc(n.title) + '</b>' +
         '<span class="ntm">' + esc(meta.join(' · ')) + '</span></a>';
     }).join('');
