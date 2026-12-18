@@ -648,18 +648,21 @@
     }
     if (!list || !list.length) { el.hidden = true; return; }
     el.hidden = false;
-    /* Chuyển thể Series: băng ngang 16:10, chữ đè chân ảnh; bìa là ảnh dọc nên cắt ở
-       26% chiều cao để giữ mặt nhân vật. */
+    /* Chuyển thể Series dùng cùng rail/thẻ/nhãn với Mới cập nhật: bìa dọc
+       2:3, chip phân loại ở chân bìa, tên + thông tin ngắn bên dưới. */
     rail.innerHTML = list.slice(0, 8).map(function (n) {
       var src = CZ.coverSrc(n), meta = [];
       if (n.chapters) meta.push(n.chapters + ' chương');
-      meta.push(CZ.statusLabel(n.statusCls || n.status));
-      return '<a class="wcard" href="' + esc(CZ.storyURL(n.slug)) + '">' +
+      var status = CZ.statusLabel(n.statusCls || n.status);
+      if (status) meta.push(status);
+      var badge = n.is18 ? '<b class="b18">18+</b>' : '';
+      var chip = 'Chuyển thể' + (n.year ? ' · ' + n.year : '');
+      return '<a class="hr" href="' + esc(CZ.storyURL(n.slug)) + '">' +
+        '<span class="ncv"' + (src ? '' : ' aria-hidden="true"') + '>' +
         (src ? '<img src="' + esc(src) + '"' + CZ.coverFB(n, src) + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') +
-        '<span class="wsh" aria-hidden="true"></span>' +
-        '<span class="wt"><span class="wk">Chuyển thể' + (n.year ? ' · ' + esc(n.year) : '') + '</span>' +
-        '<span class="wn">' + esc(n.title) + '</span>' +
-        '<span class="wm">' + esc(meta.join(' · ')) + '</span></span></a>';
+        '<span class="foot"><b class="ch">' + esc(chip) + '</b>' + badge + '</span></span>' +
+        '<b class="hr-tt">' + esc(n.title) + '</b>' +
+        '<span class="ntm">' + esc(meta.join(' · ')) + '</span></a>';
     }).join('');
   }
 
