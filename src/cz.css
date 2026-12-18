@@ -3974,6 +3974,11 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 /* thanh tab: chữ mảnh,.active gạch chân rose — không pill, không tiêu đề “Ranking” */
 .htabs { display: flex; align-items: center; gap: 26px; margin-top: 18px;
   border-bottom: 1px solid var(--bd-soft); }
+/* Trên mobile hàng tab có thể trượt ngang. Chặn overflow dọc do scrollbar
+   native sinh ra, để không xuất hiện cặp nút ↑↓ ở mép phải như ảnh phản hồi. */
+#homeTabs { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+#homeTabs::-webkit-scrollbar { height: 0; }
+#homeTabs::-webkit-scrollbar-button:vertical { display: none !important; width: 0 !important; height: 0 !important; }
 .htabs .ht { font-size: .84375rem; font-weight: 700; color: var(--dim); text-decoration: none;
   background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
   padding: 0 1px 11px; font-family: inherit; cursor: pointer; white-space: nowrap;
