@@ -3985,13 +3985,21 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .hpanel[hidden] { display: none; }
 /* hàng bìa (tab Mới cập nhật) + rail BXH (tab Bảng xếp hạng): CÙNG một thẻ
    .hr — .ncv 2:3 (production), foot chip copy .card .th .foot, .ntm dưới tên. */
-.hrail, .rkRail { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory;
-  padding: 4px 2px 14px; margin-top: 16px;
-  scrollbar-width: thin; scrollbar-color: rgba(224,133,155,.45) transparent; }
-.hrail::-webkit-scrollbar, .rkRail::-webkit-scrollbar { height: 6px; }
+.hrail, .rkRail { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x proximity;
+  padding: 4px 2px 12px; margin-top: 16px; overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch; scrollbar-width: thin;
+  scrollbar-color: rgba(224,213,202,.28) transparent; }
+/* Thanh cuộn tiết chế: không còn thanh rose dày / nút mũi tên mặc định của
+   WebKit. Thumb trung tính, chỉ lên accent khi rê hoặc kéo; vẫn kéo được native. */
+.hrail::-webkit-scrollbar, .rkRail::-webkit-scrollbar { height: 4px; }
 .hrail::-webkit-scrollbar-track, .rkRail::-webkit-scrollbar-track { background: transparent; }
 .hrail::-webkit-scrollbar-thumb, .rkRail::-webkit-scrollbar-thumb {
-  background: rgba(224,133,155,.4); border-radius: 99px; }
+  background: rgba(224,213,202,.28); border-radius: 99px; }
+.hrail::-webkit-scrollbar-thumb:hover, .rkRail::-webkit-scrollbar-thumb:hover {
+  background: rgba(224,133,155,.58); }
+.hrail::-webkit-scrollbar-thumb:active, .rkRail::-webkit-scrollbar-thumb:active {
+  background: var(--acc); }
+.hrail::-webkit-scrollbar-button, .rkRail::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 .hrail .hr, .rkRail .hr { flex: 0 0 158px; scroll-snap-align: start; min-width: 0;
   text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 8px; }
 .hrail .hr .ncv, .rkRail .hr .ncv { width: 158px; border-radius: 12px;
