@@ -599,6 +599,12 @@
      Bấm bằng .click() cũng chạy (renderRank tự quay về đây khi số liệu tắt). */
   var homeTabs = $('#homeTabs');
   if (homeTabs) homeTabs.addEventListener('click', function (e) {
+    var railControl = e.target.closest('[data-rail-dir]');
+    if (railControl) {
+      var rail = $('#hp-rank:not([hidden]) #rank') || $('#hp-new:not([hidden]) #newRail');
+      if (rail) rail.scrollBy({ left: Number(railControl.dataset.railDir) * Math.max(240, rail.clientWidth * 0.78), behavior: 'smooth' });
+      return;
+    }
     var b = e.target.closest('[data-panel]'); if (!b || !b.dataset.panel) return;
     homeTabs.querySelectorAll('.ht[data-panel]').forEach(function (t) {
       var on = t === b;
