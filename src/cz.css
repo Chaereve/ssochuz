@@ -3992,22 +3992,22 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 /* Bỏ hẳn thanh cuộn ngang dạng track. Cuộn tự nhiên bằng swipe/trackpad; trên
    mọi thiết bị có hai nút điều hướng tròn, chỉ hiện ở đầu/cuối có thể đi tiếp. */
 .hrail::-webkit-scrollbar, .rkRail::-webkit-scrollbar { display: none; }
-.rail-arrow { position: absolute; z-index: 4; top: 43%; display: grid; place-items: center;
-  width: 34px; height: 34px; padding: 0; border: 1px solid rgba(255,255,255,.18);
-  border-radius: 50%; color: var(--tx); background: rgba(24,20,18,.9);
-  box-shadow: 0 4px 14px rgba(0,0,0,.32); backdrop-filter: blur(8px);
-  cursor: pointer; opacity: 1; transform: translateY(-50%);
-  transition: opacity .16s, border-color .16s, background .16s, color .16s; }
-.rail-arrow.prev { left: 7px; }
-.rail-arrow.next { right: 7px; }
-.rail-arrow span { display: block; margin-top: -3px; font: 500 27px/1 var(--font-sans); }
-.rail-arrow:hover:not(:disabled) { color: var(--acc); border-color: var(--acc); background: rgba(24,20,18,.98); }
+.ht-actions, .sechead-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 12px; flex: none; }
+.ht-actions .ht.more, .sechead-actions .btm { margin-left: 0; }
+.rail-controls { display: inline-flex; align-items: center; gap: 5px; }
+/* Điều hướng nằm ngoài mặt bìa, cạnh link của section — không phủ ảnh/tên nên
+   không làm tối truyện và không thể bấm nhầm vào nút khi định mở thẻ. */
+.rail-arrow { display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
+  border: 1px solid var(--bd2); border-radius: 8px; color: var(--dim);
+  background: var(--surf); cursor: pointer; font: 500 21px/1 var(--font-sans);
+  transition: color .16s, border-color .16s, background .16s, opacity .16s; }
+.rail-arrow:hover:not(:disabled) { color: var(--acc); border-color: var(--acc); background: var(--surf2); }
 .rail-arrow:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
-.rail-arrow:disabled { opacity: 0; pointer-events: none; }
+.rail-arrow:disabled { opacity: .28; cursor: default; }
 @media (max-width: 620px) {
-  .rail-arrow { width: 32px; height: 32px; }
-  .rail-arrow.prev { left: 5px; }
-  .rail-arrow.next { right: 5px; }
+  .ht-actions, .sechead-actions { gap: 7px; }
+  .rail-controls { gap: 3px; }
+  .rail-arrow { width: 28px; height: 28px; border-radius: 7px; }
 }
 .hrail .hr, .rkRail .hr { flex: 0 0 158px; scroll-snap-align: start; min-width: 0;
   text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 8px; }
