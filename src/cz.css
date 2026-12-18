@@ -4002,16 +4002,18 @@ body.rank-off .htabs [data-panel="hp-rank"] { display: none; }
 .hrail .hr:hover .ncv img, .rkRail .hr:hover .ncv img { transform: scale(1.045); }
 .hrail .foot, .rkRail .foot { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2;
   display: flex; align-items: center; gap: 6px; color: #fff; }
-.hrail .foot .ch, .rkRail .foot .ch { display: block; height: 22px; line-height: 20px;
-  padding: 0 8px; border: 1px solid rgba(255,255,255,.14); border-radius: 6px;
-  background: rgba(12,10,10,.78); box-sizing: border-box; backdrop-filter: blur(6px);
-  font-family: inherit; font-size: 11px; font-weight: 650; letter-spacing: .005em;
-  font-variant-numeric: tabular-nums; color: rgba(255,255,255,.96);
+/* Nhãn chương copy đúng thông số của .card .th .foot .ch (khối Thư viện
+   trang chủ); chỉ bổ sung max-width/ellipsis để nhãn dài không đè 18+. */
+.hrail .foot .ch, .rkRail .foot .ch { display: inline-flex; align-items: center;
+  height: 20px; padding: 0 7px; border: 0; border-radius: 5px;
+  background: rgba(14,9,5,.78); box-sizing: border-box;
+  font-size: var(--fs-kick); font-weight: 700; letter-spacing: .01em; line-height: 1;
+  font-variant-numeric: tabular-nums; text-shadow: none; color: #fff;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .hrail .foot:has(.b18) .ch, .rkRail .foot:has(.b18) .ch { max-width: calc(100% - 46px); }
-.hrail .foot .b18, .rkRail .foot .b18 { margin-left: auto; display: inline-flex; align-items: center;
-  height: 20px; min-height: 0; padding: 0 6px; border-radius: 5px; flex: none;
-  border: 1px solid rgba(255,255,255,.5); background: rgba(14,9,5,.72);
+.hrail .foot .b18, .rkRail .foot .b18 { margin-left: auto; display: inline-flex;
+  align-items: center; height: 20px; min-height: 0; padding: 0 6px; border-radius: 5px;
+  flex: none; border: 1px solid rgba(255,255,255,.5); background: rgba(14,9,5,.72);
   color: var(--tx-inv); font-size: var(--fs-min); font-weight: 800; letter-spacing: .04em;
   line-height: 1; box-shadow: none; }
 .hr-tt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
