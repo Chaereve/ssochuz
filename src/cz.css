@@ -3985,21 +3985,30 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .hpanel[hidden] { display: none; }
 /* hàng bìa (tab Mới cập nhật) + rail BXH (tab Bảng xếp hạng): CÙNG một thẻ
    .hr — .ncv 2:3 (production), foot chip copy .card .th .foot, .ntm dưới tên. */
+.rail-stage { position: relative; min-width: 0; }
 .hrail, .rkRail { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x proximity;
   padding: 4px 2px 12px; margin-top: 16px; overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch; scrollbar-width: thin;
-  scrollbar-color: rgba(224,213,202,.28) transparent; }
-/* Thanh cuộn tiết chế: không còn thanh rose dày / nút mũi tên mặc định của
-   WebKit. Thumb trung tính, chỉ lên accent khi rê hoặc kéo; vẫn kéo được native. */
-.hrail::-webkit-scrollbar, .rkRail::-webkit-scrollbar { height: 4px; }
-.hrail::-webkit-scrollbar-track, .rkRail::-webkit-scrollbar-track { background: transparent; }
-.hrail::-webkit-scrollbar-thumb, .rkRail::-webkit-scrollbar-thumb {
-  background: rgba(224,213,202,.28); border-radius: 99px; }
-.hrail::-webkit-scrollbar-thumb:hover, .rkRail::-webkit-scrollbar-thumb:hover {
-  background: rgba(224,133,155,.58); }
-.hrail::-webkit-scrollbar-thumb:active, .rkRail::-webkit-scrollbar-thumb:active {
-  background: var(--acc); }
-.hrail::-webkit-scrollbar-button, .rkRail::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+/* Bỏ hẳn thanh cuộn ngang dạng track. Cuộn tự nhiên bằng swipe/trackpad; trên
+   mọi thiết bị có hai nút điều hướng tròn, chỉ hiện ở đầu/cuối có thể đi tiếp. */
+.hrail::-webkit-scrollbar, .rkRail::-webkit-scrollbar { display: none; }
+.rail-arrow { position: absolute; z-index: 4; top: 43%; display: grid; place-items: center;
+  width: 34px; height: 34px; padding: 0; border: 1px solid rgba(255,255,255,.18);
+  border-radius: 50%; color: var(--tx); background: rgba(24,20,18,.9);
+  box-shadow: 0 4px 14px rgba(0,0,0,.32); backdrop-filter: blur(8px);
+  cursor: pointer; opacity: 1; transform: translateY(-50%);
+  transition: opacity .16s, border-color .16s, background .16s, color .16s; }
+.rail-arrow.prev { left: 7px; }
+.rail-arrow.next { right: 7px; }
+.rail-arrow span { display: block; margin-top: -3px; font: 500 27px/1 var(--font-sans); }
+.rail-arrow:hover:not(:disabled) { color: var(--acc); border-color: var(--acc); background: rgba(24,20,18,.98); }
+.rail-arrow:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.rail-arrow:disabled { opacity: 0; pointer-events: none; }
+@media (max-width: 620px) {
+  .rail-arrow { width: 32px; height: 32px; }
+  .rail-arrow.prev { left: 5px; }
+  .rail-arrow.next { right: 5px; }
+}
 .hrail .hr, .rkRail .hr { flex: 0 0 158px; scroll-snap-align: start; min-width: 0;
   text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 8px; }
 .hrail .hr .ncv, .rkRail .hr .ncv { width: 158px; border-radius: 12px;

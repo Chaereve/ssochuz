@@ -13,6 +13,27 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = CZ.esc, ic = CZ.icon, num = CZ.num;
+  /* Rail navigation replaces the old visible scrollbar: buttons work with mouse,
+     keyboard and touch, while the rail itself remains natively swipe/trackpad-scrollable. */
+  function railTarget(key) {
+    if (key === 'series') return $('#editRail');
+    var rankPanel = $('#hp-rank');
+    return rankPanel && !rankPanel.hidden ? $('#rank') : $('#newRail');
+  }
+  function syncRailControls(key, rail) {
+    rail = rail || railTarget(key);
+    var max = rail ? Math.max(0, rail.scrollWidth - rail.clientWidth) : 0;
+    $$('[data-rail-control="' + key + '"]').forEach(function (b) {
+      var atStart = !rail || max < 3 || rail.scrollLeft <= 2;
+      var atEnd = !rail || max < 3 || rail.scrollLeft >= max - 2;
+      b.disabled = Number(b.dataset.railDir) < 0 ? atStart : atEnd;
+    });
+  }
+  function bindRailScroll(rail, key) {
+    if (!rail || rail.dataset.railBound) return;
+    rail.dataset.railBound = '1';
+    rail.addEventListener('scroll', function () { syncRailControls(key, rail); }, { passive: true });
+  }
 
   /* icon cho các ô <span data-ic="..."> viết trong HTML */
   function paintIcons(root) {
@@ -263,6 +284,8 @@
       pt.hidden = false;
     }
     box.innerHTML = pick.map(railCard).join('');
+    bindRailScroll(box, 'home');
+    syncRailControls('home', box);
   }
 
   /* ===================== KHÔNG GIAN CÁ NHÂN ============================ */
@@ -493,6 +516,7 @@
       $$('#rankModes button, #rankTabs button').forEach(function (b) { b.disabled = true; });
       $('#rank').innerHTML = '<p class="empty rank-unavailable" role="status">Bảng xếp hạng hiện chưa có số liệu. Vui lòng quay lại sau.</p>';
       $('#rankSummary').textContent = 'Bảng xếp hạng hiện chưa có số liệu';
+      bindRailScroll($('#rank'), 'home'); syncRailControls('home', $('#rank'));
       renderRecommended(); return;
     }
     $$('#rankModes button, #rankTabs button').forEach(function (b) { b.disabled = false; });
@@ -534,6 +558,7 @@
         '<b class="hr-tt">' + esc(n.title) + '</b>' +
         '<span class="ntm"><b>' + num(row.score) + '</b> ' + (rankMode === 'views' ? 'lượt đọc' : 'lượt thích') + '</span></a>';
     }).join('') || (on ? '<p class="empty">Chưa có hoạt động trong khoảng thời gian này.</p>' : ''));
+    bindRailScroll($('#rank'), 'home'); syncRailControls('home', $('#rank'));
     renderRecommended();
     if (CZ.inkAll) CZ.inkAll();
   }
@@ -561,6 +586,26 @@
     document.querySelectorAll('.hpanel').forEach(function (p) {
       p.hidden = (p.id !== b.dataset.panel);
     });
+    syncRailControls('home');
+  });
+  /* Rail không dùng thanh cuộn nhìn thấy: mũi tên cuộn một đoạn gần bằng một
+     khung; swipe/trackpad vẫn dùng scroll native. Disable mũi tên ở hai đầu. */
+  document.addEventListener('click', function (e) {
+    var button = e.target.closest('[data-rail-control][data-rail-dir]');
+    if (!button || button.disabled) return;
+    var key = button.dataset.railControl, rail = railTarget(key);
+    if (!rail) return;
+    var distance = Math.max(180, Math.round(rail.clientWidth * .78)) * Number(button.dataset.railDir || 1);
+    if (rail.scrollBy) rail.scrollBy({ left: distance, behavior: 'smooth' });
+    else rail.scrollLeft += distance;
+    window.setTimeout(function () { syncRailControls(key, rail); }, 350);
+  });
+  ['#newRail', '#rank', '#editRail'].forEach(function (selector) {
+    var rail = $(selector), key = selector === '#editRail' ? 'series' : 'home';
+    bindRailScroll(rail, key);
+  });
+  window.addEventListener('resize', function () {
+    syncRailControls('home'); syncRailControls('series');
   });
   /* Chấm + tự chuyển poster: fade/slide nhẹ (CSS), mỗi 7 giây; dừng khi tab
      trình duyệt ẩn hoặc người dùng đang hover/focus để không giành quyền điều
@@ -664,6 +709,7 @@
         '<b class="hr-tt">' + esc(n.title) + '</b>' +
         '<span class="ntm">' + esc(meta.join(' · ')) + '</span></a>';
     }).join('');
+    bindRailScroll(rail, 'series'); syncRailControls('series', rail);
   }
 
   /* ======================= THƯ VIỆN ==================================== */

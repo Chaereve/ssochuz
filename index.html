@@ -14,7 +14,7 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://ssochuz.pages.dev/ssochuz.png">
   <!-- N13: bỏ preconnect Firestore — không còn đọc thẳng Firestore từ máy khách -->
-<link rel="stylesheet" href="/cz.css?v=20261215c16">
+<link rel="stylesheet" href="/cz.css?v=20261215c17">
 </head>
 <body class="hpage">
 
@@ -73,7 +73,11 @@
           <a class="ht more" href="#thu-vien">Xem tất cả ›</a>
         </div>
         <div class="hpanel" id="hp-new" role="tabpanel" aria-labelledby="tab-new">
-          <div id="newRail" class="hrail"></div>
+          <div class="rail-stage">
+            <div id="newRail" class="hrail"></div>
+            <button type="button" class="rail-arrow prev" data-rail-control="home" data-rail-dir="-1" aria-label="Cuộn truyện mới sang trái" disabled><span aria-hidden="true">‹</span></button>
+            <button type="button" class="rail-arrow next" data-rail-control="home" data-rail-dir="1" aria-label="Cuộn truyện mới sang phải" disabled><span aria-hidden="true">›</span></button>
+          </div>
         </div>
         <div class="hpanel" id="hp-rank" role="tabpanel" aria-labelledby="tab-rank" hidden>
           <div class="rankbox" id="bxh" aria-label="Xếp hạng">
@@ -94,7 +98,11 @@
             <div class="rbody">
               <!-- #rank KHÔNG aria-live/aria-atomic: đổi mốc thời gian không được
                    đọc lại toàn bộ danh sách (ARIA APG). -->
-              <div id="rank" class="rkRail"></div>
+              <div class="rail-stage">
+                <div id="rank" class="rkRail"></div>
+                <button type="button" class="rail-arrow prev" data-rail-control="home" data-rail-dir="-1" aria-label="Cuộn bảng xếp hạng sang trái" disabled><span aria-hidden="true">‹</span></button>
+                <button type="button" class="rail-arrow next" data-rail-control="home" data-rail-dir="1" aria-label="Cuộn bảng xếp hạng sang phải" disabled><span aria-hidden="true">›</span></button>
+              </div>
             </div>
           </div>
         </div>
@@ -122,7 +130,11 @@
         <h2>Chuyển thể Series</h2>
         <a class="btm" href="/chuyen-the">Xem thêm ›</a>
       </div>
-      <div class="hrail seriesRail" id="editRail"></div>
+      <div class="rail-stage">
+        <div class="hrail seriesRail" id="editRail"></div>
+        <button type="button" class="rail-arrow prev" data-rail-control="series" data-rail-dir="-1" aria-label="Cuộn Chuyển thể Series sang trái" disabled><span aria-hidden="true">‹</span></button>
+        <button type="button" class="rail-arrow next" data-rail-control="series" data-rail-dir="1" aria-label="Cuộn Chuyển thể Series sang phải" disabled><span aria-hidden="true">›</span></button>
+      </div>
     </section>
 
     <!-- ================= LỊCH RA CHƯƠNG ================= -->
@@ -231,7 +243,7 @@
 <script src="/cz-auth.js?v=20261201a1"></script>
 <script src="/cz-personal.js?v=20261013notif1"></script>
 <script src="/cz-hero.js?v=20261029perf1"></script>
-<script src="/cz-home.js?v=20261215f11"></script>
+<script src="/cz-home.js?v=20261215f12"></script>
 <!-- Lịch ra chương: tách khỏi cz-home.js 06/12/2026 (tệp cũ chạm 99% trần).
      Phải nạp NGAY SAU cz-home.js: cz-home.js gọi CZ.renderSched khi có lịch. -->
 <script src="/cz-sched.js?v=20261206s1"></script>
