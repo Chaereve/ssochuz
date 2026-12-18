@@ -3984,7 +3984,7 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .series-rail-actions { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
 .series-rail-actions .ht-rail-controls { margin-left: 0; padding: 0; }
 .series-rail-actions .btm { margin-left: 0; }
-.series-rail-actions .ht-rail-btn { width: 30px; height: 30px; }
+ .series-rail-actions .ht-rail-btn { width: 32px; height: 32px; }
 @media (max-width: 560px) {
   #bien-tap .sechead { row-gap: 8px; }
   .series-rail-actions { margin-left: auto; gap: 8px; }
