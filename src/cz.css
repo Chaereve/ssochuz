@@ -4039,7 +4039,9 @@ html::-webkit-scrollbar-thumb { background: var(--bd2); border-radius: 99px; }
   font-size: var(--fs-kick); font-weight: 700; letter-spacing: .01em; line-height: 1;
   font-variant-numeric: tabular-nums; text-shadow: none; color: #fff;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.hrail .foot:has(.b18) .ch, .rkRail .foot:has(.b18) .ch { max-width: calc(100% - 46px); }
+/* Reserve the actual 18+ badge width plus the flex gap; the previous 46px
+   reserve was too wide and ellipsized some complete chapter labels. */
+.hrail .foot:has(.b18) .ch, .rkRail .foot:has(.b18) .ch { max-width: calc(100% - 40px); }
 .hrail .foot .b18, .rkRail .foot .b18 { margin-left: auto; display: inline-flex;
   align-items: center; height: 20px; min-height: 0; padding: 0 6px; border-radius: 5px;
   flex: none; border: 1px solid rgba(255,255,255,.5); background: rgba(14,9,5,.72);
