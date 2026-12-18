@@ -605,7 +605,7 @@
         '<span class="rkNum' + (i < 3 ? ' rkNum--' + (i + 1) : '') + '" aria-label="Hạng ' + (i + 1) + '">#' + (i + 1) + '</span>' +
         (n.is18 ? '<b class="b18 hr18">18+</b>' : '') + '</span>' +
         '<b class="hr-tt">' + esc(n.title) + '</b>' +
-        '<span class="ntm"><b title="' + num(row.score) + ' ' + (rankMode === 'views' ? 'lượt đọc' : 'lượt thích') + '">' + compactRankCount(row.score) + '</b> ' + (rankMode === 'views' ? 'lượt đọc' : 'lượt thích') + '</span></a>';
+        '<span class="ntm rank-metric"><b title="' + num(row.score) + ' ' + (rankMode === 'views' ? 'lượt đọc' : 'lượt thích') + '">' + compactRankCount(row.score) + '</b> <small>' + (rankMode === 'views' ? 'Lượt đọc' : 'Lượt thích') + '</small></span></a>';
     }).join('') || (on ? '<p class="empty">Chưa có hoạt động trong khoảng thời gian này.</p>' : ''));
     bindRailScroll($('#rank'));
     renderRecommended();

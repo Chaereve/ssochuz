@@ -4063,8 +4063,11 @@ html::-webkit-scrollbar-thumb { background: var(--bd2); border-radius: 99px; }
 .rkNum--2, .rkNum--3 { color: var(--acc); border-color: color-mix(in srgb, var(--acc) 66%, var(--bd));
   background: color-mix(in srgb, var(--bg) 82%, var(--acc)); }
 .rkNum--3 { border-color: color-mix(in srgb, var(--acc) 42%, var(--bd)); }
-.rkRail .ntm { font-size: 12px; }
-.rkRail .ntm b { color: var(--txt); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rkRail .ntm.rank-metric { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; margin-top: 3px;
+  color: var(--dim); font-size: 10px; font-weight: 650; line-height: 1.2; letter-spacing: .075em; text-transform: uppercase; }
+.rkRail .ntm.rank-metric b { color: var(--txt); font-size: 16px; font-weight: 750; line-height: 1.1;
+  font-variant-numeric: tabular-nums; letter-spacing: -.015em; }
+.rkRail .ntm.rank-metric small { font: inherit; }
 .hr18 { position: absolute; right: 8px; top: 8px; bottom: auto; z-index: 3;
   display: inline-flex; align-items: center; height: 20px; min-height: 0; padding: 0 6px;
   border-radius: 5px; border: 1px solid rgba(255,255,255,.5); background: rgba(14,9,5,.72);
