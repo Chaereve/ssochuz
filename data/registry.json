@@ -1,5 +1,5 @@
 {
-  "rev": "2026-12-17 15:51",
+  "rev": "2026-12-18 17:47",
   "lib": [
     {
       "title": "HOMETOWN ROMANCE - SPECIAL",
@@ -1469,11 +1469,11 @@
       "couple": "Diana x Yoshi",
       "year": "2025",
       "status": "Đang cập nhật",
-      "chapters": 4,
+      "chapters": 31,
       "is18": true,
       "thumb": "https://i.mydramalist.com/DkelP5_4f.jpg",
-      "countLabel": "4/4",
-      "updated": "2026-12-11",
+      "countLabel": "31/44",
+      "updated": "2026-12-19",
       "slide": "https://i.mydramalist.com/DkelP5_4f.jpg",
       "syn": "Tôi là 'Chama', hay chính là 'Baicha', chủ doanh nghiệp xuất nhập khẩu, đã nhận được rất nhiều giải thưởng với danh hiệu nữ doanh nhân tiêu biểu. Vì công việc kinh doanh bắt đầu mở rộng nên phải tuyển thêm nhân viên, cho",
       "synFull": "Tôi là 'Chama', hay chính là 'Baicha', chủ doanh nghiệp xuất nhập khẩu, đã nhận được rất nhiều giải thưởng với danh hiệu nữ doanh nhân tiêu biểu.\n\nVì công việc kinh doanh bắt đầu mở rộng nên phải tuyển thêm nhân viên, cho đến khi tôi gặp cô ấy, 'Nilmukda'.\n\nCô nhân viên mới đến ứng tuyển vị trí kế toán.\n\nChỉ cần chạm mắt, tôi đã biết ngay cô ấy chính là người dành cho mình.\n\nNào là lén mang hoa đến tặng, gửi giấy nhớ, gửi các loại trái cây.\n\nNhưng cô ấy lại sợ vì không biết ai đang bám theo dò xét, nhìn chằm chằm vào mình.\n\nÔi trời... người ta đã yêu và có ý tốt mất rồi, làm thế này chị mất hết tự tin luôn đấy!",
@@ -1485,11 +1485,12 @@
       "pubStatus": "published",
       "visibility": "public",
       "publishedAt": "2026-12-10",
-      "updatedAt": "2026-12-11T16:36:42.624Z",
+      "updatedAt": "2026-12-18T17:16:27.905Z",
       "lastChapter": {
-        "t": "Chương 3",
-        "no": 3
-      }
+        "t": "Chương 30",
+        "no": 30
+      },
+      "pending": 13
     },
     {
       "title": "My Gorgeous Wife",
