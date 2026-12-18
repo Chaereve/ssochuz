@@ -513,6 +513,13 @@
   }
   var rankBy = 'month', rankMode = 'views';
   function positive(value) { var n = Number(value); return Number.isFinite(n) && n > 0 ? n : 0; }
+  function compactRankCount(value) {
+    var n = positive(value), units = [[1e9, 'Tỷ'], [1e6, 'Tr'], [1e3, 'K']];
+    for (var i = 0; i < units.length; i++) if (n >= units[i][0]) {
+      return (n / units[i][0]).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + units[i][1];
+    }
+    return num(n);
+  }
   function renderRecommended() {
     var rail = $('#worthRail');
     if (!rail) return;
@@ -595,10 +602,10 @@
       return '<a class="hr rk" href="' + esc(CZ.storyURL(n.slug)) + '">' +
         '<span class="ncv"' + (src ? '' : ' aria-hidden="true"') + '>' +
         (src ? '<img src="' + esc(src) + '"' + CZ.coverFB(n, src) + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') +
-        '<i class="rkNum" aria-hidden="true">' + (i + 1) + '</i>' +
+        '<i class="rkNum' + (i < 3 ? ' rkNum--' + (i + 1) : '') + '" aria-hidden="true">' + (i + 1) + '</i>' +
         (n.is18 ? '<b class="b18 hr18">18+</b>' : '') + '</span>' +
         '<b class="hr-tt">' + esc(n.title) + '</b>' +
-        '<span class="ntm"><b>' + num(row.score) + '</b> ' + (rankMode === 'views' ? 'lượt đọc' : 'lượt thích') + '</span></a>';
+        '<span class="ntm"><b title="' + num(row.score) + ' ' + (rankMode === 'views' ? 'lượt đọc' : 'lượt thích') + '">' + compactRankCount(row.score) + '</b> ' + (rankMode === 'views' ? 'lượt đọc' : 'lượt thích') + '</span></a>';
     }).join('') || (on ? '<p class="empty">Chưa có hoạt động trong khoảng thời gian này.</p>' : ''));
     bindRailScroll($('#rank'));
     renderRecommended();
