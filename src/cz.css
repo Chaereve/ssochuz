@@ -4229,6 +4229,13 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .fpick:empty { display: none; }
 #lich { margin-top: 64px; }
 #thu-vien { margin-top: 64px; }
+/* Nhịp giữa các section sau dải trang chủ: khoảng cách đều, nhưng vừa hơn
+   nhịp 56–64px cũ để Chuyển thể → Lịch → Thư viện đọc thành một mạch. */
+#bien-tap { margin: 48px 0; }
+#lich, #thu-vien { margin: 48px 0; }
+@media (max-width: 620px) {
+  #bien-tap, #lich, #thu-vien { margin: 36px 0; }
+}
 @media (max-width: 560px) {
 .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 }
