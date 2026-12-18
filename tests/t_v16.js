@@ -173,6 +173,8 @@ function openPage(file, reg) {
   const p6 = openPage('index.html', many);
   await wait(500);
   assert.equal(p6.doc.querySelectorAll('#editRail .hr').length, 8, 'trang chủ vẫn phải gọn 8 thẻ rail');
+  assert.ok([...p6.doc.querySelectorAll('#editRail .ch')].every(e => /^\d{4}$/.test(e.textContent.trim())), 'nhãn chuyển thể chỉ hiện năm, không lặp cụm dài trên từng bìa');
+  assert.ok(!p6.doc.querySelector('#editRail .ntm').textContent.includes('Hoàn thành'), 'nhãn meta chuyển thể chỉ giữ số chương, bỏ trạng thái gây rối');
   assert.equal(p6.doc.querySelector('#bien-tap .btm').getAttribute('href'), '/chuyen-the', 'nút Xem thêm sai đích');
   assert.equal(p6.errors.length, 0, 'lỗi JS trang chủ: ' + p6.errors.join(' | '));
   p6.dom.window.close();

@@ -653,14 +653,14 @@
     rail.innerHTML = list.slice(0, 8).map(function (n) {
       var src = CZ.coverSrc(n), meta = [];
       if (n.chapters) meta.push(n.chapters + ' chương');
-      var status = CZ.statusLabel(n.statusCls || n.status);
-      if (status) meta.push(status);
       var badge = n.is18 ? '<b class="b18">18+</b>' : '';
-      var chip = 'Chuyển thể' + (n.year ? ' · ' + n.year : '');
+      /* Section title đã nói “Chuyển thể Series”; không lặp cụm này ở từng
+         bìa. Chip chỉ còn năm (ngắn, không ellipsis), meta dưới tên chỉ số chương. */
+      var chip = n.year ? String(n.year) : '';
       return '<a class="hr" href="' + esc(CZ.storyURL(n.slug)) + '">' +
         '<span class="ncv"' + (src ? '' : ' aria-hidden="true"') + '>' +
         (src ? '<img src="' + esc(src) + '"' + CZ.coverFB(n, src) + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') +
-        '<span class="foot"><b class="ch">' + esc(chip) + '</b>' + badge + '</span></span>' +
+        '<span class="foot">' + (chip ? '<b class="ch" title="Năm ' + esc(chip) + '">' + esc(chip) + '</b>' : '') + badge + '</span></span>' +
         '<b class="hr-tt">' + esc(n.title) + '</b>' +
         '<span class="ntm">' + esc(meta.join(' · ')) + '</span></a>';
     }).join('');
