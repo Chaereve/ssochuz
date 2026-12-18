@@ -3989,16 +3989,18 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .hrail, .rkRail { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x proximity;
   padding: 4px 2px 12px; margin-top: 16px; overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-/* Không vẽ track ngang hay nút điều hướng: swipe/touch, trackpad, Shift+wheel và
-   kéo trực tiếp bằng chuột đều cuộn được. Ẩn riêng thanh dọc của trang; cuộn
-   dọc vẫn hoạt động bằng wheel/touch/keyboard, chỉ bỏ phần chrome gây rối. */
+/* Rail dùng swipe/trackpad, Shift+wheel và kéo chuột; không có nút phủ bìa.
+   Giữ scrollbar dọc bình thường để người dùng vẫn thấy vị trí trang, nhưng ẩn
+   riêng các nút mũi tên native trên mọi vùng cuộn (không chỉ html/body). */
 .hrail::-webkit-scrollbar, .rkRail::-webkit-scrollbar { display: none; }
 .hrail, .rkRail { cursor: grab; }
 .hrail.is-dragging, .rkRail.is-dragging { cursor: grabbing; scroll-snap-type: none; user-select: none; }
 .hrail.is-dragging .hr, .rkRail.is-dragging .hr { cursor: grabbing; }
-html, body { scrollbar-width: none !important; }
-html::-webkit-scrollbar, body::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
-html::-webkit-scrollbar-button, body::-webkit-scrollbar-button { display: none !important; width: 0 !important; height: 0 !important; }
+html { scrollbar-width: thin; scrollbar-color: var(--bd2) transparent; }
+html::-webkit-scrollbar { width: 8px; }
+html::-webkit-scrollbar-track { background: transparent; }
+html::-webkit-scrollbar-thumb { background: var(--bd2); border-radius: 99px; }
+*::-webkit-scrollbar-button { display: none !important; width: 0 !important; height: 0 !important; }
 .hrail .hr, .rkRail .hr { flex: 0 0 158px; scroll-snap-align: start; min-width: 0;
   text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 8px; }
 .hrail .hr .ncv, .rkRail .hr .ncv { width: 158px; border-radius: 12px;
