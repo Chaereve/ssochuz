@@ -612,7 +612,27 @@
     rail.addEventListener('scroll', updateHomeRailControls, { passive: true });
     new MutationObserver(updateHomeRailControls).observe(rail, { childList: true });
   });
-  window.addEventListener('resize', updateHomeRailControls, { passive: true });
+  function updateSeriesRailControls() {
+    var rail = $('#editRail'), controls = document.querySelectorAll('.series-rail-controls [data-rail-dir]');
+    if (!rail) return;
+    var max = Math.max(0, rail.scrollWidth - rail.clientWidth);
+    controls.forEach(function (button) {
+      button.disabled = max < 2 || (button.dataset.railDir === '-1' ? rail.scrollLeft <= 1 : rail.scrollLeft >= max - 1);
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var button = e.target.closest('[data-rail-target="editRail"]'); if (!button) return;
+    var rail = $('#editRail');
+    if (rail) rail.scrollBy({ left: Number(button.dataset.railDir) * Math.max(240, rail.clientWidth * 0.78), behavior: 'smooth' });
+  });
+  var seriesRail = $('#editRail');
+  if (seriesRail) {
+    seriesRail.addEventListener('scroll', updateSeriesRailControls, { passive: true });
+    new MutationObserver(updateSeriesRailControls).observe(seriesRail, { childList: true });
+  }
+  var seriesSection = $('#bien-tap');
+  if (seriesSection) new MutationObserver(updateSeriesRailControls).observe(seriesSection, { attributes: true, attributeFilter: ['hidden'] });
+  window.addEventListener('resize', function () { updateHomeRailControls(); updateSeriesRailControls(); }, { passive: true });
   if (homeTabs) homeTabs.addEventListener('click', function (e) {
     var railControl = e.target.closest('[data-rail-dir]');
     if (railControl) {
