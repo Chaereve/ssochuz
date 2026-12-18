@@ -222,11 +222,10 @@
         + '<span class="ntm">' + esc(CZ.timeAgo(when)) + '</span>'
         + (n && n.is18 ? '<b class="b18">18+</b>' : '') + '</span>';
     }
-    /* W1 (chốt 15/12/2026): khối “Mới cập nhật” = poster số5 (3 poster đầu,
-       chấm chọn) + hàng bìa ngang 8 thẻ. Nhãn dưới bìa copy đúng cấu trúc
-       `.card .th .foot` của thư viện (chip chương + 18+, chữ trắng trên nền
-       tối bo 5px); KHÔNG cờ Mới trên thẻ (chỉ poster nêu bật giữ cờ, như
-       metaHTML(f, true)); giờ (“N giờ trước”) nằm dưới tên. */
+    /* W1 (chốt 15/12/2026, tinh chỉnh 15/12): poster số5 (3 poster đầu,
+       chấm chọn/tự chuyển) + rail 8 bìa. Bỏ chip “Vừa cập nhật” và “Mới” trên
+       poster vì cả tiêu đề section lẫn mốc thời gian đã nói đủ; giữ nhãn chương,
+       18+ (phân loại) và thời gian. Rail dưới vẫn dùng chip chương chuẩn. */
     function footHTML(n) {
       var lbl = railChapLabel(n);
       var badge = n && n.is18 ? '<b class="b18">18+</b>' : '';
@@ -247,15 +246,14 @@
     if (pt) {
       pt.innerHTML = slides.map(function (f, i) {
         var src = CZ.coverSrc(f);
-        return '<div class="poster5" data-slide="' + i + '"' + (i ? ' hidden' : '') + '>' +
+        return '<div class="poster5' + (i ? '' : ' is-active') + '" data-slide="' + i + '"' + (i ? ' hidden' : '') + '>' +
           (src ? '<img class="pbg" src="' + esc(src) + '"' + CZ.coverFB(f, src) + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') +
           '<span class="pscrim" aria-hidden="true"></span>' +
           '<div class="pcontent">' +
-          '<span class="nf-tag">Vừa cập nhật</span>' +
           '<a class="ptt" href="' + esc(CZ.storyURL(f.slug)) + '">' + esc(f.title) + '</a>' +
           '<span class="nwho">' + esc(f.author || f.couple || '') + '</span>' +
           (f.syn ? '<span class="nsyn">' + esc(f.syn) + '</span>' : '') +
-          metaHTML(f, true) + '</div></div>';
+          metaHTML(f, false) + '</div></div>';
       }).join('') +
       (slides.length > 1 ? '<span class="pdots" role="group" aria-label="Chọn poster">' +
         slides.map(function (_, i) {
@@ -573,19 +571,39 @@
       p.hidden = (p.id !== b.dataset.panel);
     });
   });
-  /* Chấm dưới poster: chỉ đổi poster nào đang hiện (aria-pressed đồng bộ). */
-  var postTop = $('#postTop');
-  if (postTop) postTop.addEventListener('click', function (e) {
-    var d = e.target.closest('[data-dot]'); if (!d) return;
-    postTop.querySelectorAll('.poster5').forEach(function (s) {
-      s.hidden = (s.dataset.slide !== d.dataset.dot);
+  /* Chấm + tự chuyển poster: fade/slide nhẹ (CSS), mỗi 7 giây; dừng khi tab
+     trình duyệt ẩn hoặc người dùng đang hover/focus để không giành quyền điều
+     khiển. Bấm chấm đặt lại chu kỳ; aria-pressed luôn phản ánh poster hiện tại. */
+  var postTop = $('#postTop'), posterTimer = 0;
+  function showPoster(index) {
+    if (!postTop) return;
+    var slides = postTop.querySelectorAll('.poster5');
+    if (!slides.length) return;
+    index = (index + slides.length) % slides.length;
+    slides.forEach(function (s, i) {
+      s.hidden = i !== index;
+      s.classList.toggle('is-active', i === index);
     });
-    postTop.querySelectorAll('.pdots [data-dot]').forEach(function (x) {
-      var on = x === d;
+    postTop.querySelectorAll('.pdots [data-dot]').forEach(function (x, i) {
+      var on = i === index;
       x.classList.toggle('on', on);
       x.setAttribute('aria-pressed', String(on));
     });
-  });
+  }
+  function advancePoster() {
+    if (!postTop || document.hidden || postTop.matches(':hover') || postTop.contains(document.activeElement)) return;
+    var active = postTop.querySelector('.poster5:not([hidden])');
+    showPoster(active ? Number(active.dataset.slide || 0) + 1 : 0);
+  }
+  if (postTop) {
+    postTop.addEventListener('click', function (e) {
+      var d = e.target.closest('[data-dot]'); if (!d) return;
+      showPoster(Number(d.dataset.dot));
+      window.clearInterval(posterTimer);
+      posterTimer = window.setInterval(advancePoster, 7000);
+    });
+    posterTimer = window.setInterval(advancePoster, 7000);
+  }
   /* Deep-link #bxh (link cũ từ trang khác / bookmark): mở tab Bảng xếp hạng
      thay vì cuộn vào panel đang ẩn. Lắng nghe cả hashchange. */
   function openRankFromHash() {

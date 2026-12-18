@@ -388,6 +388,8 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
     note: ($('#newSub') ? 'còn nhãn đếm' : 'không còn nhãn đếm')
   };
   if (out.newRail.feat !== 3) errors.push('Mới cập nhật W1 phải có 3 poster');
+  if ($('#postTop .nf-tag, #postTop .nflag')) errors.push('Poster không được lặp mác “Vừa cập nhật/Mới” — tiêu đề và thời gian đã đủ');
+  if (!$('#postTop .poster5.is-active')) errors.push('Poster đầu phải có trạng thái hiện hành cho animation');
   if (out.newRail.rows !== 8) errors.push('Mới cập nhật W1 phải có 8 thẻ rail');
   /* 23/11/2026: nhãn chương là chương MỚI NHẤT ĐANG HIỆN (registry.lastChapter),
      KHÔNG còn là tổng số chương — bộ “Mở đầu + Chương 1” từng hiện “Chương 2”,
