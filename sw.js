@@ -115,7 +115,14 @@
    (cz-reader.css), (8) ⌘K tìm cả TÊN CHƯƠNG (cz-app.js). Đổi ?v=:
    cz-app.js b2→b3, cz-story.js b1→b2, cz.css + cz-reader.css c5→c6 (bằng
    nhau), cz-space.js 20261012n→20261215n; CZ_SW_VER a7→a8. */
-var CZ_SW_VER = '20261215a8';
+/* v63 (15/12/2026): “Mới cập nhật” — bộ nhẹ chủ trang duyệt: cờ “Mới” chỉ còn
+   ở thẻ nêu bật (7 dòng gọn đã có “N giờ trước”, cờ bên cạnh là trùng thông
+   tin và tuần không có gì lên chương thì8 bộ cũ vẫn bị gắn cờ); huy hiệu
+   “18+” cho bộ18+ trong dòng meta (khớp nhãn thư viện); tooltip thêm giờ
+   tuyệt đối “— HH:MM dd/MM/yyyy”. Mã ở cz-home.js, luật .nmeta .b18 ở
+   cz.css. Đổi ?v=: cz-home f2→f3, cz.css + cz-reader.css c6→c7 (bằng nhau);
+   CZ_SW_VER a8→a9. */
+var CZ_SW_VER = '20261215a9';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -143,12 +150,12 @@ var PRECACHE = [
   '/profile',
   '/cz-space.js?v=20261215n',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261215c6',
+  '/cz.css?v=20261215c7',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261215c6',
+  '/cz-reader.css?v=20261215c7',
   '/cz-app.js?v=20261215b3',
-  '/cz-home.js?v=20261215f2',
+  '/cz-home.js?v=20261215f3',
   '/cz-sched.js?v=20261206s1',
   '/cz-story.js?v=20261215b2',
   '/cz-people.js?v=20261215p1',

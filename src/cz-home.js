@@ -187,14 +187,40 @@
       .sort(CZ.byRecent).slice(0, 8);
     if (!pick.length) { box.innerHTML = ''; return; }
 
-    function metaHTML(n) {
+    /* Giờ TUYẾT ĐỐI (múi giờ VN = UTC+7, không có DST) cho tooltip: chuỗi có
+       giờ (updatedAt ISO của Worker) → “HH:MM dd/MM/yyyy”; chỉ có ngày →
+       “dd/MM/yyyy”. Bổ trợ cho dòng thời gian tương đối (“N giờ trước”) —
+       chuột lên thẻ là biết đúng lúc nào lên sóng. */
+    function absWhen(s) {
+      s = String(s || '').trim();
+      if (!s) return '';
+      var p = function (x) { return (x < 10 ? '0' : '') + x; };
+      if (s.length > 10) {
+        var ms = Date.parse(s);
+        if (ms) {
+          var d = new Date(ms + 7 * 3600e3);
+          return p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ' '
+            + p(d.getUTCDate()) + '/' + p(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear();
+        }
+      }
+      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+      return m ? (m[3] + '/' + m[2] + '/' + m[1]) : s;
+    }
+    /* metaHTML(n, feat): cờ “Mới” CHỈ ở thẻ nêu bật — 7 dòng gọn chỉ còn
+       nhãn chương + thời gian, vì “Mới” bên cạnh “N giờ trước” là trùng thông
+       tin và dễ thành lỗi thời (tuần không có gì lên chương thì8 bộ cũ vẫn
+       gắn cờ). Huy hiệu 18+ xuất hiện CẢ hai chỗ, khớp nhãn18+ ở thư viện. */
+    function metaHTML(n, feat) {
       var lbl = railChapLabel(n);
       var full = n && n.lastChapter && String(n.lastChapter.t || '').trim();
+      var when = CZ.upAt(n);
+      var abs = absWhen(when);
       return '<span class="nmeta"><b class="nchap"'
-        + (full ? ' title="' + esc('Chương mới nhất: ' + full) + '"' : '') + '>'
+        + (full ? ' title="' + esc('Chương mới nhất: ' + full + (abs ? ' — ' + abs : '')) + '"' : '') + '>'
         + esc(lbl) + '</b>'
-        + '<i class="nflag">Mới</i><span class="nsep"></span>'
-        + '<span class="ntm">' + esc(CZ.timeAgo(CZ.upAt(n))) + '</span></span>';
+        + (feat ? '<i class="nflag">Mới</i><span class="nsep"></span>' : '')
+        + '<span class="ntm">' + esc(CZ.timeAgo(when)) + '</span>'
+        + (n && n.is18 ? '<b class="b18">18+</b>' : '') + '</span>';
     }
     function cvHTML(n) {
       var src = CZ.coverSrc(n);
@@ -208,7 +234,7 @@
       '<b class="nf-tt">' + esc(f.title) + '</b>' +
       '<span class="nwho">' + esc(f.author || f.couple || '') + '</span>' +
       (f.syn ? '<span class="nsyn">' + esc(f.syn) + '</span>' : '') +
-      metaHTML(f) + '</span></a>';
+      metaHTML(f, true) + '</span></a>';
     var rows = pick.slice(1).map(function (n) {
       return '<a class="nr" href="' + esc(CZ.storyURL(n.slug)) + '">' + cvHTML(n) +
         '<span class="ntx"><b class="nr-tt">' + esc(n.title) + '</b>' +

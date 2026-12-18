@@ -403,6 +403,18 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
   if (!/^(Chương \d+|\d+ chương)$/.test(out.newRail.chap) && !/^[^:]{1,40}$/.test(out.newRail.chap)) errors.push('Mới cập nhật: nhãn chương phải là “Chương N”, “N chương” hoặc đầu tiêu đề ngoại truyện (không chứa “:”)');
   if (/^Chương \d+$/.test(out.newRail.chap) && !LIB.some((b) => b.lastChapter)) errors.push('Mới cập nhật: mẫu chưa có lastChapter thì phải in “N chương”, không được đoán “Chương N”');
   if (out.newRail.flag !== 'Mới') errors.push('Mới cập nhật: thiếu cờ “MỚI”');
+  /* 15/12/2026 (bộ nhẹ chủ trang duyệt): cờ “Mới” chỉ còn ở thẻ nêu bật —
+     7 dòng gọn đã có thời gian tương đối (“N giờ trước”) bên cạnh nên cờ ở
+     đó là trùng thông tin, và tuần không có gì lên chương thì8 bộ cũ vẫn
+     bị gắn cờ (lỗi nhãn kiểu chủ trang từng báo). Bộ18+ trong top8 phải có
+     huy hiệu “18+” như thư viện; tooltip thêm giờ tuyệt đối để biết đúng lúc
+     lên sóng. */
+  if ($$('#newRail .nr .nflag').length) errors.push('Mới cập nhật: dòng gọn không còn cờ “Mới” — cờ chỉ ở thẻ nêu bật');
+  const rail18 = $$('#newRail .nmeta .b18');
+  if (!rail18.length || rail18.some((e) => e.textContent.trim() !== '18+')) errors.push('Mới cập nhật: bộ18+ phải có huy hiệu “18+” trong dòng meta (thấy ' + rail18.length + ')');
+  const railChapEl = $('#newRail .nchap');
+  const railTitle = railChapEl ? (railChapEl.getAttribute('title') || '') : '';
+  if (!/ — (?:\d{2}:\d{2} )?\d{2}\/\d{2}\/\d{4}$/.test(railTitle)) errors.push('Mới cập nhật: tooltip thẻ nêu bật thêm mốc giờ tuyệt đối “— HH:MM dd/MM/yyyy” (thấy ' + JSON.stringify(railTitle) + ')');
   if ($('#newSub')) errors.push('Mới cập nhật: phải bỏ nhãn đếm “N bộ · 1 nêu bật”');
 
   /* My Space is now a separate page; its history/shelves are covered in t_space.js. */

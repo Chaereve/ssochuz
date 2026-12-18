@@ -52,7 +52,7 @@ const REG = {
       updated: '2026-11-22', updatedAt: iso(now - 3600e3), pubStatus: 'published', visibility: 'public',
       lastChapter: { t: 'Mở đầu', no: 0 } },
     { slug: 'du-lieu-cu', title: 'Bộ Dữ Liệu Cũ', chapters: 2, countLabel: '2/2',
-      updated: '2026-11-21', updatedAt: iso(now - 7200e3) },
+      updated: '2026-11-21', updatedAt: iso(now - 7200e3), is18: true },
     /* 01/12/2026 — chủ trang: “up ngoại truyện mà nó để chương bình thường”:
        “Ngoại truyện 2” mang số (của NGOẠI TRUYỆN) nên bản cũ chỉ nhìn `has`
        mà in “Chương 2”. */
@@ -127,6 +127,17 @@ const api = (m) => {
   /* thẻ nêu bật + các dòng gọn vẫn đúng bố cục tạp chí */
   ok(doc.querySelectorAll('#newRail .nf').length === 1, 'vẫn đúng 1 thẻ nêu bật');
   ok(doc.querySelectorAll('#newRail .nr').length === 4, '4 dòng gọn còn lại');
+
+  /* 8 · bộ nhẹ15/12/2026 (chủ trang duyệt): cờ “Mới” chỉ còn ở thẻ nêu bật,
+     huy hiệu “18+” cho bộ18+ trong dòng meta, tooltip thêm giờ tuyệt đối. */
+  const railFlags = doc.querySelectorAll('#newRail .nflag');
+  ok(railFlags.length === 1 && doc.querySelector('#newRail .nf .nflag'),
+    '8) cờ “Mới” chỉ còn ở thẻ nêu bật, dòng gọn bỏ cờ (đã có “N giờ trước”)', railFlags.length);
+  const railChips = doc.querySelectorAll('#newRail .nmeta .b18');
+  ok(railChips.length === 1 && railChips[0].textContent.trim() === '18+',
+    '8) bộ18+ mẫu (du-lieu-cu) phải có huy hiệu “18+” trong dòng meta', railChips.length);
+  ok(/ — (?:\d{2}:\d{2} )?\d{2}\/\d{2}\/\d{4}$/.test(titleOf('mo-dau-chuong-1')),
+    '8) tooltip thêm mốc giờ tuyệt đối sau tên chương (“— HH:MM dd/MM/yyyy”)', titleOf('mo-dau-chuong-1'));
 
   /* nhãn không làm vỡ dòng meta: .nchap phải tự cắt “…” */
   const css = fs.readFileSync(path.join(ROOT, 'cz.css'), 'utf8');

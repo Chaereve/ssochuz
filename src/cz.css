@@ -3901,6 +3901,11 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .nsep { width: 3px; height: 3px; border-radius: 50%; background: var(--bd2); flex: none; }
 .ntm { font-size: 10.5px; color: var(--dim); font-variant-numeric: tabular-nums;
   white-space: nowrap; }
+/* Huy hiệu 18+ trong dòng meta “Mới cập nhật”: dùng lại lớp .b18 của thư viện
+   (một nguồn phong cách duy nhất) nhưng nén về đúng nén16px của cờ Mới bên
+   cạnh, làm phẳng radius/đổ bóng cho hợp tông phẳng của khối tạp chí. */
+.nmeta .b18 { min-height: 16px; padding: 0 6px; border-radius: 3px;
+  box-shadow: none; font-size: var(--fs-min); letter-spacing: .04em; }
 .nside { display: grid; min-width: 0; }
 .nr { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 13px;
   align-items: center; min-width: 0; padding: 10px 6px 10px 2px;
