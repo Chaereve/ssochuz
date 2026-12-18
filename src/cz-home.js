@@ -602,6 +602,24 @@
       window.clearInterval(posterTimer);
       posterTimer = window.setInterval(advancePoster, 7000);
     });
+    /* Vuốt trái/phải trên điện thoại để đổi poster; ngưỡng vừa đủ tránh bắt
+       nhầm thao tác chạm/scroll dọc, và không chặn click link trong poster. */
+    var pointerStart = null;
+    postTop.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' || e.target.closest('button,a')) return;
+      pointerStart = { x: e.clientX, y: e.clientY };
+    }, { passive: true });
+    postTop.addEventListener('pointerup', function (e) {
+      if (!pointerStart) return;
+      var dx = e.clientX - pointerStart.x, dy = e.clientY - pointerStart.y;
+      pointerStart = null;
+      if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+      var active = postTop.querySelector('.poster5:not([hidden])');
+      showPoster((active ? Number(active.dataset.slide || 0) : 0) + (dx < 0 ? 1 : -1));
+      window.clearInterval(posterTimer);
+      posterTimer = window.setInterval(advancePoster, 7000);
+    }, { passive: true });
+    postTop.addEventListener('pointercancel', function () { pointerStart = null; }, { passive: true });
     posterTimer = window.setInterval(advancePoster, 7000);
   }
   /* Deep-link #bxh (link cũ từ trang khác / bookmark): mở tab Bảng xếp hạng

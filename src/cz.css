@@ -3926,7 +3926,7 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .pWrap { position: relative; }
 .poster5 { position: relative; overflow: hidden; border-radius: 14px;
   border: 1px solid var(--bd); min-height: 208px; display: flex; align-items: stretch;
-  isolation: isolate; background: var(--surf2); }
+  isolation: isolate; background: var(--surf2); touch-action: pan-y; }
 .poster5[hidden] { display: none; }
 .poster5.is-active { animation: poster-enter .55s cubic-bezier(.2,.75,.25,1) both; }
 @keyframes poster-enter {
@@ -3959,11 +3959,18 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .pcontent .ntm { color: rgba(255,255,255,.62); }
 .pcontent .nflag { border-color: rgba(255,255,255,.65); color: #fff; }
 .pcontent .nsep { background: rgba(255,255,255,.4); }
-.pdots { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
-  display: flex; gap: 6px; z-index: 3; }
-.pdots [data-dot] { display: block; width: 7px; height: 7px; padding: 0; border: 0;
-  border-radius: 99px; background: rgba(255,255,255,.34); cursor: pointer; }
-.pdots [data-dot].on { width: 20px; background: var(--acc); }
+.pdots { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%);
+  display: flex; gap: 2px; z-index: 3; padding: 0 6px;
+  border-radius: 99px; background: rgba(10,8,8,.22); backdrop-filter: blur(8px); }
+/* Tâm chấm nhỏ nhưng vùng chạm 32×32px — dễ bấm trên điện thoại, vẫn gọn mắt. */
+.pdots [data-dot] { display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  border: 0; border-radius: 99px; background: transparent; cursor: pointer; }
+.pdots [data-dot]::before { content: ""; display: block; width: 7px; height: 7px;
+  border-radius: 99px; background: rgba(255,255,255,.54); transition: width .22s, background .22s; }
+.pdots [data-dot].on::before { width: 20px; background: var(--acc); }
+.pdots [data-dot]:hover::before { background: #fff; }
+.pdots [data-dot].on:hover::before { background: var(--acc); }
+.pdots [data-dot]:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
 /* thanh tab: chữ mảnh,.active gạch chân rose — không pill, không tiêu đề “Ranking” */
 .htabs { display: flex; align-items: center; gap: 26px; margin-top: 22px;
   border-bottom: 1px solid var(--bd-soft); }
@@ -3995,10 +4002,11 @@ body.rank-off .htabs [data-panel="hp-rank"] { display: none; }
 .hrail .hr:hover .ncv img, .rkRail .hr:hover .ncv img { transform: scale(1.045); }
 .hrail .foot, .rkRail .foot { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2;
   display: flex; align-items: center; gap: 6px; color: #fff; }
-.hrail .foot .ch, .rkRail .foot .ch { display: block; height: 20px; line-height: 20px;
-  padding: 0 7px; border-radius: 5px; background: rgba(14,9,5,.78); box-sizing: border-box;
-  font-family: var(--font-mono); font-size: var(--fs-kick); font-weight: 700;
-  letter-spacing: .01em; font-variant-numeric: tabular-nums;
+.hrail .foot .ch, .rkRail .foot .ch { display: block; height: 22px; line-height: 20px;
+  padding: 0 8px; border: 1px solid rgba(255,255,255,.14); border-radius: 6px;
+  background: rgba(12,10,10,.78); box-sizing: border-box; backdrop-filter: blur(6px);
+  font-family: inherit; font-size: 11px; font-weight: 650; letter-spacing: .005em;
+  font-variant-numeric: tabular-nums; color: rgba(255,255,255,.96);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .hrail .foot:has(.b18) .ch, .rkRail .foot:has(.b18) .ch { max-width: calc(100% - 46px); }
 .hrail .foot .b18, .rkRail .foot .b18 { margin-left: auto; display: inline-flex; align-items: center;
@@ -4036,6 +4044,19 @@ body.rank-off .htabs [data-panel="hp-rank"] { display: none; }
   .htabs { gap: 18px; overflow-x: auto; }
   .pcontent { padding: 18px 18px; }
   .ptt { font-size: 21px; }
+}
+@media (max-width: 480px) {
+  .poster5 { min-height: 214px; border-radius: 12px; }
+  .poster5 .pbg { object-position: 58% 28%; }
+  .poster5 .pscrim { background: linear-gradient(90deg,
+    rgba(10,6,4,.92) 0%, rgba(10,6,4,.76) 48%, rgba(10,6,4,.28) 100%); }
+  .pcontent { padding: 18px 16px 24px; max-width: 82%; }
+  .ptt { font-size: clamp(19px, 5.2vw, 22px); line-height: 1.2; }
+  .pcontent .nmeta { flex-wrap: wrap; gap: 6px; margin-top: 11px; }
+  .pdots { bottom: 2px; }
+  .htabs { gap: 14px; }
+  .htabs .ht { font-size: .78125rem; }
+  .htabs .ht.more { font-size: .71875rem; }
 }
 /* ========= CHUYỂN THỂ SERIES · băng ngang 16:10 (2C) ================ */
 .wcards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
