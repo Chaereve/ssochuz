@@ -122,7 +122,7 @@
    tuyệt đối “— HH:MM dd/MM/yyyy”. Mã ở cz-home.js, luật .nmeta .b18 ở
    cz.css. Đổi ?v=: cz-home f2→f3, cz.css + cz-reader.css c6→c7 (bằng nhau);
    CZ_SW_VER a8→a9. */
-var CZ_SW_VER = '20261215a34';
+var CZ_SW_VER = '20261215a35';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -155,7 +155,7 @@ var PRECACHE = [
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
   '/cz-reader.css?v=20261215c22',
   '/cz-app.js?v=20261215b3',
-  '/cz-home.js?v=20261215f18',
+  '/cz-home.js?v=20261215f19',
   '/cz-sched.js?v=20261206s1',
   '/cz-story.js?v=20261215b2',
   '/cz-people.js?v=20261215p1',
