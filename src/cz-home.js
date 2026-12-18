@@ -494,6 +494,20 @@
      trang. Mặc định mở Tháng. "Tất cả" dùng đúng counter trọn đời Worker trả về
      (views/votes), không suy diễn từ recency. */
   function statsOn() { return !!(CZ._memo.stats && CZ._memo.stats.on); }
+  /* Explicit visual-only fixture: add ?demoRanking=1 to preview the ranking UI.
+     The fixture never writes to stats/cache/API and is visibly marked in-page. */
+  var rankDemo = new URLSearchParams(window.location.search).get('demoRanking') === '1';
+  var rankDemoValues = {
+    viewsMonth: [15200, 12800, 9100, 7400, 6200, 4900, 3300, 2100],
+    views: [98500, 120300, 44200, 187600, 81300, 29100, 56300, 23100],
+    votesMonth: [620, 845, 510, 390, 275, 940, 330, 190],
+    votes: [4100, 7200, 3500, 2300, 1900, 6800, 1200, 560]
+  };
+  function rankDemoStat(n, key) {
+    var i = CZ.lib().findIndex(function (item) { return item.slug === n.slug; });
+    var values = rankDemoValues[key];
+    return i >= 0 && i < values.length ? values[i] : 0;
+  }
   function rankTabs() {
     return [{ k: 'month', l: 'Tháng' }, { k: 'all', l: 'Tất cả' }];
   }
@@ -529,7 +543,9 @@
     if (CZ.inkAll) CZ.inkAll();
   }
   function renderRank() {
-    var on = statsOn(), tabs = rankTabs();
+    var on = statsOn() || rankDemo, tabs = rankTabs();
+    var demoNotice = $('#rankDemoNotice');
+    if (demoNotice) demoNotice.hidden = !rankDemo;
     /* Luôn giữ tab BXH hiện diện. Khi Worker chưa bật số liệu hoặc tải lỗi,
        không giấu mục Ranking nữa: giữ nguyên thanh lọc để vị trí không “biến
        mất”, và nói rõ trạng thái ngay trong panel thay vì để một tab trống. */
@@ -553,8 +569,10 @@
     }).join('');
     /* 'all' → hậu tố rỗng ⇒ dùng thẳng views/votes trọn đời; 'month' → viewsMonth… */
     var key = rankMode + ({ month: 'Month', all: '' }[rankBy] || '');
-    var rows = on ? CZ.lib().map(function (n) { return { n: n, score: positive((CZ.statsOf(n) || {})[key]) }; })
-      .filter(function (r) { return r.score > 0; })
+    var rows = on ? CZ.lib().map(function (n) {
+      var score = rankDemo ? rankDemoStat(n, key) : positive((CZ.statsOf(n) || {})[key]);
+      return { n: n, score: score };
+    }).filter(function (r) { return r.score > 0; })
       .sort(function (a, b) { return b.score - a.score || a.n.slug.localeCompare(b.n.slug); }).slice(0, 5) : [];
     /* Chưa bật số liệu (máy chủ chưa có /api/stats) thì khối chỉ còn tiêu đề +
        2 hàng tab, trông như hỏng. Nói rõ ở phụ đề cạnh tiêu đề (#rankSummary,
@@ -1260,6 +1278,7 @@
       renderNew();
       renderPersonalBlocks();
       renderRank();
+      if (rankDemo) $('#tab-rank').click();
       renderEditorChoice();
       CZ.schedule().then(function (sch) { CZ.renderSched(sch); CZ.refreshScheduleCounts(sch); }).catch(function () { CZ.renderSched(null); });
       buildFilters();

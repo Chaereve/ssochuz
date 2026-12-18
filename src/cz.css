@@ -4065,6 +4065,10 @@ html::-webkit-scrollbar-thumb { background: var(--bd2); border-radius: 99px; }
   color: var(--tx-inv); font-size: var(--fs-min); font-weight: 800; letter-spacing: .04em;
   line-height: 1; box-shadow: none; }
 #hp-rank .rankbox { padding: 0; border: 0; background: none; box-shadow: none; border-radius: 0; }
+.rank-demo-notice { margin: 0 0 10px; padding: 7px 10px; border: 1px solid color-mix(in srgb, var(--warn) 42%, var(--bd));
+  border-radius: var(--r-sm); background: color-mix(in srgb, var(--warn) 9%, var(--surf)); color: var(--warn);
+  font-size: 12px; line-height: 1.45; }
+.rank-demo-notice[hidden] { display: none !important; }
 /* Bộ lọc BXH gọn MỘT hàng như mockup chốt; reset .rankbox .sechead cũ vốn
    cho phép wrap (tiêu đề Ranking đã bị bỏ nên không còn lý do tách hàng). */
 #hp-rank .rankbox .sechead { flex-wrap: nowrap; gap: 8px; }
