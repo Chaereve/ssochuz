@@ -23,6 +23,8 @@ const J = body => Promise.resolve({ok:true,json:async()=>body,text:async()=>JSON
  p.doc.querySelectorAll('#rankModes button, #rankTabs button').forEach(b=>{b.disabled=false;});
  const click=s=>p.doc.querySelector(s).click();
  click('#rankModes [data-mode="views"]');
+ assert.equal(p.doc.querySelectorAll('#rank .rk-position').length,0,'ranking uses card order rather than decorative rank numbers');
+ assert.ok(p.doc.querySelector('#rank .rank-metric svg'),'view metric has an inline eye icon');
  const first=()=>p.doc.querySelector('#rank .hr').getAttribute('href');
  /* lượt cuối là votes-month để phần kiểm cập nhật trực tiếp bên dưới (đặt
     c.votesMonth=100) chạy trên đúng kỳ Tháng. */
