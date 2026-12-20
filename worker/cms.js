@@ -422,9 +422,10 @@ const handler = {
         if(!env.MEMBERSHIP_DO) return json({error:'Membership ledger chưa được cấu hình.'},{status:503,cors});
         const id=crypto.randomUUID(), ref='SSO'+Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join(''), amount=({1:10000,3:28000,6:55000})[Number((await req.clone().json().catch(()=>({}))).months)]||10000, r=await memberStub(a.user.uid).fetch('https://ledger/order',{method:'POST',body:JSON.stringify({id,ref,uid:a.user.uid,amount})});
         if(!r.ok) return new Response(await r.text(),{status:r.status,headers:{...cors,'content-type':'application/json','cache-control':'no-store'}});
-        const created=await r.json(), bankId=env.VIETQR_BANK_ID||env.BANK_BIN||'', accountNo=env.VIETQR_ACCOUNT_NO||env.BANK_ACCOUNT_NO||'', accountName=env.VIETQR_ACCOUNT_NAME||env.BANK_ACCOUNT_NAME||'';
-        const qr=bankId&&accountNo?`https://img.vietqr.io/image/${encodeURIComponent(bankId)}-${encodeURIComponent(accountNo)}-compact2.png?amount=${amount}&addInfo=${encodeURIComponent(created.ref)}&accountName=${encodeURIComponent(accountName)}`:'';
-        return json({orderId:id,referenceCode:created.ref,amount,currency:'VND',qr,transferContent:created.ref,bankName:env.VIETQR_BANK_NAME||bankId,accountName,accountNo},{cors,headers:{'cache-control':'private, no-store'}});
+        const created=await r.json(), bankInput=String(env.VIETQR_BANK_NAME||env.BANK_NAME||env.BANK_BIN||env.VIETQR_BANK_ID||'').trim(), accountNo=String(env.BANK_ACCOUNT_NO||env.VIETQR_ACCOUNT_NO||'').trim(), accountName=env.VIETQR_ACCOUNT_NAME||env.BANK_ACCOUNT_NAME||'';
+        const bankKey=bankInput.replace(/[\s_-]/g,'').toUpperCase(), bank=bankKey==='970422'||bankKey==='MB'||bankKey==='MBBANK'?'MBBank':bankInput;
+        const qr=bank&&accountNo?`https://qr.sepay.vn/img?bank=${encodeURIComponent(bank)}&acc=${encodeURIComponent(accountNo)}&template=compact2&amount=${amount}&des=${encodeURIComponent(created.ref)}`:'';
+        return json({orderId:id,referenceCode:created.ref,amount,currency:'VND',qr,transferContent:created.ref,bankName:bank,accountName,accountNo},{cors,headers:{'cache-control':'private, no-store'}});
       }
       if (p === '/api/membership/admin/grant' && req.method === 'POST') {
         const a=await userFromReq(req,env); if(!isAdminUser(a.user,env)) return json({error:'Chỉ quản trị viên.'},{status:403,cors});
