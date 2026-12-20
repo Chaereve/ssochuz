@@ -212,3 +212,20 @@
 }
 @media(max-width:520px){.cz-member-dialog:has(.cz-checkout-total){display:block}.cz-member-dialog:has(.cz-checkout-total)>.cz-qr-frame{margin:14px auto 16px}.cz-member-dialog:has(.cz-checkout-total)>.cz-transfer-info{gap:10px}.cz-member-dialog:has(.cz-checkout-total) .cz-payment-reference{padding:11px 12px}.cz-member-dialog:has(.cz-checkout-total)>.cz-payment-state{margin-top:13px;padding:11px 12px}}
 @media(prefers-reduced-motion:reduce){.cz-member-modal *,.cz-member-modal{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Compact admin-only membership grant controls in the account panel. */
+.space-membership,.space-membership-admin{flex:0 0 100%;width:100%;min-width:0}
+.space-membership-admin{display:grid;grid-template-columns:minmax(0,1fr) 112px auto;align-items:center;gap:8px;margin:10px 0 0;padding:11px;border:1px solid rgba(230,157,184,.18);border-radius:10px;background:rgba(18,12,16,.24)}
+.space-membership-admin>b{grid-column:1/-1;color:#e8dce2;font-size:11px;font-weight:700;line-height:1.35}
+.space-membership-admin input,.space-membership-admin select{box-sizing:border-box;width:100%;min-width:0;height:36px;padding:0 10px;border:1px solid rgba(230,157,184,.2);border-radius:7px;background:#261b21;color:#f6eff2;font:inherit;font-size:11px}
+.space-membership-admin input::placeholder{color:#9f8b95}
+.space-membership-admin input:focus,.space-membership-admin select:focus{outline:2px solid rgba(230,157,184,.48);outline-offset:1px;border-color:#e69db8}
+.space-membership-admin button{min-height:36px;padding:0 12px;border:0;border-radius:7px;background:#e69db8;color:#261b21;font:inherit;font-size:11px;font-weight:750;white-space:nowrap;cursor:pointer;transition:filter .15s,transform .15s}
+.space-membership-admin button:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.space-membership-admin button:active{transform:translateY(0)}
+.space-membership-admin output{grid-column:1/-1;min-height:0;color:#a8d7b7;font-size:10px;line-height:1.4}
+.space-membership-admin output:empty{display:none}
+.space-membership-admin output:not(:empty){padding:7px 9px;border:1px solid rgba(120,200,145,.18);border-radius:7px;background:rgba(120,200,145,.06)}
+@media(max-width:900px){.space-hero{flex-wrap:wrap}}
+@media(max-width:520px){.space-membership-admin{grid-template-columns:minmax(0,1fr) 96px;gap:7px;padding:9px}.space-membership-admin button{grid-column:1/-1}.space-membership-admin input,.space-membership-admin select{height:35px}.space-membership-admin>b{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.space-membership-admin button{transition:none!important}}
