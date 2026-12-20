@@ -1,7 +1,7 @@
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const amount={1:10000,3:28000,6:55000};
 const formatVnd=n=>Number(n||0).toLocaleString('vi-VN')+'đ';
-function css(){let l=document.querySelector('#czMembershipCss');if(!l){l=document.createElement('link');l.id='czMembershipCss';l.rel='stylesheet';document.head.appendChild(l)}const href='/membership-ui.css?v=20261220-checkout-r6';if(!l.href.endsWith(href))l.href=href}
+function css(){let l=document.querySelector('#czMembershipCss');if(!l){l=document.createElement('link');l.id='czMembershipCss';l.rel='stylesheet';document.head.appendChild(l)}const href='/membership-ui.css?v=20261220-checkout-r7';if(!l.href.endsWith(href))l.href=href}
 function toast(s){if(window.CZ&&CZ.toast)CZ.toast(s);else{let n=document.querySelector('.cz-member-toast');if(!n){n=document.createElement('div');n.className='cz-member-toast';n.setAttribute('role','status');document.body.appendChild(n)}n.textContent=s;n.hidden=false;clearTimeout(n._timer);n._timer=setTimeout(()=>n.remove(),3200)}}
 function badge(v){const b=document.querySelector('#czAuthBtn');if(b){b.classList.toggle('cz-member-vip',!!v);b.dataset.membership=v?'vip':'';if(v&&!b.querySelector('.cz-vip-label')){const x=document.createElement('small');x.className='cz-vip-label';x.textContent='Hội viên';b.appendChild(x)}else if(!v)b.querySelector('.cz-vip-label')?.remove()}}
 async function refreshBadge(){const t=window.CZ_AUTH&&CZ_AUTH.token&&CZ_AUTH.token();if(!t)return;try{const v=await fetch('/api/membership/status',{headers:{authorization:'Bearer '+t},cache:'no-store'}).then(r=>r.json());badge(v.active)}catch(e){}}

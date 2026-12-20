@@ -193,3 +193,21 @@
 .cz-member-dialog:has(.cz-checkout-total) .cz-payment-help{margin-top:9px;color:#ac99a2;font-size:9px}
 @media(max-width:520px){.cz-member-dialog:has(.cz-checkout-total){width:min(100%,410px);padding:17px 15px 15px;border-radius:16px}.cz-member-dialog:has(.cz-checkout-total) .cz-qr-frame{width:min(100%,140px);margin:12px auto 14px}}
 @media(max-height:700px){.cz-member-dialog:has(.cz-checkout-total){padding-top:14px;padding-bottom:12px}.cz-member-dialog:has(.cz-checkout-total) .cz-qr-frame{width:min(100%,112px);margin:8px auto 10px}.cz-member-dialog:has(.cz-checkout-total) .cz-payment-help{display:block;margin-top:6px}}
+
+/* Desktop checkout uses a real two-column payment workspace, not a tall stack. */
+@media(min-width:521px){
+ .cz-member-dialog:has(.cz-checkout-total){display:grid;grid-template-columns:minmax(130px,150px) minmax(0,1fr);column-gap:18px;align-content:start;width:min(100%,540px);padding:22px 22px 19px}
+ .cz-member-dialog:has(.cz-checkout-total)>.cz-member-back,
+ .cz-member-dialog:has(.cz-checkout-total)>.cz-payment-kicker,
+ .cz-member-dialog:has(.cz-checkout-total)>h2,
+ .cz-member-dialog:has(.cz-checkout-total)>.cz-member-intro,
+ .cz-member-dialog:has(.cz-checkout-total)>.cz-checkout-total,
+ .cz-member-dialog:has(.cz-checkout-total)>.cz-payment-state,
+ .cz-member-dialog:has(.cz-checkout-total)>.cz-payment-help{grid-column:1/-1}
+ .cz-member-dialog:has(.cz-checkout-total)>.cz-qr-frame{grid-column:1;grid-row:6 / span 1;align-self:start;width:100%;margin:2px 0 0;padding:9px;border-radius:14px}
+ .cz-member-dialog:has(.cz-checkout-total)>.cz-transfer-info{grid-column:2;grid-row:6;align-self:center;gap:11px}
+ .cz-member-dialog:has(.cz-checkout-total) .cz-payment-reference{padding:12px 13px;border-radius:12px}
+ .cz-member-dialog:has(.cz-checkout-total)>.cz-payment-state{margin-top:15px;padding:12px 13px}
+ .cz-member-dialog:has(.cz-checkout-total)>.cz-payment-help{margin-top:10px}
+}
+@media(max-width:520px){.cz-member-dialog:has(.cz-checkout-total){display:block}.cz-member-dialog:has(.cz-checkout-total)>.cz-qr-frame{margin:14px auto 16px}.cz-member-dialog:has(.cz-checkout-total)>.cz-transfer-info{gap:10px}.cz-member-dialog:has(.cz-checkout-total) .cz-payment-reference{padding:11px 12px}.cz-member-dialog:has(.cz-checkout-total)>.cz-payment-state{margin-top:13px;padding:11px 12px}}
