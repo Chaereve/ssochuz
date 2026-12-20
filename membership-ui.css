@@ -1,1 +1,159 @@
-.cz-membership-wall,.cz-member-modal,.cz-toc-membership,.space-membership{--rd-bg:#261B21;--rd-surf:#30222A;--rd-surf2:#382831;--rd-tx:#F6EFF2;--rd-mut:#C7B6BE;--rd-hi:#E69DB8;--rd-on-acc:#261B21;--rd-bd:rgba(255,240,246,.08)}.cz-membership-wall{position:relative;margin:0 -1rem 2rem;padding:2rem 1rem 1rem;background:var(--rd-bg);color:var(--rd-tx)}.cz-member-fade{position:absolute;inset:-5rem 0 auto;height:8rem;pointer-events:none;background:linear-gradient(transparent,var(--rd-bg))}.cz-member-card{position:relative;max-width:560px;margin:0 auto;padding:1.25rem;border:1px solid var(--rd-bd);border-radius:16px;background:var(--rd-surf)}.cz-member-card h3{margin:.1rem 0 .5rem}.cz-member-card p{color:var(--rd-mut)}.cz-member-card .btn{background:var(--rd-hi);color:var(--rd-on-acc);border:0}.cz-member-modal{position:fixed;z-index:99999;inset:0;display:grid;place-items:center;padding:1rem;background:rgba(19,13,17,.8)}.cz-member-dialog{position:relative;width:min(100%,440px);max-height:90vh;overflow:auto;padding:1.25rem;border:1px solid var(--rd-bd);border-radius:16px;background:var(--rd-surf);color:var(--rd-tx);text-align:center}.cz-member-dialog img{display:block;width:min(250px,80%);margin:1rem auto;padding:10px;border-radius:12px;background:white}.cz-member-close{position:absolute;right:.8rem;top:.6rem;border:0;background:none;color:var(--rd-tx);font-size:1.6rem}.cz-plan-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem;margin:1rem 0}.cz-plan{position:relative;display:grid;gap:.4rem;padding:.8rem .35rem;border:1px solid color-mix(in srgb,var(--rd-hi) 20%,transparent);border-radius:12px;background:var(--rd-surf2);color:var(--rd-tx)}.cz-plan.selected{border-color:var(--rd-hi);box-shadow:0 0 0 1px var(--rd-hi)}.cz-plan i{position:absolute;top:-.65rem;right:.2rem;padding:.12rem .35rem;border-radius:99px;background:var(--rd-hi);color:var(--rd-on-acc);font-size:.62rem;font-style:normal}.cz-plan span,.cz-transfer-info p:last-child b{color:var(--rd-hi);font-variant-numeric:tabular-nums}.cz-perks{text-align:left;color:var(--rd-mut)}.cz-create-qr{width:100%;padding:.8rem;border:0;border-radius:12px;background:var(--rd-hi);color:var(--rd-on-acc);font-weight:700}.cz-member-back{float:left;border:0;background:none;color:var(--rd-hi)}.cz-transfer-info{padding:.5rem .7rem;border-radius:12px;background:var(--rd-surf2);text-align:left}.cz-transfer-info p{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:.5rem;margin:.4rem 0}.cz-transfer-info p span{color:var(--rd-mut)}.cz-transfer-info p b{color:var(--rd-tx);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.cz-transfer-info button{border:0;background:none;color:var(--rd-hi);font-size:.75rem}.cz-toc-membership,.space-membership{margin:.75rem 0;padding:.85rem 1rem;border:1px solid var(--rd-bd);border-radius:12px;background:var(--rd-surf);color:var(--rd-mut)}.cz-toc-join{border:0;background:none;color:var(--rd-hi);font-weight:700}.space-membership{display:grid;gap:.5rem}.space-membership b{color:var(--rd-hi)}.space-membership small{color:var(--rd-mut)}.cz-vip-label{margin-left:.4rem;color:var(--rd-hi);font-size:.68rem;font-weight:700;white-space:nowrap}
+/* Membership: quiet Velvet Mauve surfaces, clear hierarchy, precise payment states. */
+.cz-membership-wall,.cz-member-modal,.cz-toc-membership,.space-membership{--mem-bg:#261b21;--mem-surface:#30222a;--mem-raised:#382831;--mem-text:#f6eff2;--mem-muted:#b8a6af;--mem-accent:#e69db8;--mem-line:rgba(230,157,184,.15);--mem-soft:rgba(230,157,184,.07);font-family:inherit;font-variant-numeric:tabular-nums lining-nums}
+.cz-membership-wall{position:relative;margin:1.4rem 0 1.8rem;padding:1.15rem 0 0;background:transparent;color:var(--mem-text)}
+.cz-member-fade{position:absolute;inset:-4.5rem 0 auto;height:6rem;pointer-events:none;background:linear-gradient(transparent,var(--mem-bg))}
+.cz-member-card{position:relative;max-width:620px;margin:0 auto;padding:1.2rem 1.3rem;border:1px solid var(--mem-line);border-radius:14px;background:linear-gradient(135deg,rgba(230,157,184,.055),transparent 52%),var(--mem-surface);color:var(--mem-text)}
+.cz-member-card:before{content:'CHƯƠNG HỘI VIÊN';display:block;margin:0 0 .55rem;color:var(--mem-accent);font-size:.66rem;font-weight:750;letter-spacing:.12em}
+.cz-member-card h3{margin:.1rem 0 .45rem;color:var(--mem-text);font-size:1.08rem;line-height:1.35;letter-spacing:-.025em}
+.cz-member-card p{margin:0 0 1rem;color:var(--mem-muted);font-size:.88rem;line-height:1.5}
+.cz-member-card .btn{min-height:42px;padding:.65rem 1rem;border:0;border-radius:9px;background:var(--mem-accent);color:#281c23;font-weight:750;transition:filter .16s,transform .16s}
+.cz-member-card .btn:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.cz-member-modal{position:fixed;z-index:99999;inset:0;display:grid;place-items:center;padding:16px;background:rgba(16,11,15,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:cz-mem-in .18s ease-out}
+@keyframes cz-mem-in{from{opacity:0}to{opacity:1}}
+.cz-member-dialog{position:relative;width:min(100%,470px);max-height:min(92vh,780px);overflow:auto;padding:25px 26px 21px;border:1px solid rgba(230,157,184,.2);border-radius:18px;background:radial-gradient(ellipse at 90% 0,rgba(230,157,184,.075),transparent 37%),var(--mem-bg);color:var(--mem-text);text-align:left;box-shadow:0 28px 100px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.025);scrollbar-color:#624a58 transparent}
+.cz-member-close{position:absolute;right:14px;top:14px;display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(255,255,255,.08);border-radius:50%;background:rgba(255,255,255,.035);color:#ddcbd4;font-size:21px;line-height:1;cursor:pointer;transition:background .15s,border-color .15s}
+.cz-member-close:hover{background:rgba(230,157,184,.1);border-color:var(--mem-line)}
+.cz-member-kicker{display:flex;align-items:center;gap:8px;margin:0 42px 17px 0;color:#cdbac4;font-size:10px;font-weight:750;letter-spacing:.13em}
+.cz-member-kicker i{color:var(--mem-accent);font-style:normal}
+.cz-member-mark{display:grid;place-items:center;width:25px;height:25px;border:1px solid rgba(230,157,184,.28);border-radius:8px;background:var(--mem-soft);color:var(--mem-accent);font-family:Georgia,serif;font-size:15px;font-weight:700;letter-spacing:0}
+.cz-member-dialog h2{margin:0 36px 7px 0;color:var(--mem-text);font-size:clamp(21px,5vw,25px);font-weight:760;line-height:1.17;letter-spacing:-.045em}
+.cz-member-intro{margin:0 0 17px;color:var(--mem-muted);font-size:13px;line-height:1.55}
+.cz-member-benefits{display:grid;gap:8px;margin:0 0 21px;padding:13px 14px;border:1px solid rgba(255,255,255,.045);border-radius:11px;background:rgba(255,255,255,.025)}
+.cz-member-benefits span{position:relative;padding-left:14px;color:#d9cbd2;font-size:12px;line-height:1.4}
+.cz-member-benefits span:before{content:'';position:absolute;left:0;top:.42em;width:5px;height:5px;border:1px solid var(--mem-accent);border-radius:50%}
+.cz-member-section-label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 8px;color:#f2e9ed;font-size:12px;font-weight:730}
+.cz-member-section-label span{color:#9e8b96;font-size:10px;font-weight:500}
+.cz-plan-grid{display:grid;gap:7px;margin:0 0 15px}
+.cz-plan{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:58px;padding:9px 12px;border:1px solid rgba(230,157,184,.13);border-radius:11px;background:rgba(255,255,255,.025);color:var(--mem-text);text-align:left;cursor:pointer;transition:background .16s,border-color .16s,transform .16s}
+.cz-plan:hover{border-color:rgba(230,157,184,.38);background:rgba(230,157,184,.045)}
+.cz-plan.selected{border-color:rgba(230,157,184,.78);background:linear-gradient(90deg,rgba(230,157,184,.105),rgba(230,157,184,.045));box-shadow:inset 0 0 0 1px rgba(230,157,184,.08)}
+.cz-plan-radio{display:grid;place-items:center;width:16px;height:16px;border:1px solid #806977;border-radius:50%;transition:border-color .15s}
+.cz-plan.selected .cz-plan-radio{border:5px solid var(--mem-accent)}
+.cz-plan-copy{display:grid;gap:2px;min-width:0}
+.cz-plan-copy b{font-size:13px;font-weight:690;line-height:1.2}
+.cz-plan-copy small{overflow:hidden;color:#a995a0;font-size:10px;line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
+.cz-plan-value{display:grid;justify-items:end;gap:2px}
+.cz-plan-value i{color:var(--mem-accent);font-size:9px;font-style:normal;font-weight:680;line-height:1.1}
+.cz-plan-price{color:#f4e7ed;font-size:14px;font-weight:760;letter-spacing:-.02em;white-space:nowrap}
+.cz-create-qr{display:flex;justify-content:center;align-items:center;width:100%;min-height:47px;padding:12px 15px;border:0;border-radius:10px;background:var(--mem-accent);color:#291d24;font-size:14px;font-weight:780;letter-spacing:-.015em;cursor:pointer;box-shadow:0 7px 20px rgba(207,122,163,.13);transition:filter .15s,transform .15s,opacity .15s}
+.cz-create-qr:hover:not(:disabled){filter:brightness(1.07);transform:translateY(-1px)}
+.cz-create-qr:disabled{opacity:.58;cursor:wait}
+.cz-member-footnote{margin:11px 0 0;color:#cbb7c2;font-size:10px;line-height:1.5;text-align:center}
+.cz-member-footnote span{padding-right:3px;color:var(--mem-accent)}
+.cz-member-secure{margin:5px 0 0;color:#85747e;font-size:9px;line-height:1.4;text-align:center}
+.cz-member-secure span{padding:0 4px;color:#b996a8}
+.cz-member-back{display:inline-flex;align-items:center;min-height:30px;margin:0 0 15px;padding:0;border:0;background:none;color:#d4a5ba;font:inherit;font-size:11px;font-weight:650;cursor:pointer}
+.cz-qr-layout{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:17px;margin:17px 0 13px}
+.cz-qr-frame{display:grid;justify-items:center;gap:6px;padding:9px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:#fff}
+.cz-member-dialog .cz-qr-frame img{display:block;width:100%;max-width:136px;height:auto;margin:0;padding:0;border-radius:3px;background:#fff}
+.cz-qr-frame>span{color:#665b61;font-size:9px;font-weight:700;letter-spacing:.04em}
+.cz-payment-details{min-width:0}
+.cz-payment-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 6px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.055)}
+.cz-payment-row:last-child{border-bottom:0}
+.cz-payment-row>span{grid-column:1/-1;color:#9e8c96;font-size:9px;line-height:1.2}
+.cz-payment-row>b{min-width:0;overflow-wrap:anywhere;color:#eee4e9;font-size:11px;font-weight:660;line-height:1.35}
+.cz-payment-row:first-child>b{color:var(--mem-accent);font-size:14px;font-weight:780}
+.cz-payment-row button{padding:3px 0;border:0;background:none;color:var(--mem-accent);font-size:9px;font-weight:650;white-space:nowrap;cursor:pointer}
+.cz-payment-reference{padding:9px 8px;border:1px solid rgba(230,157,184,.17);border-radius:8px;background:rgba(230,157,184,.055)}
+.cz-payment-state{display:flex;align-items:center;gap:8px;margin:0;padding:11px 12px;border:1px solid rgba(230,157,184,.14);border-radius:10px;background:rgba(230,157,184,.055);color:#dfd0d7;font-size:11px}
+.cz-payment-state>b{margin-left:auto;color:var(--mem-accent);font-size:13px;font-weight:730}
+.cz-payment-pulse{width:7px;height:7px;border-radius:50%;background:#e8b06e;box-shadow:0 0 0 3px rgba(232,176,110,.12);animation:cz-mem-pulse 1.6s infinite}
+@keyframes cz-mem-pulse{50%{box-shadow:0 0 0 6px rgba(232,176,110,0)}}
+.cz-payment-help{margin:10px 2px 0;color:#a995a0;font-size:10px;line-height:1.55}
+.cz-new-qr{margin-left:auto;padding:6px 9px;border:1px solid var(--mem-line);border-radius:7px;background:var(--mem-soft);color:var(--mem-accent);font-size:10px;font-weight:700;cursor:pointer}
+.cz-member-toast{position:fixed;z-index:100001;inset:auto 18px 22px auto;max-width:min(380px,calc(100vw - 36px));padding:11px 14px;border:1px solid var(--mem-line);border-radius:11px;background:var(--mem-surface);color:var(--mem-text);font-size:12px;line-height:1.45;box-shadow:0 12px 35px #0006}
+.cz-transfer-info{padding:.5rem .7rem;border-radius:12px;background:var(--mem-raised);text-align:left}
+.cz-transfer-info p{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:.5rem;margin:.4rem 0}
+.cz-transfer-info p span{color:var(--mem-muted)}
+.cz-transfer-info p b{color:var(--mem-text);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.cz-transfer-info button{border:0;background:none;color:var(--mem-accent);font-size:.75rem;cursor:pointer}
+.cz-toc-membership,.space-membership{margin:.8rem 0;padding:12px 14px;border:1px solid var(--mem-line);border-radius:11px;background:linear-gradient(100deg,rgba(230,157,184,.06),transparent 72%),var(--mem-surface);color:#c9b8c0;font-size:12px;line-height:1.5}
+.cz-toc-membership:before{content:'HỘI VIÊN';display:block;margin:0 0 3px;color:var(--mem-accent);font-size:9px;font-weight:760;letter-spacing:.13em}
+.cz-toc-join{margin-left:8px;padding:5px 9px;border:1px solid rgba(230,157,184,.25);border-radius:7px;background:rgba(230,157,184,.08);color:var(--mem-accent);font-size:11px;font-weight:700;cursor:pointer}
+.space-membership{display:grid;gap:.45rem}
+.space-membership b,.cz-vip-label{color:var(--mem-accent)}
+.space-membership small{color:var(--mem-muted)}
+.cz-vip-label{margin-left:.4rem;font-size:.68rem;font-weight:700;white-space:nowrap}
+#czAuthBtn.cz-member-vip{border-color:rgba(230,157,184,.3)}
+@media(max-width:520px){.cz-member-modal{padding:10px;align-items:center}.cz-member-dialog{width:100%;max-height:94dvh;padding:21px 18px 17px;border-radius:16px}.cz-member-kicker{margin-bottom:14px}.cz-member-benefits{gap:7px;margin-bottom:17px;padding:11px 12px}.cz-plan{min-height:55px;padding:8px 10px}.cz-qr-layout{grid-template-columns:minmax(112px,38%) minmax(0,1fr);gap:11px}.cz-member-dialog .cz-qr-frame img{max-width:100%}.cz-payment-row{gap:3px}.cz-payment-row>b{font-size:10px}.cz-payment-row button{font-size:8px}.cz-payment-state{padding:9px 10px;font-size:10px}}
+@media(max-width:360px){.cz-member-dialog{padding:19px 14px 15px}.cz-plan-copy small{max-width:130px}.cz-plan-price{font-size:13px}.cz-qr-layout{grid-template-columns:104px minmax(0,1fr);gap:9px}}
+@media(prefers-reduced-motion:reduce){.cz-member-modal,.cz-payment-pulse{animation:none}.cz-member-card .btn,.cz-plan,.cz-create-qr{transition:none}}
+
+/* Compact second pass: remove decorative layers, prioritize title, choice, action. */
+.cz-member-dialog{width:min(100%,410px);padding:23px 22px 17px;border-color:rgba(230,157,184,.16);border-radius:14px;background:#261b21;box-shadow:0 20px 65px rgba(0,0,0,.48)}
+.cz-member-dialog h2{margin:0 38px 5px 0;font-family:inherit;font-size:21px;font-weight:720;letter-spacing:-.035em}
+.cz-member-intro{margin:0 0 17px;font-size:12px}
+.cz-member-section-label{margin-bottom:7px;font-size:11px}
+.cz-member-section-label span{font-size:9px}
+.cz-plan-grid{gap:4px;margin-bottom:13px}
+.cz-plan{min-height:51px;padding:7px 10px;border-color:rgba(255,255,255,.07);border-radius:8px;background:transparent}
+.cz-plan:hover{background:rgba(255,255,255,.025)}
+.cz-plan.selected{border-color:rgba(230,157,184,.65);background:rgba(230,157,184,.065);box-shadow:none}
+.cz-plan-copy b{font-size:12px;font-weight:650}
+.cz-plan-value{grid-template-columns:auto;justify-items:end;gap:1px}
+.cz-plan-value i{color:#bda8b2;font-size:9px;font-weight:500}
+.cz-plan-price{font-size:13px;font-weight:700}
+.cz-create-qr{min-height:43px;border-radius:8px;font-size:12px;box-shadow:none}
+.cz-member-footnote{margin-top:8px;color:#a996a0;font-size:9px}
+.cz-member-close{width:30px;height:30px;right:12px;top:12px;background:transparent;border:0;color:#bba9b1}
+.cz-member-close:hover{background:rgba(230,157,184,.08)}
+.cz-toc-membership{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:10px 12px;border-radius:9px;font-size:11px;line-height:1.4}
+.cz-toc-membership:before{display:none}
+.cz-toc-membership .cz-toc-join{flex:0 0 auto;margin:0;padding:5px 8px;font-size:10px}
+#tocList .toc-lock,#chapGrid .toc-lock,.sbx-lock-icon{color:#E69DB8!important}
+#tocList .toc-lock,#chapGrid .toc-lock{display:inline-flex;align-items:center;justify-content:center}
+#tocList .toc-lock svg,#chapGrid .toc-lock svg{color:#E69DB8!important;stroke:currentColor;filter:drop-shadow(0 0 3px rgba(230,157,184,.28))}
+.sbx-lock-icon{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:1px solid rgba(230,157,184,.24);border-radius:50%;background:rgba(230,157,184,.09)}
+.sbx-lock-icon svg{stroke:currentColor!important}
+@media(max-width:520px){.cz-member-dialog{padding:21px 17px 15px}.cz-member-intro{margin-bottom:15px}.cz-plan{min-height:49px}}
+#sbxMembershipBanner{flex-wrap:nowrap!important;gap:10px!important;padding:10px 12px!important;border-color:rgba(230,157,184,.12)!important;background:#30222a!important}
+#sbxMembershipBanner span{flex:1 1 auto;min-width:0}
+#sbxMembershipBanner button{flex:0 0 auto;padding:5px 8px;border:1px solid rgba(230,157,184,.2);border-radius:7px;background:rgba(230,157,184,.06);color:#E69DB8;font:inherit;font-size:10px;white-space:nowrap;cursor:pointer}
+
+/* Reader-facing gates: one message, one action; lock stays in the trailing grid slot. */
+.cz-member-fade{display:none}
+.cz-member-card:before,.cz-member-eyebrow{display:none!important}
+.cz-membership-wall{margin:1rem 0 1.25rem;padding:0;background:transparent}
+.cz-member-card{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:none;padding:15px 16px;border:1px solid rgba(230,157,184,.15);border-left:2px solid #E69DB8;border-radius:9px;background:#30222A;box-shadow:none}
+.cz-member-copy{flex:1;min-width:0}
+.cz-member-card h3{margin:0 0 4px;font-family:inherit;font-size:15px;font-weight:650;line-height:1.35;letter-spacing:-.02em}
+.cz-member-card p{margin:0;color:#B8A6AF;font-size:11px;line-height:1.45}
+.cz-member-card .btn{flex:0 0 auto;min-height:38px;padding:8px 11px;border-radius:7px;background:#E69DB8;color:#261B21;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;white-space:nowrap;box-shadow:none}
+.cz-toc-membership{min-height:58px;padding:10px 12px;border:1px solid rgba(230,157,184,.2);border-left:2px solid #E69DB8;background:#30222A}
+.cz-toc-membership-copy{display:grid;gap:2px;min-width:0;flex:1}
+.cz-toc-membership-copy b{color:#F6EFF2;font-size:11px;font-weight:700;line-height:1.35}
+.cz-toc-membership-copy small{color:#B8A6AF;font-size:10px;line-height:1.35}
+.cz-toc-membership .cz-toc-join{padding:7px 10px;border:0;border-radius:7px;background:#E69DB8;color:#261B21;font-size:10px;font-weight:700;white-space:nowrap}
+#tocList .toc-lock,#chapGrid .toc-lock,.sbx-lock-icon{grid-column:3!important;grid-row:1!important;justify-self:end!important;align-self:center!important;position:static!important;display:flex!important;place-items:center;place-self:center end!important;width:18px!important;height:18px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#E69DB8!important;box-shadow:none!important}
+#tocList .toc-lock svg,#chapGrid .toc-lock svg,.sbx-lock-icon svg{display:block;width:14px;height:14px;color:#E69DB8!important;stroke:#E69DB8!important;stroke-width:1.8!important;filter:none!important}
+@media(max-width:520px){.cz-member-card{align-items:flex-start;gap:10px;padding:13px}.cz-member-card .btn{white-space:normal;text-align:center}.cz-toc-membership{gap:8px;padding:9px 10px}.cz-toc-membership .cz-toc-join{padding:7px 8px}}
+
+/* Checkout is intentionally reduced to the QR, amount, reference and live state. */
+.cz-member-dialog:has(.cz-checkout-total){width:min(100%,390px);padding:19px 20px 17px}
+.cz-member-dialog:has(.cz-checkout-total) .cz-member-back{margin-bottom:11px}
+.cz-payment-kicker{margin:0 38px 5px 0;color:#B8A6AF;font-size:9px;font-weight:700;letter-spacing:.09em}
+.cz-member-dialog:has(.cz-checkout-total) h2{margin:0 30px 4px 0;font-size:20px}
+.cz-member-dialog:has(.cz-checkout-total) .cz-member-intro{margin:0 0 11px;font-size:11px}
+.cz-checkout-total{display:flex;justify-content:space-between;align-items:center;padding:9px 11px;border:1px solid rgba(230,157,184,.14);border-radius:8px;background:rgba(230,157,184,.045)}
+.cz-checkout-total span{color:#B8A6AF;font-size:10px}
+.cz-checkout-total b{color:#F6EFF2;font-size:16px;font-weight:750;font-variant-numeric:tabular-nums}
+.cz-member-dialog .cz-qr-frame{width:min(100%,182px);margin:12px auto;padding:7px;border:1px solid rgba(255,255,255,.1);border-radius:10px}
+.cz-member-dialog .cz-qr-frame img{width:100%;max-width:100%;margin:0;padding:0;border-radius:3px}
+.cz-member-dialog .cz-qr-frame>span{font-size:8px}
+.cz-transfer-info{padding:0;border:0;background:transparent}
+.cz-payment-reference{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;padding:9px 10px;border:1px solid rgba(230,157,184,.16);border-radius:8px;background:rgba(230,157,184,.045)}
+.cz-payment-reference>span{grid-column:1/-1;color:#B8A6AF;font-size:9px}
+.cz-payment-reference>b{color:#F6EFF2;font-size:12px;font-weight:700;letter-spacing:.035em;overflow-wrap:anywhere}
+.cz-payment-reference>button{padding:4px 0;border:0;background:transparent;color:#E69DB8;font-size:10px;font-weight:700;cursor:pointer}
+.cz-member-dialog:has(.cz-checkout-total) .cz-payment-state{margin-top:10px;padding:9px 10px;font-size:10px}
+.cz-member-dialog:has(.cz-checkout-total) .cz-payment-help{margin:8px 1px 0;color:#A996A0;font-size:9px;line-height:1.45;text-align:center}
+@media(max-width:520px){.cz-member-dialog:has(.cz-checkout-total){width:100%;padding:18px 16px 15px}.cz-member-dialog .cz-qr-frame{width:min(100%,172px);margin:10px auto}}
+
+/* Final checkout sizing: keep the payment sheet compact without hiding fallbacks. */
+.cz-member-dialog:has(.cz-checkout-total){width:min(100%,370px);max-height:min(84dvh,660px);padding:17px 17px 13px;overflow:auto;overscroll-behavior:contain}
+.cz-member-dialog:has(.cz-checkout-total) .cz-qr-frame{width:min(100%,154px);margin:9px auto;padding:6px}
+.cz-member-dialog:has(.cz-checkout-total) .cz-checkout-total{padding:8px 10px}
+.cz-member-dialog:has(.cz-checkout-total) .cz-payment-reference{padding:7px 9px}
+.cz-member-dialog:has(.cz-checkout-total) .cz-payment-state{margin-top:8px;padding:8px 10px}
+.cz-member-dialog:has(.cz-checkout-total) .cz-payment-help{margin-top:6px}
+@media(max-width:520px){.cz-member-dialog:has(.cz-checkout-total){width:100%;max-height:86dvh;padding:16px 14px 12px}.cz-member-dialog:has(.cz-checkout-total) .cz-qr-frame{width:min(100%,144px);margin:8px auto}}
