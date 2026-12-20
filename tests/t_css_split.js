@@ -37,23 +37,25 @@ const errors0 = [];
 const ok = (cond, msg) => { if (!cond) errors0.push(msg); };
 
 /* ---------- 1. tệp thật ở cả src/ lẫn gốc (đã build) ---------- */
-for (const f of ['cz.css', 'cz-reader.css']) {
+for (const f of ['cz.css', 'cz-reader.css', 'cz-space.css']) {
   ok(fs.existsSync(path.join(ROOT, 'src', f)), 'thiếu nguồn src/' + f);
   ok(fs.existsSync(path.join(ROOT, f)), 'thiếu bản build ' + f + ' ở thư mục gốc — chạy npm run build');
 }
 const srcReader = read('src/cz-reader.css');
 const builtCss = read('cz.css');
 const builtReader = read('cz-reader.css');
+const srcSpace=read('src/cz-space.css'), builtSpace=read('cz-space.css');
 
 /* ---------- 2. chỉ trang truyện nạp, và nạp SAU cz.css ---------- */
 const LINK = /<link rel="stylesheet" href="\/cz-reader\.css\?v=([0-9a-z]+)">/;
 const CSS_LINK = /<link rel="stylesheet" href="\/cz\.css\?v=([0-9a-z]+)">/;
+const SPACE_LINK = /<link rel="stylesheet" href="\/cz-space\.css\?v=([0-9a-z]+)">/;
 const ogDirs = fs.readdirSync(path.join(ROOT, 'truyen'))
   .filter((n) => fs.statSync(path.join(ROOT, 'truyen', n)).isDirectory())
   .map((n) => 'truyen/' + n + '/index.html');
 ok(ogDirs.length > 50, 'quét được quá ít trang /truyen/<slug>/ (' + ogDirs.length + ') — npm run og chưa chạy?');
 const storyPages = ['truyen.html'].concat(ogDirs);
-const noStory = ['index.html', 'my-space.html', 'profile.html', 'chuyen-the.html', '404.html',
+const noStory = ['index.html', 'chuyen-the.html', '404.html',
   'couple/index.html', 'tac-gia/index.html', 'admin.html'];
 
 let verShell = '';
@@ -62,6 +64,7 @@ for (const p of storyPages) {
   const m = html.match(LINK), c = html.match(CSS_LINK);
   if (!m) { errors0.push(p + ': thiếu <link> cz-reader.css — chạy npm run og (trang sinh từ truyen.html)'); continue; }
   if (!c) { errors0.push(p + ': thiếu <link> cz.css'); continue; }
+  ok(SPACE_LINK.test(html),p+': thiếu cz-space.css (hộp chọn tủ dùng trên reader)');
   ok(html.indexOf(m[0]) > html.indexOf(c[0]),
     p + ': cz-reader.css phải đứng SAU cz.css (thứ tự tầng: luật trang đọc thắng luật cùng specificity)');
   ok(m[1] === c[1], p + ': ?v= của cz-reader.css (' + m[1] + ') phải trùng cz.css (' + c[1] + ')');
@@ -70,6 +73,7 @@ for (const p of storyPages) {
 for (const p of noStory) {
   ok(!LINK.test(read(p)), p + ' KHÔNG được nạp cz-reader.css — trang đó không có phần tử trang đọc nào');
 }
+for(const p of ['my-space.html','profile.html'])ok(SPACE_LINK.test(read(p)),p+': thiếu CSS riêng trang hồ sơ');
 
 /* ---------- 3. sw.js / _headers / dây build nhớ tới tệp mới ---------- */
 const sw = read('sw.js');
@@ -77,9 +81,9 @@ ok(sw.includes("'/cz-reader.css?v=" + verShell + "'"),
   'PRECACHE của sw.js thiếu /cz-reader.css?v=' + verShell + ' (trang /truyen/ nằm trong shell nên đọc offline sẽ mất kiểu)');
 ok(/\/cz-reader\.css\n\s+Cache-Control: no-cache/.test(read('_headers')),
   '_headers thiếu khối Cache-Control cho /cz-reader.css');
-ok(/const CSS = \['cz\.css', 'cz-reader\.css'\]/.test(read('tools/build_site.mjs')),
+ok(/const CSS = \['cz\.css', 'cz-reader\.css', 'cz-space\.css'\]/.test(read('tools/build_site.mjs')),
   'tools/build_site.mjs chưa build cz-reader.css — npm run build sẽ không sinh tệp này');
-ok(/const CSS = \['cz\.css', 'cz-reader\.css'\]/.test(read('tools/check_src.js')),
+ok(/const CSS = \['cz\.css', 'cz-reader\.css', 'cz-space\.css'\]/.test(read('tools/check_src.js')),
   'tools/check_src.js chưa đối chiếu src/cz-reader.css với bản build');
 ok(read('tools/audit_a11y.mjs').includes("'cz-reader.css'"),
   'audit_a11y.mjs chưa tính cz-reader.css vào payload readerInitial');

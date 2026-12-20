@@ -122,7 +122,7 @@
    tuyệt đối “— HH:MM dd/MM/yyyy”. Mã ở cz-home.js, luật .nmeta .b18 ở
    cz.css. Đổi ?v=: cz-home f2→f3, cz.css + cz-reader.css c6→c7 (bằng nhau);
    CZ_SW_VER a8→a9. */
-var CZ_SW_VER = '20261215a52';
+var CZ_SW_VER = '20261219a81';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -150,15 +150,15 @@ var PRECACHE = [
   '/profile',
   '/cz-space.js?v=20261215n',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261215c43',
+  '/cz.css?v=20261219r1',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261215c22',
-  '/cz-app.js?v=20261215b3',
-  '/cz-home.js?v=20261215f28',
+  '/cz-reader.css?v=20261219r1',
+  '/cz-app.js?v=20261219cmt2',
+  '/cz-home.js?v=20261219h1',
   '/cz-sched.js?v=20261206s1',
-  '/cz-story.js?v=20261215b2',
-  '/cz-people.js?v=20261215p1',
+  '/cz-story.js?v=20261219reader7',
+  '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
   '/cz-config.js?v=20261012n',
   /* 03/12/2026: trang chủ rơi về bản TĨNH khi Worker lỗi (/api/registry hỏng,
@@ -174,7 +174,7 @@ var PRECACHE = [
      vòng bốc bài. (cz-react.js đã bỏ khỏi PRECACHE: khối cảm xúc gỡ từ r90,
      không trang nào nạp tệp đó nữa ⇒ precache chỉ tốn 17 kB mỗi lần cài) */
   /* 2026-10-29: hero banner dùng chung (component của khối “Nổi bật hôm nay”) */
-  '/cz-hero.js?v=20261029perf1',
+  '/cz-hero.js?v=20261215tactile6',
   /* vòng 16: trang Chuyển thể Series (nút Xem thêm) + script dựng trang đó */
   '/chuyen-the',
   '/cz-series.js?v=20261121r131',
@@ -223,7 +223,7 @@ function isApiWrite(path) {
     path === '/api/registry' || path === '/api/stats' || path === '/api/schedule' ||
     path.indexOf('/api/stats/') === 0 || path.indexOf('/api/admin/') === 0 || path.indexOf('/api/auth/') === 0 ||
     path === '/api/seed' || path === '/api/sync' || path === '/api/import' || path === '/api/recount' ||
-    path === '/api/community/reactions' || path === '/api/community/brick';
+    path === '/api/community/reactions' || path === '/api/community/brick' || path.indexOf('/api/membership/') === 0;
 }
 
 self.addEventListener('install', function (e) {
@@ -349,6 +349,8 @@ var NET_WAIT_MS = 3500;
 function netAndStore(req, cacheName) {
   return fetch(req).then(function (res) {
     if (res && res.ok) {
+      var cc=String(res.headers.get('cache-control')||'').toLowerCase();
+      if(cc.indexOf('no-store')>=0||cc.indexOf('private')>=0){caches.open(cacheName).then(function(cache){cache.delete(req).catch(function(){})});return res;}
       try {
         var copy = res.clone();
         var h = new Headers(copy.headers);
@@ -573,7 +575,7 @@ self.addEventListener('fetch', function (e) {
      ssochuz-api: sau khi chủ web đổi mật mã, bản đầy đủ vẫn nằm trong Cache
      Storage của máy; offline lại đọc được nội dung không cần token. Worker nay
      cũng trả cache-control: private, no-store cho các phản hồi này. */
-  if (url.searchParams.has('token')) { e.respondWith(fetch(req, { cache: 'no-store' })); return; }
+  if (url.searchParams.has('token') || url.pathname.indexOf('/api/membership/') === 0) { e.respondWith(fetch(req, { cache: 'no-store' })); return; }
 
   if (req.cache === 'no-store') {
     var keyed = !!(req.headers && (req.headers.has('authorization') || req.headers.has('x-admin-key')));

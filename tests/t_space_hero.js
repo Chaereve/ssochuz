@@ -18,7 +18,7 @@ const assert = require('node:assert/strict');
 const { page, dataFetch, read } = require('./mk');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const css = read('cz.css');
+const css = read('cz.css') + '\n' + read('cz-space.css');
 const reg = JSON.parse(read('data/registry.json')), slug = reg.lib[0].slug;
 const user = { uid: 'alice', name: 'Alice', email: 'secret@test', exp: Math.floor(Date.now() / 1000) + 3600 };
 const store = { id: 'a'.repeat(64), version: 3, profile: { name: 'Alice', bio: '', avatar: '' }, shelves: [{ id: 'shelf-1', name: 'Muốn đọc', description: '', visibility: 'private', books: [slug], updatedAt: Date.now() }] };

@@ -17,7 +17,7 @@ const ROOT = path.join(__dirname, '..');
 /* admin.js là bundle do tools/build_admin.mjs sinh — bài có bài riêng (t_admin_budget.js) kiểm parity. */
 const JS = ['cz-app.js', 'cz-auth.js', 'cz-stickers.js', 'cz-personal.js', 'cz-home.js', 'cz-story.js', 'cz-space.js', 'cz-people.js',
   'cz-hero.js', 'cz-series.js', 'cz-genres.js'];   /* cz-dice.js đã xoá 15/12/2026; cz-react.js đã xoá 01/12/2026; cz-genres.js = /the-loai/ (§42) */
-const CSS = ['cz.css', 'cz-reader.css'];
+const CSS = ['cz.css', 'cz-reader.css', 'cz-space.css'];
 
 async function main() {
   let esbuild;

@@ -47,7 +47,7 @@ const JS = ['cz-app.js', 'cz-auth.js', 'cz-stickers.js', 'cz-personal.js', 'cz-h
 /* cz-reader.css (2026-11-26): phần CSS chỉ phục vụ /truyen và /truyen/<slug>/,
    tách khỏi cz.css để tệp dùng chung khỏi chạm trần 215 kB. Chỉ trang truyện
    nạp nó — xem ghi chú đầu src/cz-reader.css. */
-const CSS = ['cz.css', 'cz-reader.css'];
+const CSS = ['cz.css', 'cz-reader.css', 'cz-space.css'];
 
 const kb = (n) => (n / 1024).toFixed(1) + ' kB';
 const rows = [];
