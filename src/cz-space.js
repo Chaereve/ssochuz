@@ -205,7 +205,26 @@
     }).join('') || '<p class="empty">Những truyện bạn đã đọc sẽ xuất hiện tại đây. <a href="/">Chọn một bộ để bắt đầu →</a></p>';
     histFilter();   /* ô tìm đang gõ gì thì áp lại sau khi vẽ lại danh sách */
 
+    var continueHost = $('#spaceContinue');
+    if (continueHost) {
+      var activeRead = history.find(function (n) { return !n.chapters || CZ.progress(n) < Number(n.chapters); }) || history[0];
+      if (activeRead) {
+        var currentChapter = CZ.progress(activeRead), totalChapters = Number(activeRead.chapters) || 0;
+        var progressPct = totalChapters ? Math.min(100, Math.round(currentChapter / totalChapters * 100)) : 0;
+        var finished = totalChapters > 0 && currentChapter >= totalChapters;
+        var readHref = CZ.readURL(activeRead.slug, currentChapter);
+        var coverSrc = activeRead.thumb || activeRead.slide || '';
+        continueHost.innerHTML = '<article class="space-continue-card"><a class="space-continue-cover' + (coverSrc ? '' : ' no-cover') + '" href="' + esc(readHref) + '" tabindex="-1" aria-hidden="true">' + (coverSrc ? '<img src="' + esc(coverSrc) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : esc(String(activeRead.title || '?').charAt(0).toUpperCase())) + '</a><div class="space-continue-copy"><span class="space-continue-eyebrow">' + (finished ? 'VỪA ĐỌC XONG' : 'ĐANG ĐỌC') + '</span><h3>' + esc(activeRead.title) + '</h3><p>Chương ' + CZ.num(currentChapter) + (totalChapters ? ' / ' + CZ.num(totalChapters) : '') + (CZ.lastReadAt(activeRead) ? ' · ' + timeVN(CZ.lastReadAt(activeRead)) : '') + '</p><div class="space-continue-bar" role="progressbar" aria-label="Tiến độ ' + esc(activeRead.title) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progressPct + '"><i style="width:' + progressPct + '%"></i></div></div><a class="space-continue-action" href="' + esc(readHref) + '">' + (finished ? 'Đọc lại' : 'Đọc tiếp') + '<span aria-hidden="true">→</span></a></article>';
+      } else {
+        continueHost.innerHTML = '<div class="space-continue-empty"><span aria-hidden="true">✦</span><div><b>Chưa có chương đang đọc</b><small>Mở một truyện bất kỳ, tiến độ của bạn sẽ xuất hiện tại đây.</small></div><a href="/">Khám phá truyện <span aria-hidden="true">→</span></a></div>';
+      }
+    }
+
     var s = CZ.myReadSummary(), max = Math.max(1, ...s.week.map(function (d) { return d.n; }));
+    var overviewStats = $('#spaceOverviewStats');
+    if (overviewStats) overviewStats.innerHTML = [[s.total, 'Chương đã đọc'], [s.streak, 'Ngày liên tiếp'], [history.length, 'Truyện đã mở']].map(function (item) {
+      return '<div><strong>' + CZ.num(item[0]) + '</strong><span>' + item[1] + '</span></div>';
+    }).join('');
     var tiles = [[s.total, 'Chương đã đọc'], [s.today, 'Chương hôm nay'], [s.streak, 'Ngày liên tiếp'], [history.length, 'Truyện đã mở']];
     $('#myStats').innerHTML = '<div id="myStatsPanel" class="space-stat-grid">' + tiles.map(function (p) {
       return '<div><strong>' + CZ.num(p[0]) + '</strong><span>' + p[1] + '</span></div>';

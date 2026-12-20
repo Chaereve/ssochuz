@@ -22,6 +22,9 @@ const api=(path,opt={})=>{
  await wait(500);const $=s=>p.doc.querySelector(s);
  assert.equal($('#spaceGuest').hidden,true);assert.equal($('#cloudShelves').hidden,false);
  assert.equal(p.doc.querySelectorAll('.space-history-row').length,1);
+ assert.ok($('#spaceContinue .space-continue-card'),'Tổng quan phải dựng thẻ đọc tiếp từ tiến độ đã lưu');
+ assert.ok($('#spaceContinue').textContent.includes(reg.lib[0].title),'Thẻ đọc tiếp phải hiện đúng truyện gần đây');
+ assert.equal(p.doc.querySelectorAll('#spaceOverviewStats>div').length,3,'Tổng quan có ba chỉ số đọc nhanh');
  /* Tìm trong lịch sử (mục rà soát duyệt15/12/2026): gõ tên phải giữ dòng,
     gõ tên lạ phải ẩn hết và hiện dòng báo; không dấu vẫn khớp. */
  const hq=$('#histQ');

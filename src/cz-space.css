@@ -208,3 +208,37 @@
 @media(max-width:700px){.space-page .space-tabs{gap:4px;padding:6px;margin:18px 0 14px}.space-page .space-tabs button{min-height:38px;padding:0 10px;font-size:11px}.space-page .space-tab-index{width:19px;height:19px}.space-page .space-panel{border-radius:13px}}
 @media(max-width:520px){.space-page .space-wrap{padding-top:14px}.space-page .space-tabs{margin-inline:-2px;overflow-x:auto;scrollbar-width:none}.space-page .space-tabs::-webkit-scrollbar{display:none}.space-page .space-tabs button{gap:6px;padding-inline:9px}.space-page .space-tabs button>span:last-child{white-space:nowrap}.space-page .space-history .space-history-row{grid-template-columns:40px minmax(0,1fr);gap:10px;padding:11px 9px}.space-page .space-history-cover{width:40px;height:58px}.space-page .space-history-tail{grid-column:2;justify-content:flex-start;margin-top:3px}.space-page .space-week{gap:5px;padding:20px 8px}.space-page .space-week>div{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.space-page .space-tabs button,.space-page .space-shelf,.space-page .space-history .space-history-row{transition:none!important}.space-page .space-shelf:hover{transform:none}}
+
+/* My Space dashboard: resume reading first, then show calm at-a-glance metrics. */
+.space-overview{margin:0 0 28px;padding:18px;border:1px solid color-mix(in srgb,var(--acc) 20%,var(--bd));border-radius:16px;background:radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--acc) 10%,transparent),transparent 48%),linear-gradient(140deg,color-mix(in srgb,var(--surf2) 24%,var(--surf)),var(--surf));box-shadow:0 14px 34px rgba(0,0,0,.12)}
+.space-overview-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:13px}
+.space-overview-head .section-eyebrow{margin:0 0 4px;color:var(--acc);font-size:9px;letter-spacing:.14em}
+.space-overview-head h2{font-size:19px;letter-spacing:-.025em}
+.space-overview-jumps{display:flex;gap:6px}
+.space-overview-jumps a{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:0 9px;border:1px solid var(--space-line);border-radius:8px;color:var(--mut);font-size:10px;font-weight:650;transition:color .15s ease,border-color .15s ease,background .15s ease}
+.space-overview-jumps a:hover{border-color:color-mix(in srgb,var(--acc) 40%,var(--bd));background:var(--acc-soft);color:var(--acc)}
+.space-continue-card{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:13px;padding:12px;border:1px solid color-mix(in srgb,var(--bd) 74%,transparent);border-radius:12px;background:color-mix(in srgb,var(--bg2) 72%,transparent)}
+.space-continue-cover{display:grid;width:64px;height:86px;place-items:center;overflow:hidden;border-radius:8px;background:var(--surf3);color:var(--acc);font:700 22px var(--font-head)}
+.space-continue-cover img{width:100%;height:100%;object-fit:cover}
+.space-continue-cover.no-cover{border:1px solid var(--space-line)}
+.space-continue-copy{min-width:0}
+.space-continue-eyebrow{display:block;margin-bottom:4px;color:var(--acc);font-size:8px;font-weight:750;letter-spacing:.12em}
+.space-continue-copy h3{overflow:hidden;margin:0;color:var(--txt);font:650 14px/1.35 var(--font);text-overflow:ellipsis;white-space:nowrap}
+.space-continue-copy p{overflow:hidden;margin:4px 0 8px;color:var(--mut);font-size:10px;line-height:1.4;text-overflow:ellipsis;white-space:nowrap}
+.space-continue-bar{height:4px;overflow:hidden;border-radius:999px;background:color-mix(in srgb,var(--bd) 84%,transparent)}
+.space-continue-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--acc),color-mix(in srgb,var(--acc) 55%,#f4c7d7))}
+.space-continue-action{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 12px;border:1px solid color-mix(in srgb,var(--acc) 30%,var(--bd));border-radius:8px;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);font-size:10px;font-weight:720;white-space:nowrap;transition:background .15s ease,border-color .15s ease,transform .15s ease}
+.space-continue-action:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--acc) 55%,var(--bd));background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--acc)}
+.space-continue-empty{display:flex;align-items:center;gap:11px;min-height:70px;padding:11px 13px;border:1px dashed color-mix(in srgb,var(--bd) 85%,transparent);border-radius:12px;background:color-mix(in srgb,var(--bg2) 54%,transparent)}
+.space-continue-empty>span{display:grid;width:34px;height:34px;flex:none;place-items:center;border-radius:10px;background:var(--acc-soft);color:var(--acc)}
+.space-continue-empty>div{display:grid;gap:3px;min-width:0;flex:1}
+.space-continue-empty b{font-size:11px;font-weight:680}
+.space-continue-empty small{color:var(--mut);font-size:10px;line-height:1.4}
+.space-continue-empty>a{color:var(--acc);font-size:10px;font-weight:700;white-space:nowrap}
+.space-overview-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:9px}
+.space-overview-stats>div{display:flex;align-items:baseline;gap:7px;min-width:0;padding:8px 10px;border:1px solid color-mix(in srgb,var(--bd) 68%,transparent);border-radius:9px;background:rgba(255,255,255,.018)}
+.space-overview-stats strong{color:var(--acc);font:700 15px/1 var(--font-head);font-variant-numeric:tabular-nums}
+.space-overview-stats span{overflow:hidden;color:var(--mut);font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:700px){.space-overview{margin-bottom:22px;padding:14px}.space-continue-card{grid-template-columns:54px minmax(0,1fr) auto;gap:10px;padding:10px}.space-continue-cover{width:54px;height:74px}}
+@media(max-width:520px){.space-overview-head h2{font-size:17px}.space-overview-jumps a{padding:0 7px;font-size:9px}.space-continue-card{grid-template-columns:48px minmax(0,1fr);gap:9px}.space-continue-cover{width:48px;height:66px}.space-continue-action{grid-column:2;justify-self:start;min-height:32px;margin-top:1px}.space-continue-empty{flex-wrap:wrap;gap:9px}.space-continue-empty>a{margin-left:43px}.space-overview-stats{gap:5px}.space-overview-stats>div{flex-direction:column;align-items:flex-start;gap:4px;padding:7px}}
+@media(prefers-reduced-motion:reduce){.space-overview-jumps a,.space-continue-action{transition:none!important}.space-continue-action:hover{transform:none}}
