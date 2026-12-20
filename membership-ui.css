@@ -211,3 +211,4 @@
  .cz-member-dialog:has(.cz-checkout-total)>.cz-payment-help{margin-top:10px}
 }
 @media(max-width:520px){.cz-member-dialog:has(.cz-checkout-total){display:block}.cz-member-dialog:has(.cz-checkout-total)>.cz-qr-frame{margin:14px auto 16px}.cz-member-dialog:has(.cz-checkout-total)>.cz-transfer-info{gap:10px}.cz-member-dialog:has(.cz-checkout-total) .cz-payment-reference{padding:11px 12px}.cz-member-dialog:has(.cz-checkout-total)>.cz-payment-state{margin-top:13px;padding:11px 12px}}
+@media(prefers-reduced-motion:reduce){.cz-member-modal *,.cz-member-modal{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
