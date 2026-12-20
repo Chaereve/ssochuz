@@ -183,3 +183,28 @@
 @media(prefers-reduced-motion:reduce) {
 .fade.in, .pin, .modal.on .box, .jump.on .box { animation: none !important; }
 }
+
+/* My Space refresh: calmer navigation, clearer content cards, better reading rhythm. */
+.space-page .space-tabs{gap:6px;padding:8px;margin:22px 0 18px;border:1px solid color-mix(in srgb,var(--bd) 72%,transparent);border-radius:13px;background:color-mix(in srgb,var(--surf) 78%,transparent)}
+.space-page .space-tabs button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 13px;border:0;border-radius:9px;color:var(--mut);font-size:12px;transition:background-color .16s ease,color .16s ease}
+.space-page .space-tabs button:hover{background:color-mix(in srgb,var(--acc) 7%,var(--surf));color:var(--txt)}
+.space-page .space-tabs button.on{background:color-mix(in srgb,var(--acc) 12%,var(--surf));color:var(--acc);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 18%,transparent)}
+.space-page .space-tab-index{display:grid;width:22px;height:22px;place-items:center;border-radius:7px;background:rgba(255,255,255,.045);color:var(--dim);font-size:9px;font-variant-numeric:tabular-nums}
+.space-page .space-tabs button.on .space-tab-index{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}
+.space-page .space-section-head{align-items:center;gap:14px;margin-bottom:17px}
+.space-page .space-section-head h2{font-size:clamp(21px,3vw,27px);letter-spacing:-.025em}
+.space-page .space-section-head .section-eyebrow{margin-bottom:5px;color:var(--acc);font-size:9px;letter-spacing:.14em}
+.space-page .space-panel{border-color:color-mix(in srgb,var(--bd) 82%,transparent);border-radius:16px;background:linear-gradient(145deg,color-mix(in srgb,var(--surf2) 24%,var(--surf)),var(--surf));box-shadow:0 12px 32px rgba(0,0,0,.12)}
+.space-page .space-view>.space-section-head{padding:0 2px}
+.space-page .space-shelf{border-radius:13px;background:linear-gradient(145deg,var(--surf2),var(--surf));transition:transform .16s ease,border-color .16s ease,background-color .16s ease}
+.space-page .space-shelf:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--acc) 36%,var(--bd))}
+.space-page .space-history .space-history-row{margin:7px 0;padding:13px 14px;border:1px solid transparent;border-radius:12px;background:color-mix(in srgb,var(--surf) 74%,transparent);transition:background-color .16s ease,border-color .16s ease}
+.space-page .space-history .space-history-row:hover{border-color:color-mix(in srgb,var(--acc) 20%,var(--bd));background:var(--surf)}
+.space-page .space-stat-grid{overflow:hidden;border-color:var(--space-line);background:var(--surf);box-shadow:0 12px 30px rgba(0,0,0,.12)}
+.space-page .space-stat-grid>div{border-right:1px solid var(--space-line);border-bottom:1px solid var(--space-line)}
+.space-page .space-stat-grid strong{font-size:clamp(25px,4vw,34px);letter-spacing:-.04em}
+.space-page .space-week{margin-top:14px;border:1px solid var(--space-line);border-radius:14px;background:color-mix(in srgb,var(--surf) 72%,transparent)}
+.space-page #profileForm .inp{border-radius:9px}
+@media(max-width:700px){.space-page .space-tabs{gap:4px;padding:6px;margin:18px 0 14px}.space-page .space-tabs button{min-height:38px;padding:0 10px;font-size:11px}.space-page .space-tab-index{width:19px;height:19px}.space-page .space-panel{border-radius:13px}}
+@media(max-width:520px){.space-page .space-wrap{padding-top:14px}.space-page .space-tabs{margin-inline:-2px;overflow-x:auto;scrollbar-width:none}.space-page .space-tabs::-webkit-scrollbar{display:none}.space-page .space-tabs button{gap:6px;padding-inline:9px}.space-page .space-tabs button>span:last-child{white-space:nowrap}.space-page .space-history .space-history-row{grid-template-columns:40px minmax(0,1fr);gap:10px;padding:11px 9px}.space-page .space-history-cover{width:40px;height:58px}.space-page .space-history-tail{grid-column:2;justify-content:flex-start;margin-top:3px}.space-page .space-week{gap:5px;padding:20px 8px}.space-page .space-week>div{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.space-page .space-tabs button,.space-page .space-shelf,.space-page .space-history .space-history-row{transition:none!important}.space-page .space-shelf:hover{transform:none}}
