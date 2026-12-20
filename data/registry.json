@@ -1,5 +1,5 @@
 {
-  "rev": "2026-12-18 17:47",
+  "rev": "2026-12-20 14:48",
   "lib": [
     {
       "title": "HOMETOWN ROMANCE - SPECIAL",
@@ -2021,8 +2021,8 @@
       "author": "Salmonlover",
       "couple": "",
       "year": "2024",
-      "status": "Sắp ra mắt",
-      "countLabel": "0/—",
+      "status": "Đang cập nhật",
+      "countLabel": "0/1",
       "is18": false,
       "updated": "2026-12-03",
       "thumb": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/a2186cb8-799d-4eff-83f9-d3c1f0ccf9da.webp",
@@ -2033,7 +2033,7 @@
       "visibility": "public",
       "publishedAt": "2026-12-03",
       "chapters": 0,
-      "pending": 0,
+      "pending": 1,
       "genre": [
         "Lãng mạn",
         "Kịch tính",
@@ -2364,7 +2364,7 @@
     "updated": "2026-12-17"
   },
   "source": {
-    "synced": "2026-12-17T13:08:52.468Z",
+    "synced": "2026-12-20T14:48:06.808Z",
     "note": "ghi registry từ admin ssochuz"
   },
   "editorChoice": [
