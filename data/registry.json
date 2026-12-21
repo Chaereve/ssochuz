@@ -1,5 +1,5 @@
 {
-  "rev": "2026-12-16 18:25",
+  "rev": "2026-12-20 14:48",
   "lib": [
     {
       "title": "HOMETOWN ROMANCE - SPECIAL",
@@ -1469,11 +1469,11 @@
       "couple": "Diana x Yoshi",
       "year": "2025",
       "status": "Đang cập nhật",
-      "chapters": 4,
+      "chapters": 31,
       "is18": true,
       "thumb": "https://i.mydramalist.com/DkelP5_4f.jpg",
-      "countLabel": "4/4",
-      "updated": "2026-12-11",
+      "countLabel": "31/44",
+      "updated": "2026-12-19",
       "slide": "https://i.mydramalist.com/DkelP5_4f.jpg",
       "syn": "Tôi là 'Chama', hay chính là 'Baicha', chủ doanh nghiệp xuất nhập khẩu, đã nhận được rất nhiều giải thưởng với danh hiệu nữ doanh nhân tiêu biểu. Vì công việc kinh doanh bắt đầu mở rộng nên phải tuyển thêm nhân viên, cho",
       "synFull": "Tôi là 'Chama', hay chính là 'Baicha', chủ doanh nghiệp xuất nhập khẩu, đã nhận được rất nhiều giải thưởng với danh hiệu nữ doanh nhân tiêu biểu.\n\nVì công việc kinh doanh bắt đầu mở rộng nên phải tuyển thêm nhân viên, cho đến khi tôi gặp cô ấy, 'Nilmukda'.\n\nCô nhân viên mới đến ứng tuyển vị trí kế toán.\n\nChỉ cần chạm mắt, tôi đã biết ngay cô ấy chính là người dành cho mình.\n\nNào là lén mang hoa đến tặng, gửi giấy nhớ, gửi các loại trái cây.\n\nNhưng cô ấy lại sợ vì không biết ai đang bám theo dò xét, nhìn chằm chằm vào mình.\n\nÔi trời... người ta đã yêu và có ý tốt mất rồi, làm thế này chị mất hết tự tin luôn đấy!",
@@ -1485,11 +1485,12 @@
       "pubStatus": "published",
       "visibility": "public",
       "publishedAt": "2026-12-10",
-      "updatedAt": "2026-12-11T16:36:42.624Z",
+      "updatedAt": "2026-12-18T17:16:27.905Z",
       "lastChapter": {
-        "t": "Chương 3",
-        "no": 3
-      }
+        "t": "Chương 30",
+        "no": 30
+      },
+      "pending": 13
     },
     {
       "title": "My Gorgeous Wife",
@@ -1886,10 +1887,10 @@
       "author": "Khun Phuying",
       "couple": "Kapook x Ciize",
       "year": "2020",
-      "status": "Sắp ra mắt",
-      "countLabel": "0/—",
+      "status": "Đang cập nhật",
+      "countLabel": "16/16",
       "is18": false,
-      "updated": "2026-11-15",
+      "updated": "2026-12-17",
       "thumb": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/21bfe924-a230-4adf-addd-a86e50e5a52d.webp",
       "slide": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/21bfe924-a230-4adf-addd-a86e50e5a52d.webp",
       "synFull": "",
@@ -1901,8 +1902,12 @@
       "pubStatus": "published",
       "visibility": "public",
       "publishedAt": "2026-11-15",
-      "chapters": 0,
-      "pending": 0
+      "chapters": 16,
+      "updatedAt": "2026-12-17T15:51:09.853Z",
+      "lastChapter": {
+        "t": "Chương 15: Trên Chín Tầng Mây",
+        "no": 15
+      }
     },
     {
       "title": "More & More",
@@ -2016,8 +2021,8 @@
       "author": "Salmonlover",
       "couple": "",
       "year": "2024",
-      "status": "Sắp ra mắt",
-      "countLabel": "0/—",
+      "status": "Đang cập nhật",
+      "countLabel": "0/1",
       "is18": false,
       "updated": "2026-12-03",
       "thumb": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/a2186cb8-799d-4eff-83f9-d3c1f0ccf9da.webp",
@@ -2028,7 +2033,7 @@
       "visibility": "public",
       "publishedAt": "2026-12-03",
       "chapters": 0,
-      "pending": 0,
+      "pending": 1,
       "genre": [
         "Lãng mạn",
         "Kịch tính",
@@ -2101,10 +2106,10 @@
       "author": "KWONAE.",
       "couple": "Janhae x Jingjing",
       "year": "2024",
-      "status": "Sắp ra mắt",
-      "countLabel": "0/—",
+      "status": "Hoàn thành",
+      "countLabel": "36/36",
       "is18": false,
-      "updated": "2026-12-10",
+      "updated": "2026-12-17",
       "thumb": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/64f28927-c0d4-4ca2-9666-a2936d7d7975.webp",
       "slide": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/64f28927-c0d4-4ca2-9666-a2936d7d7975.webp",
       "synFull": "Sadavir Sirachaichet là một bậc thầy điều chế nước hoa, nổi tiếng với khả năng hiếm có trong việc tạo ra những mùi hương khuấy động cảm xúc sâu thẳm nhất. Nhưng khi mùi hương mới nhất của cô bị Yara Rojchayarom, một người nổi tiếng đình đám, công khai chê bai thậm tệ, làn sóng phản ứng tiêu cực trở thành điều không thể làm ngơ.\n\nQuyết tâm bảo vệ danh tiếng của mình, Sadavir dùng tầm ảnh hưởng để tước đi sự nghiệp mà Yara yêu thích. Tuy nhiên, chẳng bao lâu sau, hoàn cảnh lại buộc cả hai bước vào một sự sắp đặt chẳng mấy dễ chịu: chủ và nhân viên.\n\nKhi nỗi oán giận dần nhường chỗ cho sự thấu hiểu, Yara khám phá ra người phụ nữ ẩn sau vẻ ngoài lạnh giá của Sadavir, trong khi Sadavir lại tìm thấy nguồn cảm hứng bất ngờ từ sự hiện diện của Yara. Như một mùi hương được điều chế tỉ mỉ, tình cảm của họ mở ra theo từng nốt hương, trở thành một sức hút không thể chối từ.\n\nNhưng tình yêu, cũng như mùi hương, vốn mong manh. Khi những hiểu lầm và lòng kiêu hãnh cản bước, liệu họ có dám đánh cược tất cả để làm theo trái tim mình?",
@@ -2116,8 +2121,12 @@
       "pubStatus": "published",
       "visibility": "public",
       "publishedAt": "2026-12-10",
-      "chapters": 0,
-      "pending": 0
+      "chapters": 36,
+      "pending": 0,
+      "lastChapter": {
+        "t": "Ngoại Truyện 3: Cảnh Bị Cắt 3",
+        "no": 3
+      }
     },
     {
       "title": "Sweet Bond",
@@ -2309,12 +2318,6 @@
         "detail": ""
       },
       {
-        "days": "Thứ 2",
-        "detail": "",
-        "slug": "my-beautiful-enemy",
-        "title": "My Beautiful Enemy"
-      },
-      {
         "days": "Thứ 3",
         "slug": "love-in-the-fast-lane",
         "title": "Love in the Fast Lane",
@@ -2335,8 +2338,8 @@
       {
         "days": "Thứ 5",
         "detail": "",
-        "slug": "my-beautiful-enemy",
-        "title": "My Beautiful Enemy"
+        "slug": "be-my-baby",
+        "title": "Be my Baby!"
       },
       {
         "days": "Thứ 6",
@@ -2361,7 +2364,7 @@
     "updated": "2026-12-17"
   },
   "source": {
-    "synced": "2026-12-16T18:25:56.094Z",
+    "synced": "2026-12-20T14:48:06.808Z",
     "note": "ghi registry từ admin ssochuz"
   },
   "editorChoice": [
@@ -2417,5 +2420,5 @@
     "sweet-bond",
     "tiger-heart"
   ],
-  "_healed": 2
+  "_healed": 1
 }
