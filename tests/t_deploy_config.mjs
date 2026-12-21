@@ -85,6 +85,10 @@ imports.forEach((rel) => {
   const p = path.resolve(ROOT, 'worker', rel);
   ok(existsSync(p), 'worker/cms.js import tệp không tồn tại: ' + rel + ' (deploy sẽ hỏng)');
 });
+const membershipClient = readFileSync(path.join(ROOT, 'membership-ui.js'), 'utf8');
+const membershipSources = ['src/cz-space.js', 'src/cz-story.js'].map((f) => readFileSync(path.join(ROOT, f), 'utf8'));
+ok(!/fetch\(['\"]\/api\/membership\//.test(membershipClient), 'membership-ui.js không được gọi /api trên Pages origin; phải ghép CZ.API để tới Worker');
+ok(membershipSources.every((s) => !/fetch\(['\"]\/api\/membership\//.test(s)), 'My Space/trang truyện membership status phải gọi qua CZ.API Worker origin');
 
 /* ---------- 2. workflow deploy ---------- */
 const wfPath = path.join(ROOT, '.github', 'workflows', 'deploy-worker.yml');
