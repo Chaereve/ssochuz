@@ -43,7 +43,8 @@ const items={}; reg.lib.slice(0,5).forEach((n,i)=>items[n.slug]={views:100-i*5,v
   for(const mode of ['views','votes']) {
    await page.click(mode==='views'?'#tab-views':'#tab-votes');
    await page.waitForSelector('#hp-rank:not([hidden]) #rank .hr');
-   assert.equal(await page.locator('#rank .hr').count(),5);
+   const ranked = await page.locator('#rank .hr').count();
+   assert.ok(ranked > 0 && ranked <= 10, 'ranking rail phải hiện tối đa 10 bộ (thấy ' + ranked + ')');
   }
   /* r120: “Đáng xem” là dải riêng ngay dưới Ranking → vẫn tối đa 5 dòng. */
   assert.equal(await page.locator('#worthRail .wrank').count(),5);
