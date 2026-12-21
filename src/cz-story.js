@@ -1232,7 +1232,7 @@ import { rewriteImageSrcs } from './shared/static-images.js';
     if(!summary){summary=document.createElement('div');summary.id='czTocMembership';summary.className='cz-toc-membership';$('#tocList').parentNode.insertBefore(summary,$('#tocList'));}
     summary.innerHTML=tocVip?'Hội viên đang hoạt động · Mở khóa toàn bộ chương & ngoại truyện':'Đọc thử miễn phí Lời mở đầu & '+freeLimit+' chương đầu · Hội viên 10k/tháng đọc trọn thư viện <button type="button" class="cz-toc-join">Đăng ký hội viên →</button>';
     if(!tocMembershipBound){tocMembershipBound=true;document.addEventListener('cz:membership-updated',function(e){tocVip=!!(e.detail&&e.detail.active);paintTOC()})}
-    if(token)fetch('/api/membership/status',{headers:{authorization:'Bearer '+token},cache:'no-store'}).then(function(r){return r.json()}).then(function(v){if(v.active&&!tocVip){tocVip=true;summary.innerHTML='Hội viên đang hoạt động · Mở khóa toàn bộ chương & ngoại truyện';$('#tocList').querySelectorAll('.toc-lock').forEach(x=>x.remove())}}).catch(function(){});
+    if(token&&CZ.API)fetch(CZ.API+'/api/membership/status',{headers:{authorization:'Bearer '+token},cache:'no-store'}).then(function(r){return r.json()}).then(function(v){if(v.active&&!tocVip){tocVip=true;summary.innerHTML='Hội viên đang hoạt động · Mở khóa toàn bộ chương & ngoại truyện';$('#tocList').querySelectorAll('.toc-lock').forEach(x=>x.remove())}}).catch(function(){});
     summary.querySelector('.cz-toc-join')?.addEventListener('click',function(){import('/membership-ui.js').then(m=>m.open()).catch(()=>CZ.toast('Không mở được thanh toán.'))});
     $('#tocList').innerHTML = parts.join('') || '<div class="empty bare">Không có chương nào khớp.</div>';
     paintTOCFoot();

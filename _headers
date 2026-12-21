@@ -30,6 +30,13 @@
 /cz-reader.css
   Cache-Control: no-cache
 
+# Hội viên là luồng thanh toán; sau deploy phải lấy ngay JS/CSS mới, không dùng bản cache cũ.
+/membership-ui.js
+  Cache-Control: no-cache
+
+/membership-ui.css
+  Cache-Control: no-cache
+
 /admin.js
   Cache-Control: no-cache
 

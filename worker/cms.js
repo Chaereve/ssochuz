@@ -431,14 +431,30 @@ const handler = {
         return json(data,{status:mr.status,cors,headers:{'cache-control':'private, no-store'}});
       }
       if (p === '/api/membership/order' && req.method === 'POST') {
-        const a=await userFromReq(req,env); if(!a.user) return json({error:'Cần đăng nhập.'},{status:401,cors});
-        if(!env.MEMBERSHIP_DO) return json({error:'Membership ledger chưa được cấu hình.'},{status:503,cors});
-        const id=crypto.randomUUID(), ref='SSO'+Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join(''), amount=({1:10000,3:28000,6:55000})[Number((await req.clone().json().catch(()=>({}))).months)]||10000, r=await memberStub(a.user.uid).fetch('https://ledger/order',{method:'POST',body:JSON.stringify({id,ref,uid:a.user.uid,amount})});
-        if(!r.ok) return new Response(await r.text(),{status:r.status,headers:{...cors,'content-type':'application/json','cache-control':'no-store'}});
-        const created=await r.json(), bankInput=String(env.VIETQR_BANK_NAME||env.BANK_NAME||env.BANK_BIN||env.VIETQR_BANK_ID||'').trim(), accountNo=String(env.BANK_ACCOUNT_NO||env.VIETQR_ACCOUNT_NO||'').trim(), accountName=env.VIETQR_ACCOUNT_NAME||env.BANK_ACCOUNT_NAME||'';
-        const bankKey=bankInput.replace(/[\s_-]/g,'').toUpperCase(), bank=bankKey==='970422'||bankKey==='MB'||bankKey==='MBBANK'?'MBBank':bankInput;
-        const qr=bank&&accountNo?`https://qr.sepay.vn/img?bank=${encodeURIComponent(bank)}&acc=${encodeURIComponent(accountNo)}&template=compact2&amount=${amount}&des=${encodeURIComponent(created.ref)}`:'';
-        return json({orderId:id,referenceCode:created.ref,amount,currency:'VND',qr,transferContent:created.ref,bankName:bank,accountName,accountNo},{cors,headers:{'cache-control':'private, no-store'}});
+        const a = await userFromReq(req, env);
+        if (!a.user) return json({ error: 'Cần đăng nhập.' }, { status: 401, cors });
+        if (!env.MEMBERSHIP_DO) return json({ error: 'Membership ledger chưa được cấu hình.' }, { status: 503, cors });
+        const body = await req.json().catch(() => ({}));
+        const months = Number(body.months);
+        const amount = ({ 1: 10000, 3: 28000, 6: 55000 })[months];
+        if (!amount) return json({ error: 'Gói Hội viên không hợp lệ. Hãy chọn 1, 3 hoặc 6 tháng.' }, { status: 400, cors });
+        const bankInput = String(env.VIETQR_BANK_NAME || env.BANK_NAME || env.BANK_BIN || env.VIETQR_BANK_ID || '').trim();
+        const accountNo = String(env.BANK_ACCOUNT_NO || env.VIETQR_ACCOUNT_NO || '').trim();
+        const accountName = String(env.VIETQR_ACCOUNT_NAME || env.BANK_ACCOUNT_NAME || '').trim();
+        const webhookSecret = String(env.VIETQR_WEBHOOK_SECRET || env.MEMBERSHIP_WEBHOOK_SECRET || '').trim();
+        if (!bankInput || !accountNo || !webhookSecret) {
+          const missing = [!bankInput || !accountNo ? 'thông tin ngân hàng VietQR' : '', !webhookSecret ? 'secret webhook SePay' : ''].filter(Boolean).join(' và ');
+          return json({ error: 'Thanh toán Hội viên chưa sẵn sàng: Worker đang thiếu ' + missing + '. Chưa tạo đơn; quản trị viên cần cấu hình trước.' }, { status: 503, cors, headers: { 'cache-control': 'no-store' } });
+        }
+        const id = crypto.randomUUID();
+        const ref = 'SSO' + Array.from(crypto.getRandomValues(new Uint8Array(6)), function (x) { return 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]; }).join('');
+        const r = await memberStub(a.user.uid).fetch('https://ledger/order', { method: 'POST', body: JSON.stringify({ id: id, ref: ref, uid: a.user.uid, amount: amount }) });
+        if (!r.ok) return new Response(await r.text(), { status: r.status, headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
+        const created = await r.json();
+        const bankKey = bankInput.replace(/[\s_-]/g, '').toUpperCase();
+        const bank = bankKey === '970422' || bankKey === 'MB' || bankKey === 'MBBANK' ? 'MBBank' : bankInput;
+        const qr = `https://qr.sepay.vn/img?bank=${encodeURIComponent(bank)}&acc=${encodeURIComponent(accountNo)}&template=compact2&amount=${amount}&des=${encodeURIComponent(created.ref)}`;
+        return json({ orderId: id, referenceCode: created.ref, amount: amount, currency: 'VND', qr: qr, transferContent: created.ref, bankName: bank, accountName: accountName, accountNo: accountNo }, { cors, headers: { 'cache-control': 'private, no-store' } });
       }
       if (p === '/api/membership/admin/grant' && req.method === 'POST') {
         const a=await userFromReq(req,env); if(!isAdminUser(a.user,env)) return json({error:'Chỉ quản trị viên.'},{status:403,cors});
