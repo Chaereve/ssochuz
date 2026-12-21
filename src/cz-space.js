@@ -116,9 +116,16 @@
       '<div class="space-intro">' +
       '<div class="space-hero-label"><span class="space-live-dot" aria-hidden="true"></span>' +
       '<p class="space-kicker">' + (owner ? 'Hồ sơ của bạn' : 'SSOCHUZ / HỒ SƠ BẠN ĐỌC') + '</p></div>' +
-      '<h1>' + esc(name) + '</h1><p class="space-bio">' + esc(bio) + '</p>' +
+      '<h1>' + esc(name) + '</h1><span class="space-member-badge" hidden aria-label="Hội viên đang hoạt động">✦ <span>HỘI VIÊN</span></span><p class="space-bio">' + esc(bio) + '</p>' +
       '</div>' +
       (owner && user() ? '<div class="space-hero-side"><a class="btn ghost" href="#edit-profile">Chỉnh sửa hồ sơ <span aria-hidden="true">↗</span></a></div>' : '');
+    if(owner&&user()){
+      if(!document.querySelector('#czMembershipCss')){var cssLink=document.createElement('link');cssLink.id='czMembershipCss';cssLink.rel='stylesheet';cssLink.href='/membership-ui.css?v=20261220-admin-r6';document.head.appendChild(cssLink)}
+      var syncMembershipBadge=function(active){host.classList.toggle('has-membership',!!active);var heroBadge=host.querySelector('.space-member-badge');if(heroBadge)heroBadge.hidden=!active;var auth=document.querySelector('#czAuthBtn');if(auth){auth.classList.toggle('cz-member-vip',!!active);var badge=auth.querySelector('.cz-vip-label');if(active&&!badge){badge=document.createElement('small');badge.className='cz-vip-label';badge.textContent='Hội viên';badge.setAttribute('aria-label','Hội viên đang hoạt động');badge.title='Hội viên đang hoạt động';auth.appendChild(badge)}else if(!active&&badge)badge.remove()}};
+      var panel=document.createElement('div');panel.className='space-membership';panel.textContent='Đang kiểm tra trạng thái Hội viên…';host.appendChild(panel);if(!host.dataset.memberEvent){host.dataset.memberEvent='1';document.addEventListener('cz:membership-updated',function(e){var v=e.detail||{},d=v.until?new Date(v.until):null,left=d?Math.max(0,Math.ceil((d-Date.now())/86400000)):0;syncMembershipBadge(!!v.active);if(v.active)panel.innerHTML='<b>Hội viên đang hoạt động</b><span>Hạn dùng '+d.toLocaleDateString('vi-VN')+' · còn '+left+' ngày</span><button type="button" class="btn ghost space-renew">Gia hạn thêm</button>'+(left<=3?'<small>Hội viên sắp hết hạn, bạn có thể gia hạn sớm.</small>':'');panel.querySelector('.space-renew')?.addEventListener('click',function(){import('/membership-ui.js').then(m=>m.open())})})}
+      var t=window.CZ_AUTH&&CZ_AUTH.token?CZ_AUTH.token():'';
+      if(t)fetch('/api/membership/status',{headers:{authorization:'Bearer '+t},cache:'no-store'}).then(function(r){return r.json()}).then(function(v){var d=v.until?new Date(v.until):null,left=d?Math.max(0,Math.ceil((d-Date.now())/86400000)):0;panel.innerHTML=v.active?'<b>Hội viên đang hoạt động</b><span>Hạn dùng '+d.toLocaleDateString('vi-VN')+' · còn '+left+' ngày</span><button type="button" class="btn ghost space-renew">Gia hạn thêm</button>'+(left<=3?'<small>Hội viên sắp hết hạn, bạn có thể gia hạn sớm.</small>':''):'<b>Chưa đăng ký Hội viên</b><button type="button" class="btn pri space-renew">Đăng ký Hội viên (10k/tháng)</button>';syncMembershipBadge(!!v.active);panel.querySelector('.space-renew').onclick=function(){import('/membership-ui.js').then(m=>m.open()).catch(function(){CZ.toast('Không mở được thanh toán.')})};if(user()&&user().admin){var admin=document.createElement('form');admin.className='space-membership-admin';admin.innerHTML='<b>Cấp Hội viên thủ công</b><input name="uid" required placeholder="UID người dùng" aria-label="UID người dùng"><select name="days" aria-label="Thời hạn Hội viên"><option value="30">30 ngày</option><option value="90">90 ngày</option><option value="180">180 ngày</option></select><button type="submit">Cấp Hội viên</button><output aria-live="polite"></output>';admin.onsubmit=function(e){e.preventDefault();var out=admin.querySelector('output');fetch('/api/membership/admin/grant',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({uid:admin.elements.uid.value.trim(),durationDays:Number(admin.elements.days.value)})}).then(async function(r){var x=await r.json();if(!r.ok)throw Error(x.error||'Không cấp được');out.textContent='Đã cấp tới '+new Date(x.until).toLocaleDateString('vi-VN')}).catch(function(err){out.textContent=err.message})};if(!host.querySelector('.space-membership-admin'))host.appendChild(admin)}}).catch(function(){panel.textContent='Không tải được trạng thái Hội viên.'});
+    }
     if (owner) host.hidden = false;
   }
   function heroFromAccount() {
@@ -138,6 +145,26 @@
   function timeVN(ms) {
     if (!ms) return '';
     try { return CZ.timeAgo(new Date(ms).toISOString()); } catch (e) { return ''; }
+  }
+  /* Tìm trong “Lịch sử đọc” (mục rà soát duyệt 15/12/2026): lọc tại chỗ theo
+     tên truyện — so khớp KHÔNG DẤU (NFD) để “nang” tìm “nàng” cũng ra. Chỉ ẩn
+     dòng, không vẽ lại list, nên vị trí/anim giữ nguyên. */
+  function histFilter() {
+    var hq = $('#histQ'), box = $('#spaceHistory'), note = $('#histEmpty');
+    if (!hq || !box) return;
+    var norm = function (t) {
+      return String(t || '').toLowerCase().normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+    };
+    var q = norm(hq.value).trim();
+    var rows = box.querySelectorAll('.space-history-row'), hit = 0;
+    Array.prototype.forEach.call(rows, function (row) {
+      var b = row.querySelector('b');
+      var show = !q || norm(b && b.textContent).indexOf(q) >= 0;
+      row.hidden = !show;
+      if (show) hit++;
+    });
+    if (note) note.hidden = !(q && rows.length && !hit);
   }
   function localData() {
     var ids = CZ.shelfIds();
@@ -176,8 +203,28 @@
           '<button class="btn ghost sm" type="button" data-forget="' + esc(n.slug) + '" title="Xoá tiến độ truyện này" aria-label="Xoá tiến độ đọc truyện ' + esc(n.title) + '">Xoá</button></div>' +
       '</div>';
     }).join('') || '<p class="empty">Những truyện bạn đã đọc sẽ xuất hiện tại đây. <a href="/">Chọn một bộ để bắt đầu →</a></p>';
+    histFilter();   /* ô tìm đang gõ gì thì áp lại sau khi vẽ lại danh sách */
+
+    var continueHost = $('#spaceContinue');
+    if (continueHost) {
+      var activeRead = history.find(function (n) { return !n.chapters || CZ.progress(n) < Number(n.chapters); }) || history[0];
+      if (activeRead) {
+        var currentChapter = CZ.progress(activeRead), totalChapters = Number(activeRead.chapters) || 0;
+        var progressPct = totalChapters ? Math.min(100, Math.round(currentChapter / totalChapters * 100)) : 0;
+        var finished = totalChapters > 0 && currentChapter >= totalChapters;
+        var readHref = CZ.readURL(activeRead.slug, currentChapter);
+        var coverSrc = activeRead.thumb || activeRead.slide || '';
+        continueHost.innerHTML = '<article class="space-continue-card"><a class="space-continue-cover' + (coverSrc ? '' : ' no-cover') + '" href="' + esc(readHref) + '" tabindex="-1" aria-hidden="true">' + (coverSrc ? '<img src="' + esc(coverSrc) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : esc(String(activeRead.title || '?').charAt(0).toUpperCase())) + '</a><div class="space-continue-copy"><span class="space-continue-eyebrow">' + (finished ? 'VỪA ĐỌC XONG' : 'ĐANG ĐỌC') + '</span><h3>' + esc(activeRead.title) + '</h3><p>Chương ' + CZ.num(currentChapter) + (totalChapters ? ' / ' + CZ.num(totalChapters) : '') + (CZ.lastReadAt(activeRead) ? ' · ' + timeVN(CZ.lastReadAt(activeRead)) : '') + '</p><div class="space-continue-bar" role="progressbar" aria-label="Tiến độ ' + esc(activeRead.title) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progressPct + '"><i style="width:' + progressPct + '%"></i></div></div><a class="space-continue-action" href="' + esc(readHref) + '">' + (finished ? 'Đọc lại' : 'Đọc tiếp') + '<span aria-hidden="true">→</span></a></article>';
+      } else {
+        continueHost.innerHTML = '<div class="space-continue-empty"><span aria-hidden="true">✦</span><div><b>Chưa có chương đang đọc</b><small>Mở một truyện bất kỳ, tiến độ của bạn sẽ xuất hiện tại đây.</small></div><a href="/">Khám phá truyện <span aria-hidden="true">→</span></a></div>';
+      }
+    }
 
     var s = CZ.myReadSummary(), max = Math.max(1, ...s.week.map(function (d) { return d.n; }));
+    var overviewStats = $('#spaceOverviewStats');
+    if (overviewStats) overviewStats.innerHTML = [[s.total, 'Chương đã đọc'], [s.streak, 'Ngày liên tiếp'], [history.length, 'Truyện đã mở']].map(function (item) {
+      return '<div><strong>' + CZ.num(item[0]) + '</strong><span>' + item[1] + '</span></div>';
+    }).join('');
     var tiles = [[s.total, 'Chương đã đọc'], [s.today, 'Chương hôm nay'], [s.streak, 'Ngày liên tiếp'], [history.length, 'Truyện đã mở']];
     $('#myStats').innerHTML = '<div id="myStatsPanel" class="space-stat-grid">' + tiles.map(function (p) {
       return '<div><strong>' + CZ.num(p[0]) + '</strong><span>' + p[1] + '</span></div>';
@@ -695,6 +742,8 @@
       localData();
       if (CZ.toast) CZ.toast('Đã xoá tiến độ của bộ này.');
     };
+    var hq = $('#histQ');
+    if (hq) hq.oninput = function () { histFilter(); };
     $('#clearHistory').onclick = async function () {
       if (!await CZ.confirm('Xoá lịch sử và tiến độ đọc trên thiết bị này? Thống kê và tủ truyện vẫn giữ nguyên.', 'Xoá lịch sử')) return;
       CZ.lib().forEach(function (n) {

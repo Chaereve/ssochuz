@@ -154,7 +154,11 @@
         '<div class="hb-info">' +
           (head ? '<div class="head">' + head + '</div>' : '') +
           '<h1 id="hbTitle-' + i + '"><span class="hb-t">' + titleHTML + '</span></h1>' +
-          factsHTML(item) +
+          (item.genres && item.genres.length ? '<div class="hb-tags" aria-label="Thể loại">' + item.genres.map(function (g) { return '<span>' + esc(g) + '</span>'; }).join('') + '</div>' : '') +
+          (item.inlineMeta && item.inlineMeta.length
+            ? '<div class="hb-meta" aria-label="Thông tin truyện">' + item.inlineMeta.map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('<i aria-hidden="true">·</i>') + '</div>'
+            : factsHTML(item)) +
+          (item.description ? '<p class="hb-excerpt">' + esc(item.description) + '</p>' : '') +
           '<div class="btn-row">' + primaryHTML(item.primaryCta) + secondary + '</div>' +
         '</div>' +
       '</div>';
@@ -254,7 +258,7 @@
           : '<span class="noimg" aria-hidden="true"></span>') +
         '</button>';
     }).join('');
-    return btns + fanBarHTML();
+    return btns + fanBarHTML(items, index);
   }
 
   /* ---------- ĐIỀU KHIỂN: quạt là bộ chọn, chỉ còn bộ đếm + ⏸ ở góc --------
@@ -275,12 +279,7 @@
          trên-phải — cao ngang hàng nhãn trạng thái bên trái.
      Không còn vạch ticks, không còn tên tác giả lặp, không còn dòng chữ dưới
      chân quạt. */
-  function fanBarHTML() {
-    return '<div class="fanbar" role="group" aria-label="' + PICK_LABEL + '">' +
-      '<span class="count" id="hCount" aria-hidden="true"></span>' +
-      '<button class="arrow play" id="hPlay" type="button" data-hb-play aria-label="Tạm dừng tự chuyển truyện"></button>' +
-      '</div>';
-  }
+  function fanBarHTML() { return ''; }
 
   /* ---------- 2. COMPONENT ------------------------------------------------- */
 
@@ -347,7 +346,7 @@
     if (this.props.showDots === false && this.barEl) this.barEl.hidden = true;
     /* không có gì để tạm dừng khi: chưa bật autoplay, chỉ 1 mục, hoặc máy đang
        bật “giảm chuyển động” (khi đó component cố ý KHÔNG tự chuyển truyện) */
-    if (!this.autoPlay || !many || CZ.reduce) this.playBtn.hidden = true;
+    if (this.playBtn && (!this.autoPlay || !many || CZ.reduce)) this.playBtn.hidden = true;
 
     this.paint(this.index, false);
   };
@@ -364,6 +363,11 @@
     this.covers.forEach(function (b, k) {
       var on = k === i;
       b.setAttribute('data-pos', String((k - i + n) % n));
+      b.classList.toggle('on', on);
+      if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    });
+    Array.prototype.forEach.call(this.root.querySelectorAll('.hb-segment'), function (b, k) {
+      var on = k === i;
       b.classList.toggle('on', on);
       if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
     });
@@ -483,6 +487,43 @@
       else if (e.key === 'ArrowLeft') self.prev();
     };
     w.document.addEventListener('keydown', this._onDocKey);
+
+    /* Pointer-driven tactile stack: preview a small horizontal displacement while
+       dragging, then advance only after a deliberate swipe. */
+    var drag = null, suppressCoverClick = false;
+    this.on(this.fan, 'click', function (e) {
+      if (!suppressCoverClick) return;
+      var cover = e.target && e.target.closest && e.target.closest('.coverbtn');
+      if (cover) { e.preventDefault(); e.stopPropagation(); }
+      suppressCoverClick = false;
+    }, true);
+    this.on(this.fan, 'pointerdown', function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      self.hovered = true; self.stop();
+      try { self.fan.setPointerCapture(e.pointerId); } catch (_) {}
+      self.fan.classList.add('is-dragging');
+    });
+    this.on(this.fan, 'pointermove', function (e) {
+      if (!drag || drag.id !== e.pointerId) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+        self.fan.style.setProperty('--drag-x', Math.max(-120, Math.min(120, dx)) + 'px');
+      }
+    });
+    var finishDrag = function (e) {
+      if (!drag || (e.pointerId != null && drag.id !== e.pointerId)) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      self.fan.classList.remove('is-dragging');
+      self.fan.style.removeProperty('--drag-x');
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
+        suppressCoverClick = true;
+        dx < 0 ? self.next() : self.prev();
+      }
+      drag = null; self.hovered = false; self.restart();
+    };
+    this.on(this.fan, 'pointerup', finishDrag);
+    this.on(this.fan, 'pointercancel', finishDrag);
 
     this.on(root, 'mouseenter', function () { self.hovered = true; self.stop(); });
     this.on(root, 'mouseleave', function () { self.hovered = false; self.restart(); });

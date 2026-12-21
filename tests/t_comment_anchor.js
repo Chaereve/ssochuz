@@ -108,15 +108,18 @@ const ok = (cond, msg) => { if (!cond) bad.push(msg); };
   /* 1 — neo lại theo tên: TXT-NEO-CH2 (ch trôi) phải về đúng tab “Chương 2” */
   const t = texts().join('|');
   ok(t.indexOf('TXT-NEO-CH2') >= 0, '1. bình luận neo “Chương 2: Hạt Mầm” phải hiện ở tab Chương 2 dù ch đã trôi');
-  /* 04/12/2026: bình luận chung của bộ KHÔNG nằm lẫn ở tab chương nữa — nó có
-     tab riêng “Cả bộ”. Kiểm cả hai chiều để không ai “sửa” thành ẩn mất. */
+  /* Bình luận chung chỉ nằm trong “Tất cả”, có nhãn Chung; không tạo tab
+     “Cả bộ” riêng vì tab đó chồng lấn nội dung với Tất cả. */
   ok(t.indexOf('TXT-CHUNG') < 0, '1. bình luận chung của bộ không được lẫn vào tab chương');
-  const bookTab = box.querySelector('.cmt-filters .tab[data-f="book"]');
-  ok(!!bookTab, '1a. phải có tab “Cả bộ”');
-  if (bookTab) {
-    bookTab.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+  const tabs = [...box.querySelectorAll('.cmt-filters .tab')].map(x => x.getAttribute('data-f'));
+  ok(tabs.length === 2 && tabs.indexOf('book') < 0, '1a. chỉ có tab chương và Tất cả (' + tabs.join(',') + ')');
+  const allTab = box.querySelector('.cmt-filters .tab[data-f="all"]');
+  if (allTab) {
+    allTab.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
     await wait(150);
-    ok(texts().join('|').indexOf('TXT-CHUNG') >= 0, '1b. tab “Cả bộ” phải hiện bình luận chung của bộ');
+    const general = rows().find(r => (r.querySelector('.cmt-text') || {}).textContent === 'TXT-CHUNG');
+    ok(!!general, '1b. Tất cả phải hiện bình luận chung của bộ');
+    ok(!!general && (general.querySelector('.cmt-ch') || {}).textContent === 'Chung', '1c. bình luận chung phải có nhãn Chung');
     const chTab = box.querySelector('.cmt-filters .tab[data-f="chap"]');
     if (chTab) chTab.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
     await wait(150);

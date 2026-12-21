@@ -50,7 +50,7 @@ export class MemberSpaces {
       if (!doc) {
         const name = seededName(req.headers.get('x-cz-name'));
         const pic = seededPic(req.headers.get('x-cz-pic'));
-        doc = { version: 0, profile: { name: name || 'Bạn đọc', bio: '', avatar: pic, avatarOff: false }, shelves: [] };
+        doc = { version: 0, profile: { name: name || 'Bạn đọc', bio: '', avatar: pic, avatarOff: false, badgeVisible: true }, shelves: [] };
         seeded = !!(name || pic);
       }
       if (req.method === 'GET') {
@@ -80,7 +80,8 @@ export class MemberSpaces {
           if (avatar) { nextAvatar = avatar; nextOff = false; }
           else if (p.avatarOff) { nextAvatar = ''; nextOff = true; }
           else { nextAvatar = doc.profile.avatar || ''; nextOff = !!doc.profile.avatarOff; }
-          doc.profile = { name, bio, avatar: nextAvatar, avatarOff: nextOff };
+          const badgeVisible = p.badgeVisible === undefined ? doc.profile.badgeVisible !== false : p.badgeVisible !== false;
+          doc.profile = { name, bio, avatar: nextAvatar, avatarOff: nextOff, badgeVisible };
         } else if (body.shelf !== undefined) {
           const s = body.shelf;
           if (!s || !['private', 'public'].includes(s.visibility)) throw Error('Chọn quyền riêng tư cho tủ.');

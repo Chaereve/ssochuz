@@ -120,6 +120,14 @@ new_sqlite_classes = ["MemberSpaces"]
 # (worker/cms.js đi qua cửa soLieuHub(): thiếu binding ⇒ tự dùng KV). Dữ liệu KV
 # KHÔNG bị xoá bởi việc bật DO.
 [[durable_objects.bindings]]
+name = "MEMBERSHIP_DO"
+class_name = "MembershipLedger"
+
+[[migrations]]
+tag = "membership-ledger-v1"
+new_sqlite_classes = ["MembershipLedger"]
+
+[[durable_objects.bindings]]
 name = "STATS_DO"
 class_name = "StatsHub"
 

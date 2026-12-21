@@ -100,21 +100,22 @@ const ok = (cond, msg) => { if (!cond) bad.push(msg); };
   ok(/Chương 3/.test($('#rdHead').textContent), 'tiêu đề chương phải là “Chương 3…” (đang: ' + $('#rdHead').textContent + ')');
   ok(/^Chương 3/.test(tabOn()), '1. tab lọc phải gọi đúng số người đọc thấy (đang: ' + tabOn() + ')');
 
-  /* 1 — TÁCH BẠCH (04/12/2026, chủ trang yêu cầu): tab “Chương 3” chỉ có bình
-     luận CỦA chương 3. Bình luận chung của bộ (`ch:0`) trước đây nằm lẫn ở đây
-     nên không mang nhãn chương nào mà lại hiện ở mọi tab — trông y như bị lọt
-     sang “Tất cả”. Nay nó có tab riêng “Cả bộ”. */
+  /* “Chương 3” chỉ có bình luận của chương này; bình luận chung nằm trong
+     “Tất cả” và được gắn nhãn Chung thay vì tạo thêm tab chồng lấn. */
   ok(texts().length === 1, '1. tab chương chỉ còn bình luận của chương này, đang ' + texts().length + ' dòng');
   ok(texts().join('|').indexOf('Cả bộ này hay lắm') < 0, '1. bình luận chung của bộ KHÔNG được lẫn vào tab chương');
   ok(texts().join('|').indexOf('Chương ba cuốn thật') >= 0, '1. bình luận riêng của chương phải hiện');
-  /* tab “Cả bộ” có thật và chứa đúng bình luận chung */
+  /* Chỉ còn “Chương” và “Tất cả”; bình luận chung có nhãn Chung ở tab Tất cả. */
   const tabs = [...box.querySelectorAll('.cmt-filters .tab')].map(t => t.getAttribute('data-f'));
-  ok(tabs.indexOf('book') >= 0, '1a. phải có tab “Cả bộ” (đang có: ' + tabs.join(',') + ')');
-  const bookTab = box.querySelector('.cmt-filters .tab[data-f="book"]');
-  if (bookTab) bookTab.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
+  ok(tabs.length === 2 && tabs.indexOf('book') < 0 && tabs.indexOf('all') >= 0,
+    '1a. chỉ nên có tab chương + tất cả (đang có: ' + tabs.join(',') + ')');
+  const allTab = box.querySelector('.cmt-filters .tab[data-f="all"]');
+  if (allTab) allTab.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
   await wait(120);
-  ok(texts().join('|').indexOf('Cả bộ này hay lắm') >= 0, '1b. tab “Cả bộ” phải hiện bình luận chung của bộ');
-  ok(texts().join('|').indexOf('Chương ba cuốn thật') < 0, '1c. tab “Cả bộ” không được lẫn bình luận của chương');
+  ok(texts().join('|').indexOf('Cả bộ này hay lắm') >= 0, '1b. Tất cả phải bao gồm bình luận chung');
+  const general = rows().find(r => (r.querySelector('.cmt-text') || {}).textContent === 'Cả bộ này hay lắm');
+  ok(!!general && (general.querySelector('.cmt-ch') || {}).textContent === 'Chung', '1c. bình luận chung phải có nhãn “Chung”');
+  ok(texts().join('|').indexOf('Chương ba cuốn thật') >= 0, '1d. Tất cả cũng phải gồm bình luận của chương');
   /* về lại tab chương để các phép kiểm sau chạy trên tab chương */
   const chapTab = box.querySelector('.cmt-filters .tab[data-f="chap"]');
   if (chapTab) chapTab.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));

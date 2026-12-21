@@ -16,8 +16,8 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 /* admin.js là bundle do tools/build_admin.mjs sinh — bài có bài riêng (t_admin_budget.js) kiểm parity. */
 const JS = ['cz-app.js', 'cz-auth.js', 'cz-stickers.js', 'cz-personal.js', 'cz-home.js', 'cz-story.js', 'cz-space.js', 'cz-people.js',
-  'cz-dice.js', 'cz-hero.js', 'cz-series.js', 'cz-genres.js'];   /* cz-react.js đã xoá 01/12/2026; cz-genres.js = /the-loai/ (§42) */
-const CSS = ['cz.css', 'cz-reader.css'];
+  'cz-hero.js', 'cz-series.js', 'cz-genres.js'];   /* cz-dice.js đã xoá 15/12/2026; cz-react.js đã xoá 01/12/2026; cz-genres.js = /the-loai/ (§42) */
+const CSS = ['cz.css', 'cz-reader.css', 'cz-space.css'];
 
 async function main() {
   let esbuild;
@@ -49,8 +49,11 @@ async function main() {
         banner: { js: '/* ssochuz · bản rút gọn — sửa ở src/ rồi chạy npm run build */' },
       };
     const out = await esbuild.build(opts);
-    const want = out.outputFiles[0].text + '\n';
-    const got = fs.readFileSync(outPath, 'utf8');
+    /* esbuild returns a trailing newline; builds historically appended another
+       one. Compare minified content while treating trailing blank lines as
+       formatting, so a clean one-newline bundle is both in sync and diff-clean. */
+    const want = out.outputFiles[0].text.trimEnd();
+    const got = fs.readFileSync(outPath, 'utf8').trimEnd();
     const same = want === got;
     rows.push({ file: f, khop: same, gocBytes: fs.statSync(outPath).size, srcBytes: fs.statSync(srcPath).size });
     if (!same) errors.push(f + ': bản ở thư mục gốc KHÁC mã nguồn src/ — chạy `npm run build` (hoặc đừng sửa thẳng tệp ở gốc)');

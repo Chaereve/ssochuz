@@ -137,7 +137,6 @@ function gzipSize(relPath) {
     { file: 'truyen.html', url: 'https://ssochuz.pages.dev/truyen.html?s=third-person', label: 'truyen.html (Chi tiết truyện)', requireDesc: true, requireSkip: true },
     { file: 'truyen.html', url: 'https://ssochuz.pages.dev/truyen.html?s=third-person&c=1', label: 'truyen.html (Đọc chương 1)', requireDesc: true, requireSkip: true },
     { file: 'my-space.html', url: 'https://ssochuz.pages.dev/my-space.html', label: 'my-space.html (Tủ sách cá nhân)', requireDesc: true, requireSkip: true },
-    { file: 'boc-bai/index.html', url: 'https://ssochuz.pages.dev/boc-bai/', label: 'boc-bai/index.html (Bốc bài chọn truyện)', requireDesc: true, requireSkip: true },
     { file: 'tac-gia/index.html', url: 'https://ssochuz.pages.dev/tac-gia/', label: 'tac-gia/index.html (Danh sách tác giả)', requireDesc: true, requireSkip: true },
     { file: 'the-loai/index.html', url: 'https://ssochuz.pages.dev/the-loai/', label: 'the-loai/index.html (Mục lục thể loại)', requireDesc: true, requireSkip: true },
     /* 09/12/2026 (1.26.2): trang Thể loại tách làm hai lớp — mục lục ô lớn và

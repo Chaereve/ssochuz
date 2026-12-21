@@ -10,12 +10,17 @@
    3. CSS: .mnav phải mở bằng CẢ .slid lẫn .on (chống tái phát); shimmer theo
       mẫu uiverse · light-husky-91 dùng dải gradient trượt bằng transform; công
       tắc mới giữ cấu trúc back + icon cùng cấp và trượt bằng transform.
+   4. HIỆU ỨNG CHẠM: hover:none tắt hover-transform trên máy cảm ứng nên card
+      từng chạm hoàn toàn tĩnh — phải có bản .card:active = đúng trạng thái
+      desktop thấy khi trỏ (nhấc2px + vòng accent), và hàng chương phải nháy
+      màu ngay bằng :active (hover trên touch phải đợi, dính lần chạm sau).
    ========================================================================== */
 const { page, dataFetch } = require('./mk');
 const fs = require('fs'), path = require('path');
 
 const SRC_CSS = fs.readFileSync(path.join(__dirname, '..', 'src/cz.css'), 'utf8');
 const ROOT_CSS = fs.readFileSync(path.join(__dirname, '..', 'cz.css'), 'utf8');
+const RDR_CSS = fs.readFileSync(path.join(__dirname, '..', 'src/cz-reader.css'), 'utf8');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 (async () => {
@@ -161,6 +166,20 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   if (out.adminTheme && out.adminTheme.coNutDoiNen) loi.push('trang quản trị còn nút đổi nền');
   if (out.adminTheme && out.adminTheme.attr !== 'dark') loi.push('trang quản trị không ở nền tối');
   if (!out.icon.coGoogle || !out.icon.coMomo) loi.push('mất icon thương hiệu Google/MoMo');
+  /* ---------- 5: hiệu ứng CHẠM trên máy cảm ứng ----------
+     hover:none tắt hover-transform của card (đầu tệp) mà trước đây không có bản
+     :active tương ứng ⇒ ngón tay chạm card hoàn toàn tĩnh. Khóa: card lúc chạm
+     phải nhấc2px + vòng accent như desktop đang thấy khi trỏ, và hàng chương
+     phải nháy màu NGAY khi chạm (:active hiệu lực tức thì, :hover trên touch
+     phải đợi và dính tới lần chạm khác). */
+  const flat = (s) => s.replace(/\s+/g, ' ');
+  out.cham = {
+    cardActiveLift: /\.card:active \.th ?\{[^}]*translateY\(-2px\)/.test(flat(SRC_CSS))
+      && /\.card:active \.th ?\{[^}]*translateY\(-2px\)/.test(flat(ROOT_CSS)),
+    chaActive: /\.cha:active ?\{[^}]*background:/.test(flat(RDR_CSS))
+  };
+  if (!out.cham.cardActiveLift) loi.push('máy chạm thiếu hiệu ứng .card:active (phải nhấc2px + vòng accent như hover desktop)');
+  if (!out.cham.chaActive) loi.push('thiếu .cha:active — chạm hàng chương phải nháy màu ngay');
   out.loi = loi;
 
   console.log(JSON.stringify(out, null, 1));

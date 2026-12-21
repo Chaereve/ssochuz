@@ -11,6 +11,7 @@ export { PrivateBooks } from './private-books.js';
    Tách khỏi KV để hết chạm trần 1.000 lượt ghi/ngày. Binding là `STATS_DO`;
    thiếu binding thì mọi đường đi tự quay về KV (xem soLieuHub ở dưới). */
 export { StatsHub } from './stats-hub.js';
+export { MembershipLedger } from './membership.js';
 import { dropOverflow, overflowStatusResolved, missingOverflowVars, persistBook, persistCover, persistChapterImage, persistImage, readBook, readBookChecked, readImage, materializeBookChecked, migrateOverflow, mirrorImages, sbPinUrl, sbPinReset as sbPinResetCache } from './overflow.js';
 import { parseChapterTitle, nextMainChapterNo, chapterTextOf, chapterHasMedia } from '../src/shared/chapters.js';
 import { isChapterPending, countVisibleChapters, countPendingChapters, nextScheduleMs, atMs, chapterAtMs, scheduleLabelOf } from '../src/shared/schedule.js';
@@ -284,6 +285,10 @@ const handler = {
         }
         const res = await stub.fetch(new Request('https://members.internal/' + (owner ? 'owner' : 'public'), inner));
         const data = await res.json();
+        if (!owner && res.ok && data.profile && data.profile.badgeVisible !== false && env.CZ_KV) {
+          try { const badge = JSON.parse(await env.CZ_KV.get('member_badge:' + id) || 'null'); data.profile.memberActive = !!(badge && badge.active && Number(badge.until) > Date.now()); }
+          catch { data.profile.memberActive = false; }
+        }
         return json({ ...data, id }, { status: res.status, cors, headers: { 'cache-control': 'private, no-store' } });
       }
       if (p === '/api/rate/me' && req.method === 'POST') return await myRating(req, env, cors);
@@ -402,6 +407,62 @@ const handler = {
       if (p === '/api/report' && req.method === 'POST') return await postReport(req, env, ctx, cors);
       if (p === '/api/push-sub' && req.method === 'POST') return await pushSub(req, env, cors);
 
+      /* ---------- membership: all state is held by the atomic SQLite DO ---------- */
+      const memberStub = (uid) => env.MEMBERSHIP_DO.get(env.MEMBERSHIP_DO.idFromName('membership-ledger'));
+      if (p === '/api/membership/status' && req.method === 'GET') {
+        const a = await userFromReq(req, env); if (!a.user) return json({error:'Cần đăng nhập.'},{status:401,cors,headers:{'cache-control':'no-store'}});
+        if (!env.MEMBERSHIP_DO) return json({error:'Membership ledger chưa được cấu hình.'},{status:503,cors});
+        const r=await memberStub(a.user.uid).fetch('https://ledger/vip?uid='+encodeURIComponent(a.user.uid));
+        const data=await r.json();
+        if(env.CZ_KV) await env.CZ_KV.put('member_badge:'+await profileId(a.user.uid),JSON.stringify({active:!!data.active,until:Number(data.until||0)}));
+        return json(data,{status:r.status,cors,headers:{'cache-control':'private, no-store'}});
+      }
+      if (p === '/api/membership/orders' && req.method === 'GET') {
+        const a=await userFromReq(req,env); if(!a.user) return json({error:'Cần đăng nhập.'},{status:401,cors});
+        if(!env.MEMBERSHIP_DO) return json({error:'Membership ledger chưa được cấu hình.'},{status:503,cors});
+        const r=await memberStub(a.user.uid).fetch('https://ledger/orders?uid='+encodeURIComponent(a.user.uid));
+        return json(await r.json(),{status:r.status,cors,headers:{'cache-control':'private, no-store'}});
+      }
+      if (p === '/api/membership/order' && req.method === 'GET') {
+        const a=await userFromReq(req,env); if(!a.user) return json({error:'Cần đăng nhập.'},{status:401,cors});
+        if(!env.MEMBERSHIP_DO) return json({error:'Membership ledger chưa được cấu hình.'},{status:503,cors});
+        const id=new URL(req.url).searchParams.get('id')||'', mr=await memberStub(a.user.uid).fetch('https://ledger/order?id='+encodeURIComponent(id)); const data=await mr.json();
+        if(data.uid&&data.uid!==a.user.uid) return json({error:'Không có quyền xem đơn.'},{status:403,cors});
+        return json(data,{status:mr.status,cors,headers:{'cache-control':'private, no-store'}});
+      }
+      if (p === '/api/membership/order' && req.method === 'POST') {
+        const a=await userFromReq(req,env); if(!a.user) return json({error:'Cần đăng nhập.'},{status:401,cors});
+        if(!env.MEMBERSHIP_DO) return json({error:'Membership ledger chưa được cấu hình.'},{status:503,cors});
+        const id=crypto.randomUUID(), ref='SSO'+Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join(''), amount=({1:10000,3:28000,6:55000})[Number((await req.clone().json().catch(()=>({}))).months)]||10000, r=await memberStub(a.user.uid).fetch('https://ledger/order',{method:'POST',body:JSON.stringify({id,ref,uid:a.user.uid,amount})});
+        if(!r.ok) return new Response(await r.text(),{status:r.status,headers:{...cors,'content-type':'application/json','cache-control':'no-store'}});
+        const created=await r.json(), bankInput=String(env.VIETQR_BANK_NAME||env.BANK_NAME||env.BANK_BIN||env.VIETQR_BANK_ID||'').trim(), accountNo=String(env.BANK_ACCOUNT_NO||env.VIETQR_ACCOUNT_NO||'').trim(), accountName=env.VIETQR_ACCOUNT_NAME||env.BANK_ACCOUNT_NAME||'';
+        const bankKey=bankInput.replace(/[\s_-]/g,'').toUpperCase(), bank=bankKey==='970422'||bankKey==='MB'||bankKey==='MBBANK'?'MBBank':bankInput;
+        const qr=bank&&accountNo?`https://qr.sepay.vn/img?bank=${encodeURIComponent(bank)}&acc=${encodeURIComponent(accountNo)}&template=compact2&amount=${amount}&des=${encodeURIComponent(created.ref)}`:'';
+        return json({orderId:id,referenceCode:created.ref,amount,currency:'VND',qr,transferContent:created.ref,bankName:bank,accountName,accountNo},{cors,headers:{'cache-control':'private, no-store'}});
+      }
+      if (p === '/api/membership/admin/grant' && req.method === 'POST') {
+        const a=await userFromReq(req,env); if(!isAdminUser(a.user,env)) return json({error:'Chỉ quản trị viên.'},{status:403,cors});
+        const b=await req.json().catch(()=>({})); if(!b.uid) return json({error:'Thiếu uid.'},{status:400,cors});
+        const id=crypto.randomUUID(), ref='SSO'+Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join(''); const cr=await memberStub(b.uid).fetch('https://ledger/order',{method:'POST',body:JSON.stringify({id,ref,uid:String(b.uid),amount:10000,durationDays:b.durationDays||30})});
+        if(!cr.ok) return new Response(await cr.text(),{status:cr.status,headers:{...cors,'content-type':'application/json'}});
+        const r=await memberStub(b.uid).fetch('https://ledger/settle',{method:'POST',body:JSON.stringify({id,uid:String(b.uid),manual:true})});
+        await logAct(env,'quản trị cấp VIP thủ công cho '+String(b.uid).slice(0,80),req,{kind:'membership'});
+        return new Response(await r.text(),{status:r.status,headers:{...cors,'content-type':'application/json','cache-control':'no-store'}});
+      }
+      if ((p === '/api/membership/webhook' || p === '/api/webhooks/vietqr') && req.method === 'POST') {
+        const expected=String(env.VIETQR_WEBHOOK_SECRET||env.MEMBERSHIP_WEBHOOK_SECRET||'');
+        const authorization=String(req.headers.get('authorization')||''), apikey=authorization.match(/^Apikey\s+(.+)$/i);
+        const supplied=String(req.headers.get('x-webhook-secret')||(apikey&&apikey[1])||'');
+        const x=_enc(expected), y=_enc(supplied); let diff=x.length^y.length; for(let i=0;i<Math.max(x.length,y.length);i++) diff|=(x[i]||0)^(y[i]||0);
+        if(!expected||diff) return json({error:'Unauthorized'},{status:401,cors,headers:{'cache-control':'no-store'}});
+        const b=await req.json().catch(()=>({})); const type=String(b.transferType||b.direction||b.type||'').toLowerCase(); if(type==='out'||type==='outgoing') return json({ok:true,ignored:true},{cors});
+        const tx=String(b.transaction_id||b.id||''), content=String(b.content||b.description||''), reference=String(b.referenceCode||''), match=(reference+' '+content).match(/SSO[A-Z0-9]{6}/i), amount=Number(b.transferAmount??b.amount);
+        if(!tx||!match||amount<10000){console.log(JSON.stringify({membershipWebhookUnmatched:true,hasId:!!tx,hasRef:!!reference,contentLength:content.length,amount,transferType:type})); return json({ok:true,ignored:true},{cors});}
+        const r=await memberStub('membership-ledger').fetch('https://ledger/settle',{method:'POST',body:JSON.stringify({id:match[0].toUpperCase(),txid:tx,amount})}), raw=await r.text();
+        let settled={};try{settled=JSON.parse(raw)}catch(e){}
+        if(settled.error==='underpaid') return json({ok:true,ignored:true},{cors,headers:{'cache-control':'no-store'}});
+        return new Response(raw,{status:r.status,headers:{...cors,'content-type':'application/json','cache-control':'no-store'}});
+      }
       /* ---------- người dùng: đăng nhập (Supabase/Google) + bình luận ---------- */
       if (p === '/api/auth/supabase' && req.method === 'POST') return await authSupabase(req, env, cors);
       if (p === '/api/auth/google' && req.method === 'POST') return await authGoogle(req, env, cors);
@@ -2178,6 +2239,7 @@ async function getBookChapterPublic(req, env, cors, slug, n, tocOnly) {
   const u = new URL(req.url);
   const admin = authed(req, env);
   const ttl = tocOnly ? EDGE_TTL.toc : EDGE_TTL.chapter;
+  let membershipPrivate=false;
   const load = async () => {
     if (!env.CZ_KV) return noKV(cors);
     /* 1.16.1: phân biệt "chưa có bộ" (404) với "có mà không đọc được" (502).
@@ -2212,7 +2274,7 @@ async function getBookChapterPublic(req, env, cors, slug, n, tocOnly) {
     const useTtl = pending ? EDGE_TTL.pending : ttl;
     const h = {
       ...JSONH, ...cors, 'x-kv-key': 'book:' + slug, 'x-cz-ttl': String(useTtl),
-      'cache-control': 'public, max-age=0, s-maxage=' + outerTTL(useTtl),
+      'cache-control': membershipPrivate ? 'private, no-store' : 'public, max-age=0, s-maxage=' + outerTTL(useTtl),
     };
     /* mục lục/chương của bộ ĐÃ MỞ bằng token: private, no-store — trình duyệt và
        service worker không được giữ bản đã mở (đổi mật mã là phải hết hiệu lực) */
@@ -2230,6 +2292,28 @@ async function getBookChapterPublic(req, env, cors, slug, n, tocOnly) {
     if (!vis.length) return json({ ok: false, error: 'Bộ này chưa có chương nào đang hiện.' }, { status: 404, cors });
     const hit = vis[Math.min(n, vis.length) - 1];
     const ch = hit.c;
+    /* Main chapters use one-third free preview; prologue is free, extras are VIP-only.
+       Crucially this branch runs before serialization, so locked full HTML never leaves the Worker. */
+    const classify=(c)=>{const explicit=String(c?.chapter_type||'').toLowerCase(); if(['prologue','extra','main'].includes(explicit))return explicit; const t=String(c?.t||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase(); if(/loi mo dau|mo dau|prologue|mo man|van an|gioi thieu/.test(t))return 'prologue'; if(/ngoai truyen|phien ngoai|extra|special|bonus/.test(t))return 'extra'; return 'main';};
+    const chapterType=classify(ch), prologue=chapterType==='prologue', extra=chapterType==='extra';
+    const mains=vis.filter(x=>classify(x.c)==='main');
+    const override=Number(book.free_limit_override), expected=Number(book.expected_main_chapters);
+    const updating=!/hoan thanh|completed|complete/i.test(String(book.status||book.state||''));
+    const freeLimit=Number.isFinite(override)&&override>0?Math.floor(override):updating?(Number.isFinite(expected)&&expected>0?Math.max(2,Math.floor(expected/3)):Math.min(mains.length,5)):(mains.length<=2?mains.length:Math.max(2,Math.floor(mains.length/3)));
+    const mainPos=mains.findIndex(x=>x.i===hit.i)+1, lockedByRule=extra||(!prologue&&mainPos>freeLimit);
+    let vip=false;
+    /* Anonymous readers never touch DO. Free/prologue chapters stay in shared edge cache. */
+    if(!admin&&lockedByRule&&env.MEMBERSHIP_DO){const a=await userFromReq(req,env); if(a.user?.uid){const mr=await env.MEMBERSHIP_DO.get(env.MEMBERSHIP_DO.idFromName('membership-ledger')).fetch('https://ledger/vip?uid='+encodeURIComponent(a.user.uid)); vip=!!(await mr.json()).active;}}
+    const blocked=!admin&&lockedByRule&&!vip;
+    if(lockedByRule&&!admin) membershipPrivate=true;
+    if(blocked){
+      const html=String((ch&&ch.html)||'');
+      const paras=html.match(/<p\b[^>]*>[\s\S]*?<\/p>/gi)||[];
+      const preview=paras.slice(0,3).join('');
+      const h={...JSONH,...cors,'cache-control':'private, no-store','x-cz-cache':'BYPASS'};
+      return new Response(JSON.stringify({...head,index:Math.min(n,vis.length),sourceIndex:hit.i,chapter:{t:String((ch&&ch.t)||'').trim(),html:preview},locked:true,freeLimit,chapterType:extra?'extra':(prologue?'prologue':'main')}),{status:200,headers:h});
+    }
+    if(membershipPrivate) { try { /* VIP material is user-authorized; never persist it in browser/edge caches. */ } catch(e) {} }
     const out = Object.assign({}, head, {
       index: Math.min(n, vis.length),
       sourceIndex: hit.i,
@@ -2245,6 +2329,8 @@ async function getBookChapterPublic(req, env, cors, slug, n, tocOnly) {
     try { raw.headers.set('x-cz-cache', 'BYPASS'); } catch (e) {}
     return raw;
   }
+  /* Auth-dependent chapter output must never enter shared edge cache (including locked previews). */
+  if (membershipPrivate) return await load();
   return await edgeCached(req, cors, ttl, load);
 }
 /* Bản công khai của 1 bộ: BỎ chương chưa tới giờ hẹn và chương đang Ẩn.

@@ -27,13 +27,12 @@
 /* v57 (01/12/2026): dọn CSS chết (200+ luật admin/thẻ dọc di sản, ~12 kB gz) +
    trang tác giả/couple đổi sang THẺ CÓ KHUNG (cz-people.js + cz.css) + cz-story.js
    bỏ hai hàm chết → đổi ?v= cz.css, cz-reader.css (t_css_split khoá bằng nhau),
-   cz-people.js, cz-story.js. index.html cũng bỏ cz-dice.js (không trang chủ nào
-   dùng) nhưng tệp vẫn precache cho /boc-bai/. */
+   cz-people.js, cz-story.js. */
 /* v58 (01/12/2026): đợt đánh giá UI/UX — nav 9 mục gom 2 nhóm (cz-app.js), ⌘K +
    ô tìm thư viện khớp không dấu/tóm tắt/thẻ + lối đi khi trống (cz-app.js,
    cz-home.js, cz.css), ẩn khối xếp hạng khi chưa có số liệu (cz-home.js, cz.css),
    hero fallback 1 bộ mới nhất (cz-app.js), index.html bỏ cz-stickers.js (tệp vẫn
-   precache: /truyen, /boc-bai, khối bình luận còn nạp). Đổi ?v= cz-app.js,
+   precache: /truyen, khối bình luận còn nạp). Đổi ?v= cz-app.js,
    cz-home.js, cz.css, cz-reader.css (t_css_split khoá hai ?v= css bằng nhau). */
 /* v59 (01/12/2026): mục 2.1 — thẻ truyện in dòng “năm • thể loại” (.card .meta,
    cz-app.js cardMeta + cz.css), thanh thư viện đổi sang ba nút lọc TÁCH BIỆT
@@ -97,7 +96,33 @@
    hình .personal-card) dựng ngay lúc script nạp; nhánh loading giữ nguyên đầu
    mục “Đọc tiếp” + khung chờ, starter chỉ ra khi SẴN mà không có gì. Đổi ?v=
    cz-home.js + cz.css + cz-reader.css (bằng nhau) + CZ_SW_VER. */
-var CZ_SW_VER = '20261215a5';
+/* 15/12/2026 (lần 6 — hiệu ứng CHẠM cho máy cảm ứng): chủ trang báo “animation
+   trên mobile không hiển thị”. Đo code: entrance/shimmer/menu CHẠY bình thường
+   trên mobile — thứ thật sự thiếu là hover (màn cảm ứng không có chuột) mà
+   hover:none lại tắt hover-transform mà không có bản :active tương ứng ⇒ chạm
+   card hoàn toàn tĩnh. Nay: trong lúc chạm, .card:active .th lên đúng trạng
+   thái desktop thấy khi trỏ (nhấc2px + vòng accent + bóng, cùng khai báo với
+   .card:hover .th); hàng chương .cha:active nháy màu ngay (hover trên touch
+   phải đợi và dính). Không đụng prefers-reduced-motion — máy đang bật “Giảm
+   chuyển động” vẫn tắt animation theo cài đặt hệ thống (chuẩn WCAG, test khoá).
+   Đổi ?v= cz.css + cz-reader.css (bằng nhau) + CZ_SW_VER. */
+/* v62 (15/12/2026): Đợt “nợ còn lại” 8 mục chủ trang duyệt (PR #172) —
+   (1) Wake Lock giữ màn hình khi đọc (cz-story.js), (2) tìm kiếm trong Lịch
+   sử đọc ở My Space (cz-space.js + cz.css), (3) nhãn rail “Mới cập nhật”
+   chấp nhận đầu tiêu đề ngoại truyện (chỉ sửa bài kiểm t_home), (4) trang
+   truyện 0 chương không còn TypeError (cz-story.js), (6) JSON-LD ba trang
+   (html tĩnh — không cần ?v=), (7) toast reader cộng safe-area iPhone
+   (cz-reader.css), (8) ⌘K tìm cả TÊN CHƯƠNG (cz-app.js). Đổi ?v=:
+   cz-app.js b2→b3, cz-story.js b1→b2, cz.css + cz-reader.css c5→c6 (bằng
+   nhau), cz-space.js 20261012n→20261215n; CZ_SW_VER a7→a8. */
+/* v63 (15/12/2026): “Mới cập nhật” — bộ nhẹ chủ trang duyệt: cờ “Mới” chỉ còn
+   ở thẻ nêu bật (7 dòng gọn đã có “N giờ trước”, cờ bên cạnh là trùng thông
+   tin và tuần không có gì lên chương thì8 bộ cũ vẫn bị gắn cờ); huy hiệu
+   “18+” cho bộ18+ trong dòng meta (khớp nhãn thư viện); tooltip thêm giờ
+   tuyệt đối “— HH:MM dd/MM/yyyy”. Mã ở cz-home.js, luật .nmeta .b18 ở
+   cz.css. Đổi ?v=: cz-home f2→f3, cz.css + cz-reader.css c6→c7 (bằng nhau);
+   CZ_SW_VER a8→a9. */
+var CZ_SW_VER = '20261219a81';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -121,20 +146,19 @@ var PRECACHE = [
   '/tac-gia/',
   '/couple/',
   '/the-loai/',
-  '/boc-bai/',
   '/my-space',
   '/profile',
-  '/cz-space.js?v=20261012n',
+  '/cz-space.js?v=20261215n',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261215c3',
+  '/cz.css?v=20261219r1',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261215c3',
-  '/cz-app.js?v=20261215b1',
-  '/cz-home.js?v=20261215f1',
+  '/cz-reader.css?v=20261219r1',
+  '/cz-app.js?v=20261219cmt2',
+  '/cz-home.js?v=20261219h1',
   '/cz-sched.js?v=20261206s1',
-  '/cz-story.js?v=20261215b1',
-  '/cz-people.js?v=20261215p1',
+  '/cz-story.js?v=20261219reader7',
+  '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
   '/cz-config.js?v=20261012n',
   /* 03/12/2026: trang chủ rơi về bản TĨNH khi Worker lỗi (/api/registry hỏng,
@@ -149,9 +173,8 @@ var PRECACHE = [
   /* bộ tính năng tương tác — giữ trong shell để đọc offline vẫn có
      vòng bốc bài. (cz-react.js đã bỏ khỏi PRECACHE: khối cảm xúc gỡ từ r90,
      không trang nào nạp tệp đó nữa ⇒ precache chỉ tốn 17 kB mỗi lần cài) */
-  '/cz-dice.js?v=20261121r131',
   /* 2026-10-29: hero banner dùng chung (component của khối “Nổi bật hôm nay”) */
-  '/cz-hero.js?v=20261029perf1',
+  '/cz-hero.js?v=20261215tactile6',
   /* vòng 16: trang Chuyển thể Series (nút Xem thêm) + script dựng trang đó */
   '/chuyen-the',
   '/cz-series.js?v=20261121r131',
@@ -200,7 +223,7 @@ function isApiWrite(path) {
     path === '/api/registry' || path === '/api/stats' || path === '/api/schedule' ||
     path.indexOf('/api/stats/') === 0 || path.indexOf('/api/admin/') === 0 || path.indexOf('/api/auth/') === 0 ||
     path === '/api/seed' || path === '/api/sync' || path === '/api/import' || path === '/api/recount' ||
-    path === '/api/community/reactions' || path === '/api/community/brick';
+    path === '/api/community/reactions' || path === '/api/community/brick' || path.indexOf('/api/membership/') === 0;
 }
 
 self.addEventListener('install', function (e) {
@@ -326,6 +349,8 @@ var NET_WAIT_MS = 3500;
 function netAndStore(req, cacheName) {
   return fetch(req).then(function (res) {
     if (res && res.ok) {
+      var cc=String(res.headers.get('cache-control')||'').toLowerCase();
+      if(cc.indexOf('no-store')>=0||cc.indexOf('private')>=0){caches.open(cacheName).then(function(cache){cache.delete(req).catch(function(){})});return res;}
       try {
         var copy = res.clone();
         var h = new Headers(copy.headers);
@@ -550,7 +575,7 @@ self.addEventListener('fetch', function (e) {
      ssochuz-api: sau khi chủ web đổi mật mã, bản đầy đủ vẫn nằm trong Cache
      Storage của máy; offline lại đọc được nội dung không cần token. Worker nay
      cũng trả cache-control: private, no-store cho các phản hồi này. */
-  if (url.searchParams.has('token')) { e.respondWith(fetch(req, { cache: 'no-store' })); return; }
+  if (url.searchParams.has('token') || url.pathname.indexOf('/api/membership/') === 0) { e.respondWith(fetch(req, { cache: 'no-store' })); return; }
 
   if (req.cache === 'no-store') {
     var keyed = !!(req.headers && (req.headers.has('authorization') || req.headers.has('x-admin-key')));

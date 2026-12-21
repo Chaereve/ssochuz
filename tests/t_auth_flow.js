@@ -196,4 +196,6 @@ function ok(name, cond, extra) { if (!cond) { console.error('LỖI:', name, extr
   }
 
   console.log(JSON.stringify({ dat: pass.length, errors0: [] }, null, 2));
+  /* jsdom leaves Supabase/auth timers referenced after every assertion has completed. Close the test process explicitly so the sequential suite does not spend its per-child 180s timeout here. */
+  process.exit(0);
 })().catch((e) => { console.error('FAIL:', e && (e.stack || e.message)); process.exit(1); });

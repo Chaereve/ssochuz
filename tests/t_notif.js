@@ -50,7 +50,7 @@ function supabaseStub(w) {
   ok(item && item.textContent.includes(n.title), 'panel phai liet ke ten truyen');
   /* số chương mới giờ nằm ở chip “+2” cuối dòng, đầu mục chỉ ghi tổng */
   ok(item && item.querySelector('.nnum') && item.querySelector('.nnum').textContent === '+2', 'panel phai ghi so chuong moi (chip +2)');
-  ok(menu.querySelector('.nhead span') && /2 chương/.test(menu.querySelector('.nhead span').textContent), 'dau muc panel phai ghi tong so chuong moi');
+  ok(menu.querySelector('.nhead span') && /2 mới/.test(menu.querySelector('.nhead span').textContent), 'dau muc panel phai hien tong so tin moi');
   ok(item && item.getAttribute('href') === CZ.storyURL(slug), 'bam item phai sang trang truyen (thay: ' + (item && item.getAttribute('href')) + ')');
   /* bấm ra ngoài → đóng; mở lại + Esc → đóng */
   doc.body.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }));
@@ -61,15 +61,32 @@ function supabaseStub(w) {
   doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await wait(60);
   ok(!menu.classList.contains('on'), 'bam Esc phai dong panel');
-  /* mở truyện → tắt số */
-  CZ.markFollowSeen(slug);
-  await wait(60);
-  ok(dot.hasAttribute('hidden'), 'mo truyen (markFollowSeen) thi badge phai tat');
+  /* bulk action uses the existing per-story seen markers and updates the bell badge */
+  btn.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }));
+  await wait(50);
+  const markAll = menu.querySelector('.nmarkall');
+  ok(markAll, 'panel phai co nut danh dau da doc khi co tin');
+  if (markAll) markAll.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }));
+  await wait(80);
+  ok(dot.hasAttribute('hidden'), 'danh dau da doc phai tat badge chuong');
   btn.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true }));
   await wait(60);
   ok(/Chưa có chương mới/.test(menu.textContent), 'het tin thi panel phai bao "Chua co chuong moi"');
 
-  /* ---------- modal push giao diện mới ---------- */
+  /* Dedicated port 8001 preview uses isolated demo data, never real follows. */
+  const demo = page('index.html', { url: 'https://8001-preview.e2b.app/', fetch: () => Promise.reject(Error('demo must not fetch')) });
+  await wait(400);
+  const db = demo.doc.querySelector('#czNotifBtn'), dm = demo.doc.querySelector('#czNotifMenu');
+  ok(demo.doc.documentElement.getAttribute('data-notif-demo') === 'true', 'preview port 8001 phai bat nhan demo');
+  ok(demo.win.CZ_NOTIF_DEMO && demo.win.CZ_NOTIF_DEMO.length === 3, 'demo phai co 3 item gia lap');
+  db.dispatchEvent(new demo.win.MouseEvent('click', { bubbles: true, cancelable: true }));
+  await wait(50);
+  ok(dm.querySelectorAll('[data-notif-slug]').length === 3 && /5 mới/.test(dm.textContent), 'chuong demo phai hien 3 truyen va 5 tin moi');
+  const demoMark = dm.querySelector('.nmarkall'); if (demoMark) demoMark.dispatchEvent(new demo.win.MouseEvent('click', { bubbles: true, cancelable: true }));
+  await wait(40);
+  ok(/Chưa có chương mới/.test(dm.textContent), 'demo danh dau da doc phai chuyen sang empty state');
+
+  /* ---------- non-blocking push permission card ---------- */
   const r = page('index.html', {
     fetch: dataFetch(),
     setup: (w) => {
@@ -86,11 +103,11 @@ function supabaseStub(w) {
   out.errors1 = r.errors.slice(0, 5);
   r.win.CZ.followPushHook(true);
   await wait(200);
-  const m = r.doc.querySelector('#czPush.on');
-  ok(m, 'followPushHook phai mo modal push');
-  ok(m && m.querySelector('.pushbox .pushic svg'), 'modal push phai co icon chuong .pushic');
-  ok(m && m.querySelectorAll('.pushbox li').length === 3, 'modal push phai liet ke 3 loi ich');
-  ok(m && m.querySelector('#pushOk'), 'modal push phai co nut #pushOk');
+  const m = r.doc.querySelector('#czPushPrompt');
+  ok(m, 'followPushHook phai hien the push khong chan trang');
+  ok(m && m.querySelector('.push-prompt-icon svg'), 'the push phai co icon chuong');
+  ok(m && m.querySelector('.push-enable'), 'the push phai co nut bat');
+  ok(m && m.querySelector('.push-later'), 'the push phai co nut de sau');
   out.errors2 = bad;
   console.log(JSON.stringify(out, null, 1));
   process.exit(0);

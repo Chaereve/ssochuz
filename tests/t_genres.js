@@ -494,7 +494,7 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
      tệp JS mà HTML gọi KHÔNG kèm ?v= phải có luật no-cache. */
   {
     const hd = read('_headers');
-    const napTran = ['cz-genres.js', 'cz-sched.js', 'cz-series.js', 'cz-dice.js'];
+    const napTran = ['cz-genres.js', 'cz-sched.js', 'cz-series.js'];
     const thieu = napTran.filter((f) => !new RegExp('^/' + f.replace('.', '\\.') + '\\n\\s+Cache-Control: no-cache', 'm').test(hd));
     ok(thieu.length === 0, '_headers thiếu no-cache cho tệp JS nạp không kèm ?v= — người đọc sẽ chạy bản cũ sau khi sửa: ' + thieu.join(', '), thieu);
     /* Trang CÓ tồn tại ?v= (đúng: nó khoá bản mới cho sw.js/precache). Nhưng khi

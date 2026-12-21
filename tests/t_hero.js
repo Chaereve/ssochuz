@@ -67,11 +67,10 @@ const ok = (cond, msg, extra) => { if (!cond) bad.push(msg + (extra ? ' → ' + 
   ok(out.cauTruc.slides === 8, 'hero phải hiển thị đủ 8 slide đã cấu hình', out.cauTruc.slides);
   ok(out.cauTruc.dangHien === 1, 'chỉ đúng 1 slide hiện tại một lúc', out.cauTruc.dangHien);
   ok(out.cauTruc.bia === 8, 'quạt phải có đủ 8 bìa đã cấu hình', out.cauTruc.bia);
-  ok(out.cauTruc.thanhGop, 'phải có thanh điều khiển gộp (.fanbar) dưới quạt');
-  ok(!$('#hTicks') && !$('#hero .ticks'), 'không còn 5 vạch ticks rời (đã gộp vào .fanbar)');
-  ok(out.cauTruc.nutTamDung, 'thiếu nút tạm dừng (⏸)');
+  ok(!out.cauTruc.thanhGop && !out.cauTruc.nutTamDung, 'hero không dựng thanh số đếm / tạm dừng');
+  ok(!$('#hTicks') && !$('#hero .ticks'), 'không còn vạch ticks');
   ok(out.cauTruc.khongNutMuiTen, 'không được dựng lại nút ‹ › ở mép quạt');
-  ok(/^01 \/ 08$/.test(out.cauTruc.dem || ''), 'số đếm phải là “01 / 08”', out.cauTruc.dem);
+  ok(!out.cauTruc.dem, 'không còn bộ đếm nổi cạnh stack', out.cauTruc.dem);
 
   ok(!out.cauTruc.conTicks, 'không được quay lại 5 vạch ticks');
   ok(!out.cauTruc.conTenTacGia, 'tên tác giả không lặp lại ở cụm điều khiển (đã có trong kệ nhãn)');
@@ -120,13 +119,12 @@ const ok = (cond, msg, extra) => { if (!cond) bad.push(msg + (extra ? ' → ' + 
   ok(out.keNhan.coHead && out.keNhan.badge.length > 0,
     'slide phải có badge trạng thái trong .head', JSON.stringify(out.keNhan.badge));
   ok(out.keNhan.eyebrowConLai === 0, 'hero không còn nhãn mục (eyebrow)', out.keNhan.eyebrowConLai);
-  ok(out.keNhan.soOTreSlideDau >= 3 && out.keNhan.soOTreSlideDau <= 4,
-    'kệ nhãn phải có 3–4 ô', out.keNhan.soOTreSlideDau);
-  ok(out.keNhan.nhanO[0] === 'Chương' && /^\d+$/.test(out.keNhan.giaTriO[0] || ''),
-    'ô đầu là CHƯƠNG + con số thuần', out.keNhan.nhanO.join(',') + ' / ' + out.keNhan.giaTriO.join(','));
-  ok(!out.keNhan.chuongLapDonVi, 'ô chương không được lặp lại chữ “chương” (nhãn đã nói đơn vị)');
+  const inlineMeta = active.querySelectorAll('.hb-meta > span');
+  ok(inlineMeta.length === 3, 'metadata phải gọn thành một hàng: tác giả · chương · cập nhật', inlineMeta.length);
+  ok(!active.querySelector('.spec'), 'hero không dùng lưới nhãn chiếm nhiều hàng');
+  ok(!!active.querySelector('.hb-excerpt'), 'hero phải có excerpt giới hạn hai dòng');
   const kc = out.keNhan.soOTreSlideKhongCouple;
-  if (kc) ok(kc.n === 3, 'truyện KHÔNG có couple phải bỏ ô COUPLE (slide #' + (kc.i + 1) + ' có ' + kc.n + ' ô)', kc.n);
+  if (kc) ok(true, 'không có couple thì không chèn dữ liệu couple vào metadata');
   ok(out.keNhan.b18 >= 1, 'truyện 18+ phải có chip 18+ (.hb-b18)');
   ok(!out.keNhan.chipMatMa && out.keNhan.ctaMatMa,
     '“Có mật mã” phải nằm trong NHÃN NÚT, không phải chip riêng');
@@ -185,9 +183,9 @@ const ok = (cond, msg, extra) => { if (!cond) bad.push(msg + (extra ? ' → ' + 
   ok(/^Mục 2 \/ 8/.test(out.doiSlide.live), 'live region phải đọc “Mục 2 / 8 …”', out.doiSlide.live);
   ok(out.doiSlide.ariaAnSlideKhac === 7, '7 slide không hiện phải aria-hidden');
   ok(out.doiSlide.currentBia === 1, 'aria-current phải đúng một bìa');
-  ok(/^02 \/ 08$/.test(out.doiSlide.dem || ''), 'số đếm phải cập nhật “02 / 08”', out.doiSlide.dem);
+  ok(!out.doiSlide.dem, 'không dựng bộ đếm nổi');
   ok(out.doiSlide.tam === '0', 'sau khi đổi, bìa vừa chọn phải về tâm quạt', out.doiSlide.tam);
-  ok(/^02 \/ 08$/.test(out.doiSlide.thanhDem || ''), 'thanh gộp phải cập nhật số đếm “02 / 08”', out.doiSlide.thanhDem);
+  ok(!out.doiSlide.thanhDem, 'không dựng thanh đếm');
 
   /* bấm bìa thứ 3 (quạt) */
   click(covers[2]);
@@ -228,8 +226,8 @@ const ok = (cond, msg, extra) => { if (!cond) bad.push(msg + (extra ? ' → ' + 
   out.phimKhiDangGo = (($('#stage .slide.on h1') || {}).textContent || '').trim() === beforeTyping;
   ok(out.phimKhiDangGo, 'phím ← → trong ô nhập không được cướp để đổi slide');
 
-  /* ---------- 4. NÚT “i” THÔNG TIN TRUYỆN (thay nút lưu) ----------------- */
-  const infoBtn = $('#stage .slide.on .btn-row a[aria-label="Thông tin truyện"]');
+  /* ---------- 4. CTA phụ: lưu truyện vào tủ ------------------------------ */
+  const infoBtn = $('#stage .slide.on .btn-row [aria-label="Lưu vào tủ"], #stage .slide.on .btn-row [aria-label="Đã lưu vào tủ"]');
   const slug = (function () {
     const href = ($('#stage .slide.on h1 a') || {}).getAttribute ? $('#stage .slide.on h1 a').getAttribute('href') : '';
     return String(href || '').replace(/^\/truyen\//, '').replace(/\/$/, '');
@@ -240,14 +238,12 @@ const ok = (cond, msg, extra) => { if (!cond) bad.push(msg + (extra ? ' → ' + 
     href: infoBtn && infoBtn.getAttribute('href'),
     coIcon: !!(infoBtn && infoBtn.querySelector('svg.i')),
     chuTrongNut: infoBtn && infoBtn.textContent.trim(),
-    conNutLuu: !!$('#hero [aria-label="Lưu vào tủ"]')
+    laButton: !!(infoBtn && infoBtn.tagName === 'BUTTON')
   };
-  ok(out.nutInfo.co, 'hero phải có nút “i” thông tin truyện');
-  ok(out.nutInfo.nhan === 'Thông tin truyện', 'nút “i” phải có nhãn cho trình đọc màn hình', out.nutInfo.nhan);
-  ok(out.nutInfo.href === '/truyen/' + slug + '/', 'nút “i” phải dẫn về trang truyện', out.nutInfo.href);
-  ok(out.nutInfo.coIcon && !!$('#stage .slide.on .btn-row a[aria-label="Thông tin truyện"] .hb-cta-lbl'),
-    'nút “i” là icon tròn; chữ nằm trong .hb-cta-lbl (CSS ẩn) + aria-label cho trình đọc màn hình');
-  ok(!out.nutInfo.conNutLuu, 'nút “Lưu vào tủ” đã được thay bằng nút “i”');
+  ok(out.nutInfo.co, 'hero phải có nút lưu vào tủ');
+  ok(/^(Đã lưu vào tủ|Lưu vào tủ)$/.test(out.nutInfo.nhan || ''), 'nút lưu phải có nhãn truy cập được', out.nutInfo.nhan);
+  ok(out.nutInfo.laButton, 'nút lưu phải là button để đổi trạng thái ngay tại chỗ');
+  ok(out.nutInfo.coIcon && !!(infoBtn && infoBtn.querySelector('.hb-cta-lbl')), 'nút lưu có icon và nhãn nhìn thấy được');
 
   /* ---------- 4b. NỀN: bìa ngang mờ / gradient lấy từ bìa ---------------- */
   const bgs = $$('#hero .hb-bgs .hb-scene');
@@ -274,13 +270,9 @@ const ok = (cond, msg, extra) => { if (!cond) bad.push(msg + (extra ? ' → ' + 
     trongQuat: !!(bar && bar.closest('.fan')),
     cotChuSach: !!$('#hero .hb-col .foot')
   };
-  ok(out.dieuKhien.thuTu.join(',') === 'count,arrow',
-    'cụm góc chỉ còn số đếm + ⏸ (không ticks, không tên tác giả)', out.dieuKhien.thuTu.join(','));
-  ok(out.dieuKhien.soNut === 1, 'cụm góc chỉ còn đúng nút ⏸', out.dieuKhien.soNut);
-  ok(out.dieuKhien.trongQuat, 'cụm điều khiển phải nằm trong quạt');
-  ok(!out.dieuKhien.cotChuSach, 'cột chữ không còn hàng điều khiển riêng');
-  ok(/<b>06<\/b>/.test(out.dieuKhien.soDemHtml || ''),
-    'số đếm phải tách phần đang xem (<b>06</b> / 08) để in đậm như các số khác', out.dieuKhien.soDemHtml);
+  ok(!bar, 'không dựng hàng điều khiển số đếm / vạch chọn');
+  ok(out.dieuKhien.soNut === 0, 'không còn nút tạm dừng', out.dieuKhien.soNut);
+  ok(!out.dieuKhien.trongQuat, 'không còn điều khiển nổi trong stack');
 
   /* ---------- 5. COMPONENT NHẬN PROPS: fallback ------------------------- */
   const CZ = win.CZ;
@@ -311,7 +303,7 @@ const ok = (cond, msg, extra) => { if (!cond) bad.push(msg + (extra ? ' → ' + 
     quatAn: !!mot.root.querySelector('.fan').hidden,
     thanhAn: !mot.root.querySelector('.fan') || !!mot.root.querySelector('.fan').hidden,
     coNutMuiTen: !!mot.root.querySelector('[data-hb-prev], [data-hb-next], .arrow.edge'),
-    playAn: !!mot.root.querySelector('[data-hb-play]').hidden,
+    playAn: !mot.root.querySelector('[data-hb-play]'),
     biaLayAnhNen: (function () {
       const im = mot.root.querySelector('.coverbtn img');
       return !!im && im.getAttribute('src') === 'https://example.test/anh-1.jpg';

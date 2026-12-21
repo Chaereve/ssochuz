@@ -51,7 +51,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'src')).filter((x) => x.endsWith(
   }
 }
 /* mọi data-ic="X" trong HTML gốc (admin.html dùng hệ data-icon riêng — bỏ qua) */
-for (const f of ['index.html', 'truyen.html', 'my-space.html', 'profile.html', 'boc-bai.html', 'series.html']) {
+for (const f of ['index.html', 'truyen.html', 'my-space.html', 'profile.html', 'series.html']) {
   if (!fs.existsSync(path.join(ROOT, f))) continue;
   for (const m of read(f).matchAll(/data-ic="([a-zA-Z0-9-]+)"/g)) {
     if (!goi.has(m[1])) goi.set(m[1], f);

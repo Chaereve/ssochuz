@@ -469,6 +469,19 @@ function chFromLog(log) {
   if (!out.iconMoi.laTabler) out.errors.push('icon tim chưa dùng bộ Tabler local');
   if (!out.iconMoi.duIcon) out.errors.push('có icon cơ bản chưa đổi sang bộ mới');
 
+  /* ---10. Wake Lock (mục rà soát duyệt15/12/2026): giữ màn hình khi đọc ---
+     jsdom không có API nên chỉ khoá MÃ: phải request('screen') và nhả khi tab
+     ẩn. Runtime đã được page.errors bao phủ (guard feature-detect không ném). */
+  const wakeSrc = read('src/cz-story.js');
+  out.wakeLock = {
+    coRequest: /navigator\.wakeLock\.request\('screen'\)/.test(wakeSrc),
+    coNhaKhiAn: /visibilitychange/.test(wakeSrc) && /wakeLock\.release\(\)/.test(wakeSrc),
+    coBatLaiKhiThay: /visibilityState === 'visible'\) wakeAsk\(\)/.test(wakeSrc)
+  };
+  if (!out.wakeLock.coRequest) errors.push('Wake Lock: src/cz-story.js thiếu navigator.wakeLock.request(\'screen\')');
+  if (!out.wakeLock.coNhaKhiAn) errors.push('Wake Lock: phải nhả khi tab ẩn (visibilitychange → release)');
+  if (!out.wakeLock.coBatLaiKhiThay) errors.push('Wake Lock: tab thấy lại phải xin giữ màn hình lần nữa');
+
   out.errors = out.errors.concat(errors).slice(0, 6);
   console.log(JSON.stringify(out, null, 1));
   process.exit(0);

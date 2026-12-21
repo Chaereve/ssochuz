@@ -61,7 +61,7 @@ ok(/lb\.focus\(/.test(STORY) && /function lbClose\(\)/.test(STORY),
   'mở lightbox phải focus vào nó và đóng thì trả focus về chỗ mở (lbClose)');
 
 /* ---------- 3. phím tắt phải tự giới thiệu trên nút icon ---------- */
-['rdBack', 'rdToc', 'rdMark', 'rdFocus'].forEach((id) => {
+['rdBack', 'rdToc', 'rdMark'].forEach((id) => {
   const tag = (HTML.match(new RegExp('<button[^>]*id="' + id + '"[^>]*>')) || [''])[0];
   ok(/aria-keyshortcuts="/.test(tag),
     'nút icon #' + id + ' phải có aria-keyshortcuts: phím tắt hiện chỉ sống trong title, trình đọc màn hình không rao nó');
@@ -135,7 +135,7 @@ ok(/--rd-hi: #fff/.test(CSS) && /--rd-hero: #171210/.test(CSS) && /--rd-star: #f
     errors0,
     checked: 'đợt coi từng trang: ngăn kéo là modal thật (aria-modal + focus vào + bẫy Tab hai chiều + trả focus,'
       + ' không còn removeAttribute role), lightbox là hộp thoại có tabindex và trả focus,'
-      + ' bốn nút icon thanh đọc có aria-keyshortcuts, menu mobile hết <a href="#">,'
+      + ' ba nút icon thanh đọc còn phím tắt có aria-keyshortcuts, menu mobile hết <a href="#">,'
       + ' cz-reader.css hết mã màu literal (dồn vào token --rd-*, giữ nguyên giá trị)',
   };
   console.log(JSON.stringify(out, null, 1));

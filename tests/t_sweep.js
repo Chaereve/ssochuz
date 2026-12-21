@@ -76,7 +76,7 @@ async function sweep(label, p, opt = {}) {
   out.admin = await sweep('trang quản trị (không Worker)', admin, { max: 90 });
 
   const locked = page('truyen.html', {
-    url: 'https://ssochuz.pages.dev/truyen/my-boss/',
+    url: 'https://ssochuz.pages.dev/truyen/busaba-lac-loi-giua-em-trang/',
     fetch: dataFetch({ apiBase: 'https://cms.test' })
   });
   await wait(1100);

@@ -126,8 +126,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     progress: r2.win.localStorage.getItem('ssochuz-prog-lunar-secret')
   };
 
-  /* ---------- truyện 0 chương (“Sắp ra mắt”) ---------- */
-  const r3 = page('truyen.html', { url: 'https://ssochuz.pages.dev/truyen/my-boss/', fetch: dataFetch() });
+  /* ---------- truyện 0 chương (“Sắp ra mắt”) ----------
+     15/12/2026: slug `my-boss` đã biến mất khỏi data/registry (chỉ còn
+     buy-my-boss, my-boss-i-love-you) — trỏ vào truyện0 chương CÓ THẬT để
+     phép kiểm “Sắp ra mắt” lại đo đúng sản phẩm, không đo trang Không tìm thấy. */
+  const r3 = page('truyen.html', { url: 'https://ssochuz.pages.dev/truyen/busaba-lac-loi-giua-em-trang/', fetch: dataFetch() });
   await wait(1400);
   /* chỉ lấy chữ NGƯỜI ĐỌC THẤY: bỏ nội dung <script>/<style> (mã nguồn nhúng trong trang) */
   const body3 = (() => {
@@ -157,6 +160,21 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   if (!out.locked.saysSoon) out.errors0.push('bộ “Sắp ra mắt” không còn nhãn trạng thái nào trên trang truyện');
   r3.win.location.hash = '#chuong-1'; await wait(250);
   out.lockedAfterHash = r3.doc.body.classList.contains('reading');
+
+  /* ---------- slug không tồn tại: phải hiện “Không tìm thấy” và bấm tab
+     Bình luận không được ném TypeError (N = null ở nhánh showError) ---------- */
+  const rNF = page('truyen.html', { url: 'https://ssochuz.pages.dev/truyen/khong-ton-tai-nhe/', fetch: dataFetch() });
+  await wait(1400);
+  rNF.doc.dispatchEvent(new rNF.win.KeyboardEvent('keydown', { key: '3', bubbles: true }));
+  await wait(300);
+  out.notFound = {
+    h1: (rNF.doc.querySelector('#shero h1') || {}).textContent || '',
+    loi: rNF.errors.slice(0, 3)
+  };
+  if (!/Không tìm thấy/.test(out.notFound.h1))
+    out.errors0.push('slug lạ phải hiện trạng thái “Không tìm thấy truyện” (thấy: ' + out.notFound.h1 + ')');
+  if (out.notFound.loi.length)
+    out.errors0.push('trang không tìm thấy ném lỗi JS khi bấm tab Bình luận: ' + out.notFound.loi.join(' | '));
 
   
   /* ---------- link cũ /reader?slug=…&ch=… vẫn mở đúng chương ---------- */

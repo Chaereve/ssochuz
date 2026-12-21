@@ -68,7 +68,7 @@ const SERIES = strip(read('src/cz-series.js'));
 const SPACE = strip(read('src/cz-space.js'));
 
 const LIVE = ['index.html', 'truyen.html', 'chuyen-the.html', 'my-space.html', 'profile.html',
-  '404.html', 'tac-gia/index.html', 'couple/index.html', 'boc-bai/index.html', 'the-loai/index.html'];
+  '404.html', 'tac-gia/index.html', 'couple/index.html', 'the-loai/index.html'];
 
 /* ---------- 1. một helper khung chờ dùng chung ---------- */
 ok(/function skel\(n, cls\)/.test(APP), 'cz-app.js phải có function skel(n, cls) dùng chung');
@@ -225,27 +225,23 @@ ok(/@media \(prefers-reduced-motion: reduce\) \{\s*\.skel::before, \.skcard \.sk
     ok(d.querySelectorAll('#grid .card').length > 0, 'trang chủ: dữ liệu về phải vẽ thẻ thật vào #grid');
     ok(!!d.querySelector('#resumeSk') && d.querySelector('#resumeSk').hidden,
       'trang chủ: hết chờ thì #resumeSk phải ẩn');
-    ok(!d.querySelector('#starterBox').hidden || !d.querySelector('#resumeSec').hidden,
-      'trang chủ: sau khi quyết định phải có starter hoặc ray Đọc tiếp hiển thị');
+    ok(!!d.querySelector('#doc-tiep').hidden,
+      'trang chủ: lịch sử đọc và khối Đọc tiếp không còn hiển thị trên trang chủ');
     ok(p.errors.length === 0,
       'trang chủ không được ném lỗi JS (đợt này từng chết vì `var card = one;` tham chiếu biến của hàm khác) — thấy: '
       + p.errors.slice(0, 2).join(' | '));
   }
 
   /* ---------- 6e. mọi trang công khai còn lại phải chạy không lỗi ---------- */
-  for (const [file, url] of [['truyen.html', '/truyen.html'], ['boc-bai/index.html', '/boc-bai/'], ['404.html', '/khong-ton-tai']]) {
+  for (const [file, url] of [['truyen.html', '/truyen.html'], ['404.html', '/khong-ton-tai']]) {
     const p = mo(file, url);
     await wait(1800);
     ok(p.errors.length === 0, file + ' không được ném lỗi JS — thấy: ' + p.errors.slice(0, 2).join(' | '));
-    if (file === 'boc-bai/index.html') {
-      ok(/Đang chuẩn bị bộ bài/.test(p.win.document.querySelector('#dcBody').textContent || ''),
-        'boc-bai: hộp bài phải có câu báo tải tĩnh trong lúc chờ registry');
-    }
   }
 
   console.log(JSON.stringify({
     errors: loi,
-    checked: 'CZ.skel() dùng chung (3 trang gọi, không dán chuỗi); 0 cỡ chữ lửng trong cz.css/cz-reader.css/9 trang công khai (chỉ giữ --fs-kick 10.5px); khung chờ lưới người khớp 44/66×66px qua data-kind; statusBlock(load) chạy trước await CZ.registry(); nền khung chờ --surf3 + pha token đọc; 9 trang công khai chạy 0 lỗi JS khi fetch chậm'
+    checked: 'CZ.skel() dùng chung (3 trang gọi, không dán chuỗi); 0 cỡ chữ lửng trong cz.css/cz-reader.css/9 trang công khai (chỉ giữ --fs-kick 10.5px); khung chờ lưới người khớp 44/66×66px qua data-kind; statusBlock(load) chạy trước await CZ.registry(); nền khung chờ --surf3 + pha token đọc; 8 trang công khai chạy 0 lỗi JS khi fetch chậm'
   }, null, 1));
   process.exit(loi ? 1 : 0);
 })().catch((e) => { console.error('✗ lỗi chạy jsdom: ' + (e && e.stack)); process.exit(1); });

@@ -22,6 +22,22 @@ const api=(path,opt={})=>{
  await wait(500);const $=s=>p.doc.querySelector(s);
  assert.equal($('#spaceGuest').hidden,true);assert.equal($('#cloudShelves').hidden,false);
  assert.equal(p.doc.querySelectorAll('.space-history-row').length,1);
+ assert.ok($('#spaceContinue .space-continue-card'),'Tổng quan phải dựng thẻ đọc tiếp từ tiến độ đã lưu');
+ assert.ok($('#spaceContinue').textContent.includes(reg.lib[0].title),'Thẻ đọc tiếp phải hiện đúng truyện gần đây');
+ assert.equal(p.doc.querySelectorAll('#spaceOverviewStats>div').length,3,'Tổng quan có ba chỉ số đọc nhanh');
+
+ /* Tìm trong lịch sử (mục rà soát duyệt15/12/2026): gõ tên phải giữ dòng,
+    gõ tên lạ phải ẩn hết và hiện dòng báo; không dấu vẫn khớp. */
+ const hq=$('#histQ');
+ assert.ok(hq&&hq.getAttribute('aria-label'),'ô tìm lịch sử phải có và có aria-label');
+ const title=($('.space-history-row b')||{}).textContent||'';
+ hq.value=title.slice(0,3);hq.dispatchEvent(new p.win.Event('input',{bubbles:true}));
+ assert.equal(p.doc.querySelectorAll('.space-history-row:not([hidden])').length,1,'gõ đúng tên phải giữ dòng lịch sử');
+ hq.value='zzz-khong-co-truyen-nay';hq.dispatchEvent(new p.win.Event('input',{bubbles:true}));
+ assert.equal(p.doc.querySelectorAll('.space-history-row:not([hidden])').length,0,'gõ tên lạ phải ẩn hết dòng');
+ assert.equal($('#histEmpty').hidden,false,'không khớp phải hiện dòng báo “Không có truyện nào khớp”');
+ hq.value='';hq.dispatchEvent(new p.win.Event('input',{bubbles:true}));
+ assert.equal(p.doc.querySelectorAll('.space-history-row:not([hidden])').length,1,'xoá ô tìm phải hiện lại hết');
  $('#profileName').value='Alice <b>reader</b>';$('#profileBio').value='A quiet shelf.\n<script>bad()</script>';
  await $('#profileForm').onsubmit({preventDefault(){}});
  assert.equal(store.profile.name,'Alice <b>reader</b>');assert.equal($('#spaceHero script'),null);assert.ok($('#spaceHero').textContent.includes('<b>reader</b>'));

@@ -37,6 +37,7 @@ assert.equal(r.res.status, 200);
 assert.equal(r.data.profile.name, 'Secret Auth Name', 'Không gian mới lấy tên từ tài khoản đã xác thực');
 assert.equal(r.data.profile.avatar, gpic, 'Ảnh Google (https) được nhận làm ảnh đại diện');
 assert.equal(r.data.profile.avatarOff, false);
+assert.equal(r.data.profile.badgeVisible, true, 'Huy hiệu bật mặc định ở hồ sơ mới');
 const carolAgain = await callTok('/api/me/space', 'GET', carol);
 assert.deepEqual(carolAgain.data.profile, r.data.profile, 'Gieo danh tính chỉ một lần, GET sau vẫn y nguyên');
 assert.equal(carolAgain.data.version, 0, 'Gieo danh tính không làm tăng version (chưa phải người dùng tự sửa)');
@@ -59,8 +60,12 @@ r = await callTok('/api/me/space', 'PUT', carol, { version: 2, profile: { name: 
 assert.equal(r.res.status, 200);
 assert.equal(r.data.profile.avatar, '', 'Khách cũ chỉ gửi tên: giữ nguyên quyết định về ảnh');
 assert.equal(r.data.profile.avatarOff, true);
+r = await callTok('/api/me/space', 'PUT', carol, { version: 3, profile: { name: 'Carol', bio: 'thích truyện dài', avatar: '', avatarOff: true, badgeVisible: false } });
+assert.equal(r.res.status, 200);
+assert.equal(r.data.profile.badgeVisible, false, 'Lựa chọn ẩn huy hiệu được lưu trong hồ sơ riêng');
 const pubCarol = await call('/api/profiles/' + (await profileId('carol')));
 assert.equal(pubCarol.data.profile.name, 'Carol');
+assert.equal(pubCarol.data.profile.badgeVisible, false, 'Hồ sơ công khai nhận tùy chọn hiển thị huy hiệu');
 
 // Rating ownership and withdrawal through the real worker.
 r=await call('/api/rate','POST',{slug:'third-person',rating:5,vid:'alice-device'},'alice');assert.equal(r.data.ratingCount,1);

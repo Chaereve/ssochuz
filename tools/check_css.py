@@ -21,7 +21,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # 2026-11-26: trước đây chỉ soi 3 trang (index/truyen/admin) + 4 script và gộp
 # chung CSS công khai với CSS admin, nên vừa bỏ sót trang vừa ngập báo nhầm:
 # lớp ma như .brand/.mark sống sót nhiều năm vì trang dùng nó (my-space, profile,
-# chuyen-the, 404, /boc-bai/, /couple/, /tac-gia/) không nằm trong danh sách,
+# chuyen-the, 404, /couple/, /tac-gia/) không nằm trong danh sách,
 # còn lớp của admin.css thì bị đếm vào "chưa định nghĩa" của cz.css.
 # Nay: liệt kê ĐỦ nơi nạp (đọc bản đã build ở thư mục gốc, cùng chỗ với cz.css),
 # tách hai bảng, và mỗi bảng chỉ báo "chưa định nghĩa" khi KHÔNG tệp CSS nào
@@ -30,7 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # nội tuyến riêng, đưa vào sẽ làm ngập cả hai danh sách.
 PUBLIC_PAGES = [
     'index.html', 'truyen.html', 'my-space.html', 'profile.html', 'chuyen-the.html',
-    '404.html', 'boc-bai/index.html', 'couple/index.html', 'tac-gia/index.html',
+    '404.html', 'couple/index.html', 'tac-gia/index.html',
     # 11/12/2026: trang thể loại (mục lục + một thể loại) cũng là trang công khai,
     # nhưng vỏ của nó do build_og sinh ra nên trước đây không nằm trong danh sách
     # ⇒ mọi lớp .genres/.gindex/.gtile/.gh-* bị báo “không ai dùng” (báo nhầm,
@@ -39,13 +39,13 @@ PUBLIC_PAGES = [
 ]
 PUBLIC_JS = [
     'cz-app.js', 'cz-home.js', 'cz-hero.js', 'cz-story.js', 'cz-space.js',
-    'cz-personal.js', 'cz-people.js', 'cz-dice.js', 'cz-auth.js',
+    'cz-personal.js', 'cz-people.js', 'cz-auth.js',
     'cz-stickers.js', 'cz-series.js', 'cz-config.js',
     # cz-react.js đã XOÁ khỏi kho ngày 01/12/2026 (khối cảm xúc gỡ từ r89e/r90,
     # không trang nào nạp, tests/t_react.js khoá điều đó) — không còn gì để soi.
     # Trước đó tệp này CỐ Ý không nằm ở đây: đưa vào sẽ báo 14 lớp .rx-*/.pop-* "chưa định
     # nghĩa" trong khi chúng là mã chết của tính năng đã tháo — nhiễu khiến người
-    # ta bỏ qua cả bảng. cz-dice.js thì vẫn được /boc-bai/ nạp thật.
+    # ta bỏ qua cả bảng. cz-dice.js đã xoá 15/12/2026 (chủ bắn bỏ bốc bài).
 ]
 # cz.css vẫn là stylesheet của bàn biên tập CŨ (tests/fixtures/admin-legacy.html
 # nạp /cz.css + /admin.css + /admin.js), nên lớp admin trong cz.css không phải rác.

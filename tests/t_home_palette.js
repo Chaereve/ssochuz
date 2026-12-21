@@ -6,7 +6,7 @@
       về ⇒ mạng chậm là một dải trống cao clamp(380px,42vh,480px) trên đầu trang,
       trong khi bốn khối dưới (Mới cập nhật / Đáng xem / Ranking / Lịch) đã có
       khung chờ từ §1.28. Nay homeSkel() vẽ `.hsk-hero` đúng HÌNH DẠNG banner thật
-      (cột chữ | quạt 5 bìa), và số đo phải KHỚP `.hero .hb-grid` — lệch là có cú
+      (cột chữ | quạt 3 bìa), và số đo phải KHỚP `.hero .hb-grid` — lệch là có cú
       nhảy bố cục lúc nội dung thật thế chỗ, tức chữa một bệnh bằng một bệnh khác.
 
    2. BẢNG TÌM MỞ RA LÀ CÓ VIỆC LÀM NGAY (pattern cmdk — pacocoursey, MIT).
@@ -108,13 +108,14 @@ ok(/role="group"/.test(APP) && /aria-label="' \+ esc\(label\)/.test(APP),
   'mỗi nhóm trong listbox phải là role="group" có aria-label');
 
 /* ================= 3. NÚT THANH ĐỌC ================= */
-['rdBack', 'rdToc', 'rdMark', 'rdSet', 'rdFocus'].forEach((id) => {
+['rdBack', 'rdToc', 'rdMark', 'rdSet'].forEach((id) => {
   const m = TRUYEN.match(new RegExp('<button[^>]*id="' + id + '"[^>]*>'));
   ok(!!m, 'truyen.html phải còn nút #' + id);
   ok(m && /aria-label="[^"]+"/.test(m[0]), '#' + id + ' phải có aria-label — title chỉ là tooltip, không phải tên truy cập đáng tin');
   ok(m && !/aria-label="[^"]*\((Esc|L|B|F)\)/.test(m[0]),
     'aria-label của #' + id + ' không được kèm phím tắt "(B)" — phím tắt đã khai ở aria-keyshortcuts, đọc trùng là nhiễu');
 });
+ok(!/id="rdFocus"|\b#rdFocus\b/.test(TRUYEN + STORY), 'đã bỏ nút và chế độ focus theo yêu cầu người dùng');
 ok(/rdMark'\)\.setAttribute\('aria-label'/.test(STORY),
   'rdMark phải đổi aria-label theo trạng thái (Đánh dấu ↔ Bỏ đánh dấu) — title đổi mà tên đọc lên thì không');
 
@@ -137,7 +138,7 @@ ok(/<label class="fl" for="shelfDescription">/.test(read('my-space.html')),
   const hero = p1.doc.getElementById('hero');
   ok(hero.childElementCount > 0, 'mạng chậm: #hero không được là mảng trống — phải có khung chờ ngay từ đầu');
   ok(!!hero.querySelector('.hsk-hero'), 'mạng chậm: #hero phải chứa .hsk-hero');
-  ok(hero.querySelectorAll('.hsk-hcover').length === 5, 'khung chờ hero phải có 5 bìa như quạt thật — thấy ' + hero.querySelectorAll('.hsk-hcover').length);
+  ok(hero.querySelectorAll('.hsk-hcover').length === 3, 'khung chờ hero phải có 3 bìa như hero thật — thấy ' + hero.querySelectorAll('.hsk-hcover').length);
   ok(p1.doc.getElementById('newRail').innerHTML.length > 0, 'bốn khối kia vẫn phải có skeleton (không được phá §1.28)');
 
   /* --- B. dữ liệu về: khung chờ bị banner thật thế chỗ, không kẹt --- */
@@ -195,7 +196,7 @@ ok(/<label class="fl" for="shelfDescription">/.test(read('my-space.html')),
 
   console.log(JSON.stringify({
     errors: loi,
-    checked: 'hero skeleton khớp số đo .hb-grid (5 thuộc tính + mobile 1 cột); palette ba nhóm kiểu cmdk + chip điền cụm + Xoá + Enter lưu cụm + phím ↓ theo jumpOpts; 5 nút thanh đọc có aria-label sạch; scanner xét TEXTAREA/SELECT'
+    checked: 'hero skeleton khớp số đo .hb-grid (3 bìa + mobile 1 cột); palette ba nhóm kiểu cmdk + chip điền cụm + Xoá + Enter lưu cụm + phím ↓ theo jumpOpts; 5 nút thanh đọc có aria-label sạch; scanner xét TEXTAREA/SELECT'
   }, null, 1));
   process.exit(loi ? 1 : 0);
 })().catch((e) => { console.error('✗ lỗi chạy jsdom: ' + (e && e.message)); process.exit(1); });

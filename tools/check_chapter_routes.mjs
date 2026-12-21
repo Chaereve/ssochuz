@@ -83,16 +83,28 @@ for (const f of picks) {
   }
   if (JSON.stringify(toc.body).includes('<div')) errors.push(slug + ': /toc có kèm cả nội dung chương (đáng lẽ chỉ tên)');
 
-  /* thử chương giữa, chương cuối và chương đầu */
-  const mids = [...new Set([1, Math.ceil(book.chapters.length / 2), book.chapters.length])];
+  /* thử chương đầu/giữa/cuối và xét đúng luật membership cho từng loại */
+  const classify=(c)=>{const explicit=String(c?.chapter_type||'').toLowerCase();if(['prologue','extra','main'].includes(explicit))return explicit;const t=String(c?.t||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();if(/loi mo dau|mo dau|prologue|mo man|van an|gioi thieu/.test(t))return 'prologue';if(/ngoai truyen|phien ngoai|extra|special|bonus/.test(t))return 'extra';return 'main'};
+  const mainList=book.chapters.map((c,i)=>({c,i})).filter(x=>classify(x.c)==='main');
+  const freeLimit=mainList.length<=2?mainList.length:Math.max(2,Math.floor(mainList.length/3));
+  const mids=[...new Set([1,Math.ceil(book.chapters.length/2),book.chapters.length])];
   let worst = 0;
   for (const n of mids) {
     const ch = await call('/api/book/' + slug + '/chapter/' + n);
     if (ch.status !== 200) { errors.push(slug + ' #' + n + ': /chapter trả ' + ch.status); continue; }
-    const src = book.chapters[n - 1];
-    if (String((ch.body.chapter || {}).html) !== String((src && src.html) || '')) errors.push(slug + ' #' + n + ': nội dung KHÔNG khớp chương ' + n + ' trong file');
-    if (String((ch.body.chapter || {}).t) !== String((src && src.t) || '').trim()) errors.push(slug + ' #' + n + ': tên chương KHÔNG khớp (' + JSON.stringify((ch.body.chapter || {}).t) + ' ≠ ' + JSON.stringify(String(src.t).trim()) + ')');
-    worst = Math.max(worst, Buffer.byteLength(ch.text));
+    const src=book.chapters[n-1], kind=classify(src), pos=kind==='main'?mainList.findIndex(x=>x.i===n-1)+1:0;
+    const locked=kind==='extra'||(kind==='main'&&pos>freeLimit);
+    if(locked){
+      const html=String((ch.body.chapter||{}).html||''), paragraphs=(html.match(/<p\b[^>]*>[\s\S]*?<\/p>/gi)||[]).length;
+      if(!ch.body.locked||paragraphs>3)errors.push(slug+' #'+n+': chương VIP không bị giới hạn preview <=3 p');
+      if(!/private,\s*no-store/i.test(ch.headers.get('cache-control')||''))errors.push(slug+' #'+n+': chương khóa thiếu private, no-store');
+      if(String((src&&src.html)||'').length>html.length&&html===String(src.html||''))errors.push(slug+' #'+n+': lộ toàn văn chương VIP');
+    }else{
+      if(String((ch.body.chapter||{}).html)!==String((src&&src.html)||''))errors.push(slug+' #'+n+': nội dung miễn phí không khớp');
+      if(!/public/i.test(ch.headers.get('cache-control')||''))errors.push(slug+' #'+n+': chương miễn phí mất edge cache');
+    }
+    if(String((ch.body.chapter||{}).t)!==String((src&&src.t)||'').trim())errors.push(slug+' #'+n+': tên chương không khớp');
+    worst=Math.max(worst,Buffer.byteLength(ch.text));
   }
   if (worst / fullBytes > 0.15) errors.push(slug + ': mở 1 chương tốn ' + (worst / fullBytes * 100).toFixed(1) + '% cả bộ (đáng lẽ < 15 %)');
   rows.push({

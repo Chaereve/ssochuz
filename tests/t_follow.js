@@ -65,13 +65,12 @@ function supabaseStub(w) {
         { storyId: story.slug, lastSeenChapterIndex: 0, createdAt: stamp, lastSeenAt: stamp },
         { storyId: followOnly.slug, lastSeenChapterIndex: 0, createdAt: stamp, lastSeenAt: stamp },
       ]));
-      w.localStorage.setItem('ssochuz:dice:options:v1', JSON.stringify({ run: true, done: true, adult: true, genre: '' }));
     },
   });
   await wait(1300);
   const { win, doc } = home;
   const resume = doc.querySelector('#resumeSec');
-  ok(resume && !resume.hidden, 'trang chủ phải có khối Đọc tiếp');
+  ok(resume && doc.querySelector('#doc-tiep').hidden, 'trang chủ không hiển thị lịch sử đọc/khối Đọc tiếp');
   ok(!doc.querySelector('#followUpdatesSec'), 'truyện theo dõi có chương mới đã gộp chung vào dải Đọc tiếp, không còn hàng thứ 2');
   const cards = [...doc.querySelectorAll('#resumeRail .personal-card')];
   ok(cards.length === 2, 'dải Đọc tiếp phải gộp truyện đang đọc (không nhân đôi) + truyện theo dõi có chương mới');
@@ -84,40 +83,10 @@ function supabaseStub(w) {
   const tocRequests = log.filter(row => row.route === '/api/community/tocs');
   ok(tocRequests.length <= 1 && tocRequests.every(row => JSON.parse(row.options.body).storyIds.length <= 20),
     'homepage gọi TOC theo batch, không phát sinh N+1 request');
-  /* r121: trang chủ KHÔNG còn nút bốc bài; lối vào duy nhất là tab trong sidebar. */
+  /* Tính năng bốc bài đã gỡ khỏi toàn site (15/12/2026 — chủ bắn bỏ):
+     trang chủ không có nút dice, không nạp cz-dice.js, sidebar không còn tab. */
   ok(!doc.querySelector('[data-dice]') && !doc.querySelector('.dicebtn'),
     'trang chủ không còn nút bốc bài');
-  /* r120: bộ bài là cả kho. Truyện này vừa được máy ghi tiến độ nên bị luật
-     “bỏ truyện đọc trong 14 ngày” loại — chuyện đó KHÔNG được biến bộ bài
-     thành “chỉ còn truyện đang theo dõi” như bản cũ. */
-  /* 01/12/2026: index.html KHÔNG còn nạp cz-dice.js (13 kB chết trên trang chủ —
-     nút bốc bài đã gỡ từ 1.20, #czDiceBox không có nên boot() không làm gì).
-     Bài này chỉ mượn phiên đăng nhập + tiến độ của trang chủ để hỏi bộ bài, nên
-     nạp thẳng bundle bốc bài vào trang sau khi cz-app.js đã chạy. */
-  if (!win.CZDice) win.eval(read('cz-dice.js'));
-  ok(!!win.CZDice, 'bundle bốc bài nạp được vào trang (CZDice có mặt)');
-  ok(!/[<]script[^>]*cz-dice\.js/.test(read('index.html')), 'trang chủ không được nạp cz-dice.js — không có gì dùng, 13 kB thừa');
-  const candidates = win.CZDice.candidates();
-  ok(candidates.length >= 4, 'bộ bài phải còn nhiều lá của cả kho để bốc');
-  ok(candidates.some(item => item.slug !== story.slug),
-    'bộ bài không bị thu về truyện đang theo dõi');
-  const diceTab = doc.querySelector('#czNav a[data-k="dice"]');
-  ok(diceTab && diceTab.getAttribute('href') === '/boc-bai/', 'tab “Bốc bài” trong sidebar dẫn tới /boc-bai/');
-  ok(diceTab && diceTab.textContent.trim() === 'Bốc bài', 'tab trong sidebar mang nhãn “Bốc bài”');
-  const diceHost = doc.createElement('section');
-  diceHost.id = 'czDiceBox';
-  diceHost.className = 'dicepage-box';
-  diceHost.innerHTML = '<div id="dcBody"></div>';
-  doc.body.appendChild(diceHost);
-  win.CZDice.mount(diceHost, true);
-  await wait(50);
-  ok(!!doc.querySelector('#czDiceBox #dcDraw'), 'trang bốc bài có nút “Bốc một lá”');
-  const drawBtn = doc.querySelector('#czDiceBox #dcDraw');
-  drawBtn && drawBtn.click();
-  await wait(220);
-  const drawnTitle = doc.querySelector('#czDiceBox #dcResult h2')?.textContent || '';
-  ok(drawnTitle && candidates.some(item => item.title === drawnTitle),
-    'bốc bài phải ra một lá nằm trong bộ bài (cả kho, không chỉ truyện theo dõi)');
 
   // Follow click in the story hero and in-reader control runs the shared async service.
   const reader = page('truyen.html', {

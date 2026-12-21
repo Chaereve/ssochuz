@@ -205,9 +205,6 @@ const text = (doc, sel) => { const e = doc.querySelector(sel); return e ? e.text
     if (vn) {
       ok(vn.getUTCDate() === Number(vnToday().slice(8, 10)), 'CZ.vnNow(): ngày đọc ra phải khớp vnToday()');
     }
-    /* trang bốc bài: nhãn “Hôm nay” lấy theo lịch VN */
-    const dice = fs.readFileSync(path.join(ROOT, 'src/cz-dice.js'), 'utf8');
-    ok(/CZ\.vnNow/.test(dice), 'trang bốc bài: nhãn “Hôm nay” phải đọc CZ.vnNow() (giờ VN), không dùng getDate() của giờ máy');
     /* 06/12/2026: khối lịch ra chương (renderSched) đã tách sang src/cz-sched.js
        để cz-home.js rời mức 99% trần 35 kB ⇒ phép kiểm "tuần tính theo giờ VN"
        phải soi ĐÚNG tệp đang dựng lịch, không phải tệp cũ. */
@@ -286,8 +283,8 @@ const text = (doc, sel) => { const e = doc.querySelector(sel); return e ? e.text
     /* --- thứ tự trên “Mới cập nhật”: mới LÊN SÓNG trước, không theo số chương */
     const links = [...p.doc.querySelectorAll('#newRail a')];
     const at = (slug) => links.findIndex((a) => (a.getAttribute('href') || '').indexOf('/' + slug + '/') >= 0);
-    const featHref = (p.doc.querySelector('#newRail a.nf') || {}).getAttribute
-      ? p.doc.querySelector('#newRail a.nf').getAttribute('href') : '';
+    const featHref = (p.doc.querySelector('#postTop .poster5 .ptt') || {}).getAttribute
+      ? p.doc.querySelector('#postTop .poster5 .ptt').getAttribute('href') : '';
     out.gioLenSong = {
       feat: featHref, viTri: { pls: at('pls-love'), third: at('third-person'), boss: at('buy-my-boss') },
       dong3: (links[at('third-person')] || {}).textContent, dongBoss: (links[at('buy-my-boss')] || {}).textContent,

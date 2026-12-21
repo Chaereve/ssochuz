@@ -80,10 +80,10 @@ function pushSetup(w, o) {
   if (heroBtn) {
     heroBtn.dispatchEvent(new rwin.MouseEvent('click', { bubbles: true, cancelable: true }));
     await wait(150);
-    const modal = rdoc.querySelector('#czPush.on');
-    ok(modal && /Bật thông báo chương mới/.test(modal.textContent), 'bam Theo doi phai hien modal hoi bat thong bao');
-    const btn = rdoc.querySelector('#pushOk');
-    ok(btn, 'modal thieu nut #pushOk');
+    const prompt = rdoc.querySelector('#czPushPrompt');
+    ok(prompt && /Bật thông báo chương mới/.test(prompt.textContent), 'bam Theo doi phai hien the hoi bat thong bao');
+    const btn = rdoc.querySelector('#czPushPrompt .push-enable');
+    ok(btn, 'the push thieu nut bat');
     if (btn) {
       btn.dispatchEvent(new rwin.MouseEvent('click', { bubbles: true, cancelable: true }));
       await wait(250);
@@ -104,12 +104,12 @@ function pushSetup(w, o) {
   r2.win.localStorage.setItem('ssochuz-push-ask', JSON.stringify(Date.now()));
   r2.win.CZ.followPushHook(true);
   await wait(150);
-  ok(!r2.doc.querySelector('#czPush.on'), 'vua bam De sau thi 7 ngay khong duoc hoi lai');
+  ok(!r2.doc.querySelector('#czPushPrompt'), 'vua bam De sau thi 7 ngay khong duoc hoi lai');
   const r3 = page('index.html', { fetch: dataFetch(), setup: (w) => pushSetup(w, { permission: 'denied' }) });
   await wait(700);
   r3.win.CZ.followPushHook(true);
   await wait(150);
-  ok(!r3.doc.querySelector('#czPush.on'), 'quyen denied thi khong duoc hoi');
+  ok(!r3.doc.querySelector('#czPushPrompt'), 'quyen denied thi khong duoc hoi');
 
   /* ---------- E. bỏ follow cuối → huỷ đăng ký ---------- */
   const log5 = [];

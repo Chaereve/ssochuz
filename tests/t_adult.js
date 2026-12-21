@@ -83,8 +83,8 @@ function api(p, opt, statsItems) {
      Bài kiểm khoá lại đúng luật mới — không còn nhãn mục, có badge trạng thái. */
   out.heroBadge = $$(home.doc, '#stage .slide.on .hb-st').map(e => e.textContent.trim());
   out.heroEyebrow = $$(home.doc, '#stage .slide .eyebrow').length;
-  out.rankTitle = ($(home.doc, '#bxh .sechead h2') || {}).textContent || '';
-  out.rankTabs = $$(home.doc, '#rankTabs .tab').length;
+  out.rankTitle = $$(home.doc, '#homeTabs [data-mode]').map(e => e.textContent.trim()).join(' · ');
+  out.rankTabs = $$(home.doc, '#homeTabs [data-mode="views"], #homeTabs [data-mode="votes"]').length;
   out.rankRows = $$(home.doc, '#rank .rank').length;
 
   /* ---------- 4. BXH không có phiếu lẫn lượt đọc → ẩn hẳn ---------- */
@@ -115,13 +115,12 @@ function api(p, opt, statsItems) {
   eq('18+/ghi nhớ 18+ vẫn còn sau khi mở truyện', out.ghiNho18ConNguyen, true);
   eq('hero/slide có badge trạng thái', out.heroBadge.length >= 1, true);
   eq('hero/không còn nhãn mục (eyebrow)', out.heroEyebrow, 0);
-  eq('Ranking giữ đúng tên dù không có phiếu', out.rankTitle, 'Ranking');
-  eq('Ranking luôn có hai kỳ (Tháng + Tất cả)', out.rankTabs, 2);
+  eq('BXH có hai chế độ hiện hành', out.rankTitle, 'Đọc nhiều nhất · Yêu thích nhất');
+  eq('Ranking có hai chế độ đọc/vote', out.rankTabs, 2);
   eq('Không lấy tổng view thay view kỳ còn thiếu', out.rankRows, 0);
-  /* 01/12/2026 đổi hành vi: máy chủ trả /api/stats không có phiếu nào ⇒ CZ.stats()
-     coi là KHÔNG bật số liệu (on:false) ⇒ ẩn cả khối Ranking thay vì để tiêu đề +
-     hai hàng nút trống (t_ranking khoá thêm mục nav ẩn theo). */
-  eq('Ranking ẩn khi máy chủ chưa có số liệu', out.rankHiddenWhenEmpty, true);
+  /* BXH luôn giữ tab; khi máy chủ chưa có số liệu, panel hiển thị trạng thái
+     chưa có số liệu thay vì biến mất khỏi trang chủ. */
+  eq('Ranking vẫn hiện khi máy chủ chưa có số liệu', out.rankHiddenWhenEmpty, false);
 
   out.fail = errs;
   console.log(JSON.stringify(out, null, 1));

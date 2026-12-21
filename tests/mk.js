@@ -53,6 +53,8 @@ function page(file, { url = 'https://ssochuz.pages.dev/', fetch, config = {}, fi
        này thì replace không khớp — không ảnh hưởng. */
     html = html.replace(/<link rel="stylesheet" href="\/(cz-reader\.css)(?:\?[^"]*)?">/g,
       () => (fs.existsSync(path.join(ROOT, 'cz-reader.css')) ? '<style>' + read('cz-reader.css') + '</style>' : ''));
+    html = html.replace(/<link rel="stylesheet" href="\/(cz-space\.css)(?:\?[^"]*)?">/g,
+      () => (fs.existsSync(path.join(ROOT, 'cz-space.css')) ? '<style>' + read('cz-space.css') + '</style>' : ''));
   }
   if (config.CZ_API !== undefined) {
     html = html.replace(/window\.CZ_API\s*=\s*(window\.CZ_API\s*\|\|\s*)?'[^']*';/,
