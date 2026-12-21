@@ -123,10 +123,6 @@ new_sqlite_classes = ["MemberSpaces"]
 name = "MEMBERSHIP_DO"
 class_name = "MembershipLedger"
 
-[[migrations]]
-tag = "membership-ledger-v1"
-new_sqlite_classes = ["MembershipLedger"]
-
 [[durable_objects.bindings]]
 name = "STATS_DO"
 class_name = "StatsHub"
@@ -134,3 +130,9 @@ class_name = "StatsHub"
 [[migrations]]
 tag = "stats-hub-v1"
 new_sqlite_classes = ["StatsHub"]
+
+# Migrations phải append-only. stats-hub-v1 đã được deploy trước membership;
+# đặt membership-ledger-v1 sau nó để Cloudflare không từ chối version mới.
+[[migrations]]
+tag = "membership-ledger-v1"
+new_sqlite_classes = ["MembershipLedger"]

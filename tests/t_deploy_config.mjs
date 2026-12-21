@@ -66,6 +66,10 @@ ok(/id\s*=\s*"[0-9a-f]{32}"/.test(toml), 'wrangler.toml: id KV namespace không 
 ok(/binding\s*=\s*"CZ_KV"/.test(toml), 'wrangler.toml thiếu binding CZ_KV');
 ok(/crons\s*=\s*\[/.test(toml), 'wrangler.toml thiếu cron (cron lo: hẹn giờ chương, tự chữa ngày, đẩy push)');
 ok(/\[observability\]/.test(toml) && /enabled\s*=\s*true/.test(toml), 'wrangler.toml thiếu [observability] enabled = true');
+const migrationTags = [...toml.matchAll(/^tag\s*=\s*"([^"]+)"/gm)].map((m) => m[1]);
+const statsMigration = migrationTags.indexOf('stats-hub-v1');
+const membershipMigration = migrationTags.indexOf('membership-ledger-v1');
+ok(statsMigration >= 0 && membershipMigration > statsMigration, 'wrangler.toml: Durable Object migrations phải append-only; membership-ledger-v1 phải đứng sau stats-hub-v1 (đã deploy trước đó)');
 
 const siteBase = (toml.match(/SITE_BASE\s*=\s*"([^"]+)"/) || [])[1] || '';
 ok(/^https:\/\/[a-z0-9.-]+$/.test(siteBase), 'SITE_BASE phải là https://<host> (RSS dựng link chương từ đây), đang là: ' + siteBase);

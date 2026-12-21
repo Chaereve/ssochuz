@@ -387,10 +387,10 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
     flag: (($('#postTop .nflag') || {}).textContent || ''),
     note: ($('#newSub') ? 'còn nhãn đếm' : 'không còn nhãn đếm')
   };
-  if (out.newRail.feat !== 3) errors.push('Mới cập nhật W1 phải có 3 poster');
+  if (out.newRail.feat !== 5) errors.push('Banner Mới cập nhật phải có 5 truyện chuyển đổi');
   if ($('#postTop .nf-tag, #postTop .nflag')) errors.push('Poster không được lặp mác “Vừa cập nhật/Mới” — tiêu đề và thời gian đã đủ');
   if (!$('#postTop .poster5.is-active')) errors.push('Poster đầu phải có trạng thái hiện hành cho animation');
-  if (out.newRail.rows !== 8) errors.push('Mới cập nhật W1 phải có 8 thẻ rail');
+  if (out.newRail.rows !== 10) errors.push('Mới cập nhật phải hiện đúng 10 truyện mới nhất trong rail (thấy ' + out.newRail.rows + ')');
   /* 23/11/2026: nhãn chương là chương MỚI NHẤT ĐANG HIỆN (registry.lastChapter),
      KHÔNG còn là tổng số chương — bộ “Mở đầu + Chương 1” từng hiện “Chương 2”,
      đúng số của chương 2 đang là nháp, nên người viết tưởng nháp lọt ra ngoài
@@ -408,7 +408,7 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
   /* 15/12/2026 (bộ nhẹ chủ trang duyệt): cờ “Mới” chỉ còn ở thẻ nêu bật —
      7 dòng gọn đã có thời gian tương đối (“N giờ trước”) bên cạnh nên cờ ở
      đó là trùng thông tin, và tuần không có gì lên chương thì8 bộ cũ vẫn
-     bị gắn cờ (lỗi nhãn kiểu chủ trang từng báo). Bộ18+ trong top8 phải có
+     bị gắn cờ (lỗi nhãn kiểu chủ trang từng báo). Bộ18+ trong top10 phải có
      huy hiệu “18+” như thư viện; tooltip thêm giờ tuyệt đối để biết đúng lúc
      lên sóng. */
 
@@ -522,7 +522,7 @@ const LIB = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data/registry
     if (out.heroFallback.quatAn || !out.heroFallback.quatCo) errors.push('hero fallback phải GIỮ sạp báo (quạt bìa có nút bìa, không ẩn)');
     if (out.heroFallback.tamDungAn) errors.push('hero fallback 8 slide phải có nút tạm dừng');
     if (out.heroFallback.soSlideTuCZ !== 8) errors.push('CZ.slides() rỗng cấu hình phải trả 8 mục (thấy ' + out.heroFallback.soSlideTuCZ + ')');
-    if (out.heroFallback.newRail < 8) errors.push('dải Mới cập nhật vẫn phải đủ 8 mục');
+    if (out.heroFallback.newRail < 10) errors.push('dải Mới cập nhật phải đủ 10 mục');
     pf.win.close();
   }
 

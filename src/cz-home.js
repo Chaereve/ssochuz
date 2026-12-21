@@ -234,7 +234,7 @@
     var box = $('#newRail');
     if (!box) return;
     var pick = CZ.lib().filter(function (n) { return parseInt(n.chapters, 10) > 0; })
-      .sort(CZ.byRecent).slice(0, 8);
+      .sort(CZ.byRecent).slice(0, 10);
     if (!pick.length) { box.innerHTML = ''; return; }
 
     /* Giờ TUYẾT ĐỐI (múi giờ VN = UTC+7, không có DST) cho tooltip: chuỗi có
@@ -272,8 +272,8 @@
         + '<span class="ntm">' + esc(CZ.timeAgo(when)) + '</span>'
         + (n && n.is18 ? '<b class="b18">18+</b>' : '') + '</span>';
     }
-    /* W1 (chốt 15/12/2026, tinh chỉnh 15/12): poster số5 (3 poster đầu,
-       chấm chọn/tự chuyển) + rail 8 bìa. Bỏ chip “Vừa cập nhật” và “Mới” trên
+    /* W1 (chốt 15/12/2026, tinh chỉnh): 3 poster đầu + rail 10 truyện mới nhất,
+       kéo ngang để xem thêm. Bỏ chip “Vừa cập nhật” và “Mới” trên
        poster vì cả tiêu đề section lẫn mốc thời gian đã nói đủ; giữ nhãn chương,
        18+ (phân loại) và thời gian. Rail dưới vẫn dùng chip chương chuẩn. */
     function footHTML(n) {
@@ -293,11 +293,13 @@
         '<b class="hr-tt">' + esc(n.title) + '</b>' +
         '<span class="ntm">' + esc(CZ.timeAgo(CZ.upAt(n))) + '</span></a>';
     }
-    var slides = pick.slice(0, 3);
+    var slides = pick.slice(0, 5);
     var pt = $('#postTop');
     if (pt) {
       pt.innerHTML = slides.map(function (f, i) {
-        var src = CZ.coverSrc(f);
+        /* Poster ngang ưu tiên ảnh slide/ảnh dải nếu khác ảnh bìa thumbnail —
+           nhiều thumbnail chỉ 400×600, kéo full chiều rộng desktop sẽ nhòe. */
+        var src = CZ.coverSrc(f, f.slide || f.thumb);
         return '<div class="poster5' + (i ? '' : ' is-active') + '" data-slide="' + i + '"' + (i ? ' hidden' : '') + '>' +
           (src ? '<img class="pbg" src="' + esc(src) + '"' + CZ.coverFB(f, src) + ' alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') +
           '<span class="pscrim" aria-hidden="true"></span>' +
@@ -529,7 +531,7 @@
       var s = CZ.statsOf(n) || {};
       return { n: n, rating: positive(s.rating), count: positive(s.ratingCount) };
     }).filter(function (r) { return r.rating > 0 && r.rating <= 5 && r.count > 0; })
-      .sort(function (a, b) { return b.rating - a.rating || b.count - a.count || a.n.slug.localeCompare(b.n.slug); }).slice(0, 5) : [];
+      .sort(function (a, b) { return b.rating - a.rating || b.count - a.count || a.n.slug.localeCompare(b.n.slug); }).slice(0, 10) : [];
     var box = rail.closest('.worth-section');
     if (!rows.length) {
       rail.innerHTML = statsOn() ? '<p class="empty">Chưa có truyện được đánh giá sao.</p>' : '';
@@ -574,7 +576,7 @@
       var score = rankDemo ? rankDemoStat(n, key) : positive((CZ.statsOf(n) || {})[key]);
       return { n: n, score: score };
     }).filter(function (r) { return r.score > 0; })
-      .sort(function (a, b) { return b.score - a.score || a.n.slug.localeCompare(b.n.slug); }).slice(0, 5) : [];
+      .sort(function (a, b) { return b.score - a.score || a.n.slug.localeCompare(b.n.slug); }).slice(0, 10) : [];
     /* Chưa bật số liệu (máy chủ chưa có /api/stats) thì khối chỉ còn tiêu đề +
        2 hàng tab, trông như hỏng. Nói rõ ở phụ đề cạnh tiêu đề (#rankSummary,
        .sr-only nên đây là chỗ DUY NHẤT đọc được lý do — không bịa con số nào và
@@ -762,7 +764,7 @@
     el.hidden = false;
     /* Chuyển thể Series dùng cùng rail/thẻ/nhãn với Mới cập nhật: bìa dọc
        2:3, chip phân loại ở chân bìa, tên + thông tin ngắn bên dưới. */
-    rail.innerHTML = list.slice(0, 8).map(function (n) {
+    rail.innerHTML = list.slice(0, 10).map(function (n) {
       var src = CZ.coverSrc(n), meta = [];
       if (n.chapters) meta.push(n.chapters + ' chương');
       var badge = n.is18 ? '<b class="b18 cover-age">18+</b>' : '';
@@ -1230,7 +1232,7 @@
        not the retired magazine feature/list layout. */
     var railCard = '<span class="hr hr-skel"><span class="ncv rskel"></span><span class="rskel hrail-title"></span><span class="rskel hrail-meta"></span></span>';
     var mag = $('#newRail');
-    if (mag && !mag.childElementCount) mag.innerHTML = new Array(9).join(railCard);
+    if (mag && !mag.childElementCount) mag.innerHTML = new Array(11).join(railCard);
     var rk = $('#rank');
     if (rk && !rk.childElementCount) {
       rk.innerHTML = new Array(6).join('<span class="hr-skel rank-skel"><span class="ncv rskel"><i class="rank-no rskel"></i></span><span class="rskel hrail-title"></span><span class="rskel hrail-meta"></span></span>');

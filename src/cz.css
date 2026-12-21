@@ -3764,6 +3764,17 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
   background: linear-gradient(90deg, rgba(10,6,4,.94) 0%, rgba(10,6,4,.82) 42%, rgba(10,6,4,.35) 100%); }
 .pcontent { position: relative; padding: 24px 28px; max-width: 620px;
   display: flex; flex-direction: column; justify-content: center; }
+/* Desktop: không phóng ảnh bìa 480px thành ảnh nền phủ cả banner. Giữ ảnh ở
+   nửa phải gần kích thước gốc, bỏ hiệu ứng zoom làm mềm ảnh; phần trái dùng
+   lớp chuyển tối để chữ rõ và ảnh trông như poster có chủ ý, không như nền bị kéo. */
+@media (min-width: 901px) {
+  .poster5 .pbg { left: auto; right: 0; width: 48%; object-position: center 24%; }
+  .poster5.is-active .pbg { transform: none; }
+  .poster5 .pscrim { background: linear-gradient(90deg,
+    rgba(10,6,4,.98) 0%, rgba(10,6,4,.96) 34%, rgba(10,6,4,.82) 48%,
+    rgba(10,6,4,.30) 66%, rgba(10,6,4,.08) 100%); }
+  .pcontent { width: 56%; padding: 28px 36px; }
+}
 .ptt { font: 700 26px/1.24 var(--font-head); letter-spacing: -.012em;
   color: #fff; text-decoration: none; overflow-wrap: anywhere; }
 .ptt:hover { color: var(--acc); }
