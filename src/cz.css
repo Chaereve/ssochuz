@@ -3242,7 +3242,7 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
   width: calc(var(--sp-ava) + var(--sp-ring) * 2);
   height: calc(var(--sp-ava) + var(--sp-ring) * 2); }
 .space-hero-ring { position: absolute; inset: 0; border: 1px solid color-mix(in srgb, var(--acc) 28%, var(--bd)); border-radius: 50%; pointer-events: none; }
-.space-hero-avatar { position: relative;
+.space-page .space-hero-avatar { position: relative;
   width: var(--sp-ava);
   height: var(--sp-ava);
   border-color: color-mix(in srgb, var(--acc) 30%, var(--bd));
