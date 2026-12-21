@@ -3226,6 +3226,7 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
   --sp-gap: 24px;     /* nhịp ngang: ảnh ↔ chữ ↔ cột thao tác */ }
 .space-wrap { max-width: 1180px; padding: 24px 28px 88px; }
 .space-hero { display: flex;
+  flex-wrap: wrap; /* Khối membership (basis 100%) xuống hàng riêng, không ép cột chữ co về 0. */
   align-items: center;
   gap: var(--sp-gap);
   padding: 28px 32px;

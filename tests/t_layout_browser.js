@@ -38,10 +38,11 @@ const items={}; reg.lib.slice(0,5).forEach((n,i)=>items[n.slug]={views:100-i*5,v
  for(const width of [1440,768,390,320]) {
   await page.setViewportSize({width,height:1000});
   await page.goto(BASE+'/');
-  await page.click('#tab-rank');
-  await page.waitForSelector('#rank .hr');
-  for(const mode of ['views','votes']) for(const period of ['month','all']) {
-   await page.click('[data-mode="'+mode+'"]');await page.click('#rankTabs [data-k="'+period+'"]');
+  /* Home W1 moved ranking into the same discovery tabs and removed the old
+     inner period controls. Exercise both live modes through their actual tabs. */
+  for(const mode of ['views','votes']) {
+   await page.click(mode==='views'?'#tab-views':'#tab-votes');
+   await page.waitForSelector('#hp-rank:not([hidden]) #rank .hr');
    assert.equal(await page.locator('#rank .hr').count(),5);
   }
   /* r120: “Đáng xem” là dải riêng ngay dưới Ranking → vẫn tối đa 5 dòng. */
@@ -66,9 +67,9 @@ const items={}; reg.lib.slice(0,5).forEach((n,i)=>items[n.slug]={views:100-i*5,v
    if(url.includes('couple')) await page.waitForSelector('.pcard');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),url+' overflow '+width);
   }
-  console.log('Browser layout '+width+'px: Ranking (6 modes), ratings rail, full synopsis, people and admin gate passed');
+  console.log('Browser layout '+width+'px: Ranking modes, ratings rail, full synopsis, people and admin gate passed');
  }
- await page.emulateMedia({reducedMotion:'reduce'});await page.goto(BASE+'/');await page.click('#tab-rank');await page.waitForSelector('#rank .hr');
+ await page.emulateMedia({reducedMotion:'reduce'});await page.goto(BASE+'/');await page.click('#tab-views');await page.waitForSelector('#hp-rank:not([hidden]) #rank .hr');
  assert.equal(await page.locator('#rank .hr').first().evaluate(e=>getComputedStyle(e).animationName),'none');
  assert.deepEqual(errors,[]);await context.close();
  } finally {await browser.close();}
