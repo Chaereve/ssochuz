@@ -659,7 +659,9 @@ body.reading #toTop { display: none !important; }
   .shero .editable-rating .rating-control { gap: 6px; }
   .shero .editable-rating .stars .st { width: 24px; height: 28px; }
   .shero .editable-rating svg { width: 12px; height: 12px; }
-  .shero .editable-rating .rl { display: none; }}
+  /* Keep the existing rating count visible on phones; the five stars, score,
+     and count fit in the full-width rating row below the synopsis. */
+  .shero .editable-rating .rl { display: inline; }}
 
   .rnav { grid-template-columns: 1fr 1fr; }
   .rnav .mid { grid-column: 1 / -1; order: -1; }}

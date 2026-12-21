@@ -152,6 +152,8 @@
       title: n.title,
       href: CZ.storyURL(n.slug),
       description: n.syn || n.synFull || '',
+      genres: CZ.genresOf(n).slice(0, 2),
+      inlineMeta: [n.author || '', CZ.countText(n), n.updated ? CZ.timeAgo(n.updated) : ''].filter(Boolean),
       thumbnail: { src: img, alt: n.title },    /* bìa cho quạt — có alt để dự phòng */
       caption: n.author || '',                  /* dòng mono dưới bìa đang chọn */
       backdrop: wide ? { src: wide } : null,     /* bìa ngang cho nền (nếu có) */
@@ -167,8 +169,12 @@
          lưu vào tủ đã có ở trang truyện + thẻ truyện, còn ở đây người đọc cần
          một lối tắt sang trang thông tin (tác giả, thể loại, mục lục). */
       secondaryCtas: [
-        { label: 'Thông tin truyện', href: CZ.storyURL(n.slug), icon: 'info', variant: 'outline',
-          title: 'Thông tin truyện — tác giả, thể loại, danh sách chương' }
+        { label: CZ.inShelf(n) ? 'Đã lưu vào tủ' : 'Lưu vào tủ', icon: CZ.inShelf(n) ? 'check' : 'bookmark', variant: 'outline',
+          pressed: CZ.inShelf(n), title: 'Lưu truyện vào tủ của bạn',
+          onClick: function (btn) {
+            var saved = CZ.toggleShelf(n);
+            if (heroApi && heroApi.actionLabel) heroApi.actionLabel(btn, saved ? 'Đã lưu vào tủ' : 'Lưu vào tủ', saved);
+          } }
       ]
     };
   }
@@ -182,7 +188,7 @@
     /* dựng lại (ví dụ khi quay lại tab) thì giữ đúng mục người đọc đang xem */
     var keep = heroApi && typeof heroApi.index === 'number' ? heroApi.index : 0;
     if (heroApi && heroApi.destroy) heroApi.destroy();
-    heroApi = CZ.heroBanner(root, { items: (list || []).map(heroItem), autoPlay: true, initialIndex: keep });
+    heroApi = CZ.heroBanner(root, { items: (list || []).map(heroItem), autoPlay: false, initialIndex: keep });
   }
 
   /* ======================= MỚI CẬP NHẬT ================================ */
@@ -489,18 +495,17 @@
     // intentionally empty - no count badges in header
   }
 
-  /* Vòng 17b: Ranking chỉ còn HAI mốc — Tháng (viewsMonth/votesMonth) và Tất cả
-     (all-time = tổng lượt views/votes trọn đời). Bỏ Ngày/Tuần theo yêu cầu chủ
-     trang. Mặc định mở Tháng. "Tất cả" dùng đúng counter trọn đời Worker trả về
-     (views/votes), không suy diễn từ recency. */
+  /* BXH toàn trang luôn xếp theo counter trọn đời; chỉ chuyển giữa lượt đọc
+     và lượt thích. Không có bộ lọc theo tháng hay cửa sổ thời gian. */
   function statsOn() { return !!(CZ._memo.stats && CZ._memo.stats.on); }
   /* Explicit visual-only fixture: add ?demoRanking=1 to preview the ranking UI.
      The fixture never writes to stats/cache/API and is visibly marked in-page. */
-  var rankDemo = new URLSearchParams(window.location.search).get('demoRanking') === '1';
+  /* Bản xem trước có dữ liệu mẫu để kiểm tra tương tác; production chỉ bật khi
+     chủ động thêm ?demoRanking=1, không trộn số giả vào thống kê thật. */
+  var rankDemo = new URLSearchParams(window.location.search).get('demoRanking') === '1' ||
+    /(^localhost$|^127\.0\.0\.1$|\.e2b\.app$)/i.test(window.location.hostname);
   var rankDemoValues = {
-    viewsMonth: [15200, 12800, 9100, 7400, 6200, 4900, 3300, 2100],
     views: [98500, 120300, 44200, 187600, 81300, 29100, 56300, 23100],
-    votesMonth: [620, 845, 510, 390, 275, 940, 330, 190],
     votes: [4100, 7200, 3500, 2300, 1900, 6800, 1200, 560]
   };
   function rankDemoStat(n, key) {
@@ -508,10 +513,7 @@
     var values = rankDemoValues[key];
     return i >= 0 && i < values.length ? values[i] : 0;
   }
-  function rankTabs() {
-    return [{ k: 'month', l: 'Tháng' }, { k: 'all', l: 'Tất cả' }];
-  }
-  var rankBy = 'month', rankMode = 'views';
+  var rankMode = 'views';
   function positive(value) { var n = Number(value); return Number.isFinite(n) && n > 0 ? n : 0; }
   function compactRankCount(value) {
     var n = positive(value), units = [[1e9, 'Tỷ'], [1e6, 'Tr'], [1e3, 'K']];
@@ -550,7 +552,7 @@
     if (CZ.inkAll) CZ.inkAll();
   }
   function renderRank() {
-    var on = statsOn() || rankDemo, tabs = rankTabs();
+    var on = statsOn() || rankDemo;
     var demoNotice = $('#rankDemoNotice');
     if (demoNotice) demoNotice.hidden = !rankDemo;
     /* Luôn giữ tab BXH hiện diện. Khi Worker chưa bật số liệu hoặc tải lỗi,
@@ -560,22 +562,14 @@
     document.body.classList.remove('rank-off');
     /* dải “Đáng xem” (cuối hàm này) vẫn phải được vẽ lại để tự ẩn/hiện theo số liệu */
     if (!on) {
-      $$('#rankModes button, #rankTabs button').forEach(function (b) { b.disabled = true; });
-      $('#rank').innerHTML = '<p class="empty rank-unavailable" role="status">Bảng xếp hạng hiện chưa có số liệu. Vui lòng quay lại sau.</p>';
-      $('#rankSummary').textContent = 'Bảng xếp hạng hiện chưa có số liệu';
+      var rankLabel = rankMode === 'views' ? 'Đọc nhiều nhất' : 'Yêu thích nhất';
+      $('#rank').innerHTML = '<p class="empty rank-unavailable" role="status">Bảng “' + rankLabel + '” hiện chưa có số liệu. Vui lòng quay lại sau.</p>';
+      $('#rankSummary').textContent = 'Bảng ' + rankLabel + ' hiện chưa có số liệu';
       bindRailScroll($('#rank'));
       renderRecommended(); return;
     }
-    $$('#rankModes button, #rankTabs button').forEach(function (b) { b.disabled = false; });
-    $('#rankModes').querySelectorAll('button').forEach(function (b) {
-      var active = b.dataset.mode === rankMode;
-      b.classList.toggle('on', active); b.setAttribute('aria-pressed', String(active));
-    });
-    $('#rankTabs').innerHTML = tabs.map(function (t) {
-      return '<button class="tab' + (t.k === rankBy ? ' on' : '') + '" data-k="' + t.k + '" aria-pressed="' + (t.k === rankBy) + '">' + t.l + '</button>';
-    }).join('');
-    /* 'all' → hậu tố rỗng ⇒ dùng thẳng views/votes trọn đời; 'month' → viewsMonth… */
-    var key = rankMode + ({ month: 'Month', all: '' }[rankBy] || '');
+    /* Chỉ dùng bộ đếm trọn đời từ Worker: views / votes. */
+    var key = rankMode;
     var rows = on ? CZ.lib().map(function (n) {
       var score = rankDemo ? rankDemoStat(n, key) : positive((CZ.statsOf(n) || {})[key]);
       return { n: n, score: score };
@@ -587,8 +581,7 @@
        không chèn chữ vào #rank, bài kiểm t_ranking canh đúng chỗ đó). */
     var stale = !!(CZ._memo.stats && CZ._memo.stats.stale);
     $('#rankSummary').textContent = on
-      ? (rankMode === 'views' ? 'Lượt đọc ước tính theo thiết bị/ngày' : 'Lượt thích') +
-        ' · ' + tabs.find(function (t) { return t.k === rankBy; }).l + (stale ? ' · Số liệu lưu tạm' : '')
+      ? 'Xếp theo ' + (rankMode === 'views' ? 'lượt đọc' : 'lượt thích') + ' nhiều nhất toàn trang' + (stale ? ' · Số liệu lưu tạm' : '')
       : 'Chưa có số liệu để xếp hạng';
     /* Rail BXH (chốt 15/12/2026 · đồng bộ rail tab “Mới cập nhật”): thẻ bìa
        2:3 + số rose góc bìa + tên + “N lượt đọc/thích”. KHÔNG chip chương
@@ -612,15 +605,7 @@
     renderRecommended();
     if (CZ.inkAll) CZ.inkAll();
   }
-  $('#rankTabs').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-k]'); if (!b) return;
-    rankBy = b.dataset.k; renderRank();
-    $('#rankTabs [data-k="' + rankBy + '"]').focus({ preventScroll: true });
-  });
-  $('#rankModes').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-mode]'); if (!b) return;
-    rankMode = b.dataset.mode; renderRank();
-  });
+  /* Chọn mode tại tab lớn trong “Khám phá truyện”; không lặp thêm một tab con. */
 
   /* ================== W1 · TAB + POSTER (chốt 15/12/2026) ================ */
   /* Tab “Mới cập nhật / Bảng xếp hạng”: đổi panel, giữ .on + aria-selected.
@@ -640,6 +625,11 @@
     rail.addEventListener('scroll', updateHomeRailControls, { passive: true });
     new MutationObserver(updateHomeRailControls).observe(rail, { childList: true });
   });
+  function scrollRailBy(rail, amount) {
+    if (!rail) return;
+    if (typeof rail.scrollBy === 'function') rail.scrollBy({ left: amount, behavior: 'smooth' });
+    else rail.scrollLeft = Math.max(0, rail.scrollLeft + amount);
+  }
   function updateSeriesRailControls() {
     var rail = $('#editRail'), controls = document.querySelectorAll('.series-rail-controls [data-rail-dir]');
     if (!rail) return;
@@ -651,7 +641,7 @@
   document.addEventListener('click', function (e) {
     var button = e.target.closest('[data-rail-target="editRail"]'); if (!button) return;
     var rail = $('#editRail');
-    if (rail) rail.scrollBy({ left: Number(button.dataset.railDir) * Math.max(240, rail.clientWidth * 0.78), behavior: 'smooth' });
+    if (rail) scrollRailBy(rail, Number(button.dataset.railDir) * Math.max(240, rail.clientWidth * 0.78));
   });
   var seriesRail = $('#editRail');
   if (seriesRail) {
@@ -665,10 +655,11 @@
     var railControl = e.target.closest('[data-rail-dir]');
     if (railControl) {
       var rail = $('#hp-rank:not([hidden]) #rank') || $('#hp-new:not([hidden]) #newRail');
-      if (rail) rail.scrollBy({ left: Number(railControl.dataset.railDir) * Math.max(240, rail.clientWidth * 0.78), behavior: 'smooth' });
+      if (rail) scrollRailBy(rail, Number(railControl.dataset.railDir) * Math.max(240, rail.clientWidth * 0.78));
       return;
     }
     var b = e.target.closest('[data-panel]'); if (!b || !b.dataset.panel) return;
+    if (b.dataset.mode) rankMode = b.dataset.mode;
     homeTabs.querySelectorAll('.ht[data-panel]').forEach(function (t) {
       var on = t === b;
       t.classList.toggle('on', on);
@@ -677,6 +668,7 @@
     document.querySelectorAll('.hpanel').forEach(function (p) {
       p.hidden = (p.id !== b.dataset.panel);
     });
+    if (b.dataset.mode) renderRank();
   });
   /* Các rail nằm sẵn trong DOM; gắn drag chuột + shift/trackpad-wheel. */
   ['#newRail', '#rank', '#editRail'].forEach(function (selector) {
@@ -1220,40 +1212,44 @@
      đúng hình dạng hàng thật của nó (magazine hai cột, lưới thẻ, hàng mảnh) để
      dữ liệu về thay vào không nhảy bố cục. */
   function homeSkel() {
-    /* HERO là khối to nhất và đập vào mắt đầu tiên, nhưng lại là khối DUY NHẤT
-       không có khung chờ: cz-hero.js chỉ dựng sau khi registry về, nên mạng chậm
-       là một dải trống cao clamp(380px,42vh,480px) nằm trên đầu trang — đọc thành
-       "trang hỏng". Vẽ khung đúng hình dạng nó sẽ thành (cột chữ | quạt 5 bìa,
-       cùng max-width/padding/tỉ lệ cột với .hb-grid) để lúc nội dung thật thế chỗ
-       thì không nhảy bố cục. `#hero` rỗng mới vẽ — mountHero() ghi đè innerHTML
-       nên khung tự biến mất; thư viện không có mục nổi bật thì cz-hero.js đặt
-       root.hidden + xoá ruột, nên không bao giờ kẹt khung chờ vĩnh viễn. */
+    /* Match the live card-stack hero: copy left + only the three visible covers
+       on desktop; on phones the fan moves above the copy, exactly like .hb-deck. */
     var hero = $('#hero');
     if (hero && !hero.childElementCount) {
       var cover = '<span class="skel hsk-hcover"></span>';
       hero.innerHTML = '<div class="hsk-hero" aria-hidden="true">' +
-        '<div class="hsk-hcol">' +
-          '<span class="skel hsk-htag"></span>' +
-          '<span class="skel hsk-htitle"></span>' +
-          '<span class="skel hsk-hmeta"></span>' +
-          '<span class="hsk-hctas"><span class="skel hsk-hbtn"></span><span class="skel hsk-hbtn rnd"></span></span>' +
-        '</div>' +
-        '<div class="hsk-hfan">' + cover + cover + cover + cover + cover + '</div>' +
-      '</div>';
+        '<div class="hsk-hcol"><span class="skel hsk-htag"></span><span class="skel hsk-htitle"></span>' +
+        '<span class="hsk-htags"><i class="skel"></i><i class="skel"></i></span>' +
+        '<span class="skel hsk-hmeta"></span><span class="hsk-hspec"><i class="skel"></i><i class="skel"></i></span>' +
+        '<span class="hsk-hexcerpt"><i class="skel"></i><i class="skel"></i></span>' +
+        '<span class="hsk-hctas"><span class="skel hsk-hbtn"></span><span class="skel hsk-hbtn rnd"></span></span></div>' +
+        '<div class="hsk-hfan">' + cover + cover + cover + '</div></div>';
     }
-    var row = '<span class="hsk-row"><span class="skth"></span><span class="skl"></span><span class="skl short"></span></span>';
-    var card = CZ.skel(1);
+
+    /* The live “Mới cập nhật” and Ranking panels are horizontal .hr poster rails,
+       not the retired magazine feature/list layout. */
+    var railCard = '<span class="hr hr-skel"><span class="ncv rskel"></span><span class="rskel hrail-title"></span><span class="rskel hrail-meta"></span></span>';
     var mag = $('#newRail');
-    if (mag && !mag.childElementCount) {
-      mag.innerHTML = '<div class="nmag" aria-hidden="true"><div class="skcard hsk-feat"><span class="skth"></span><span class="skl"></span></div>' +
-        '<span class="nside">' + new Array(5).join(row) + '</span></div>';
-    }
-    var wr = $('#worthRail');
-    if (wr && !wr.childElementCount) wr.innerHTML = '<div class="hsk-cards" aria-hidden="true">' + new Array(4).join(card) + '</div>';
+    if (mag && !mag.childElementCount) mag.innerHTML = new Array(9).join(railCard);
     var rk = $('#rank');
-    if (rk && !rk.childElementCount) rk.innerHTML = '<div class="hsk-rows" aria-hidden="true">' + new Array(7).join('<span class="rskel hsk-line"></span>') + '</div>';
+    if (rk && !rk.childElementCount) {
+      rk.innerHTML = new Array(6).join('<span class="hr-skel rank-skel"><span class="ncv rskel"><i class="rank-no rskel"></i></span><span class="rskel hrail-title"></span><span class="rskel hrail-meta"></span></span>');
+    }
+
+    /* “Đáng xem” is a vertical ranking list, matching .rank.wrank (index, cover,
+       text and score), not a grid of book cards. */
+    var wr = $('#worthRail');
+    if (wr && !wr.childElementCount) {
+      var worthRow = '<span class="rank-skel-row"><i class="rank-index rskel"></i><i class="rank-cover rskel"></i><span class="rank-copy"><i class="rskel rank-title"></i><i class="rskel rank-sub"></i></span><i class="rank-score rskel"></i></span>';
+      wr.innerHTML = new Array(4).join(worthRow);
+    }
+
+    /* Weekly schedule has one featured 2:3 cover plus a stack of cover+copy rows. */
     var sc = $('#sched');
-    if (sc && !sc.childElementCount) sc.innerHTML = '<div class="hsk-rows" aria-hidden="true">' + new Array(6).join('<span class="rskel hsk-line"></span>') + '</div>';
+    if (sc && !sc.childElementCount) {
+      var scheduleRow = '<span class="schedule-sk-row"><i class="schedule-sk-cover rskel"></i><span class="schedule-sk-copy"><i class="rskel"></i><i class="rskel"></i><i class="rskel"></i></span></span>';
+      sc.innerHTML = '<div class="schedule-sk-grid" aria-hidden="true"><div class="schedule-sk-feature"><i class="schedule-sk-poster rskel"></i><span class="schedule-sk-copy"><i class="rskel"></i><i class="rskel"></i><i class="rskel"></i><i class="rskel"></i></span></div><div class="schedule-sk-list">' + new Array(4).join(scheduleRow) + '</div></div>';
+    }
   }
   homeSkel();
 
@@ -1286,7 +1282,7 @@
       renderNew();
       renderPersonalBlocks();
       renderRank();
-      if (rankDemo) $('#tab-rank').click();
+      if (rankDemo) $('#tab-views').click();
       renderEditorChoice();
       CZ.schedule().then(function (sch) { CZ.renderSched(sch); CZ.refreshScheduleCounts(sch); }).catch(function () { CZ.renderSched(null); });
       buildFilters();

@@ -49,8 +49,11 @@ async function main() {
         banner: { js: '/* ssochuz · bản rút gọn — sửa ở src/ rồi chạy npm run build */' },
       };
     const out = await esbuild.build(opts);
-    const want = out.outputFiles[0].text + '\n';
-    const got = fs.readFileSync(outPath, 'utf8');
+    /* esbuild returns a trailing newline; builds historically appended another
+       one. Compare minified content while treating trailing blank lines as
+       formatting, so a clean one-newline bundle is both in sync and diff-clean. */
+    const want = out.outputFiles[0].text.trimEnd();
+    const got = fs.readFileSync(outPath, 'utf8').trimEnd();
     const same = want === got;
     rows.push({ file: f, khop: same, gocBytes: fs.statSync(outPath).size, srcBytes: fs.statSync(srcPath).size });
     if (!same) errors.push(f + ': bản ở thư mục gốc KHÁC mã nguồn src/ — chạy `npm run build` (hoặc đừng sửa thẳng tệp ở gốc)');

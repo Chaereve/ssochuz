@@ -220,8 +220,7 @@
     var lib = CZ.lib().filter(function (n) { return fields(n).indexOf(name) >= 0 || field(n) === name; });
     lib.sort(function (a, b) { return String(b.updated || '').localeCompare(String(a.updated || '')); });
     document.querySelector('#crumb').innerHTML = '<a href="/">Trang chủ</a> <span>›</span> ' +
-      '<a href="/#thu-vien">Thư viện</a> <span>›</span> ' +
-      '<a href="' + kindPath() + '">Tất cả ' + kindLabel().toLowerCase() + '</a> <span>›</span> <b>' + esc(name) + '</b>';
+      '<a href="' + kindPath() + '">' + esc(kindLabel()) + '</a> <span>›</span> <b>' + esc(name) + '</b>';
     document.querySelector('#ppTitle').textContent = name;
     document.querySelector('#ppSub').textContent = statusLine(lib);
     document.querySelector('#ppGrid').innerHTML = lib.length
@@ -268,8 +267,8 @@
        không lấy lib.length vì couple chỉ phủ một phần thư viện. */
     var soBo = lib.filter(function (n) { return fields(n).length > 0; }).length;
     SUB_ALL = names.length + ' ' + kindLabel().toLowerCase() + ' · ' + soBo + ' truyện';
-    document.querySelector('#crumb').innerHTML = '<a href="/">Trang chủ</a> <span>›</span> ' +
-      '<a href="/#thu-vien">Thư viện</a> <span>›</span> <b>Tất cả ' + kindLabel().toLowerCase() + '</b>';
+    document.querySelector('#crumb').innerHTML = '<a href="/">Trang chủ</a> <span>›</span> <b>' +
+      esc(kindLabel()) + '</b>';
     document.querySelector('#ppTitle').textContent = 'Tất cả ' + kindLabel().toLowerCase();
     document.querySelector('#ppSub').textContent = SUB_ALL;
     /* Nhóm khi sắp xếp “nhiều truyện”: danh sách phẳng 40 thẻ trông giống hệt nhau

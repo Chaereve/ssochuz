@@ -127,11 +127,11 @@ const api = (m) => {
   ok(doc.querySelectorAll('#newRail .hr').length === 5, '4 dòng gọn còn lại');
 
   /* 8 · bộ nhẹ15/12/2026 (chủ trang duyệt): cờ “Mới” chỉ còn ở thẻ nêu bật,
-     huy hiệu “18+” cho bộ18+ trong dòng meta, tooltip thêm giờ tuyệt đối. */
+     huy hiệu “18+” trên bìa rail cho bộ18+, tooltip thêm giờ tuyệt đối. */
   const railFlags = doc.querySelectorAll('#newRail .nflag');
   ok(railFlags.length === 0,
     '8) cờ “Mới” chỉ còn ở thẻ nêu bật, dòng gọn bỏ cờ (đã có “N giờ trước”)', railFlags.length);
-  const railChips = doc.querySelectorAll('#newRail .foot .b18');
+  const railChips = doc.querySelectorAll('#newRail .cover-age');
   ok(railChips.length === 1 && railChips[0].textContent.trim() === '18+',
     '8) bộ18+ mẫu (du-lieu-cu) phải có huy hiệu “18+” trong dòng meta', railChips.length);
   /* rail chip label intentionally carries only chapter text, without a tooltip. */

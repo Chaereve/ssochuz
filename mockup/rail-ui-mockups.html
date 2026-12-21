@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mockup đợt7 · W1 sync nhãn + gộp Ranking</title>
+<link rel="stylesheet" href="../cz.css">
+<style>
+  .mockHead { padding: 34px 0 6px; }
+  .mockHead h1 { font: 700 26px/1.25 var(--font-head); letter-spacing: -.01em; }
+  .mockHead p { color: var(--mut); font-size: 14px; margin-top: 8px; max-width: 780px; }
+  .mockNav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .mockNav a { font-size: 13px; font-weight: 700; text-decoration: none; color: var(--acc);
+    border: 1px solid var(--bd); border-radius: 999px; padding: 5px 13px; background: var(--surf); }
+  .mockNav a:hover { border-color: var(--acc); }
+  .mockLabel { display: inline-block; margin: 44px 0 0; padding: 6px 15px; border-radius: 999px;
+    background: var(--acc); color: var(--tx-inv); font-size: 13px; font-weight: 800; letter-spacing: .05em; }
+  .mockLabel.base { background: var(--mut); }
+  .mockDesc { color: var(--mut); font-size: 13.5px; margin: 8px 0 12px; max-width: 820px; }
+  .mockBlock { padding-bottom: 18px; border-bottom: 1px dashed var(--bd); }
+  .mockBlock:last-of-type { border-bottom: 0; }
+
+  /* .ncv là <span> không display — ở trang thật nằm trong grid nên đúng; ở đây ép block */
+  .mockBlock .ncv { display: block; }
+  .mockBlock .b18 { color: #fff; }
+  .mockBlock .hmeta em, .mockBlock .uT em { font-style: normal; color: var(--dim); font-weight: 400; }
+
+  /* ──1 · lưới ảnh ── */
+  .p1 .grid1 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 14px; }
+  .p1 .gcard { text-decoration: none; color: inherit; min-width: 0; }
+  .p1 .gcard .ncv { border-radius: 10px; }
+  .p1 .gshade { position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(10,6,4,0) 42%, rgba(10,6,4,.9) 100%); }
+  .p1 .gtop { position: absolute; top: 7px; left: 7px; right: 7px; display: flex; justify-content: flex-end; }
+  .p1 .gtop .b18 { background: rgba(10,6,4,.72); border-color: rgba(255,255,255,.4); box-shadow: none;
+    min-height: 16px; padding: 0 6px; font-size: 10px; }
+  .p1 .gbot { position: absolute; left: 10px; right: 10px; bottom: 9px; }
+  .p1 .gbot b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    color: #fff; font-size: 13.5px; font-weight: 700; line-height: 1.32; text-shadow: 0 1px 4px rgba(0,0,0,.45); }
+  .p1 .gbot i { display: block; font-style: normal; margin-top: 4px; font-size: 11px;
+    color: rgba(255,255,255,.78); font-variant-numeric: tabular-nums; }
+
+  /* ──2 · dải ngang ── */
+  .p2 .strip2 { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(132px, 1fr);
+    gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
+  .p2 .hcard { scroll-snap-align: start; text-decoration: none; color: inherit; min-width: 0; }
+  .p2 .hcard .ncv { border-radius: 9px; }
+  .p2 .hcard > b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    margin-top: 8px; font-size: 13px; font-weight: 650; line-height: 1.38; }
+  .p2 .hmeta { display: block; margin-top: 5px; font-size: 11px; color: var(--acc); font-weight: 650; }
+  .p2 .hmeta .b18 { min-height: 14px; padding: 0 5px; font-size: 9px; vertical-align: 1px; }
+
+  /* ──3 · banner + mini ── */
+  .p3 .banner3 { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 22px;
+    align-items: center; padding: 18px 20px; background: var(--surf);
+    border: 1px solid var(--bd); border-radius: 14px; }
+  .p3 .banner3 .nf { display: block; }
+  .p3 .banner3 .nf .ncv { width: 100%; }
+  .p3 .b3tt { display: block; font: 700 22px/1.28 var(--font-head); letter-spacing: -.012em;
+    text-decoration: none; color: inherit; }
+  .p3 .b3tt:hover { color: var(--acc); }
+  .p3 .b3txt .nf-tag { display: inline-block; margin-bottom: 8px; padding: 2px 8px;
+    border: 1px solid var(--acc); color: var(--acc); border-radius: 3px;
+    font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .p3 .b3txt .nsyn { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; margin-top: 8px; font-size: 13px; line-height: 1.55; color: var(--mut); }
+  .p3 .mini3 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 13px; margin-top: 16px; }
+  .p3 .mcard { text-decoration: none; color: inherit; min-width: 0; }
+  .p3 .mcard .ncv { border-radius: 8px; }
+  .p3 .mcard > b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    margin-top: 7px; font-size: 12.5px; font-weight: 650; line-height: 1.4; }
+  .p3 .mcard .hmeta { display: block; margin-top: 4px; font-size: 11px; color: var(--acc); font-weight: 650; }
+  .p3 .mcard .hmeta .b18 { min-height: 14px; padding: 0 5px; font-size: 9px; }
+
+  /* ──4 · bảng tin ── */
+  .p4 .log4 { display: grid; }
+  .p4 .lrow { display: grid; grid-template-columns: 62px 44px minmax(0, 1fr) auto; gap: 14px;
+    align-items: center; padding: 10px 6px; border-bottom: 1px solid var(--bd-soft);
+    text-decoration: none; color: inherit; border-radius: 8px; }
+  .p4 .lrow:hover { background: color-mix(in srgb, var(--acc) 6%, transparent); }
+  .p4 .lrow:last-child { border-bottom: 0; }
+  .p4 .ltime { font-size: 11.5px; color: var(--dim); text-align: right;
+    font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .p4 .lrow .ncv { width: 44px; border-radius: 5px; }
+  .p4 .ltt { min-width: 0; }
+  .p4 .ltt b { display: block; font-size: 13.5px; font-weight: 650; line-height: 1.4;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p4 .ltt i { display: block; font-style: normal; font-size: 11px; color: var(--mut); margin-top: 3px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p4 .lchap { color: var(--acc); font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    display: flex; align-items: center; gap: 8px; }
+  .p4 .lchap .b18 { min-height: 15px; padding: 0 5px; font-size: 9.5px; }
+
+  /* ──5 · poster (phần trên giữ nguyên — chủ khen) ── */
+  .poster5 { position: relative; overflow: hidden; border-radius: 14px;
+    border: 1px solid var(--bd); min-height: 208px; display: flex; align-items: stretch; }
+  .poster5 .pbg { position: absolute; background: var(--surf2); inset: 0; width: 100%; height: 100%; object-fit: cover;
+    object-position: center 28%; filter: saturate(1.05); }
+  .poster5 .pscrim { position: absolute; inset: 0;
+    background: linear-gradient(90deg, rgba(10,6,4,.94) 0%, rgba(10,6,4,.82) 42%, rgba(10,6,4,.35) 100%); }
+  .pcontent { position: relative; padding: 24px 28px; max-width: 620px;
+    display: flex; flex-direction: column; justify-content: center; }
+
+  .ptt { font: 700 26px/1.24 var(--font-head); letter-spacing: -.012em;
+    color: #fff; text-decoration: none; }
+  .ptt:hover { color: var(--acc); }
+  .pcontent .nwho { color: rgba(255,255,255,.72); margin-top: 7px; }
+  .pcontent .nsyn { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; margin-top: 9px; font-size: 13px; line-height: 1.55; color: rgba(255,255,255,.6); }
+  .pcontent .nmeta { margin-top: 14px; }
+  .pcontent .ntm { color: rgba(255,255,255,.62); }
+  .pcontent .nflag { border-color: rgba(255,255,255,.65); color: #fff; }
+  .pcontent .nsep { background: rgba(255,255,255,.4); }
+
+  /* ──6A · rail card ngang ── */
+  .p6a .uRail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
+  .p6a .rc { flex: 0 0 262px; scroll-snap-align: start; display: flex; gap: 10px;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--acc) 13%, transparent), transparent 70%), var(--surf);
+    border: 1px solid var(--bd); border-radius: 12px; padding: 10px;
+    text-decoration: none; color: inherit; transition: border-color .15s, transform .15s; }
+  .p6a .rc:hover { border-color: var(--acc); transform: translateY(-2px); }
+  .p6a .rc .ncv { width: 52px; height: 76px; flex: 0 0 auto; border-radius: 8px; overflow: hidden; }
+  .p6a .rc .ncv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .p6a .rcT { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+  .p6a .rcT > b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    font-size: 13.5px; font-weight: 650; line-height: 1.35; }
+  .p6a .rcM { margin-top: auto; font-size: 11.5px; line-height: 1.5; color: var(--dim); }
+  .p6a .rcM em { font-style: normal; color: var(--acc); font-weight: 700; }
+  .p6a .rcM .b18 { min-height: 14px; padding: 0 5px; font-size: 9px; vertical-align: 1px; }
+
+  /* ──6A2 · tinh chỉnh card chuyên nghiệp ── */
+  .p6a2 .uRail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
+    padding-bottom: 10px; scrollbar-width: thin; scrollbar-color: rgba(224,133,155,.45) transparent; }
+  .p6a2 .uRail::-webkit-scrollbar { height: 6px; }
+  .p6a2 .uRail::-webkit-scrollbar-track { background: transparent; }
+  .p6a2 .uRail::-webkit-scrollbar-thumb { background: rgba(224,133,155,.4); border-radius: 99px; }
+  .p6a2 .uRail::-webkit-scrollbar-thumb:hover { background: rgba(224,133,155,.7); }
+  .p6a2 .rc { flex: 0 0 278px; scroll-snap-align: start; display: flex; align-items: center; gap: 12px;
+    background: var(--surf); border: 1px solid var(--bd); border-radius: 12px; padding: 11px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+    text-decoration: none; color: inherit;
+    transition: border-color .18s, transform .18s, background .18s; }
+  .p6a2 .rc:hover { border-color: rgba(224,133,155,.55); transform: translateY(-2px); background: var(--bg2); }
+  .p6a2 .rc .ncv { width: 56px; height: 80px; flex: 0 0 auto; border-radius: 8px; overflow: hidden;
+    border: 1px solid rgba(247,196,200,.22); }
+  .p6a2 .rc .ncv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .p6a2 .rcT { min-width: 0; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 7px; }
+  .p6a2 .rcT > b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    font-size: 13.5px; font-weight: 650; line-height: 1.36; letter-spacing: -.005em; }
+  .p6a2 .rcM { font-size: 11.5px; line-height: 1.5; color: var(--dim);
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .p6a2 .rcM em { font-style: normal; color: var(--acc); font-weight: 700; }
+  .p6a2 .rcM .sep { color: #5c5165; }
+  .p6a2 .rcM .b18 { min-height: 0; padding: 0 5px; font-size: 9px; font-weight: 700; line-height: 1.55;
+    color: var(--acc); background: transparent; border: 1px solid rgba(224,133,155,.5); border-radius: 4px; }
+  .p6a2 .railWrap { position: relative; margin-top: 16px; }
+  .p6a2 .railWrap::after { content: ""; position: absolute; top: 0; right: 0; bottom: 16px; width: 52px;
+    background: linear-gradient(90deg, transparent, var(--bg)); pointer-events: none; }
+
+  /* ══ ĐỢT6 · Webnovel chrome ══ */
+  .pWrap { position: relative; }
+  .pdots { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+    display: flex; gap: 6px; z-index: 3; }
+  .pdots i { display: block; width: 7px; height: 7px; border-radius: 99px; background: rgba(255,255,255,.34); }
+  .pdots i.on { width: 20px; background: var(--acc); }
+  .wTabs { display: flex; align-items: center; gap: 26px; margin-top: 22px;
+    border-bottom: 1px solid var(--bd-soft); }
+  .wTabs .wt { font-size: 13.5px; font-weight: 700; color: var(--dim); text-decoration: none;
+    padding: 0 1px 11px; border-bottom: 2px solid transparent; margin-bottom: -1px;
+    transition: color .15s, border-color .15s; white-space: nowrap;
+    position: static; left: auto; right: auto; bottom: auto; float: none; }
+  .wTabs .wt:hover { color: var(--tx); }
+  .wTabs .wt.active { color: var(--tx); border-bottom-color: var(--acc); }
+  .wTabs .wt.more { margin-left: auto; color: var(--acc); font-weight: 650; font-size: 12.5px; padding-bottom: 11px; }
+  .wWrap { position: relative; }
+  .wWrap .cvRail { margin-top: 20px; }
+  .wNav { position: absolute; top: 100px; z-index: 4; width: 36px; height: 36px; border-radius: 50%;
+    background: rgba(10,6,4,.78); border: 1px solid var(--bd); color: var(--tx);
+    font-size: 20px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: opacity .2s, border-color .15s, background .15s; padding: 0; }
+  .wNav:hover { border-color: var(--acc); background: var(--bg2); }
+  .wNav.l { left: -10px; }
+  .wNav.r { right: -10px; }
+  .wList { display: grid; margin-top: 8px; border-top: 1px solid var(--bd-soft); }
+  .wr { display: grid; grid-template-columns: 46px 54px minmax(0, 1fr) auto auto; gap: 16px;
+    align-items: center; padding: 11px 6px; border-bottom: 1px solid var(--bd-soft);
+    text-decoration: none; color: inherit; border-radius: 8px; transition: background .12s; }
+  .wr:hover { background: color-mix(in srgb, var(--acc) 6%, transparent); }
+  .wn { font-family: var(--font-head); font-size: 24px; font-weight: 700; line-height: 1;
+    color: var(--dim); text-align: center; font-variant-numeric: tabular-nums;
+    margin: 0; display: block; }
+  .wr:nth-child(-n+3) .wn { color: var(--acc); }
+  .wr .wcw { position: relative; display: block; width: 54px; height: 81px; border-radius: 6px;
+    overflow: hidden; background: var(--surf2); border: 1px solid rgba(247,196,200,.2); }
+  .wr .wcw img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .wr .wcw .rb { top: 4px; left: 4px; font-size: 8px; padding: 2px 5px; }
+  .wr .wcw .b18 { top: auto; bottom: 4px; right: 4px; font-size: 8px; padding: 1px 4px; min-height: 0; }
+  .wtx { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .wtx b { font-size: 13.5px; font-weight: 650; line-height: 1.4;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wr:hover .wtx b { color: var(--acc); }
+  .wtx i { font-style: normal; font-size: 11.5px; color: var(--mut);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wch { font-size: 12.5px; font-weight: 700; color: var(--acc); white-space: nowrap; }
+  .wtm { font-size: 11.5px; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  /* ══ ĐỢT5 · hệ hero + bìa dùng chung ══ */
+  .rb { position: absolute; top: 7px; left: 7px; z-index: 2; background: var(--acc); color: #2c0d14;
+    font-size: 8.5px; font-weight: 800; letter-spacing: .07em; padding: 2.5px 7px; border-radius: 4px;
+    font-style: normal; text-transform: uppercase; box-shadow: 0 2px 6px rgba(0,0,0,.38); }
+  .cvw { position: relative; display: block; overflow: hidden; background: var(--surf2); }
+
+  .chip { background: var(--acc); color: var(--tx-inv); font-size: 11px; font-weight: 800;
+    padding: 3px 10px; border-radius: 6px; white-space: nowrap; line-height: 1.5; }
+  .chip.ghost { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.55); }
+  .chip.ghostD { background: transparent; color: var(--acc); border: 1px solid rgba(224,133,155,.55); }
+  .btns { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; background: var(--acc); color: #2c0d14;
+    font-size: 13px; font-weight: 800; padding: 9px 20px; border-radius: 999px; text-decoration: none;
+    border: 1px solid var(--acc); transition: transform .15s, filter .15s, background .15s; }
+  .btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+  .btn.ghostB { background: transparent; color: #fff; border-color: rgba(255,255,255,.4); font-weight: 700; }
+  .btn.ghostB:hover { border-color: #fff; filter: none; }
+  .btn.ghostD { background: transparent; color: var(--tx); border-color: var(--bd); font-weight: 700; }
+  .btn.ghostD:hover { border-color: var(--acc); color: var(--acc); filter: none; }
+
+  /* ── hero wide (M1) ── */
+  .m1 .heroW { position: relative; overflow: hidden; border-radius: 16px; border: 1px solid var(--bd);
+    min-height: 210px; display: flex; align-items: stretch; }
+  .m1 .heroW .pbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    object-position: center 30%; background: var(--surf2); }
+  .m1 .heroW .scrim { position: absolute; inset: 0;
+    background: linear-gradient(90deg, rgba(10,6,4,.96) 0%, rgba(10,6,4,.88) 46%, rgba(10,6,4,.3) 100%); }
+  .m1 .rbHero { top: 14px; right: 14px; left: auto; padding: 4px 11px; font-size: 10px; }
+  .m1 .hIn { position: relative; z-index: 1; padding: 24px 28px; max-width: 660px;
+    display: flex; flex-direction: column; justify-content: center; }
+  .pcontent .nf-tag { align-self: flex-start; }
+  .m1 .hwT { font: 700 26px/1.26 var(--font-head); letter-spacing: -.012em; color: #fff; text-decoration: none; }
+  .m1 .hwT:hover { color: var(--acc); }
+  .m1 .hIn .who { display: block; margin-top: 7px; font-size: 13px; color: rgba(255,255,255,.7); }
+  .m1 .hIn .syn { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    margin-top: 9px; font-size: 13px; line-height: 1.6; color: rgba(255,255,255,.6); }
+  .m1 .hIn .meta { display: flex; align-items: center; gap: 8px; margin-top: 13px; flex-wrap: wrap; }
+  .m1 .hIn .tm { font-size: 12px; color: rgba(255,255,255,.65); }
+
+  /* ── hero side (M2/M3) ── */
+  .heroS { display: flex; gap: 30px; align-items: flex-start; }
+  .heroS .cvw { width: 232px; height: 348px; flex: 0 0 auto; border-radius: 16px;
+    box-shadow: 0 16px 38px rgba(0,0,0,.45); border: 1px solid rgba(247,196,200,.3); }
+  .heroS .cvw img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .heroS .cvw .rb { top: 12px; left: 12px; font-size: 10px; padding: 4px 11px; }
+  .heroS .cvw .b18 { top: 12px; right: 12px; font-size: 10px; padding: 3px 8px; }
+  .heroS .txt { min-width: 0; padding-top: 4px; display: flex; flex-direction: column; align-items: flex-start; }
+  .heroS .hsT { font: 700 30px/1.25 var(--font-head); letter-spacing: -.015em; color: var(--tx); text-decoration: none; }
+  .heroS .hsT:hover { color: var(--acc); }
+  .heroS .who { display: block; margin-top: 9px; font-size: 13.5px; color: var(--mut); }
+  .heroS .syn { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    margin-top: 13px; font-size: 14px; line-height: 1.68; color: var(--mut); max-width: 620px; }
+  .heroS .meta { display: flex; align-items: center; gap: 8px; margin-top: 17px; flex-wrap: wrap; }
+  .heroS .tm { font-size: 12.5px; color: var(--dim); }
+
+  /* ── rail bìa không hộp ── */
+  .cvRail { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory;
+    padding: 4px 2px 14px; margin-top: 26px;
+    scrollbar-width: thin; scrollbar-color: rgba(224,133,155,.45) transparent; }
+  .cvRail::-webkit-scrollbar { height: 6px; }
+  .cvRail::-webkit-scrollbar-track { background: transparent; }
+  .cvRail::-webkit-scrollbar-thumb { background: rgba(224,133,155,.4); border-radius: 99px; }
+  .cvRail .cv { flex: 0 0 158px; scroll-snap-align: start; text-decoration: none; color: inherit;
+    display: flex; flex-direction: column; gap: 9px; }
+  .cvRail .cv .cvw { width: 158px; height: 237px; border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(0,0,0,.35); transition: transform .18s, box-shadow .18s; }
+  .cvRail .cv:hover .cvw { transform: translateY(-5px); box-shadow: 0 16px 32px rgba(0,0,0,.5); }
+  .cvRail .cv .cvw img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
+  .cvRail .cv:hover .cvw img { transform: scale(1.045); }
+  .cvRail .foot { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2;
+    display: flex; align-items: center; gap: 6px; color: #fff; }
+  .cvRail .foot .ch { display: block; height: 20px; line-height: 20px; padding: 0 7px;
+    border-radius: 5px; background: rgba(14, 9, 5, .78); box-sizing: border-box;
+    font-family: var(--font-mono); font-size: var(--fs-kick); font-weight: 700;
+    letter-spacing: .01em; font-variant-numeric: tabular-nums;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .cvRail .foot:has(.b18) .ch { max-width: calc(100% - 46px); }
+  .cvRail .foot .b18 { margin-left: auto; display: inline-flex; align-items: center;
+    height: 20px; min-height: 0; padding: 0 6px; border-radius: 5px; flex: none;
+    border: 1px solid rgba(255, 255, 255, .5); background: rgba(14, 9, 5, .72);
+    color: var(--tx-inv); font-size: var(--fs-min); font-weight: 800; letter-spacing: .04em;
+    line-height: 1; box-shadow: none; }
+  .cvRail .ntm { display: block; margin-top: 1px; }
+
+  /* ── BXH:4 phương án xếp ── */
+  #rkv-r { line-height: 1.62; }
+  #rkv-r .cvRail { margin-top: 20px; }
+  .cvRail .rkNum, .rankbox .rkNum { position: absolute; top: 8px; left: 8px; z-index: 2;
+    display: flex; align-items: center; justify-content: center; min-width: 24px; height: 24px;
+    padding: 0 6px; box-sizing: border-box; background: var(--acc); color: #12080a;
+    border: 1px solid rgba(0, 0, 0, .4); border-radius: 6px;
+    font-family: var(--font-mono); font-size: 12px; font-weight: 700; line-height: 1;
+    font-variant-numeric: tabular-nums; }
+  .sechead .rkSwitch { display: inline-flex; align-items: baseline; gap: 9px;
+    align-self: center; margin-right: auto; }
+  .sechead .rkSwitch .rkLbl { font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .3); }
+  .sechead .rkSwitch .tab { border: 0; background: none; padding: 0; margin: 0; cursor: pointer;
+    font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .02em;
+    color: rgba(255, 255, 255, .42); line-height: 1.2; }
+  .sechead .rkSwitch .tab + .tab::before { content: '·'; margin-right: 9px; color: rgba(255, 255, 255, .22); }
+  .sechead .rkSwitch .tab:hover { color: rgba(255, 255, 255, .75); }
+  .sechead .rkSwitch .tab.on { color: var(--acc); font-weight: 750; }
+  .rk2col { display: grid; grid-template-columns: 1fr 1fr; gap: 0 30px; }
+  .rkHalf { display: grid; min-width: 0; }
+  .rkTight .rank { grid-template-columns: 22px 36px minmax(0, 1fr); gap: 10px;
+    padding: 7px 6px; align-items: center; }
+  .rkNoimg .rank { grid-template-columns: 42px minmax(0, 1fr) auto; gap: 14px;
+    padding: 7px 6px; align-items: center; }
+  .rkTight .rank .rk-th { width: 36px; height: 50px; }
+  .rkTight .rank .tt b { font-size: 13px; line-height: 1.4; }
+  .rkTight .rank .tt span { font-size: 11.5px; margin-top: 2px; }
+  .rkTight .rank .tt .vv { font-style: normal; color: var(--acc); font-weight: 750;
+    font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rkTight .rank .n { font-size: 16px; }
+  .rkNoimg .rank .n { font-size: 28px; font-weight: 700; line-height: 1.1; }
+  .rkNoimg .rank .n.top { text-shadow: 0 0 18px color-mix(in srgb, var(--acc) 35%, transparent); }
+  .rkNoimg .rank .v { align-self: center; }
+  .ct { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    font-size: 13.5px; font-weight: 650; line-height: 1.42;
+    min-height: calc(1.42em * 2); }
+  .cv:hover .ct { color: var(--acc); }
+  .cm { font-size: 11px; line-height: 1.5; color: var(--dim);
+    display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cm em { font-style: normal; color: var(--acc); font-weight: 700; margin-right: 4px; }
+  .cm .dot { color: #5c5165; margin-right: 4px; }
+
+  /* ── lưới bìa không hộp (M3) ── */
+  .cvGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 20px; margin-top: 26px; }
+  .cvGrid .cv { text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .cvGrid .cv .cvw { width: 100%; height: auto; aspect-ratio: 2 / 3; border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(0,0,0,.35); transition: transform .18s, box-shadow .18s; }
+  .cvGrid .cv:hover .cvw { transform: translateY(-5px); box-shadow: 0 16px 32px rgba(0,0,0,.5); }
+  .cvGrid .cv .cvw img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
+  .cvGrid .cv:hover .cvw img { transform: scale(1.045); }
+
+  /* ── rail chung cho 6A3/6A4/6A5 ── */
+  .p6a3 .uRail, .p6a4 .uRail, .p6a5 .uRail { display: flex; gap: 14px; overflow-x: auto;
+    scroll-snap-type: x mandatory; padding-bottom: 10px; margin-top: 16px;
+    scrollbar-width: thin; scrollbar-color: rgba(224,133,155,.45) transparent; }
+  .p6a3 .uRail::-webkit-scrollbar, .p6a4 .uRail::-webkit-scrollbar, .p6a5 .uRail::-webkit-scrollbar { height: 6px; }
+  .p6a3 .uRail::-webkit-scrollbar-track, .p6a4 .uRail::-webkit-scrollbar-track, .p6a5 .uRail::-webkit-scrollbar-track { background: transparent; }
+  .p6a3 .uRail::-webkit-scrollbar-thumb, .p6a4 .uRail::-webkit-scrollbar-thumb, .p6a5 .uRail::-webkit-scrollbar-thumb { background: rgba(224,133,155,.4); border-radius: 99px; }
+
+  /* ──6A3 · bìa to84 + badge chương filled ── */
+  .p6a3 .c3 { position: relative; flex: 0 0 306px; scroll-snap-align: start;
+    display: flex; align-items: center; gap: 13px; height: 146px; padding: 13px;
+    background: var(--surf); border: 1px solid var(--bd); border-radius: 14px;
+    text-decoration: none; color: inherit;
+    transition: border-color .18s, transform .18s, box-shadow .18s; }
+  .p6a3 .c3:hover { border-color: rgba(224,133,155,.6); transform: translateY(-3px);
+    box-shadow: 0 8px 22px rgba(0,0,0,.35); }
+  .p6a3 .c3 .ncv { width: 84px; height: 120px; flex: 0 0 auto; border-radius: 9px; overflow: hidden;
+    box-shadow: 0 4px 14px rgba(0,0,0,.4); border: 1px solid rgba(247,196,200,.2); }
+  .p6a3 .c3 .ncv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .p6a3 .c3T { min-width: 0; flex: 1; height: 100%; display: flex; flex-direction: column; }
+  .p6a3 .c3T > b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    font-size: 14px; font-weight: 700; line-height: 1.36; letter-spacing: -.006em; }
+  .p6a3 .c3T .au { display: block; font-style: normal; font-size: 11px; line-height: 1.5; color: var(--mut);
+    margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p6a3 .c3M { margin-top: auto; display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; }
+  .p6a3 .c3M .bd { background: var(--acc); color: var(--tx-inv); font-size: 10.5px; font-weight: 800;
+    line-height: 1.6; padding: 1px 8px; border-radius: 5px; white-space: nowrap; letter-spacing: .02em; }
+  .p6a3 .c3M .tm { font-size: 11px; color: var(--dim); white-space: nowrap; }
+  .p6a3 .c3M .b18 { min-height: 0; padding: 0 5px; font-size: 9px; font-weight: 700; line-height: 1.55;
+    color: var(--acc); background: transparent; border: 1px solid rgba(224,133,155,.5); border-radius: 4px; }
+
+  /* ──6A4 · glass + số serif mờ ── */
+  .p6a4 .c4 { position: relative; flex: 0 0 296px; scroll-snap-align: start;
+    display: flex; align-items: center; gap: 13px; height: 134px; padding: 13px 44px 13px 13px;
+    background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.1); border-radius: 14px;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    text-decoration: none; color: inherit; overflow: hidden;
+    transition: border-color .18s, transform .18s, background .18s; }
+  .p6a4 .c4:hover { border-color: rgba(224,133,155,.6); transform: translateY(-3px); background: rgba(255,255,255,.07); }
+  .p6a4 .c4 .idx { position: absolute; right: 8px; bottom: -6px; z-index: 0;
+    font-family: var(--font-head); font-size: 54px; font-weight: 700; line-height: 1;
+    color: rgba(247,196,200,.15); pointer-events: none; }
+  .p6a4 .c4 .ncv { position: relative; z-index: 1; width: 66px; height: 96px; flex: 0 0 auto;
+    border-radius: 9px; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,.4);
+    border: 1px solid rgba(247,196,200,.22); }
+  .p6a4 .c4 .ncv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .p6a4 .c4T { position: relative; z-index: 1; min-width: 0; flex: 1;
+    display: flex; flex-direction: column; gap: 7px; }
+  .p6a4 .c4T > b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    font-size: 13.5px; font-weight: 700; line-height: 1.36; }
+  .p6a4 .c4M { font-size: 11.5px; line-height: 1.5; color: var(--dim);
+    display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+  .p6a4 .c4M em { font-style: normal; color: var(--acc); font-weight: 700; white-space: nowrap; }
+  .p6a4 .c4M .tm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p6a4 .c4M .b18 { min-height: 0; padding: 0 5px; font-size: 9px; font-weight: 700; line-height: 1.55;
+    color: var(--acc); background: transparent; border: 1px solid rgba(224,133,155,.5); border-radius: 4px; flex: 0 0 auto; }
+
+  /* ──6A5 · thanh accent trái + gradient đậm + đổ bóng bìa ── */
+  .p6a5 .c5 { position: relative; flex: 0 0 306px; scroll-snap-align: start;
+    display: flex; align-items: center; gap: 13px; height: 146px; padding: 13px 13px 13px 17px;
+    background: linear-gradient(135deg, #241624, #171019 70%);
+    border: 1px solid #3a2c3f; border-radius: 14px; overflow: hidden;
+    text-decoration: none; color: inherit;
+    transition: border-color .18s, transform .18s, box-shadow .18s; }
+  .p6a5 .c5::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px;
+    border-radius: 0 3px 3px 0; background: var(--acc); }
+  .p6a5 .c5:hover { border-color: rgba(224,133,155,.6); transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(0,0,0,.4), 0 0 16px rgba(224,133,155,.18); }
+  .p6a5 .c5 .ncv { width: 80px; height: 116px; flex: 0 0 auto; border-radius: 9px; overflow: hidden;
+    box-shadow: 0 6px 18px rgba(0,0,0,.5); border: 1px solid rgba(247,196,200,.25); }
+  .p6a5 .c5 .ncv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .p6a5 .c5T { min-width: 0; flex: 1; height: 100%; display: flex; flex-direction: column; }
+  .p6a5 .c5T > b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    font-size: 14px; font-weight: 700; line-height: 1.36; color: #f6eef3; }
+  .p6a5 .c5T .au { display: block; font-style: normal; font-size: 11px; line-height: 1.5; color: #9b8ea6;
+    margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p6a5 .c5M { margin-top: auto; display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; }
+  .p6a5 .c5M .ch { font-size: 12px; font-weight: 700; color: var(--acc); white-space: nowrap; }
+  .p6a5 .c5M .tm { font-size: 11px; color: #9b8ea6; white-space: nowrap; }
+  .p6a5 .c5M .b18 { min-height: 0; padding: 0 5px; font-size: 9px; font-weight: 700; line-height: 1.55;
+    color: var(--acc); background: rgba(224,133,155,.1); border: 1px solid rgba(224,133,155,.5); border-radius: 4px; }
+
+  /* ──6B · lưới thẻ sáng ── */
+  .p6b .uGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .p6b .uc { display: flex; gap: 12px; align-items: center;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--acc) 11%, transparent), transparent 65%), var(--surf);
+    border: 1px solid var(--bd); border-radius: 12px; padding: 12px 14px;
+    text-decoration: none; color: inherit; transition: border-color .15s, transform .15s; }
+  .p6b .uc:hover { border-color: var(--acc); transform: translateY(-2px); }
+  .p6b .uc .ncv { width: 44px; height: 64px; flex: 0 0 auto; border-radius: 8px; overflow: hidden; }
+  .p6b .uc .ncv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .p6b .ucT { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .p6b .ucT > b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    font-size: 13.5px; font-weight: 650; line-height: 1.35; }
+  .p6b .ucM { font-size: 11.5px; line-height: 1.5; color: var(--dim); }
+  .p6b .ucM em { font-style: normal; color: var(--acc); font-weight: 700; }
+  .p6b .ucM .b18 { min-height: 14px; padding: 0 5px; font-size: 9px; vertical-align: 1px; }
+
+  /* ──6C · bảng compact ── */
+  .p6c .rows { margin-top: 14px; border: 1px solid var(--bd); border-radius: 12px; overflow: hidden; background: var(--surf); }
+  .p6c .row { display: flex; align-items: center; gap: 14px; padding: 11px 16px;
+    text-decoration: none; color: inherit; border-bottom: 1px solid var(--bd-soft); transition: background .12s; }
+  .p6c .row:last-child { border-bottom: 0; }
+  .p6c .row:hover { background: color-mix(in srgb, var(--acc) 6%, transparent); }
+  .p6c .tm { flex: 0 0 64px; font-size: 11.5px; line-height: 1.5; color: var(--dim);
+    font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .p6c .tm em { font-style: normal; color: var(--acc); font-weight: 700; }
+  .p6c .row .ncv { width: 36px; height: 52px; flex: 0 0 auto; border-radius: 6px; overflow: hidden; }
+  .p6c .row .ncv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .p6c .ti { flex: 1; min-width: 0; }
+  .p6c .ti > b { display: block; font-size: 13.5px; font-weight: 650; line-height: 1.4;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p6c .ti .au { display: block; font-style: normal; font-size: 11.5px; line-height: 1.5; color: var(--mut); margin-top: 3px; }
+  .p6c .pg { flex: 0 0 auto; font-size: 12.5px; font-weight: 700; color: var(--acc);
+    display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .p6c .pg .b18 { min-height: 15px; padding: 0 5px; font-size: 9.5px; }
+
+  /* ──6D · số serif + dotted ── */
+  .p6d .toc { margin-top: 6px; }
+  .p6d .ti2 { display: flex; align-items: baseline; gap: 16px; padding: 12px 6px;
+    border-bottom: 1px dashed var(--bd); text-decoration: none; color: inherit;
+    border-radius: 8px; transition: background .12s; }
+  .p6d .ti2:hover { background: color-mix(in srgb, var(--acc) 6%, transparent); }
+  .p6d .num { font-family: var(--font-head); font-size: 26px; line-height: 1; color: var(--acc);
+    width: 46px; flex: 0 0 auto; font-weight: 700; }
+  .p6d .tt { font-size: 14.5px; font-weight: 700; line-height: 1.4; }
+  .p6d .ld { flex: 1; border-bottom: 1px dotted #4a3d52; transform: translateY(-5px); min-width: 30px; }
+  .p6d .mm { font-size: 11.5px; line-height: 1.5; color: var(--dim); white-space: nowrap; }
+  .p6d .mm em { font-style: normal; color: var(--acc); font-weight: 700; }
+  .p6d .mm .b18 { min-height: 14px; padding: 0 5px; font-size: 9px; vertical-align: 1px; }
+
+  /* ──6E · rail poster gradient ── */
+  .p6e .pRail { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
+  .p6e .pc { position: relative; flex: 0 0 172px; scroll-snap-align: start; border-radius: 14px;
+    overflow: hidden; border: 1px solid var(--bd); aspect-ratio: 3 / 4;
+    text-decoration: none; transition: transform .15s, border-color .15s; }
+  .p6e .pc:hover { transform: translateY(-3px); border-color: var(--acc); }
+  .p6e .pc .ncv { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; overflow: hidden; }
+  .p6e .pc .ncv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .p6e .rb { position: absolute; top: 8px; left: 8px; z-index: 2; background: var(--acc); color: var(--tx-inv);
+    font-size: 9.5px; font-weight: 800; letter-spacing: .06em; padding: 3px 8px; border-radius: 5px; }
+  .p6e .ov { position: absolute; inset: auto 0 0 0; z-index: 2; padding: 30px 10px 10px;
+    background: linear-gradient(180deg, transparent, rgba(9,4,9,.94)); }
+  .p6e .ov > b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    font-size: 13px; line-height: 1.35; color: #fff; }
+  .p6e .ov .om { display: block; margin-top: 4px; font-size: 11px; line-height: 1.5; color: #e8c9ce; }
+  .p6e .ov .om em { font-style: normal; color: var(--acc); font-weight: 700; }
+
+  @media (max-width: 760px) {
+    .p1 .grid1 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .p3 .banner3 { grid-template-columns: minmax(0, 1fr); }
+    .p3 .banner3 .nf { max-width: 220px; }
+    .p3 .mini3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .p4 .lrow { grid-template-columns: 52px 40px minmax(0, 1fr); }
+    .p4 .lchap { grid-column: 3; justify-self: start; margin-top: -6px; }
+    .wNav { display: none; }
+    .wTabs { gap: 18px; overflow-x: auto; }
+    .wr { grid-template-columns: 34px 48px minmax(0, 1fr) auto; gap: 11px; }
+    .wn { font-size: 19px; }
+    .wtm { display: none; }
+    .heroS { flex-direction: column; gap: 20px; }
+    .heroS .cvw { width: 200px; height: 300px; }
+    .heroS .hsT { font-size: 24px; }
+    .cvGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; }
+    .cvRail .cv { flex-basis: 142px; }
+    .cvRail .cv .cvw { width: 142px; height: 213px; }
+    .p6a2 .rc { flex-basis: 244px; }
+    .p6a3 .c3, .p6a5 .c5 { flex-basis: 268px; height: 138px; }
+    .p6a4 .c4 { flex-basis: 258px; }
+    .p6b .uGrid { grid-template-columns: minmax(0, 1fr); }
+    .p6d .ld { display: none; }
+    .p6d .ti2 { flex-wrap: wrap; row-gap: 4px; }
+    .p6d .mm { white-space: normal; }
+  }
+</style>
+</head>
+<body>
+<main>
+<div class="wrap">
+  <header class="mockHead">
+    <h1>“Mới cập nhật” — đợt6: poster số5 làm trung tâm, chrome theo Webnovel</h1>
+    <p>W1 sau2 yêu cầu: <b>nhãn đồng bộ css thật</b> (badge poster dùng .nf-tag outline,
+      cờ Mới .nflag,18+ dùng .b18 y như thư viện —foot chip dưới bìa như .card .th .foot)
+      + <b>gộp Ranking vào đây</b>: tab “Bảng xếp hạng” hiển thị đúng khối rankbox production
+      (số, bìa, thanh bar, tab Tháng/Tất cả · Lượt đọc/Lượt thích).</p>
+    <nav class="mockNav"><a href="#goc">0</a><a href="#p1">1</a><a href="#p2">2</a><a href="#p3">3</a><a href="#p4">4</a><a href="#w1">W1</a><a href="#w2">W2</a></nav>
+  </header>
+  <section class="mockBlock goc" id="goc"><span class="mockLabel base">0 · HIỆN TRẠNG (GỐC)</span><p class="mockDesc">Đúng như đang chạy trên trang chủ — mốc so sánh.</p><div class="fsec"><div class="sechead"><h2>Mới cập nhật</h2><a class="btm" href="#">Cả thư viện ›</a></div><div class="nmag"><a class="nf" href="#"><span class="ncv"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/7012e981-48cc-4564-ac82-861be6382e65.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="ntx"><span class="nf-tag">Vừa cập nhật</span><b class="nf-tt">Love in the Fast Lane</b><span class="nwho">Kawee Seerung</span><span class="nsyn">Câu chuyện xoay quanh mối quan hệ vừa hài hước vừa lãng mạn giữa hai cô gái, Pakhwan và Mi</span><span class="nmeta"><b class="nchap">Chương 23</b><i class="nflag">Mới</i><span class="nsep"></span><span class="ntm">vừa xong</span></span></span></a><div class="nside"><a class="nr" href="#"><span class="ncv"><img src="https://i.mydramalist.com/l0zV76_4f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="ntx"><b class="nr-tt">Did You Know</b><span class="nwho">PSSN</span><span class="nmeta"><b class="nchap">Ngoại truyện 6</b><span class="ntm">2 giờ trước</span><b class="b18">18+</b></span></span></a>
+<a class="nr" href="#"><span class="ncv"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/ff8429be-9fb0-44a7-9107-6408f1ea6739.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="ntx"><b class="nr-tt">More &amp; More</b><span class="nwho">Khun Phuying</span><span class="nmeta"><b class="nchap">Ngoại Truyện 6</b><span class="ntm">hôm nay</span></span></span></a>
+<a class="nr" href="#"><span class="ncv"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/9dfd28cf-27e0-4b4a-b8de-f0cc81885a00.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="ntx"><b class="nr-tt">Be my Boo!</b><span class="nwho">Khun Phuying</span><span class="nmeta"><b class="nchap">Ngoại Truyện 3</b><span class="ntm">hôm qua</span></span></span></a>
+<a class="nr" href="#"><span class="ncv"><img src="https://i.mydramalist.com/DkelP5_4f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="ntx"><b class="nr-tt">My Boss I Love You</b><span class="nwho">Chao Planoy</span><span class="nmeta"><b class="nchap">Chương 3</b><span class="ntm">2 ngày trước</span><b class="b18">18+</b></span></span></a>
+<a class="nr" href="#"><span class="ncv"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/57dffece-7196-42db-9af0-6fb2e70ce7fb.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="ntx"><b class="nr-tt">Love Above The Clouds: Bẫy Tình Trên Mây</b><span class="nwho">VANILLASIGN</span><span class="nmeta"><b class="nchap">Chương 11</b><span class="ntm">3 ngày trước</span></span></span></a>
+<a class="nr" href="#"><span class="ncv"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/h180a970bd1e47c654e03304781430f2a.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="ntx"><b class="nr-tt">Nakira Là Một Kẻ Nhẫn Tâm</b><span class="nwho">Sawitchaya</span><span class="nmeta"><b class="nchap">Ngoại Truyện</b><span class="ntm">5 ngày trước</span><b class="b18">18+</b></span></span></a>
+<a class="nr" href="#"><span class="ncv"><img src="https://cdn-local.mebmarket.com/meb/server1/347169/Thumbnail/book_detail_large.gif?21" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="ntx"><b class="nr-tt">Beside the Dragon</b><span class="nwho">Salmonlover</span><span class="nmeta"><b class="nchap">Chương 8</b><span class="ntm">12 ngày trước</span></span></span></a></div></div></div></section>
+<section class="mockBlock p1" id="p1"><span class="mockLabel">1 · LƯỚI ẢNH2×4</span><p class="mockDesc">8 ô bìa bằng nhau kiểu streaming, tên + nhãn đè lên đáy bìa.</p><div class="fsec"><div class="sechead"><h2>Mới cập nhật</h2><a class="btm" href="#">Cả thư viện ›</a></div><div class="grid1">
+<a class="gcard" href="#"><span class="ncv"><span class="gshade"></span><span class="gbot"><b>Love in the Fast Lane</b><i>Chương 23 · vừa xong</i></span><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/7012e981-48cc-4564-ac82-861be6382e65.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span></a>
+<a class="gcard" href="#"><span class="ncv"><span class="gshade"></span><span class="gtop"><b class="b18">18+</b></span><span class="gbot"><b>Did You Know</b><i>Ngoại truyện 6 · 2 giờ trước</i></span><img src="https://i.mydramalist.com/l0zV76_4f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span></a>
+<a class="gcard" href="#"><span class="ncv"><span class="gshade"></span><span class="gbot"><b>More &amp; More</b><i>Ngoại Truyện 6 · hôm nay</i></span><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/ff8429be-9fb0-44a7-9107-6408f1ea6739.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span></a>
+<a class="gcard" href="#"><span class="ncv"><span class="gshade"></span><span class="gbot"><b>Be my Boo!</b><i>Ngoại Truyện 3 · hôm qua</i></span><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/9dfd28cf-27e0-4b4a-b8de-f0cc81885a00.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span></a>
+<a class="gcard" href="#"><span class="ncv"><span class="gshade"></span><span class="gtop"><b class="b18">18+</b></span><span class="gbot"><b>My Boss I Love You</b><i>Chương 3 · 2 ngày trước</i></span><img src="https://i.mydramalist.com/DkelP5_4f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span></a>
+<a class="gcard" href="#"><span class="ncv"><span class="gshade"></span><span class="gbot"><b>Love Above The Clouds: Bẫy Tình Trên Mây</b><i>Chương 11 · 3 ngày trước</i></span><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/57dffece-7196-42db-9af0-6fb2e70ce7fb.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span></a>
+<a class="gcard" href="#"><span class="ncv"><span class="gshade"></span><span class="gtop"><b class="b18">18+</b></span><span class="gbot"><b>Nakira Là Một Kẻ Nhẫn Tâm</b><i>Ngoại Truyện · 5 ngày trước</i></span><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/h180a970bd1e47c654e03304781430f2a.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span></a>
+<a class="gcard" href="#"><span class="ncv"><span class="gshade"></span><span class="gbot"><b>Beside the Dragon</b><i>Chương 8 · 12 ngày trước</i></span><img src="https://cdn-local.mebmarket.com/meb/server1/347169/Thumbnail/book_detail_large.gif?21" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span></a>
+</div></div></section>
+<section class="mockBlock p2" id="p2"><span class="mockLabel">2 · DẢI NGANG CUỘN</span><p class="mockDesc">8 thẻ nằm ngang, điện thoại vuốt ngang có snap.</p><div class="fsec"><div class="sechead"><h2>Mới cập nhật</h2><a class="btm" href="#">Cả thư viện ›</a></div><div class="strip2">
+<a class="hcard" href="#"><span class="ncv"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/7012e981-48cc-4564-ac82-861be6382e65.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><b>Love in the Fast Lane</b><span class="hmeta">Chương 23 <em>vừa xong</em></span></a>
+<a class="hcard" href="#"><span class="ncv"><img src="https://i.mydramalist.com/l0zV76_4f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><b>Did You Know</b><span class="hmeta">Ngoại truyện 6 <em>2 giờ trước</em> <b class="b18">18+</b></span></a>
+<a class="hcard" href="#"><span class="ncv"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/ff8429be-9fb0-44a7-9107-6408f1ea6739.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><b>More &amp; More</b><span class="hmeta">Ngoại Truyện 6 <em>hôm nay</em></span></a>
+<a class="hcard" href="#"><span class="ncv"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/9dfd28cf-27e0-4b4a-b8de-f0cc81885a00.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><b>Be my Boo!</b><span class="hmeta">Ngoại Truyện 3 <em>hôm qua</em></span></a>
+<a class="hcard" href="#"><span class="ncv"><img src="https://i.mydramalist.com/DkelP5_4f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><b>My Boss I Love You</b><span class="hmeta">Chương 3 <em>2 ngày trước</em> <b class="b18">18+</b></span></a>
+<a class="hcard" href="#"><span class="ncv"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/57dffece-7196-42db-9af0-6fb2e70ce7fb.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><b>Love Above The Clouds: Bẫy Tình Trên Mây</b><span class="hmeta">Chương 11 <em>3 ngày trước</em></span></a>
+<a class="hcard" href="#"><span class="ncv"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/h180a970bd1e47c654e03304781430f2a.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><b>Nakira Là Một Kẻ Nhẫn Tâm</b><span class="hmeta">Ngoại Truyện <em>5 ngày trước</em> <b class="b18">18+</b></span></a>
+<a class="hcard" href="#"><span class="ncv"><img src="https://cdn-local.mebmarket.com/meb/server1/347169/Thumbnail/book_detail_large.gif?21" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><b>Beside the Dragon</b><span class="hmeta">Chương 8 <em>12 ngày trước</em></span></a>
+</div></div></section>
+<section class="mockBlock p3" id="p3"><span class="mockLabel">3 · BANNER +7 THẺ MINI</span><p class="mockDesc">Thẻ nêu bật full-width +7 mini bên dưới.</p><div class="fsec"><div class="sechead"><h2>Mới cập nhật</h2><a class="btm" href="#">Cả thư viện ›</a></div><div class="banner3"><a class="nf" href="#"><span class="ncv"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/7012e981-48cc-4564-ac82-861be6382e65.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span></a><div class="b3txt"><span class="nf-tag">Vừa cập nhật</span><a class="b3tt" href="#">Love in the Fast Lane</a><span class="nwho">Kawee Seerung</span><span class="nsyn">Câu chuyện xoay quanh mối quan hệ vừa hài hước vừa lãng mạn giữa hai cô gái, Pakhwan và Mi</span><span class="nmeta"><b class="nchap">Chương 23</b><i class="nflag">Mới</i><span class="nsep"></span><span class="ntm">vừa xong</span></span></div></div><div class="mini3"><a class="mcard" href="#"><span class="ncv"><img src="https://i.mydramalist.com/l0zV76_4f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><b>Did You Know</b><span class="hmeta">Ngoại truyện 6 <em>2 giờ trước</em> <b class="b18">18+</b></span></a><a class="mcard" href="#"><span class="ncv"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/ff8429be-9fb0-44a7-9107-6408f1ea6739.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><b>More &amp; More</b><span class="hmeta">Ngoại Truyện 6 <em>hôm nay</em></span></a><a class="mcard" href="#"><span class="ncv"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/9dfd28cf-27e0-4b4a-b8de-f0cc81885a00.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><b>Be my Boo!</b><span class="hmeta">Ngoại Truyện 3 <em>hôm qua</em></span></a><a class="mcard" href="#"><span class="ncv"><img src="https://i.mydramalist.com/DkelP5_4f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><b>My Boss I Love You</b><span class="hmeta">Chương 3 <em>2 ngày trước</em> <b class="b18">18+</b></span></a><a class="mcard" href="#"><span class="ncv"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/57dffece-7196-42db-9af0-6fb2e70ce7fb.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><b>Love Above The Clouds: Bẫy Tình Trên Mây</b><span class="hmeta">Chương 11 <em>3 ngày trước</em></span></a><a class="mcard" href="#"><span class="ncv"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/h180a970bd1e47c654e03304781430f2a.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><b>Nakira Là Một Kẻ Nhẫn Tâm</b><span class="hmeta">Ngoại Truyện <em>5 ngày trước</em> <b class="b18">18+</b></span></a><a class="mcard" href="#"><span class="ncv"><img src="https://cdn-local.mebmarket.com/meb/server1/347169/Thumbnail/book_detail_large.gif?21" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><b>Beside the Dragon</b><span class="hmeta">Chương 8 <em>12 ngày trước</em></span></a></div></div></section>
+<section class="mockBlock p4" id="p4"><span class="mockLabel">4 · BẢNG TIN “SỔ LÊN SÓNG”</span><p class="mockDesc">Giờ | bìa | tên | chương canh phải.</p><div class="fsec"><div class="sechead"><h2>Mới cập nhật</h2><a class="btm" href="#">Cả thư viện ›</a></div><div class="log4">
+<a class="lrow" href="#"><span class="ltime">17:46</span><span class="ncv"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/7012e981-48cc-4564-ac82-861be6382e65.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="ltt"><b>Love in the Fast Lane</b><i>Kawee Seerung</i></span><span class="lchap">Chương 23</span></a>
+<a class="lrow" href="#"><span class="ltime">15:02</span><span class="ncv"><img src="https://i.mydramalist.com/l0zV76_4f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="ltt"><b>Did You Know</b><i>PSSN</i></span><span class="lchap">Ngoại truyện 6 <b class="b18">18+</b></span></a>
+<a class="lrow" href="#"><span class="ltime">11:20</span><span class="ncv"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/ff8429be-9fb0-44a7-9107-6408f1ea6739.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="ltt"><b>More &amp; More</b><i>Khun Phuying</i></span><span class="lchap">Ngoại Truyện 6</span></a>
+<a class="lrow" href="#"><span class="ltime">hôm qua</span><span class="ncv"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/9dfd28cf-27e0-4b4a-b8de-f0cc81885a00.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="ltt"><b>Be my Boo!</b><i>Khun Phuying</i></span><span class="lchap">Ngoại Truyện 3</span></a>
+<a class="lrow" href="#"><span class="ltime">12/12</span><span class="ncv"><img src="https://i.mydramalist.com/DkelP5_4f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="ltt"><b>My Boss I Love You</b><i>Chao Planoy</i></span><span class="lchap">Chương 3 <b class="b18">18+</b></span></a>
+<a class="lrow" href="#"><span class="ltime">11/12</span><span class="ncv"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/57dffece-7196-42db-9af0-6fb2e70ce7fb.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="ltt"><b>Love Above The Clouds: Bẫy Tình Trên Mây</b><i>VANILLASIGN</i></span><span class="lchap">Chương 11</span></a>
+<a class="lrow" href="#"><span class="ltime">10/12</span><span class="ncv"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/h180a970bd1e47c654e03304781430f2a.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="ltt"><b>Nakira Là Một Kẻ Nhẫn Tâm</b><i>Sawitchaya</i></span><span class="lchap">Ngoại Truyện <b class="b18">18+</b></span></a>
+<a class="lrow" href="#"><span class="ltime">05/12</span><span class="ncv"><img src="https://cdn-local.mebmarket.com/meb/server1/347169/Thumbnail/book_detail_large.gif?21" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="ltt"><b>Beside the Dragon</b><i>Salmonlover</i></span><span class="lchap">Chương 8</span></a>
+</div></div></section>
+<section class="mockBlock w1" id="w1"><span class="mockLabel">W1 · POSTER + TAB + HÀNG BÌA + BXH</span><p class="mockDesc">Poster + tab (nhãn đồng bộ css thật). Tab2 gộp Ranking với4 kiểu: 2 cột · hàng gọn · không bìa · Rail BXH (đồng bộ rail tab1). Chip chương dưới bìa đã sửa không còn cắt chữ.</p><div class="fsec"><div class="sechead"><h2>Mới cập nhật</h2><a class="btm" href="#">Cả thư viện ›</a></div><div class="pWrap"><div class="poster5"><img class="pbg" src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/7012e981-48cc-4564-ac82-861be6382e65.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="pscrim"></span><div class="pcontent"><span class="nf-tag">Vừa cập nhật</span><a class="ptt" href="#">Love in the Fast Lane</a><span class="nwho">Kawee Seerung</span><span class="nsyn">Câu chuyện xoay quanh mối quan hệ vừa hài hước vừa lãng mạn giữa hai cô gái, Pakhwan và Mi</span><span class="nmeta"><b class="nchap">Chương 23</b><i class="nflag">Mới</i><span class="nsep"></span><span class="ntm">vừa xong</span></span></div></div><span class="pdots"><i class="on"></i><i></i><i></i></span></div><div class="wTabs"><a class="wt active" href="#" data-panel="wp-new">Mới cập nhật</a><a class="wt" href="#" data-panel="wp-rank">Bảng xếp hạng</a><a class="wt more" href="#">Xem tất cả ›</a></div><div class="wPanel" id="wp-new"><div class="wWrap"><div class="cvRail"><a class="cv" href="#"><span class="cvw"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/7012e981-48cc-4564-ac82-861be6382e65.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="foot"><b class="ch">Chương 23</b></span></span><b class="ct">Love in the Fast Lane</b><span class="ntm">vừa xong</span></a><a class="cv" href="#"><span class="cvw"><img src="https://i.mydramalist.com/l0zV76_4f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="foot"><b class="ch">Ngoại truyện 6</b><b class="b18">18+</b></span></span><b class="ct">Did You Know</b><span class="ntm">2 giờ trước</span></a><a class="cv" href="#"><span class="cvw"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/ff8429be-9fb0-44a7-9107-6408f1ea6739.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="foot"><b class="ch">Ngoại Truyện 6</b></span></span><b class="ct">More &amp; More</b><span class="ntm">hôm nay</span></a><a class="cv" href="#"><span class="cvw"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/9dfd28cf-27e0-4b4a-b8de-f0cc81885a00.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="foot"><b class="ch">Ngoại Truyện 3</b></span></span><b class="ct">Be my Boo!</b><span class="ntm">hôm qua</span></a><a class="cv" href="#"><span class="cvw"><img src="https://i.mydramalist.com/DkelP5_4f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="foot"><b class="ch">Chương 3</b><b class="b18">18+</b></span></span><b class="ct">My Boss I Love You</b><span class="ntm">2 ngày trước</span></a><a class="cv" href="#"><span class="cvw"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/57dffece-7196-42db-9af0-6fb2e70ce7fb.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="foot"><b class="ch">Chương 11</b></span></span><b class="ct">Love Above The Clouds: Bẫy Tình Trên Mây</b><span class="ntm">3 ngày trước</span></a><a class="cv" href="#"><span class="cvw"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/h180a970bd1e47c654e03304781430f2a.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="foot"><b class="ch">Ngoại Truyện</b><b class="b18">18+</b></span></span><b class="ct">Nakira Là Một Kẻ Nhẫn Tâm</b><span class="ntm">5 ngày trước</span></a><a class="cv" href="#"><span class="cvw"><img src="https://cdn-local.mebmarket.com/meb/server1/347169/Thumbnail/book_detail_large.gif?21" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="foot"><b class="ch">Chương 8</b></span></span><b class="ct">Beside the Dragon</b><span class="ntm">12 ngày trước</span></a></div><button class="wNav l" type="button" aria-label="Trước">‹</button><button class="wNav r" type="button" aria-label="Sau">›</button></div></div><div class="wPanel" id="wp-rank" hidden><div class="rankbox"><div class="sechead tilehead"><span class="rkSwitch" role="group" aria-label="Kiểu xếp"><b class="rkLbl">Xếp</b><button class="tab on" data-rk="rkv-a" type="button">2 cột</button><button class="tab" data-rk="rkv-b" type="button">Hàng gọn</button><button class="tab" data-rk="rkv-c" type="button">Không bìa</button><button class="tab" data-rk="rkv-r" type="button">Rail BXH</button></span><span class="right"><span class="tabs sm ranking-modes" role="group" aria-label="Hạng mục"><button class="on" type="button">Lượt đọc</button><button type="button">Lượt thích</button></span><span class="tabs sm" role="group" aria-label="Khoảng thời gian"><button class="tab on" type="button">Tháng</button><button class="tab" type="button">Tất cả</button></span></span></div><div class="rbody"><div class="rkVar" id="rkv-a"><div class="rk2col"><div class="rkHalf"><a class="rank" href="#" style="--d:0ms;--w:0.950"><span class="n top t1">1</span><span class="rk-th"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/7012e981-48cc-4564-ac82-861be6382e65.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="tt"><b>Love in the Fast Lane</b><span>Kawee Seerung</span></span><span class="v"><b>12,4k</b> lượt đọc</span><i class="bar" aria-hidden="true"></i></a><a class="rank" href="#" style="--d:55ms;--w:0.860"><span class="n top t2">2</span><span class="rk-th"><img src="https://i.mydramalist.com/l0zV76_4f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="tt"><b>Did You Know</b><span>PSSN</span></span><span class="v"><b>9,8k</b> lượt đọc</span><i class="bar" aria-hidden="true"></i></a><a class="rank" href="#" style="--d:110ms;--w:0.770"><span class="n top t3">3</span><span class="rk-th"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/ff8429be-9fb0-44a7-9107-6408f1ea6739.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="tt"><b>More &amp; More</b><span>Khun Phuying</span></span><span class="v"><b>7,1k</b> lượt đọc</span><i class="bar" aria-hidden="true"></i></a><a class="rank" href="#" style="--d:165ms;--w:0.680"><span class="n">4</span><span class="rk-th"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/9dfd28cf-27e0-4b4a-b8de-f0cc81885a00.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="tt"><b>Be my Boo!</b><span>Khun Phuying</span></span><span class="v"><b>5,6k</b> lượt đọc</span><i class="bar" aria-hidden="true"></i></a></div><div class="rkHalf"><a class="rank" href="#" style="--d:220ms;--w:0.590"><span class="n">5</span><span class="rk-th"><img src="https://i.mydramalist.com/DkelP5_4f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="tt"><b>My Boss I Love You</b><span>Chao Planoy</span></span><span class="v"><b>4,2k</b> lượt đọc</span><i class="bar" aria-hidden="true"></i></a><a class="rank" href="#" style="--d:275ms;--w:0.500"><span class="n">6</span><span class="rk-th"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/57dffece-7196-42db-9af0-6fb2e70ce7fb.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="tt"><b>Love Above The Clouds: Bẫy Tình Trên Mây</b><span>VANILLASIGN</span></span><span class="v"><b>3,3k</b> lượt đọc</span><i class="bar" aria-hidden="true"></i></a><a class="rank" href="#" style="--d:330ms;--w:0.410"><span class="n">7</span><span class="rk-th"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/h180a970bd1e47c654e03304781430f2a.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="tt"><b>Nakira Là Một Kẻ Nhẫn Tâm</b><span>Sawitchaya</span></span><span class="v"><b>2,1k</b> lượt đọc</span><i class="bar" aria-hidden="true"></i></a><a class="rank" href="#" style="--d:385ms;--w:0.320"><span class="n">8</span><span class="rk-th"><img src="https://cdn-local.mebmarket.com/meb/server1/347169/Thumbnail/book_detail_large.gif?21" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="tt"><b>Beside the Dragon</b><span>Salmonlover</span></span><span class="v"><b>1,4k</b> lượt đọc</span><i class="bar" aria-hidden="true"></i></a></div></div></div><div class="rkVar" id="rkv-b" hidden><div class="rkTight"><a class="rank" href="#" style="--d:0ms;--w:0.950"><span class="n top t1">1</span><span class="rk-th"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/7012e981-48cc-4564-ac82-861be6382e65.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="tt"><b>Love in the Fast Lane</b><span>Kawee Seerung · <em class="vv">12,4k lượt đọc</em></span></span><i class="bar" aria-hidden="true"></i></a><a class="rank" href="#" style="--d:55ms;--w:0.860"><span class="n top t2">2</span><span class="rk-th"><img src="https://i.mydramalist.com/l0zV76_4f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="tt"><b>Did You Know</b><span>PSSN · <em class="vv">9,8k lượt đọc</em></span></span><i class="bar" aria-hidden="true"></i></a><a class="rank" href="#" style="--d:110ms;--w:0.770"><span class="n top t3">3</span><span class="rk-th"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/ff8429be-9fb0-44a7-9107-6408f1ea6739.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="tt"><b>More &amp; More</b><span>Khun Phuying · <em class="vv">7,1k lượt đọc</em></span></span><i class="bar" aria-hidden="true"></i></a><a class="rank" href="#" style="--d:165ms;--w:0.680"><span class="n">4</span><span class="rk-th"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/9dfd28cf-27e0-4b4a-b8de-f0cc81885a00.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="tt"><b>Be my Boo!</b><span>Khun Phuying · <em class="vv">5,6k lượt đọc</em></span></span><i class="bar" aria-hidden="true"></i></a><a class="rank" href="#" style="--d:220ms;--w:0.590"><span class="n">5</span><span class="rk-th"><img src="https://i.mydramalist.com/DkelP5_4f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="tt"><b>My Boss I Love You</b><span>Chao Planoy · <em class="vv">4,2k lượt đọc</em></span></span><i class="bar" aria-hidden="true"></i></a><a class="rank" href="#" style="--d:275ms;--w:0.500"><span class="n">6</span><span class="rk-th"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/57dffece-7196-42db-9af0-6fb2e70ce7fb.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="tt"><b>Love Above The Clouds: Bẫy Tình Trên Mây</b><span>VANILLASIGN · <em class="vv">3,3k lượt đọc</em></span></span><i class="bar" aria-hidden="true"></i></a><a class="rank" href="#" style="--d:330ms;--w:0.410"><span class="n">7</span><span class="rk-th"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/h180a970bd1e47c654e03304781430f2a.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="tt"><b>Nakira Là Một Kẻ Nhẫn Tâm</b><span>Sawitchaya · <em class="vv">2,1k lượt đọc</em></span></span><i class="bar" aria-hidden="true"></i></a><a class="rank" href="#" style="--d:385ms;--w:0.320"><span class="n">8</span><span class="rk-th"><img src="https://cdn-local.mebmarket.com/meb/server1/347169/Thumbnail/book_detail_large.gif?21" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="tt"><b>Beside the Dragon</b><span>Salmonlover · <em class="vv">1,4k lượt đọc</em></span></span><i class="bar" aria-hidden="true"></i></a></div></div><div class="rkVar" id="rkv-c" hidden><div class="rkNoimg"><a class="rank" href="#" style="--d:0ms;--w:0.950"><span class="n top t1">1</span><span class="tt"><b>Love in the Fast Lane</b><span>Kawee Seerung</span></span><span class="v"><b>12,4k</b> lượt đọc</span><i class="bar" aria-hidden="true"></i></a><a class="rank" href="#" style="--d:55ms;--w:0.860"><span class="n top t2">2</span><span class="tt"><b>Did You Know</b><span>PSSN</span></span><span class="v"><b>9,8k</b> lượt đọc</span><i class="bar" aria-hidden="true"></i></a><a class="rank" href="#" style="--d:110ms;--w:0.770"><span class="n top t3">3</span><span class="tt"><b>More &amp; More</b><span>Khun Phuying</span></span><span class="v"><b>7,1k</b> lượt đọc</span><i class="bar" aria-hidden="true"></i></a><a class="rank" href="#" style="--d:165ms;--w:0.680"><span class="n">4</span><span class="tt"><b>Be my Boo!</b><span>Khun Phuying</span></span><span class="v"><b>5,6k</b> lượt đọc</span><i class="bar" aria-hidden="true"></i></a><a class="rank" href="#" style="--d:220ms;--w:0.590"><span class="n">5</span><span class="tt"><b>My Boss I Love You</b><span>Chao Planoy</span></span><span class="v"><b>4,2k</b> lượt đọc</span><i class="bar" aria-hidden="true"></i></a><a class="rank" href="#" style="--d:275ms;--w:0.500"><span class="n">6</span><span class="tt"><b>Love Above The Clouds: Bẫy Tình Trên Mây</b><span>VANILLASIGN</span></span><span class="v"><b>3,3k</b> lượt đọc</span><i class="bar" aria-hidden="true"></i></a><a class="rank" href="#" style="--d:330ms;--w:0.410"><span class="n">7</span><span class="tt"><b>Nakira Là Một Kẻ Nhẫn Tâm</b><span>Sawitchaya</span></span><span class="v"><b>2,1k</b> lượt đọc</span><i class="bar" aria-hidden="true"></i></a><a class="rank" href="#" style="--d:385ms;--w:0.320"><span class="n">8</span><span class="tt"><b>Beside the Dragon</b><span>Salmonlover</span></span><span class="v"><b>1,4k</b> lượt đọc</span><i class="bar" aria-hidden="true"></i></a></div></div><div class="rkVar" id="rkv-r" hidden><div class="cvRail"><a class="cv" href="#"><span class="cvw"><span class="rkNum">1</span><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/7012e981-48cc-4564-ac82-861be6382e65.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><b class="ct">Love in the Fast Lane</b><span class="ntm">12,4k lượt đọc</span></a><a class="cv" href="#"><span class="cvw"><span class="rkNum">2</span><img src="https://i.mydramalist.com/l0zV76_4f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="foot"><b class="b18">18+</b></span></span><b class="ct">Did You Know</b><span class="ntm">9,8k lượt đọc</span></a><a class="cv" href="#"><span class="cvw"><span class="rkNum">3</span><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/ff8429be-9fb0-44a7-9107-6408f1ea6739.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><b class="ct">More &amp; More</b><span class="ntm">7,1k lượt đọc</span></a><a class="cv" href="#"><span class="cvw"><span class="rkNum">4</span><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/9dfd28cf-27e0-4b4a-b8de-f0cc81885a00.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><b class="ct">Be my Boo!</b><span class="ntm">5,6k lượt đọc</span></a><a class="cv" href="#"><span class="cvw"><span class="rkNum">5</span><img src="https://i.mydramalist.com/DkelP5_4f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="foot"><b class="b18">18+</b></span></span><b class="ct">My Boss I Love You</b><span class="ntm">4,2k lượt đọc</span></a><a class="cv" href="#"><span class="cvw"><span class="rkNum">6</span><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/57dffece-7196-42db-9af0-6fb2e70ce7fb.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><b class="ct">Love Above The Clouds: Bẫy Tình Trên Mây</b><span class="ntm">3,3k lượt đọc</span></a><a class="cv" href="#"><span class="cvw"><span class="rkNum">7</span><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/h180a970bd1e47c654e03304781430f2a.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="foot"><b class="b18">18+</b></span></span><b class="ct">Nakira Là Một Kẻ Nhẫn Tâm</b><span class="ntm">2,1k lượt đọc</span></a><a class="cv" href="#"><span class="cvw"><span class="rkNum">8</span><img src="https://cdn-local.mebmarket.com/meb/server1/347169/Thumbnail/book_detail_large.gif?21" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><b class="ct">Beside the Dragon</b><span class="ntm">1,4k lượt đọc</span></a></div></div></div></div></div></div></section>
+<section class="mockBlock w2" id="w2"><span class="mockLabel">W2 · POSTER + TAB + DANH SÁCH SỐ</span><p class="mockDesc">Poster số5 + tab +8 dòng số thứ tự01–08 (serif) + bìa54 + tên/tác giả + chương canh phải — kiểu bảng “New” của Webnovel: chuyên nghiệp, thấy hết, không cuộn.</p><div class="fsec"><div class="sechead"><h2>Mới cập nhật</h2><a class="btm" href="#">Cả thư viện ›</a></div><div class="pWrap"><div class="poster5"><img class="pbg" src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/7012e981-48cc-4564-ac82-861be6382e65.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span class="pscrim"></span><div class="pcontent"><span class="nf-tag">Vừa cập nhật</span><a class="ptt" href="#">Love in the Fast Lane</a><span class="nwho">Kawee Seerung</span><span class="nsyn">Câu chuyện xoay quanh mối quan hệ vừa hài hước vừa lãng mạn giữa hai cô gái, Pakhwan và Mi</span><span class="nmeta"><b class="nchap">Chương 23</b><i class="nflag">Mới</i><span class="nsep"></span><span class="ntm">vừa xong</span></span></div></div><span class="pdots"><i class="on"></i><i></i><i></i></span></div><div class="wTabs"><a class="wt active" href="#" data-panel="wp-new">Mới cập nhật</a><a class="wt" href="#" data-panel="wp-rank">Bảng xếp hạng</a><a class="wt more" href="#">Xem tất cả ›</a></div><div class="wList"><a class="wr" href="#"><span class="wn">01</span><span class="cvw wcw"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/7012e981-48cc-4564-ac82-861be6382e65.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="wtx"><b>Love in the Fast Lane</b><i>Kawee Seerung</i></span><span class="wch">Chương 23</span><span class="wtm">vừa xong</span></a><a class="wr" href="#"><span class="wn">02</span><span class="cvw wcw"><img src="https://i.mydramalist.com/l0zV76_4f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><b class="b18">18+</b></span><span class="wtx"><b>Did You Know</b><i>PSSN</i></span><span class="wch">Ngoại truyện 6</span><span class="wtm">2 giờ trước</span></a><a class="wr" href="#"><span class="wn">03</span><span class="cvw wcw"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/ff8429be-9fb0-44a7-9107-6408f1ea6739.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="wtx"><b>More &amp; More</b><i>Khun Phuying</i></span><span class="wch">Ngoại Truyện 6</span><span class="wtm">hôm nay</span></a><a class="wr" href="#"><span class="wn">04</span><span class="cvw wcw"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/9dfd28cf-27e0-4b4a-b8de-f0cc81885a00.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="wtx"><b>Be my Boo!</b><i>Khun Phuying</i></span><span class="wch">Ngoại Truyện 3</span><span class="wtm">hôm qua</span></a><a class="wr" href="#"><span class="wn">05</span><span class="cvw wcw"><img src="https://i.mydramalist.com/DkelP5_4f.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><b class="b18">18+</b></span><span class="wtx"><b>My Boss I Love You</b><i>Chao Planoy</i></span><span class="wch">Chương 3</span><span class="wtm">2 ngày trước</span></a><a class="wr" href="#"><span class="wn">06</span><span class="cvw wcw"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/57dffece-7196-42db-9af0-6fb2e70ce7fb.jpg" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="wtx"><b>Love Above The Clouds: Bẫy Tình Trên Mây</b><i>VANILLASIGN</i></span><span class="wch">Chương 11</span><span class="wtm">3 ngày trước</span></a><a class="wr" href="#"><span class="wn">07</span><span class="cvw wcw"><img src="https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/h180a970bd1e47c654e03304781430f2a.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"><b class="b18">18+</b></span><span class="wtx"><b>Nakira Là Một Kẻ Nhẫn Tâm</b><i>Sawitchaya</i></span><span class="wch">Ngoại Truyện</span><span class="wtm">5 ngày trước</span></a><a class="wr" href="#"><span class="wn">08</span><span class="cvw wcw"><img src="https://cdn-local.mebmarket.com/meb/server1/347169/Thumbnail/book_detail_large.gif?21" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="wtx"><b>Beside the Dragon</b><i>Salmonlover</i></span><span class="wch">Chương 8</span><span class="wtm">12 ngày trước</span></a></div></div></section>
+</div>
+</main>
+<script>
+document.querySelectorAll('.wTabs .wt[data-panel]').forEach(function (t) {
+  t.addEventListener('click', function (e) {
+    e.preventDefault();
+    document.querySelectorAll('.wTabs .wt').forEach(function (x) { x.classList.remove('active'); });
+    t.classList.add('active');
+    document.querySelectorAll('.wPanel').forEach(function (p) { p.hidden = (p.id !== t.dataset.panel); });
+  });
+});
+document.querySelectorAll('.rkSwitch .tab').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('.rkSwitch .tab').forEach(function (x) { x.classList.remove('on'); });
+    b.classList.add('on');
+    document.querySelectorAll('.rkVar').forEach(function (p) { p.hidden = (p.id !== b.dataset.rk); });
+  });
+});
+document.querySelectorAll('.wWrap').forEach(function (w) {
+  var r = w.querySelector('.cvRail'); if (!r) return;
+  var L = w.querySelector('.wNav.l'), R = w.querySelector('.wNav.r');
+  function up() {
+    L.style.opacity = r.scrollLeft > 8 ? 1 : 0;
+    L.style.pointerEvents = r.scrollLeft > 8 ? 'auto' : 'none';
+    R.style.opacity = r.scrollLeft + r.clientWidth < r.scrollWidth - 8 ? 1 : 0;
+    R.style.pointerEvents = r.scrollLeft + r.clientWidth < r.scrollWidth - 8 ? 'auto' : 'none';
+  }
+  L.addEventListener('click', function () { r.scrollBy({ left: -340, behavior: 'smooth' }); });
+  R.addEventListener('click', function () { r.scrollBy({ left: 340, behavior: 'smooth' }); });
+  r.addEventListener('scroll', up); up();
+});
+</script>
+</body>
+</html>

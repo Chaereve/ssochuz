@@ -49,7 +49,7 @@ const srcSpace=read('src/cz-space.css'), builtSpace=read('cz-space.css');
 /* ---------- 2. chỉ trang truyện nạp, và nạp SAU cz.css ---------- */
 const LINK = /<link rel="stylesheet" href="\/cz-reader\.css\?v=([0-9a-z]+)">/;
 const CSS_LINK = /<link rel="stylesheet" href="\/cz\.css\?v=([0-9a-z]+)">/;
-const SPACE_LINK = /<link rel="stylesheet" href="\/cz-space\.css\?v=([0-9a-z]+)">/;
+const SPACE_LINK = /<link rel="stylesheet" href="\/cz-space\.css\?v=([0-9a-z-]+)">/;
 const ogDirs = fs.readdirSync(path.join(ROOT, 'truyen'))
   .filter((n) => fs.statSync(path.join(ROOT, 'truyen', n)).isDirectory())
   .map((n) => 'truyen/' + n + '/index.html');

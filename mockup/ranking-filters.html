@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mockup bộ lọc Bảng xếp hạng</title>
-<link rel="stylesheet" href="/cz.css?v=20261215c43">
+<link rel="stylesheet" href="/cz.css?v=20261219r1">
 <style>
   body { min-height:100vh; }
   .rfm { width:min(980px,100%); margin:0 auto; padding:34px 24px 64px; }
@@ -67,14 +67,13 @@
 <body class="hpage">
 <main class="rfm">
   <h1>Bảng xếp hạng · thử bộ lọc</h1>
-  <p class="rfm-intro">Cùng một bố cục thẻ; chỉ thay cách trình bày hai bộ lọc. Phương án A được đề xuất vì đồng bộ với tab phía trên và nhẹ mắt hơn.</p>
+  <p class="rfm-intro">BXH tính lượt đọc / lượt thích trọn đời trên toàn bộ thư viện; không còn lọc theo tháng. So sánh các kiểu trình bày cho bộ chọn chỉ số.</p>
 
   <section class="rfm-option rfm-tabs">
     <h2>A · Tab chữ, gạch hồng <small>đề xuất</small></h2>
     <div class="rfm-sample-head"><strong>Bảng xếp hạng</strong><span class="rfm-more">Xem thêm</span></div>
     <div class="rfm-controls">
-      <div class="rfm-group" role="group" aria-label="Loại số liệu"><button class="rfm-tab is-on" aria-pressed="true">Lượt đọc</button><button class="rfm-tab" aria-pressed="false">Lượt thích</button></div>
-      <div class="rfm-group" role="group" aria-label="Khoảng thời gian"><button class="rfm-tab is-on" aria-pressed="true">Tháng</button><button class="rfm-tab" aria-pressed="false">Tất cả</button></div>
+      <div class="rfm-group" role="group" aria-label="Chọn bảng xếp hạng"><button class="rfm-tab is-on" aria-pressed="true">Đọc nhiều nhất</button><button class="rfm-tab" aria-pressed="false">Yêu thích nhất</button></div>
     </div>
     <div class="rfm-cards"><article class="rfm-card"><div class="rfm-cover"></div><div class="rfm-title">Hometown Romance - Special</div><div class="rfm-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg><b>15,2K</b></div></article><article class="rfm-card"><div class="rfm-cover"></div><div class="rfm-title">Lunar Secret</div><div class="rfm-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg><b>12,8K</b></div></article><article class="rfm-card"><div class="rfm-cover"></div><div class="rfm-title">Bake Love Feelings</div><div class="rfm-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg><b>9,1K</b></div></article><article class="rfm-card"><div class="rfm-cover"></div><div class="rfm-title">Love Design</div><div class="rfm-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg><b>7,4K</b></div></article></div>
   </section>
@@ -83,18 +82,16 @@
     <h2>B · Segmented viền mảnh</h2>
     <div class="rfm-sample-head"><strong>Bảng xếp hạng</strong><span class="rfm-more">Xem thêm</span></div>
     <div class="rfm-controls">
-      <div class="rfm-group rfm-segment" role="group" aria-label="Loại số liệu"><button class="rfm-tab is-on" aria-pressed="true">Lượt đọc</button><button class="rfm-tab" aria-pressed="false">Lượt thích</button></div>
-      <div class="rfm-group rfm-segment" role="group" aria-label="Khoảng thời gian"><button class="rfm-tab is-on" aria-pressed="true">Tháng</button><button class="rfm-tab" aria-pressed="false">Tất cả</button></div>
+      <div class="rfm-group rfm-segment" role="group" aria-label="Chọn bảng xếp hạng"><button class="rfm-tab is-on" aria-pressed="true">Đọc nhiều nhất</button><button class="rfm-tab" aria-pressed="false">Yêu thích nhất</button></div>
     </div>
     <div class="rfm-cards"><article class="rfm-card"><div class="rfm-cover"></div><div class="rfm-title">Hometown Romance - Special</div><div class="rfm-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg><b>15,2K</b></div></article><article class="rfm-card"><div class="rfm-cover"></div><div class="rfm-title">Lunar Secret</div><div class="rfm-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg><b>12,8K</b></div></article><article class="rfm-card"><div class="rfm-cover"></div><div class="rfm-title">Bake Love Feelings</div><div class="rfm-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg><b>9,1K</b></div></article><article class="rfm-card"><div class="rfm-cover"></div><div class="rfm-title">Love Design</div><div class="rfm-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg><b>7,4K</b></div></article></div>
   </section>
 
   <section class="rfm-option rfm-labelled">
-    <h2>D · Thanh lọc có nhãn nhóm <small>thử thêm</small></h2>
+    <h2>D · Nhãn phạm vi toàn trang <small>thử thêm</small></h2>
     <div class="rfm-sample-head"><strong>Bảng xếp hạng</strong><span class="rfm-more">Xem thêm</span></div>
     <div class="rfm-controls">
-      <div class="rfm-filter-set"><span class="rfm-filter-label">Sắp xếp</span><div class="rfm-group" role="group" aria-label="Loại số liệu"><button class="rfm-tab is-on" aria-pressed="true">Lượt đọc</button><button class="rfm-tab" aria-pressed="false">Lượt thích</button></div></div>
-      <div class="rfm-filter-set"><span class="rfm-filter-label">Thời gian</span><div class="rfm-group" role="group" aria-label="Khoảng thời gian"><button class="rfm-tab is-on" aria-pressed="true">Tháng</button><button class="rfm-tab" aria-pressed="false">Tất cả</button></div></div>
+      <div class="rfm-filter-set"><span class="rfm-filter-label">Toàn trang</span><div class="rfm-group" role="group" aria-label="Chọn bảng xếp hạng"><button class="rfm-tab is-on" aria-pressed="true">Đọc nhiều nhất</button><button class="rfm-tab" aria-pressed="false">Yêu thích nhất</button></div></div>
     </div>
     <div class="rfm-cards"><article class="rfm-card"><div class="rfm-cover"></div><div class="rfm-title">Hometown Romance - Special</div><div class="rfm-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg><b>15,2K</b></div></article><article class="rfm-card"><div class="rfm-cover"></div><div class="rfm-title">Lunar Secret</div><div class="rfm-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg><b>12,8K</b></div></article><article class="rfm-card"><div class="rfm-cover"></div><div class="rfm-title">Bake Love Feelings</div><div class="rfm-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg><b>9,1K</b></div></article><article class="rfm-card"><div class="rfm-cover"></div><div class="rfm-title">Love Design</div><div class="rfm-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg><b>7,4K</b></div></article></div>
   </section>
@@ -103,8 +100,7 @@
     <h2>C · Hiện tại</h2>
     <div class="rfm-sample-head"><strong>Bảng xếp hạng</strong><span class="rfm-more">Xem thêm</span></div>
     <div class="rfm-controls">
-      <div class="rfm-group" role="group" aria-label="Loại số liệu"><button class="rfm-tab is-on" aria-pressed="true">Lượt đọc</button><button class="rfm-tab" aria-pressed="false">Lượt thích</button></div>
-      <div class="rfm-group" role="group" aria-label="Khoảng thời gian"><button class="rfm-tab is-on" aria-pressed="true">Tháng</button><button class="rfm-tab" aria-pressed="false">Tất cả</button></div>
+      <div class="rfm-group" role="group" aria-label="Chọn bảng xếp hạng"><button class="rfm-tab is-on" aria-pressed="true">Đọc nhiều nhất</button><button class="rfm-tab" aria-pressed="false">Yêu thích nhất</button></div>
     </div>
     <div class="rfm-cards"><article class="rfm-card"><div class="rfm-cover"></div><div class="rfm-title">Hometown Romance - Special</div><div class="rfm-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg><b>15,2K</b></div></article><article class="rfm-card"><div class="rfm-cover"></div><div class="rfm-title">Lunar Secret</div><div class="rfm-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg><b>12,8K</b></div></article><article class="rfm-card"><div class="rfm-cover"></div><div class="rfm-title">Bake Love Feelings</div><div class="rfm-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg><b>9,1K</b></div></article><article class="rfm-card"><div class="rfm-cover"></div><div class="rfm-title">Love Design</div><div class="rfm-count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.3 6.5-9.5 6.5S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg><b>7,4K</b></div></article></div>
   </section>

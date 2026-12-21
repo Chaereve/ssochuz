@@ -39,7 +39,7 @@ function openPage(file, reg) {
   assert.ok(idx.includes('<div class="rankpair">'), 'thiếu khung .rankpair');
   assert.ok(idx.indexOf('id="postTop"') < idx.indexOf('id="bxh"'), '#bxh phải nằm trong tab W1 sau poster');
   assert.ok(idx.indexOf('id="dang-xem"') < idx.indexOf('</div><!-- /.rankpair -->'), '#dang-xem phải nằm trong .rankpair');
-  assert.ok(/<a class="btm" href="\/chuyen-the">Xem thêm ›<\/a>/.test(idx), 'Chuyển thể Series thiếu nút Xem thêm');
+  assert.ok(/<a class="btm" href="\/chuyen-the">Xem thêm(?: ›)?<\/a>/.test(idx), 'Chuyển thể Series thiếu nút Xem thêm');
   assert.ok(/<div class="announce" id="announce" role="note" hidden>/.test(idx), 'thiếu #announce ẩn mặc định');
   /* 01/12/2026: bản kiểm này từng khoá chuỗi '?v=20261121r131' — trong index.html
      chuỗi đó CHỈ thuộc thẻ <script cz-dice.js>, mà trang chủ không có #czDiceBox nên
@@ -75,7 +75,9 @@ function openPage(file, reg) {
 
   /* ---------------- 2 · CSS vòng 16 -------------------------------------- */
   const css = read('src/cz.css');
-  const v16 = css.slice(css.indexOf('VÒNG 16 · TRANG CHỦ'));
+  const v16Start = css.indexOf('VÒNG 16 · TRANG CHỦ');
+  const v16End = css.indexOf('/* Popup ủng hộ MoMo', v16Start);
+  const v16 = css.slice(v16Start, v16End > v16Start ? v16End : undefined);
   assert.ok(v16.length > 1000, 'khối CSS vòng 16 mất');
   assert.ok(/@media \(min-width: 1024px\)[\s\S]*?--cover-w: clamp\(176px, 18vw, 244px\)/.test(v16),
     'desktop chưa thu nhỏ bìa sạp báo');

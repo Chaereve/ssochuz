@@ -13,6 +13,12 @@ export class MembershipLedger {
       const uid=u.searchParams.get('uid')||''; const r=this.sql.exec('SELECT until_ms FROM vip WHERE uid=?',uid).toArray()[0];
       return this.json({until:r?.until_ms||0, active:(r?.until_ms||0)>now});
     }
+    if(req.method==='GET' && u.pathname==='/orders') {
+      const uid=u.searchParams.get('uid')||'';
+      if(!uid) return this.json({error:'uid required'},400);
+      const rows=this.sql.exec('SELECT id,ref,amount,status,created_ms,duration_days FROM orders WHERE uid=? ORDER BY created_ms DESC LIMIT 50',uid).toArray();
+      return this.json({orders:rows.map(r=>({orderId:r.id,referenceCode:r.ref,amount:r.amount,status:r.status,createdAt:r.created_ms,durationDays:r.duration_days}))});
+    }
     if(req.method==='GET' && u.pathname==='/order') {
       const id=u.searchParams.get('id')||''; const r=this.sql.exec('SELECT id,ref,uid,amount,status,created_ms FROM orders WHERE id=?',id).toArray()[0];
       return r?this.json({orderId:r.id,referenceCode:r.ref,uid:r.uid,status:r.status,amount:r.amount,createdAt:r.created_ms}):this.json({error:'order not found'},404);

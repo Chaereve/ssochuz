@@ -3260,6 +3260,7 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .space-hero .space-bio:empty { display: none; }
 /* Cột thao tác: vạch dọc 1px ngăn khỏi khối chữ (cùng chi tiết với .hdr .grow::after), align-self:stretch + align-items:center nên nút luôn đúng giữa, không trôi. */
 .space-hero-side { flex: none;
+  margin-left: auto;
   align-self: stretch;
   display: flex;
   align-items: center;
@@ -3426,7 +3427,7 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 /* Máy hẹp: cột thao tác xuống hàng, vạch dọc hoá vạch ngang, nút full-width
      (≥44px chạm) — không còn cảnh nút bị ép mép phải đè lên chữ. */
   .space-hero { flex-wrap: wrap; }
-.space-hero-side { align-self: auto; width: 100%; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--space-line); }
+.space-hero-side { align-self: auto; width: 100%; margin-left: 0; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--space-line); }
 .space-hero-side .btn { width: 100%; }
 }
 @media (max-width: 600px) {

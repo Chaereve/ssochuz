@@ -285,6 +285,10 @@ const handler = {
         }
         const res = await stub.fetch(new Request('https://members.internal/' + (owner ? 'owner' : 'public'), inner));
         const data = await res.json();
+        if (!owner && res.ok && data.profile && data.profile.badgeVisible !== false && env.CZ_KV) {
+          try { const badge = JSON.parse(await env.CZ_KV.get('member_badge:' + id) || 'null'); data.profile.memberActive = !!(badge && badge.active && Number(badge.until) > Date.now()); }
+          catch { data.profile.memberActive = false; }
+        }
         return json({ ...data, id }, { status: res.status, cors, headers: { 'cache-control': 'private, no-store' } });
       }
       if (p === '/api/rate/me' && req.method === 'POST') return await myRating(req, env, cors);
@@ -408,7 +412,16 @@ const handler = {
       if (p === '/api/membership/status' && req.method === 'GET') {
         const a = await userFromReq(req, env); if (!a.user) return json({error:'Cần đăng nhập.'},{status:401,cors,headers:{'cache-control':'no-store'}});
         if (!env.MEMBERSHIP_DO) return json({error:'Membership ledger chưa được cấu hình.'},{status:503,cors});
-        const r=await memberStub(a.user.uid).fetch('https://ledger/vip?uid='+encodeURIComponent(a.user.uid)); return new Response(await r.text(),{status:r.status,headers:{...cors,'content-type':'application/json','cache-control':'private, no-store'}});
+        const r=await memberStub(a.user.uid).fetch('https://ledger/vip?uid='+encodeURIComponent(a.user.uid));
+        const data=await r.json();
+        if(env.CZ_KV) await env.CZ_KV.put('member_badge:'+await profileId(a.user.uid),JSON.stringify({active:!!data.active,until:Number(data.until||0)}));
+        return json(data,{status:r.status,cors,headers:{'cache-control':'private, no-store'}});
+      }
+      if (p === '/api/membership/orders' && req.method === 'GET') {
+        const a=await userFromReq(req,env); if(!a.user) return json({error:'Cần đăng nhập.'},{status:401,cors});
+        if(!env.MEMBERSHIP_DO) return json({error:'Membership ledger chưa được cấu hình.'},{status:503,cors});
+        const r=await memberStub(a.user.uid).fetch('https://ledger/orders?uid='+encodeURIComponent(a.user.uid));
+        return json(await r.json(),{status:r.status,cors,headers:{'cache-control':'private, no-store'}});
       }
       if (p === '/api/membership/order' && req.method === 'GET') {
         const a=await userFromReq(req,env); if(!a.user) return json({error:'Cần đăng nhập.'},{status:401,cors});

@@ -73,7 +73,7 @@ async function minify(file) {
     banner: { js: '/* ssochuz · bản rút gọn — sửa ở src/ rồi chạy npm run build */' },
   });
   const code = out.outputFiles[0].text;
-  writeFileSync(to, code + '\n');
+  writeFileSync(to, code.trimEnd() + '\n');
   rows.push([file, before, Buffer.byteLength(code)]);
   /* chỉ cảnh báo khi ai đó sửa nhầm bản ở thư mục gốc rồi build lại */
   return code;
@@ -85,7 +85,7 @@ async function minifyCss(file) {
   const before = statSync(from).size;
   const out = await build({ entryPoints: [from], write: false, minify: true, loader: { '.css': 'css' } });
   const code = out.outputFiles[0].text;
-  writeFileSync(to, code + '\n');
+  writeFileSync(to, code.trimEnd() + '\n');
   rows.push([file, before, Buffer.byteLength(code)]);
 }
 

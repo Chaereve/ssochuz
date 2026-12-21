@@ -112,12 +112,14 @@ function makeApi(log, box) {
       btn.click(); await wait(400);
       const v1 = votePosts();
       const afterFirst = (btn.querySelector('.lbl') || btn.querySelector('span') || {}).textContent || '';
+      const spokenAfterFirst = btn.getAttribute('aria-label') || '';
       btn.click(); await wait(400);
       const v2 = votePosts();
       out.phieu = { v0, v1, v2, nhan: afterFirst, loi: p.errors.slice(0, 3) };
       ok(v1 === v0 + 1, 'bấm thích phải gửi ĐÚNG một yêu cầu', [v0, v1]);
       ok(v2 === v1 + 1, 'bấm bỏ thích (thay đổi thật) phải gửi yêu cầu — không được “tiết kiệm” bằng cách bỏ qua thao tác của người dùng', [v1, v2]);
-      ok(/Đã thích/.test(afterFirst), 'nhãn trên nút phải đổi NGAY khi bấm (không chờ máy chủ)', afterFirst);
+      ok(/^\d+$/.test(afterFirst), 'nhãn ngắn trên nút phải đổi thành số lượt thích NGAY khi bấm', afterFirst);
+      ok(/lượt thích/.test(spokenAfterFirst), 'tên truy cập phải giải thích rõ số này là lượt thích', spokenAfterFirst);
       ok(out.phieu.loi.length === 0, 'trang không được ném lỗi JS: ' + out.phieu.loi.join(' | '));
     }
     p.win.close();
