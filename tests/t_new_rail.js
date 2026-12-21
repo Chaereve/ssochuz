@@ -123,7 +123,7 @@ const api = (m) => {
   ok(CZ.chapLabel && CZ.chapLabel('Lời mở đầu') === 'Lời mở đầu', '7) “Lời mở đầu” in nguyên tên', CZ.chapLabel && CZ.chapLabel('Lời mở đầu'));
 
   /* thẻ nêu bật + các dòng gọn vẫn đúng bố cục tạp chí */
-  ok(doc.querySelectorAll('#postTop .poster5').length === 3, 'vẫn đúng 1 thẻ nêu bật');
+  ok(doc.querySelectorAll('#postTop .poster5').length === 5, 'banner có đúng 5 truyện để chuyển');
   ok(doc.querySelectorAll('#newRail .hr').length === 5, '4 dòng gọn còn lại');
 
   /* 8 · bộ nhẹ15/12/2026 (chủ trang duyệt): cờ “Mới” chỉ còn ở thẻ nêu bật,

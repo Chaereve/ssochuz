@@ -93,6 +93,17 @@ ok(/class="skel hsk-hcover"/.test(HOME) || /skel hsk-h/.test(HOME),
   'khung chờ hero phải mượn lớp .skel (đã có shimmer + đã được prefers-reduced-motion triệt)');
 ok(/\.skel/.test(BUILT_CSS) && /hsk-hero/.test(BUILT_CSS), 'bản build phải có cả .hsk-hero lẫn .skel');
 
+/* ================= 1b. POSTER DESKTOP KHÔNG KÉO MỜ ẢNH BÌA ================= */
+const posterDesktop = CSS.slice(CSS.indexOf('@media (min-width: 901px)'), CSS.indexOf('@media (min-width: 901px)') + 900);
+ok(/\.poster5 \.pbg\s*\{[^}]*width:\s*48%/.test(posterDesktop),
+  'desktop poster phải giới hạn ảnh vào nửa phải, không phóng bìa thumbnail 480px qua cả banner');
+ok(/\.poster5\.is-active \.pbg\s*\{\s*transform:\s*none/.test(posterDesktop),
+  'desktop poster phải bỏ zoom Ken Burns trên nguồn ảnh nhỏ để tránh mềm/nhòe');
+ok(/CZ\.coverSrc\(f,\s*f\.slide\s*\|\|\s*f\.thumb\)/.test(HOME),
+  'poster phải ưu tiên ảnh slide nếu khác thumbnail bìa');
+ok(/poster5 \.pbg[^}]*width:48%/.test(BUILT_CSS) && /poster5\.is-active \.pbg\{transform:none/.test(BUILT_CSS),
+  'bundle CSS phải giữ giới hạn kích thước và không zoom ảnh poster desktop');
+
 /* ================= 2. BẢNG TÌM NHÓM (cmdk) ================= */
 ok(/function recentGet|recentGet\(\)/.test(APP) && /cz\.jump\.recent/.test(APP),
   'phải có kho lưu "Tìm gần đây" (cz.jump.recent)');
