@@ -68,6 +68,26 @@ async function readRows(table, uid, select) {
     if (batch.length < PAGE) return rows;
   }
 }
+function identityDiagnostics(users) {
+  const providerCounts = {};
+  let usersWithIdentityArray = 0, googleIdentityObjects = 0, appMetadataGoogle = 0, googleSubjectsInMetadata = 0;
+  for (const user of users) {
+    const identities = Array.isArray(user.identities) ? user.identities : [];
+    if (identities.length) usersWithIdentityArray++;
+    for (const identity of identities) {
+      const provider = String(identity && identity.provider || 'unknown').toLowerCase();
+      providerCounts[provider] = (providerCounts[provider] || 0) + 1;
+      if (provider === 'google') googleIdentityObjects++;
+    }
+    const app = user.app_metadata || {}, md = user.user_metadata || {};
+    const providers = Array.isArray(app.providers) ? app.providers.map((p) => String(p).toLowerCase()) : [];
+    if (String(app.provider || '').toLowerCase() === 'google' || providers.includes('google')) {
+      appMetadataGoogle++;
+      if (md.sub || md.provider_id) googleSubjectsInMetadata++;
+    }
+  }
+  return { usersWithIdentityArray, providerCounts, googleIdentityObjects, appMetadataGoogle, googleSubjectsInMetadata };
+}
 function reportIdentityIssues(users) {
   const records = [], unsupported = [], duplicates = [];
   const emails = new Map();
@@ -175,6 +195,7 @@ const preview = {
   mode: apply ? 'APPLY' : 'DRY RUN', projectId,
   supabaseUsers: users.length,
   googleAccountsReady: records.length,
+  identityDiagnostics: identityDiagnostics(users),
   firebaseUsersToCreate: authState.toImport.length,
   firebaseUsersAlreadyImported: records.length - authState.toImport.length - conflicts.length,
   cannotAutoLink: unsupported.length,
