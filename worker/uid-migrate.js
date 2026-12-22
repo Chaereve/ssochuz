@@ -294,7 +294,11 @@ export async function migratePersonal(env, opts) {
   const uids = [...byUid.keys()].sort();
   const priorProgress = await kv.get(SBMIRROR_KEY, { type: 'json' }).catch(() => null) || {};
   const priorTotal = Number(priorProgress.personalTotal) || 0;
-  const offset = priorTotal === uids.length
+  /* Cursor v1 is deterministic sorted UID order. Ignore the legacy numeric
+     cursor once on upgrade: earlier releases walked unsorted UIDs, so applying
+     that old offset to the sorted list could skip users. Reprocessing is safe
+     because writes merge and preserve newer KV data. */
+  const offset = priorProgress.personalCursorVersion === 1 && priorTotal === uids.length
     ? Math.max(0, Math.min(uids.length, Number(priorProgress.personalDone) || 0))
     : 0;
   const todo = uids.slice(offset, offset + limit);
@@ -345,7 +349,7 @@ export async function migratePersonal(env, opts) {
     const nextDone = offset + todo.length;
     await kv.put(SBMIRROR_KEY, JSON.stringify(Object.assign(prev, {
       personalAt: new Date().toISOString(), personalDone: nextDone,
-      personalTotal: uids.length, personalFinished: res.done,
+      personalTotal: uids.length, personalCursorVersion: 1, personalFinished: res.done,
     })));
   }
   return res;

@@ -163,6 +163,16 @@ const page2 = await UID.migratePersonal(paged, { limit:1 });
 assert.equal(page2.done, true, 'batch sau phải tiến tới hết danh sách');
 assert.equal(page2.upcoming, 0);
 assert.ok(await paged.CZ_KV.get('pdata:' + NEW_B, { type:'json' }), 'batch sau chép UID kế tiếp');
+const legacyCursor = env();
+await legacyCursor.CZ_KV.put('uidmap', JSON.stringify({ ready:true, map:{
+  [OLD_A]:{ uid:NEW_A, email:'a@example.com' },
+  [OLD_B]:{ uid:NEW_B, email:'b@example.com' },
+}, missing:[] }));
+await legacyCursor.CZ_KV.put('sbmirror', JSON.stringify({ personalDone:1, personalTotal:2 }));
+const legacyFirst = await UID.migratePersonal(legacyCursor, { limit:1 });
+assert.equal(legacyFirst.details[0].uid, NEW_A,
+  'legacy unsorted cursor must reset instead of skipping users in the newly sorted order');
+assert.equal((await legacyCursor.CZ_KV.get('sbmirror', { type:'json' })).personalCursorVersion, 1);
 assert.ok(onlyA, 'A phải được chép');
 for (const k of (await e.CZ_KV.list({ prefix: 'pdata:' })).keys) {
   assert.ok(!k.name.includes(NEW_B),
