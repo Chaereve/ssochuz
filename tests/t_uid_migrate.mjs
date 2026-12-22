@@ -147,6 +147,22 @@ assert.equal(partial.ok, true, 'bước 2 vẫn phải chạy cho những ngư�
 assert.equal(partial.people, 1, 'chỉ có A ánh xạ được ⇒ chỉ chép A');
 assert.ok(partial.waitingCount >= 1, 'phải BÁO còn người chưa ánh xạ, không im lặng bỏ qua');
 const onlyA = await e.CZ_KV.get('pdata:' + NEW_A, { type: 'json' });
+
+/* Cursor phân trang phải tiến lên sau mỗi batch, không chọn lại 40 UID đầu. */
+const paged = env();
+await paged.CZ_KV.put('uidmap', JSON.stringify({ ready:true, map:{
+  [OLD_A]:{ uid:NEW_A, email:'a@example.com' },
+  [OLD_B]:{ uid:NEW_B, email:'b@example.com' },
+}, missing:[] }));
+const page1 = await UID.migratePersonal(paged, { limit:1 });
+assert.equal(page1.done, false, 'batch đầu còn người phía sau');
+assert.equal(page1.upcoming, 1);
+assert.ok(await paged.CZ_KV.get('pdata:' + NEW_A, { type:'json' }), 'batch đầu chép UID đầu');
+assert.equal(await paged.CZ_KV.get('pdata:' + NEW_B, { type:'json' }), null, 'batch đầu không nhảy sang UID sau');
+const page2 = await UID.migratePersonal(paged, { limit:1 });
+assert.equal(page2.done, true, 'batch sau phải tiến tới hết danh sách');
+assert.equal(page2.upcoming, 0);
+assert.ok(await paged.CZ_KV.get('pdata:' + NEW_B, { type:'json' }), 'batch sau chép UID kế tiếp');
 assert.ok(onlyA, 'A phải được chép');
 for (const k of (await e.CZ_KV.list({ prefix: 'pdata:' })).keys) {
   assert.ok(!k.name.includes(NEW_B),
