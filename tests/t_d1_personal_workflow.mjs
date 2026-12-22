@@ -19,4 +19,7 @@ const script = fs.readFileSync('tools/migrate_supabase_personal_to_d1.mjs', 'utf
 assert.match(script, /if \(!apply\)[\s\S]*?Dry-run chỉ đọc/);
 assert.match(script, /không xóa hoặc sửa Supabase/i);
 assert.match(script, /VERIFIED/);
+assert.match(script, /Account D1 Read/);
+assert.match(script, /Account D1 Edit/);
+assert.match(script, /CLOUDFLARE_ACCOUNT_ID belongs|CLOUDFLARE_ACCOUNT_ID thuộc đúng account/);
 console.log('D1 personal migration workflows: dry-run read-only; apply explicit, additive and verified.');

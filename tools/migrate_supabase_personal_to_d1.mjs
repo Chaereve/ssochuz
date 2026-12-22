@@ -39,6 +39,10 @@ async function d1(sql, params = []) {
   const result = await response.json().catch(() => ({}));
   if (!response.ok || result.success === false) {
     const first = Array.isArray(result.errors) && result.errors[0];
+    if (response.status === 403 || Number(first && first.code) === 7403) {
+      throw new Error('Cloudflare D1 từ chối quyền (HTTP ' + response.status + (first && first.code ? ', code ' + first.code : '')
+        + '). Kiểm tra CLOUDFLARE_API_TOKEN có quyền Account D1 Read cho dry-run và Account D1 Edit cho apply; xác nhận CLOUDFLARE_ACCOUNT_ID thuộc đúng account của database ID. Không gửi token qua chat.');
+    }
     throw new Error('Cloudflare D1 trả HTTP ' + response.status + (first && first.code ? ' (code ' + first.code + ')' : '') + '.');
   }
   const payload = result.result;
