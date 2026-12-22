@@ -1,5 +1,5 @@
 {
-  "rev": "2026-12-20 14:48",
+  "rev": "2026-12-22 15:56",
   "lib": [
     {
       "title": "HOMETOWN ROMANCE - SPECIAL",
@@ -2247,7 +2247,7 @@
       "form": "https://forms.gle/YW3PvtrNVQ7xt8nCA"
     },
     "auth": {
-      "provider": "supabase",
+      "provider": "firebase",
       "googleClientId": "164350528370-3jmoj701gt07kl4v832vpb25qsfd3qh2.apps.googleusercontent.com"
     },
     "editorChoice": [
@@ -2364,7 +2364,7 @@
     "updated": "2026-12-17"
   },
   "source": {
-    "synced": "2026-12-20T14:48:06.808Z",
+    "synced": "2026-12-22T15:56:48.786Z",
     "note": "ghi registry từ admin ssochuz"
   },
   "editorChoice": [
