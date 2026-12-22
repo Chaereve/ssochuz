@@ -288,8 +288,16 @@ export async function migratePersonal(env, opts) {
     if (row.storyId) slot.progress[row.storyId] = row;
   }
 
-  const uids = [...byUid.keys()];
-  const todo = uids.slice(0, limit);
+  /* Stable order + persisted cursor let each invocation advance to the next
+     batch. Previously every invocation selected the first `limit` UIDs again;
+     after those records existed the following calls wrote 0 forever. */
+  const uids = [...byUid.keys()].sort();
+  const priorProgress = await kv.get(SBMIRROR_KEY, { type: 'json' }).catch(() => null) || {};
+  const priorTotal = Number(priorProgress.personalTotal) || 0;
+  const offset = priorTotal === uids.length
+    ? Math.max(0, Math.min(uids.length, Number(priorProgress.personalDone) || 0))
+    : 0;
+  const todo = uids.slice(offset, offset + limit);
   let written = 0, merged = 0, skipped = 0;
   const details = [];
 
@@ -328,14 +336,15 @@ export async function migratePersonal(env, opts) {
        đăng nhập Google một lần */
     waitingForLogin: (doc.missing || []).map((m) => ({ email: m.email || '', name: m.name || '' })).slice(0, 20),
     waitingCount: (doc.missing || []).length,
-    done: todo.length >= uids.length,
+    done: offset + todo.length >= uids.length,
     details: details.slice(0, 20),
   };
+  res.upcoming = Math.max(0, uids.length - offset - todo.length);
   if (!opts.dryRun) {
     const prev = await kv.get(SBMIRROR_KEY, { type: 'json' }).catch(() => null) || {};
-    const prevDone = (prev.personalDoneThisRun || 0) + todo.length;
+    const nextDone = offset + todo.length;
     await kv.put(SBMIRROR_KEY, JSON.stringify(Object.assign(prev, {
-      personalAt: new Date().toISOString(), personalDone: Math.min(prevDone, uids.length),
+      personalAt: new Date().toISOString(), personalDone: nextDone,
       personalTotal: uids.length, personalFinished: res.done,
     })));
   }
