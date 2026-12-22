@@ -64,6 +64,9 @@ function page(file, { url = 'https://ssochuz.pages.dev/', fetch, config = {}, fi
     html = html.replace(/window\.CZ_COMMUNITY_API\s*=\s*'[^']*';/,
       "window.CZ_COMMUNITY_API=" + JSON.stringify(config.CZ_COMMUNITY_API) + ";");
   }
+  /* Keep legacy DOM tests deterministic; Firebase-specific tests opt in explicitly. */
+  html = html.replace(/window\.CZ_AUTH_PROVIDER\s*=\s*'[^']*';/,
+    "window.CZ_AUTH_PROVIDER=" + JSON.stringify(config.CZ_AUTH_PROVIDER || 'supabase') + ";");
   if (config.CZ_STATS_DIRECT !== undefined) {
     html = html.replace(/window\.CZ_STATS_DIRECT\s*=\s*(true|false);/,
       "window.CZ_STATS_DIRECT=" + (config.CZ_STATS_DIRECT ? 'true' : 'false') + ";");

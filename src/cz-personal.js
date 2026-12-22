@@ -246,6 +246,30 @@
     });
     return out;
   }
+  function firebaseMode() { return !!(AUTH.provider && AUTH.provider() === 'firebase'); }
+  function firebaseSession(expectedUid) {
+    if (!AUTH.getFirebaseClient) return Promise.reject(new Error('Firebase chưa được nạp. Tải lại trang rồi thử lại.'));
+    return AUTH.getFirebaseClient().then(function (client) {
+      var current = client.auth && client.auth.currentUser;
+      if (!current || !current.uid) throw new Error('Phiên Firebase hết hạn. Vui lòng đăng nhập lại.');
+      if (expectedUid && String(current.uid) !== String(expectedUid)) throw new Error('UID Firebase không khớp phiên đăng nhập.');
+      return client;
+    });
+  }
+  function firebaseRows(uid, kind) {
+    return firebaseSession(uid).then(function (client) { return client.listPersonal(client.db, uid, kind); });
+  }
+  function firebasePut(uid, kind, row) {
+    var id = validSlug(row && (row.storyId || row.story_id));
+    if (!id) return Promise.reject(new Error('Dữ liệu cá nhân không hợp lệ.'));
+    return firebaseSession(uid).then(function (client) {
+      var value = Object.assign({}, row); delete value._docId;
+      return client.putPersonal(client.db, uid, kind, id, value);
+    });
+  }
+  function firebaseDelete(uid, kind, id) {
+    return firebaseSession(uid).then(function (client) { return client.removePersonal(client.db, uid, kind, id); });
+  }
   function serverProgress(rows) {
     var out = Object.create(null);
     (rows || []).forEach(function (row) {
@@ -261,6 +285,22 @@
     });
   }
   function hydrateFollows(uid, gen) {
+    if (firebaseMode()) {
+      return firebaseRows(uid, 'follows').then(function (rows) {
+        var follows = serverFollows(rows), guest = guestData().follows, added = [];
+        Object.keys(guest).forEach(function (slug) {
+          if (!follows[slug]) { follows[slug] = guest[slug]; added.push(guest[slug]); }
+        });
+        return Promise.all(added.map(function (row) { return firebasePut(uid, 'follows', row); })).then(function () {
+          if (gen !== generation || authUid !== uid) return active;
+          active = { mode: 'server', uid: uid, progress: Object.create(null), follows: follows };
+          saveUserCache(uid, active.progress, active.follows);
+          safeRemove(KEY_FOLLOWS); safeRemove(LEGACY_FOLLOWS);
+          emit('ready');
+          return active;
+        });
+      });
+    }
     return supabaseSession(uid).then(function (ctx) {
       var client = ctx.client;
       return tableRows(client, 'story_follows', '*').then(function (rows) {
@@ -284,8 +324,50 @@
       });
     });
   }
+  function hydrateFirebase(uid, gen) {
+    /* During migration, Worker KV is the bridge for rows already copied from
+       Supabase. Read it without deleting the source, then copy newer/missing
+       rows into Firestore. A missing KV record is normal for a new account. */
+    var legacy = kvRequest('/api/personal').catch(function () { return { follows: {}, progress: {} }; });
+    return Promise.all([firebaseRows(uid, 'follows'), firebaseRows(uid, 'progress'), legacy]).then(function (rows) {
+      var follows = serverFollows(rows[0]), progress = serverProgress(rows[1]);
+      var guest = guestData(), cached = readUserCache(uid), addFollows = [], writeProgress = [];
+      objectValues(rows[2].follows || {}).forEach(function (row) {
+        var normalized = normalizeFollow(row);
+        if (!normalized) return;
+        var current = follows[normalized.storyId];
+        if (!current || stamp(normalized.lastSeenAt) > stamp(current.lastSeenAt)) {
+          follows[normalized.storyId] = normalized; addFollows.push(normalized);
+        }
+      });
+      objectValues(rows[2].progress || {}).forEach(function (row) {
+        var normalized = normalizeProgress(row);
+        if (normalized && progressNewer(normalized, progress[normalized.storyId])) {
+          progress[normalized.storyId] = normalized; writeProgress.push(normalized);
+        }
+      });
+      Object.keys(guest.follows).forEach(function (slug) {
+        if (!follows[slug]) { follows[slug] = guest.follows[slug]; addFollows.push(guest.follows[slug]); }
+      });
+      mergeMap(guest.progress, cached.progress, true);
+      Object.keys(guest.progress).forEach(function (slug) {
+        var local = guest.progress[slug];
+        if (progressNewer(local, progress[slug])) { progress[slug] = local; writeProgress.push(local); }
+      });
+      return Promise.all(addFollows.map(function (row) { return firebasePut(uid, 'follows', row); })
+        .concat(writeProgress.map(function (row) { return firebasePut(uid, 'progress', row); }))).then(function () {
+        if (gen !== generation || authUid !== uid) return active;
+        active = { mode: 'server', uid: uid, progress: progress, follows: follows };
+        saveUserCache(uid, active.progress, active.follows);
+        clearGuestAfterMerge();
+        emit('ready');
+        return active;
+      });
+    });
+  }
   function hydrate(uid, gen) {
     if (followOnly) return hydrateFollows(uid, gen);
+    if (firebaseMode()) return hydrateFirebase(uid, gen);
     /* Google trực tiếp ⇒ không có Supabase để hỏi. Đi KV, xem kvHydrate(). */
     if (kvMode()) return kvHydrate(uid, gen);
     return supabaseSession(uid).then(function (ctx) {
@@ -446,6 +528,7 @@
   }
   function persistProgressRow(row, uid) {
     if (!uid || !row) return Promise.resolve(false);
+    if (firebaseMode()) return firebasePut(uid, 'progress', row).then(function () { return true; });
     if (kvMode()) {
       return kvRequest('/api/personal/progress', { row: row }).then(function () { return true; });
     }
@@ -546,7 +629,9 @@
     var uid = active.uid;
     emit('follow', { storyId: slug, following: on });
     var job;
-    if (kvMode()) {
+    if (firebaseMode()) {
+      job = on ? firebasePut(uid, 'follows', active.follows[slug]) : firebaseDelete(uid, 'follows', slug);
+    } else if (kvMode()) {
       /* TikTok-style một đường cho cả thêm lẫn bỏ: gửi `on` + nguyên row, Worker
          tự ghi/xoá — tránh hai nhánh Supabase phải sửa đôi chỗ. */
       job = kvRequest('/api/personal/follow', { slug: slug, on: on, row: on ? active.follows[slug] : null });
@@ -596,6 +681,17 @@
     if (active.mode === 'guest') { saveGuest(); emit('follow-seen', { storyId: slug }); return Promise.resolve(true); }
     if (active.mode !== 'server') return Promise.resolve(false);
     var uid = active.uid;
+    if (firebaseMode()) {
+      return firebasePut(uid, 'follows', next).then(function () {
+        if (active.mode === 'server' && active.uid === uid) saveUserCache(uid, active.progress, active.follows);
+        emit('follow-seen', { storyId: slug });
+        return true;
+      }).catch(function (error) {
+        if (active.uid === uid) active.follows[slug] = before;
+        emit('error', { error: String(error && error.message || error), operation: 'follow-seen', storyId: slug });
+        return false;
+      });
+    }
     if (kvMode()) {
       return kvRequest('/api/personal/follow', { slug: slug, on: true, row: next }).then(function () {
         if (active.mode === 'server' && active.uid === uid) saveUserCache(uid, active.progress, active.follows);
@@ -632,7 +728,7 @@
        phải access_token Supabase — gọi getClient() ở đây sẽ ném lỗi và làm mọi
        thao tác cần đăng nhập (bình luận, phiếu) hỏng. Trả rỗng để lớp trên
        thoái lui về chế độ khách thay vì hỏng hẳn. */
-    if (kvMode()) return Promise.resolve((AUTH.token && AUTH.token()) || '');
+    if (kvMode() || firebaseMode()) return Promise.resolve((AUTH.token && AUTH.token()) || '');
     return supabaseSession(active.uid || (AUTH.current && AUTH.current() && AUTH.current().uid)).then(function (ctx) {
       return ctx.session.access_token;
     });

@@ -225,8 +225,8 @@ function fakeFetch(url, init = {}) {
       process.exitCode = 1;
     }
     const t = bodyText();
-    if (!/CHƯA đăng nhập Google|chưa đăng nhập Google/.test(t)) {
-      console.error('✗ LỖI: dừng ở bước 1 mà không nói người dùng cần làm gì (bảo người kia đăng nhập Google).');
+    if (!/dry-run|Google identity|UID chưa ghép/i.test(t)) {
+      console.error('✗ LỖI: dừng ở bước 1 mà không hướng dẫn chạy dry-run/kiểm tra Google identity.');
       process.exitCode = 1;
     }
     MAP_POST.missing = false;

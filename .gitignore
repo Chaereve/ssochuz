@@ -1,6 +1,10 @@
 # phụ thuộc khi chạy kiểm thử trên máy (không cần cho Cloudflare Pages)
 node_modules/
 tests/node_modules/
+# Firebase Admin credentials for owner-run migrations (never commit these)
+.firebase-service-account*.json
+service-account-firebase*.json
+.env.firebase-migration
 *.log
 .DS_Store
 __pycache__/

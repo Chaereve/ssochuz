@@ -122,7 +122,8 @@
    tuyệt đối “— HH:MM dd/MM/yyyy”. Mã ở cz-home.js, luật .nmeta .b18 ở
    cz.css. Đổi ?v=: cz-home f2→f3, cz.css + cz-reader.css c6→c7 (bằng nhau);
    CZ_SW_VER a8→a9. */
-var CZ_SW_VER = '20261219a81';
+/* 15/12/2026: Firebase Auth/Firestore + phiên Worker, cập nhật shell và cz-auth.js?v=20261215fb1. */
+var CZ_SW_VER = '20261219a82';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -168,7 +169,7 @@ var PRECACHE = [
      trống. 65 kB, tải một lần lúc cài, sau đó đọc offline được luôn. */
   '/data/registry.json',
   '/cz-stickers.js?v=20261012n',
-  '/cz-auth.js?v=20261201a1',
+  '/cz-auth.js?v=20261215fb1',
   '/cz-personal.js?v=20261013notif1',
   /* bộ tính năng tương tác — giữ trong shell để đọc offline vẫn có
      vòng bốc bài. (cz-react.js đã bỏ khỏi PRECACHE: khối cảm xúc gỡ từ r90,

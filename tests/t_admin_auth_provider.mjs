@@ -55,8 +55,8 @@ for (const act of ['auth-provider', 'auth-save', 'load-auth']) {
    trong chuỗi ghép, còn hai mã là literal của mảng. Soi cả hai dạng. */
 assert.ok(/data-id='\+o\[0\]\+|data-id="'\+o\[0\]\+/.test(card),
   'authCard: nút chọn phải gắn data-id = mã nhà cung cấp');
-assert.ok(/'supabase'/.test(card) && /'google'/.test(card),
-  'authCard: phải có cả hai lựa chọn supabase và google');
+assert.ok(/'supabase'/.test(card) && /'google'/.test(card) && /'firebase'/.test(card),
+  'authCard: phải có Supabase, Google legacy và Firebase');
 
 /* ── 3. nút Lưu phải TỰ TẮT (disabled) khi Google chưa cấu hình ────────── */
 assert.ok(/canSave/.test(card),
@@ -94,6 +94,8 @@ assert.ok(svBody.includes("apiCall('/api/health'") || /S\.healthAuth/.test(svBod
   'realAuthSave phải dựa vào trạng thái lấy từ /api/health (lời khai của Worker), không phải state của trình duyệt');
 assert.ok(/provider\s*===\s*'google'\s*&&\s*!h\.google|!h\.google/.test(svBody),
   'realAuthSave THIẾU chốt cứng: không được lưu google khi health báo google===false');
+assert.ok(/provider === 'firebase'/.test(svBody) && /S\.uidRemain && S\.uidRemain\.xong/.test(svBody),
+  'realAuthSave phải chặn Firebase nếu Worker chưa xác nhận toàn bộ mapping/di trú xong');
 assert.ok(/return;/.test(svBody), 'chốt cứng phải `return` — chỉ cảnh báo rồi vẫn ghi thì vô nghĩa');
 assert.ok(/apps\\\.googleusercontent\\\.com/.test(svBody),
   'realAuthSave phải kiểm hậu tố Client ID — chuỗi rác lưu vào là đăng nhập hỏng');

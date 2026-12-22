@@ -52,7 +52,7 @@ toml.split('\n').forEach((line) => {
   if (m && table) inTable[m[1]] = table;
 });
 
-const VAR_BINDS = ['SUPABASE_URL', 'BLOG', 'ALLOW_ORIGIN', 'SITE_BASE', 'VAPID_PUBLIC', 'FIREBASE_PROJECT'];
+const VAR_BINDS = ['SUPABASE_URL', 'BLOG', 'ALLOW_ORIGIN', 'SITE_BASE', 'VAPID_PUBLIC', 'FIREBASE_PROJECT', 'FIREBASE_PROJECT_ID'];
 VAR_BINDS.forEach((k) => {
   ok(k in inTable, 'wrangler.toml thiếu biến ' + k);
   ok(inTable[k] === 'vars', 'wrangler.toml: ' + k + ' nằm trong [' + inTable[k] + '] — phải nằm trong [vars] (nằm sai bảng thì Worker production KHÔNG nhận được)');

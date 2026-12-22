@@ -9,6 +9,7 @@
     "test": "node tests/run.js",
     "test:membership": "node --experimental-sqlite tests/t_membership_do.mjs && NODE_PATH=tests/node_modules node tests/t_membership_e2e.cjs && node --experimental-sqlite tests/t_vietqr_webhook.mjs && node tools/check_chapter_routes.mjs",
     "test:setup": "npm ci && npm ci --prefix tests",
+    "migrate:supabase-firebase": "node tools/migrate_supabase_to_firebase.mjs",
     "build:admin": "node tools/build_admin.mjs",
     "build:worker": "node tools/build_worker.mjs",
     "check:worker": "tsc -p worker/jsconfig.json",
@@ -21,6 +22,7 @@
     "@tabler/icons": "^3.46.0",
     "axe-core": "^4.13.0",
     "esbuild": "0.25.0",
+    "firebase-admin": "^14.7.0",
     "typescript": "5.9.3"
   },
   "dependencies": {
@@ -28,6 +30,7 @@
     "@tiptap/extension-image": "^3.35.0",
     "@tiptap/extension-text-align": "^3.35.0",
     "@tiptap/starter-kit": "^3.35.0",
+    "firebase": "^13.5.1",
     "mammoth": "1.11.0",
     "preact": "^10.24.3"
   }

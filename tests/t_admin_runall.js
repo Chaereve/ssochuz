@@ -171,13 +171,13 @@ async function waitFor(fn, ms = 6000) {
     await wait(250);
     p.st.calls.length = 0;
     p.click('uid-all');
-    await waitFor(() => /đăng nhập Google/.test(p.text()), 6000);
+    await waitFor(() => /dry-run|Google identity|UID chưa ghép/i.test(p.text()), 6000);
     await wait(200);
     if (p.st.calls.some((c) => c.includes('uid-migrate'))) {
       fail('CA2: còn người chưa có mã Google mà vẫn sang bước 2 — chép dữ liệu cho một tập người thiếu (người còn lại mất tủ truyện khi đổi provider).');
     }
-    if (!/CHƯA đăng nhập Google|chưa đăng nhập Google/.test(p.text())) {
-      fail('CA2: dừng ở bước 1 mà không nói người dùng phải làm gì.');
+    if (!/dry-run|Google identity|UID chưa ghép/i.test(p.text())) {
+      fail('CA2: dừng ở bước 1 mà không hướng dẫn dry-run/kiểm tra Google identity.');
     }
     if (!/Supabase/.test(p.text())) {
       fail('CA2: không trấn an "dữ liệu của họ vẫn ở Supabase" — người dùng sẽ tưởng mất.');

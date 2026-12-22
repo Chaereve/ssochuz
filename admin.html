@@ -2273,15 +2273,16 @@ function uidCard(){
   function mark(k){ return steps[k]==='done'?'<span style="color:var(--ok)">xong</span>':(steps[k]==='blocked'?'<span style="color:var(--bad)">vướng</span>':(steps[k]==='partial'?'<span style="color:var(--warn)">một phần</span>':'<span class="dim">chưa</span>')); }
   var head=!st
     ? '<p class="sm mut">Đang đọc trạng thái từ Worker…</p>'
-    : '<p class="sm mut">Người dùng Supabase: <b>'+esc(um?um.total:0)+'</b> · ánh xạ được: <b>'+esc(um?um.mapped:0)+'</b>'+
-      (um&&um.missing?' · <b style="color:var(--bad)">'+esc(um.missing)+' chưa ánh xạ</b>':'')+'</p>'+
+    : '<p class="sm mut">Người dùng Supabase: <b>'+esc(um?um.total:0)+'</b> · đã liên kết Firebase: <b>'+esc(um?um.mapped:0)+'</b>'+
+      (um&&um.missing?' · <b style="color:var(--bad)">'+esc(um.missing)+' chưa liên kết</b>':'')+'</p>'+
       '<p class="xs dim" style="margin:2px 0 0">Bước 1 '+mark('one')+' · Bước 2 '+mark('two')+' · Bước 3 '+mark('three')+' · Bước 4 '+mark('four')+'</p>';
   var warn=(um&&um.missing)
-    ? '<div class="warnbox mt">'+icon('alert','s')+'<span><b>'+esc(um.missing)+' người chưa ánh xạ được uid.</b> Họ đăng nhập email OTP nên chưa có mã Google. Bước 2–3 bị chặn tới khi họ đăng nhập Google một lần (web tự điền khi có người đăng nhập). Đừng ép chạy — chạy là mất dữ liệu của đúng những người đó.</span></div>'
+    ? '<div class="warnbox mt">'+icon('alert','s')+'<span><b>'+esc(um.missing)+' UID chưa ghép.</b> Chạy <span class="mono">npm run migrate:supabase-firebase</span> để dry-run. Tool dừng nếu thiếu hoặc trùng Google identity; không ép chạy.</span></div>'
     : '';
-  return '<div class="card mt"><div class="card-hd"><h3>Chuyển dữ liệu người dùng</h3><span class="right">Supabase → Cloudflare</span></div><div class="card-bd">'+
+  return '<div class="card mt"><div class="card-hd"><h3>Chuyển dữ liệu người dùng</h3><span class="right">Supabase → Firebase + Cloudflare</span></div><div class="card-bd">'+
     head+
-    '<p class="xs dim mt">Tủ truyện, tiến độ, chủ bình luận/phiếu. <b>Không xoá gì ở Supabase.</b></p>'+
+    '<p class="xs dim mt">Tủ truyện, tiến độ, hồ sơ và Hội viên. <b>Supabase không đổi.</b></p>'+
+
     warn+
     '<button class="btn pri" data-act="uid-all"'+(blocked?' disabled':'')+'>'+icon('check','s')+'Chạy tất cả 4 bước (tự lặp tới khi xong)</button>'+
     '<p class="xs dim" style="margin:6px 0 10px">Chỉ cần bấm nút này. Nó tự chạy 1→2→3→4, tự lặp khi còn dở, và báo từng dòng ở dưới. Dừng giữa chừng cũng không sao — bấm lại là chạy tiếp từ chỗ đang dở.</p>'+
@@ -2464,20 +2465,20 @@ function authCard(){
   
   var rem=state.uidRemain||null;
   var moved=!!(rem&&rem.xong===true);
-  var switchWarn=(cur==='google'&&!moved)
-    ? '<div class="warnbox">'+icon('alert','s')+'<span><b>Nút Lưu đang tắt</b> vì dữ liệu người dùng chưa chuyển xong'
+  var switchWarn=((cur==='google'||cur==='firebase')&&!moved)
+    ? '<div class="warnbox">'+icon('alert','s')+'<span><b>Nút Lưu đang tắt</b> vì UID/dữ liệu người dùng chưa chuyển xong'
       +(rem&&rem.buoc?': còn <b>bước '+rem.buoc+'</b> — '+(rem.lyDo||''):'')
-      +'. Đổi sang Google lúc này là bình luận/phiếu mất chủ và <b>không lấy lại được</b>. Xuống tab <b>Kiểm tra dữ liệu</b> → card <b>Chuyển dữ liệu</b> → bấm <b>Chạy tất cả 4 bước</b>.</span></div>'
+      +'. Chạy bulk migration và xác nhận Worker trước khi đổi provider. Hướng dẫn: <span class="mono">docs/FIREBASE-USER-DATA.md</span>. Supabase vẫn nguyên.</span></div>'
     : '';
-  var canSave=!blocked&&(cur!=='google'||(gReady===true&&moved));
+  var canSave=!blocked&&((cur==='google'&&gReady===true&&moved)||(cur==='firebase'&&!!window.CZ_FIREBASE_CONFIG&&moved)||cur==='supabase');
   return '<div class="card mt"><div class="card-hd"><h3>Đăng nhập</h3><span class="right">đổi không cần deploy lại</span></div><div class="card-bd stack">'+
     note+
     '<div class="field"><label>Nhà cung cấp</label>'+
       '<div class="row wrap" style="gap:8px">'+
-        [['supabase','Supabase (cũ)'],['google','Google trực tiếp']].map(function(o){
+        [['supabase','Supabase (cũ)'],['google','Google trực tiếp'],['firebase','Firebase + Google']].map(function(o){
           return '<button class="btn sm'+(cur===o[0]?' pri':' ghost')+'" data-act="auth-provider" data-id="'+o[0]+'">'+esc(o[1])+'</button>';
         }).join('')+
-      '</div><span class="hint">Google trực tiếp = bỏ Supabase khỏi đường đăng nhập. Bình luận/phiếu cũ vẫn đúng người (cùng <b>sub</b>).</span></div>'+
+      '</div><span class="hint">Firebase dùng Google + Firestore. Chỉ bật sau khi bulk migration hoàn tất; UID cũ được giữ.</span></div>'+
     field('Google Client ID (OAuth Web app)','auth-gid',(state.authCfg&&state.authCfg.googleClientId)||'164350528370-3jmoj701gt07kl4v832vpb25qsfd3qh2.apps.googleusercontent.com',{ph:'…apps.googleusercontent.com'})+
     warn+switchWarn+
     '<div class="row wrap"><button class="btn pri" data-act="auth-save"'+(canSave?'':' disabled')+'>'+icon('check','s')+'Lưu cấu hình đăng nhập</button>'+
@@ -2487,7 +2488,7 @@ function authCard(){
       ? '<div class="state-note" style="font-size:11px;line-height:1.7;white-space:pre-wrap">'+esc(state.authProbe.lines.join('\n'))+'</div>'
       : '')+
     '<p class="xs dim" style="margin:0">Nút <b>Kiểm tra</b> mở đúng hộp đăng nhập thật của Google rồi báo domain nào cần khai. Không đăng nhập hộ, không ghi gì.</p>'+
-    '<p class="xs dim" style="margin:0">Lưu vào KV (registry.settings.auth) — web đọc lúc tải, KHÔNG cần deploy lại. Chỉ đổi sang Google khi dòng trên báo Google “đã cấu hình”.</p>'+
+    '<p class="xs dim" style="margin:0">Lưu vào KV — web đọc lúc tải. Chỉ bật Firebase sau khi Worker xác nhận bulk migration.</p>'+
     '</div></div>';
 }
 
@@ -3367,6 +3368,6 @@ window.CZ_MOCKUP = {
   SAMPLE_NOTIFS: SAMPLE_NOTIFS, SAMPLE_LOGS: SAMPLE_LOGS
 };
 </script>
-<script src="/admin-real.js?v=ccab885f37"></script>
+<script src="/admin-real.js?v=4d0d2cb8a2"></script>
 </body>
 </html>

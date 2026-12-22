@@ -29,6 +29,7 @@ id = "c1e0e450c37f4a0abf804bf354c412d9"
 # Đây là URL CÔNG KHAI của project (web cũng nhúng nó trong cz-config.js), không
 # phải secret — ghi vào đây là đúng chỗ.
 SUPABASE_URL = "https://hnyzrkdlmvelbgcowztk.supabase.co"
+FIREBASE_PROJECT_ID = "ssochuz-userdata"
 # ===== MÃ TÀI KHOẢN CLOUDFLARE (04/12/2026) — KHÔNG phải bí mật =====
 # Vì sao để ở đây: `npx wrangler deploy` THAY toàn bộ biến thường trên
 # dashboard bằng đúng khối [vars] này (đúng sự cố 23/09 đã làm mất

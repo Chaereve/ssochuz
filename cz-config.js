@@ -7,30 +7,19 @@
               trang quản trị là người đọc thấy ngay, KHÔNG cần build/deploy.
             · Để trống '' -> web dùng file tĩnh /data/*.json trong repo
               (vẫn chạy bình thường, chỉ là phải deploy lại khi sửa dữ liệu).
-   CZ_STATS_DIRECT : true = đọc số liệu xếp hạng THẲNG từ Firebase cũ
-            (chuseoz-library) thay vì từ Worker. Mặc định false: lượt đọc/bình
-            chọn giờ nằm trên Cloudflare KV, KHÔNG cần Firebase nữa.
+   CZ_STATS_DIRECT : true = đọc số liệu xếp hạng thẳng từ Firestore cũ
+            (chuseoz-library) để đối chiếu. Mặc định false: thống kê mới nằm
+            trong Cloudflare Durable Object SQLite, không ghi KV theo mỗi view.
 
    --------------------------------------------------------------------------
-   ĐĂNG NHẬP — mặc định dùng SUPABASE (không còn lỗi origin_mismatch của Google)
+   ĐĂNG NHẬP + DỮ LIỆU CÁ NHÂN — Firebase Auth + Firestore
    --------------------------------------------------------------------------
-   Vì sao đổi: Google Identity Services bắt khai "JavaScript origins" trong
-   Google Cloud Console, thiếu một origin là báo `Lỗi 400: origin_mismatch`.
-   Supabase làm phần đó thay mình: chỉ cần thêm domain web vào
-   Supabase Dashboard → Authentication → URL Configuration → Redirect URLs.
-
-   3 bước để bật đăng nhập (xem docs/reports/HUONG-DAN-DANG-NHAP-BINH-LUAN.md):
-     1. Tạo project ở https://supabase.com → Authentication → Providers → Google
-        (dán Client ID/Secret của Google; Supabase tự lo redirect URI).
-     2. Authentication → URL Configuration:
-          Site URL          = https://<domain-web-của-bạn>
-          Redirect URLs     = https://<domain-web-của-bạn>/**  (thêm cả bản xem trước)
-     3. Project Settings → API: dán `Project URL` và `anon public` key xuống đây.
-        (anon key là khoá CÔNG KHAI — an toàn khi đặt ở frontend, quyền thật nằm
-         trong Row Level Security / phía Worker.)
-
-   Có thể dán trong file này HOẶC mở trang /admin → tab "Cài đặt & đồng bộ" →
-   mục "Đăng nhập (Supabase)" rồi lưu: cấu hình nằm trên KV, không cần deploy lại.
+   Firebase Auth xử lý đăng nhập Google; Firestore lưu tủ truyện và tiến độ đọc.
+   Cấu hình web Firebase bên dưới là công khai. Quyền riêng tư được bảo vệ bằng
+   firestore.rules; KHÔNG bao giờ đưa Service Account key vào frontend.
+   Cloudflare Worker xác minh Firebase ID token rồi cấp phiên Worker cho các
+   API khác (bình luận, Hội viên, quản trị). Dữ liệu Supabase cũ chỉ được bỏ sau
+   khi đã di trú/ánh xạ UID và thử lại với tài khoản thật.
    ========================================================================== */
 window.CZ_API = 'chuseoz-cms.kimtong1906.workers.dev';   // CMS hiện có: dữ liệu truyện/comments/quản trị
 window.CZ_COMMUNITY_API = 'ssochuz-community.kimtong1906.workers.dev'; // Worker mới, riêng reaction/góp gạch D1
@@ -46,12 +35,23 @@ window.CZ_STATS_DIRECT = false;                           // số xếp hạng l
 window.CZ_VAPID_PUBLIC_KEY = 'BDzU2yh_uWzhaTZ6HZe3s-aLk6w5BnKCv5gTzUZYNjTyObcAlJa5GnZGrbfwHeOdUpDistwMgMaKvnmqLiXzobs';   // khoá CÔNG KHAI VAPID cho Web Push (DevTools thấy là bình thường; khoá RIÊNG nằm trong secret Worker)
 
 /* --- NHÀ CUNG CẤP ĐĂNG NHẬP ---------------------------------------------
-   'supabase' = dùng Supabase Auth (khuyến nghị)
-   'google'   = dùng Google Identity Services trực tiếp (cách cũ, hay lỗi origin)
+   'firebase' = Firebase Auth + Firestore (chỉ bật sau khi di trú hoàn tất)
+   'supabase' = Supabase Auth cũ (giữ trong lúc di trú)
+   'google'   = Google Identity Services + phiên Worker (đường cũ)
    ''         = tắt đăng nhập (bình luận sẽ báo cần đăng nhập)                 */
-window.CZ_AUTH_PROVIDER = 'supabase';
+window.CZ_AUTH_PROVIDER = 'supabase'; // Giữ đăng nhập hiện tại đến khi chuyển UID + dữ liệu + VIP hoàn tất.
 
-/* --- SUPABASE (bắt buộc khi CZ_AUTH_PROVIDER = 'supabase') --------------- */
+/* --- FIREBASE (cấu hình web công khai; quyền dữ liệu nằm ở Firestore Rules) --- */
+window.CZ_FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyByhW49z0p_e94sBfUKOLR_eiibU6BdT_A',
+  authDomain: 'ssochuz-userdata.firebaseapp.com',
+  projectId: 'ssochuz-userdata',
+  storageBucket: 'ssochuz-userdata.firebasestorage.app',
+  messagingSenderId: '431204063655',
+  appId: '1:431204063655:web:053db0ac32383bddcb3e82'
+};
+
+/* --- SUPABASE (giữ lại trong thời gian chuyển dữ liệu) ------------------- */
 window.CZ_SUPABASE_URL = 'https://hnyzrkdlmvelbgcowztk.supabase.co';          // URL công khai — DevTools thấy là bình thường
 window.CZ_SUPABASE_ANON_KEY = 'sb_publishable_G-a-An_7qBDMixg3G4kVDA_iwSon3O5';     // khoá CÔNG KHAI; không bao giờ dán sb_secret_/service_role
 

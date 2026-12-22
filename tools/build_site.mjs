@@ -95,6 +95,20 @@ for (const f of JS) {
 }
 for (const f of CSS) await minifyCss(f);
 
+/* Firebase Auth + Firestore are loaded only when selected. Bundle the modular
+   SDK locally (no CDN) as an ESM chunk so Safari/Pages can import it on demand. */
+{
+  const out = await build({
+    entryPoints: [path.join(ROOT, 'src', 'firebase-client.js')],
+    outfile: path.join(ROOT, 'firebase-client.js'),
+    bundle: true, minify: true, format: 'esm', target: ['es2020'], write: false,
+    legalComments: 'none', charset: 'utf8',
+  });
+  writeFileSync(path.join(ROOT, 'firebase-client.js'), out.outputFiles[0].text.trimEnd() + '\n');
+  const bytes = Buffer.byteLength(out.outputFiles[0].text);
+  rows.push(['firebase-client.js', statSync(path.join(ROOT, 'src', 'firebase-client.js')).size, bytes]);
+}
+
 /* §1.41 — /admin KHÔNG nạp cz.css (hai hệ token riêng: admin định nghĩa --font/
    --head/--mono của nó, nạp chồng cz.css là hai bộ token đánh nhau — xem
    tests/t_fonts.js nhóm 6) nhưng vẫn phải dùng ĐÚNG bộ chữ của trang công khai.
