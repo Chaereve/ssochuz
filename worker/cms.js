@@ -412,7 +412,8 @@ const handler = {
       if (p === '/api/membership/status' && req.method === 'GET') {
         const a = await userFromReq(req, env); if (!a.user) return json({error:'Cần đăng nhập.'},{status:401,cors,headers:{'cache-control':'no-store'}});
         if (!env.MEMBERSHIP_DO) return json({error:'Membership ledger chưa được cấu hình.'},{status:503,cors});
-        const r=await memberStub(a.user.uid).fetch('https://ledger/vip?uid='+encodeURIComponent(a.user.uid));
+        const memberUid = await membershipUid(env, a.user.uid);
+        const r=await memberStub(memberUid).fetch('https://ledger/vip?uid='+encodeURIComponent(memberUid));
         const data=await r.json();
         if(env.CZ_KV) await env.CZ_KV.put('member_badge:'+await profileId(a.user.uid),JSON.stringify({active:!!data.active,until:Number(data.until||0)}));
         return json(data,{status:r.status,cors,headers:{'cache-control':'private, no-store'}});
@@ -420,14 +421,16 @@ const handler = {
       if (p === '/api/membership/orders' && req.method === 'GET') {
         const a=await userFromReq(req,env); if(!a.user) return json({error:'Cần đăng nhập.'},{status:401,cors});
         if(!env.MEMBERSHIP_DO) return json({error:'Membership ledger chưa được cấu hình.'},{status:503,cors});
-        const r=await memberStub(a.user.uid).fetch('https://ledger/orders?uid='+encodeURIComponent(a.user.uid));
+        const memberUid = await membershipUid(env, a.user.uid);
+        const r=await memberStub(memberUid).fetch('https://ledger/orders?uid='+encodeURIComponent(memberUid));
         return json(await r.json(),{status:r.status,cors,headers:{'cache-control':'private, no-store'}});
       }
       if (p === '/api/membership/order' && req.method === 'GET') {
         const a=await userFromReq(req,env); if(!a.user) return json({error:'Cần đăng nhập.'},{status:401,cors});
         if(!env.MEMBERSHIP_DO) return json({error:'Membership ledger chưa được cấu hình.'},{status:503,cors});
-        const id=new URL(req.url).searchParams.get('id')||'', mr=await memberStub(a.user.uid).fetch('https://ledger/order?id='+encodeURIComponent(id)); const data=await mr.json();
-        if(data.uid&&data.uid!==a.user.uid) return json({error:'Không có quyền xem đơn.'},{status:403,cors});
+        const memberUid = await membershipUid(env, a.user.uid);
+        const id=new URL(req.url).searchParams.get('id')||'', mr=await memberStub(memberUid).fetch('https://ledger/order?id='+encodeURIComponent(id)); const data=await mr.json();
+        if(data.uid&&data.uid!==memberUid) return json({error:'Không có quyền xem đơn.'},{status:403,cors});
         return json(data,{status:mr.status,cors,headers:{'cache-control':'private, no-store'}});
       }
       if (p === '/api/membership/order' && req.method === 'POST') {
@@ -448,7 +451,8 @@ const handler = {
         }
         const id = crypto.randomUUID();
         const ref = 'SSO' + Array.from(crypto.getRandomValues(new Uint8Array(6)), function (x) { return 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 32]; }).join('');
-        const r = await memberStub(a.user.uid).fetch('https://ledger/order', { method: 'POST', body: JSON.stringify({ id: id, ref: ref, uid: a.user.uid, amount: amount }) });
+        const memberUid = await membershipUid(env, a.user.uid);
+        const r = await memberStub(memberUid).fetch('https://ledger/order', { method: 'POST', body: JSON.stringify({ id: id, ref: ref, uid: memberUid, amount: amount }) });
         if (!r.ok) return new Response(await r.text(), { status: r.status, headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
         const created = await r.json();
         const bankKey = bankInput.replace(/[\s_-]/g, '').toUpperCase();
@@ -459,9 +463,10 @@ const handler = {
       if (p === '/api/membership/admin/grant' && req.method === 'POST') {
         const a=await userFromReq(req,env); if(!isAdminUser(a.user,env)) return json({error:'Chỉ quản trị viên.'},{status:403,cors});
         const b=await req.json().catch(()=>({})); if(!b.uid) return json({error:'Thiếu uid.'},{status:400,cors});
-        const id=crypto.randomUUID(), ref='SSO'+Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join(''); const cr=await memberStub(b.uid).fetch('https://ledger/order',{method:'POST',body:JSON.stringify({id,ref,uid:String(b.uid),amount:10000,durationDays:b.durationDays||30})});
+        const targetUid=await membershipUid(env,String(b.uid));
+        const id=crypto.randomUUID(), ref='SSO'+Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join(''); const cr=await memberStub(targetUid).fetch('https://ledger/order',{method:'POST',body:JSON.stringify({id,ref,uid:targetUid,amount:10000,durationDays:b.durationDays||30})});
         if(!cr.ok) return new Response(await cr.text(),{status:cr.status,headers:{...cors,'content-type':'application/json'}});
-        const r=await memberStub(b.uid).fetch('https://ledger/settle',{method:'POST',body:JSON.stringify({id,uid:String(b.uid),manual:true})});
+        const r=await memberStub(targetUid).fetch('https://ledger/settle',{method:'POST',body:JSON.stringify({id,uid:targetUid,manual:true})});
         await logAct(env,'quản trị cấp VIP thủ công cho '+String(b.uid).slice(0,80),req,{kind:'membership'});
         return new Response(await r.text(),{status:r.status,headers:{...cors,'content-type':'application/json','cache-control':'no-store'}});
       }
@@ -480,6 +485,7 @@ const handler = {
         return new Response(raw,{status:r.status,headers:{...cors,'content-type':'application/json','cache-control':'no-store'}});
       }
       /* ---------- người dùng: đăng nhập (Supabase/Google) + bình luận ---------- */
+      if (p === '/api/auth/firebase' && req.method === 'POST') return await authFirebase(req, env, cors);
       if (p === '/api/auth/supabase' && req.method === 'POST') return await authSupabase(req, env, cors);
       if (p === '/api/auth/google' && req.method === 'POST') return await authGoogle(req, env, cors);
       if (p === '/api/auth/me' && req.method === 'GET') return await authMe(req, env, cors);
@@ -594,11 +600,32 @@ const handler = {
          Lý do phải có: uid do Supabase cấp (UUID) KHÁC sub Google, nên đổi
          provider mà không chuyển là bình luận mất chủ, phiếu bầu lại được,
          tủ truyện trống. tests/t_uid_switch.mjs chứng minh sự khác nhau đó. */
+      if (p === '/api/admin/uid-bulk-complete' && req.method === 'POST') {
+        if (!authed(req, env)) return json({ ok:false, error:adminAuthError(env) }, { status:401, cors });
+        const body = await req.json().catch(() => ({}));
+        if (!env.CZ_KV || String(body.projectId || '') !== String(env.FIREBASE_PROJECT_ID || '')) {
+          return json({ ok:false, error:'Project Firebase không khớp hoặc thiếu KV.' }, { status:409, cors });
+        }
+        const users = Math.max(0, Math.floor(Number(body.users) || 0));
+        if (!users || !body.authImported) return json({ ok:false, error:'Thiếu xác nhận nhập Firebase Auth.' }, { status:400, cors });
+        const at = new Date().toISOString();
+        const prev = await env.CZ_KV.get('sbmirror', { type:'json' }).catch(() => null) || {};
+        await env.CZ_KV.put('sbmirror', JSON.stringify(Object.assign(prev, {
+          bulkFirebaseComplete:true, bulkFirebaseProjectId:String(body.projectId), bulkFirebaseAt:at,
+          bulkFirebaseUsers:users, bulkFirebaseFollows:Math.max(0, Number(body.follows) || 0),
+          bulkFirebaseProgress:Math.max(0, Number(body.progress) || 0),
+          personalFinished:true, personalDone:users, personalTotal:users,
+          ownersAt:at, ownersComment:0, spaces:true, spacesFinished:true, spacesDone:users, spacesTotal:users,
+        })));
+        return json({ ok:true, completedAt:at, users }, { cors, headers:{ 'cache-control':'no-store' } });
+      }
       if (p === '/api/admin/uidmap' && req.method === 'POST') {
         if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
         const b = await req.json().catch(() => ({}));
         try {
-          const r = await buildUidMap(env, { dryRun: !!(b && b.dryRun), perPage: 200 });
+          const targetProvider = env.FIREBASE_PROJECT_ID ? 'firebase' : 'google';
+          const previousMap = targetProvider === 'firebase' ? await readUidMap(env) : null;
+          const r = await buildUidMap(env, { dryRun: !!(b && b.dryRun), perPage: 200, targetProvider, prev: previousMap });
           await logAct(env, 'dựng bảng ánh xạ uid: ' + r.mapped + '/' + r.total + ' người'
             + (r.missing.length ? ', ' + r.missing.length + ' người chưa ánh xạ' : ' · sẵn sàng'), req, { kind: 'he-thong' });
           return json(r, { cors, headers: { 'cache-control': 'no-store' } });
@@ -2319,7 +2346,7 @@ async function getBookChapterPublic(req, env, cors, slug, n, tocOnly) {
     const mainPos=mains.findIndex(x=>x.i===hit.i)+1, lockedByRule=extra||(!prologue&&mainPos>freeLimit);
     let vip=false;
     /* Anonymous readers never touch DO. Free/prologue chapters stay in shared edge cache. */
-    if(!admin&&lockedByRule&&env.MEMBERSHIP_DO){const a=await userFromReq(req,env); if(a.user?.uid){const mr=await env.MEMBERSHIP_DO.get(env.MEMBERSHIP_DO.idFromName('membership-ledger')).fetch('https://ledger/vip?uid='+encodeURIComponent(a.user.uid)); vip=!!(await mr.json()).active;}}
+    if(!admin&&lockedByRule&&env.MEMBERSHIP_DO){const a=await userFromReq(req,env); if(a.user?.uid){const memberUid=await membershipUid(env,a.user.uid); const mr=await env.MEMBERSHIP_DO.get(env.MEMBERSHIP_DO.idFromName('membership-ledger')).fetch('https://ledger/vip?uid='+encodeURIComponent(memberUid)); vip=!!(await mr.json()).active;}}
     const blocked=!admin&&lockedByRule&&!vip;
     if(lockedByRule&&!admin) membershipPrivate=true;
     if(blocked){
@@ -5474,6 +5501,64 @@ async function verifyGoogleIdToken(idToken, clientId) {
   if (payload.email_verified === false) throw new Error('email Google chưa xác thực');
   return payload;
 }
+const _firebaseKeys = new Map();
+async function verifyFirebaseIdToken(token, projectId) {
+  const parts = String(token || '').split('.');
+  if (parts.length !== 3) throw new Error('Firebase ID token sai định dạng');
+  const header = JSON.parse(_dec(_b64.toBytes(parts[0], true)));
+  const payload = JSON.parse(_dec(_b64.toBytes(parts[1], true)));
+  if (header.alg !== 'RS256' || !header.kid) throw new Error('Firebase ID token dùng khóa/thuật toán không hợp lệ');
+  let key = _firebaseKeys.get(header.kid);
+  if (!key) {
+    const r = await fetch('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com', { cf: { cacheTtl: 3600 } });
+    if (!r.ok) throw new Error('không tải được khóa xác thực Firebase (' + r.status + ')');
+    const jwks = await r.json();
+    const jwk = (jwks.keys || []).find((k) => k.kid === header.kid);
+    if (!jwk) throw new Error('không tìm thấy khóa Firebase kid=' + header.kid);
+    key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    _firebaseKeys.set(header.kid, key);
+    if (_firebaseKeys.size > 12) _firebaseKeys.delete(_firebaseKeys.keys().next().value);
+  }
+  if (!await crypto.subtle.verify({ name: 'RSASSA-PKCS1-v1_5' }, key, _b64.toBytes(parts[2], true), _enc(parts[0] + '.' + parts[1]))) {
+    throw new Error('chữ ký Firebase ID token không hợp lệ');
+  }
+  const now = Math.floor(Date.now() / 1000);
+  if (payload.iss !== 'https://securetoken.google.com/' + projectId || payload.aud !== projectId) throw new Error('Firebase ID token sai project');
+  if (!payload.sub || String(payload.sub).length > 128) throw new Error('Firebase ID token thiếu UID hợp lệ');
+  if (!(Number(payload.exp) > now) || !(Number(payload.iat) > 0 && Number(payload.iat) <= now + 300)) throw new Error('Firebase ID token hết hạn hoặc thời gian sai');
+  if (!(Number(payload.auth_time) > 0 && Number(payload.auth_time) <= now + 300)) throw new Error('Firebase ID token thiếu thời điểm xác thực');
+  return payload;
+}
+export async function membershipUid(env, uid) {
+  const current = String(uid || '');
+  if (!current || !env.CZ_KV) return current;
+  try {
+    const doc = await env.CZ_KV.get('uidmap', { type: 'json' });
+    const matches = Object.keys((doc && doc.map) || {}).filter((oldUid) => String(doc.map[oldUid] && doc.map[oldUid].uid) === current);
+    /* Chỉ alias khi ánh xạ duy nhất; nếu mơ hồ không tự gộp quyền VIP. */
+    return matches.length === 1 ? matches[0] : current;
+  } catch (e) { return current; }
+}
+
+async function authFirebase(req, env, cors) {
+  const secret = env.SESSION_SECRET || '', projectId = String(env.FIREBASE_PROJECT_ID || '').trim();
+  if (!secret || !projectId) return json({ ok: false, error: 'Worker chưa cấu hình Firebase Auth.' }, { status: 503, cors });
+  const body = await req.json().catch(() => ({})), raw = String(body.idToken || '');
+  if (!raw) return json({ ok: false, error: 'Thiếu Firebase ID token.' }, { status: 400, cors });
+  let p;
+  try { p = await verifyFirebaseIdToken(raw, projectId); }
+  catch (e) { return json({ ok: false, error: 'Xác thực Firebase thất bại: ' + e.message }, { status: 401, cors }); }
+  const exp = Math.floor(Date.now() / 1000) + 30 * 86400;
+  const user = { uid: p.sub, email: p.email || '', name: p.name || p.email || 'Bạn đọc', picture: p.picture || '', exp, provider: 'firebase' };
+  let mappingLearned = false;
+  if (env.CZ_KV && p.email_verified === true) {
+    /* Chỉ dùng email Firebase đã xác minh để học mapping Supabase UID → Firebase UID. */
+    mappingLearned = await learnUidMapping(env, { uid: user.uid, email: user.email, name: user.name, emailVerified: true }, { requireVerifiedEmail: true }).catch(() => false);
+  }
+  const token = await signSession(user, secret);
+  return json({ ok: true, token, user: publicUser(user, env), admin: isAdminUser(user, env), mappingLearned }, { cors, headers: { 'cache-control': 'no-store' } });
+}
+
 async function hmacKey(secret) {
   return crypto.subtle.importKey('raw', _enc(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }

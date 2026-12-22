@@ -46,6 +46,11 @@
   var listeners = [];
   var sb = null;            /* Supabase client */
   var sbLoading = null;
+  var fb = null;            /* Firebase browser client */
+  var fbLoading = null;
+  var fbAuthBound = false;
+  var fbAuthPromise = null;
+  var fbExchangeJobs = Object.create(null);
   var gisReady = null;
   var settingsApplied = false;
   var settled = false;      /* đã kiểm tra phiên xong lần đầu chưa */
@@ -90,8 +95,20 @@
   function provider() {
     var p = String(w.CZ_AUTH_PROVIDER == null ? 'supabase' : w.CZ_AUTH_PROVIDER).toLowerCase();
     if (p === 'google' || p === 'gis') return 'google';
+    if (p === 'firebase') return 'firebase';
     if (p === 'none' || p === 'off' || p === '') return '';
     return 'supabase';
+  }
+  function fbConfig() { return w.CZ_FIREBASE_CONFIG && typeof w.CZ_FIREBASE_CONFIG === 'object' ? w.CZ_FIREBASE_CONFIG : null; }
+  function fbReadyCfg() { var c = fbConfig(); return provider() === 'firebase' && !!(c && c.apiKey && c.projectId && c.authDomain); }
+  function fbClient() {
+    if (fb) return Promise.resolve(fb);
+    if (fbLoading) return fbLoading;
+    fbLoading = import('/firebase-client.js').then(function (mod) {
+      fb = Object.assign({}, mod, mod.client(fbConfig()));
+      return fb;
+    }).catch(function (e) { fbLoading = null; throw e; });
+    return fbLoading;
   }
   function sbURL() { return String(w.CZ_SUPABASE_URL || '').trim(); }
   function sbKey() { return String(w.CZ_SUPABASE_ANON_KEY || '').trim(); }
@@ -99,7 +116,7 @@
   function sbReady() { return provider() === 'supabase' && !!sbURL() && !!sbKey(); }
   function gisReadyCfg() { return provider() === 'google' && !!googleId(); }
   /* web đã cấu hình đăng nhập chưa (để giao diện biết nên hiện nút hay hiện hướng dẫn) */
-  function configured() { return sbReady() || gisReadyCfg(); }
+  function configured() { return sbReady() || gisReadyCfg() || fbReadyCfg(); }
 
   function save(u, t, src) {
     if (u && u.uid) u = mergeCustom(u);
@@ -161,7 +178,7 @@
     };
   }
   /* Phiên đã được Worker xác nhận chưa? (token Supabase thô thì chưa) */
-  function verified() { return via === 'worker' || via === 'google'; }
+  function verified() { return via === 'worker' || via === 'google' || via === 'firebase'; }
   function tokenIsSupabase() { return via === 'supabase'; }
 
   /* chỉnh sửa tên + avatar cho người dùng (lưu local + đẩy lên Supabase nếu có) */
@@ -789,11 +806,60 @@
     });
   }
 
+  function firebaseUserData(u) {
+    return { uid: u.uid, email: u.email || '', name: u.displayName || u.email || 'Bạn đọc',
+      picture: u.photoURL || '', exp: 0, provider: 'firebase', admin: false };
+  }
+  function firebaseExchange(u) {
+    if (!u) { save(null, null, ''); return Promise.resolve(null); }
+    if (fbExchangeJobs[u.uid]) return fbExchangeJobs[u.uid];
+    fbExchangeJobs[u.uid] = u.getIdToken().then(function (idToken) {
+      return fetch(api() + '/api/auth/firebase', { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ idToken: idToken }) });
+    }).then(function (r) { return r.json().then(function (j) {
+      if (!r.ok || !j.ok) throw new Error(j.error || 'Chưa xác minh được tài khoản Firebase.');
+      save(Object.assign({}, j.user || firebaseUserData(u), { provider: 'firebase', admin: !!j.admin }), j.token, 'firebase');
+      return user;
+    }); }).finally(function () { delete fbExchangeJobs[u.uid]; });
+    return fbExchangeJobs[u.uid];
+  }
+  function bindFirebaseAuth() {
+    return fbClient().then(function (c) {
+      if (fbAuthBound) return fbAuthPromise || c;
+      fbAuthBound = true;
+      fbAuthPromise = new Promise(function (resolve) {
+        c.getRedirectResult(c.auth).catch(function (e) {
+          if (e && e.code && e.code !== 'auth/no-auth-event') toast('Đăng nhập Firebase lỗi: ' + (e.message || e.code), 'err');
+          return null;
+        }).then(function () {
+          c.onAuthStateChanged(c.auth, function (u) {
+            firebaseExchange(u).then(function () { settle(); resolve(c); }).catch(function (e) {
+              w.console && w.console.warn && w.console.warn('Firebase auth exchange failed', e && e.message);
+              if (u) toast('Chưa xác minh được phiên đăng nhập. Thử tải lại trang.', 'err');
+              settle(); resolve(c);
+            });
+          });
+        }).catch(function () { settle(); resolve(c); });
+      });
+      return fbAuthPromise;
+    });
+  }
+  function loginFirebase() {
+    return fbClient().then(function (c) {
+      var ua = String(w.navigator && w.navigator.userAgent || '');
+      var redirect = /iPhone|iPad|iPod/i.test(ua) || (/(Macintosh)/i.test(ua) && w.navigator && w.navigator.maxTouchPoints > 1);
+      return c.signInGoogle(c.auth, redirect).then(function (r) {
+        if (redirect) return null;
+        return firebaseExchange(r && r.user);
+      });
+    });
+  }
+
   /* ================================ API CHUNG ============================= */
   /* Hộp thoại chọn cách đăng nhập — dùng khi chưa cấu hình hoặc muốn đăng nhập email */
   function loginDialog() {
     if (!w.CZ || !w.CZ.modal) return Promise.reject(new Error('Chưa sẵn sàng'));
-    var why = sbReady() ? '' :
+    var why = configured() ? '' :
       '<div class="mb"><div class="note warn"><b>Chưa bật đăng nhập.</b> Bạn vẫn bình luận được bằng tên của mình. Chủ trang: dán <code>Project URL</code> ' +
       '<code>anon key</code> của Supabase trong trang quản trị → ' +
       'Cài đặt &amp; đồng bộ → mục Đăng nhập.</div></div>';
@@ -812,7 +878,7 @@
             '<div class="hide mt" id="czMailBox"><label class="fl" for="czMail">Email của bạn</label>' +
             '<input class="inp" id="czMail" type="email" placeholder="ban@example.com" autocomplete="email">' +
             '<button class="btn ghost sm mt" id="czMailSend">Gửi link đăng nhập</button></div>'
-          : (gisReadyCfg() ? '<div class="row mt"><button class="btn pri" id="czLgGoogle2">Tiếp tục với Google</button></div>' : '')) +
+          : ((gisReadyCfg() || fbReadyCfg()) ? '<div class="row mt"><button class="btn pri" id="czLgGoogle2">Tiếp tục với Google</button></div>' : '')) +
       '</div>' +
       '<div class="mf"><button class="btn ghost" data-close>Đóng</button></div>');
     function bind(id, fn) { var b = m.querySelector(id); if (b) b.addEventListener('click', fn); }
@@ -831,7 +897,8 @@
 
   function doLogin(how) {
     var p;
-    if (how === 'google' || (how !== 'oauth' && provider() === 'google')) p = loginGoogleDirect();
+    if (provider() === 'firebase') p = loginFirebase();
+    else if (how === 'google' || (how !== 'oauth' && provider() === 'google')) p = loginGoogleDirect();
     else if (sbReady()) p = loginSupabase(how === 'email' ? 'email' : 'oauth');
     else if (gisReadyCfg()) p = loginGoogleDirect();
     else {
@@ -854,7 +921,8 @@
   }
   function logout() {
     var p = Promise.resolve();
-    if (sb) { try { p = sb.auth.signOut().catch(function () {}); } catch (e) { p = Promise.resolve(); } }
+    if (fb && fb.auth) { try { p = fb.signOut(fb.auth).catch(function () {}); } catch (e) { p = Promise.resolve(); } }
+    else if (sb) { try { p = sb.auth.signOut().catch(function () {}); } catch (e) { p = Promise.resolve(); } }
     return p.then(function () {
       save(null, null, '');
       try { localStorage.removeItem(SB_STORAGE); } catch (e) {}
@@ -911,7 +979,10 @@
        sang Google" sẽ không có tác dụng cho tới lần deploy sau. Chỉ `provider`
        được ưu tiên như vậy: URL/khoá Supabase vẫn KHÔNG đè giá trị sẵn có để
        không phá cấu hình đang chạy. */
-    if (s.provider) w.CZ_AUTH_PROVIDER = s.provider;
+    /* Trong thời gian chuyển Auth, bỏ qua provider `supabase` cũ đã lưu trong
+       registry nếu bản web đã có Firebase config và chọn Firebase làm mặc định.
+       Lựa chọn khác (vd Google legacy) vẫn có thể được admin áp dụng. */
+    if (s.provider && !(fbReadyCfg() && s.provider === 'supabase')) w.CZ_AUTH_PROVIDER = s.provider;
     /* adminEmails cố ý không đọc từ cấu hình công khai; quyền chỉ do Worker cấp. */
     if (sbReady() && !sb) syncFromSession(true);
   }
@@ -927,6 +998,7 @@
     /* Client hiện hành dùng anon/publishable key. Personal-data service vẫn đi
        qua RLS; không expose hay nhúng service_role vào trình duyệt. */
     getClient: client,
+    getFirebaseClient: fbClient,
     applyServerProfile: applyServerProfile, updateProfile: updateProfile, editProfileDialog: editProfileDialog, cropAvatar: cropDialog,
     getCustomProfile: getCustomProfile,
     /* trạng thái phiên (1.9.9) — xem khối chú thích đầu tệp */
@@ -975,6 +1047,11 @@
         return syncFromSession(false);
       }).then(function () { settle(); });
       d.addEventListener('visibilitychange', function () { if (!d.hidden && sb) syncFromSession(true); });
+    } else if (fbReadyCfg()) {
+      first = first.then(bindFirebaseAuth);
+      d.addEventListener('visibilitychange', function () {
+        if (!d.hidden && fb && fb.auth.currentUser) firebaseExchange(fb.auth.currentUser).catch(function () {});
+      });
     }
     if (gisReadyCfg()) { try { ensureGIS(); } catch (e) {} }
     /* Không cấu hình gì để kiểm tra, hoặc mọi thứ đã xong: chốt trạng thái.

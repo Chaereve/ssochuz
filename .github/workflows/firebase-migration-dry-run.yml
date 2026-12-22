@@ -1,0 +1,60 @@
+# Browser-only, read-only preflight for the owner-run Supabase → Firebase migration.
+# This workflow NEVER passes --apply and redacts email/UID examples from logs.
+name: Firebase migration dry-run
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-migration-dry-run
+  cancel-in-progress: true
+
+jobs:
+  dry-run:
+    name: Read-only migration report
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SUPABASE_URL: https://hnyzrkdlmvelbgcowztk.supabase.co
+      FIREBASE_PROJECT_ID: ssochuz-userdata
+      SUPABASE_SERVICE_ROLE: ${{ secrets.MIGRATION_SUPABASE_SERVICE_ROLE }}
+      FIREBASE_ADMIN_JSON: ${{ secrets.MIGRATION_FIREBASE_ADMIN_JSON }}
+      GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-admin.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Check secrets and prepare temporary credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$SUPABASE_SERVICE_ROLE" || -z "$FIREBASE_ADMIN_JSON" ]]; then
+            echo '::error::Thêm MIGRATION_SUPABASE_SERVICE_ROLE và MIGRATION_FIREBASE_ADMIN_JSON trong Settings → Secrets and variables → Actions.'
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$FIREBASE_ADMIN_JSON" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const c = JSON.parse(fs.readFileSync(process.env.GOOGLE_APPLICATION_CREDENTIALS, 'utf8'));
+          if (c.project_id !== process.env.FIREBASE_PROJECT_ID || !c.client_email || !c.private_key) {
+            throw new Error('Firebase secret phải là JSON service account thuộc đúng project. Không in nội dung secret.');
+          }
+          NODE
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Run read-only preflight (redacted)
+        run: npm run migrate:supabase-firebase -- --redact
+
+      - name: Remove temporary credentials
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/firebase-admin.json"

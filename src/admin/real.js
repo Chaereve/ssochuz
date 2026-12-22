@@ -2757,7 +2757,7 @@
   }
   function realAuthProvider(id) {
     if (!S.authCfg) S.authCfg = { provider: 'supabase', googleClientId: '' };
-    S.authCfg.provider = (id === 'google') ? 'google' : 'supabase';
+    S.authCfg.provider = (id === 'google' || id === 'firebase') ? id : 'supabase';
     redraw();
   }
   /* ── KIỂM TRA ĐĂNG NHẬP GOOGLE (05/12/2026) ─────────────────────────────
@@ -2889,6 +2889,14 @@
     var a = S.authCfg || {};
     var gid = String(val('auth-gid') || '').trim();
     var h = S.healthAuth || {};
+    if (a.provider === 'firebase' && !window.CZ_FIREBASE_CONFIG) {
+      say('Chưa lưu: thiếu cấu hình Firebase web trong cz-config.js.', 'bad');
+      return;
+    }
+    if (a.provider === 'firebase' && !(S.uidRemain && S.uidRemain.xong)) {
+      say('Chưa lưu: hoàn tất di trú UID trước khi bật Firebase.', 'bad');
+      return;
+    }
     if (a.provider === 'google' && !h.google) {
       /* Chặn cứng: nói ĐÚNG việc cần làm, không chỉ "không lưu được". */
       say('Chưa lưu: Worker chưa có GOOGLE_CLIENT_ID. Đặt "npx wrangler secret put GOOGLE_CLIENT_ID" rồi bấm Đọc lại.', 'bad');
@@ -2949,7 +2957,7 @@
         S.uidStatus = null;
         uidSay(r, 'Ánh xạ ' + r.mapped + '/' + r.total + ' người'
           + (r.missing && r.missing.length
-            ? '. Còn ' + r.missing.length + ' người chưa có mã Google — họ đăng nhập Google một lần rồi bấm lại.'
+            ? '. Còn ' + r.missing.length + ' UID chưa ghép. Chạy dry-run: npm run migrate:supabase-firebase; xử lý identity thiếu/trùng trước khi áp dụng.'
             : '. Xong bước 1 — bấm bước 2.'));
         return loadUidStatus();
       }).catch(fail);
@@ -3031,7 +3039,7 @@
         total = r.total || 0;
         if (r.missing && r.missing.length) {
           var names = r.missing.slice(0, 3).map(function (m) { return m.email || m.name || '(không tên)'; }).join(', ');
-          return finish('Bước 1 xong một phần: ' + r.mapped + '/' + r.total + ' người có mã Google. Còn ' + r.missing.length + ' người CHƯA đăng nhập Google lần nào (' + names + (r.missing.length > 3 ? '…' : '') + '). Bảo họ đăng nhập Google rồi bấm lại nút này. Dữ liệu của họ vẫn an toàn ở Supabase.');
+          return finish('Bước 1 xong một phần: ' + r.mapped + '/' + r.total + ' UID ghép được. Còn ' + r.missing.length + ' tài khoản (' + names + (r.missing.length > 3 ? '…' : '') + '). Dùng dry-run npm run migrate:supabase-firebase; nếu thiếu Google identity hoặc email trùng, dừng để xử lý chứ không ép map. Dữ liệu nguồn vẫn an toàn ở Supabase.');
         }
         log('Bước 1 xong: ' + r.mapped + '/' + r.total + ' người.');
         return step2(1);
@@ -3083,7 +3091,7 @@
       return apiCall('/api/admin/uid-remain', { auth: true }).then(function (r) {
         if (!r || r.ok === false) return finish('Chạy xong 4 bước nhưng không kiểm tra lại được: ' + ((r && r.error) || ''));
         if (r.xong) {
-          return finish('XONG CẢ 4 BƯỚC. ' + (r.lyDo || '') + ' Giờ mới nên đổi provider sang Google.');
+          return finish('XONG CẢ 4 BƯỚC. ' + (r.lyDo || '') + ' Giờ mới có thể đổi provider sang Firebase trong card Đăng nhập.');
         }
         return finish('Kiểm tra lại thấy còn dở ở bước ' + r.buoc + ': ' + (r.lyDo || '') + ' Bấm lại nút này — không mất gì.');
       }, errFinish);

@@ -112,8 +112,12 @@ export async function buildUidMap(env, opts) {
   if (!kv) throw new Error('thiếu KV');
   const perPage = Math.min(1000, opts.perPage || SB_PAGE);
   const maxPages = Math.min(200, opts.maxPages || 60);
-  const map = Object.assign({}, (opts.prev && opts.prev.map) || {});
-  const byEmail = Object.assign({}, (opts.prev && opts.prev.byEmail) || {});
+  const prior = opts.prev || (opts.targetProvider === 'firebase' ? await readUidMap(env) : null);
+  const keepFirebaseMap = opts.targetProvider === 'firebase' && prior && prior.targetProvider === 'firebase';
+  const map = keepFirebaseMap ? Object.assign({}, prior.map || {})
+    : (opts.targetProvider === 'firebase' ? {} : Object.assign({}, (prior && prior.map) || {}));
+  const byEmail = keepFirebaseMap ? Object.assign({}, prior.byEmail || {})
+    : (opts.targetProvider === 'firebase' ? {} : Object.assign({}, (prior && prior.byEmail) || {}));
   const missing = [];
   let total = 0, page = 1, pages = 0;
 
@@ -126,17 +130,26 @@ export async function buildUidMap(env, opts) {
       if (!oldUid) continue;
       const md = u.user_metadata || {};
       const ids = Array.isArray(u.identities) ? u.identities : [];
-      /* sub Google: ưu tiên metadata, rồi tới identities của provider google */
-      let sub = String(md.sub || md.provider_id || '');
-      if (!sub) {
-        const g = ids.find((x) => x && (x.provider === 'google' || (x.identity_data && x.identity_data.sub)));
-        if (g) sub = String((g.identity_data && g.identity_data.sub) || g.id || '');
+      /* Firebase UID không nhất thiết bằng Google sub. Khi chuẩn bị chuyển sang
+         Firebase, chỉ học UID đích từ phiên Firebase đã xác minh email; tuyệt đối
+         không dùng metadata Google làm UID thay thế. */
+      let sub = '';
+      if (opts.targetProvider !== 'firebase') {
+        sub = String(md.sub || md.provider_id || '');
+        if (!sub) {
+          const g = ids.find((x) => x && (x.provider === 'google' || (x.identity_data && x.identity_data.sub)));
+          if (g) sub = String((g.identity_data && g.identity_data.sub) || g.id || '');
+        }
       }
       const email = String(u.email || md.email || '').toLowerCase();
-      if (sub) {
+      if (opts.targetProvider === 'firebase' && keepFirebaseMap && map[oldUid]
+          && String(map[oldUid].email || '').toLowerCase() === email) {
+        if (email) byEmail[email] = map[oldUid].uid;
+      } else if (sub) {
         map[oldUid] = { uid: sub, email, name: String(md.full_name || md.name || '').slice(0, 60) };
         if (email) byEmail[email] = sub;
       } else {
+        delete map[oldUid];
         missing.push({ uid: oldUid, email, name: String(md.full_name || md.name || '').slice(0, 60) });
       }
     }
@@ -145,6 +158,7 @@ export async function buildUidMap(env, opts) {
   }
 
   const out = {
+    targetProvider: opts.targetProvider || 'google',
     ready: missing.length === 0 && Object.keys(map).length > 0,
     at: new Date().toISOString(),
     total, pages, mapped: Object.keys(map).length,
@@ -168,18 +182,27 @@ export async function readUidMap(env) {
 }
 /* Cập nhật bảng ánh xạ khi có người đăng nhập Google lần đầu bằng uid mới:
    khớp theo EMAIL ⇒ điền được người còn thiếu. Gọi từ /api/auth/google. */
-export async function learnUidMapping(env, user) {
+export async function learnUidMapping(env, user, opts) {
+  opts = opts || {};
   const kv = env && env.CZ_KV;
   if (!kv || !user || !user.uid) return false;
   const email = String(user.email || '').toLowerCase();
-  if (!email) return false;
+  if (!email || (opts.requireVerifiedEmail && user.emailVerified !== true)) return false;
   let doc = null;
   try { doc = await kv.get(UIDMAP_KEY, { type: 'json' }); } catch (e) { return false; }
   if (!doc || !Array.isArray(doc.missing) || !doc.missing.length) return false;
-  const hit = doc.missing.find((m) => String(m.email || '').toLowerCase() === email);
-  if (!hit) return false;
+  const hits = doc.missing.filter((m) => String(m.email || '').toLowerCase() === email);
+  /* Đăng nhập lại cùng Firebase account là idempotent. */
+  if (!hits.length) {
+    const existing = Object.keys(doc.map || {}).filter((old) => String(doc.map[old] && doc.map[old].email || '').toLowerCase() === email);
+    return existing.length === 1 && String(doc.map[existing[0]].uid) === String(user.uid);
+  }
+  /* Không tự ghép email trùng: nhiều tài khoản cũ cùng email cần xử lý thủ công. */
+  if (hits.length !== 1) return false;
+  const hit = hits[0];
   doc.map = doc.map || {};
   doc.byEmail = doc.byEmail || {};
+  if (Object.keys(doc.map).some((old) => old !== hit.uid && doc.map[old] && doc.map[old].uid === user.uid)) return false;
   doc.map[hit.uid] = { uid: user.uid, email, name: String(user.name || hit.name || '').slice(0, 60), learnedAt: new Date().toISOString() };
   doc.byEmail[email] = user.uid;
   doc.missing = doc.missing.filter((m) => m !== hit);
@@ -598,6 +621,11 @@ export async function migrateSpaces(env, opts) {
 export async function remainWork(env) {
   const kv = env && env.CZ_KV;
   if (!kv) return { ok: false, error: 'thiếu KV' };
+  const bulk = await kv.get(SBMIRROR_KEY, { type:'json' }).catch(() => null);
+  if (bulk && bulk.bulkFirebaseComplete === true && bulk.bulkFirebaseProjectId === String(env.FIREBASE_PROJECT_ID || '')) {
+    return { ok:true, xong:true, buoc:0, bulk:true, missing:[], missingCount:0,
+      lyDo:'Đã nhập Firebase Auth giữ UID cũ và chép dữ liệu cá nhân; Supabase vẫn nguyên để đối chiếu.' };
+  }
   const doc = await readUidMap(env);
   if (!doc || !Object.keys(doc.map || {}).length) {
     return {
@@ -611,6 +639,13 @@ export async function remainWork(env) {
      ngay khi đổi provider. */
   const missing = (doc.missing || []).slice(0, 20);
   const missingCount = (doc.missing || []).length;
+  if (missingCount) {
+    return {
+      ok: true, xong: false, buoc: 1,
+      lyDo: 'Còn ' + missingCount + ' tài khoản Supabase chưa liên kết Firebase. Mỗi người cần đăng nhập tài khoản cũ rồi chọn “Liên kết Firebase để chuyển dữ liệu”; dữ liệu cũ vẫn nguyên vẹn.',
+      missing, missingCount,
+    };
+  }
 
   const sb = await kv.get(SBMIRROR_KEY, { type: 'json' }).catch(() => null) || {};
   if (sb.personalFinished !== true) {
@@ -626,9 +661,7 @@ export async function remainWork(env) {
   }
   return {
     ok: true, xong: true, buoc: 0, missing, missingCount,
-    lyDo: missingCount
-      ? 'Đã chuyển xong dữ liệu của những người đã ánh xạ. Còn ' + missingCount + ' người chưa đăng nhập Google — dữ liệu của họ VẪN Ở Supabase, chưa mất. Đổi provider bây giờ thì họ sẽ thấy tủ truyện trống cho tới khi được chép.'
-      : 'Đã chuyển xong toàn bộ dữ liệu người dùng.',
+    lyDo: 'Đã liên kết và chuyển xong toàn bộ tài khoản cùng dữ liệu người dùng.',
   };
 }
 
@@ -723,9 +756,9 @@ export async function supabaseDeps(env) {
       cach: 'Bấm “Sao lưu bìa về R2” trong card Kho ảnh ở trên, bấm tới khi báo xong.',
     },
     {
-      id: 'auth', name: 'Đăng nhập đi qua Supabase', con: authCfg.provider !== 'google',
+      id: 'auth', name: 'Đăng nhập đi qua Supabase', con: !['google', 'firebase'].includes(authCfg.provider),
       chiTiet: 'provider = ' + (authCfg.provider || 'supabase'),
-      cach: 'Làm xong 4 bước trên, rồi card Đăng nhập → Google trực tiếp → Lưu.',
+      cach: 'Làm xong 4 bước trên, rồi card Đăng nhập → Firebase + Google → Lưu.'
     },
     {
       id: 'personal', name: 'Tủ truyện + tiến độ đọc', con: !(prog && prog.personalFinished),
