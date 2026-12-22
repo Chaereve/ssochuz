@@ -1,14 +1,23 @@
 /* Pure helpers for the owner-run Supabase → Firebase migration. */
 export function googleIdentity(user) {
-  const identities = Array.isArray(user && user.identities) ? user.identities : [];
-  const hit = identities.find((x) => x && (x.provider === 'google' || (x.identity_data && x.identity_data.sub)));
-  if (!hit) return null;
-  const id = String((hit.identity_data && (hit.identity_data.sub || hit.identity_data.provider_id)) || hit.id || '');
-  if (!id) return null;
+  if (!user) return null;
+  const identities = Array.isArray(user.identities) ? user.identities : [];
+  const appMeta = user.app_metadata || {};
   const md = user.user_metadata || {};
+  const providers = Array.isArray(appMeta.providers) ? appMeta.providers.map((p) => String(p).toLowerCase()) : [];
+  const hit = identities.find((x) => x && String(x.provider || '').toLowerCase() === 'google');
+  const googleConfirmed = !!hit || String(appMeta.provider || '').toLowerCase() === 'google' || providers.includes('google');
+  if (!googleConfirmed) return null;
+  /* Supabase Admin list responses can include the Google subject in user_metadata
+     even when identities[] is omitted. Accept that fallback only if Supabase's
+     app metadata explicitly identifies Google as a linked provider. */
+  const id = String((hit && hit.identity_data && (hit.identity_data.sub || hit.identity_data.provider_id))
+    || (hit && hit.id) || md.sub || md.provider_id || '');
+  if (!id) return null;
+  const identityData = hit && hit.identity_data || {};
   return {
     uid: id,
-    email: String(user.email || md.email || '').trim().toLowerCase(),
+    email: String(identityData.email || user.email || md.email || '').trim().toLowerCase(),
     displayName: String(md.full_name || md.name || '').slice(0, 128),
     photoURL: String(md.avatar_url || md.picture || '').slice(0, 2048),
   };
