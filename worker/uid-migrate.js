@@ -130,11 +130,21 @@ export async function buildUidMap(env, opts) {
       if (!oldUid) continue;
       const md = u.user_metadata || {};
       const ids = Array.isArray(u.identities) ? u.identities : [];
-      /* Firebase UID không nhất thiết bằng Google sub. Khi chuẩn bị chuyển sang
-         Firebase, chỉ học UID đích từ phiên Firebase đã xác minh email; tuyệt đối
-         không dùng metadata Google làm UID thay thế. */
+      /* Firebase UID không nhất thiết bằng Google sub. Tuy nhiên quy trình nhập
+         tools/migrate_supabase_to_firebase.mjs cố ý giữ UID Supabase ổn định
+         (`authImportRecord.uid = user.id`). Vì vậy tài khoản có Google identity
+         đủ điều kiện nhập được ánh xạ an toàn oldUid -> oldUid; KHÔNG dùng Google
+         sub làm Firebase UID. Tài khoản không có Google identity vẫn chờ phiên
+         Firebase đã xác minh email qua learnUidMapping(). */
       let sub = '';
-      if (opts.targetProvider !== 'firebase') {
+      const app = u.app_metadata || {};
+      const appProviders = Array.isArray(app.providers) ? app.providers.map((p) => String(p).toLowerCase()) : [];
+      const googleIdentity = ids.some((x) => x && (String(x.provider || '').toLowerCase() === 'google'
+        || (x.identity_data && x.identity_data.sub)))
+        || String(app.provider || '').toLowerCase() === 'google' || appProviders.includes('google');
+      if (opts.targetProvider === 'firebase') {
+        if (googleIdentity) sub = oldUid;
+      } else {
         sub = String(md.sub || md.provider_id || '');
         if (!sub) {
           const g = ids.find((x) => x && (x.provider === 'google' || (x.identity_data && x.identity_data.sub)));

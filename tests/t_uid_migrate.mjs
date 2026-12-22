@@ -112,12 +112,15 @@ assert.equal(m1.missing.length, 1, 'B đăng nhập email nên chưa ánh xạ �
 assert.equal(m1.missing[0].uid, OLD_B);
 assert.equal(m1.ready, false, 'còn người chưa ánh xạ thì ready PHẢI là false');
 
-/* Firebase UID có thể khác Google sub: khi chọn Firebase, bước dựng map phải
-   bỏ qua metadata Google và chỉ ghép sau phiên Firebase có email verified. */
+/* Firebase UID có thể khác Google sub, nhưng tool import Auth giữ nguyên
+   Supabase UID. Vì vậy Google identity hợp lệ được map oldUid -> oldUid; user
+   không có Google identity chỉ được học sau phiên Firebase email verified. */
 const ef = env();
 const fm = await UID.buildUidMap(ef, { targetProvider: 'firebase' });
-assert.equal(fm.mapped, 0, 'Firebase target không được nhầm Google sub là Firebase UID');
-assert.equal(fm.missing.length, 2);
+assert.equal(fm.mapped, 1, 'tài khoản Google được map về UID ổn định đã nhập Firebase');
+assert.equal(fm.map[OLD_A].uid, OLD_A, 'không được dùng Google sub làm Firebase UID');
+assert.equal(fm.missing.length, 1);
+assert.equal(fm.missing[0].uid, OLD_B);
 assert.equal(await UID.learnUidMapping(ef, { uid: 'firebase-b', email: 'b@example.com', emailVerified: false }, { requireVerifiedEmail: true }), false,
   'không được học mapping từ email chưa xác minh');
 assert.equal(await UID.learnUidMapping(ef, { uid: 'firebase-b', email: 'b@example.com', emailVerified: true }, { requireVerifiedEmail: true }), true,
@@ -125,10 +128,10 @@ assert.equal(await UID.learnUidMapping(ef, { uid: 'firebase-b', email: 'b@exampl
 assert.equal((await UID.readUidMap(ef)).map[OLD_B].uid, 'firebase-b');
 const fm2 = await UID.buildUidMap(ef, { targetProvider: 'firebase' });
 assert.equal(fm2.map[OLD_B].uid, 'firebase-b', 'rerunning the Firebase map must preserve verified mappings');
-assert.equal(fm2.missing.length, 1, 'only users not linked yet remain missing');
+assert.equal(fm2.missing.length, 0, 'all users are linked after verified Firebase login for the account without Google identity');
 const blockedSwitch = await UID.remainWork(ef);
 assert.equal(blockedSwitch.xong, false, 'provider switch must stay blocked until every existing Supabase UID is linked');
-assert.equal(blockedSwitch.buoc, 1);
+assert.equal(blockedSwitch.buoc, 2, 'sau khi UID map đủ, chuyển provider vẫn bị khóa cho tới khi bước 2 hoàn tất');
 const bulkEnv = { CZ_KV:new FakeKV(), FIREBASE_PROJECT_ID:'ssochuz-userdata' };
 await bulkEnv.CZ_KV.put('sbmirror', JSON.stringify({ bulkFirebaseComplete:true, bulkFirebaseProjectId:'ssochuz-userdata' }));
 assert.equal((await UID.remainWork(bulkEnv)).xong, true, 'owner-run bulk migration marker unlocks provider only for the configured Firebase project');
