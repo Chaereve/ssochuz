@@ -37,6 +37,8 @@ Health cần có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. 
 - Follows/progress dùng khóa `(verified user_id, story_id)`. Xóa dùng tombstone để backfill cũ không tự làm sống lại; chỉ bản ghi mới hơn tombstone mới kích hoạt lại. Progress chỉ upsert khi `updated_at` mới hơn hàng hiện tại; timestamp bất thường ở tương lai bị thay bằng fallback an toàn.
 - Mọi API cần token hợp lệ mà CMS `/api/auth/me` xác nhận. CMS response có `authSource`/`authenticated`; Worker không tự xác thực JWT bằng cách chỉ decode payload.
 - Migration SQL 0002 và API chưa được áp dụng/deploy. Frontend vẫn chưa dùng endpoint này; chưa có dữ liệu nào bị chuyển.
+- Backfill Supabase → D1 có công cụ chỉ đọc mặc định `tools/migrate_supabase_personal_to_d1.mjs`; workflow `D1 personal data dry-run` đọc cả Supabase lẫn D1 và chỉ in số lượng (chạy được sau khi có schema 0002). Workflow `D1 personal schema apply` chỉ tạo bảng/index rỗng và yêu cầu nhập chính xác `APPLY D1 PERSONAL SCHEMA`. Workflow dữ liệu riêng yêu cầu `APPLY D1 PERSONAL DATA`, áp migration append-only rồi UPSERT hàng mới hơn và xác minh lại; Supabase không bị xóa/sửa.
+- Apply workflow là cổng kỹ thuật có xác nhận thủ công, không tự chạy từ PR/CI. Chỉ chủ dự án chạy sau khi xem dry-run; không cần đưa secrets vào chat.
 
 ## Cloudflare Pages preview và ranh giới deploy
 

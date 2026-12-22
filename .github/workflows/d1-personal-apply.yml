@@ -1,0 +1,70 @@
+# Explicitly confirmed additive backfill. Supabase remains untouched.
+name: D1 personal data apply
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type exactly: APPLY D1 PERSONAL DATA'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: d1-personal-apply
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    name: Apply D1 schema and verified personal-data backfill
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: https://hnyzrkdlmvelbgcowztk.supabase.co
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Require explicit confirmation
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          set -euo pipefail
+          if [[ "$CONFIRMATION" != "APPLY D1 PERSONAL DATA" ]]; then
+            echo '::error::Confirmation did not match. No migration was run.'
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read configured D1 ID
+        run: |
+          set -euo pipefail
+          ID=$(grep -E '^[[:space:]]*database_id[[:space:]]*=' community-worker/wrangler.toml | head -1 | cut -d '"' -f2)
+          if [[ ! "$ID" =~ ^[0-9a-f-]{36}$ ]]; then echo '::error::D1 database ID thiếu hoặc chưa hợp lệ trong wrangler.toml.'; exit 1; fi
+          echo "CLOUDFLARE_D1_DATABASE_ID=$ID" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Require migration credentials
+        env:
+          SUPABASE_SERVICE_ROLE: ${{ secrets.MIGRATION_SUPABASE_SERVICE_ROLE }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$SUPABASE_SERVICE_ROLE" || -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo '::error::Cần MIGRATION_SUPABASE_SERVICE_ROLE, CLOUDFLARE_API_TOKEN và CLOUDFLARE_ACCOUNT_ID. Không cung cấp secret trong log/chat.'
+            exit 1
+          fi
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Apply append-only D1 migrations
+        working-directory: community-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4.168.0 d1 migrations apply ssochuz-community --remote
+      - name: Apply additive backfill and verify
+        env:
+          SUPABASE_SERVICE_ROLE: ${{ secrets.MIGRATION_SUPABASE_SERVICE_ROLE }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node tools/migrate_supabase_personal_to_d1.mjs --apply

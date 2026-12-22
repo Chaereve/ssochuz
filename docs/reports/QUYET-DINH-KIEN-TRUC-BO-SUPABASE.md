@@ -65,7 +65,7 @@ Chưa đủ cơ sở để chạy migration live hoặc bật Firebase làm prov
 2. Chưa có dry-run đã xác minh từ đúng project Ssochuz.
 3. Migration hiện có đích Firestore, không phải D1; cần thiết kế/backfill D1 tương ứng trước cutover.
 4. Chưa đối chiếu UID Firebase với UID đang gắn vào membership/comments và tài khoản cũ.
-5. GitHub Actions Secrets API từ môi trường hiện tại trả 403; không thể xác nhận secrets hoặc chạy preflight thông qua Actions bằng phiên này.
+5. GitHub Actions Secrets API từ môi trường hiện tại trả 403; không thể xác nhận secrets hoặc chạy preflight thông qua Actions bằng phiên này. Đã thêm workflow D1 dry-run đọc-only và apply riêng có chuỗi xác nhận; chưa chạy workflow nào.
 
 Không yêu cầu chủ dự án gửi token, mật khẩu, service-account key hay secret qua chat. Cấu hình bí mật chỉ được thực hiện trực tiếp trong GitHub/Cloudflare/Firebase Console theo hướng dẫn an toàn.
 
