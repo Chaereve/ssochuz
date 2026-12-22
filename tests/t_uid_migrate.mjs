@@ -132,6 +132,12 @@ assert.equal(fm2.missing.length, 0, 'all users are linked after verified Firebas
 const blockedSwitch = await UID.remainWork(ef);
 assert.equal(blockedSwitch.xong, false, 'provider switch must stay blocked until every existing Supabase UID is linked');
 assert.equal(blockedSwitch.buoc, 2, 'sau khi UID map đủ, chuyển provider vẫn bị khóa cho tới khi bước 2 hoàn tất');
+const spacesCompleteEnv = { CZ_KV:new FakeKV(), FIREBASE_PROJECT_ID:'ssochuz-userdata' };
+await spacesCompleteEnv.CZ_KV.put('uidmap', JSON.stringify({ ready:true, map:{ [OLD_A]:{ uid:OLD_A } }, missing:[] }));
+await spacesCompleteEnv.CZ_KV.put('sbmirror', JSON.stringify({ personalFinished:true, ownersAt:NOW,
+  spacesFinished:true, spacesDone:1, spacesTotal:1 }));
+assert.equal((await UID.remainWork(spacesCompleteEnv)).xong, true,
+  'spacesFinished is the authoritative completion flag written by step 4 and must unlock provider');
 const bulkEnv = { CZ_KV:new FakeKV(), FIREBASE_PROJECT_ID:'ssochuz-userdata' };
 await bulkEnv.CZ_KV.put('sbmirror', JSON.stringify({ bulkFirebaseComplete:true, bulkFirebaseProjectId:'ssochuz-userdata' }));
 assert.equal((await UID.remainWork(bulkEnv)).xong, true, 'owner-run bulk migration marker unlocks provider only for the configured Firebase project');
