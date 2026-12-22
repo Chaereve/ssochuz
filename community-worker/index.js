@@ -27,53 +27,35 @@ function json(value, { status = 200, cors = {}, headers = {} } = {}) {
     headers: { 'content-type': 'application/json; charset=utf-8', ...cors, ...headers },
   });
 }
-function tokenClaims(req) {
-  const match = String(req.headers.get('authorization') || '').match(/^Bearer\s+([^\s]+)$/i);
-  if (!match) return null;
-  const pieces = match[1].split('.');
-  if (pieces.length !== 3) return null;
-  try {
-    let part = pieces[1].replace(/-/g, '+').replace(/_/g, '/');
-    while (part.length % 4) part += '=';
-    const payload = JSON.parse(atob(part));
-    return payload && typeof payload === 'object' ? payload : null;
-  } catch (_) { return null; }
-}
 async function userFromReq(req, env) {
-  const token = String(req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
-  const claims = tokenClaims(req);
-  const sub = String(claims && claims.sub || '').trim();
-  if (!token || !sub) return { user: null, err: 'Thiếu Supabase Bearer JWT hợp lệ.' };
+  const match = String(req.headers.get('authorization') || '').match(/^Bearer\s+([^\s]+)$/i);
+  const token = match ? match[1] : '';
+  if (!token) return { user: null, err: 'Thiếu Bearer token hợp lệ.' };
   if (!env.CMS || typeof env.CMS.fetch !== 'function') {
     return { user: null, err: 'Thiếu service binding CMS tới chuseoz-cms.' };
   }
 
-  /* The existing CMS Worker verifies HS256/JWKS and returns the authenticated
-     UID through its no-write /api/auth/me route. This Worker trusts only that
-     service-binding response, and checks it matches JWT sub before using it. */
+  /* CMS verifies the original access token or its own signed session. This
+     lets the community Worker accept Supabase during migration and Firebase-
+     backed CMS sessions after cutover, without trusting a client-supplied UID. */
   let response;
   try {
     response = await env.CMS.fetch(new Request('https://chuseoz-cms/api/auth/me', {
       headers: { authorization: 'Bearer ' + token },
     }));
   } catch (error) {
-    return { user: null, err: 'Không gọi được CMS để xác minh Supabase JWT.' };
+    return { user: null, err: 'Không gọi được CMS để xác minh phiên đăng nhập.' };
   }
   const data = await response.json().catch(() => ({}));
-  const verifiedUid = String(data && data.user && data.user.uid || '');
-  if (!response.ok || !data || data.ok !== true || !verifiedUid || verifiedUid !== sub) {
-    return { user: null, err: String((data && data.error) || 'CMS từ chối Supabase JWT.'), source: '' };
+  const verified = data && data.user || {};
+  const verifiedUid = String(verified.uid || '');
+  const source = String(data && data.authSource || '');
+  const exp = Number(verified.exp) || 0;
+  if (!response.ok || !data || data.ok !== true || data.authenticated !== true || !verifiedUid || !exp || exp <= Math.floor(Date.now() / 1000) ||
+      !['session', 'supabase', 'firebase', 'google'].includes(source)) {
+    return { user: null, err: String((data && data.error) || 'CMS từ chối phiên đăng nhập.'), source: '' };
   }
-  return {
-    source: 'supabase',
-    user: {
-      uid: verifiedUid,
-      role: String(claims.role || ''),
-      aud: claims.aud,
-      exp: Number(claims.exp) || 0,
-      iss: String(claims.iss || ''),
-    },
-  };
+  return { source, user: { uid: verifiedUid, exp, provider: String(verified.provider || '') } };
 }
 async function publicRegistry(env) {
   const now = Date.now();

@@ -31,6 +31,10 @@ function jwt(sub, overrides = {}) {
   const data = header + '.' + payload;
   return data + '.' + createHmac('sha256', HMAC).update(data).digest('base64url');
 }
+function workerSession(uid) {
+  const data = b64u({ alg: 'HS256', typ: 'JWT' }) + '.' + b64u({ uid, exp: Math.floor(Date.now() / 1000) + 3600 });
+  return data + '.' + createHmac('sha256', HMAC).update(data).digest('base64url');
+}
 
 class FakeKV {
   constructor() { this.rows = new Map(); }
@@ -53,6 +57,8 @@ class FakeD1 {
     this.reactionTotals = new Map();
     this.bricks = new Set();
     this.brickTotals = new Map();
+    this.userFollows = new Map();
+    this.userProgress = new Map();
     this.prepared = [];
     this.tail = Promise.resolve();
   }
@@ -85,6 +91,47 @@ class FakeD1 {
       const [story, chapter, user] = p;
       return [...this.reactions.values()].filter(row => row.story === story && row.chapter === chapter && row.user === user && row.active === 1)
         .map(row => ({ stickerId: row.sticker }));
+    }
+    if (sql.startsWith('insert into user_story_follows')) {
+      const [user, story, chapter, createdAt, lastSeenAt] = p;
+      const key = user + '|' + story;
+      const old = this.userFollows.get(key);
+      this.userFollows.set(key, old ? {
+        user_id: user, story_id: story,
+        last_seen_chapter_index: lastSeenAt >= old.last_seen_at ? chapter : old.last_seen_chapter_index,
+        created_at: createdAt < old.created_at ? createdAt : old.created_at,
+        last_seen_at: lastSeenAt > old.last_seen_at ? lastSeenAt : old.last_seen_at,
+        deleted_at: lastSeenAt > (old.deleted_at || '') ? null : old.deleted_at,
+      } : { user_id: user, story_id: story, last_seen_chapter_index: chapter, created_at: createdAt, last_seen_at: lastSeenAt, deleted_at: null });
+      return [];
+    }
+    if (sql.startsWith('insert into user_reading_progress')) {
+      const [user, story, chapterId, chapterIndex, scrollPercent, completedAt, updatedAt] = p;
+      const key = user + '|' + story;
+      const old = this.userProgress.get(key);
+      if (!old || updatedAt > (old.deleted_at > old.updated_at ? old.deleted_at : old.updated_at)) this.userProgress.set(key, { user_id: user, story_id: story,
+        chapter_id: chapterId, chapter_index: chapterIndex, scroll_percent: scrollPercent, completed_at: completedAt, updated_at: updatedAt, deleted_at: null });
+      return [];
+    }
+    if (sql.includes('from user_story_follows')) {
+      const [user] = p;
+      return [...this.userFollows.values()].filter(row => row.user_id === user && !row.deleted_at).sort((a, b) => b.last_seen_at.localeCompare(a.last_seen_at));
+    }
+    if (sql.includes('from user_reading_progress')) {
+      const [user] = p;
+      return [...this.userProgress.values()].filter(row => row.user_id === user && !row.deleted_at).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    }
+    if (sql.startsWith('update user_story_follows set deleted_at')) {
+      const [user, story] = p;
+      const row = this.userFollows.get(user + '|' + story);
+      if (row) row.deleted_at = new Date().toISOString();
+      return [];
+    }
+    if (sql.startsWith('update user_reading_progress set deleted_at')) {
+      const [user, story] = p;
+      const row = this.userProgress.get(user + '|' + story);
+      if (row) row.deleted_at = new Date().toISOString();
+      return [];
     }
     if (sql.startsWith('insert into community_bricks')) {
       const [story, user] = p;
@@ -124,11 +171,12 @@ class FakeCMS {
       try { claims = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')); } catch (_) { claims = null; }
       const signed = parts[0] + '.' + parts[1];
       const expected = createHmac('sha256', HMAC).update(signed).digest('base64url');
-      if (!claims || parts[2] !== expected || Number(claims.exp) <= Math.floor(Date.now() / 1000) ||
-          claims.iss !== 'https://project.test/auth/v1') {
+      if (!claims || parts[2] !== expected || Number(claims.exp) <= Math.floor(Date.now() / 1000)) {
         return this.response({ ok: false, error: 'invalid token' }, 401);
       }
-      return this.response({ ok: true, user: { uid: claims.sub, exp: claims.exp } });
+      if (claims.uid) return this.response({ ok: true, user: { uid: claims.uid, exp: claims.exp, provider: 'firebase' }, authSource: 'session', authenticated: true });
+      if (claims.iss !== 'https://project.test/auth/v1') return this.response({ ok: false, error: 'invalid issuer' }, 401);
+      return this.response({ ok: true, user: { uid: claims.sub, exp: claims.exp, provider: 'supabase' }, authSource: 'supabase', authenticated: claims.role === 'authenticated' && claims.aud === 'authenticated' });
     }
     if (url.pathname === '/api/registry' && request.method === 'GET') {
       const registry = await this.kv.get('registry', { type: 'json' });
@@ -176,11 +224,11 @@ const env = {
   ALLOW_ORIGIN: 'https://web.test',
 };
 const ctx = { waitUntil: promise => Promise.resolve(promise) };
-async function call(url, { body = {}, token = '', origin = 'https://web.test', envOverride = null } = {}) {
+async function call(url, { body = {}, token = '', origin = 'https://web.test', envOverride = null, method = 'POST' } = {}) {
   const headers = { origin, 'content-type': 'application/json' };
   if (token) headers.authorization = 'Bearer ' + token;
   const response = await worker.fetch(new Request('https://worker.test' + url, {
-    method: 'POST', headers, body: JSON.stringify(body),
+    method, headers, ...(method === 'GET' ? {} : { body: JSON.stringify(body) }),
   }), envOverride || env, ctx);
   const text = await response.text();
   let data = null; try { data = JSON.parse(text); } catch (_) {}
@@ -281,6 +329,54 @@ check(brickRace.filter(item => item.status === 200).length === 1 && brickRace.fi
 check(db.brickTotals.get('race-story') === 1 && [...db.brickTotals.values()].every(total => total >= 0),
   'brick total increments once and remains nonnegative');
 
+// Personal library D1 API derives ownership from verified token UID, not body fields.
+const oldProgress = { storyId: 'test-story', chapterId: 'ch-2', chapterIndex: 2, scrollPercent: 30,
+  updatedAt: new Date(Date.now() - 2000).toISOString() };
+const newestProgress = { ...oldProgress, chapterId: 'ch-3', chapterIndex: 3, scrollPercent: 55, updatedAt: new Date().toISOString() };
+r = await call('/api/personal', { method: 'PUT', token: userA, body: {
+  userId: 'victim',
+  follows: [{ storyId: 'test-story', lastSeenChapterIndex: 2, createdAt: '2026-10-01T00:00:00Z', lastSeenAt: '2026-10-02T00:00:00Z' }],
+  progress: [oldProgress, newestProgress],
+} });
+check(r.status === 200 && r.data.ok && r.data.followsAccepted === 1 && r.data.progressAccepted === 2,
+  'personal D1 upsert accepts bounded follows/progress batch', r);
+r = await call('/api/personal', { method: 'PUT', token: userA, body: {
+  progress: [{ ...oldProgress, chapterIndex: 1, updatedAt: '2026-10-01T00:00:00Z' }],
+} });
+check(r.status === 200 && db.userProgress.get('supabase-user-a|test-story').chapter_index === 3,
+  'older progress cannot overwrite newer D1 row');
+r = await call('/api/personal', { method: 'GET', token: userA });
+check(r.status === 200 && r.data.follows.length === 1 && r.data.progress[0].chapterIndex === 3,
+  'authenticated user reads back own personal data', r.data);
+const personalOther = await call('/api/personal', { method: 'GET', token: userB });
+check(personalOther.status === 200 && personalOther.data.follows.length === 0 && personalOther.data.progress.length === 0,
+  'personal data is isolated by verified UID', personalOther.data);
+r = await call('/api/personal', { method: 'PUT', token: userA, body: { progress: Array(101).fill(oldProgress) } });
+check(r.status === 400, 'personal sync enforces batch limit', r.status);
+r = await call('/api/personal', { method: 'PUT', token: '', body: { progress: [oldProgress] } });
+check(r.status === 401, 'personal data write requires authenticated token', r.status);
+r = await call('/api/personal', { method: 'PUT', token: userA, body: { deleteFollows: ['test-story'], deleteProgress: ['test-story'] } });
+check(r.status === 200 && r.data.followsDeleted === 1 && r.data.progressDeleted === 1,
+  'personal API tombstones unfollow/progress deletion', r);
+r = await call('/api/personal', { method: 'GET', token: userA });
+check(r.status === 200 && r.data.follows.length === 0 && r.data.progress.length === 0,
+  'deleted personal rows are hidden from reads', r.data);
+r = await call('/api/personal', { method: 'PUT', token: userA, body: { progress: [oldProgress] } });
+check(r.status === 200 && db.userProgress.get('supabase-user-a|test-story').deleted_at,
+  'stale backfill cannot resurrect a deleted progress row');
+const reFollowAt = new Date(Date.now() + 1).toISOString();
+r = await call('/api/personal', { method: 'PUT', token: userA, body: {
+  follows: [{ storyId: 'test-story', lastSeenChapterIndex: 3, createdAt: reFollowAt, lastSeenAt: reFollowAt }],
+  progress: [{ ...newestProgress, updatedAt: new Date(Date.now() + 1).toISOString() }],
+} });
+check(r.status === 200 && !db.userFollows.get('supabase-user-a|test-story').deleted_at &&
+  !db.userProgress.get('supabase-user-a|test-story').deleted_at,
+  'newer follow/progress explicitly reactivates tombstoned rows', r);
+const firebaseSession = workerSession('firebase-user-c');
+r = await call('/api/personal', { method: 'PUT', token: firebaseSession, body: { follows: [], progress: [oldProgress] } });
+check(r.status === 200 && db.userProgress.has('firebase-user-c|test-story'),
+  'CMS-verified Firebase-backed session is accepted without trusting JWT sub', r);
+
 // Public TOC endpoint is batched and does not require D1 or auth.
 r = await call('/api/community/tocs', { body: { storyIds: [storyId] } });
 check(r.status === 200 && r.data.items[0]?.chapterCount === 3 && r.data.items[0]?.chapters.length === 3,
@@ -291,8 +387,8 @@ check(r.status === 400, 'TOC max batch size is 20', r.status);
 const stickerSource = readFileSync(path.join(ROOT, 'src/shared/stickers.js'), 'utf8');
 const stickerIds = [...stickerSource.matchAll(/id: '(sso-[a-z-]+)'/g)].map(match => match[1]);
 check(stickerIds.length === 14 && stickerIds.includes('sso-brick'), 'shared sticker registry has a unique allowlist, including brick', stickerIds.length);
-check(db.prepared.length > 0 && db.prepared.every(sql => /^(select|insert)/i.test(sql.trim())), 
-  'all D1 operations use prepared SELECT/INSERT statements', db.prepared.length);
+check(db.prepared.length > 0 && db.prepared.every(sql => /^(select|insert|update)/i.test(sql.trim())),
+  'all D1 operations use prepared SELECT/INSERT/UPDATE statements', db.prepared.length);
 check(!db.prepared.some(sql => /select\s+\*/i.test(sql)), 'no table scans/SELECT * over action history');
 
 console.log(JSON.stringify({ errors0: errors, checks, preparedStatements: db.prepared.length, reactions: db.reactionTotals.size, bricks: db.brickTotals.size }, null, 1));
