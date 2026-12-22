@@ -222,8 +222,35 @@ const ok = (c, m) => { if (!c) bad.push(m); };
   ok(kv4.writes - v0 === 0, '20 lượt xem không được ghi KV ngay (ngưỡng gộp 100 lượt) — thấy ' + (kv4.writes - v0));
 }
 
+/* ---------- 7. membership status không ghi lại badge giống hệt ---------- */
+{
+  const kvM = new FakeKV();
+  const until = Date.now() + 30 * 86400000;
+  const ns = {
+    idFromName: (name) => name,
+    get: () => ({ fetch: async () => Response.json({ active: true, until }) }),
+  };
+  const envM = Object.assign({}, env, { CZ_KV: kvM, SESSION_SECRET: 's'.repeat(40), MEMBERSHIP_DO: ns });
+  const enc = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const head = enc({ alg: 'HS256', typ: 'JWT' });
+  const payload = enc({ uid: 'member-test', email: 'reader@example.test', iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 3600 });
+  const signingInput = head + '.' + payload;
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(envM.SESSION_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = Buffer.from(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(signingInput))).toString('base64url');
+  const token = signingInput + '.' + sig;
+  const before = kvM.writes;
+  const callMember = () => callWith(envM, 'GET', '/api/membership/status', undefined, { authorization: 'Bearer ' + token });
+  const first = await callMember();
+  const second = await callMember();
+  ok(first.status === 200 && second.status === 200, 'membership status cần tiếp tục trả thành công cho hai lượt đọc');
+  ok(kvM.writes - before === 1, 'hai lượt xem trạng thái giống nhau chỉ được ghi badge KV một lần — thấy ' + (kvM.writes - before));
+  const badgeKey = 'member_badge:' + await (await import(pathToFileURL(path.join(ROOT, 'worker', 'member-spaces.js')).href)).profileId('member-test');
+  const stored = JSON.parse(kvM.m.get(badgeKey).value);
+  ok(stored.active === true && stored.until === until, 'badge KV phải giữ đúng trạng thái/thời hạn membership');
+}
+
 if (bad.length) { console.error('✗ t_kv_writes.js — ' + bad.length + ' lỗi:'); bad.forEach((m, i) => console.error('  ' + (i + 1) + '. ' + m)); process.exit(1); }
 console.log(JSON.stringify({
   bai: 't_kv_writes.js', dat: 1, loi: 0,
-  ghiChu: 'gộp lô bộ đếm lượt xem (0 ghi/5 người), bỏ khoá chặn theo từng người khi bỏ phiếu, cron rảnh không LIST, lưu chương không LIST, bộ chờ giờ không làm cron ghi registry',
+  ghiChu: 'gộp lô lượt xem, bỏ khoá chặn ghi theo từng người khi bầu, cron rảnh không LIST, lịch tương lai không ghi registry lại, cache membership badge chỉ ghi khi đổi trạng thái',
 }, null, 1));
