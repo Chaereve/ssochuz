@@ -40,6 +40,12 @@ assert.ok(/\+\s*authCard\(\)/.test(mockup),
   'mockup: authCard() chưa được nối vào settingsHTML() — hàm viết ra mà không gọi thì không hiện');
 assert.ok(/<h3>Đăng nhập<\/h3>/.test(adminHtml),
   'admin.html (tệp SINH) thiếu card Đăng nhập — quên chạy `npm run build:admin` sau khi sửa mockup');
+const configScriptAt = adminHtml.indexOf('<script src="/cz-config.js?v=');
+const realScriptAt = adminHtml.indexOf('<script src="/admin-real.js?v=');
+assert.ok(configScriptAt >= 0 && realScriptAt > configScriptAt,
+  'admin.html phải nạp cz-config.js TRƯỚC admin-real.js để Firebase provider có CZ_FIREBASE_CONFIG');
+assert.ok(/window\.CZ_FIREBASE_CONFIG\s*=\s*\{/.test(R('cz-config.js')),
+  'cz-config.js phải cung cấp cấu hình Firebase web công khai cho admin');
 
 /* Chỉ soi CHUỖI HTML của authCard, không soi chú thích (xem t_admin_mirror). */
 const cStart = mockup.indexOf('function authCard()');
