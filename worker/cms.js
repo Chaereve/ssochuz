@@ -415,7 +415,18 @@ const handler = {
         const memberUid = await membershipUid(env, a.user.uid);
         const r=await memberStub(memberUid).fetch('https://ledger/vip?uid='+encodeURIComponent(memberUid));
         const data=await r.json();
-        if(env.CZ_KV) await env.CZ_KV.put('member_badge:'+await profileId(a.user.uid),JSON.stringify({active:!!data.active,until:Number(data.until||0)}));
+        if(env.CZ_KV && r.ok) {
+          const badgeKey='member_badge:'+await profileId(a.user.uid);
+          const badge={active:!!data.active,until:Number(data.until||0)};
+          /* /api/membership/status runs on reader page loads. Rewriting the same
+             public badge to KV on every visit was a write-per-view hotspot even
+             though membership truth already lives in the Durable Object. */
+          let previous=null;
+          try { previous=JSON.parse(await env.CZ_KV.get(badgeKey)||'null'); } catch(e) {}
+          if(!previous || !!previous.active!==badge.active || Number(previous.until||0)!==badge.until) {
+            await env.CZ_KV.put(badgeKey,JSON.stringify(badge));
+          }
+        }
         return json(data,{status:r.status,cors,headers:{'cache-control':'private, no-store'}});
       }
       if (p === '/api/membership/orders' && req.method === 'GET') {
