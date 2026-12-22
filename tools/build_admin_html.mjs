@@ -35,6 +35,7 @@ import { stripJsComments } from './strip_js_comments.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'mockup', 'ssochuz-admin-mockup.html');
 const REAL = path.join(ROOT, 'admin-real.js');
+const CONFIG = path.join(ROOT, 'cz-config.js');
 const OUT = path.join(ROOT, 'admin.html');
 const DOCS_OUT = path.join(ROOT, 'admin-docs.html');
 
@@ -56,6 +57,7 @@ window.CZ_MOCKUP = {
 
 let html = readFileSync(SRC, 'utf8');
 const realHash = createHash('sha1').update(readFileSync(REAL)).digest('hex').slice(0, 10);
+const configHash = createHash('sha1').update(readFileSync(CONFIG)).digest('hex').slice(0, 10);
 
 /* DOCS_HTML là tài liệu lịch sử dài (không cần tải để vào admin). Giữ nó nhúng
    trong mockup offline, nhưng build thành fragment riêng để modal live tải theo
@@ -82,6 +84,9 @@ html = html.slice(0, end) + BRIDGE + html.slice(end);
 const body = html.lastIndexOf('</body>');
 if (body < 0) throw new Error('mockup không có thẻ </body>');
 html = html.slice(0, body) +
+  /* Admin also needs the public site config: Firebase web config is required
+     to enable the Firebase provider button. Load it before admin-real boots. */
+  '<script src="/cz-config.js?v=' + configHash + '"></script>\n' +
   '<script src="/admin-real.js?v=' + realHash + '"></script>\n' +
   html.slice(body);
 
