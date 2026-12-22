@@ -42,6 +42,11 @@ if (credentialPath) {
 const app = getApps()[0] || initializeApp({ credential, projectId });
 const auth = getAuth(app), db = getFirestore(app);
 const PAGE = 1000;
+function writeActionSummary(title, value) {
+  if (redact && env.GITHUB_STEP_SUMMARY) {
+    fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `## ${title}\n\n\`\`\`json\n${JSON.stringify(value, null, 2)}\n\`\`\`\n\n`, { mode: 0o600 });
+  }
+}
 
 async function supabase(path) {
   const response = await fetch(supabaseUrl + path, {
@@ -133,14 +138,12 @@ async function importAuthUsers(records) {
     const result = await auth.importUsers(batch);
     imported += result.successCount;
     if (result.failureCount) {
-      const errors = (result.errors || []).slice(0, 20).map((entry) => ({
-        index: start + entry.index,
-        uid: records[start + entry.index]?._source?.uid || '',
-        code: entry.error && entry.error.code || 'unknown',
-        message: entry.error && entry.error.message || 'Import thất bại',
-      }));
+      const errors = (result.errors || []).slice(0, 20).map((entry) => redact
+        ? { index: start + entry.index, code: entry.error && entry.error.code || 'unknown' }
+        : { index: start + entry.index, uid: records[start + entry.index]?._source?.uid || '',
+          code: entry.error && entry.error.code || 'unknown', message: entry.error && entry.error.message || 'Import thất bại' });
       throw new Error('Firebase Auth import lỗi ' + result.failureCount + ' tài khoản. Đã thêm ' + imported
-        + ' tài khoản; chạy lại sau khi xử lý lỗi (an toàn, không ghi đè) — ' + JSON.stringify(errors));
+        + ' tài khoản; chạy lại sau khi xử lý lỗi (an toàn, không ghi đè)' + (redact ? ' — chi tiết cá nhân được ẩn.' : ' — ' + JSON.stringify(errors)));
     }
   }
   return imported;
@@ -208,6 +211,7 @@ const preview = {
   note: 'Firebase Auth UID sẽ được nhập bằng đúng Supabase UID; không xóa hoặc sửa dữ liệu Supabase.',
 };
 console.log(JSON.stringify(preview, null, 2));
+writeActionSummary(apply ? 'Apply preflight report' : 'Dry-run report', preview);
 if (!apply) {
   console.log('Chưa ghi gì. Nếu report không có vấn đề, chạy lại với --apply.');
   process.exit(0);
@@ -240,8 +244,10 @@ if (workerUrl && workerKey) {
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !result.ok) throw new Error('Dữ liệu Firebase đã chép nhưng Worker chưa ghi nhận cờ hoàn tất; KHÔNG đổi provider. Worker báo: ' + (result.error || response.status));
 }
-console.log(JSON.stringify({
+const outcome = {
   ok: true, importedUsers, followsWritten, progressWritten, followsKept, progressKept,
   workerMarkedComplete:!!(workerUrl && workerKey),
   source: 'Supabase remains intact; Firebase Auth UIDs are preserved as existing Supabase UIDs.',
-}, null, 2));
+};
+console.log(JSON.stringify(outcome, null, 2));
+writeActionSummary('Apply result', outcome);

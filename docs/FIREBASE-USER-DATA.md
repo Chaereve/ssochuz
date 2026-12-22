@@ -26,7 +26,11 @@ Sau khi có trên `main`, vào GitHub → Settings → Secrets and variables →
 - `MIGRATION_SUPABASE_SERVICE_ROLE`: Supabase service-role key (lấy trong Supabase Dashboard → Project Settings → API Keys).
 - `MIGRATION_FIREBASE_ADMIN_JSON`: toàn bộ nội dung tệp JSON của service account `ssochuz-migration` vừa tạo, có quyền Firebase Authentication Admin và Cloud Datastore User.
 
-Chỉ dán bí mật vào ô GitHub Secret; không dán vào chat, issue, commit hay workflow log. Sau đó Actions → **Firebase migration dry-run** → Run workflow. Đây chỉ là báo cáo khô. Không nhấn `--apply` và không bật Firebase provider trong bước này. Xoá/revoke Firebase service-account key sau khi hoàn tất các bước cần dùng nó.
+Chỉ dán bí mật vào ô GitHub Secret; không dán vào chat, issue, commit hay workflow log. Sau đó Actions → **Firebase migration dry-run** → Run workflow. Đây chỉ là báo cáo khô. Không bật Firebase provider trong bước này.
+
+Chỉ sau khi đã xem báo cáo và chủ trang xác nhận rõ, mới vào Actions → **Firebase migration apply**, nhập chính xác `APPLY FIREBASE USER DATA` rồi chạy. Workflow này nhập Auth và chép follow/progress; nó **không** đặt cờ Worker hoàn tất hay đổi provider. Cần kiểm tra tóm tắt `Apply result`, xác nhận dữ liệu đúng, rồi làm bước xác nhận Worker riêng trước khi bật Firebase. Supabase được giữ nguyên.
+
+Xoá/revoke Firebase service-account key sau khi hoàn tất mọi bước cần dùng nó.
 
 ### Chạy cục bộ (nếu có terminal)
 
