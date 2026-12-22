@@ -8,12 +8,12 @@ const SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,119}$/i;
 const MAX_CHAPTER = 100000;
 const rateWindows = new Map();
 
-async function bodyJSON(req) {
+async function bodyJSON(req, maxBytes = 4096) {
   const length = Number(req.headers.get('content-length') || 0);
-  if (length > 4096) return { tooLarge: true };
+  if (length > maxBytes) return { tooLarge: true };
   try {
     const raw = await req.text();
-    if (new TextEncoder().encode(raw).byteLength > 4096) return { tooLarge: true };
+    if (new TextEncoder().encode(raw).byteLength > maxBytes) return { tooLarge: true };
     return JSON.parse(raw);
   } catch (error) { return null; }
 }
@@ -29,30 +29,16 @@ function validSlug(value) {
 function rowsOf(result) {
   return result && Array.isArray(result.results) ? result.results : [];
 }
-function jwtSubject(req) {
-  const match = String(req.headers.get('authorization') || '').match(/^Bearer\s+([^\s]+)$/i);
-  if (!match) return '';
-  const pieces = match[1].split('.');
-  if (pieces.length !== 3) return '';
-  try {
-    let part = pieces[1].replace(/-/g, '+').replace(/_/g, '/');
-    while (part.length % 4) part += '=';
-    const payload = JSON.parse(atob(part));
-    return String(payload && payload.sub || '').trim();
-  } catch (error) { return ''; }
-}
 async function authenticatedUser(req, env, userFromReq, json, cors) {
-  const sub = jwtSubject(req);
-  if (!sub) return { response: json({ ok: false, error: 'Cần Bearer JWT Supabase hợp lệ có claim sub.' }, { status: 401, cors }) };
   const auth = await userFromReq(req, env);
-  const aud = auth && auth.user && (Array.isArray(auth.user.aud) ? auth.user.aud : [auth.user.aud]);
-  const exp = Number(auth && auth.user && auth.user.exp) || 0;
-  if (!auth || auth.source !== 'supabase' || !auth.user || auth.user.role !== 'authenticated' ||
-      !aud || aud.indexOf('authenticated') < 0 || !exp || exp <= Math.floor(Date.now() / 1000) || !auth.user.iss ||
-      String(auth.user.uid || '') !== sub) {
-    return { response: json({ ok: false, error: 'Không xác thực được phiên Supabase.' }, { status: 401, cors }) };
+  const user = auth && auth.user || {};
+  const exp = Number(user.exp) || 0;
+  const source = String(auth && auth.source || '');
+  if (!auth || !['session', 'supabase', 'firebase', 'google'].includes(source) ||
+      !String(user.uid || '') || !exp || exp <= Math.floor(Date.now() / 1000)) {
+    return { response: json({ ok: false, error: 'Không xác thực được phiên đăng nhập.' }, { status: 401, cors }) };
   }
-  return { userId: sub };
+  return { userId: String(user.uid) };
 }
 /* Hạn mức chống spam — BEST EFFORT, không phải hàng rào an ninh:
    Map nằm trong bộ nhớ một isolate của Worker, nên mỗi isolate đếm riêng và
@@ -141,7 +127,7 @@ async function postReactions(req, env, cors, deps) {
     const summary = await readReactionSummary(env, input.storyId, input.chapterIndex, userId);
     return deps.json({ ok: true, storyId: input.storyId, chapterIndex: input.chapterIndex, totals: summary.totals, mine: summary.mine }, { cors, headers: { 'cache-control': userId ? 'private, no-store' : 'public, max-age=0, s-maxage=15' } });
   }
-  if (!userId) return deps.json({ ok: false, error: 'Đăng nhập Supabase để thả reaction.' }, { status: 401, cors });
+  if (!userId) return deps.json({ ok: false, error: 'Đăng nhập để thả reaction.' }, { status: 401, cors });
   if (!limited('react:' + userId, 60, 60 * 1000)) return deps.json({ ok: false, error: 'Bạn thả reaction quá nhanh; thử lại sau.' }, { status: 429, cors });
   const stickerId = String(body.stickerId || '').trim();
   if (!Object.prototype.hasOwnProperty.call(STICKER_BY_ID, stickerId)) {
@@ -201,7 +187,7 @@ async function postBrick(req, env, cors, deps) {
     const givenToday = !!(userId && rowsOf(results && results[1])[0]);
     return deps.json({ ok: true, storyId, total, givenToday }, { cors, headers: { 'cache-control': userId ? 'private, no-store' : 'public, max-age=0, s-maxage=15' } });
   }
-  if (!userId) return deps.json({ ok: false, error: 'Đăng nhập Supabase để góp gạch.' }, { status: 401, cors });
+  if (!userId) return deps.json({ ok: false, error: 'Đăng nhập để góp gạch.' }, { status: 401, cors });
   if (!limited('brick:' + userId, 30, 60 * 60 * 1000)) return deps.json({ ok: false, error: 'Bạn thao tác góp gạch quá nhanh; thử lại sau.' }, { status: 429, cors });
   const results = await env.CZ_DB.batch([
     env.CZ_DB.prepare(
@@ -218,6 +204,90 @@ async function postBrick(req, env, cors, deps) {
   return deps.json({ ok: inserted, storyId, total, givenToday: !!(rowsOf(results && results[2])[0]), added: inserted,
     error: inserted ? undefined : 'Bạn đã góp gạch cho truyện này hôm nay.' },
   { status: inserted ? 200 : 409, cors, headers: { 'cache-control': 'private, no-store' } });
+}
+function isoTimestamp(value, fallback) {
+  const time = Date.parse(value || '');
+  if (!Number.isFinite(time) || time < 0 || time > Date.now() + 5 * 60 * 1000) return fallback;
+  return new Date(time).toISOString();
+}
+function personalRow(kind, row) {
+  const storyId = validSlug(row && (row.storyId || row.story_id));
+  if (!storyId) return null;
+  if (kind === 'follows') {
+    const chapter = integer(row.lastSeenChapterIndex != null ? row.lastSeenChapterIndex : row.last_seen_chapter_index, 0, MAX_CHAPTER);
+    const createdAt = isoTimestamp(row.createdAt || row.created_at, new Date(0).toISOString());
+    return { storyId, lastSeenChapterIndex: chapter, createdAt,
+      lastSeenAt: isoTimestamp(row.lastSeenAt || row.last_seen_at, createdAt) };
+  }
+  const chapterIndex = integer(row.chapterIndex != null ? row.chapterIndex : row.chapter_index, 1, MAX_CHAPTER);
+  if (!chapterIndex) return null;
+  return { storyId, chapterId: String(row.chapterId || row.chapter_id || ('ch-' + chapterIndex)).slice(0, 160),
+    chapterIndex, scrollPercent: Math.max(0, Math.min(100, Number(row.scrollPercent ?? row.scroll_percent) || 0)),
+    completedAt: row.completedAt || row.completed_at ? isoTimestamp(row.completedAt || row.completed_at, null) : null,
+    updatedAt: isoTimestamp(row.updatedAt || row.updated_at, new Date(0).toISOString()) };
+}
+function publicPersonalRow(row, kind) {
+  if (kind === 'follows') return { storyId: row.story_id, lastSeenChapterIndex: Number(row.last_seen_chapter_index) || 0,
+    createdAt: row.created_at, lastSeenAt: row.last_seen_at };
+  return { storyId: row.story_id, chapterId: row.chapter_id, chapterIndex: Number(row.chapter_index) || 0,
+    scrollPercent: Number(row.scroll_percent) || 0, completedAt: row.completed_at || null, updatedAt: row.updated_at };
+}
+async function personalData(req, env, cors, deps) {
+  const dbError = requireDb(env, deps.json, cors);
+  if (dbError) return dbError;
+  const auth = await authenticatedUser(req, env, deps.userFromReq, deps.json, cors);
+  if (auth.response) return auth.response;
+  if (req.method === 'GET') {
+    const results = await env.CZ_DB.batch([
+      env.CZ_DB.prepare('SELECT story_id, last_seen_chapter_index, created_at, last_seen_at FROM user_story_follows WHERE user_id = ? AND deleted_at IS NULL ORDER BY last_seen_at DESC LIMIT 500').bind(auth.userId),
+      env.CZ_DB.prepare('SELECT story_id, chapter_id, chapter_index, scroll_percent, completed_at, updated_at FROM user_reading_progress WHERE user_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 500').bind(auth.userId),
+    ]);
+    return deps.json({ ok: true, follows: rowsOf(results && results[0]).map((row) => publicPersonalRow(row, 'follows')),
+      progress: rowsOf(results && results[1]).map((row) => publicPersonalRow(row, 'progress')) }, { cors, headers: { 'cache-control': 'private, no-store' } });
+  }
+  if (req.method !== 'PUT') return deps.json({ ok: false, error: 'Phương thức không hỗ trợ.' }, { status: 405, cors });
+  const body = await bodyJSON(req, 32768);
+  if (!body || body.tooLarge) return deps.json({ ok: false, error: body && body.tooLarge ? 'Yêu cầu quá lớn.' : 'JSON không hợp lệ.' }, { status: body && body.tooLarge ? 413 : 400, cors });
+  const follows = Array.isArray(body.follows) ? body.follows : [];
+  const progress = Array.isArray(body.progress) ? body.progress : [];
+  const deleteFollows = Array.isArray(body.deleteFollows) ? body.deleteFollows : [];
+  const deleteProgress = Array.isArray(body.deleteProgress) ? body.deleteProgress : [];
+  if (follows.length + progress.length + deleteFollows.length + deleteProgress.length > 100) {
+    return deps.json({ ok: false, error: 'Tối đa 100 hàng mỗi lần đồng bộ.' }, { status: 400, cors });
+  }
+  const followRows = follows.map((row) => personalRow('follows', row));
+  const progressRows = progress.map((row) => personalRow('progress', row));
+  const deletedFollowSlugs = deleteFollows.map(validSlug);
+  const deletedProgressSlugs = deleteProgress.map(validSlug);
+  if (followRows.some((row) => !row) || progressRows.some((row) => !row) ||
+      deletedFollowSlugs.some((slug) => !slug) || deletedProgressSlugs.some((slug) => !slug)) {
+    return deps.json({ ok: false, error: 'Có hàng hoặc slug follows/progress không hợp lệ.' }, { status: 400, cors });
+  }
+  const statements = [];
+  followRows.forEach((row) => statements.push(env.CZ_DB.prepare(
+    `INSERT INTO user_story_follows (user_id, story_id, last_seen_chapter_index, created_at, last_seen_at, deleted_at)
+     VALUES (?, ?, ?, ?, ?, NULL) ON CONFLICT (user_id, story_id) DO UPDATE SET
+       last_seen_chapter_index = CASE WHEN excluded.last_seen_at >= MAX(user_story_follows.last_seen_at, COALESCE(user_story_follows.deleted_at, '')) THEN excluded.last_seen_chapter_index ELSE user_story_follows.last_seen_chapter_index END,
+       created_at = MIN(user_story_follows.created_at, excluded.created_at),
+       last_seen_at = MAX(user_story_follows.last_seen_at, excluded.last_seen_at),
+       deleted_at = CASE WHEN excluded.last_seen_at > COALESCE(user_story_follows.deleted_at, '') THEN NULL ELSE user_story_follows.deleted_at END`
+  ).bind(auth.userId, row.storyId, row.lastSeenChapterIndex, row.createdAt, row.lastSeenAt)));
+  progressRows.forEach((row) => statements.push(env.CZ_DB.prepare(
+    `INSERT INTO user_reading_progress (user_id, story_id, chapter_id, chapter_index, scroll_percent, completed_at, updated_at, deleted_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, NULL) ON CONFLICT (user_id, story_id) DO UPDATE SET
+       chapter_id = excluded.chapter_id, chapter_index = excluded.chapter_index,
+       scroll_percent = excluded.scroll_percent, completed_at = excluded.completed_at, updated_at = excluded.updated_at, deleted_at = NULL
+     WHERE excluded.updated_at > MAX(user_reading_progress.updated_at, COALESCE(user_reading_progress.deleted_at, ''))`
+  ).bind(auth.userId, row.storyId, row.chapterId, row.chapterIndex, row.scrollPercent, row.completedAt, row.updatedAt)));
+  deletedFollowSlugs.forEach((slug) => statements.push(env.CZ_DB.prepare(
+    "UPDATE user_story_follows SET deleted_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE user_id = ? AND story_id = ?"
+  ).bind(auth.userId, slug)));
+  deletedProgressSlugs.forEach((slug) => statements.push(env.CZ_DB.prepare(
+    "UPDATE user_reading_progress SET deleted_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE user_id = ? AND story_id = ?"
+  ).bind(auth.userId, slug)));
+  if (statements.length) await env.CZ_DB.batch(statements);
+  return deps.json({ ok: true, followsAccepted: followRows.length, progressAccepted: progressRows.length,
+    followsDeleted: deletedFollowSlugs.length, progressDeleted: deletedProgressSlugs.length }, { cors, headers: { 'cache-control': 'no-store' } });
 }
 async function postTocs(req, env, cors, deps) {
   const body = await bodyJSON(req);
@@ -252,5 +322,6 @@ export async function handleCommunity(req, env, cors, deps) {
   if (path === '/api/community/tocs' && req.method === 'POST') return postTocs(req, env, cors, deps);
   if (path === '/api/community/reactions' && req.method === 'POST') return postReactions(req, env, cors, deps);
   if (path === '/api/community/brick' && req.method === 'POST') return postBrick(req, env, cors, deps);
+  if (path === '/api/personal' && (req.method === 'GET' || req.method === 'PUT')) return personalData(req, env, cors, deps);
   return null;
 }

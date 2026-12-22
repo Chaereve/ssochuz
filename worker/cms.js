@@ -5928,9 +5928,11 @@ async function authConfig(env, cors) {
   }, { cors, headers: { 'cache-control': 'no-store' } });
 }
 async function authMe(req, env, cors) {
-  const { user: u, err } = await userFromReq(req, env);
+  const { user: u, err, source } = await userFromReq(req, env);
   if (!u) return json({ ok: false, error: err ? ('token không hợp lệ: ' + err) : 'chưa đăng nhập' }, { status: 401, cors });
-  return json({ ok: true, user: publicUser(u, env), admin: isAdminUser(u, env) }, { cors });
+  const aud = Array.isArray(u.aud) ? u.aud : [u.aud];
+  const authenticated = source === 'supabase' ? u.role === 'authenticated' && aud.includes('authenticated') : true;
+  return json({ ok: true, user: publicUser(u, env), admin: isAdminUser(u, env), authSource: source || '', authenticated }, { cors });
 }
 /* Khoá cache của danh sách bình luận: giữ `ch` (lọc theo chương) + `limit`
    (số lượng) vì chúng đổi nội dung trả về; bỏ tham số rác; còn tham số lạ thì

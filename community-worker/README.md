@@ -1,24 +1,21 @@
 # Ssochuz Community Worker
 
-Worker độc lập cho chapter reactions và hộp góp gạch ảo. Không sửa/không dùng `worker/wrangler.toml`; tệp đó tiếp tục là cấu hình của CMS production hiện có `chuseoz-cms`.
+Worker độc lập cho chapter reactions, hộp góp gạch ảo và (giai đoạn chuẩn bị) API follows/reading progress trên D1. Không sửa/không dùng `worker/wrangler.toml`; tệp đó tiếp tục là cấu hình của CMS production hiện có `chuseoz-cms`. Personal API hiện mới được kiểm thử local; web production chưa chuyển sang gọi API này.
 
 - Wrangler config: `community-worker/wrangler.toml`
 - Entry point: `community-worker/index.js`
 - Worker name: `ssochuz-community`
-- D1 migration: `community-worker/migrations/0001_community.sql`
-- D1 binding: `CZ_DB`
-- Service binding `CMS` trỏ tới `chuseoz-cms` để xác minh Supabase JWT qua `/api/auth/me` và kiểm tra registry/TOC public. Không dùng `service_role` trong Community Worker.
-- Web gọi reaction/gạch qua `CZ_COMMUNITY_API` trong `cz-config.js`. Khối theo dõi chương mới vẫn đọc endpoint TOC theo lô của CMS hiện có qua `CZ_API`.
+- D1 migrations: `community-worker/migrations/0001_community.sql` (community actions), `0002_personal_library.sql` (follows/progress).
+- D1 binding: `CZ_DB`; database ID đã được điền từ chủ dự án, nhưng chưa xác minh từ Cloudflare và chưa áp migrations remote.
+- Service binding `CMS` trỏ tới `chuseoz-cms` để xác minh access token/Worker session qua `/api/auth/me` và kiểm tra registry/TOC public. CMS trả UID đã xác minh; Community Worker không lấy UID từ request body.
+- Web hiện vẫn gọi luồng legacy cho dữ liệu cá nhân; endpoint D1 chưa được bật làm nguồn đọc/ghi production.
 
 ## Tạo D1 và deploy
 
-Chạy các lệnh từ repo root; không deploy cho tới khi thay database ID placeholder:
+D1 database ID do chủ dự án cung cấp đã được ghi vào `community-worker/wrangler.toml`; chưa được xác nhận từ Cloudflare. **Không chạy lệnh remote hoặc deploy cho tới khi review/approve riêng.** Sau khi được phép triển khai, kiểm tra đúng database trước rồi chạy từ thư mục `community-worker/`:
 
 ```bash
-cd community-worker
-npx wrangler d1 create ssochuz-community
-# Dán database_id Wrangler vừa trả về vào community-worker/wrangler.toml:
-# database_id = "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"
+npx wrangler d1 info ssochuz-community --remote
 npx wrangler d1 migrations apply ssochuz-community --remote
 npx wrangler deploy
 ```
@@ -32,6 +29,16 @@ curl -s https://ssochuz-community.<account-subdomain>.workers.dev/api/health
 ```
 
 Health cần có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. Endpoint actions là `POST /api/community/reactions` và `POST /api/community/brick`.
+
+### Personal API (đã có code, chưa cutover)
+
+- `GET /api/personal` trả follows và progress của UID do CMS xác minh.
+- `PUT /api/personal` nhận `{ follows: [...], progress: [...], deleteFollows: [slug...], deleteProgress: [slug...] }`, tối đa 100 thao tác tổng mỗi request; không nhận UID làm định danh và bỏ qua thuộc tính `userId` nếu client gửi.
+- Follows/progress dùng khóa `(verified user_id, story_id)`. Xóa dùng tombstone để backfill cũ không tự làm sống lại; chỉ bản ghi mới hơn tombstone mới kích hoạt lại. Progress chỉ upsert khi `updated_at` mới hơn hàng hiện tại; timestamp bất thường ở tương lai bị thay bằng fallback an toàn.
+- Mọi API cần token hợp lệ mà CMS `/api/auth/me` xác nhận. CMS response có `authSource`/`authenticated`; Worker không tự xác thực JWT bằng cách chỉ decode payload.
+- Migration SQL 0002 và API chưa được áp dụng/deploy. Frontend vẫn chưa dùng endpoint này; chưa có dữ liệu nào bị chuyển.
+- Backfill Supabase → D1 có công cụ chỉ đọc mặc định `tools/migrate_supabase_personal_to_d1.mjs`; workflow `D1 personal data dry-run` đọc cả Supabase lẫn D1 và chỉ in số lượng (chạy được sau khi có schema 0002). Workflow `D1 personal schema apply` chỉ tạo bảng/index rỗng và yêu cầu nhập chính xác `APPLY D1 PERSONAL SCHEMA`. Workflow dữ liệu riêng yêu cầu `APPLY D1 PERSONAL DATA`, áp migration append-only rồi UPSERT hàng mới hơn và xác minh lại; Supabase không bị xóa/sửa.
+- Apply workflow là cổng kỹ thuật có xác nhận thủ công, không tự chạy từ PR/CI. Chỉ chủ dự án chạy sau khi xem dry-run; không cần đưa secrets vào chat.
 
 ## Cloudflare Pages preview và ranh giới deploy
 

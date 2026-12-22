@@ -8,7 +8,7 @@ workers_dev = true
 [[d1_databases]]
 binding = "CZ_DB"
 database_name = "ssochuz-community"
-database_id = "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"
+database_id = "6543f3ef-4ec1-4373-9115-1246cb192540"
 migrations_dir = "migrations"
 
 # Gọi nội bộ CMS production hiện có để xác thực Supabase access token và
