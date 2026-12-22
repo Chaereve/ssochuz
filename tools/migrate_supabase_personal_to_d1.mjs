@@ -7,7 +7,7 @@ import { followRecord, progressRecord } from './lib/firebase_migration.mjs';
 
 const apply = process.argv.includes('--apply');
 const env = process.env;
-const required = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_D1_DATABASE_ID'];
+const required = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE', 'CLOUDFLARE_D1_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_D1_DATABASE_ID'];
 const missing = required.filter((key) => !String(env[key] || '').trim());
 if (missing.length) throw new Error('Thiếu biến môi trường: ' + missing.join(', '));
 const supabaseUrl = String(env.SUPABASE_URL).replace(/\/+$/, '');
@@ -33,7 +33,7 @@ async function readRows(table, uid, select) {
 async function d1(sql, params = []) {
   const response = await fetch(cfApi, {
     method: 'POST',
-    headers: { authorization: 'Bearer ' + env.CLOUDFLARE_API_TOKEN, 'content-type': 'application/json', accept: 'application/json' },
+    headers: { authorization: 'Bearer ' + env.CLOUDFLARE_D1_API_TOKEN, 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({ sql, params }),
   });
   const result = await response.json().catch(() => ({}));
@@ -41,7 +41,7 @@ async function d1(sql, params = []) {
     const first = Array.isArray(result.errors) && result.errors[0];
     if (response.status === 403 || Number(first && first.code) === 7403) {
       throw new Error('Cloudflare D1 từ chối quyền (HTTP ' + response.status + (first && first.code ? ', code ' + first.code : '')
-        + '). Kiểm tra CLOUDFLARE_API_TOKEN có quyền Account D1 Read cho dry-run và Account D1 Edit cho apply; xác nhận CLOUDFLARE_ACCOUNT_ID thuộc đúng account của database ID. Không gửi token qua chat.');
+        + '). Kiểm tra CLOUDFLARE_D1_API_TOKEN có quyền Account D1 Read cho dry-run và Account D1 Edit cho apply; xác nhận CLOUDFLARE_ACCOUNT_ID thuộc đúng account của database ID. Không gửi token qua chat.');
     }
     throw new Error('Cloudflare D1 trả HTTP ' + response.status + (first && first.code ? ' (code ' + first.code + ')' : '') + '.');
   }

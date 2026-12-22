@@ -48,11 +48,11 @@ jobs:
       - name: Require migration credentials
         env:
           SUPABASE_SERVICE_ROLE: ${{ secrets.MIGRATION_SUPABASE_SERVICE_ROLE }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
         run: |
           set -euo pipefail
-          if [[ -z "$SUPABASE_SERVICE_ROLE" || -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
-            echo '::error::Cần MIGRATION_SUPABASE_SERVICE_ROLE, CLOUDFLARE_API_TOKEN và CLOUDFLARE_ACCOUNT_ID. Không cung cấp secret trong log/chat.'
+          if [[ -z "$SUPABASE_SERVICE_ROLE" || -z "$CLOUDFLARE_D1_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo '::error::Cần MIGRATION_SUPABASE_SERVICE_ROLE, CLOUDFLARE_D1_API_TOKEN và CLOUDFLARE_ACCOUNT_ID. Không cung cấp secret trong log/chat.'
             exit 1
           fi
       - name: Install dependencies
@@ -60,11 +60,11 @@ jobs:
       - name: Apply append-only D1 migrations
         working-directory: community-worker
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4.168.0 d1 migrations apply ssochuz-community --remote
       - name: Apply additive backfill and verify
         env:
           SUPABASE_SERVICE_ROLE: ${{ secrets.MIGRATION_SUPABASE_SERVICE_ROLE }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
         run: node tools/migrate_supabase_personal_to_d1.mjs --apply
