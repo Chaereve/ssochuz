@@ -679,7 +679,10 @@ export async function remainWork(env) {
   if (!sb.ownersAt) {
     return { ok: true, xong: false, buoc: 3, lyDo: 'Chưa đổi xong chủ bình luận/phiếu.', missing, missingCount };
   }
-  if (sb.spaces !== true) {
+  /* Bước 4 ghi `spacesFinished` cùng bộ đếm; không nhất thiết ghi legacy flag
+     `spaces`. Dùng cờ thật mà migrationStatus cũng đọc, nếu không UI báo xong
+     nhưng nút đổi provider vẫn bị khóa ở bước 4. */
+  if (sb.spaces !== true && sb.spacesFinished !== true) {
     return { ok: true, xong: false, buoc: 4, lyDo: 'Chưa chuyển xong hồ sơ thành viên.', missing, missingCount };
   }
   return {
