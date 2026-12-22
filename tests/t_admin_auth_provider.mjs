@@ -63,6 +63,8 @@ assert.ok(/data-id='\+o\[0\]\+|data-id="'\+o\[0\]\+/.test(card),
   'authCard: nút chọn phải gắn data-id = mã nhà cung cấp');
 assert.ok(/'supabase'/.test(card) && /'google'/.test(card) && /'firebase'/.test(card),
   'authCard: phải có Supabase, Google legacy và Firebase');
+assert.ok(/Đang chọn:/.test(card) && /Firebase \+ Google/.test(card) && /Kiểm tra Worker: Supabase/.test(card),
+  'authCard phải tách nhà cung cấp đang chọn khỏi trạng thái sức khoẻ Supabase/Google của Worker');
 
 /* ── 3. nút Lưu phải TỰ TẮT (disabled) khi Google chưa cấu hình ────────── */
 assert.ok(/canSave/.test(card),
@@ -107,6 +109,8 @@ assert.ok(/apps\\\.googleusercontent\\\.com/.test(svBody),
   'realAuthSave phải kiểm hậu tố Client ID — chuỗi rác lưu vào là đăng nhập hỏng');
 assert.ok(/settings\.auth|settings\['auth'\]/.test(svBody),
   'realAuthSave phải ghi vào registry.settings.auth (chỗ applySettings đọc)');
+assert.ok(/a\.provider\s*===\s*'firebase'\s*\?\s*'Firebase \+ Google'/.test(svBody),
+  'realAuthSave phải báo đúng Firebase + Google sau khi lưu, không được báo nhầm Supabase');
 
 /* ── 6. boot() phải đọc registry CẢ KHI đã cấu hình sẵn (lỗi im lặng cũ) ─ */
 const bootStart = authSrc.indexOf('function boot()');

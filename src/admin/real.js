@@ -2921,7 +2921,7 @@
     if (prevAuth.supabaseUrl) next.settings.auth.supabaseUrl = prevAuth.supabaseUrl;
     if (prevAuth.supabaseAnonKey) next.settings.auth.supabaseAnonKey = prevAuth.supabaseAnonKey;
     writeRegistry(next).then(function () {
-      say('Đã lưu: đăng nhập bằng ' + (a.provider === 'google' ? 'Google trực tiếp' : 'Supabase') + '. Web nhận ở lần tải kế tiếp, không cần deploy lại.');
+      say('Đã lưu: đăng nhập bằng ' + (a.provider === 'firebase' ? 'Firebase + Google' : a.provider === 'google' ? 'Google trực tiếp' : 'Supabase') + '. Web nhận ở lần tải kế tiếp, không cần deploy lại.');
       return loadAuthCfg();
     }).catch(fail);
   }

@@ -2455,7 +2455,8 @@ function authCard(){
   var blocked=state.conn!=='online'||state.quota==='blocked';
   var note=!h
     ? '<p class="sm mut">Đang đọc trạng thái đăng nhập từ Worker…</p>'
-    : '<p class="sm mut">Supabase '+(sbReady?'có':'thiếu')+' · Google '
+    : '<p class="sm mut">Đang chọn: <b>'+(cur==='firebase'?'Firebase + Google':cur==='google'?'Google trực tiếp':'Supabase')+'</b> · Kiểm tra Worker: Supabase '
+      +(sbReady?'có':'thiếu')+' · Google '
       +(gReady?'có':'<b style="color:var(--bad)">THIẾU</b>')+' · phiên '
       +(h.session?'ok':'<b style="color:var(--warn)">thiếu SESSION_SECRET</b>')+'</p>';
   var warn=(cur==='google'&&gReady===false)
@@ -3369,6 +3370,6 @@ window.CZ_MOCKUP = {
 };
 </script>
 <script src="/cz-config.js?v=f86cc68471"></script>
-<script src="/admin-real.js?v=4d0d2cb8a2"></script>
+<script src="/admin-real.js?v=11b7dc382f"></script>
 </body>
 </html>
