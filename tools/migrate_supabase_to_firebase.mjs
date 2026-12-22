@@ -194,6 +194,15 @@ for (const record of records) {
 }
 const plannedFollows = plans.reduce((n, p) => n + p.follows.length, 0);
 const plannedProgress = plans.reduce((n, p) => n + p.progress.length, 0);
+let firestoreReadAccess = { checked: false, ok: false, code: 'no-eligible-users' };
+if (records.length) {
+  try {
+    await db.collection('users').doc(records[0]._source.uid).collection('follows').limit(1).get();
+    firestoreReadAccess = { checked: true, ok: true };
+  } catch (error) {
+    firestoreReadAccess = { checked: true, ok: false, code: String(error && error.code || 'unknown').slice(0, 48) };
+  }
+}
 const preview = {
   mode: apply ? 'APPLY' : 'DRY RUN', projectId,
   supabaseUsers: users.length,
@@ -206,6 +215,7 @@ const preview = {
   firebaseConflicts: conflicts.length,
   sourceFollows, followsToCopy:plannedFollows, sourceProgress, progressToCopy:plannedProgress,
   invalidPersonalRows:invalidRows.length,
+  firestoreReadAccess,
   examples: redact ? { cannotAutoLink: [], duplicateEmails: [], firebaseConflicts: [], invalidRows: [] }
     : { cannotAutoLink: unsupported.slice(0, 8), duplicateEmails: duplicates.slice(0, 8), firebaseConflicts: conflicts.slice(0, 8), invalidRows:invalidRows.slice(0, 8) },
   note: 'Firebase Auth UID sẽ được nhập bằng đúng Supabase UID; không xóa hoặc sửa dữ liệu Supabase.',
@@ -220,6 +230,9 @@ if (unsupported.length || duplicates.length || conflicts.length || invalidRows.l
   throw new Error('Dừng an toàn: xử lý hết danh tính thiếu/trùng/xung đột và dòng dữ liệu lỗi trước; chưa chuyển Firestore personal data.');
 }
 if (!records.length) throw new Error('Không có tài khoản Google nào đủ điều kiện để nhập.');
+if (!firestoreReadAccess.ok) {
+  throw new Error('Dừng trước khi nhập thêm Firebase Auth: service account chưa đọc được Firestore. Cấp Cloud Datastore User cho đúng service account rồi chạy dry-run lại.');
+}
 
 console.log('Đang nhập Firebase Auth…');
 const importedUsers = await importAuthUsers(authState.toImport);

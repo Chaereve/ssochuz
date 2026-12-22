@@ -25,4 +25,8 @@ const script = fs.readFileSync('tools/migrate_supabase_to_firebase.mjs', 'utf8')
 assert.match(script, /const redact = process\.argv\.includes\('--redact'\)/);
 assert.match(script, /examples: redact \?/);
 assert.match(script, /writeActionSummary\('Apply result', outcome\)/);
+assert.match(script, /firestoreReadAccess/);
+assert.match(script, /Dừng trước khi nhập thêm Firebase Auth/);
+assert.ok(script.indexOf('if (!firestoreReadAccess.ok)') < script.indexOf('importAuthUsers(authState.toImport)'),
+  'Firestore access must be verified before any additional Firebase Auth imports');
 console.log('Firebase migration workflows: dry-run is read-only; apply is manual, explicitly confirmed, redacted, and leaves provider marker separate.');

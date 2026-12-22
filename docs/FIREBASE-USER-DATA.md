@@ -19,7 +19,7 @@ Cần quyền đọc Supabase Auth/PostgREST và quyền quản trị Firebase A
 
 ### Không dùng terminal: GitHub Actions (dry-run, chỉ đọc)
 
-Workflow `.github/workflows/firebase-migration-dry-run.yml` chạy báo cáo từ trang GitHub Actions; nó không có đường `--apply`, không ghi Firestore/Auth, không gọi Worker completion marker và ẩn email/UID khỏi log. Workflow chỉ xuất hiện sau khi workflow này được merge vào `main`.
+Workflow `.github/workflows/firebase-migration-dry-run.yml` chạy báo cáo từ trang GitHub Actions; nó không có đường `--apply`, không ghi Firestore/Auth, không gọi Worker completion marker và ẩn email/UID khỏi log. Báo cáo cũng kiểm tra quyền đọc Firestore; Apply sẽ dừng trước khi nhập thêm Auth nếu thiếu quyền đó. Workflow chỉ xuất hiện sau khi workflow này được merge vào `main`.
 
 Sau khi có trên `main`, vào GitHub → Settings → Secrets and variables → Actions, tạo đúng hai **Repository secrets**:
 
