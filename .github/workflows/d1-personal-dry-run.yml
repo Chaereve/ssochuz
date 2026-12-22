@@ -34,11 +34,11 @@ jobs:
       - name: Require existing read credentials
         env:
           SUPABASE_SERVICE_ROLE: ${{ secrets.MIGRATION_SUPABASE_SERVICE_ROLE }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
         run: |
           set -euo pipefail
-          if [[ -z "$SUPABASE_SERVICE_ROLE" || -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
-            echo '::error::Cần MIGRATION_SUPABASE_SERVICE_ROLE, CLOUDFLARE_API_TOKEN và CLOUDFLARE_ACCOUNT_ID. Không cung cấp secret trong log/chat.'
+          if [[ -z "$SUPABASE_SERVICE_ROLE" || -z "$CLOUDFLARE_D1_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo '::error::Cần MIGRATION_SUPABASE_SERVICE_ROLE, CLOUDFLARE_D1_API_TOKEN và CLOUDFLARE_ACCOUNT_ID. Không cung cấp secret trong log/chat.'
             exit 1
           fi
       - name: Install dependencies
@@ -46,5 +46,5 @@ jobs:
       - name: Run read-only D1 preview
         env:
           SUPABASE_SERVICE_ROLE: ${{ secrets.MIGRATION_SUPABASE_SERVICE_ROLE }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_D1_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
         run: node tools/migrate_supabase_personal_to_d1.mjs
