@@ -562,6 +562,186 @@
     location.hash = next.dataset.spaceTab;
     next.focus();
   }
+  /* ==========================================================================
+     TỦ TRUYỆN (làm lại 23/12/2026 theo bản mẫu mới của chủ trang)
+     --------------------------------------------------------------------------
+     · Tab tủ nằm NGANG với vạch son trượt + viên đếm; tủ công khai có chấm son.
+     · Panel một cột: đầu tủ (tên, pill riêng tư BẤM ĐƯỢC để đổi, chép link khi
+       công khai, nút Thêm truyện, menu ⋯ sửa/chọn nhiều/xoá) → thanh công cụ
+       (tìm trong tủ, chip trạng thái đọc, sắp xếp, kiểu Danh sách/Lưới bìa) →
+       thẻ truyện có thanh tiến độ lấy từ tiến độ đọc trên máy (CZ.progress).
+     · Chọn nhiều: thanh thao tác nổi Chuyển tủ / Bỏ khỏi tủ / Xong.
+     · Trạng thái xem (lọc/sắp xếp/kiểu) sống theo phiên — KHÔNG ghi máy chủ;
+       riêng kiểu xem nhớ trong localStorage vì là thói quen lâu dài. */
+  var shelfUI = { q: '', status: 'all', sort: 'saved', mode: 'list', batch: false, picks: new Set() };
+  try { if (localStorage.getItem('ssochuz-shelf-view') === 'grid') shelfUI.mode = 'grid'; } catch (e) {}
+  /* mũi tên hai chiều “chuyển tủ” — bảng icon chung không có hình này */
+  var MOVE_IC = '<svg class="i-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h14l-4-4M17 14H3l4 4"/></svg>';
+  function bookState(n) {
+    var ch = CZ.progress(n) || 0, total = Number(n.chapters) || 0;
+    var st = ch <= 0 ? 'unread' : (total && ch >= total ? 'done' : 'reading');
+    var pct = st === 'done' ? 100 : total ? Math.min(100, Math.round(ch * 100 / total)) : (ch > 0 ? 50 : 0);
+    var label = st === 'unread' ? ('Chưa đọc' + (total ? ' · ' + CZ.num(total) + ' chương' : ''))
+      : st === 'done' ? ('Đã đọc xong · ' + CZ.num(total) + '/' + CZ.num(total))
+        : ('Chương ' + CZ.num(ch) + (total ? ' / ' + CZ.num(total) : ''));
+    return { ch: ch, total: total, st: st, pct: pct, label: label };
+  }
+  function shelfById(id) { return space && space.shelves.find(function (s) { return s.id === id; }); }
+  function shelfBooks(shelf) { return shelf.books.map(function (s) { return CZ.findLib(s); }).filter(Boolean); }
+  function shelfFiltered(shelf) {
+    var q = CZ.slugify(shelfUI.q);
+    var list = shelfBooks(shelf).filter(function (n) {
+      if (shelfUI.status !== 'all' && bookState(n).st !== shelfUI.status) return false;
+      return !q || CZ.slugify(n.title + ' ' + (n.author || '') + ' ' + (n.couple || '')).includes(q);
+    });
+    if (shelfUI.sort === 'title') list = list.slice().sort(function (a, b) { return String(a.title).localeCompare(String(b.title), 'vi'); });
+    else if (shelfUI.sort === 'progress') list = list.slice().sort(function (a, b) { return bookState(b).pct - bookState(a).pct; });
+    return list;
+  }
+  function shelfCover(n, cls) {
+    var src = n.thumb || n.slide || '';
+    return '<span class="' + cls + (src ? '' : ' noimg') + '" aria-hidden="true">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : esc(String(n.title || '?').charAt(0).toUpperCase())) + '</span>';
+  }
+  function shelfMovePop(slug, attr) {
+    var others = space.shelves.filter(function (s) { return s.id !== selectedShelf; });
+    return '<div class="shelf-pop' + (attr === 'up' ? ' shelf-pop-up' : '') + '" hidden><p class="shelf-pop-label">Chuyển sang tủ</p>' +
+      (others.length ? others.map(function (s) {
+        return '<button type="button" class="shelf-pop-item" data-move-to="' + esc(s.id) + '"' + (slug ? ' data-move-slug="' + esc(slug) + '"' : '') + '>' + CZ.icon('shelf', 'i-s') + '<span>' + esc(s.name) + '</span></button>';
+      }).join('') : '<p class="shelf-pop-note">Chưa có tủ nào khác.</p>') + '</div>';
+  }
+  function shelfToolsHtml(n, title) {
+    return '<span class="shelf-pop-wrap"><button type="button" class="shelf-mini" data-move-book="' + esc(n.slug) + '" title="Chuyển sang tủ khác" aria-label="Chuyển ' + esc(title) + ' sang tủ khác">' + MOVE_IC + '</button>' + shelfMovePop(n.slug) + '</span>' +
+      '<button type="button" class="shelf-mini" data-remove-book="' + esc(n.slug) + '" title="Bỏ khỏi tủ" aria-label="Bỏ ' + esc(title) + ' khỏi tủ">' + CZ.icon('trash', 'i-s') + '</button>';
+  }
+  function storyCards(shelf) {
+    var list = shelfFiltered(shelf);
+    if (!list.length) {
+      var filtered = !!shelfUI.q.trim() || shelfUI.status !== 'all';
+      return '<div class="shelf-empty-state"><span class="shelf-empty-ic" aria-hidden="true">' + CZ.icon(filtered ? 'search' : 'book') + '</span>' +
+        '<h4>' + (filtered ? 'Không có truyện phù hợp' : 'Tủ này chưa có truyện nào') + '</h4>' +
+        '<p>' + (filtered ? 'Thử đổi từ khóa tìm kiếm hoặc chọn lại bộ lọc trạng thái đọc.' : 'Gom truyện bạn đang theo dõi hoặc muốn đọc lại vào đây để mở nhanh mọi lúc.') + '</p>' +
+        (filtered ? '<button class="btn ghost sm" type="button" data-reset-filter>Xóa bộ lọc</button>' : '<button class="btn pri sm" type="button" data-edit-shelf>Thêm truyện từ thư viện</button>') + '</div>';
+    }
+    var batch = shelfUI.batch;
+    return '<div class="' + (shelfUI.mode === 'grid' ? 'shelf-grid-cards' : 'shelf-list-cards') + '">' + list.map(function (n, i) {
+      var v = bookState(n), picked = batch && shelfUI.picks.has(n.slug);
+      var read = esc(CZ.readURL(n.slug, v.ch || 1));
+      var common = ' data-card="' + esc(n.slug) + '" style="--space-delay:' + Math.min(i * 32, 220) + 'ms"';
+      var pick = batch ? '<button type="button" class="shelf-pick" data-pick="' + esc(n.slug) + '" role="checkbox" aria-checked="' + picked + '" aria-label="Chọn ' + esc(n.title) + '"><span class="shelf-check' + (picked ? ' on' : '') + '" aria-hidden="true">' + CZ.icon('check', 'i-s') + '</span></button>' : '';
+      var prog = '<span class="shelf-prog"><span class="is-' + v.st + '">' + esc(v.label) + '</span><b>' + v.pct + '%</b></span>' +
+        '<span class="shelf-bar" aria-hidden="true"><i style="width:' + v.pct + '%"></i></span>';
+      if (shelfUI.mode === 'grid') {
+        return '<article class="shelf-gcard' + (picked ? ' on' : '') + '"' + common + '>' +
+          '<span class="shelf-gcover">' + shelfCover(n, 'shelf-gimg') +
+          (batch ? pick : '<span class="shelf-gover"><span class="shelf-gtools">' + shelfToolsHtml(n, n.title) + '</span>' +
+            '<a class="btn pri sm shelf-gread" href="' + read + '">' + (v.ch ? 'Đọc chương ' + CZ.num(v.ch) : 'Đọc từ đầu') + '</a></span>') + '</span>' +
+          '<a class="shelf-gtitle" href="/truyen/' + esc(n.slug) + '/">' + esc(n.title) + '</a>' +
+          '<span class="shelf-gauthor">' + esc(n.author || '') + '</span>' + prog + '</article>';
+      }
+      return '<article class="shelf-lcard' + (picked ? ' on' : '') + '"' + common + '>' + pick +
+        shelfCover(n, 'shelf-lcover') +
+        '<span class="shelf-lbody"><a class="shelf-ltitle" href="/truyen/' + esc(n.slug) + '/">' + esc(n.title) + '</a>' +
+        '<span class="shelf-lauthor">' + esc(n.author || '') + '</span>' + prog + '</span>' +
+        (batch ? '' : '<span class="shelf-lact"><span class="shelf-lrow">' + shelfToolsHtml(n, n.title) + '</span>' +
+          '<a class="shelf-read" href="' + read + '">' + (v.st === 'done' ? 'Đọc lại' : v.ch ? 'Đọc tiếp' : 'Bắt đầu') + ' <span aria-hidden="true">→</span></a></span>') +
+        '</article>';
+    }).join('') + '</div>';
+  }
+  function shelfPanel(shelf) {
+    var books = shelfBooks(shelf), reading = 0, done = 0;
+    books.forEach(function (n) { var st = bookState(n).st; if (st === 'reading') reading++; else if (st === 'done') done++; });
+    var counts = { all: books.length, reading: reading, unread: books.length - reading - done, done: done };
+    var isPub = shelf.visibility === 'public';
+    var chips = [['all', 'Tất cả'], ['reading', 'Đang đọc'], ['unread', 'Chưa đọc'], ['done', 'Đã xong']].map(function (c) {
+      var on = shelfUI.status === c[0];
+      return '<button type="button" class="shelf-chip' + (on ? ' on' : '') + '" data-status="' + c[0] + '" aria-pressed="' + on + '">' + c[1] + (c[0] !== 'all' && counts[c[0]] ? ' (' + CZ.num(counts[c[0]]) + ')' : '') + '</button>';
+    }).join('');
+    return '<section class="space-panel shelf-detail-panel">' +
+      '<header class="shelf-head"><div class="shelf-head-main"><div class="shelf-title-row"><h3>' + esc(shelf.name) + '</h3>' +
+      '<button type="button" class="shelf-privacy' + (isPub ? ' is-public' : '') + '" data-toggle-privacy title="' + (isPub ? 'Bấm để chuyển sang Riêng tư' : 'Bấm để chia sẻ Công khai') + '">' + CZ.icon(isPub ? 'users' : 'lock', 'i-s') + '<span>' + (isPub ? 'Công khai' : 'Riêng tư') + '</span></button>' +
+      (isPub ? '<button type="button" class="shelf-share" data-share-shelf>' + CZ.icon('link', 'i-s') + '<span>Chép link tủ</span></button>' : '') + '</div>' +
+      '<p class="shelf-meta">' + CZ.num(books.length) + ' truyện · ' + (books.length ? CZ.num(reading) + ' đang đọc · ' + CZ.num(done) + ' hoàn tất' : 'trống') + (shelf.updatedAt ? ' · cập nhật ' + esc(timeVN(new Date(shelf.updatedAt).getTime())) : '') + '</p>' +
+      (shelf.description ? '<p class="shelf-desc">' + esc(shelf.description) + '</p>' : '') + '</div>' +
+      '<div class="shelf-head-actions"><button class="btn pri sm" type="button" data-edit-shelf>' + CZ.icon('plus', 'i-s') + '<span>Thêm truyện</span></button>' +
+      '<span class="shelf-pop-wrap"><button type="button" class="icon-btn" data-shelf-menu aria-haspopup="true" aria-expanded="false" aria-label="Tùy chọn tủ" title="Tùy chọn tủ">' + CZ.icon('menu', 'i-s') + '</button>' +
+      '<div class="shelf-pop shelf-pop-menu" hidden>' +
+      '<button type="button" class="shelf-pop-item" data-edit-shelf>' + CZ.icon('pen', 'i-s') + '<span>Sửa tủ / đổi tên</span></button>' +
+      (books.length ? '<button type="button" class="shelf-pop-item" data-batch-on>' + CZ.icon('check', 'i-s') + '<span>Chọn nhiều truyện</span></button>' : '') +
+      '<span class="shelf-pop-sep" aria-hidden="true"></span>' +
+      '<button type="button" class="shelf-pop-item is-danger" data-delete-shelf>' + CZ.icon('trash', 'i-s') + '<span>Xoá tủ này</span></button>' +
+      '</div></span></div></header>' +
+      '<div class="shelf-toolbar"><div class="shelf-toolbar-left">' +
+      '<label class="shelf-search">' + CZ.icon('search', 'i-s') + '<input id="shelfQ" type="search" value="' + esc(shelfUI.q) + '" placeholder="Tìm tên truyện, tác giả…" aria-label="Tìm truyện trong tủ" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>' +
+      '<div class="shelf-chips" role="group" aria-label="Lọc theo trạng thái đọc">' + chips + '</div></div>' +
+      '<div class="shelf-toolbar-right"><span class="shelf-select"><select data-sort aria-label="Sắp xếp truyện">' +
+      '<option value="saved"' + (shelfUI.sort === 'saved' ? ' selected' : '') + '>Thứ tự lưu</option>' +
+      '<option value="progress"' + (shelfUI.sort === 'progress' ? ' selected' : '') + '>Tiến độ cao → thấp</option>' +
+      '<option value="title"' + (shelfUI.sort === 'title' ? ' selected' : '') + '>Tên A–Z</option></select></span>' +
+      '<span class="shelf-viewtoggle" role="group" aria-label="Kiểu hiển thị">' +
+      '<button type="button" class="shelf-view' + (shelfUI.mode === 'list' ? ' on' : '') + '" data-view="list" title="Dạng danh sách" aria-label="Dạng danh sách">' + CZ.icon('list', 'i-s') + '</button>' +
+      '<button type="button" class="shelf-view' + (shelfUI.mode === 'grid' ? ' on' : '') + '" data-view="grid" title="Dạng lưới bìa" aria-label="Dạng lưới bìa">' + CZ.icon('grid', 'i-s') + '</button></span></div></div>' +
+      '<div class="shelf-stories">' + storyCards(shelf) + '</div>' +
+      '<div class="shelf-batchbar' + (shelfUI.batch ? ' on' : '') + '" role="region" aria-label="Thao tác nhiều truyện"><b data-batch-count>Đã chọn 0 truyện</b>' +
+      '<span class="shelf-pop-wrap"><button type="button" class="btn ghost sm" data-batch-move>Chuyển tủ ▾</button>' + shelfMovePop('', 'up') + '</span>' +
+      '<button type="button" class="btn ghost sm shelf-danger" data-batch-remove>Bỏ khỏi tủ</button>' +
+      '<button type="button" class="btn ghost sm" data-batch-off>Xong</button></div>' +
+      '</section>';
+  }
+  function positionShelfInk() {
+    var bar = $('#shelfList');
+    if (!bar) return;
+    var ink = bar.querySelector('.shelf-tab-ink'), on = bar.querySelector('.shelf-tab.on');
+    if (!ink) return;
+    if (!on || !on.offsetWidth) { ink.style.opacity = '0'; return; }
+    ink.style.width = on.offsetWidth + 'px';
+    ink.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+    ink.style.opacity = '1';
+  }
+  function closeShelfPops() {
+    document.querySelectorAll('#shelfContent .shelf-pop:not([hidden])').forEach(function (p) { p.hidden = true; });
+    var mb = document.querySelector('#shelfContent [data-shelf-menu]');
+    if (mb) mb.setAttribute('aria-expanded', 'false');
+  }
+  function paintShelfStories() {
+    var shelf = shelfById(selectedShelf), host = $('#shelfContent .shelf-stories');
+    if (shelf && host) host.innerHTML = storyCards(shelf);
+    paintBatchBar();
+  }
+  function paintBatchBar() {
+    var bar = $('#shelfContent .shelf-batchbar');
+    if (!bar) return;
+    bar.classList.toggle('on', shelfUI.batch);
+    var c = bar.querySelector('[data-batch-count]');
+    if (c) c.textContent = 'Đã chọn ' + CZ.num(shelfUI.picks.size) + ' truyện';
+  }
+  function shelfErr(err) { statusBlock('err', err.message, [{ label: 'Tải lại dữ liệu', onClick: function () { loadAccount(true); } }]); }
+  async function shelfSave(shelf, patch, okMsg) {
+    try {
+      await mutate({ shelf: { id: shelf.id, name: shelf.name, description: shelf.description, visibility: patch.visibility || shelf.visibility, books: patch.books || shelf.books } });
+      if (okMsg && CZ.toast) CZ.toast(okMsg, 'ok');
+    } catch (err) {
+      shelfErr(err);
+    }
+  }
+  /* Chuyển truyện giữa hai tủ = HAI lượt ghi tuần tự (bỏ khỏi tủ này rồi thêm
+     vào tủ kia) — mutate() nạp lại `space` sau mỗi lượt nên lượt hai phải đọc
+     lại tủ đích từ `space` MỚI, đừng dùng tham chiếu cũ. */
+  async function moveBooks(slugs, targetId) {
+    var from = shelfById(selectedShelf), target = shelfById(targetId);
+    if (!from || !target || !slugs.length) return;
+    var names = target.name;
+    try {
+      await mutate({ shelf: { id: from.id, name: from.name, description: from.description, visibility: from.visibility, books: from.books.filter(function (s) { return slugs.indexOf(s) < 0; }) } });
+      var to = shelfById(targetId);
+      if (to) {
+        var merged = to.books.concat(slugs.filter(function (s) { return to.books.indexOf(s) < 0; })).slice(0, 200);
+        await mutate({ shelf: { id: to.id, name: to.name, description: to.description, visibility: to.visibility, books: merged } });
+      }
+      if (CZ.toast) CZ.toast(slugs.length > 1 ? 'Đã chuyển ' + CZ.num(slugs.length) + ' truyện sang “' + names + '”' : 'Đã chuyển sang “' + names + '”', 'ok');
+    } catch (err) {
+      shelfErr(err);
+    }
+  }
   function cloud() {
     $('#cloudShelves').hidden = !space;
     var localIds = CZ.shelfIds();
@@ -578,18 +758,19 @@
         : '<strong>—</strong><span>tủ của bạn</span>';
     }
     if (!space) return;
-    $('#shelfList').innerHTML = space.shelves.map(function (s, i) {
-      return '<button class="space-shelf' + (s.id === selectedShelf ? ' on' : '') + '" data-shelf="' + esc(s.id) + '" aria-pressed="' + (s.id === selectedShelf) + '" style="--space-delay:' + (i * 45) + 'ms" type="button"><span class="space-shelf-icon">' + CZ.icon(s.visibility === 'public' ? 'users' : 'lock', 'i-s') + '</span><b>' + esc(s.name) + '</b><small>' + CZ.num(s.books.length) + ' truyện · ' + (s.visibility === 'public' ? 'Công khai' : 'Riêng tư') + '</small><span class="space-shelf-arrow" aria-hidden="true">↗</span></button>';
-    }).join('') || '<p class="empty">Tạo tủ đầu tiên — dành cho truyện muốn đọc, truyện yêu thích, hoặc một couple riêng.</p>';
     var shelf = space.shelves.find(function (s) { return s.id === selectedShelf; });
-    if (!shelf && space.shelves.length) { selectedShelf = space.shelves[0].id; return cloud(); }
+    if (!shelf && space.shelves.length) { selectedShelf = space.shelves[0].id; shelf = space.shelves[0]; }
+    $('#shelfList').innerHTML = (space.shelves.map(function (s) {
+      var on = s.id === selectedShelf;
+      return '<button class="shelf-tab' + (on ? ' on' : '') + '" data-shelf="' + esc(s.id) + '" aria-pressed="' + on + '" type="button">' +
+        (s.visibility === 'public' ? '<span class="shelf-tab-dot" title="Tủ công khai" aria-hidden="true"></span>' : '') +
+        '<span class="shelf-tab-name">' + esc(s.name) + '</span><span class="shelf-tab-count">' + CZ.num(s.books.length) + '</span></button>';
+    }).join('') || '<p class="empty">Tạo tủ đầu tiên — dành cho truyện muốn đọc, truyện yêu thích, hoặc một couple riêng.</p>') +
+      '<span class="shelf-tab-ink" aria-hidden="true"></span>';
     $('#shelfContent').innerHTML = shelf
-      ? '<div class="space-panel shelf-detail-panel"><div class="sechead"><div><p class="section-eyebrow">ĐANG XEM</p><h3>' + esc(shelf.name) + '</h3></div><div class="space-toolbar"><button class="btn ghost sm" type="button" data-edit-shelf>Sửa tủ</button><button class="btn ghost sm" type="button" data-delete-shelf>Xoá tủ</button></div></div>' +
-        (shelf.description ? '<p class="space-bio">' + esc(shelf.description) + '</p>' : '') +
-        '<div class="shelf-detail-meta"><span>' + CZ.num(shelf.books.length) + ' truyện</span><span>' + (shelf.visibility === 'public' ? 'Công khai trên hồ sơ' : 'Chỉ mình bạn thấy') + '</span>' + (shelf.updatedAt ? '<span>Cập nhật ' + esc(timeVN(new Date(shelf.updatedAt).getTime())) + '</span>' : '') + '</div>' +
-        (shelf.books.length ? bookGrid(shelf.books, true) : '<div class="shelf-detail-empty"><p>Tủ này còn trống.</p><button class="btn pri sm" type="button" data-edit-shelf>Thêm truyện</button></div>') +
-        '</div>'
-      : '<div class="space-panel shelf-empty-panel"><span class="space-empty-mark" aria-hidden="true">✦</span><h3>Chọn một tủ để bắt đầu</h3><p class="space-note">Tạo một tủ nhỏ cho những câu chuyện bạn đang để mắt tới.</p></div>';
+      ? shelfPanel(shelf)
+      : '<div class="space-panel shelf-empty-panel"><span class="space-empty-mark" aria-hidden="true">✦</span><h3>Chưa có tủ nào</h3><p class="space-note">Tạo một tủ nhỏ cho những câu chuyện bạn đang để mắt tới.</p><button class="btn pri sm" type="button" data-new-shelf>Tạo tủ truyện</button></div>';
+    requestAnimationFrame ? requestAnimationFrame(positionShelfInk) : positionShelfInk();
   }
   function paintAvatar() {
     $('#avatarPreview').innerHTML = portrait({ avatar: avatar, name: $('#profileName').value });
@@ -1074,29 +1255,141 @@
     $('#importShelf').onclick = function () { editShelf(null, true); };
     $('#shelfList').onclick = function (e) {
       var b = e.target.closest('[data-shelf]');
-      if (b) { selectedShelf = b.dataset.shelf; cloud(); }
+      if (!b || b.dataset.shelf === selectedShelf) return;
+      selectedShelf = b.dataset.shelf;
+      shelfUI.q = ''; shelfUI.status = 'all'; shelfUI.batch = false; shelfUI.picks.clear();
+      cloud();
     };
     $('#shelfContent').onclick = async function (e) {
+      if (e.target.closest('[data-new-shelf]')) { editShelf(); return; }
       var shelf = space && space.shelves.find(function (s) { return s.id === selectedShelf; });
       if (!shelf) return;
+      /* chọn/bỏ chọn trong chế độ Chọn nhiều — đổi lớp tại chỗ, không vẽ lại
+         danh sách để vị trí cuộn và focus đứng yên */
+      var pk = e.target.closest('[data-pick]');
+      if (pk) {
+        var slug0 = pk.dataset.pick, now = !shelfUI.picks.has(slug0);
+        if (now) shelfUI.picks.add(slug0); else shelfUI.picks.delete(slug0);
+        pk.setAttribute('aria-checked', String(now));
+        var mark = pk.querySelector('.shelf-check'); if (mark) mark.classList.toggle('on', now);
+        var card = pk.closest('[data-card]'); if (card) card.classList.toggle('on', now);
+        paintBatchBar();
+        return;
+      }
+      var mvTo = e.target.closest('[data-move-to]');
+      if (mvTo) {
+        closeShelfPops();
+        var slugs = mvTo.dataset.moveSlug ? [mvTo.dataset.moveSlug] : [...shelfUI.picks];
+        if (!mvTo.dataset.moveSlug) { shelfUI.batch = false; shelfUI.picks.clear(); }
+        await moveBooks(slugs, mvTo.dataset.moveTo);
+        return;
+      }
+      var mv = e.target.closest('[data-move-book]');
+      if (mv) {
+        var pop = mv.parentElement.querySelector('.shelf-pop'), was = pop && pop.hidden;
+        closeShelfPops();
+        if (pop) pop.hidden = !was;
+        return;
+      }
+      var menuBtn = e.target.closest('[data-shelf-menu]');
+      if (menuBtn) {
+        var menu = menuBtn.parentElement.querySelector('.shelf-pop'), opened = menu && menu.hidden;
+        closeShelfPops();
+        if (menu) { menu.hidden = !opened; menuBtn.setAttribute('aria-expanded', String(opened)); }
+        return;
+      }
+      if (e.target.closest('[data-batch-move]')) {
+        var bPop = e.target.closest('.shelf-pop-wrap').querySelector('.shelf-pop'), bWas = bPop && bPop.hidden;
+        if (!shelfUI.picks.size) { if (CZ.toast) CZ.toast('Hãy chọn ít nhất 1 truyện trước.'); return; }
+        closeShelfPops();
+        if (bPop) bPop.hidden = !bWas;
+        return;
+      }
+      if (e.target.closest('[data-batch-on]')) { closeShelfPops(); shelfUI.batch = true; shelfUI.picks.clear(); paintShelfStories(); return; }
+      if (e.target.closest('[data-batch-off]')) { shelfUI.batch = false; shelfUI.picks.clear(); paintShelfStories(); return; }
+      if (e.target.closest('[data-batch-remove]')) {
+        if (!shelfUI.picks.size) { if (CZ.toast) CZ.toast('Hãy chọn ít nhất 1 truyện trước.'); return; }
+        var keep = shelf.books.filter(function (s) { return !shelfUI.picks.has(s); });
+        var n = shelfUI.picks.size;
+        shelfUI.batch = false; shelfUI.picks.clear();
+        await shelfSave(shelf, { books: keep }, 'Đã bỏ ' + CZ.num(n) + ' truyện khỏi tủ');
+        return;
+      }
+      if (e.target.closest('[data-toggle-privacy]')) {
+        var nextVis = shelf.visibility === 'public' ? 'private' : 'public';
+        await shelfSave(shelf, { visibility: nextVis }, nextVis === 'public' ? 'Tủ đã chuyển sang Công khai.' : 'Tủ đã chuyển sang Riêng tư.');
+        return;
+      }
+      if (e.target.closest('[data-share-shelf]')) {
+        var url = location.origin + '/profile?id=' + space.id;
+        if (CZ.copy && CZ.copy(url)) CZ.toast('Đã sao chép liên kết hồ sơ có tủ này', 'ok');
+        else if (CZ.toast) CZ.toast(url, '');
+        return;
+      }
+      if (e.target.closest('[data-reset-filter]')) { shelfUI.q = ''; shelfUI.status = 'all'; cloud(); return; }
+      var st = e.target.closest('[data-status]');
+      if (st) {
+        shelfUI.status = st.dataset.status;
+        $('#shelfContent').querySelectorAll('[data-status]').forEach(function (b) {
+          var on = b.dataset.status === shelfUI.status;
+          b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+        });
+        paintShelfStories();
+        return;
+      }
+      var vw = e.target.closest('[data-view]');
+      if (vw) {
+        shelfUI.mode = vw.dataset.view === 'grid' ? 'grid' : 'list';
+        try { localStorage.setItem('ssochuz-shelf-view', shelfUI.mode); } catch (err) {}
+        $('#shelfContent').querySelectorAll('[data-view]').forEach(function (b) { b.classList.toggle('on', b.dataset.view === shelfUI.mode); });
+        paintShelfStories();
+        return;
+      }
       var rm = e.target.closest('[data-remove-book]');
       if (rm) {
         var book = CZ.findLib(rm.dataset.removeBook);
+        var card0 = rm.closest('[data-card]'); if (card0) card0.classList.add('is-leaving');
         var books = shelf.books.filter(function (s) { return s !== rm.dataset.removeBook; });
         try {
           await mutate({ shelf: { id: shelf.id, name: shelf.name, description: shelf.description, visibility: shelf.visibility, books: books } });
           if (CZ.toast) CZ.toast('Đã bỏ “' + ((book && book.title) || rm.dataset.removeBook) + '” khỏi tủ');
-        } catch (err) { statusBlock('err', err.message, [{ label: 'Tải lại dữ liệu', onClick: function () { loadAccount(true); } }]); }
+        } catch (err) { shelfErr(err); }
         return;
       }
-      if (e.target.closest('[data-edit-shelf]')) editShelf(shelf);
-      if (e.target.closest('[data-delete-shelf]') && await CZ.confirm('Xoá tủ “' + shelf.name + '”? Truyện gốc không bị xoá.', 'Xoá tủ')) {
+      if (e.target.closest('[data-edit-shelf]')) { closeShelfPops(); editShelf(shelf); }
+      if (e.target.closest('[data-delete-shelf]') && (closeShelfPops() || await CZ.confirm('Xoá tủ “' + shelf.name + '”? Truyện gốc không bị xoá.', 'Xoá tủ'))) {
         try {
           await mutate({ deleteShelf: shelf.id });
           if (CZ.toast) CZ.toast('Đã xoá tủ “' + shelf.name + '”');
-        } catch (err) { statusBlock('err', err.message, [{ label: 'Tải lại dữ liệu', onClick: function () { loadAccount(true); } }]); }
+        } catch (err) { shelfErr(err); }
       }
     };
+    $('#shelfContent').addEventListener('input', function (e) {
+      if (e.target && e.target.id === 'shelfQ') { shelfUI.q = e.target.value; paintShelfStories(); }
+    });
+    $('#shelfContent').addEventListener('change', function (e) {
+      var sel = e.target.closest && e.target.closest('[data-sort]');
+      if (sel) { shelfUI.sort = sel.value; paintShelfStories(); }
+    });
+    /* bấm ra ngoài / Esc: đóng menu nổi; Esc còn thoát chế độ Chọn nhiều;
+       phím “/” nhảy vào ô tìm trong tủ khi đang ở tab Tủ truyện */
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.shelf-pop-wrap')) closeShelfPops();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeShelfPops();
+        if (shelfUI.batch) { shelfUI.batch = false; shelfUI.picks.clear(); paintShelfStories(); }
+        return;
+      }
+      if (e.key === '/' && !$('#space-shelves').hidden) {
+        var tag = (document.activeElement || {}).tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        var q = $('#shelfQ');
+        if (q) { e.preventDefault(); q.focus(); }
+      }
+    });
+    window.addEventListener('resize', function () { positionShelfInk(); });
     $('#closeShelf').onclick = function () { $('#shelfDialog').close(); };
     /* Nút "Huỷ" ở chân hộp: cùng một hành động với dấu ✕, cho người quen nút chữ. */
     if ($('#cancelShelf')) $('#cancelShelf').onclick = function () { $('#shelfDialog').close(); };
