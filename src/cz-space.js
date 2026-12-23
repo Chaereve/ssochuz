@@ -424,38 +424,31 @@
   }
   function clearStatus() { var host = $('#spaceStatus'); host.innerHTML = ''; host.removeAttribute('data-kind'); }
   function renderGuestDemo() {
-    var demoName = 'Rin', demoBio = 'Gom những câu chuyện yêu thích về một nơi.';
-    hero({ name: demoName, bio: demoBio, avatar: '', guest: true }, true);
+    var name = 'Rin', bio = 'Gom những câu chuyện yêu thích về một nơi.';
+    var copy = function (target, template) { var host = $(target), source = $(template); if (host && source) host.innerHTML = source.innerHTML; };
+    hero({ name: name, bio: bio, avatar: '', guest: true }, true);
     var badge = $('#spaceHero .space-member-badge'); if (badge) badge.hidden = false;
     var guest = $('#spaceGuest'); if (guest) guest.hidden = false;
-    var shelfNotice = $('#shelfGuestNotice'); if (shelfNotice) shelfNotice.hidden = true;
+    var notice = $('#shelfGuestNotice'); if (notice) notice.hidden = true;
     var cloud = $('#cloudShelves'); if (cloud) cloud.hidden = true;
-    var demoShelves = $('#guestDemoShelves');
-    if (demoShelves) {
-      demoShelves.hidden = false;
-      demoShelves.innerHTML = '<div class="space-demo-shelf-workspace"><div class="space-shelf-list"><button class="space-shelf on" type="button"><b>Yêu thích</b><small>12 truyện · mẫu</small></button><button class="space-shelf" type="button"><b>Đang đọc</b><small>04 truyện · mẫu</small></button><button class="space-shelf" type="button"><b>Muốn đọc</b><small>08 truyện · mẫu</small></button></div><div class="space-panel shelf-detail-panel"><div class="sechead"><div><p class="section-eyebrow">TỦ MẪU · CÔNG KHAI</p><h3>Yêu thích</h3></div><span class="space-count">12 truyện</span></div><p class="space-bio">Những câu chuyện muốn giữ lại và đọc thêm lần nữa.</p><div class="space-demo-books"><article><span class="demo-cover rose">月</span><div><b>Trăng qua hiên vắng</b><small>Ngôn tình · Hoàn thành</small></div><em>Đang đọc</em></article><article><span class="demo-cover blue">花</span><div><b>Mùa hoa cũ</b><small>Đô thị · 48 chương</small></div><em>Muốn đọc</em></article><article><span class="demo-cover gold">星</span><div><b>Dưới trời sao xa</b><small>Viễn tưởng · 32 chương</small></div><em>Yêu thích</em></article></div></div></div>';
-    }
-    var shelfList = $('#shelfList'), shelfContent = $('#shelfContent'), shelfCount = $('#spaceShelfCount');
-    if (shelfList) shelfList.innerHTML = ''; if (shelfContent) shelfContent.innerHTML = '';
-    if (shelfCount) shelfCount.innerHTML = '<strong>03</strong><span>tủ mẫu</span>';
-    var cont = $('#spaceContinue'); if (cont) cont.innerHTML = '<article class="space-demo-continue"><span class="demo-cover rose">月</span><div><small>ĐỌC TIẾP · CHƯƠNG 18</small><b>Trăng qua hiên vắng</b><span>Cập nhật gần đây · 68% chương</span></div><span class="space-demo-progress"><i></i></span></article>';
-    var overview = $('#spaceOverviewStats'); if (overview) overview.innerHTML = '<div><b>24</b><span>Truyện đã lưu</span></div><div><b>86</b><span>Chương đã đọc</span></div><div><b>12</b><span>Ngày hoạt động</span></div>';
-    var demoHistory = $('#guestDemoHistory');
-    if (demoHistory) { demoHistory.hidden = false; demoHistory.innerHTML = '<div class="space-demo-history-list"><article class="space-history-row"><span class="demo-cover rose">月</span><div class="space-history-main"><b>Trăng qua hiên vắng</b><small>Chương 18 · Đọc hôm nay</small><div class="space-history-bar"><i style="width:68%"></i></div></div><span class="space-history-tail"><span class="go">Tiếp tục →</span></span></article><article class="space-history-row"><span class="demo-cover blue">花</span><div class="space-history-main"><b>Mùa hoa cũ</b><small>Chương 12 · Hôm qua</small><div class="space-history-bar"><i style="width:42%"></i></div></div><span class="space-history-tail"><span class="go">Đọc tiếp →</span></span></article><article class="space-history-row"><span class="demo-cover gold">星</span><div class="space-history-main"><b>Dưới trời sao xa</b><small>Chương 7 · 3 ngày trước</small><div class="space-history-bar"><i style="width:25%"></i></div></div><span class="space-history-tail"><span class="go">Đọc tiếp →</span></span></article></div>'; }
+    var demoShelves = $('#guestDemoShelves'); if (demoShelves) { demoShelves.hidden = false; copy('#guestDemoShelves', '#guestDemoShelfTemplate'); }
+    var list = $('#shelfList'), detail = $('#shelfContent'), count = $('#spaceShelfCount');
+    if (list) list.innerHTML = ''; if (detail) detail.innerHTML = '';
+    if (count) count.innerHTML = '<strong>03</strong><span>tủ mẫu</span>';
+    copy('#spaceContinue', '#guestDemoContinueTemplate');
+    copy('#spaceOverviewStats', '#guestDemoOverviewTemplate');
+    var history = $('#guestDemoHistory'); if (history) { history.hidden = false; copy('#guestDemoHistory', '#guestDemoHistoryTemplate'); }
     var realHistory = $('#spaceHistory'); if (realHistory) { realHistory.innerHTML = ''; realHistory.hidden = true; }
-    var demoStats = $('#guestDemoStats');
-    if (demoStats) { demoStats.hidden = false; demoStats.innerHTML = '<div class="space-stat-grid"><div><strong>86</strong><span>Chương đã đọc</span></div><div><strong>24</strong><span>Truyện đã đọc</span></div><div><strong>12</strong><span>Ngày hoạt động</span></div><div><strong>6</strong><span>Ngày liên tiếp</span></div></div><div class="space-demo-chart"><b>Hoạt động 7 ngày qua</b><div><i style="height:34%"></i><i style="height:62%"></i><i style="height:46%"></i><i style="height:82%"></i><i style="height:55%"></i><i style="height:95%"></i><i style="height:70%"></i></div><small>T2　 T3　 T4　 T5　 T6　 T7　 CN</small></div>'; }
+    var stats = $('#guestDemoStats'); if (stats) { stats.hidden = false; copy('#guestDemoStats', '#guestDemoStatsTemplate'); }
     var realStats = $('#myStats'); if (realStats) { realStats.innerHTML = ''; realStats.hidden = true; }
-    var member = $('#membershipDashboard');
-    if (member) member.innerHTML = '<div class="space-member-demo"><article class="space-member-status-card is-active"><p class="section-eyebrow">HỘI VIÊN SSOCHUZ · DỮ LIỆU MẪU</p><h3>Hội viên đang hoạt động</h3><div class="space-member-expiry"><strong>Còn 28 ngày</strong><span>Đến 20/01/2027</span></div><div class="space-member-progress"><i style="width:74%"></i></div><ul><li>Đọc trọn chương VIP và ngoại truyện</li><li>Gia hạn cộng dồn vào hạn hiện tại</li><li>Không tự động gia hạn</li></ul><button class="btn pri" type="button" id="demoLoginMember">Đăng nhập để xem gói thật</button></article><article class="space-member-badge-card"><p class="section-eyebrow">HỒ SƠ CÔNG KHAI</p><h3>Huy hiệu VIP</h3><p>Mẫu xem trước huy hiệu bên cạnh tên hồ sơ.</p><div class="space-member-preview"><span class="space-member-preview-avatar">R</span><strong>Rin</strong><span class="space-member-vip">✦ VIP</span></div></article></div>';
+    copy('#membershipDashboard', '#guestDemoMembershipTemplate');
     var note = $('#profileGuestNote');
     if (note) { note.hidden = false; note.querySelector('h3').textContent = 'Đang xem hồ sơ mẫu'; note.querySelector('p').textContent = 'Thông tin bên dưới chỉ để xem giao diện. Đăng nhập để chỉnh sửa hồ sơ thật.'; }
     var fields = $('#profileFields'); if (fields) fields.disabled = true;
     var previewName = $('#profilePublicName'), previewBio = $('#profilePublicBio'), previewAvatar = $('#profilePublicAvatar');
-    if (previewName) previewName.textContent = demoName;
-    if (previewBio) previewBio.textContent = demoBio;
-    if (previewAvatar) previewAvatar.innerHTML = portrait({ name: demoName });
-    var login = $('#demoLoginMember'); if (login) login.onclick = function () { var b = $('#spaceLogin'); if (b) b.click(); };
+    if (previewName) previewName.textContent = name; if (previewBio) previewBio.textContent = bio;
+    if (previewAvatar) previewAvatar.innerHTML = portrait({ name: name });
+    var login = $('#demoLoginMember'); if (login) login.onclick = function () { var button = $('#spaceLogin'); if (button) button.click(); };
     document.body.classList.add('space-demo-guest');
   }
   async function loadAccount(force) {
