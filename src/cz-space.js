@@ -108,7 +108,10 @@
     var bio = p.bio || (p.checking ? 'Đang kiểm tra phiên đăng nhập…' : (owner && user() ? 'Gom những câu chuyện yêu thích về một nơi.' : ''));
     /* Cấu trúc hero: [hộp ảnh + vòng đồng tâm] [khối chữ] [cột thao tác]. Vòng nằm
        TRONG hộp ảnh (inset:0) nên luôn đồng tâm với ảnh ở mọi mốc màn hình.
-       Giữ đúng khung này trong HTML tĩnh để trang chưa nạp JS vẫn thẳng hàng. */
+       Giữ đúng khung này trong HTML tĩnh để trang chưa nạp JS vẫn thẳng hàng.
+       Huy hiệu Hội viên là MỘT con dấu duy nhất cạnh tên (bản 2026-12-23 theo
+       mockup mới); hồ sơ công khai nhận cờ profile.memberActive từ Worker. */
+    var pubMember = !owner && !!p.memberActive;
     host.innerHTML = '<div class="space-hero-portrait">' +
       '<span class="space-hero-ring" aria-hidden="true"></span>' +
       '<div class="space-avatar space-hero-avatar">' + portrait(p) + '</div>' +
@@ -116,15 +119,16 @@
       '<div class="space-intro">' +
       '<div class="space-hero-label"><span class="space-live-dot" aria-hidden="true"></span>' +
       '<p class="space-kicker">' + (owner ? 'Hồ sơ của bạn' : 'SSOCHUZ / HỒ SƠ BẠN ĐỌC') + '</p></div>' +
-      '<h1>' + esc(name) + '</h1><span class="space-member-badge" hidden aria-label="Hội viên đang hoạt động">✦ <span>HỘI VIÊN</span></span><p class="space-bio">' + esc(bio) + '</p>' +
+      '<div class="space-hero-name"><h1>' + esc(name) + '</h1><span class="space-member-badge"' + (pubMember ? '' : ' hidden') + ' title="Hội viên ssochuz" aria-label="Hội viên ssochuz">' + emblem(13) + '<span>Hội viên</span></span></div>' +
+      '<p class="space-bio">' + esc(bio) + '</p>' +
+      (owner ? '<p class="space-hero-status" hidden></p>' : '') +
       '</div>' +
-      (owner && user() ? '<div class="space-hero-side"><a class="btn ghost" href="#edit-profile">Chỉnh sửa hồ sơ <span aria-hidden="true">↗</span></a></div>' : '');
-    if(owner&&user()){
-      if(!document.querySelector('#czMembershipCss')){var cssLink=document.createElement('link');cssLink.id='czMembershipCss';cssLink.rel='stylesheet';cssLink.href='/membership-ui.css?v=20261223-space-dashboard-r1';document.head.appendChild(cssLink)}
-      var syncMembershipBadge=function(active){host.classList.toggle('has-membership',!!active);var heroBadge=host.querySelector('.space-member-badge');if(heroBadge)heroBadge.hidden=!active;var auth=document.querySelector('#czAuthBtn');if(auth){auth.classList.toggle('cz-member-vip',!!active);var badge=auth.querySelector('.cz-vip-label');if(active&&!badge){badge=document.createElement('small');badge.className='cz-vip-label';badge.textContent='Hội viên';badge.setAttribute('aria-label','Hội viên đang hoạt động');badge.title='Hội viên đang hoạt động';auth.appendChild(badge)}else if(!active&&badge)badge.remove()}};
-      var panel=document.createElement('div');panel.id='membership';panel.className='space-membership';panel.textContent='Đang kiểm tra trạng thái Hội viên…';host.appendChild(panel);if(!host.dataset.memberEvent){host.dataset.memberEvent='1';document.addEventListener('cz:membership-updated',function(e){var v=e.detail||{},d=v.until?new Date(v.until):null,left=d?Math.max(0,Math.ceil((d-Date.now())/86400000)):0;syncMembershipBadge(!!v.active);if(v.active)panel.innerHTML='<b>Hội viên đang hoạt động</b><span>Hạn dùng '+d.toLocaleDateString('vi-VN')+' · còn '+left+' ngày</span><button type="button" class="btn ghost space-renew">Gia hạn thêm</button>'+(left<=3?'<small>Hội viên sắp hết hạn, bạn có thể gia hạn sớm.</small>':'');panel.querySelector('.space-renew')?.addEventListener('click',function(){import('/membership-ui.js').then(m=>m.open())})})}
-      var t=window.CZ_AUTH&&CZ_AUTH.token?CZ_AUTH.token():'';
-      if(t&&CZ.API)fetch(CZ.API+'/api/membership/status',{headers:{authorization:'Bearer '+t},cache:'no-store'}).then(function(r){return r.json()}).then(function(v){var d=v.until?new Date(v.until):null,left=d?Math.max(0,Math.ceil((d-Date.now())/86400000)):0;panel.innerHTML=v.active?'<b>Hội viên đang hoạt động</b><span>Hạn dùng '+d.toLocaleDateString('vi-VN')+' · còn '+left+' ngày</span><button type="button" class="btn ghost space-renew">Gia hạn thêm</button>'+(left<=3?'<small>Hội viên sắp hết hạn, bạn có thể gia hạn sớm.</small>':''):'<b>Chưa đăng ký Hội viên</b><button type="button" class="btn pri space-renew">Đăng ký Hội viên (10k/tháng)</button>';syncMembershipBadge(!!v.active);panel.querySelector('.space-renew').onclick=function(){import('/membership-ui.js').then(m=>m.open()).catch(function(){CZ.toast('Không mở được thanh toán.')})};if(user()&&user().admin){var admin=document.createElement('form');admin.className='space-membership-admin';admin.innerHTML='<b>Cấp Hội viên thủ công</b><input name="uid" required placeholder="UID người dùng" aria-label="UID người dùng"><select name="days" aria-label="Thời hạn Hội viên"><option value="30">30 ngày</option><option value="90">90 ngày</option><option value="180">180 ngày</option></select><button type="submit">Cấp Hội viên</button><output aria-live="polite"></output>';admin.onsubmit=function(e){e.preventDefault();var out=admin.querySelector('output');fetch(CZ.API+'/api/membership/admin/grant',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({uid:admin.elements.uid.value.trim(),durationDays:Number(admin.elements.days.value)})}).then(async function(r){var x=await r.json();if(!r.ok)throw Error(x.error||'Không cấp được');out.textContent='Đã cấp tới '+new Date(x.until).toLocaleDateString('vi-VN')}).catch(function(err){out.textContent=err.message})};if(!host.querySelector('.space-membership-admin'))host.appendChild(admin)}}).catch(function(){panel.textContent='Không tải được trạng thái Hội viên.'});
+      (owner && user() ? '<div class="space-hero-side"><a class="btn ghost" href="#edit-profile">Chỉnh sửa hồ sơ</a><button type="button" class="btn pri space-hero-member" hidden>Đăng ký hội viên</button></div>' : '');
+    host.classList.toggle('has-membership', pubMember);
+    if (owner && user()) {
+      var heroAction = host.querySelector('.space-hero-member');
+      if (heroAction) heroAction.onclick = function () { openMembership(); };
+      paintMemberSurfaces();
     }
     if (owner) host.hidden = false;
   }
@@ -133,6 +137,301 @@
     var d = displayProfile();
     hero({ name: u ? d.name : 'My Space', bio: space ? d.bio : '', avatar: u ? d.avatar : '', checking: authState() === 'checking', guest: !u }, true);
   }
+
+  /* ==========================================================================
+     HỘI VIÊN · tab 04 (bản 2026-12-23, làm lại theo mockup My Space mới)
+     --------------------------------------------------------------------------
+     MỘT nguồn trạng thái (biến `member`) nuôi cả ba mặt: dòng trạng thái + nút
+     Gia hạn trong hero, huy hiệu VIP trên nút tài khoản đầu trang, và nội dung
+     tab Hội viên (thẻ hạn dùng / chọn gói, công tắc huy hiệu, lịch sử thanh
+     toán, khu Admin). Thanh toán KHÔNG dựng lại ở đây — mọi checkout đi qua
+     /membership-ui.js (một bản VietQR duy nhất của web); tùy chọn ẩn/hiện huy
+     hiệu lưu thật vào hồ sơ máy chủ qua profile.badgeVisible (worker/member-
+     spaces.js đã hỗ trợ) nên hồ sơ công khai và header mọi trang cùng đổi theo. */
+  var member = { known: false, active: false, until: 0, left: 0, failed: false };
+  var memberOrders = [], memberOrdersState = 'idle', memberMonths = 3, memberBadgeBusy = false, memberEpoch = 0;
+  var MEMBER_PLANS = [
+    { months: 1, price: '10.000đ', note: '30 ngày', tag: '' },
+    { months: 3, price: '28.000đ', note: '90 ngày · tiết kiệm 2.000đ', tag: 'Phổ biến' },
+    { months: 6, price: '55.000đ', note: '180 ngày · tiết kiệm 5.000đ', tag: 'Tiết kiệm' }
+  ];
+  /* Con dấu 4 cánh — cùng hình với emblem() của membership-ui.js, tô theo currentColor. */
+  function emblem(size) {
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.2" stroke="currentColor" stroke-opacity=".5" stroke-width="1.1"/><path d="M10 3.6C10.9 7.1 12.9 9.1 16.4 10C12.9 10.9 10.9 12.9 10 16.4C9.1 12.9 7.1 10.9 3.6 10C7.1 9.1 9.1 7.1 10 3.6Z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/><circle cx="10" cy="10" r="1.4" fill="currentColor"/></svg>';
+  }
+  function memberDate(ms) { try { return new Date(Number(ms)).toLocaleDateString('vi-VN'); } catch (e) { return ''; } }
+  function memberVnd(n) { return Number(n || 0).toLocaleString('vi-VN') + 'đ'; }
+  function memberToken() { return (window.CZ_AUTH && CZ_AUTH.token && CZ_AUTH.token()) || ''; }
+  /* Hiện/ẩn huy hiệu lấy từ hồ sơ máy chủ; chưa có hồ sơ thì mặc định BẬT. */
+  function badgeOn() { return !(space && space.profile && space.profile.badgeVisible === false); }
+  function openMembership(extra) {
+    import('/membership-ui.js').then(function (m) {
+      m.open(Object.assign({ months: memberMonths, onPaid: function (v) { applyMembership(v); loadOrders(true); } }, extra || {}));
+    }).catch(function () { if (CZ.toast) CZ.toast('Không mở được cửa sổ thanh toán.'); });
+  }
+  /* membership-badge.js (mọi trang khác) đọc badgeVisible từ khoá
+     ssochuz-profile-<uid>; ghi cùng chỗ để lựa chọn theo người dùng đi khắp web. */
+  function storeBadgePref(visible) {
+    var u = user();
+    if (!u || !u.uid) return;
+    try {
+      var key = 'ssochuz-profile-' + u.uid;
+      var cp = JSON.parse(localStorage.getItem(key) || '{}') || {};
+      cp.badgeVisible = !!visible; cp.at = Date.now();
+      localStorage.setItem(key, JSON.stringify(cp));
+    } catch (e) {}
+  }
+  function syncHeaderBadge(show) {
+    var auth = document.querySelector('#czAuthBtn');
+    if (!auth) return;
+    auth.classList.toggle('cz-member-vip', !!show);
+    auth.dataset.membership = show ? 'vip' : '';
+    var label = auth.querySelector('.cz-vip-label');
+    if (show && !label) {
+      if (!document.querySelector('#czMembershipCss')) { var link = document.createElement('link'); link.id = 'czMembershipCss'; link.rel = 'stylesheet'; link.href = '/membership-ui.css?v=20261223-space-dashboard-r1'; document.head.appendChild(link); }
+      label = document.createElement('small'); label.className = 'cz-vip-label'; label.innerHTML = emblem(11) + '<span>VIP</span>';
+      label.setAttribute('aria-label', 'Hội viên đang hoạt động'); label.title = 'Hội viên đang hoạt động';
+      auth.appendChild(label);
+    } else if (!show && label) label.remove();
+  }
+  function applyMembership(v) {
+    member.known = true; member.failed = false;
+    member.active = !!(v && v.active);
+    member.until = v && v.until ? Number(v.until) : 0;
+    member.left = member.until ? Math.max(0, Math.ceil((member.until - Date.now()) / 86400000)) : 0;
+    paintMemberSurfaces();
+  }
+  /* Dòng trạng thái + nút hành động trong hero và chấm nhắc trên tab 04. */
+  function heroMemberBits() {
+    var host = $('#spaceHero');
+    if (!host || isPublic) return;
+    var showPill = member.active && badgeOn();
+    host.classList.toggle('has-membership', member.active);
+    var pill = host.querySelector('.space-member-badge');
+    if (pill) pill.hidden = !showPill;
+    var status = host.querySelector('.space-hero-status');
+    if (status) {
+      if (!user() || !member.known) { status.hidden = true; }
+      else {
+        var ending = member.active && member.left <= 3;
+        status.classList.toggle('is-ending', ending);
+        status.textContent = member.active
+          ? (ending ? 'Hội viên sắp hết hạn · Còn ' + member.left + ' ngày (đến ' + memberDate(member.until) + ')'
+            : 'Hội viên đang hoạt động · Còn ' + member.left + ' ngày (đến ' + memberDate(member.until) + ')')
+          : 'Tài khoản thường · Chương VIP cần gói Hội viên';
+        status.hidden = false;
+      }
+    }
+    var action = $('#spaceHero .space-hero-member');
+    if (action) {
+      if (!member.known) { action.hidden = true; }
+      else {
+        action.hidden = false;
+        action.className = (member.active ? 'btn tint' : 'btn pri') + ' space-hero-member';
+        action.textContent = member.active ? 'Gia hạn' : 'Đăng ký hội viên';
+      }
+    }
+    var dot = $('#membershipTabDot');
+    if (dot) dot.hidden = !(member.active && member.left <= 3);
+  }
+  function paintMemberSurfaces() {
+    syncHeaderBadge(member.active && badgeOn());
+    heroMemberBits();
+    paintMembership();
+  }
+  function refreshMembership() {
+    var ticket = ++memberEpoch, u = user();
+    memberOrders = []; memberOrdersState = 'idle';
+    if (!u || !CZ.API || !memberToken()) {
+      member = { known: true, active: false, until: 0, left: 0, failed: false };
+      paintMemberSurfaces();
+      return;
+    }
+    member.known = false; member.failed = false;
+    paintMemberSurfaces();
+    fetch(CZ.API + '/api/membership/status', { headers: { authorization: 'Bearer ' + memberToken() }, cache: 'no-store' })
+      .then(function (r) { return r.json().then(function (v) { return r.ok ? v : null; }); })
+      .then(function (v) {
+        if (ticket !== memberEpoch) return;
+        if (v) applyMembership(v);
+        else { member.known = true; member.failed = true; paintMemberSurfaces(); }
+      })
+      .catch(function () {
+        if (ticket !== memberEpoch) return;
+        member.known = true; member.failed = true; paintMemberSurfaces();
+      });
+  }
+  function loadOrders(force) {
+    if (!user() || !CZ.API || !memberToken()) { memberOrders = []; memberOrdersState = 'idle'; return; }
+    if (memberOrdersState === 'loading' || (!force && memberOrdersState === 'ok')) return;
+    var ticket = memberEpoch;
+    memberOrdersState = 'loading';
+    fetch(CZ.API + '/api/membership/orders', { headers: { authorization: 'Bearer ' + memberToken() }, cache: 'no-store' })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw Error((d && d.error) || 'orders'); return d; }); })
+      .then(function (d) { if (ticket !== memberEpoch) return; memberOrders = (d && d.orders) || []; memberOrdersState = 'ok'; paintMembership(); })
+      .catch(function () { if (ticket !== memberEpoch) return; memberOrdersState = 'err'; paintMembership(); });
+  }
+  function memberPillHtml() { return '<span class="space-member-badge" title="Hội viên ssochuz">' + emblem(13) + '<span>Hội viên</span></span>'; }
+  function memberPlanLabel(days) {
+    var months = Math.round(Number(days || 0) / 30);
+    return months >= 1 ? 'Gói ' + months + ' tháng' : 'Gói ' + Number(days || 0) + ' ngày';
+  }
+  function memberOrderStatus(st) {
+    if (st === 'paid') return ['Thành công', 'ok'];
+    if (st === 'pending') return ['Chờ thanh toán', 'wait'];
+    if (st === 'expired') return ['Hết hạn', 'off'];
+    return [String(st || '—'), 'off'];
+  }
+  function memberLeftCard() {
+    if (!member.known && !member.failed) {
+      return '<section class="space-panel space-member-card"><p class="space-member-loading">Đang kiểm tra trạng thái Hội viên…</p></section>';
+    }
+    if (member.failed) {
+      return '<section class="space-panel space-member-card"><p class="space-member-loading">Không tải được trạng thái Hội viên.</p>' +
+        '<div class="space-member-actions"><button type="button" class="btn ghost sm" data-member-retry>Thử lại</button></div></section>';
+    }
+    if (member.active) {
+      var ending = member.left <= 3;
+      var pct = Math.max(8, Math.min(100, Math.round(member.left / 30 * 100)));
+      return '<section class="space-panel space-member-card is-active">' +
+        '<div class="space-member-top"><span class="space-member-brand">' + emblem(16) + '<b>Hội viên ssochuz</b></span>' +
+        '<span class="space-member-chip' + (ending ? ' is-ending' : '') + '">' + (ending ? 'Sắp hết hạn' : 'Đang hoạt động') + '</span></div>' +
+        '<div class="space-member-days"><strong>Còn ' + CZ.num(member.left) + ' ngày</strong><span>Đến ' + memberDate(member.until) + '</span></div>' +
+        '<div class="space-member-bar" role="progressbar" aria-label="Số ngày Hội viên còn lại" aria-valuemin="0" aria-valuemax="30" aria-valuenow="' + Math.min(30, member.left) + '"><i style="width:' + pct + '%"></i></div>' +
+        (ending ? '<p class="space-member-warn">Gói của bạn sắp hết hạn. Gia hạn sớm sẽ được cộng dồn thẳng vào số ngày còn lại.</p>' : '') +
+        '<ul class="space-member-perks">' +
+        '<li>Đọc trọn toàn bộ chương VIP &amp; ngoại truyện</li>' +
+        '<li>Huy hiệu Hội viên hiển thị cạnh tên hồ sơ</li>' +
+        '<li>Gia hạn cộng dồn ngày, không tự động trừ tiền</li>' +
+        '</ul>' +
+        '<div class="space-member-actions"><button type="button" class="btn pri" data-member-renew>Gia hạn gói</button><a class="btn ghost" href="#edit-profile">Hồ sơ của tôi</a></div>' +
+        '</section>';
+    }
+    var plan = MEMBER_PLANS.find(function (x) { return x.months === memberMonths; }) || MEMBER_PLANS[1];
+    return '<section class="space-panel space-member-card">' +
+      '<h3>Đăng ký Hội viên</h3>' +
+      '<p class="space-member-intro">Mở khóa toàn bộ chương VIP &amp; ngoại truyện trên thư viện. Thanh toán một lần qua VietQR, kích hoạt tự động.</p>' +
+      '<div class="space-plan-list" role="radiogroup" aria-label="Chọn gói Hội viên">' +
+      MEMBER_PLANS.map(function (x) {
+        var on = x.months === memberMonths;
+        return '<button type="button" class="space-plan' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" data-plan-months="' + x.months + '">' +
+          '<span class="space-plan-copy"><span class="space-plan-name"><b>' + x.months + ' tháng</b>' + (x.tag ? '<i>' + x.tag + '</i>' : '') + '</span><small>' + x.note + '</small></span>' +
+          '<span class="space-plan-price">' + x.price + '</span></button>';
+      }).join('') +
+      '</div>' +
+      '<button type="button" class="btn pri space-member-checkout" data-member-checkout>Tạo mã VietQR · ' + plan.price + '</button>' +
+      '<p class="space-member-fine">Thanh toán một lần · không tự động gia hạn.</p>' +
+      '</section>';
+  }
+  function memberBadgeCard() {
+    var on = member.active && badgeOn();
+    var shown = displayProfile();
+    return '<section class="space-panel space-member-side-card">' +
+      '<div class="space-member-toggle">' +
+      '<div class="space-member-toggle-copy"><b>Huy hiệu Hội viên</b><p>' + (member.active ? 'Hiển thị dấu Hội viên cạnh tên trên hồ sơ công khai.' : 'Tự động mở khóa khi tài khoản kích hoạt Hội viên.') + '</p></div>' +
+      '<button type="button" role="switch" aria-checked="' + on + '" aria-label="Hiển thị huy hiệu Hội viên" class="space-switch' + (on ? ' on' : '') + '"' + (member.active && member.known ? '' : ' disabled') + ' data-badge-switch><span class="space-switch-thumb" aria-hidden="true"></span></button>' +
+      '</div>' +
+      '<div class="space-badge-preview">' +
+      '<span class="space-avatar space-badge-ava">' + portrait(shown) + '</span>' +
+      '<span class="space-badge-name">' + esc(shown.name === 'My Space' ? 'Bạn đọc' : shown.name) + '</span>' +
+      (on ? memberPillHtml() : '<span class="space-badge-note">' + (member.active ? '(Đang ẩn)' : '(Chưa mở khóa)') + '</span>') +
+      '<span class="space-badge-cap">Xem trước</span>' +
+      '</div>' +
+      '</section>';
+  }
+  function memberOrdersCard() {
+    var body;
+    if (memberOrdersState === 'loading' || memberOrdersState === 'idle') body = '<p class="space-member-loading">Đang tải lịch sử…</p>';
+    else if (memberOrdersState === 'err') body = '<p class="space-member-loading">Không tải được lịch sử thanh toán. <button type="button" class="space-link" data-orders-retry>Thử lại</button></p>';
+    else if (!memberOrders.length) body = '<p class="space-member-loading">Chưa có giao dịch nào.</p>';
+    else {
+      body = '<div class="space-order-list">' + memberOrders.slice(0, 6).map(function (o) {
+        var st = memberOrderStatus(o.status);
+        return '<div class="space-order"><div class="space-order-main"><b>' + esc(memberPlanLabel(o.durationDays)) + ' · VietQR</b>' +
+          '<small>' + memberDate(o.createdAt) + ' · Mã ' + esc(String(o.referenceCode || '—')) + '</small></div>' +
+          '<div class="space-order-tail"><b>' + memberVnd(o.amount) + '</b><small class="is-' + st[1] + '">' + st[0] + '</small></div></div>';
+      }).join('') + '</div>';
+    }
+    var count = memberOrdersState === 'ok' ? CZ.num(memberOrders.length) + ' giao dịch' : '';
+    return '<section class="space-panel space-member-side-card"><div class="space-member-side-head"><b>Lịch sử thanh toán</b><span>' + count + '</span></div>' + body + '</section>';
+  }
+  function memberAdminCard() {
+    if (!user() || !user().admin) return '';
+    return '<section class="space-panel space-member-side-card space-member-admin">' +
+      '<div class="space-member-side-head"><b>Cấp Hội viên thủ công</b><span class="space-admin-chip">Admin</span></div>' +
+      '<form data-admin-grant>' +
+      '<div class="space-admin-grid">' +
+      '<div><label class="fl" for="memberAdminUid">UID người dùng</label><input class="inp" id="memberAdminUid" name="uid" required autocomplete="off" placeholder="UID người dùng"></div>' +
+      '<div><label class="fl" for="memberAdminDays">Số ngày</label><input class="inp" id="memberAdminDays" name="days" type="number" min="1" max="3650" value="30" required></div>' +
+      '</div>' +
+      '<div class="space-admin-row">' +
+      '<div class="space-admin-quick">' + [30, 90, 180].map(function (d) { return '<button type="button" class="space-chip" data-admin-days="' + d + '">' + d + ' ngày</button>'; }).join('') + '</div>' +
+      '<button class="btn pri sm" type="submit">Cấp Hội viên</button>' +
+      '</div>' +
+      '<output aria-live="polite"></output>' +
+      '</form></section>';
+  }
+  function toggleBadge() {
+    if (!member.active) { if (CZ.toast) CZ.toast('Đăng ký Hội viên để mở khóa huy hiệu.'); return; }
+    if (!space || memberBadgeBusy || busy) return;
+    var next = !badgeOn();
+    memberBadgeBusy = true;
+    var p = space.profile || {};
+    mutate({ profile: { name: String(p.name || '').trim() || 'Bạn đọc', bio: String(p.bio || ''), avatar: String(p.avatar || ''), avatarOff: !!p.avatarOff, badgeVisible: next } })
+      .then(function () {
+        storeBadgePref(next);
+        if (CZ.toast) CZ.toast(next ? 'Đã bật huy hiệu Hội viên trên hồ sơ.' : 'Đã ẩn huy hiệu trên hồ sơ.', 'ok');
+      })
+      .catch(function (e) { if (CZ.toast) CZ.toast((e && e.message) || 'Chưa lưu được lựa chọn.'); })
+      .then(function () { memberBadgeBusy = false; paintMemberSurfaces(); });
+  }
+  function paintMembership() {
+    var view = $('#membershipView'), notice = $('#memberGuestNotice');
+    if (!view) return;
+    var u = user();
+    if (notice) notice.hidden = !!u || authState() === 'checking';
+    if (!u) { view.hidden = true; view.innerHTML = ''; return; }
+    view.hidden = false;
+    /* lịch sử đơn nạp lười: chỉ gọi khi tab đã có người dùng và trạng thái đã rõ */
+    if (memberOrdersState === 'idle' && member.known && !member.failed) loadOrders();
+    view.innerHTML = '<div class="space-member-main">' + memberLeftCard() + '</div>' +
+      '<div class="space-member-aside">' + memberBadgeCard() + memberOrdersCard() + memberAdminCard() + '</div>';
+    view.querySelectorAll('[data-plan-months]').forEach(function (b) {
+      b.onclick = function () { memberMonths = Number(b.dataset.planMonths) || 3; paintMembership(); };
+    });
+    var checkout = view.querySelector('[data-member-checkout]');
+    if (checkout) checkout.onclick = function () { openMembership({ startCheckout: true }); };
+    var renew = view.querySelector('[data-member-renew]');
+    if (renew) renew.onclick = function () { openMembership(); };
+    var retry = view.querySelector('[data-member-retry]');
+    if (retry) retry.onclick = function () { refreshMembership(); };
+    var ordersRetry = view.querySelector('[data-orders-retry]');
+    if (ordersRetry) ordersRetry.onclick = function () { loadOrders(true); };
+    var badgeSwitch = view.querySelector('[data-badge-switch]');
+    if (badgeSwitch) badgeSwitch.onclick = function () { toggleBadge(); };
+    var adminForm = view.querySelector('[data-admin-grant]');
+    if (adminForm) {
+      adminForm.querySelectorAll('[data-admin-days]').forEach(function (b) {
+        b.onclick = function () { adminForm.elements.days.value = b.dataset.adminDays; };
+      });
+      adminForm.onsubmit = function (e) {
+        e.preventDefault();
+        var out = adminForm.querySelector('output');
+        var uid = adminForm.elements.uid.value.trim();
+        var days = Math.max(1, parseInt(adminForm.elements.days.value, 10) || 30);
+        fetch(CZ.API + '/api/membership/admin/grant', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + memberToken() },
+          body: JSON.stringify({ uid: uid, durationDays: days })
+        }).then(async function (r) {
+          var x = await r.json();
+          if (!r.ok) throw Error(x.error || 'Không cấp được');
+          out.textContent = 'Đã cấp tới ' + memberDate(x.until) + ' cho ' + uid;
+        }).catch(function (err) { out.textContent = err.message; });
+      };
+    }
+  }
+
   function bookGrid(slugs, editable) {
     var books = slugs.map(function (s) { return CZ.findLib(s); }).filter(Boolean);
     if (!books.length) return '<p class="empty">Chưa có truyện trong tủ này.</p>';
@@ -234,7 +533,7 @@
       (s.total ? '' : '<p class="empty">Chưa có số liệu — mở một chương và đọc tới cuối để bắt đầu đếm.</p>');
   }
   function tab(focusPanel) {
-    var key = location.hash.slice(1), keys = ['shelves', 'history', 'stats', 'edit-profile'];
+    var key = location.hash.slice(1), keys = ['shelves', 'history', 'stats', 'membership', 'edit-profile'];
     if (!keys.includes(key)) key = 'shelves';
     keys.forEach(function (k) {
       var panel = $('#space-' + k), active = k === key;
@@ -342,6 +641,8 @@
     if (loginBtn) loginBtn.hidden = !!u;
     var shelfNotice = $('#shelfGuestNotice');
     if (shelfNotice) shelfNotice.hidden = !!u || st === 'checking';
+    var memberNotice = $('#memberGuestNotice');
+    if (memberNotice) memberNotice.hidden = !!u || st === 'checking';
     var openBtn = $('#openNewShelf');
     if (openBtn) openBtn.hidden = !u;
   }
@@ -388,6 +689,7 @@
     var u = user(), key = (u && u.uid) || '';
     if (!force && !loadFailed && key === identity) { heroFromAccount(); paintSession(); return; }
     identity = key; var ticket = ++epoch;
+    refreshMembership();
     releaseAvatarSource(); space = null; selectedShelf = ''; avatar = ''; avatarOff = false;
     $('#shelfList').innerHTML = ''; $('#shelfContent').innerHTML = '';
     $('#profileFields').disabled = true;
@@ -619,6 +921,8 @@
         setMessage($('#profileMessage'), err.message || 'Không đọc được ảnh này.', 'err');
       } finally { avatarBusy = false; }
     }
+    var uploadBtn = $('#uploadAvatar');
+    if (uploadBtn) uploadBtn.onclick = function () { $('#avatarFile').click(); };
     $('#avatarFile').onchange = function () {
       var file = this.files && this.files[0];
       takeAvatarFile(file);
@@ -725,6 +1029,14 @@
     };
     var profileLogin = $('#profileLogin');
     if (profileLogin) profileLogin.onclick = async function () { profileLogin.disabled = true; try { await CZ_AUTH.login(); } catch (e) {} finally { profileLogin.disabled = false; } };
+    var memberLogin = $('#memberLogin');
+    if (memberLogin) memberLogin.onclick = async function () { memberLogin.disabled = true; try { await CZ_AUTH.login(); } catch (e) {} finally { memberLogin.disabled = false; } };
+    /* Thanh toán xong ở modal VietQR (bất kỳ nơi mở): cập nhật ngay cả ba mặt
+       hero / header / tab Hội viên, khỏi chờ tải lại trang. */
+    document.addEventListener('cz:membership-updated', function (e) {
+      applyMembership(e.detail || {});
+      loadOrders(true);
+    });
     var localShelfEl = $('#localShelf');
     if (localShelfEl) localShelfEl.onclick = function (e) {
       var b = e.target.closest('[data-remove-local]');

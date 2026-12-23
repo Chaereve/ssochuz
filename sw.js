@@ -123,7 +123,11 @@
    cz.css. Đổi ?v=: cz-home f2→f3, cz.css + cz-reader.css c6→c7 (bằng nhau);
    CZ_SW_VER a8→a9. */
 /* 15/12/2026: Firebase Auth/Firestore + phiên Worker, cập nhật shell và cz-auth.js?v=20261215fb1. */
-var CZ_SW_VER = '20261219a82';
+/* 23/12/2026: làm lại My Space theo bản mẫu mới — thêm tab 04 Hội viên (thẻ hạn
+   dùng, chọn gói, công tắc huy hiệu, lịch sử thanh toán, khu Admin) ngay trong
+   trang, hero gọn lại với con dấu Hội viên cạnh tên. Đổi ?v=: cz-space.js
+   20261215n→20261223m1; CZ_SW_VER a82→a83. */
+var CZ_SW_VER = '20261223a83';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -149,7 +153,7 @@ var PRECACHE = [
   '/the-loai/',
   '/my-space',
   '/profile',
-  '/cz-space.js?v=20261215n',
+  '/cz-space.js?v=20261223m1',
   '/assets/brand/momo-logo.webp',
   '/cz.css?v=20261219r1',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm

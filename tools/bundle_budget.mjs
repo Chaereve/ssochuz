@@ -28,7 +28,12 @@ export const BUNDLE_BUDGETS = {
      4 kB chỉ vẽ một lưới thẻ người; nay 10,6 kB vì phần lọc/định tuyến/địa chỉ.
      Vẫn là tệp CHỈ trang thể loại nạp — trần 12 kB giữ đúng vai đó. */
   'cz-genres.js':    { warnKb: 10.6, maxKb: 12 },
-  'cz-space.js':     { warnKb: 34,  maxKb: 42 },
+  /* 23/12/2026: làm lại My Space theo bản mẫu mới — tab 04 Hội viên chuyển từ
+     panel nhỏ trong hero thành trang đầy đủ (thẻ hạn dùng, chọn gói, công tắc
+     huy hiệu ghi profile.badgeVisible, lịch sử thanh toán /orders, khu Admin).
+     32.7 kB → 42.0 kB vì toàn bộ markup tab nằm trong chuỗi JS; trần 46 kB cho
+     biên sửa lỗi, KHÔNG phải chỗ nhét thêm khối mới — khối sau tách tệp riêng. */
+  'cz-space.js':     { warnKb: 42.5, maxKb: 46 },
   /* 1.19.0 — bộ tương tác reaction sticker. Vòng quay (cz-dice) gỡ khỏi
      site 15/12/2026 nên không còn trần riêng cho tệp đó. */
   /* 2026-10-29 — hero banner dùng chung (src/cz-hero.js). Chỉ trang chủ nạp,
