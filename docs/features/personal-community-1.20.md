@@ -61,7 +61,7 @@ Migration: `community-worker/migrations/0001_community.sql`. Binding `CZ_DB` và
 - `community_bricks`: UNIQUE `(story_id, user_id, day_utc)`, sticker cố định `sso-brick`.
 - `community_brick_totals`: một aggregate/story; trigger insert/delete giữ tổng không âm.
 - Request dùng `prepare(...).bind(...)`; endpoint chỉ SELECT aggregate/by-current-user, không scan toàn action history và không dùng KV làm source of truth.
-- Request body/query **không nhận user ID**. Community Worker đọc claim `sub`, gửi nguyên access token qua service binding tới `GET /api/auth/me` của CMS hiện có (CMS kiểm chữ ký, audience, expiry, issuer), rồi chỉ chấp nhận khi UID CMS xác nhận trùng `sub`. D1 ghi UID đã xác minh; JWT session riêng của Worker không có claim `sub` nên không được chấp nhận.
+- Request body/query **không nhận user ID**. Community Worker gửi Bearer phiên qua service binding tới `GET /api/auth/me` của CMS hiện có; chỉ dùng UID CMS đã xác minh. API chấp nhận nguồn phiên CMS/Firebase/Google/Supabase hiện được CMS xác minh; D1 luôn gắn hàng vào UID phía server. Không decode JWT ở client để tự quyết định quyền.
 
 ## 4. Worker endpoints
 

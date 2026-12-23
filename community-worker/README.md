@@ -1,12 +1,12 @@
 # Ssochuz Community Worker
 
-Worker độc lập cho chapter reactions, hộp góp gạch ảo và (giai đoạn chuẩn bị) API follows/reading progress trên D1. Không sửa/không dùng `worker/wrangler.toml`; tệp đó tiếp tục là cấu hình của CMS production hiện có `chuseoz-cms`. Personal API hiện mới được kiểm thử local; web production chưa chuyển sang gọi API này.
+Worker độc lập cho chapter reactions, hộp góp gạch ảo và API follows/reading progress trên D1. Không sửa/không dùng `worker/wrangler.toml`; tệp đó tiếp tục là cấu hình của CMS production hiện có `chuseoz-cms`. Schema và backfill D1 đã được chủ dự án chạy thành công; frontend đang được chuẩn bị chuyển sang Personal API qua một thay đổi riêng, chưa deploy/cutover runtime.
 
 - Wrangler config: `community-worker/wrangler.toml`
 - Entry point: `community-worker/index.js`
 - Worker name: `ssochuz-community`
 - D1 migrations: `community-worker/migrations/0001_community.sql` (community actions), `0002_personal_library.sql` (follows/progress).
-- D1 binding: `CZ_DB`; database ID đã được điền từ chủ dự án, nhưng chưa xác minh từ Cloudflare và chưa áp migrations remote.
+- D1 binding: `CZ_DB`; database ID do chủ dự án cung cấp. Chủ dự án xác nhận workflow schema apply và data apply chạy thành công; dry-run sau backfill báo 0 hàng cần sao chép, 13/13 follows và 528/528 progress đã current/newer, 0 hàng lỗi.
 - Service binding `CMS` trỏ tới `chuseoz-cms` để xác minh access token/Worker session qua `/api/auth/me` và kiểm tra registry/TOC public. CMS trả UID đã xác minh; Community Worker không lấy UID từ request body.
 - Web hiện vẫn gọi luồng legacy cho dữ liệu cá nhân; endpoint D1 chưa được bật làm nguồn đọc/ghi production.
 
@@ -33,10 +33,10 @@ Health cần có `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`. 
 ### Personal API (đã có code, chưa cutover)
 
 - `GET /api/personal` trả follows và progress của UID do CMS xác minh.
-- `PUT /api/personal` nhận `{ follows: [...], progress: [...], deleteFollows: [slug...], deleteProgress: [slug...] }`, tối đa 100 thao tác tổng mỗi request; không nhận UID làm định danh và bỏ qua thuộc tính `userId` nếu client gửi.
+- `PUT /api/personal` nhận `{ follows: [...], progress: [...], deleteFollows: [slug...], deleteProgress: [slug...] }`, tối đa 100 thao tác tổng mỗi request; không nhận UID làm định danh và bỏ qua thuộc tính `userId` nếu client gửi. CORS cho phép `GET`, `PUT`, `OPTIONS` (cùng các phương thức community hiện hữu).
 - Follows/progress dùng khóa `(verified user_id, story_id)`. Xóa dùng tombstone để backfill cũ không tự làm sống lại; chỉ bản ghi mới hơn tombstone mới kích hoạt lại. Progress chỉ upsert khi `updated_at` mới hơn hàng hiện tại; timestamp bất thường ở tương lai bị thay bằng fallback an toàn.
 - Mọi API cần token hợp lệ mà CMS `/api/auth/me` xác nhận. CMS response có `authSource`/`authenticated`; Worker không tự xác thực JWT bằng cách chỉ decode payload.
-- Migration SQL 0002 và API chưa được áp dụng/deploy. Frontend vẫn chưa dùng endpoint này; chưa có dữ liệu nào bị chuyển.
+- Migration SQL 0002 và backfill đã được chủ dự án áp dụng thành công. Runtime frontend chưa được chuyển; các thay đổi đang chuẩn bị sẽ chỉ đọc/ghi D1 khi xác thực Firebase, giữ nguyên luồng xác thực và dữ liệu Supabase/Firestore cũ.
 - Backfill Supabase → D1 có công cụ chỉ đọc mặc định `tools/migrate_supabase_personal_to_d1.mjs`; workflow `D1 personal data dry-run` đọc cả Supabase lẫn D1 và chỉ in số lượng (chạy được sau khi có schema 0002). Các workflow D1 dùng secret riêng `CLOUDFLARE_D1_API_TOKEN` (quyền Account D1 Read + Edit); giữ nguyên `CLOUDFLARE_API_TOKEN` đang dùng để deploy Worker. Workflow `D1 personal schema apply` chỉ tạo bảng/index rỗng và yêu cầu nhập chính xác `APPLY D1 PERSONAL SCHEMA`. Workflow dữ liệu riêng yêu cầu `APPLY D1 PERSONAL DATA`, áp migration append-only rồi UPSERT hàng mới hơn và xác minh lại; Supabase không bị xóa/sửa.
 - Apply workflow là cổng kỹ thuật có xác nhận thủ công, không tự chạy từ PR/CI. Chỉ chủ dự án chạy sau khi xem dry-run; không cần đưa secrets vào chat.
 

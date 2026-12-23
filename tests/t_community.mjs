@@ -247,6 +247,11 @@ const preflight = await worker.fetch(new Request('https://community.test/api/com
 check(preflight.status === 204 && preflight.headers.get('access-control-allow-origin') === 'https://web.test' &&
   preflight.headers.get('access-control-allow-credentials') === null,
   'community Worker preflight allows configured origin without credentials');
+const personalPreflight = await worker.fetch(new Request('https://community.test/api/personal', {
+  method: 'OPTIONS', headers: { origin: 'https://web.test', 'access-control-request-method': 'PUT', 'access-control-request-headers': 'authorization,content-type' },
+}), env, ctx);
+check(personalPreflight.status === 204 && /\bPUT\b/.test(personalPreflight.headers.get('access-control-allow-methods') || ''),
+  'CORS preflight permits authenticated D1 personal PUT');
 const userA = jwt('supabase-user-a');
 const userB = jwt('supabase-user-b');
 const storyId = 'test-story';
