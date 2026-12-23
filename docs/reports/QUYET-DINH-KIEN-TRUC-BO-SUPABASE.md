@@ -20,7 +20,7 @@ Mục tiêu vận hành là chỉ còn Cloudflare cho host/backend và Firebase 
 - `cz-config.js` hiện đặt `CZ_AUTH_PROVIDER = 'supabase'`; không được đổi trực tiếp trước khi xác minh migration danh tính.
 - `src/cz-personal.js` và Community Worker hiện có các luồng Supabase. Community Worker xác minh Supabase token qua service binding CMS; đây là mã đang chạy, không phải kiến trúc đích.
 - Repo có công cụ Supabase → Firebase Auth/Firestore (`tools/migrate_supabase_to_firebase.mjs`). Công cụ này **không** chuyển dữ liệu cá nhân sang D1, nên không dùng nguyên trạng như quy trình cutover cuối.
-- Chủ dự án đã cung cấp D1 database ID `6543f3ef-4ec1-4373-9115-1246cb192540`; đã điền vào `community-worker/wrangler.toml`. Chưa xác minh ID này thuộc đúng account/database, chưa đọc schema/health production và chưa áp migration remote.
+- Chủ dự án đã cung cấp D1 database ID `6543f3ef-4ec1-4373-9115-1246cb192540`; schema workflow và data apply đã chạy thành công. Dry-run sau backfill: 13 follows, 528 progress; 0 mục cần sao chép, 0 hàng lỗi. Runtime cutover chưa deploy.
 - Kết nối Supabase của Arena đang hiển thị project `Chaereve Request Board`, không khớp project Ssochuz trong cấu hình repo; không dùng project này để đọc/ghi dữ liệu Ssochuz.
 - KV writes đã vượt mốc Free trong một báo cáo cũ. Chưa có baseline sau deploy mới; không dùng số cũ để suy ra mức dùng hiện tại hoặc tự thay đổi gói.
 
@@ -45,10 +45,10 @@ Mục tiêu vận hành là chỉ còn Cloudflare cho host/backend và Firebase 
 ### 3. Chuyển dữ liệu và đối chiếu
 
 - Giữ ánh xạ UID ổn định giữa Supabase Auth cũ và Firebase Auth. Nếu Firebase UID khác Supabase UID, migration phải có bảng ánh xạ được kiểm chứng; không đổi chủ sở hữu membership, comments hoặc dữ liệu hiện hữu.
-- Backfill follows/progress idempotent từ nguồn đã xác minh sang D1; không xóa nguồn.
-- So sánh số hàng, UID, slug và timestamp; kiểm tra tài khoản thiếu/trùng. Không ghi thông tin nhận dạng vào log.
-- Chạy dual-write/đối chiếu có cờ nếu phù hợp, rồi canary với tài khoản được chọn; thử theo dõi/bỏ theo dõi, cập nhật tiến độ, nhiều thiết bị, đăng xuất/đăng nhập và rollback.
-- Firestore/Supabase giữ làm bản đối chiếu/rollback tới khi chủ dự án xác nhận điều kiện cutover đạt.
+- Backfill follows/progress idempotent từ Supabase đã cấu hình sang D1; workflow xác nhận hoàn tất, không xóa nguồn.
+- Dry-run sau apply xác nhận 13/13 follows và 528/528 progress hiện có hoặc mới hơn trong D1; 0 hàng lỗi.
+- Runtime canary và xác minh theo tài khoản, nhiều thiết bị, đăng xuất/đăng nhập, rollback vẫn cần thực hiện trước khi tắt đường dữ liệu cũ.
+- Firestore/Supabase giữ nguyên làm bản đối chiếu/rollback; không thu hồi hay xóa dữ liệu trong nhánh cutover.
 
 ### 4. Cutover và gỡ Supabase
 
@@ -57,15 +57,12 @@ Mục tiêu vận hành là chỉ còn Cloudflare cho host/backend và Firebase 
 - Gỡ Supabase khỏi runtime, CSP, cấu hình và secrets chỉ sau khi không còn request phụ thuộc; kiểm tra bằng grep/test/build và telemetry sau deploy.
 - Supabase project/dữ liệu giữ nguyên trong thời hạn rollback đã thống nhất. Xóa project, thu hồi dữ liệu hoặc tắt dịch vụ có tính phá hủy là quyết định riêng, không tự thực hiện.
 
-## Điều kiện chặn hiện tại
+## Trạng thái cutover hiện tại
 
-Chưa đủ cơ sở để chạy migration live hoặc bật Firebase làm provider mặc định:
-
-1. Repo chưa xác nhận D1 production ID/binding.
-2. Chưa có dry-run đã xác minh từ đúng project Ssochuz.
-3. Migration hiện có đích Firestore, không phải D1; cần thiết kế/backfill D1 tương ứng trước cutover.
-4. Chưa đối chiếu UID Firebase với UID đang gắn vào membership/comments và tài khoản cũ.
-5. GitHub Actions Secrets API từ môi trường hiện tại trả 403; không thể xác nhận secrets hoặc chạy preflight thông qua Actions bằng phiên này. Đã thêm workflow D1 dry-run đọc-only và apply riêng có chuỗi xác nhận; chưa chạy workflow nào.
+- D1 schema, data apply và dry-run hậu kiểm đã thành công theo xác nhận chủ dự án.
+- Nhánh chuẩn bị này đổi đường dữ liệu cá nhân khi dùng Firebase Auth sang Community Worker `/api/personal` (D1), giữ UID xác minh phía server; Supabase/Firestore/KV legacy không bị xóa.
+- Chưa deploy hoặc bật thay đổi runtime production. Cần review PR, deploy Worker có CORS PUT, deploy frontend, rồi canary đọc/ghi theo tài khoản và kiểm tra rollback trước khi đổi mặc định rộng rãi.
+- Không tắt Supabase, không thu hồi secrets, không xóa dữ liệu cho tới khi có xác nhận riêng sau chu kỳ đối chiếu/rollback.
 
 Không yêu cầu chủ dự án gửi token, mật khẩu, service-account key hay secret qua chat. Cấu hình bí mật chỉ được thực hiện trực tiếp trong GitHub/Cloudflare/Firebase Console theo hướng dẫn an toàn.
 

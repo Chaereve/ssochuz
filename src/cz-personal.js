@@ -1,11 +1,10 @@
 /* ============================================================================
    ssochuz · dữ liệu cá nhân: theo dõi + tiến độ đọc (v1)
    ----------------------------------------------------------------------------
-   Nguồn thật khi đăng nhập: Supabase Auth/Postgres + RLS.
-   Khách: localStorage versioned. Khi đăng nhập, merge guest/cache → server chỉ
-   nếu timestamp/tiến độ cục bộ mới hơn; khi logout không trộn dữ liệu user vào
-   kho guest dùng chung. Không dùng service_role, Worker, D1 hay KV cho dữ liệu
-   cá nhân. Worker chỉ được gọi cho mục lục công khai và community actions.
+   Nguồn thật khi đăng nhập: D1 qua Community Worker; Firebase giữ xác thực Google.
+   Khách: localStorage versioned. Khi đăng nhập, merge guest/cache → D1 chỉ nếu
+   timestamp/tiến độ cục bộ mới hơn; khi logout không trộn dữ liệu user vào kho
+   guest dùng chung. Supabase chỉ còn là nguồn cũ trong giai đoạn chuyển tiếp.
    ========================================================================== */
 (function (w) {
   'use strict';
@@ -256,19 +255,44 @@
       return client;
     });
   }
+  function d1PersonalRequest(uid, method, body) {
+    return firebaseSession(uid).then(function () {
+      var base = CZ.COMMUNITY_API || CZ.API;
+      var token = AUTH.token && AUTH.token();
+      if (!base) throw new Error('Chưa kết nối Community Worker để đồng bộ dữ liệu cá nhân.');
+      if (!token) throw new Error('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
+      var headers = { authorization: 'Bearer ' + token, accept: 'application/json' };
+      var options = { method: method, headers: headers, cache: 'no-store' };
+      if (body) {
+        headers['content-type'] = 'application/json';
+        options.body = JSON.stringify(body);
+      }
+      return w.fetch(base + '/api/personal', options).then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (data) {
+          if (!response.ok || !data || data.ok === false) throw apiError(response, data);
+          return data;
+        });
+      });
+    });
+  }
   function firebaseRows(uid, kind) {
-    return firebaseSession(uid).then(function (client) { return client.listPersonal(client.db, uid, kind); });
+    return d1PersonalRequest(uid, 'GET').then(function (data) {
+      return Array.isArray(data[kind]) ? data[kind] : [];
+    });
   }
   function firebasePut(uid, kind, row) {
     var id = validSlug(row && (row.storyId || row.story_id));
     if (!id) return Promise.reject(new Error('Dữ liệu cá nhân không hợp lệ.'));
-    return firebaseSession(uid).then(function (client) {
-      var value = Object.assign({}, row); delete value._docId;
-      return client.putPersonal(client.db, uid, kind, id, value);
-    });
+    var body = { follows: [], progress: [] };
+    body[kind === 'follows' ? 'follows' : 'progress'].push(row);
+    return d1PersonalRequest(uid, 'PUT', body);
   }
   function firebaseDelete(uid, kind, id) {
-    return firebaseSession(uid).then(function (client) { return client.removePersonal(client.db, uid, kind, id); });
+    var slug = validSlug(id);
+    if (!slug) return Promise.reject(new Error('Truyện không hợp lệ.'));
+    var body = { deleteFollows: [], deleteProgress: [] };
+    body[kind === 'follows' ? 'deleteFollows' : 'deleteProgress'].push(slug);
+    return d1PersonalRequest(uid, 'PUT', body);
   }
   function serverProgress(rows) {
     var out = Object.create(null);
@@ -325,10 +349,10 @@
     });
   }
   function hydrateFirebase(uid, gen) {
-    /* During migration, Worker KV is the bridge for rows already copied from
-       Supabase. Read it without deleting the source, then copy newer/missing
-       rows into Firestore. A missing KV record is normal for a new account. */
-    var legacy = kvRequest('/api/personal').catch(function () { return { follows: {}, progress: {} }; });
+    /* Firebase Auth supplies the verified UID/session; personal rows live in
+       D1 via the Community Worker. Keep reading the legacy KV bridge during
+       rollout and import only newer/missing rows. Never delete the KV/source. */
+    var legacy = legacyKVRequest('/api/personal').catch(function () { return { follows: {}, progress: {} }; });
     return Promise.all([firebaseRows(uid, 'follows'), firebaseRows(uid, 'progress'), legacy]).then(function (rows) {
       var follows = serverFollows(rows[0]), progress = serverProgress(rows[1]);
       var guest = guestData(), cached = readUserCache(uid), addFollows = [], writeProgress = [];
@@ -810,6 +834,18 @@
     var opt = { method: body ? 'POST' : 'GET', headers: headers, cache: 'no-store' };
     if (body) opt.body = JSON.stringify(body);
     return w.fetch(base + path, opt).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        if (!response.ok || !data || data.ok === false) throw apiError(response, data);
+        return data;
+      });
+    });
+  }
+  function legacyKVRequest(path) {
+    if (!CZ.API) return Promise.reject(new Error('Chưa cấu hình Worker legacy'));
+    var token = (AUTH.token && AUTH.token()) || '';
+    var headers = { accept: 'application/json' };
+    if (token) headers.authorization = 'Bearer ' + token;
+    return w.fetch(CZ.API + path, { method: 'GET', headers: headers, cache: 'no-store' }).then(function (response) {
       return response.json().catch(function () { return {}; }).then(function (data) {
         if (!response.ok || !data || data.ok === false) throw apiError(response, data);
         return data;

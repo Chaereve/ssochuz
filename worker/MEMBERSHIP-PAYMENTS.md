@@ -24,7 +24,9 @@ Cấu hình header xác thực gửi cùng secret trên theo một trong hai d�
 - `Authorization: Apikey <VIETQR_WEBHOOK_SECRET>`
 - `x-webhook-secret: <VIETQR_WEBHOOK_SECRET>`
 
-Webhook cần gửi mã giao dịch, số tiền, loại giao dịch và nội dung chuyển khoản (SePay payload `id`, `transferAmount`, `transferType`, `content`). Worker chỉ cộng Hội viên khi mã `SSO......` khớp đơn và số tiền đủ; giao dịch ra, thiếu tiền, trùng mã sẽ không kích hoạt.
+Webhook cần gửi mã giao dịch, số tiền, loại giao dịch và nội dung chuyển khoản (SePay payload `id`, `transferAmount`, `transferType`, `content`). Worker chỉ xử lý giao dịch vào có `transferType: in` (hoặc `incoming`), mã tham chiếu đúng alphabet/ranh giới và số tiền nguyên hợp lệ đủ với đơn. Giao dịch ra, không rõ chiều, thiếu tiền, mã đơn không khớp, payload quá lớn hoặc mã giao dịch đã dùng sẽ không kích hoạt. Thanh toán lặp cùng đơn là idempotent, không cộng thêm ngày lần hai.
+
+Màn hình checkout hiển thị chủ tài khoản (nếu đã cấu hình), số tiền, số tài khoản và nội dung chuyển khoản; bộ đếm 10 phút chỉ là thời gian chờ dự kiến, không làm dừng kiểm tra SePay khi người dùng còn mở màn hình. Worker vẫn đối soát trạng thái đơn ở Durable Object, không tin trạng thái từ trình duyệt.
 
 ## Kiểm tra sau khi cấu hình
 

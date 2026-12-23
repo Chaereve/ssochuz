@@ -13,7 +13,7 @@ function corsHeaders(req, env) {
   const origin = String(req.headers.get('origin') || '');
   const allowed = String((env && env.ALLOW_ORIGIN) || '').split(',').map((value) => value.trim()).filter(Boolean);
   const headers = {
-    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    'access-control-allow-methods': 'GET, POST, PUT, OPTIONS',
     'access-control-allow-headers': 'Content-Type, Authorization',
     'access-control-max-age': '86400',
     'vary': 'Origin',

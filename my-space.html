@@ -4,7 +4,7 @@
 <meta name="description" content="Không gian đọc và hồ sơ bạn đọc trên ssochuz library.">
 <meta name="robots" content="noindex">
 <title>My Space · ssochuz library</title>
-<link rel="icon" href="/ssochuz.png"><link rel="stylesheet" href="/cz.css?v=20261219r1"><link rel="stylesheet" href="/cz-space.css?v=20261220-myspace-r2">
+<link rel="icon" href="/ssochuz.png"><link rel="stylesheet" href="/cz.css?v=20261219r1"><link rel="stylesheet" href="/cz-space.css?v=20261223-myspace-dashboard-r2">
 </head><body data-personal-follow-only class="space-page" data-public="false">
 <header id="hdr"></header><main class="space-wrap">
 <nav class="crumb"><a href="/">Trang chủ</a><span>›</span><b>My Space</b></nav>
@@ -15,12 +15,18 @@
   <div><p class="space-kicker">BẠN ĐỌC</p><h2>Hồ sơ và tủ truyện của bạn</h2><p>Đăng nhập để hồ sơ và tủ truyện lưu theo tài khoản. Dữ liệu đã lưu trên máy này vẫn dùng được.</p></div>
   <button class="btn pri" id="spaceLogin" type="button">Đăng nhập</button>
 </section>
+<div class="space-layout">
+<aside class="space-navigation" aria-label="Điều hướng không gian cá nhân">
+  <div class="space-nav-heading"><span class="space-nav-mark" aria-hidden="true">S</span><div><b>KHÔNG GIAN</b><small>Thư viện cá nhân</small></div></div>
 <nav class="space-tabs" role="tablist" aria-label="My Space">
   <button id="tab-shelves" data-space-tab="shelves" class="on" aria-pressed="true" aria-selected="true" aria-controls="space-shelves" role="tab" type="button"><span class="space-tab-index" aria-hidden="true">01</span><span>Tủ truyện</span></button>
   <button id="tab-history" data-space-tab="history" aria-pressed="false" aria-selected="false" aria-controls="space-history" role="tab" tabindex="-1" type="button"><span class="space-tab-index" aria-hidden="true">02</span><span>Lịch sử đọc</span></button>
   <button id="tab-stats" data-space-tab="stats" aria-pressed="false" aria-selected="false" aria-controls="space-stats" role="tab" tabindex="-1" type="button"><span class="space-tab-index" aria-hidden="true">03</span><span>Thống kê</span></button>
   <button id="tab-edit-profile" data-space-tab="edit-profile" aria-pressed="false" aria-selected="false" aria-controls="space-edit-profile" role="tab" tabindex="-1" type="button"><span class="space-tab-index" aria-hidden="true">04</span><span>Hồ sơ của tôi</span></button>
 </nav>
+<div class="space-nav-footer"><span class="space-nav-status" aria-hidden="true"></span><span>Riêng tư theo tài khoản</span></div>
+</aside>
+<div class="space-content">
 <section id="space-shelves" class="space-view" role="tabpanel" aria-labelledby="tab-shelves" tabindex="-1">
   <section class="space-overview" aria-label="Tổng quan hoạt động đọc">
     <div class="space-overview-head"><div><p class="section-eyebrow">KHÔNG GIAN CỦA BẠN</p><h2>Đọc tiếp hành trình</h2></div><div class="space-overview-jumps"><a href="#history">Lịch sử <span aria-hidden="true">↗</span></a><a href="#stats">Thống kê <span aria-hidden="true">↗</span></a></div></div>
@@ -77,6 +83,8 @@
     </fieldset><p id="profileMessage" role="status"></p></form>
   </div>
 </section>
+</div>
+</div>
 <dialog id="shelfDialog" class="space-dialog" aria-labelledby="shelfFormTitle"><form id="shelfForm">
 <div class="space-dialog-head">
   <div><p class="section-eyebrow">TỦ TRUYỆN</p><h2 id="shelfFormTitle">Tạo tủ truyện</h2></div>

@@ -278,3 +278,12 @@
 .cz-payment-state{font-variant-numeric:tabular-nums}
 .cz-payment-pulse{background:var(--sp-accent)!important;box-shadow:0 0 0 3px var(--sp-accent-soft)!important}
 @media(prefers-reduced-motion:reduce){.space-page .sp-switch-thumb,.cz-member-dialog *,.cz-member-modal{transition:none!important;animation:none!important}}
+
+/* My Space membership state follows the compact dashboard card system. */
+.space-page .space-membership{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;margin-top:0;padding:13px 15px 13px 48px;border:1px solid var(--bd);border-radius:12px;background:var(--bg2);box-shadow:none}
+.space-page .space-membership:before{left:14px;top:13px;width:24px;height:24px;border-radius:8px}
+.space-page .space-membership>b{color:var(--txt);font-size:12px}
+.space-page .space-membership>span{color:var(--mut);font-size:11px}
+.space-page .space-membership>.space-renew{grid-column:2;grid-row:1/span 2;min-height:34px;border-color:var(--acc-line);border-radius:8px;background:var(--acc-soft);color:var(--acc);font-size:11px}
+.space-page .space-membership>.space-renew:hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,transparent)}
+@media(max-width:560px){.space-page .space-membership{gap:6px;padding:12px 10px 12px 42px}.space-page .space-membership:before{left:10px;top:12px}.space-page .space-membership>.space-renew{grid-column:1/-1;grid-row:auto;width:100%;margin-top:5px}}
