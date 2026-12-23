@@ -95,6 +95,22 @@
   }
   var ADJUST_HINT = 'Bấm “Di chuyển & cắt ảnh” nếu muốn căn lại khung.';
 
+  function renderMembershipDashboard(status, panel) {
+    if (!panel) return;
+    var active = !!(status && status.active), until = Number(status && status.until) || 0;
+    var days = active && until > Date.now() ? Math.max(0, Math.ceil((until - Date.now()) / 86400000)) : 0;
+    var date = until ? new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(until)) : '—';
+    var profile = displayProfile(), name = profile.name || 'My Space';
+    var avatarHtml = profile.avatar ? '<img src="' + esc(profile.avatar) + '" alt="">' : '<span aria-hidden="true">' + esc(String(name).charAt(0).toUpperCase()) + '</span>';
+    panel.innerHTML = '<div class="space-member-dashboard"><article class="space-member-status-card ' + (active ? 'is-active' : 'is-free') + '"><p class="section-eyebrow">' + (active ? 'HỘI VIÊN SSOCHUZ' : 'GÓI ĐỌC TRUYỆN') + '</p><h3>' + (active ? 'Hội viên đang hoạt động' : 'Chưa có gói Hội viên') + '</h3>' +
+      (active ? '<div class="space-member-expiry"><strong>Còn ' + days + ' ngày</strong><span>Đến ' + date + '</span></div><div class="space-member-progress"><i style="width:' + Math.max(4, Math.min(100, Math.round(days / 30 * 100))) + '%"></i></div>' : '<p>Mở khóa toàn bộ chương VIP và ngoại truyện bằng gói đọc truyện Hội viên.</p><div class="space-member-plan-row"><span>1 tháng <b>10.000đ</b></span><span>3 tháng <b>28.000đ</b></span><span>6 tháng <b>55.000đ</b></span></div>') +
+      '<ul><li>Đọc trọn chương VIP và ngoại truyện</li><li>' + (active ? 'Gia hạn cộng dồn vào hạn hiện tại' : 'Chọn gói 1, 3 hoặc 6 tháng') + '</li><li>Không tự động gia hạn</li></ul><button class="btn pri space-member-open" type="button">' + (active ? 'Tiếp tục gia hạn' : 'Tiếp tục mua') + '</button></article>' +
+      '<div class="space-member-side-stack"><article class="space-member-badge-card"><p class="section-eyebrow">HỒ SƠ CÔNG KHAI</p><h3>Huy hiệu VIP</h3><p>' + (active ? 'Huy hiệu VIP hiển thị cạnh tên khi bạn đang là Hội viên.' : 'Huy hiệu xuất hiện cạnh tên sau khi gói Hội viên được kích hoạt.') + '</p><div class="space-member-preview"><span class="space-member-preview-avatar">' + avatarHtml + '</span><strong>' + esc(name) + '</strong>' + (active ? '<span class="space-member-vip">✦ VIP</span>' : '') + '</div><a class="btn ghost" href="#edit-profile">Hồ sơ của tôi →</a></article><article class="space-member-history-card"><div class="space-member-history-head"><h3>Lịch sử thanh toán</h3><span>Giao dịch gần đây</span></div><div id="membershipOrders" role="status" aria-live="polite">Đang tải giao dịch…</div></article></div></div>';
+    panel.querySelector('.space-member-open')?.addEventListener('click', function () { import('/membership-ui.js').then(function (m) { return m.open(); }).catch(function () { if (CZ.toast) CZ.toast('Không mở được thanh toán.'); }); });
+    var token = window.CZ_AUTH && CZ_AUTH.token ? CZ_AUTH.token() : '';
+    var orders = panel.querySelector('#membershipOrders');
+    if (orders && token && CZ.API) fetch(CZ.API + '/api/membership/orders',{headers:{authorization:'Bearer '+token},cache:'no-store'}).then(function(r){if(!r.ok)throw Error();return r.json()}).then(function(data){var rows=Array.isArray(data.orders)?data.orders.slice(0,4):[];orders.innerHTML=rows.length?rows.map(function(o){var label=o.status==='paid'?'Đã thanh toán':o.status==='pending'?'Chờ thanh toán':o.status==='expired'?'Hết hạn':'Đã huỷ';return '<div class="space-member-order"><span><b>Giao dịch · '+esc(o.referenceCode||o.transferContent||'Hội viên')+'</b><small>'+esc(label)+'</small></span><strong>'+Number(o.amount||0).toLocaleString('vi-VN')+'đ</strong></div>'}).join(''):'<p class="space-member-orders-empty">Chưa có giao dịch thanh toán.</p>'}).catch(function(){orders.textContent='Chưa thể tải lịch sử giao dịch.'});
+  }
   function hero(p, owner) {
     var host = $('#spaceHero');
     if (!host) return;
@@ -116,15 +132,17 @@
       '<div class="space-intro">' +
       '<div class="space-hero-label"><span class="space-live-dot" aria-hidden="true"></span>' +
       '<p class="space-kicker">' + (owner ? 'Hồ sơ của bạn' : 'SSOCHUZ / HỒ SƠ BẠN ĐỌC') + '</p></div>' +
-      '<h1>' + esc(name) + '</h1><span class="space-member-badge" hidden aria-label="Hội viên đang hoạt động">✦ <span>HỘI VIÊN</span></span><p class="space-bio">' + esc(bio) + '</p>' +
+      '<div class="space-hero-name-line"><h1>' + esc(name) + '</h1><span class="space-member-badge" hidden aria-label="VIP đang hoạt động">✦ VIP</span></div><p class="space-bio">' + esc(bio) + '</p><div id="spaceHeroStatus" class="space-hero-status-line">' + (owner && !user() ? (authState() === 'checking' ? 'Đang kiểm tra phiên đăng nhập…' : 'Đăng nhập để đồng bộ hồ sơ và tủ truyện') : '') + '</div>' +
       '</div>' +
-      (owner && user() ? '<div class="space-hero-side"><a class="btn ghost" href="#edit-profile">Chỉnh sửa hồ sơ <span aria-hidden="true">↗</span></a></div>' : '');
+      (owner ? (user() ? '<div class="space-hero-side"><a class="btn ghost" href="#edit-profile">Chỉnh sửa hồ sơ</a><button class="btn pri space-hero-member-cta" type="button">Tiếp tục mua</button></div>' : '<div class="space-hero-side"><button class="btn pri space-hero-login" type="button">Đăng nhập</button></div>') : '');
+    var heroLogin=host.querySelector('.space-hero-login');if(heroLogin)heroLogin.onclick=function(){var login=$('#spaceLogin');if(login&&login.onclick)login.onclick();};
+    var memberCta=host.querySelector('.space-hero-member-cta');if(memberCta)memberCta.onclick=function(){import('/membership-ui.js').then(function(m){return m.open()}).catch(function(){if(CZ.toast)CZ.toast('Không mở được thanh toán.')})};
     if(owner&&user()){
       if(!document.querySelector('#czMembershipCss')){var cssLink=document.createElement('link');cssLink.id='czMembershipCss';cssLink.rel='stylesheet';cssLink.href='/membership-ui.css?v=20261223-space-dashboard-r1';document.head.appendChild(cssLink)}
-      var syncMembershipBadge=function(active){host.classList.toggle('has-membership',!!active);var heroBadge=host.querySelector('.space-member-badge');if(heroBadge)heroBadge.hidden=!active;var auth=document.querySelector('#czAuthBtn');if(auth){auth.classList.toggle('cz-member-vip',!!active);var badge=auth.querySelector('.cz-vip-label');if(active&&!badge){badge=document.createElement('small');badge.className='cz-vip-label';badge.textContent='Hội viên';badge.setAttribute('aria-label','Hội viên đang hoạt động');badge.title='Hội viên đang hoạt động';auth.appendChild(badge)}else if(!active&&badge)badge.remove()}};
-      var panel=document.createElement('div');panel.id='membership';panel.className='space-membership';panel.textContent='Đang kiểm tra trạng thái Hội viên…';host.appendChild(panel);if(!host.dataset.memberEvent){host.dataset.memberEvent='1';document.addEventListener('cz:membership-updated',function(e){var v=e.detail||{},d=v.until?new Date(v.until):null,left=d?Math.max(0,Math.ceil((d-Date.now())/86400000)):0;syncMembershipBadge(!!v.active);if(v.active)panel.innerHTML='<b>Hội viên đang hoạt động</b><span>Hạn dùng '+d.toLocaleDateString('vi-VN')+' · còn '+left+' ngày</span><button type="button" class="btn ghost space-renew">Gia hạn thêm</button>'+(left<=3?'<small>Hội viên sắp hết hạn, bạn có thể gia hạn sớm.</small>':'');panel.querySelector('.space-renew')?.addEventListener('click',function(){import('/membership-ui.js').then(m=>m.open())})})}
+      var syncMembershipBadge=function(active){host.classList.toggle('has-membership',!!active);var heroBadge=host.querySelector('.space-member-badge');if(heroBadge)heroBadge.hidden=!active;var heroCta=host.querySelector('.space-hero-member-cta');if(heroCta)heroCta.textContent=active?'Tiếp tục gia hạn':'Tiếp tục mua';var auth=document.querySelector('#czAuthBtn');if(auth){auth.classList.toggle('cz-member-vip',!!active);var badge=auth.querySelector('.cz-vip-label');if(active&&!badge){badge=document.createElement('small');badge.className='cz-vip-label';badge.textContent='Hội viên';badge.setAttribute('aria-label','Hội viên đang hoạt động');badge.title='Hội viên đang hoạt động';auth.appendChild(badge)}else if(!active&&badge)badge.remove()}};
+      var panel=$('#membershipDashboard');if(!panel){panel=document.createElement('div');panel.id='membershipDashboard';host.appendChild(panel)}panel.textContent='Đang kiểm tra trạng thái Hội viên…';if(!host.dataset.memberEvent){host.dataset.memberEvent='1';document.addEventListener('cz:membership-updated',function(e){var v=e.detail||{};syncMembershipBadge(!!v.active);renderMembershipDashboard(v,panel);var status=host.querySelector('#spaceHeroStatus');if(status)status.textContent=v.active&&v.until?'Hội viên đang hoạt động · Còn '+Math.max(0,Math.ceil((Number(v.until)-Date.now())/86400000))+' ngày (đến '+new Date(Number(v.until)).toLocaleDateString('vi-VN')+')':'Tài khoản thường'})}
       var t=window.CZ_AUTH&&CZ_AUTH.token?CZ_AUTH.token():'';
-      if(t&&CZ.API)fetch(CZ.API+'/api/membership/status',{headers:{authorization:'Bearer '+t},cache:'no-store'}).then(function(r){return r.json()}).then(function(v){var d=v.until?new Date(v.until):null,left=d?Math.max(0,Math.ceil((d-Date.now())/86400000)):0;panel.innerHTML=v.active?'<b>Hội viên đang hoạt động</b><span>Hạn dùng '+d.toLocaleDateString('vi-VN')+' · còn '+left+' ngày</span><button type="button" class="btn ghost space-renew">Gia hạn thêm</button>'+(left<=3?'<small>Hội viên sắp hết hạn, bạn có thể gia hạn sớm.</small>':''):'<b>Chưa đăng ký Hội viên</b><button type="button" class="btn pri space-renew">Đăng ký Hội viên (10k/tháng)</button>';syncMembershipBadge(!!v.active);panel.querySelector('.space-renew').onclick=function(){import('/membership-ui.js').then(m=>m.open()).catch(function(){CZ.toast('Không mở được thanh toán.')})};if(user()&&user().admin){var admin=document.createElement('form');admin.className='space-membership-admin';admin.innerHTML='<b>Cấp Hội viên thủ công</b><input name="uid" required placeholder="UID người dùng" aria-label="UID người dùng"><select name="days" aria-label="Thời hạn Hội viên"><option value="30">30 ngày</option><option value="90">90 ngày</option><option value="180">180 ngày</option></select><button type="submit">Cấp Hội viên</button><output aria-live="polite"></output>';admin.onsubmit=function(e){e.preventDefault();var out=admin.querySelector('output');fetch(CZ.API+'/api/membership/admin/grant',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({uid:admin.elements.uid.value.trim(),durationDays:Number(admin.elements.days.value)})}).then(async function(r){var x=await r.json();if(!r.ok)throw Error(x.error||'Không cấp được');out.textContent='Đã cấp tới '+new Date(x.until).toLocaleDateString('vi-VN')}).catch(function(err){out.textContent=err.message})};if(!host.querySelector('.space-membership-admin'))host.appendChild(admin)}}).catch(function(){panel.textContent='Không tải được trạng thái Hội viên.'});
+      if(t&&CZ.API)fetch(CZ.API+'/api/membership/status',{headers:{authorization:'Bearer '+t},cache:'no-store'}).then(function(r){return r.json()}).then(function(v){var d=v.until?new Date(v.until):null,left=d?Math.max(0,Math.ceil((d-Date.now())/86400000)):0;syncMembershipBadge(!!v.active);renderMembershipDashboard(v,panel);var status=host.querySelector('#spaceHeroStatus');if(status)status.textContent=v.active&&d?'Hội viên đang hoạt động · Còn '+left+' ngày (đến '+d.toLocaleDateString('vi-VN')+')':'Tài khoản thường';if(user()&&user().admin){var admin=document.createElement('form');admin.className='space-membership-admin';admin.innerHTML='<b>Cấp Hội viên thủ công</b><input name="uid" required placeholder="UID người dùng" aria-label="UID người dùng"><select name="days" aria-label="Thời hạn Hội viên"><option value="30">30 ngày</option><option value="90">90 ngày</option><option value="180">180 ngày</option></select><button type="submit">Cấp Hội viên</button><output aria-live="polite"></output>';admin.onsubmit=function(e){e.preventDefault();var out=admin.querySelector('output');fetch(CZ.API+'/api/membership/admin/grant',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+t},body:JSON.stringify({uid:admin.elements.uid.value.trim(),durationDays:Number(admin.elements.days.value)})}).then(async function(r){var x=await r.json();if(!r.ok)throw Error(x.error||'Không cấp được');out.textContent='Đã cấp tới '+new Date(x.until).toLocaleDateString('vi-VN')}).catch(function(err){out.textContent=err.message})};if(!host.querySelector('.space-membership-admin'))host.appendChild(admin)}}).catch(function(){panel.textContent='Không tải được trạng thái Hội viên.'});
     }
     if (owner) host.hidden = false;
   }
@@ -234,7 +252,7 @@
       (s.total ? '' : '<p class="empty">Chưa có số liệu — mở một chương và đọc tới cuối để bắt đầu đếm.</p>');
   }
   function tab(focusPanel) {
-    var key = location.hash.slice(1), keys = ['shelves', 'history', 'stats', 'edit-profile'];
+    var key = location.hash.slice(1), keys = ['shelves', 'history', 'stats', 'membership', 'edit-profile'];
     if (!keys.includes(key)) key = 'shelves';
     keys.forEach(function (k) {
       var panel = $('#space-' + k), active = k === key;
@@ -249,10 +267,21 @@
     document.querySelectorAll('[data-space-tab]').forEach(function (b) {
       var active = b.dataset.spaceTab === key;
       b.classList.toggle('on', active);
+      b.classList.toggle('is-active', active);
       b.removeAttribute('aria-pressed');
       b.setAttribute('aria-selected', String(active));
       b.tabIndex = active ? 0 : -1;
     });
+    if (key === 'membership' && !user() && !document.body.classList.contains('space-demo-guest')) {
+      var guestMember = $('#membershipDashboard');
+      if (guestMember) {
+        if (authState() === 'checking') guestMember.textContent = 'Đang kiểm tra phiên đăng nhập…';
+        else {
+          guestMember.innerHTML = '<article class="space-member-login"><div><p class="section-eyebrow">GÓI ĐỌC TRUYỆN</p><h3>Đăng nhập để xem Hội viên</h3><p>Xem hạn dùng, lịch sử thanh toán và quản lý gói đọc truyện sau khi đăng nhập.</p></div><div class="space-member-login-actions"><button class="btn pri" type="button">Đăng nhập</button></div></article>';
+          guestMember.querySelector('button').onclick = function () { var login = $('#spaceLogin'); if (login && login.onclick) login.onclick(); };
+        }
+      }
+    }
     if (focusPanel) { var on = $('#space-' + key); if (on && on.focus) on.focus(); }
   }
   function moveTab(step) {
@@ -291,9 +320,23 @@
         (shelf.books.length ? bookGrid(shelf.books, true) : '<div class="shelf-detail-empty"><p>Tủ này còn trống.</p><button class="btn pri sm" type="button" data-edit-shelf>Thêm truyện</button></div>') +
         '</div>'
       : '<div class="space-panel shelf-empty-panel"><span class="space-empty-mark" aria-hidden="true">✦</span><h3>Chọn một tủ để bắt đầu</h3><p class="space-note">Tạo một tủ nhỏ cho những câu chuyện bạn đang để mắt tới.</p></div>';
+    paintProfilePreview();
+  }
+  function paintProfilePreview() {
+    var nameInput = $('#profileName'), bioInput = $('#profileBio');
+    var name = nameInput && nameInput.value.trim() || 'My Space';
+    var avatarHost = $('#profilePublicAvatar'), nameHost = $('#profilePublicName'), bioHost = $('#profilePublicBio');
+    if (nameHost) nameHost.textContent = name;
+    if (bioHost) bioHost.textContent = bioInput && bioInput.value.trim() || 'Chưa có lời giới thiệu.';
+    if (avatarHost) avatarHost.innerHTML = portrait({ avatar: avatar, name: name });
+    var shelvesHost = $('#profilePublicShelvesPreview'), countHost = $('#profilePublicShelfCount');
+    var publicShelves = space && Array.isArray(space.shelves) ? space.shelves.filter(function (s) { return s.visibility === 'public'; }) : [];
+    if (countHost) countHost.textContent = String(publicShelves.length);
+    if (shelvesHost) shelvesHost.innerHTML = publicShelves.length ? publicShelves.slice(0, 3).map(function (s) { return '<div class="space-profile-public-shelf"><span aria-hidden="true">✦</span><b>' + esc(s.name) + '</b><small>' + CZ.num((s.books || []).length) + ' truyện</small></div>'; }).join('') : '<p class="space-profile-no-shelves">Chưa có tủ công khai.</p>';
   }
   function paintAvatar() {
     $('#avatarPreview').innerHTML = portrait({ avatar: avatar, name: $('#profileName').value });
+    paintProfilePreview();
     var adjust = $('#adjustAvatar');
     if (adjust) adjust.hidden = !avatarSource || !(window.CZ_AUTH && CZ_AUTH.cropAvatar);
     var google = $('#useAccountAvatar');
@@ -306,6 +349,7 @@
     var n = $('#profileName'), b = $('#profileBio'), nc = $('#profileNameCount'), bc = $('#profileBioCount');
     if (nc && n) { nc.textContent = n.value.length + '/40'; nc.classList.toggle('over', n.value.length >= 40); }
     if (bc && b) { bc.textContent = b.value.length + '/500'; bc.classList.toggle('over', b.value.length >= 500); }
+    paintProfilePreview();
   }
   function profileForm(profile) {
     profile = profile || displayProfile();
@@ -384,9 +428,45 @@
     }
   }
   function clearStatus() { var host = $('#spaceStatus'); host.innerHTML = ''; host.removeAttribute('data-kind'); }
+  function renderGuestDemo() {
+    var name = 'Rin', bio = 'Gom những câu chuyện yêu thích về một nơi.';
+    var copy = function (target, template) { var host = $(target), source = $(template); if (host && source) host.innerHTML = source.innerHTML; };
+    hero({ name: name, bio: bio, avatar: '', guest: true }, true);
+    var badge = $('#spaceHero .space-member-badge'); if (badge) badge.hidden = false;
+    var guest = $('#spaceGuest'); if (guest) guest.hidden = false;
+    var notice = $('#shelfGuestNotice'); if (notice) notice.hidden = true;
+    var cloud = $('#cloudShelves'); if (cloud) cloud.hidden = true;
+    var demoShelves = $('#guestDemoShelves'); if (demoShelves) { demoShelves.hidden = false; copy('#guestDemoShelves', '#guestDemoShelfTemplate'); }
+    var list = $('#shelfList'), detail = $('#shelfContent'), count = $('#spaceShelfCount');
+    if (list) list.innerHTML = ''; if (detail) detail.innerHTML = '';
+    if (count) count.innerHTML = '<strong>03</strong><span>tủ mẫu</span>';
+    copy('#spaceContinue', '#guestDemoContinueTemplate');
+    copy('#spaceOverviewStats', '#guestDemoOverviewTemplate');
+    var history = $('#guestDemoHistory'); if (history) { history.hidden = false; copy('#guestDemoHistory', '#guestDemoHistoryTemplate'); }
+    var realHistory = $('#spaceHistory'); if (realHistory) { realHistory.innerHTML = ''; realHistory.hidden = true; }
+    var stats = $('#guestDemoStats'); if (stats) { stats.hidden = false; copy('#guestDemoStats', '#guestDemoStatsTemplate'); }
+    var realStats = $('#myStats'); if (realStats) { realStats.innerHTML = ''; realStats.hidden = true; }
+    copy('#membershipDashboard', '#guestDemoMembershipTemplate');
+    var note = $('#profileGuestNote');
+    if (note) { note.hidden = false; note.querySelector('h3').textContent = 'Đang xem hồ sơ mẫu'; note.querySelector('p').textContent = 'Thông tin bên dưới chỉ để xem giao diện. Đăng nhập để chỉnh sửa hồ sơ thật.'; }
+    var fields = $('#profileFields'); if (fields) fields.disabled = true;
+    var previewName = $('#profilePublicName'), previewBio = $('#profilePublicBio'), previewAvatar = $('#profilePublicAvatar');
+    if (previewName) previewName.textContent = name; if (previewBio) previewBio.textContent = bio;
+    if (previewAvatar) previewAvatar.innerHTML = portrait({ name: name });
+    var publicShelfCount = $('#profilePublicShelfCount'), publicShelfPreview = $('#profilePublicShelvesPreview');
+    if (publicShelfCount) publicShelfCount.textContent = '3';
+    if (publicShelfPreview) publicShelfPreview.innerHTML = '<div class="space-profile-public-shelf"><span>✦</span><b>Yêu thích</b><small>12 truyện</small></div><div class="space-profile-public-shelf"><span>✦</span><b>Đang đọc</b><small>4 truyện</small></div><div class="space-profile-public-shelf"><span>✦</span><b>Muốn đọc</b><small>8 truyện</small></div>';
+    var login = $('#demoLoginMember'); if (login) login.onclick = function () { var button = $('#spaceLogin'); if (button) button.click(); };
+    document.body.classList.add('space-demo-guest');
+  }
   async function loadAccount(force) {
     var u = user(), key = (u && u.uid) || '';
-    if (!force && !loadFailed && key === identity) { heroFromAccount(); paintSession(); return; }
+    if (u) { document.body.classList.remove('space-demo-guest'); ['guestDemoShelves','guestDemoHistory','guestDemoStats'].forEach(function(id){var n=$('#'+id);if(n)n.hidden=true}); var h=$('#spaceHistory'), st=$('#myStats'), c=$('#cloudShelves');if(h)h.hidden=false;if(st)st.hidden=false;if(c)c.hidden=false; }
+    if (!force && !loadFailed && key === identity) {
+      if (!u && authState() !== 'checking' && !document.body.classList.contains('space-demo-guest')) renderGuestDemo();
+      else heroFromAccount();
+      paintSession(); return;
+    }
     identity = key; var ticket = ++epoch;
     releaseAvatarSource(); space = null; selectedShelf = ''; avatar = ''; avatarOff = false;
     $('#shelfList').innerHTML = ''; $('#shelfContent').innerHTML = '';
@@ -403,6 +483,9 @@
     paintSession(); cloud();
     if (!u) {
       hero({ name: 'My Space', bio: '', avatar: '', guest: authState() !== 'checking', checking: authState() === 'checking' }, true);
+      if (authState() !== 'checking') renderGuestDemo();
+      var memberGuest = $('#membershipDashboard');
+      if (memberGuest && authState() === 'checking') memberGuest.textContent = 'Đang kiểm tra phiên đăng nhập…';
       if (authState() === 'checking') statusBlock('load', 'Đang kiểm tra phiên đăng nhập…');
       else clearStatus();
       paintDiag();
