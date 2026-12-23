@@ -242,3 +242,55 @@
 @media(max-width:700px){.space-overview{margin-bottom:22px;padding:14px}.space-continue-card{grid-template-columns:54px minmax(0,1fr) auto;gap:10px;padding:10px}.space-continue-cover{width:54px;height:74px}}
 @media(max-width:520px){.space-overview-head h2{font-size:17px}.space-overview-jumps a{padding:0 7px;font-size:9px}.space-continue-card{grid-template-columns:48px minmax(0,1fr);gap:9px}.space-continue-cover{width:48px;height:66px}.space-continue-action{grid-column:2;justify-self:start;min-height:32px;margin-top:1px}.space-continue-empty{flex-wrap:wrap;gap:9px}.space-continue-empty>a{margin-left:43px}.space-overview-stats{gap:5px}.space-overview-stats>div{flex-direction:column;align-items:flex-start;gap:4px;padding:7px}}
 @media(prefers-reduced-motion:reduce){.space-overview-jumps a,.space-continue-action{transition:none!important}.space-continue-action:hover{transform:none}}
+
+/* MY SPACE REDESIGN · quiet, compact reading dashboard
+   Direction informed by open-source shadcn/ui composition guidance
+   (semantic surface hierarchy, composed cards/forms, accessible states) and
+   daisyUI card patterns. Kept in the site's existing ink/rose design tokens. */
+.space-page .space-wrap{width:min(1120px,100%);max-width:1120px;margin-inline:auto;padding:22px 24px 72px}
+.space-page .crumb{margin:0 0 16px;font-size:12px}
+.space-page .space-hero{gap:18px;padding:20px 22px;margin:0;border:1px solid var(--bd);border-radius:16px;background:var(--surf);box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.space-page{--sp-ava:76px;--sp-ring:6px;--sp-gap:16px}
+.space-page .space-hero h1{margin:5px 0 0;font-size:clamp(24px,3vw,32px);letter-spacing:-.035em}
+.space-page .space-hero .space-bio{margin-top:6px;font-size:13px;line-height:1.55}
+.space-page .space-live-dot{width:7px;height:7px}
+.space-page .space-hero-side{padding-left:16px}
+.space-page .space-tabs{gap:4px;padding:5px;margin:20px 0 24px;border:1px solid var(--bd);border-radius:12px;background:var(--surf)}
+.space-page .space-tabs button{min-height:42px;padding:0 14px;border-radius:8px;font-size:12px}
+.space-page .space-tabs button::after{display:none}
+.space-page .space-tabs button.on{background:var(--acc-soft);color:var(--txt)}
+.space-page .space-tabs button.on .space-tab-index{color:var(--acc)}
+.space-page .space-tab-index{font:650 10px var(--font-mono)}
+.space-page .space-overview{margin:0 0 28px;padding:18px;border:1px solid var(--bd);border-radius:14px;background:var(--surf);box-shadow:none}
+.space-page .space-overview-head{margin-bottom:12px}
+.space-page .space-overview-head h2{font-size:19px}
+.space-page .space-continue-card{padding:11px;border-color:var(--bd);border-radius:11px;background:var(--bg2)}
+.space-page .space-overview-stats>div{border-color:var(--bd);background:var(--bg2)}
+.space-page .space-section-head{gap:16px;margin-bottom:16px}
+.space-page .space-section-head h2{font-size:clamp(21px,2.4vw,26px)}
+.space-page .space-panel,.space-page .profile-card{border:1px solid var(--bd);border-radius:14px;background:var(--surf);box-shadow:none}
+.space-page .space-shelf-workspace{grid-template-columns:minmax(190px,230px) minmax(0,1fr);gap:14px}
+.space-page .space-shelf-sidebar{top:84px;padding:12px;border-radius:12px;background:var(--surf)}
+.space-page .space-shelf-list{gap:4px;margin-top:8px}
+.space-page .space-shelf{min-height:54px;padding:8px;border-radius:9px}
+.space-page .shelf-detail-panel,.space-page .shelf-empty-panel{min-height:240px;padding:18px;border:1px solid var(--bd);border-radius:12px;background:var(--surf)}
+.space-page .shelf-detail-panel h3{font-size:21px}
+.space-page .space-history{border-top:0}
+.space-page .space-history .space-history-row{grid-template-columns:48px minmax(0,1fr) auto;gap:13px;margin:6px 0;padding:10px;border:1px solid var(--bd);border-radius:11px;background:var(--surf)}
+.space-page .space-history-cover{width:48px;height:66px;border-radius:7px}
+.space-page .space-history-tail .go{font-size:12px}
+.space-page .space-stat-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.space-page .space-stat-grid>div{padding:18px;border:1px solid var(--bd);border-radius:12px;background:var(--surf)}
+.space-page .space-stat-grid>div::after{display:none}
+.space-page .space-stat-grid strong{font-size:30px}
+.space-page .space-week{border:1px solid var(--bd);border-radius:12px;background:var(--surf)}
+.space-page .profile-card{padding:22px}
+.space-page .space-avatar-edit{gap:18px;padding:16px;border:1px solid var(--bd);border-radius:12px;background:var(--bg2)}
+.space-page .avatar-editor-preview .space-avatar{width:104px;height:104px}
+.space-page #profileForm .inp,.space-page #histQ{min-height:42px;border-radius:9px}
+.space-page #profileForm textarea.inp{min-height:120px}
+.space-page .space-guest{border-radius:14px;background:var(--surf)}
+.space-page :is(button,a,input,textarea,select):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media(max-width:760px){.space-page .space-wrap{padding:18px 18px 56px}.space-page .space-shelf-workspace{grid-template-columns:minmax(165px,205px) minmax(0,1fr);gap:10px}.space-page .space-hero{padding:16px}.space-page .space-tabs{margin:16px 0 20px}}
+@media(max-width:560px){.space-page .space-wrap{padding:12px 13px 44px}.space-page{--sp-ava:58px;--sp-ring:5px;--sp-gap:11px}.space-page .space-hero{gap:10px;padding:14px;border-radius:12px}.space-page .space-hero h1{font-size:22px}.space-page .space-hero-label .space-kicker{font-size:10px}.space-page .space-hero-side{padding-top:10px}.space-page .space-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:5px}.space-page .space-tabs button{justify-content:flex-start;min-height:40px;padding:0 9px;font-size:11px}.space-page .space-tab-index{font-size:9px}.space-page .space-overview{padding:13px;margin-bottom:22px}.space-page .space-overview-head{align-items:flex-start}.space-page .space-overview-head h2{font-size:17px}.space-page .space-overview-jumps a{font-size:9px}.space-page .space-continue-card{grid-template-columns:46px minmax(0,1fr);gap:9px}.space-page .space-continue-cover{width:46px;height:64px}.space-page .space-continue-action{grid-column:2;justify-self:start}.space-page .space-overview-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.space-page .space-overview-stats>div{padding:7px}.space-page .space-overview-stats span{font-size:8px}.space-page .space-section-head{align-items:flex-start;flex-direction:column;gap:10px}.space-page .space-head-tools,.space-page .hist-tools{width:100%;justify-content:space-between}.space-page .space-shelf-workspace{display:block}.space-page .space-shelf-sidebar{position:static;margin-bottom:10px}.space-page .space-shelf-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.space-page .space-shelf-detail{margin-top:10px}.space-page .space-history .space-history-row{grid-template-columns:42px minmax(0,1fr);gap:9px;padding:9px}.space-page .space-history-cover{width:42px;height:58px}.space-page .space-history-tail{grid-column:2;justify-content:flex-start}.space-page .space-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.space-page .space-stat-grid>div{padding:13px}.space-page .space-stat-grid strong{font-size:26px}.space-page .profile-card{padding:15px}.space-page .space-avatar-edit{flex-direction:column;align-items:center;padding:13px}.space-page .avatar-editor-copy{width:100%}.space-page .space-guest{grid-template-columns:auto minmax(0,1fr);gap:11px;padding:15px}}
+@media(prefers-reduced-motion:reduce){.space-page *,.space-page *::before,.space-page *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
