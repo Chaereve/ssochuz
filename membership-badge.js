@@ -32,7 +32,7 @@ export async function refresh(button) {
       if (!document.querySelector('#czMembershipCss')) {
         const link = document.createElement('link');
         link.id = 'czMembershipCss'; link.rel = 'stylesheet';
-        link.href = '/membership-ui.css?v=20261221-checkout-errors-r2'; document.head.appendChild(link);
+        link.href = '/membership-ui.css?v=20261223-space-dashboard-r1'; document.head.appendChild(link);
       }
       badge = document.createElement('small'); badge.className = 'cz-vip-label';
       badge.innerHTML = '<span>VIP</span>';
