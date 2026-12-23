@@ -320,6 +320,7 @@
         (shelf.books.length ? bookGrid(shelf.books, true) : '<div class="shelf-detail-empty"><p>Tủ này còn trống.</p><button class="btn pri sm" type="button" data-edit-shelf>Thêm truyện</button></div>') +
         '</div>'
       : '<div class="space-panel shelf-empty-panel"><span class="space-empty-mark" aria-hidden="true">✦</span><h3>Chọn một tủ để bắt đầu</h3><p class="space-note">Tạo một tủ nhỏ cho những câu chuyện bạn đang để mắt tới.</p></div>';
+    paintProfilePreview();
   }
   function paintProfilePreview() {
     var nameInput = $('#profileName'), bioInput = $('#profileBio');
@@ -328,6 +329,10 @@
     if (nameHost) nameHost.textContent = name;
     if (bioHost) bioHost.textContent = bioInput && bioInput.value.trim() || 'Chưa có lời giới thiệu.';
     if (avatarHost) avatarHost.innerHTML = portrait({ avatar: avatar, name: name });
+    var shelvesHost = $('#profilePublicShelvesPreview'), countHost = $('#profilePublicShelfCount');
+    var publicShelves = space && Array.isArray(space.shelves) ? space.shelves.filter(function (s) { return s.visibility === 'public'; }) : [];
+    if (countHost) countHost.textContent = String(publicShelves.length);
+    if (shelvesHost) shelvesHost.innerHTML = publicShelves.length ? publicShelves.slice(0, 3).map(function (s) { return '<div class="space-profile-public-shelf"><span aria-hidden="true">✦</span><b>' + esc(s.name) + '</b><small>' + CZ.num((s.books || []).length) + ' truyện</small></div>'; }).join('') : '<p class="space-profile-no-shelves">Chưa có tủ công khai.</p>';
   }
   function paintAvatar() {
     $('#avatarPreview').innerHTML = portrait({ avatar: avatar, name: $('#profileName').value });
@@ -448,6 +453,9 @@
     var previewName = $('#profilePublicName'), previewBio = $('#profilePublicBio'), previewAvatar = $('#profilePublicAvatar');
     if (previewName) previewName.textContent = name; if (previewBio) previewBio.textContent = bio;
     if (previewAvatar) previewAvatar.innerHTML = portrait({ name: name });
+    var publicShelfCount = $('#profilePublicShelfCount'), publicShelfPreview = $('#profilePublicShelvesPreview');
+    if (publicShelfCount) publicShelfCount.textContent = '3';
+    if (publicShelfPreview) publicShelfPreview.innerHTML = '<div class="space-profile-public-shelf"><span>✦</span><b>Yêu thích</b><small>12 truyện</small></div><div class="space-profile-public-shelf"><span>✦</span><b>Đang đọc</b><small>4 truyện</small></div><div class="space-profile-public-shelf"><span>✦</span><b>Muốn đọc</b><small>8 truyện</small></div>';
     var login = $('#demoLoginMember'); if (login) login.onclick = function () { var button = $('#spaceLogin'); if (button) button.click(); };
     document.body.classList.add('space-demo-guest');
   }
