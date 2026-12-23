@@ -482,18 +482,52 @@ const handler = {
         return new Response(await r.text(),{status:r.status,headers:{...cors,'content-type':'application/json','cache-control':'no-store'}});
       }
       if ((p === '/api/membership/webhook' || p === '/api/webhooks/vietqr') && req.method === 'POST') {
-        const expected=String(env.VIETQR_WEBHOOK_SECRET||env.MEMBERSHIP_WEBHOOK_SECRET||'');
-        const authorization=String(req.headers.get('authorization')||''), apikey=authorization.match(/^Apikey\s+(.+)$/i);
-        const supplied=String(req.headers.get('x-webhook-secret')||(apikey&&apikey[1])||'');
-        const x=_enc(expected), y=_enc(supplied); let diff=x.length^y.length; for(let i=0;i<Math.max(x.length,y.length);i++) diff|=(x[i]||0)^(y[i]||0);
-        if(!expected||diff) return json({error:'Unauthorized'},{status:401,cors,headers:{'cache-control':'no-store'}});
-        const b=await req.json().catch(()=>({})); const type=String(b.transferType||b.direction||b.type||'').toLowerCase(); if(type==='out'||type==='outgoing') return json({ok:true,ignored:true},{cors});
-        const tx=String(b.transaction_id||b.id||''), content=String(b.content||b.description||''), reference=String(b.referenceCode||''), match=(reference+' '+content).match(/SSO[A-Z0-9]{6}/i), amount=Number(b.transferAmount??b.amount);
-        if(!tx||!match||amount<10000){console.log(JSON.stringify({membershipWebhookUnmatched:true,hasId:!!tx,hasRef:!!reference,contentLength:content.length,amount,transferType:type})); return json({ok:true,ignored:true},{cors});}
-        const r=await memberStub('membership-ledger').fetch('https://ledger/settle',{method:'POST',body:JSON.stringify({id:match[0].toUpperCase(),txid:tx,amount})}), raw=await r.text();
-        let settled={};try{settled=JSON.parse(raw)}catch(e){}
-        if(settled.error==='underpaid') return json({ok:true,ignored:true},{cors,headers:{'cache-control':'no-store'}});
-        return new Response(raw,{status:r.status,headers:{...cors,'content-type':'application/json','cache-control':'no-store'}});
+        const expected = String(env.VIETQR_WEBHOOK_SECRET || env.MEMBERSHIP_WEBHOOK_SECRET || '').trim();
+        const authorization = String(req.headers.get('authorization') || '');
+        const apikey = authorization.match(/^Apikey\s+(.+)$/i);
+        const supplied = String(req.headers.get('x-webhook-secret') || (apikey && apikey[1]) || '');
+        const expectedBytes = _enc(expected), suppliedBytes = _enc(supplied);
+        let diff = expectedBytes.length ^ suppliedBytes.length;
+        for (let i = 0; i < Math.max(expectedBytes.length, suppliedBytes.length); i++) diff |= (expectedBytes[i] || 0) ^ (suppliedBytes[i] || 0);
+        if (!expected || diff) return json({ error: 'Unauthorized' }, { status: 401, cors, headers: { 'cache-control': 'no-store' } });
+
+        const declaredLength = Number(req.headers.get('content-length') || 0);
+        if (declaredLength > 16384) return json({ error: 'Webhook payload quá lớn.' }, { status: 413, cors });
+        const rawBody = await req.text();
+        if (rawBody.length > 16384) return json({ error: 'Webhook payload quá lớn.' }, { status: 413, cors });
+        let body;
+        try { body = JSON.parse(rawBody); } catch (error) { return json({ error: 'Webhook JSON không hợp lệ.' }, { status: 400, cors }); }
+        if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'Webhook payload không hợp lệ.' }, { status: 400, cors });
+
+        const type = String(body.transferType || body.direction || body.type || '').trim().toLowerCase();
+        if (type === 'out' || type === 'outgoing') return json({ ok: true, ignored: true }, { cors });
+        if (!['in', 'incoming'].includes(type)) {
+          console.log(JSON.stringify({ membershipWebhookIgnored: true, reason: 'unknown-transfer-type', transferType: type.slice(0, 24) }));
+          return json({ ok: true, ignored: true }, { cors, headers: { 'cache-control': 'no-store' } });
+        }
+
+        const tx = String(body.transaction_id || body.id || '').trim();
+        const content = String(body.content || body.description || '').slice(0, 4096);
+        const reference = String(body.referenceCode || '').slice(0, 256);
+        const match = (reference + ' ' + content).match(/(?:^|[^A-Z0-9])(SSO[A-HJ-NP-Z2-9]{6})(?![A-Z0-9])/i);
+        const amount = Number(body.transferAmount ?? body.amount);
+        if (!tx || tx.length > 160 || !match || !Number.isSafeInteger(amount) || amount < 10000) {
+          console.log(JSON.stringify({ membershipWebhookIgnored: true, hasId: !!tx, hasRef: !!reference,
+            contentLength: content.length, amount: Number.isFinite(amount) ? amount : null, transferType: type }));
+          return json({ ok: true, ignored: true }, { cors, headers: { 'cache-control': 'no-store' } });
+        }
+        if (!env.MEMBERSHIP_DO) return json({ error: 'Membership ledger chưa được cấu hình.' }, { status: 503, cors });
+        const response = await memberStub('membership-ledger').fetch('https://ledger/settle', {
+          method: 'POST', body: JSON.stringify({ id: match[1].toUpperCase(), txid: tx, amount }),
+        });
+        const raw = await response.text();
+        let settled = {};
+        try { settled = JSON.parse(raw); } catch (error) {}
+        if (['underpaid', 'transaction already used', 'order not found'].includes(settled.error)) {
+          console.log(JSON.stringify({ membershipWebhookIgnored: true, reason: settled.error, hasId: true }));
+          return json({ ok: true, ignored: true }, { cors, headers: { 'cache-control': 'no-store' } });
+        }
+        return new Response(raw, { status: response.status, headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
       }
       /* ---------- người dùng: đăng nhập (Supabase/Google) + bình luận ---------- */
       if (p === '/api/auth/firebase' && req.method === 'POST') return await authFirebase(req, env, cors);

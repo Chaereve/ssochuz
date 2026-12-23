@@ -1632,8 +1632,10 @@ import { rewriteImageSrcs } from './shared/static-images.js';
       var wall=document.createElement('section');wall.className='cz-membership-wall';wall.innerHTML='<div class="cz-member-fade"></div><div class="cz-member-card"><h3>Tiếp tục đọc trọn bộ '+esc(N.title)+'</h3><p>10.000đ/tháng · không tự gia hạn</p><button type="button" class="btn pri" id="czMemberStart">Đăng ký hội viên →</button></div>';txt.appendChild(wall);
       var openMembership=function(){import('/membership-ui.js').then(function(m){m.open({onPaid:function(){c.html=null;c.locked=false;CZ.forgetChapter(SLUG,cur);ensureChapter(cur,function(){paintChapter(true)})}})}).catch(function(){CZ.toast('Không tải được cửa sổ Hội viên.')})};
       var start=document.getElementById('czMemberStart');if(start)start.onclick=openMembership;
-      try{var pending=sessionStorage.getItem('cz-membership-pending');if(pending===location.pathname+location.search&&window.CZ_AUTH&&CZ_AUTH.token&&CZ_AUTH.token()){sessionStorage.removeItem('cz-membership-pending');setTimeout(openMembership,200)}}catch(e){}
     }
+    /* Resume a membership CTA after Google login even when the reader returned
+       to a free chapter (the locked-chapter branch above is not entered). */
+    try{var pendingMembership=sessionStorage.getItem('cz-membership-pending');if(pendingMembership===location.pathname+location.search&&window.CZ_AUTH&&CZ_AUTH.token&&CZ_AUTH.token()){sessionStorage.removeItem('cz-membership-pending');setTimeout(function(){import('/membership-ui.js').then(function(m){m.open({onPaid:function(){if(c.locked){c.html=null;c.locked=false;CZ.forgetChapter(SLUG,cur);ensureChapter(cur,function(){paintChapter(true)})}}})}).catch(function(){CZ.toast('Không mở được cửa sổ Hội viên.')})},200)}}catch(e){}
     preNextArm();
     /* đếm lượt đọc thật (Worker ghi lên KV); 1 máy · 1 bộ · 1 ngày = 1 lượt */
     CZ.reportView(N.slug, cur).then(function (r) { if (r && r.counted) bumpViews(1); });
