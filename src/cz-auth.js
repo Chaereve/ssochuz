@@ -1009,6 +1009,12 @@
     logout: logout, current: current, token: getToken, onAuth: onAuth, refresh: refresh, saveUser: save
   };
 
+  onAuth(function (u) {
+    var button = document.querySelector('#czAuthBtn');
+    if (u) import('/membership-badge.js').then(function (m) { m.refresh(button); }).catch(function () {});
+    else if (button) { button.querySelector('.cz-vip-label')?.remove(); button.classList.remove('cz-member-vip'); button.dataset.membership = ''; }
+  });
+
   function boot() {
     /* Cấu hình đăng nhập có thể nằm trong KV (đặt ở /admin → Cài đặt).
        PHẢI đọc cả khi cz-config.js đã cấu hình sẵn: chủ trang đổi nhà cung cấp
