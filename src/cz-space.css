@@ -161,6 +161,9 @@
    và tự cuộn bên trong. */
 #shelfDialog[open] { width: min(880px, calc(100% - 32px)); height: min(88vh, 820px); }
 #shelfDialog .space-dialog-body { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+/* Mọi hàng trong thân hộp giữ nguyên cao (flex column mặc định cho co → chip
+   lọc và strip đã chọn bị ép dẹp, đè lên nhau); CHỈ lưới truyện được giãn/cuộn. */
+#shelfDialog .space-dialog-body > * { flex: 0 0 auto; }
 #shelfDialog .shelf-catalog { flex: 1 1 auto; max-height: none; }
 #shelfDialog .space-dialog-foot .btn { height: 46px; padding: 0 22px; border-radius: 11px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
 .shelf-cat-search { max-width: none; flex: none; width: 100%; height: 40px; margin: 10px 0 0; }
@@ -206,6 +209,8 @@
 /* Máy hẹp: thông báo chiếm một dòng, hai nút chia đều dòng dưới cho dễ bấm */
   .space-dialog-foot [role="status"] { flex: 1 0 100%; }
 .space-dialog-foot .btn { flex: 1 1 0; }
+/* Hộp catalog theo bản mẫu: nút giữ bề rộng tự nhiên, không chia đều hàng. */
+#shelfDialog .space-dialog-foot .btn { flex: 0 1 auto; }
 }
 /* Keep profile names readable beside the avatar, even at 320px. */
 .space-wrap .card h3 { font-family: var(--font); font-size: 14px; font-weight: 650; line-height: 1.5; letter-spacing: 0; overflow-wrap: anywhere; margin: 10px 0 5px; }

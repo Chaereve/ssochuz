@@ -126,8 +126,8 @@
 /* 23/12/2026: làm lại My Space theo bản mẫu mới — thêm tab 04 Hội viên (thẻ hạn
    dùng, chọn gói, công tắc huy hiệu, lịch sử thanh toán, khu Admin) ngay trong
    trang, hero gọn lại với con dấu Hội viên cạnh tên. Đổi ?v=: cz-space.js
-   20261215n→20261223m7; CZ_SW_VER a82→a89. */
-var CZ_SW_VER = '20261223a89';
+   20261215n→20261223m7; CZ_SW_VER a82→a90. */
+var CZ_SW_VER = '20261223a90';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
