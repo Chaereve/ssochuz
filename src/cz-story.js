@@ -1227,13 +1227,13 @@ import { rewriteImageSrcs } from './shared/static-images.js';
     });
     flush();
     var token=window.CZ_AUTH&&CZ_AUTH.token?CZ_AUTH.token():'';
-    if(!document.querySelector('#czMembershipCss')){var membershipCss=document.createElement('link');membershipCss.id='czMembershipCss';membershipCss.rel='stylesheet';membershipCss.href='/membership-ui.css?v=20261224-vietqr-r5';document.head.appendChild(membershipCss)}
+    if(!document.querySelector('#czMembershipCss')){var membershipCss=document.createElement('link');membershipCss.id='czMembershipCss';membershipCss.rel='stylesheet';membershipCss.href='/membership-ui.css?v=20261224-vietqr-r6';document.head.appendChild(membershipCss)}
     var summary=document.getElementById('czTocMembership');
     if(!summary){summary=document.createElement('div');summary.id='czTocMembership';summary.className='cz-toc-membership';$('#tocList').parentNode.insertBefore(summary,$('#tocList'));}
     summary.innerHTML=tocVip?'Hội viên đang hoạt động · Mở khóa toàn bộ chương & ngoại truyện':'Đọc thử miễn phí Lời mở đầu & '+freeLimit+' chương đầu · Hội viên 10k/tháng đọc trọn thư viện <button type="button" class="cz-toc-join">Đăng ký hội viên →</button>';
     if(!tocMembershipBound){tocMembershipBound=true;document.addEventListener('cz:membership-updated',function(e){tocVip=!!(e.detail&&e.detail.active);paintTOC()})}
     if(token&&CZ.API)fetch(CZ.API+'/api/membership/status',{headers:{authorization:'Bearer '+token},cache:'no-store'}).then(function(r){return r.json()}).then(function(v){if(v.active&&!tocVip){tocVip=true;summary.innerHTML='Hội viên đang hoạt động · Mở khóa toàn bộ chương & ngoại truyện';$('#tocList').querySelectorAll('.toc-lock').forEach(x=>x.remove())}}).catch(function(){});
-    summary.querySelector('.cz-toc-join')?.addEventListener('click',function(){import('/membership-ui.js?v=20261224-vietqr-r5').then(m=>m.open()).catch(()=>CZ.toast('Không mở được thanh toán.'))});
+    summary.querySelector('.cz-toc-join')?.addEventListener('click',function(){import('/membership-ui.js?v=20261224-vietqr-r6').then(m=>m.open()).catch(()=>CZ.toast('Không mở được thanh toán.'))});
     $('#tocList').innerHTML = parts.join('') || '<div class="empty bare">Không có chương nào khớp.</div>';
     paintTOCFoot();
   }
@@ -1628,14 +1628,14 @@ import { rewriteImageSrcs } from './shared/static-images.js';
     /* chương kế đã preload thì dùng luôn HTML dựng sẵn — lật trang tức thì */
     txt.innerHTML = (PRE.ch === cur && PRE.html) ? PRE.html : staticImgs(cleanHTML(c.html));
     if(c.locked){
-      if(!document.querySelector('#czMembershipCss')){var memberCss=document.createElement('link');memberCss.id='czMembershipCss';memberCss.rel='stylesheet';memberCss.href='/membership-ui.css?v=20261224-vietqr-r5';document.head.appendChild(memberCss)}
+      if(!document.querySelector('#czMembershipCss')){var memberCss=document.createElement('link');memberCss.id='czMembershipCss';memberCss.rel='stylesheet';memberCss.href='/membership-ui.css?v=20261224-vietqr-r6';document.head.appendChild(memberCss)}
       var wall=document.createElement('section');wall.className='cz-membership-wall';wall.innerHTML='<div class="cz-member-fade"></div><div class="cz-member-card"><h3>Tiếp tục đọc trọn bộ '+esc(N.title)+'</h3><p>10.000đ/tháng · không tự gia hạn</p><button type="button" class="btn pri" id="czMemberStart">Đăng ký hội viên →</button></div>';txt.appendChild(wall);
-      var openMembership=function(){import('/membership-ui.js?v=20261224-vietqr-r5').then(function(m){m.open({onPaid:function(){c.html=null;c.locked=false;CZ.forgetChapter(SLUG,cur);ensureChapter(cur,function(){paintChapter(true)})}})}).catch(function(){CZ.toast('Không tải được cửa sổ Hội viên.')})};
+      var openMembership=function(){import('/membership-ui.js?v=20261224-vietqr-r6').then(function(m){m.open({onPaid:function(){c.html=null;c.locked=false;CZ.forgetChapter(SLUG,cur);ensureChapter(cur,function(){paintChapter(true)})}})}).catch(function(){CZ.toast('Không tải được cửa sổ Hội viên.')})};
       var start=document.getElementById('czMemberStart');if(start)start.onclick=openMembership;
     }
     /* Resume a membership CTA after Google login even when the reader returned
        to a free chapter (the locked-chapter branch above is not entered). */
-    try{var pendingMembership=sessionStorage.getItem('cz-membership-pending');if(pendingMembership===location.pathname+location.search&&window.CZ_AUTH&&CZ_AUTH.token&&CZ_AUTH.token()){sessionStorage.removeItem('cz-membership-pending');setTimeout(function(){import('/membership-ui.js?v=20261224-vietqr-r5').then(function(m){m.open({onPaid:function(){if(c.locked){c.html=null;c.locked=false;CZ.forgetChapter(SLUG,cur);ensureChapter(cur,function(){paintChapter(true)})}}})}).catch(function(){CZ.toast('Không mở được cửa sổ Hội viên.')})},200)}}catch(e){}
+    try{var pendingMembership=sessionStorage.getItem('cz-membership-pending');if(pendingMembership===location.pathname+location.search&&window.CZ_AUTH&&CZ_AUTH.token&&CZ_AUTH.token()){sessionStorage.removeItem('cz-membership-pending');setTimeout(function(){import('/membership-ui.js?v=20261224-vietqr-r6').then(function(m){m.open({onPaid:function(){if(c.locked){c.html=null;c.locked=false;CZ.forgetChapter(SLUG,cur);ensureChapter(cur,function(){paintChapter(true)})}}})}).catch(function(){CZ.toast('Không mở được cửa sổ Hội viên.')})},200)}}catch(e){}
     preNextArm();
     /* đếm lượt đọc thật (Worker ghi lên KV); 1 máy · 1 bộ · 1 ngày = 1 lượt */
     CZ.reportView(N.slug, cur).then(function (r) { if (r && r.counted) bumpViews(1); });

@@ -897,3 +897,6 @@
    nút của bìa (8px đệm + 28px nút + 8px), vẫn hưởng .pop-host khi mở. */
 .shelf-gcard > .shelf-pop { top: 44px; right: 8px; }
 .shelf-gcard > .shelf-pop.is-left { right: auto; left: 8px; }
+
+/* ===== Đợt F6 · 24/12/2026 — pill VIP cạnh tên dùng sparkle 13px =========== */
+.space-member-badge { gap: 4px; padding: 0 9px 0 5px; }

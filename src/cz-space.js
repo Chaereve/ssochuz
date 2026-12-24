@@ -120,7 +120,7 @@
       '<div class="space-intro">' +
       '<div class="space-hero-label"><span class="space-live-dot" aria-hidden="true"></span>' +
       '<p class="space-kicker">' + (owner ? 'Hồ sơ của bạn' : 'SSOCHUZ / HỒ SƠ BẠN ĐỌC') + '</p></div>' +
-      '<div class="space-hero-name"><h1>' + esc(name) + '</h1><span class="space-member-badge"' + (pubMember ? '' : ' hidden') + ' title="Hội viên ssochuz" aria-label="Hội viên ssochuz">' + sealVip(12) + '<span>VIP</span></span></div>' +
+      '<div class="space-hero-name"><h1>' + esc(name) + '</h1><span class="space-member-badge"' + (pubMember ? '' : ' hidden') + ' title="Hội viên ssochuz" aria-label="Hội viên ssochuz">' + sealVip(13) + '<span>VIP</span></span></div>' +
       '<p class="space-bio">' + esc(bio) + '</p>' +
       (owner ? '<p class="space-hero-status" hidden></p>' : '') +
       '</div>' +
@@ -156,22 +156,21 @@
     { months: 3, price: '28.000đ', note: '90 ngày · tiết kiệm 2.000đ', tag: 'Phổ biến' },
     { months: 6, price: '55.000đ', note: '180 ngày · tiết kiệm 5.000đ', tag: 'Tiết kiệm' }
   ];
-  /* Con dấu 4 cánh — cùng hình với emblem() của membership-ui.js, tô theo currentColor. */
-  function emblem(size) {
-    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.2" stroke="currentColor" stroke-opacity=".5" stroke-width="1.1"/><path d="M10 3.6C10.9 7.1 12.9 9.1 16.4 10C12.9 10.9 10.9 12.9 10 16.4C9.1 12.9 7.1 10.9 3.6 10C7.1 9.1 9.1 7.1 10 3.6Z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/><circle cx="10" cy="10" r="1.4" fill="currentColor"/></svg>';
-  }
-  /* Bản HAI TÔNG dành riêng cho viên huy hiệu VIP (đúng màu mockup 24/12/2026):
-     vòng ngoài #e0859b mờ, cánh hoa tô #e0859b 24% viền #f4c8d5, nhụy #f9dde6. */
+  /* 24/12 (đợt F6): huy hiệu đổi sang ngôi sao 4 cánh "sparkle" theo SVG chủ
+     trang đưa — tia chéo hồng mờ, cánh #fae0e8, nhụy #b55d75. Dùng CHUNG cho
+     hero, pill xem trước, thẻ Hội viên; header do membership-badge.js vẽ. */
   function sealVip(size) {
-    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.2" stroke="#e0859b" stroke-opacity=".48" stroke-width="1.1"/><path d="M10 3.6C10.9 7.1 12.9 9.1 16.4 10C12.9 10.9 10.9 12.9 10 16.4C9.1 12.9 7.1 10.9 3.6 10C7.1 9.1 9.1 7.1 10 3.6Z" fill="#e0859b" fill-opacity=".24" stroke="#f4c8d5" stroke-width="1.15" stroke-linejoin="round"/><circle cx="10" cy="10" r="1.4" fill="#f9dde6"/></svg>';
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="flex:none">' +
+      '<path d="M6.2 6.2L13.8 13.8M13.8 6.2L6.2 13.8" stroke="rgba(224, 133, 155, 0.55)" stroke-width="1" stroke-linecap="round"/><path d="M10 1.8C10.5 6.8 12.2 9.2 16.8 10C12.2 10.8 10.5 13.2 10 18.2C9.5 13.2 7.8 10.8 3.2 10C7.8 9.2 9.5 6.8 10 1.8Z" fill="#fae0e8"/><circle cx="10" cy="10" r="1.15" fill="#b55d75"/></svg>';
   }
+  function emblem(size) { return sealVip(size); }
   function memberDate(ms) { try { return new Date(Number(ms)).toLocaleDateString('vi-VN'); } catch (e) { return ''; } }
   function memberVnd(n) { return Number(n || 0).toLocaleString('vi-VN') + 'đ'; }
   function memberToken() { return (window.CZ_AUTH && CZ_AUTH.token && CZ_AUTH.token()) || ''; }
   /* Hiện/ẩn huy hiệu lấy từ hồ sơ máy chủ; chưa có hồ sơ thì mặc định BẬT. */
   function badgeOn() { return !(space && space.profile && space.profile.badgeVisible === false); }
   function openMembership(extra) {
-    import('/membership-ui.js?v=20261224-vietqr-r5').then(function (m) {
+    import('/membership-ui.js?v=20261224-vietqr-r6').then(function (m) {
       m.open(Object.assign({ months: memberMonths, onPaid: function (v) { applyMembership(v); loadOrders(true); } }, extra || {}));
     }).catch(function () { if (CZ.toast) CZ.toast('Không mở được cửa sổ thanh toán.'); });
   }
@@ -194,7 +193,7 @@
     auth.dataset.membership = show ? 'vip' : '';
     var label = auth.querySelector('.cz-vip-label');
     if (show && !label) {
-      if (!document.querySelector('#czMembershipCss')) { var link = document.createElement('link'); link.id = 'czMembershipCss'; link.rel = 'stylesheet'; link.href = '/membership-ui.css?v=20261224-vietqr-r5'; document.head.appendChild(link); }
+      if (!document.querySelector('#czMembershipCss')) { var link = document.createElement('link'); link.id = 'czMembershipCss'; link.rel = 'stylesheet'; link.href = '/membership-ui.css?v=20261224-vietqr-r6'; document.head.appendChild(link); }
       label = document.createElement('small'); label.className = 'cz-vip-label'; label.innerHTML = sealVip(11) + '<span>VIP</span>';
       label.setAttribute('aria-label', 'Hội viên đang hoạt động'); label.title = 'Hội viên đang hoạt động';
       auth.appendChild(label);
@@ -279,7 +278,7 @@
       .then(function (d) { if (ticket !== memberEpoch) return; memberOrders = (d && d.orders) || []; memberOrdersState = 'ok'; paintMembership(); })
       .catch(function () { if (ticket !== memberEpoch) return; memberOrdersState = 'err'; paintMembership(); });
   }
-  function memberPillHtml() { return '<span class="space-member-badge" title="Hội viên ssochuz">' + sealVip(12) + '<span>VIP</span></span>'; }
+  function memberPillHtml() { return '<span class="space-member-badge" title="Hội viên ssochuz">' + sealVip(13) + '<span>VIP</span></span>'; }
   function memberPlanLabel(days) {
     var months = Math.round(Number(days || 0) / 30);
     return months >= 1 ? 'Gói ' + months + ' tháng' : 'Gói ' + Number(days || 0) + ' ngày';

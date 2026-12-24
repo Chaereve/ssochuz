@@ -409,3 +409,13 @@
 .cz-success-emblem svg{display:block}
 .cz-success .cz-member-intro{margin:0 0 14px;line-height:1.6}
 .cz-success .cz-member-intro b{color:var(--mem-accent)}
+
+/* ===== Đợt F6 · 24/12/2026 — huy hiệu sparkle + sửa pill header ===========
+   · Icon huy hiệu đổi sang ngôi sao 4 cánh theo SVG chủ trang đưa (tia chéo
+     hồng mờ + cánh #fae0e8 + nhụy #b55d75) — màu nằm trong SVG, không cần tô.
+   · LỖI pill header đè avatar (ảnh 24/12): dưới 1280px .authbtn bị khóa
+     width:var(--ctl) (nút tròn chỉ chứa avatar) nên pill VIP nhét vào là đè
+     lên ảnh + tràn sang nút menu. Có huy hiệu thì nút phải nở theo nội dung. */
+#czAuthBtn.cz-member-vip{width:auto;padding:0 10px 0 8px;gap:6px}
+#czAuthBtn .cz-vip-label{flex:none;gap:4px;padding:0 7px 0 5px}
+.cz-vip-label svg,.space-member-badge svg{display:block;flex:none}

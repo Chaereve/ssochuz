@@ -170,7 +170,11 @@
    menu từng nằm trong .shelf-gcover (overflow:hidden bo góc bìa); nay là con
    trực tiếp của .shelf-gcard, neo dưới hàng nút. ?v: css r16→r17/r6→r7,
    js m13→m14; a97→a98. */
-var CZ_SW_VER = '20261223a98';
+/* 24/12/2026 (đợt F6): huy hiệu VIP đổi sang icon sparkle 4 cánh theo SVG
+   chủ trang đưa (hero/pill/preview/thẻ Hội viên/header); sửa pill header đè
+   avatar — dưới 1280px .authbtn bị khóa width nên có huy hiệu thì nở theo
+   nội dung. ?v: css r17→r18/r7→r8, js m14→m15, membership r5→r6; a98→a99. */
+var CZ_SW_VER = '20261223a99';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -196,7 +200,7 @@ var PRECACHE = [
   '/the-loai/',
   '/my-space',
   '/profile',
-  '/cz-space.js?v=20261223m14',
+  '/cz-space.js?v=20261223m15',
   '/assets/brand/momo-logo.webp',
   '/cz.css?v=20261224r1',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm

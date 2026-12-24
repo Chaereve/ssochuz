@@ -32,11 +32,12 @@ export async function refresh(button) {
       if (!document.querySelector('#czMembershipCss')) {
         const link = document.createElement('link');
         link.id = 'czMembershipCss'; link.rel = 'stylesheet';
-        link.href = '/membership-ui.css?v=20261224-vietqr-r5'; document.head.appendChild(link);
+        link.href = '/membership-ui.css?v=20261224-vietqr-r6'; document.head.appendChild(link);
       }
       badge = document.createElement('small'); badge.className = 'cz-vip-label';
-      /* Con dấu hai tông đồng bộ với huy hiệu VIP mọi nơi (mockup 24/12/2026). */
-      badge.innerHTML = '<svg width="11" height="11" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.2" stroke="#e0859b" stroke-opacity=".48" stroke-width="1.1"/><path d="M10 3.6C10.9 7.1 12.9 9.1 16.4 10C12.9 10.9 10.9 12.9 10 16.4C9.1 12.9 7.1 10.9 3.6 10C7.1 9.1 9.1 7.1 10 3.6Z" fill="#e0859b" fill-opacity=".24" stroke="#f4c8d5" stroke-width="1.15" stroke-linejoin="round"/><circle cx="10" cy="10" r="1.4" fill="#f9dde6"/></svg><span>VIP</span>';
+      /* 24/12 (đợt F6): sparkle 4 cánh theo SVG chủ trang đưa — đồng bộ với
+         huy hiệu VIP trong My Space. */
+      badge.innerHTML = '<svg width="13" height="13" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" style="flex:none"><path d="M6.2 6.2L13.8 13.8M13.8 6.2L6.2 13.8" stroke="rgba(224, 133, 155, 0.55)" stroke-width="1" stroke-linecap="round"/><path d="M10 1.8C10.5 6.8 12.2 9.2 16.8 10C12.2 10.8 10.5 13.2 10 18.2C9.5 13.2 7.8 10.8 3.2 10C7.8 9.2 9.5 6.8 10 1.8Z" fill="#fae0e8"/><circle cx="10" cy="10" r="1.15" fill="#b55d75"/></svg><span>VIP</span>';
       badge.setAttribute('aria-label', 'Hội viên đang hoạt động');
       badge.title = 'Hội viên đang hoạt động'; button.appendChild(badge);
     } else if (!active && badge) badge.remove();

@@ -14,12 +14,11 @@ const PLANS=[
  {months:6,days:180,note:'180 ngày',per:'Tiết kiệm nhất',tag:''}
 ];
 const apiUrl=path=>{const base=window.CZ&&window.CZ.API;if(!base)throw Error('Chưa kết nối máy chủ Hội viên. Tải lại trang rồi thử lại.');return base+path};
-const emblem=size=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.2" stroke="currentColor" stroke-opacity=".5" stroke-width="1.1"/><path d="M10 3.6C10.9 7.1 12.9 9.1 16.4 10C12.9 10.9 10.9 12.9 10 16.4C9.1 12.9 7.1 10.9 3.6 10C7.1 9.1 9.1 7.1 10 3.6Z" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round"/><circle cx="10" cy="10" r="1.4" fill="currentColor"/></svg>';
 const sealVip=size=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.2" stroke="#e0859b" stroke-opacity=".48" stroke-width="1.1"/><path d="M10 3.6C10.9 7.1 12.9 9.1 16.4 10C12.9 10.9 10.9 12.9 10 16.4C9.1 12.9 7.1 10.9 3.6 10C7.1 9.1 9.1 7.1 10 3.6Z" fill="#e0859b" fill-opacity=".24" stroke="#f4c8d5" stroke-width="1.15" stroke-linejoin="round"/><circle cx="10" cy="10" r="1.4" fill="#f9dde6"/></svg>';
 const formatVnd=n=>Number(n||0).toLocaleString('vi-VN')+'đ';
 const formatDate=ms=>{try{return new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(Number(ms)))}catch(e){return''}};
 const vipPill=()=>'<span class="cz-vip-label" style="margin:0">'+sealVip(11)+'<span>VIP</span></span>';
-function css(){let l=document.querySelector('#czMembershipCss');if(!l){l=document.createElement('link');l.id='czMembershipCss';l.rel='stylesheet';document.head.appendChild(l)}const href='/membership-ui.css?v=20261224-vietqr-r5';if(!l.href.endsWith(href))l.href=href}
+function css(){let l=document.querySelector('#czMembershipCss');if(!l){l=document.createElement('link');l.id='czMembershipCss';l.rel='stylesheet';document.head.appendChild(l)}const href='/membership-ui.css?v=20261224-vietqr-r6';if(!l.href.endsWith(href))l.href=href}
 function toast(s){if(window.CZ&&CZ.toast)CZ.toast(s);else{let n=document.querySelector('.cz-member-toast');if(!n){n=document.createElement('div');n.className='cz-member-toast';n.setAttribute('role','status');document.body.appendChild(n)}n.textContent=s;n.hidden=false;clearTimeout(n._timer);n._timer=setTimeout(()=>n.remove(),3200)}}
 function badge(v){const b=document.querySelector('#czAuthBtn');if(b){const p=window.CZ_AUTH&&CZ_AUTH.getCustomProfile?CZ_AUTH.getCustomProfile():null,show=!!v&&!(p&&p.badgeVisible===false);b.classList.toggle('cz-member-vip',show);b.dataset.membership=show?'vip':'';if(show&&!b.querySelector('.cz-vip-label')){const x=document.createElement('small');x.className='cz-vip-label';x.innerHTML=sealVip(11)+'<span>VIP</span>';x.setAttribute('aria-label','Hội viên đang hoạt động');x.title='Hội viên đang hoạt động';b.appendChild(x)}else if(!show)b.querySelector('.cz-vip-label')?.remove()}}
 async function refreshBadge(){const t=window.CZ_AUTH&&CZ_AUTH.token&&CZ_AUTH.token();if(!t)return;try{const v=await fetch(apiUrl('/api/membership/status'),{headers:{authorization:'Bearer '+t},cache:'no-store'}).then(r=>r.json());badge(v.active)}catch(e){}}
@@ -180,4 +179,4 @@ export async function open({onPaid,months:preferredMonths,startCheckout=false}={
  if(startCheckout)setTimeout(()=>{const b=dlg.querySelector('.cz-create-qr');if(b)b.click()},0);
  try{dlg.querySelector('.cz-member-close').focus({preventScroll:true})}catch(e){const b=dlg.querySelector('.cz-member-close');if(b)b.focus()}
 }
-export function openLazy(options){return import('/membership-ui.js?v=20261224-vietqr-r5').then(m=>m.open(options||{}))}
+export function openLazy(options){return import('/membership-ui.js?v=20261224-vietqr-r6').then(m=>m.open(options||{}))}
