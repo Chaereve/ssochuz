@@ -171,7 +171,7 @@
   /* Hiện/ẩn huy hiệu lấy từ hồ sơ máy chủ; chưa có hồ sơ thì mặc định BẬT. */
   function badgeOn() { return !(space && space.profile && space.profile.badgeVisible === false); }
   function openMembership(extra) {
-    import('/membership-ui.js?v=20261224-vietqr-r4').then(function (m) {
+    import('/membership-ui.js?v=20261224-vietqr-r5').then(function (m) {
       m.open(Object.assign({ months: memberMonths, onPaid: function (v) { applyMembership(v); loadOrders(true); } }, extra || {}));
     }).catch(function () { if (CZ.toast) CZ.toast('Không mở được cửa sổ thanh toán.'); });
   }
@@ -194,7 +194,7 @@
     auth.dataset.membership = show ? 'vip' : '';
     var label = auth.querySelector('.cz-vip-label');
     if (show && !label) {
-      if (!document.querySelector('#czMembershipCss')) { var link = document.createElement('link'); link.id = 'czMembershipCss'; link.rel = 'stylesheet'; link.href = '/membership-ui.css?v=20261224-vietqr-r4'; document.head.appendChild(link); }
+      if (!document.querySelector('#czMembershipCss')) { var link = document.createElement('link'); link.id = 'czMembershipCss'; link.rel = 'stylesheet'; link.href = '/membership-ui.css?v=20261224-vietqr-r5'; document.head.appendChild(link); }
       label = document.createElement('small'); label.className = 'cz-vip-label'; label.innerHTML = sealVip(11) + '<span>VIP</span>';
       label.setAttribute('aria-label', 'Hội viên đang hoạt động'); label.title = 'Hội viên đang hoạt động';
       auth.appendChild(label);
@@ -306,7 +306,7 @@
         '<span class="space-member-chip' + (ending ? ' is-ending' : '') + '">' + (ending ? 'Sắp hết hạn' : 'Đang hoạt động') + '</span></div>' +
         '<div class="space-member-days"><strong>Còn ' + CZ.num(member.left) + ' ngày</strong><span>Đến ' + memberDate(member.until) + '</span></div>' +
         '<div class="space-member-bar" role="progressbar" aria-label="Số ngày Hội viên còn lại" aria-valuemin="0" aria-valuemax="30" aria-valuenow="' + Math.min(30, member.left) + '"><i style="width:' + pct + '%"></i></div>' +
-        (ending ? '<p class="space-member-warn">Gói của bạn sắp hết hạn. Gia hạn sớm sẽ được cộng dồn thẳng vào số ngày còn lại.</p>' : '') +
+        (ending ? '<p class="space-member-warn">Sắp hết hạn — gia hạn sớm được cộng dồn thẳng vào số ngày còn lại.</p>' : '') +
         '<ul class="space-member-perks">' +
         '<li>Đọc trọn toàn bộ chương VIP &amp; ngoại truyện</li>' +
         '<li>Huy hiệu Hội viên hiển thị cạnh tên hồ sơ</li>' +
@@ -710,15 +710,21 @@
   }
   function closeShelfPops() {
     document.querySelectorAll('#shelfContent .shelf-pop:not([hidden]), body > .shelf-batchbar .shelf-pop:not([hidden])').forEach(function (p) { p.hidden = true; });
+    document.querySelectorAll('#shelfContent .pop-host').forEach(function (c) { c.classList.remove('pop-host'); });
     var mb = document.querySelector('#shelfContent [data-shelf-menu]');
     if (mb) mb.setAttribute('aria-expanded', 'false');
   }
   /* Menu neo right:0 nhưng nút ⇄ của thẻ truyện nằm sát MÉP TRÁI hàng — menu
      186px vì thế tràn khỏi màn hình bên trái (lỗi 24/12/2026, ảnh người dùng
-     gửi). Mở xong đo lại: hụt trái thì lật neo sang trái (.is-left). */
+     gửi). Mở xong đo lại: hụt trái thì lật neo sang trái (.is-left).
+     24/12 (đợt F3): thẻ truyện sau trong DOM đè LÊN menu của thẻ trước (hover
+     có transform tạo stacking context riêng) và menu bị mép thẻ lưới cắt —
+     gắn .pop-host nâng thẻ đang mở menu lên trên các thẻ còn lại. */
   function placePop(pop) {
     if (!pop || pop.hidden) return;
     pop.classList.remove('is-left');
+    var host = pop.closest('.shelf-lcard, .shelf-gcard');
+    if (host) host.classList.add('pop-host');
     var r = pop.getBoundingClientRect();
     if (r.left < 8) pop.classList.add('is-left');
   }
@@ -1222,7 +1228,7 @@
   function openCatalog(shelf) {
     if (!space || !shelf) return;
     catShelfId = shelf.id; catPicks = new Set(); catFilter = 'all';
-    $('#shelfDialogSub').textContent = 'Đang thêm vào tủ “' + shelf.name + '”. Chọn nhiều truyện cùng lúc.';
+    $('#shelfDialogSub').textContent = 'Đang thêm vào tủ “' + shelf.name + '”.';
     $('#shelfSearch').value = '';
     setMessage($('#shelfMessage'), '');
     paintCatChips(); buildCatalog(shelf); filterCatalog(); syncCatSel();

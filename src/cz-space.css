@@ -630,8 +630,8 @@
 .space-page .space-history-tail .btn:hover { color: #f09aa7; border-color: rgba(240, 154, 167, .3); background: rgba(240, 154, 167, .09); }
 
 /* Chip lọc trong hộp "Thêm truyện vào tủ" — to như mockup (ảnh 24/12) */
-#shelfDialog .shelf-chips { gap: 8px; padding: 10px 0 2px; }
-#shelfDialog .shelf-chip { height: 38px; padding: 0 16px; border-radius: 999px; background: color-mix(in srgb, var(--surf2) 55%, transparent); font-size: 13px; }
+#shelfDialog .shelf-chips { gap: 6px; padding: 8px 0 0; }
+#shelfDialog .shelf-chip { height: 30px; padding: 0 13px; border-radius: 999px; background: color-mix(in srgb, var(--surf2) 55%, transparent); font-size: 12px; }
 #shelfDialog .shelf-chip.on { border-color: color-mix(in srgb, var(--acc) 42%, transparent); background: color-mix(in srgb, var(--acc) 13%, transparent); color: color-mix(in srgb, var(--acc) 40%, #fff); font-weight: 650; }
 
 /* Huy hiệu Hội viên: khoá kích thước con dấu — không cho co/méo trong flex */
@@ -815,3 +815,31 @@
 .czcrop-tools .btn { min-width: 36px; }
 #czCropHint { max-width: min(340px, 100%); margin: 12px auto 0; color: var(--dim); font-size: 11.5px; line-height: 1.6; text-align: center; }
 #czCropHint kbd { padding: 1px 5px; border: 1px solid var(--bd); border-radius: 4px; background: var(--surf2); font-size: 10px; }
+
+/* ===== Đợt F3 · 24/12/2026 — theo 8 ảnh góp ý ============================
+   1) Hộp "Thêm truyện vào tủ": phần đầu (đề + tìm + chip) nhỏ gọn lại để
+      danh sách truyện chiếm chỗ chính.
+   2) Menu "Chuyển sang tủ": .pop-host nâng thẻ đang mở menu lên trên các thẻ
+      sau nó (hover transform của thẻ tạo stacking context riêng nên menu bị
+      thẻ kế đè lên / mép thẻ lưới cắt mất).
+   3) Lịch sử: "Đọc tiếp" tông hồng, "Xóa" xám — hai nút hết giống nhau.
+   4) Canh giữa: nút bỏ half-leading (line-height 1), huy hiệu VIP hạ 1px
+      theo tâm quang học của tên serif. */
+#shelfDialog .space-dialog-head { padding-bottom: 10px; }
+#shelfDialog .space-dialog-head h2 { font-size: 19px; }
+#shelfDialog .space-dialog-head .section-eyebrow { margin-bottom: 4px; font-size: 9.5px; }
+#shelfDialog .space-dialog-head .space-note { margin-top: 3px; font-size: 12px; }
+#shelfDialog .shelf-cat-search { height: 38px; margin-top: 8px; }
+#shelfDialog .shelf-cat-meta { margin-top: 8px; }
+#shelfDialog .shelf-catalog { margin-top: 8px; }
+
+.shelf-lcard.pop-host, .shelf-gcard.pop-host { z-index: 40; }
+.shelf-lcard.pop-host .shelf-pop, .shelf-gcard.pop-host .shelf-pop { z-index: 41; }
+
+.space-page .space-history-tail .go { border-color: color-mix(in srgb, var(--acc) 36%, var(--bd)); background: color-mix(in srgb, var(--acc) 12%, transparent); color: var(--acc); }
+.space-page .space-history-tail .go:hover { border-color: color-mix(in srgb, var(--acc) 56%, var(--bd)); background: color-mix(in srgb, var(--acc) 18%, transparent); }
+
+.space-page .btn { line-height: 1; }
+.space-member-badge { gap: 5px; padding: 0 9px 0 7px; line-height: 1; }
+.space-member-badge > span { line-height: 1; transform: translateY(.5px); }
+.space-hero-name .space-member-badge { transform: translateY(1px); }

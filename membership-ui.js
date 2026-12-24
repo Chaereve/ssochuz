@@ -19,7 +19,7 @@ const sealVip=size=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 20 20"
 const formatVnd=n=>Number(n||0).toLocaleString('vi-VN')+'đ';
 const formatDate=ms=>{try{return new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(Number(ms)))}catch(e){return''}};
 const vipPill=()=>'<span class="cz-vip-label" style="margin:0">'+sealVip(11)+'<span>VIP</span></span>';
-function css(){let l=document.querySelector('#czMembershipCss');if(!l){l=document.createElement('link');l.id='czMembershipCss';l.rel='stylesheet';document.head.appendChild(l)}const href='/membership-ui.css?v=20261224-vietqr-r4';if(!l.href.endsWith(href))l.href=href}
+function css(){let l=document.querySelector('#czMembershipCss');if(!l){l=document.createElement('link');l.id='czMembershipCss';l.rel='stylesheet';document.head.appendChild(l)}const href='/membership-ui.css?v=20261224-vietqr-r5';if(!l.href.endsWith(href))l.href=href}
 function toast(s){if(window.CZ&&CZ.toast)CZ.toast(s);else{let n=document.querySelector('.cz-member-toast');if(!n){n=document.createElement('div');n.className='cz-member-toast';n.setAttribute('role','status');document.body.appendChild(n)}n.textContent=s;n.hidden=false;clearTimeout(n._timer);n._timer=setTimeout(()=>n.remove(),3200)}}
 function badge(v){const b=document.querySelector('#czAuthBtn');if(b){const p=window.CZ_AUTH&&CZ_AUTH.getCustomProfile?CZ_AUTH.getCustomProfile():null,show=!!v&&!(p&&p.badgeVisible===false);b.classList.toggle('cz-member-vip',show);b.dataset.membership=show?'vip':'';if(show&&!b.querySelector('.cz-vip-label')){const x=document.createElement('small');x.className='cz-vip-label';x.innerHTML=sealVip(11)+'<span>VIP</span>';x.setAttribute('aria-label','Hội viên đang hoạt động');x.title='Hội viên đang hoạt động';b.appendChild(x)}else if(!show)b.querySelector('.cz-vip-label')?.remove()}}
 async function refreshBadge(){const t=window.CZ_AUTH&&CZ_AUTH.token&&CZ_AUTH.token();if(!t)return;try{const v=await fetch(apiUrl('/api/membership/status'),{headers:{authorization:'Bearer '+t},cache:'no-store'}).then(r=>r.json());badge(v.active)}catch(e){}}
@@ -54,14 +54,14 @@ export async function open({onPaid,months:preferredMonths,startCheckout=false}={
  }
  function paintStep1(){
   dlg.classList.remove('is-wide');
-  dlg.innerHTML='<div class="cz-member-head"><div><p class="cz-member-kicker2">'+(renewing()?'Gia hạn Hội viên':'Đăng ký Hội viên')+'</p><h2 id="czMemberTitle">'+(renewing()?'Gia hạn gói Hội viên':'Mở khóa chương VIP')+'</h2></div><button class="cz-member-close" type="button" aria-label="Đóng cửa sổ">×</button></div>'+
+  dlg.innerHTML='<div class="cz-member-head"><h2 id="czMemberTitle">'+(renewing()?'Gia hạn gói Hội viên':'Mở khóa chương VIP')+'</h2><button class="cz-member-close" type="button" aria-label="Đóng cửa sổ">×</button></div>'+
    '<div class="cz-extend-timeline" hidden></div>'+
    '<div class="cz-member-section-label">Chọn gói <span>Thanh toán một lần qua VietQR</span></div>'+
    '<div class="cz-plan-grid" role="radiogroup" aria-label="Thời hạn Hội viên">'+PLANS.map(p=>{
     const on=p.months===months;
     return '<button type="button" class="cz-plan'+(on?' selected':'')+'" role="radio" aria-checked="'+on+'" data-months="'+p.months+'"><span class="cz-plan-radio" aria-hidden="true"></span><span class="cz-plan-copy"><b>'+p.months+' tháng'+(p.tag?' <i class="cz-plan-tag">'+p.tag+'</i>':'')+'</b><small>'+p.note+'</small></span><span class="cz-plan-value"><span class="cz-plan-price">'+formatVnd(amount[p.months])+'</span><i>'+p.per+'</i></span></button>'
    }).join('')+'</div>'+
-   '<p class="cz-reassure"><span>Cộng dồn ngày</span><span>Tự mở khóa sau 5–15 giây</span><span>Không tự gia hạn</span></p>'+
+   '<p class="cz-reassure"><span>Cộng dồn ngày</span><span>Kích hoạt tự động</span><span>Không tự gia hạn</span></p>'+
    '<button type="button" class="cz-create-qr">Tiếp tục thanh toán</button>'+
    '<p class="cz-member-error" role="alert" hidden></p>';
   paintTimeline();
@@ -106,10 +106,10 @@ export async function open({onPaid,months:preferredMonths,startCheckout=false}={
     (o.accountNo?bankRow('Số tài khoản',o.accountNo,{copy:true,mono:true}):'')+
     bankRow('Số tiền',formatVnd(o.amount||amount[months]),{copy:true})+
     bankRow('Nội dung CK',reference,{copy:true,mono:true,acc:true})+
-    '<p class="cz-bank-note">Giữ nguyên nội dung chuyển khoản để hệ thống nhận đúng đơn của bạn.</p>'+
+    '<p class="cz-bank-note">Giữ đúng nội dung chuyển khoản để đơn được ghi nhận.</p>'+
    '</div></div>'+
    '<div class="cz-polling" role="status" aria-live="polite"><span class="cz-payment-pulse"></span><span class="cz-polling-text">Đang chờ xác nhận chuyển khoản…</span><b class="cz-countdown">15:00</b><i class="cz-polling-bar" aria-hidden="true"></i></div>'+
-   '<p class="cz-payment-help">SePay tự xác nhận khi nhận tiền — thường trong 5–15 giây, không cần tải lại trang.</p>';
+   '<p class="cz-payment-help">Tự xác nhận trong 5–15 giây sau khi nhận tiền — không cần tải lại trang.</p>';
   const qrImage=dlg.querySelector('.cz-qr-paper img');
   qrImage.addEventListener('error',()=>{qrImage.hidden=true;const note=document.createElement('small');note.textContent='Không tải được QR · chuyển khoản tay theo bảng bên cạnh.';note.style.cssText='display:block;padding:12px 8px;color:#8c8178;font-size:10px;line-height:1.4;text-align:center';qrImage.after(note)},{once:true});
   dlg.querySelector('.cz-member-close').onclick=removeDialog;
@@ -160,9 +160,9 @@ export async function open({onPaid,months:preferredMonths,startCheckout=false}={
  function paintStep3(o,v){
   const wasRenew=renewing();status=v;
   dlg.classList.remove('is-wide');
-  dlg.innerHTML='<div class="cz-success"><span class="cz-success-emblem" aria-hidden="true">'+emblem(26)+'</span>'+
+  dlg.innerHTML='<div class="cz-success"><span class="cz-success-emblem" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.6 4.6L19 7.6"/></svg></span>'+
    '<h2 id="czMemberTitle">'+(wasRenew?'Gia hạn thành công':'Đăng ký thành công')+'</h2>'+
-   '<p class="cz-member-intro">Cảm ơn bạn đã ủng hộ thư viện. Chương VIP đã mở khóa trên tài khoản này.</p>'+
+   '<p class="cz-member-intro">Đã cộng thêm <b>'+plan().days+' ngày</b> Hội viên — toàn bộ chương VIP đã mở khóa.</p>'+
    '<div class="cz-receipt">'+
     '<div class="cz-bank-row"><span>Trạng thái</span><b>'+vipPill()+'</b></div>'+
     '<div class="cz-bank-row"><span>Hạn dùng mới</span><b style="color:#e0859b">'+formatDate(v.until)+'</b></div>'+
@@ -176,8 +176,8 @@ export async function open({onPaid,months:preferredMonths,startCheckout=false}={
 
  paintStep1();
  /* Hạn hiện tại lấy từ máy chủ để vẽ dòng thời gian cộng dồn (chỉ khi còn hạn). */
- fetch(apiUrl('/api/membership/status'),{headers:{authorization:'Bearer '+token},cache:'no-store'}).then(r=>r.json()).then(v=>{if(closed||!v)return;status=v;if(dlg.querySelector('.cz-extend-timeline')){const kick=dlg.querySelector('.cz-member-kicker2'),title=dlg.querySelector('#czMemberTitle');if(renewing()){if(kick)kick.textContent='Gia hạn Hội viên';if(title)title.textContent='Gia hạn gói Hội viên'}paintTimeline()}}).catch(()=>{});
+ fetch(apiUrl('/api/membership/status'),{headers:{authorization:'Bearer '+token},cache:'no-store'}).then(r=>r.json()).then(v=>{if(closed||!v)return;status=v;if(dlg.querySelector('.cz-extend-timeline')){const title=dlg.querySelector('#czMemberTitle');if(renewing()&&title)title.textContent='Gia hạn gói Hội viên';paintTimeline()}}).catch(()=>{});
  if(startCheckout)setTimeout(()=>{const b=dlg.querySelector('.cz-create-qr');if(b)b.click()},0);
  try{dlg.querySelector('.cz-member-close').focus({preventScroll:true})}catch(e){const b=dlg.querySelector('.cz-member-close');if(b)b.focus()}
 }
-export function openLazy(options){return import('/membership-ui.js?v=20261224-vietqr-r4').then(m=>m.open(options||{}))}
+export function openLazy(options){return import('/membership-ui.js?v=20261224-vietqr-r5').then(m=>m.open(options||{}))}

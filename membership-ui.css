@@ -390,3 +390,22 @@
 .cz-qr-paper{animation:czMemStep .34s ease .05s backwards}
 .cz-copy-mini{transition:color .14s ease,border-color .14s ease,background-color .14s ease}
 .cz-copy-mini.is-done{color:#9fd8ae;border-color:rgba(159,216,174,.4)}
+
+/* ===== Đợt F3 · 24/12/2026 — bước 1 thoáng hơn, biên lai icon ✓ ==========
+   Bỏ kicker lặp chữ ở đầu hộp; dòng thời gian cộng dồn thêm khoảng thở
+   (trước đây chữ dính nhau); icon thành công là dấu ✓ thay con dấu. */
+.cz-member-head h2{font-size:21px}
+.cz-extend-timeline{gap:14px;margin-bottom:18px;padding:15px 16px}
+.cz-extend-timeline>div{gap:5px}
+.cz-extend-timeline span{font-size:9.5px;letter-spacing:.08em}
+.cz-extend-timeline b{font-size:15px}
+.cz-extend-timeline small{color:#a89d8d;font-size:11px}
+.cz-extend-plus{display:grid;justify-items:center;gap:2px;color:var(--mem-accent)}
+.cz-extend-plus b{font-size:12.5px;white-space:nowrap}
+.cz-extend-plus span{color:#7f766a;font-size:12px;letter-spacing:0;text-transform:none}
+.cz-member-section-label{margin-bottom:10px}
+.cz-plan-grid{display:grid;gap:8px}
+.cz-reassure{margin:14px 2px 16px}
+.cz-success-emblem svg{display:block}
+.cz-success .cz-member-intro{margin:0 0 14px;line-height:1.6}
+.cz-success .cz-member-intro b{color:var(--mem-accent)}

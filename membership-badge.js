@@ -32,7 +32,7 @@ export async function refresh(button) {
       if (!document.querySelector('#czMembershipCss')) {
         const link = document.createElement('link');
         link.id = 'czMembershipCss'; link.rel = 'stylesheet';
-        link.href = '/membership-ui.css?v=20261224-vietqr-r4'; document.head.appendChild(link);
+        link.href = '/membership-ui.css?v=20261224-vietqr-r5'; document.head.appendChild(link);
       }
       badge = document.createElement('small'); badge.className = 'cz-vip-label';
       /* Con dấu hai tông đồng bộ với huy hiệu VIP mọi nơi (mockup 24/12/2026). */

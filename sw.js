@@ -152,7 +152,12 @@
    rộng), huỷ hộp cắt = giữ ảnh cũ (bỏ autoCrop256), bỏ 2 nút dư đầu tab Hồ sơ,
    Lịch sử đọc thành panel kẻ mảnh, Thống kê thêm cột chuyển sắc, modal Hội
    viên: ✕ hết lệch hàng + CTA "Tiếp tục thanh toán" + animation chuyển bước. */
-var CZ_SW_VER = '20261223a94';
+/* 24/12/2026 (đợt F3, theo 8 ảnh góp ý): hộp Thêm truyện gọn phần đầu, menu
+   Chuyển sang tủ hết bị thẻ kế đè/cắt (.pop-host), nút Đọc tiếp/Xóa ở Lịch sử
+   phân màu, nút + huy hiệu VIP canh giữa lại, modal Hội viên bỏ kicker lặp
+   chữ + giãn dòng thời gian + icon ✓ ở biên lai, tinh gọn câu chữ.
+   ?v: css r13→r14/r3→r4, js m11→m12, story reader9→10, membership r4→r5. */
+var CZ_SW_VER = '20261223a95';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -178,7 +183,7 @@ var PRECACHE = [
   '/the-loai/',
   '/my-space',
   '/profile',
-  '/cz-space.js?v=20261223m11',
+  '/cz-space.js?v=20261223m12',
   '/assets/brand/momo-logo.webp',
   '/cz.css?v=20261224r1',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
@@ -187,7 +192,7 @@ var PRECACHE = [
   '/cz-app.js?v=20261219cmt2',
   '/cz-home.js?v=20261219h1',
   '/cz-sched.js?v=20261206s1',
-  '/cz-story.js?v=20261224reader9',
+  '/cz-story.js?v=20261224reader10',
   '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
   '/cz-config.js?v=20261012n',
