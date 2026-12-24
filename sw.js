@@ -179,7 +179,7 @@
    client vẽ viền lụa chuyển sắc + khe thở tối quanh avatar, tên hồng nhạt
    #f4c8d5 + sao sparkle. Viền avatar VIP ở hero/tab Hồ sơ đổi cùng kiểu lụa.
    ?v: cz.css r1→r2, cz-app cmt2→cmt3, cz-space.css r18→r19/r8→r9; a99→a100. */
-var CZ_SW_VER = '20261223a102';
+var CZ_SW_VER = '20261225a103';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -211,10 +211,10 @@ var PRECACHE = [
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
   '/cz-reader.css?v=20261224r4',
-  '/cz-app.js?v=20261224cmt3',
+  '/cz-app.js?v=20261225cmt4',
   '/cz-home.js?v=20261219h1',
   '/cz-sched.js?v=20261206s1',
-  '/cz-story.js?v=20261224reader11',
+  '/cz-story.js?v=20261225reader12',
   '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
   '/cz-config.js?v=20261012n',

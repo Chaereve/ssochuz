@@ -143,6 +143,11 @@ import { rewriteImageSrcs } from './shared/static-images.js';
   var BOOK = null;         /* {title, slug, author, couple, chapters:[{t,html}]} */
   var N = null;            /* mục trong registry (đã chuẩn hoá) */
   var CHS = [];            /* danh sách chương */
+  /* 25/12: Worker nay tính khoá Hội viên tại máy chủ (cờ locked trên từng
+     chương + freeLimit trong /toc và /api/book) — có số liệu thật thì dùng
+     thẳng, vì luật máy chủ biết free_limit_override/expected_main_chapters
+     mà client không thấy. Thiếu (Worker cũ/offline) mới rơi về phép đoán. */
+  var srvLockKnown = false, srvFreeLimit = 0;
   var PEND = 0;            /* số chương ĐANG HẸN GIỜ/ẨN của bộ (chặn bản lưu — A1) */
   var cur = 0;             /* chương đang đọc (1-based) */
   var reading = false;
@@ -810,13 +815,16 @@ import { rewriteImageSrcs } from './shared/static-images.js';
      freeLimit, cùng một luật khoá (ngoại truyện khoá, lời mở đầu miễn phí,
      chương chính quá ngưỡng thì khoá), cùng một đường phân ngưỡng tối giản
      .toc-vip-divider thay cho banner đóng khung cũ. CSS ở cz-reader.css. */
-  function vipNorm(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  /* đ không phải dấu tổ hợp — NFD không tách, phải tự đổi (đồng bộ Worker). */
+  function vipNorm(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd'); }
   function vipFreeLimit() {
+    if (srvLockKnown) return srvFreeLimit;
     var mains = CHS.filter(function (x) { return !/(lời mở đầu|mở đầu|prologue|mở màn|văn án|giới thiệu|ngoại truyện|phiên ngoại|extra|special|bonus)/i.test(String(x.t || '')); });
     return mains.length <= 2 ? mains.length : Math.max(2, Math.floor(mains.length / 3));
   }
   function chapVipLocked(i, limit) {
     if (tocVip) return false;
+    if (srvLockKnown) return !!(CHS[i] && CHS[i].locked);
     var t = vipNorm(CHS[i] && CHS[i].t);
     if (/ngoai truyen|phien ngoai|extra|special|bonus/.test(t)) return true;
     if (/loi mo dau|mo dau|prologue|mo man|van an|gioi thieu/.test(t)) return false;
@@ -1533,7 +1541,10 @@ import { rewriteImageSrcs } from './shared/static-images.js';
       if (!bk || !Array.isArray(bk.chapters) || bk.chapters.length !== CHS.length) return null;
       var c = bk.chapters[pos - 1];
       if (!c || typeof c.html !== 'string') return null;
-      return { t: String(c.t || ''), html: c.html };
+      /* 25/12: bản lưu tĩnh đã redact chương Hội viên (chỉ còn 3 đoạn đầu +
+         locked) — mang cờ theo để trang đọc vẫn dựng tường chắn, không hiện
+         đoạn xem thử cụt lủn như chương đầy đủ. */
+      return { t: String(c.t || ''), html: c.html, locked: !!c.locked };
     }).catch(function () { return null; });
   }
   /* dải nhãn "đang đọc bản lưu" + nút thử nối lại — nằm ngay dưới tiêu đề chương */
@@ -1568,6 +1579,7 @@ import { rewriteImageSrcs } from './shared/static-images.js';
       return snapshotChapter(pos).then(function (hit) {
         if (hit) {
           c.html = hit.html;
+          c.locked = !!hit.locked;
           if (hit.t) c.t = hit.t;
           c.src = 'snapshot';
         } else {
@@ -2538,10 +2550,13 @@ import { rewriteImageSrcs } from './shared/static-images.js';
       if (head && head.locked) { renderLockGate(meta, head.hint); return; }
       if (!head || !head.ok || !Array.isArray(head.chapters)) return loadFull(meta, isLocked, null);
       BOOK = null;
+      srvLockKnown = typeof head.freeLimit === 'number';
+      srvFreeLimit = Number(head.freeLimit) || 0;
       CHS = head.chapters.map(function (c, i) {
         return {
           t: String((c && c.t) || '').trim() || ('Chương ' + (i + 1)),
           html: null,          /* chưa tải — tải khi mở tới chương đó */
+          locked: !!(c && c.locked),
           loading: false, fail: false, waiters: [],
         };
       });
@@ -2587,7 +2602,12 @@ import { rewriteImageSrcs } from './shared/static-images.js';
         return;
       }
       BOOK = bk;
-      CHS = bk.chapters.map(function (c) { return { t: String(c.t || '').trim() || 'Chương', html: c.html || '', loading: false, fail: false, waiters: [] }; });
+      /* bộ đầy đủ nay đã redact: chương khoá chỉ còn đoạn xem thử → để html
+         null cho ensureChapter hỏi lại API từng chương (nơi có kiểm Hội viên);
+         Hội viên nhận đủ chữ, người thường nhận tường chắn. */
+      srvLockKnown = typeof bk.freeLimit === 'number';
+      srvFreeLimit = Number(bk.freeLimit) || 0;
+      CHS = bk.chapters.map(function (c) { return { t: String(c.t || '').trim() || 'Chương', html: c.locked ? null : (c.html || ''), locked: !!c.locked, loading: false, fail: false, waiters: [] }; });
       mountStory(meta, bk);
     }).catch(function (e) {
       showError('Lỗi tải truyện', '<p class="muted">' + esc(e && e.message || e) + '</p>', true);

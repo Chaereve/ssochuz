@@ -2645,7 +2645,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
             '</div>' +
             '<button type="button" role="menuitem" id="czAuthEdit">' + icon('edit', 'i-s') + 'Chỉnh sửa hồ sơ</button>' +
             '<a href="/my-space" role="menuitem">' + icon('shelf', 'i-s') + 'Tủ truyện</a>' +
-            '<a href="/my-space#membership" role="menuitem">✦ Hội viên</a>' +
+            /* 25/12: mục "Hội viên" rời menu theo yêu cầu chủ trang */
             '<a href="/my-space#history" role="menuitem">' + icon('clock', 'i-s') + 'Đang đọc dở</a>' +
             (ad ? '<a href="/admin" role="menuitem" class="adm">' + icon('gear', 'i-s') + 'Quản trị</a>' : '') +
             '<button type="button" role="menuitem" id="czAuthOut" class="out">' + icon('logout', 'i-s') + 'Đăng xuất</button>';
