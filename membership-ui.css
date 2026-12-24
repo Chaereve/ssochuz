@@ -10,7 +10,7 @@
 .cz-member-card .btn:hover{filter:brightness(1.07);transform:translateY(-1px)}
 .cz-member-modal{position:fixed;z-index:99999;inset:0;display:grid;place-items:center;padding:16px;background:rgba(16,11,15,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:cz-mem-in .18s ease-out}
 @keyframes cz-mem-in{from{opacity:0}to{opacity:1}}
-.cz-member-dialog{position:relative;width:min(100%,470px);max-height:min(92vh,780px);overflow:auto;padding:25px 26px 21px;border:1px solid rgba(230,157,184,.2);border-radius:18px;background:radial-gradient(ellipse at 90% 0,rgba(230,157,184,.075),transparent 37%),var(--mem-bg);color:var(--mem-text);text-align:left;box-shadow:0 28px 100px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.025);scrollbar-color:#624a58 transparent}
+.cz-member-dialog{position:relative;width:min(100%,470px);max-height:min(92vh,780px);overflow:auto;padding:25px 26px 21px;border:1px solid rgba(230,157,184,.2);border-radius:18px;background:radial-gradient(ellipse at 90% 0,rgba(230,157,184,.075),transparent 37%),var(--mem-bg);color:var(--mem-text);text-align:left;box-shadow:0 28px 100px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.025)}
 .cz-member-close{position:absolute;right:14px;top:14px;display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(255,255,255,.08);border-radius:50%;background:rgba(255,255,255,.035);color:#ddcbd4;font-size:21px;line-height:1;cursor:pointer;transition:background .15s,border-color .15s}
 .cz-member-close:hover{background:rgba(230,157,184,.1);border-color:var(--mem-line)}
 .cz-member-kicker{display:flex;align-items:center;gap:8px;margin:0 42px 17px 0;color:#cdbac4;font-size:10px;font-weight:750;letter-spacing:.13em}
@@ -355,3 +355,12 @@
  .cz-bank-table{width:100%}
  .cz-extend-timeline{gap:8px;padding:11px 12px}
 }
+
+/* Thanh cuộn hộp thoại Hội viên: tự vẽ bản mảnh (Chrome/Edge), Firefox dùng thin.
+   Không đặt scrollbar-width/scrollbar-color ngoài @supports — Chrome sẽ bỏ qua
+   ::-webkit-scrollbar và quay về thanh mặc định có nút mũi tên. */
+.cz-member-dialog::-webkit-scrollbar{width:8px;background:transparent}
+.cz-member-dialog::-webkit-scrollbar-track{background:transparent}
+.cz-member-dialog::-webkit-scrollbar-thumb{border-radius:999px;background:#624a58}
+.cz-member-dialog::-webkit-scrollbar-button{display:none;width:0;height:0}
+@supports not selector(::-webkit-scrollbar){.cz-member-dialog{scrollbar-width:thin;scrollbar-color:#624a58 transparent}}

@@ -134,7 +134,15 @@
    (no-cache, không precache). Đổi ?v=: cz.css + cz-reader.css 20261219r1→
    20261224r1 (bằng nhau), cz-space.css r10→r11 (my-space/profile) và
    20261219r1→20261224r1 (trang truyện), cz-space.js m8→m9; CZ_SW_VER a91→a92. */
-var CZ_SW_VER = '20261223a92';
+/* 24/12/2026 (đợt 2): menu "Chuyển sang tủ" hết tràn mép trái (lật neo .is-left),
+   hộp danh mục thành bottom-sheet + nút chân chữ thường trên màn hẹp, thanh
+   cuộn tự vẽ áp dụng được trên Chrome (bỏ scrollbar-width khỏi phần tử có
+   ::-webkit-scrollbar — Chrome bỏ qua pseudo khi có thuộc tính chuẩn), huy
+   hiệu VIP con dấu HAI TÔNG đúng mockup, tab Hồ sơ thêm mục Hiển thị & quyền
+   riêng tư + nhãn "Đã sửa" + dán ảnh Ctrl+V + tab Chỉnh sửa/Xem công khai
+   trên mobile. Đổi ?v=: cz-space.css r11→r12 (my-space/profile) và
+   20261224r1→r2 (trang truyện), cz-space.js m9→m10; CZ_SW_VER a92→a93. */
+var CZ_SW_VER = '20261223a93';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -160,7 +168,7 @@ var PRECACHE = [
   '/the-loai/',
   '/my-space',
   '/profile',
-  '/cz-space.js?v=20261223m9',
+  '/cz-space.js?v=20261223m10',
   '/assets/brand/momo-logo.webp',
   '/cz.css?v=20261224r1',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
