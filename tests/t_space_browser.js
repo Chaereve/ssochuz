@@ -179,10 +179,10 @@ const MEASURE = () => {
       assert.equal(m.statsNotes, 0, width + 'px: ghi chú kỹ thuật ở Thống kê phải đã bỏ');
       assert.equal(m.filler, false, width + 'px: không được còn câu "Một người yêu những câu chuyện."');
 
-      /* -- 6. hàng tiêu đề mục: đếm số tủ và nút "+ Tạo tủ truyện" cùng một hàng -- */
+      /* -- 6. topline bản mẫu 23/12/2026: dòng tóm tắt nằm CỘT TRÁI (dưới tiêu đề),
+            nút "Tạo tủ mới" ở mép phải — không còn yêu cầu cùng tâm một hàng -- */
       if (m.count && m.newBtn) {
-        const cCy = m.count.cy, bCy = m.newBtn.cy;
-        assert.ok(width <= 600 || Math.abs(cCy - bCy) <= 2, width + 'px: bộ đếm lệch tâm nút ' + (cCy - bCy).toFixed(1) + 'px');
+        assert.ok(width <= 600 || m.count.cx < m.newBtn.cx, width + 'px: dòng tóm tắt phải nằm bên trái nút Tạo tủ mới');
       }
 
       /* -- 7. hộp thoại: đầu / thân / chân, ba mép cùng một đường -- */
