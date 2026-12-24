@@ -166,7 +166,11 @@
    hồ sơ hết dòng thừa (trạng thái chỉ hiện khi có nháp, lưu xong chỉ toast),
    hàng Lịch sử vào trang có nhịp so le, gọn thêm câu chữ.
    ?v: cz-space.css r15→r16/r5→r6, cz-space.js m12→m13; a96→a97. */
-var CZ_SW_VER = '20261223a97';
+/* 24/12/2026 (đợt F5b): menu Chuyển sang tủ ở thẻ LƯỚI hết bị bìa cắt cụt —
+   menu từng nằm trong .shelf-gcover (overflow:hidden bo góc bìa); nay là con
+   trực tiếp của .shelf-gcard, neo dưới hàng nút. ?v: css r16→r17/r6→r7,
+   js m13→m14; a97→a98. */
+var CZ_SW_VER = '20261223a98';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -192,7 +196,7 @@ var PRECACHE = [
   '/the-loai/',
   '/my-space',
   '/profile',
-  '/cz-space.js?v=20261223m13',
+  '/cz-space.js?v=20261223m14',
   '/assets/brand/momo-logo.webp',
   '/cz.css?v=20261224r1',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm

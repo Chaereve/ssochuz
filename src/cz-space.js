@@ -620,8 +620,12 @@
         return '<button type="button" class="shelf-pop-item" data-move-to="' + esc(s.id) + '"' + (slug ? ' data-move-slug="' + esc(slug) + '"' : '') + '>' + CZ.icon('shelf', 'i-s') + '<span>' + esc(s.name) + '</span></button>';
       }).join('') : '<p class="shelf-pop-note">Chưa có tủ nào khác.</p>') + '</div>';
   }
-  function shelfToolsHtml(n, title) {
-    return '<span class="shelf-pop-wrap"><button type="button" class="shelf-mini" data-move-book="' + esc(n.slug) + '" title="Chuyển sang tủ khác" aria-label="Chuyển ' + esc(title) + ' sang tủ khác">' + MOVE_IC + '</button>' + shelfMovePop(n.slug) + '</span>' +
+  /* 24/12 (đợt F5b): thẻ LƯỚI nhận bare=true — menu không được nằm trong
+     .shelf-gcover (overflow:hidden để bo bìa sẽ cắt menu, ảnh người dùng gửi);
+     menu đặt làm con trực tiếp của .shelf-gcard, ngoài vùng cắt của bìa. */
+  function shelfToolsHtml(n, title, bare) {
+    var mv = '<button type="button" class="shelf-mini" data-move-book="' + esc(n.slug) + '" title="Chuyển sang tủ khác" aria-label="Chuyển ' + esc(title) + ' sang tủ khác">' + MOVE_IC + '</button>';
+    return (bare ? mv : '<span class="shelf-pop-wrap">' + mv + shelfMovePop(n.slug) + '</span>') +
       '<button type="button" class="shelf-mini" data-remove-book="' + esc(n.slug) + '" title="Bỏ khỏi tủ" aria-label="Bỏ ' + esc(title) + ' khỏi tủ">' + CZ.icon('trash', 'i-s') + '</button>';
   }
   function storyCards(shelf) {
@@ -644,8 +648,8 @@
       if (shelfUI.mode === 'grid') {
         return '<article class="shelf-gcard' + (picked ? ' on' : '') + '"' + common + '>' +
           '<span class="shelf-gcover">' + shelfCover(n, 'shelf-gimg') +
-          (batch ? pick : '<span class="shelf-gover"><span class="shelf-gtools">' + shelfToolsHtml(n, n.title) + '</span>' +
-            '<a class="shelf-btn-primary shelf-sm shelf-gread" href="' + read + '">' + (v.ch ? 'Đọc Ch. ' + CZ.num(v.ch) : 'Đọc từ đầu') + '</a></span>') + '</span>' +
+          (batch ? pick : '<span class="shelf-gover"><span class="shelf-gtools">' + shelfToolsHtml(n, n.title, true) + '</span>' +
+            '<a class="shelf-btn-primary shelf-sm shelf-gread" href="' + read + '">' + (v.ch ? 'Đọc Ch. ' + CZ.num(v.ch) : 'Đọc từ đầu') + '</a></span>') + '</span>' + (batch ? '' : shelfMovePop(n.slug)) +
           '<a class="shelf-gtitle" href="/truyen/' + esc(n.slug) + '/">' + esc(n.title) + '</a>' +
           '<span class="shelf-gauthor">' + esc(n.author || '') + '</span>' + prog + '</article>';
       }
@@ -1538,7 +1542,8 @@
       }
       var mv = e.target.closest('[data-move-book]');
       if (mv) {
-        var pop = mv.parentElement.querySelector('.shelf-pop'), was = pop && pop.hidden;
+        var popScope = mv.closest('.shelf-pop-wrap') || mv.closest('.shelf-gcard');
+        var pop = popScope && popScope.querySelector('.shelf-pop'), was = pop && pop.hidden;
         closeShelfPops();
         if (pop) { pop.hidden = !was; placePop(pop); }
         return;
@@ -1678,7 +1683,9 @@
     /* bấm ra ngoài / Esc: đóng menu nổi; Esc còn thoát chế độ Chọn nhiều;
        phím “/” nhảy vào ô tìm trong tủ khi đang ở tab Tủ truyện */
     document.addEventListener('click', function (e) {
-      if (!e.target.closest('.shelf-pop-wrap')) closeShelfPops();
+      /* đợt F5b: ở thẻ lưới nút ⇄ đứng ngoài .shelf-pop-wrap (menu là con của
+         thẻ) — đừng coi cú bấm vào nút/menu là "bấm ra ngoài" rồi đóng oan */
+      if (!e.target.closest('.shelf-pop-wrap, .shelf-pop, [data-move-book]')) closeShelfPops();
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {

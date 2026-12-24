@@ -890,3 +890,10 @@
 }
 .space-history .space-history-row { animation: quiet-reveal .28s var(--ease) both; animation-delay: var(--space-delay, 0ms); }
 @media (prefers-reduced-motion: reduce) { .space-history .space-history-row { animation: none !important; } }
+
+/* ===== Đợt F5b · 24/12/2026 — menu "Chuyển sang tủ" ở thẻ LƯỚI ============
+   Menu từng nằm trong .shelf-gcover (overflow:hidden để bo góc bìa) nên bị
+   cắt cụt trái/dưới. Nay là con trực tiếp của .shelf-gcard: neo dưới hàng
+   nút của bìa (8px đệm + 28px nút + 8px), vẫn hưởng .pop-host khi mở. */
+.shelf-gcard > .shelf-pop { top: 44px; right: 8px; }
+.shelf-gcard > .shelf-pop.is-left { right: auto; left: 8px; }
