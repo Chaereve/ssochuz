@@ -17,8 +17,10 @@
      CZ.icon qua [data-ic] (cz-home/cz-story đều có vòng này) — My Space thì không. */
   document.querySelectorAll('[data-ic]').forEach(function (el) { el.outerHTML = CZ.icon(el.dataset.ic); });
   var isPublic = document.body.dataset.public === 'true';
-  var space = null, selectedShelf = '', editingShelf = '', selected = new Set(), avatar = '', avatarSource = '', avatarOff = false;
-  var epoch = 0, identity, busy = false, avatarBusy = false, loadFailed = false, seededFor = '', pickerLimit = 40;
+  var space = null, selectedShelf = '', avatar = '', avatarSource = '', avatarOff = false;
+  var epoch = 0, identity, busy = false, avatarBusy = false, loadFailed = false, seededFor = '';
+  /* trạng thái ngăn kéo tạo/đổi tên + hộp danh mục "Thêm truyện vào tủ" */
+  var editorMode = '', catShelfId = '', catFilter = 'all', catPicks = new Set();
 
   function user() { return window.CZ_AUTH && CZ_AUTH.current(); }
   function authState() {
@@ -607,7 +609,7 @@
       return '<div class="shelf-empty-state"><span class="shelf-empty-ic" aria-hidden="true">' + CZ.icon(filtered ? 'search' : 'book') + '</span>' +
         '<h4>' + (filtered ? 'Không có truyện phù hợp' : 'Tủ này chưa có truyện nào') + '</h4>' +
         '<p>' + (filtered ? 'Thử đổi từ khóa tìm kiếm hoặc chọn lại bộ lọc trạng thái đọc.' : 'Gom truyện bạn đang theo dõi hoặc muốn đọc lại vào đây để mở nhanh mọi lúc.') + '</p>' +
-        (filtered ? '<button class="shelf-btn shelf-sm" type="button" data-reset-filter>Xóa bộ lọc</button>' : '<button class="shelf-btn-primary shelf-sm" type="button" data-edit-shelf>Thêm truyện từ thư viện</button>') + '</div>';
+        (filtered ? '<button class="shelf-btn shelf-sm" type="button" data-reset-filter>Xóa bộ lọc</button>' : '<button class="shelf-btn-primary shelf-sm" type="button" data-add-books>Thêm truyện từ thư viện</button>') + '</div>';
     }
     var batch = shelfUI.batch;
     return '<div class="' + (shelfUI.mode === 'grid' ? 'shelf-grid-cards' : 'shelf-list-cards') + '">' + list.map(function (n, i) {
@@ -649,10 +651,10 @@
       (isPub ? '<button type="button" class="shelf-share" data-share-shelf>' + CZ.icon('link', 'i-s') + '<span>Chép link tủ</span></button>' : '') + '</div>' +
       '<p class="shelf-meta">' + CZ.num(books.length) + ' truyện · ' + (books.length ? CZ.num(reading) + ' đang đọc · ' + CZ.num(done) + ' hoàn tất' : 'trống') + (shelf.updatedAt ? ' · cập nhật ' + esc(timeVN(new Date(shelf.updatedAt).getTime())) : '') + '</p>' +
       (shelf.description ? '<p class="shelf-desc">' + esc(shelf.description) + '</p>' : '') + '</div>' +
-      '<div class="shelf-head-actions"><button class="shelf-btn tint shelf-sm" type="button" data-edit-shelf>' + CZ.icon('plus', 'i-s') + '<span>Thêm truyện</span></button>' +
+      '<div class="shelf-head-actions"><button class="shelf-btn tint shelf-sm" type="button" data-add-books>' + CZ.icon('plus', 'i-s') + '<span>Thêm truyện</span></button>' +
       '<span class="shelf-pop-wrap"><button type="button" class="shelf-more" data-shelf-menu aria-haspopup="true" aria-expanded="false" aria-label="Tùy chọn tủ" title="Tùy chọn tủ">' + DOTS_IC + '</button>' +
       '<div class="shelf-pop shelf-pop-menu" hidden>' +
-      '<button type="button" class="shelf-pop-item" data-edit-shelf>' + CZ.icon('pen', 'i-s') + '<span>Đổi tên / sửa tủ</span></button>' +
+      '<button type="button" class="shelf-pop-item" data-rename-shelf>' + CZ.icon('pen', 'i-s') + '<span>Đổi tên tủ</span></button>' +
       (books.length ? '<button type="button" class="shelf-pop-item" data-batch-on>' + CZ.icon('check', 'i-s') + '<span>Chọn nhiều truyện</span></button>' : '') +
       (space.shelves.length > 1 ? '<span class="shelf-pop-sep" aria-hidden="true"></span>' +
       '<button type="button" class="shelf-pop-item is-danger" data-delete-shelf>' + CZ.icon('trash', 'i-s') + '<span>Xóa tủ này</span></button>' : '') +
@@ -888,6 +890,7 @@
     setMessage($('#profileMessage'), '');
     guestLoginNote(!u);
     if ($('#shelfDialog') && $('#shelfDialog').open) $('#shelfDialog').close();
+    closeEditor();
     paintSession(); cloud();
     if (!u) {
       hero({ name: 'My Space', bio: '', avatar: '', guest: authState() !== 'checking', checking: authState() === 'checking' }, true);
@@ -978,38 +981,122 @@
       space = data; cloud(); return data;
     } finally { busy = false; }
   }
-  /* Đếm số truyện đã chọn, hiện cạnh nhãn "Thêm truyện vào tủ" theo đúng kiểu
-     bộ đếm 0/2000 của khung bình luận (không còn ngoặc đơn "(3/200)"). */
-  function pickedCount() {
-    var el = $('#selectedCount');
-    if (el) el.textContent = selected.size + '/200';
-  }
-  function picker() {
-    var q = CZ.slugify($('#shelfSearch').value);
-    var all = CZ.lib().filter(function (n) { return !n.slug.startsWith('private-') && (!q || CZ.slugify(n.title + ' ' + n.author + ' ' + n.couple).includes(q)); });
-    var shown = all.slice(0, pickerLimit);
-    $('#shelfPicker').innerHTML = shown.map(function (n) {
-      return '<label><input type="checkbox" data-book="' + esc(n.slug) + '"' + (selected.has(n.slug) ? ' checked' : '') + '><span>' + esc(n.title) + '<small>' + esc(n.author || '') + '</small></span></label>';
-    }).join('') || '<p class="empty">Không tìm thấy truyện nào khớp “' + esc($('#shelfSearch').value) + '”.</p>';
-    var info = $('#shelfPickerInfo');
-    if (info) {
-      info.innerHTML = all.length > shown.length
-        ? esc(shown.length + '/' + all.length + ' truyện') + ' <button class="btn ghost sm" type="button" data-picker-more>Hiện thêm</button>'
-        : esc(all.length + ' truyện khớp');
-    }
-    pickedCount();
-  }
-  function editShelf(shelf, importLocal) {
+  /* ---- NGĂN KÉO tạo / đổi tên tủ (bản mẫu: mở rộng mượt ngay dưới tiêu đề,
+     KHÔNG bật hộp thoại; quyền riêng tư đổi bằng pill, mô tả giữ nguyên dữ liệu) */
+  function openEditor(mode) {
     if (!space) return;
-    editingShelf = shelf ? shelf.id : '';
-    selected = new Set(shelf ? shelf.books : importLocal ? CZ.shelfIds().filter(function (s) { return !s.startsWith('private-'); }) : []);
-    $('#shelfFormTitle').textContent = shelf ? 'Chỉnh sửa tủ' : (importLocal ? 'Nhập danh sách đã lưu' : 'Tạo tủ truyện');
-    $('#shelfName').value = shelf ? shelf.name : (importLocal ? 'Danh sách đã lưu' : '');
-    $('#shelfDescription').value = shelf ? shelf.description : '';
-    $('#shelfVisibility').value = shelf ? shelf.visibility : 'private';
-    $('#shelfSearch').value = ''; pickerLimit = 40;
+    var shelf = shelfById(selectedShelf);
+    editorMode = mode;
+    $('#shelfEditorLabel').textContent = mode === 'rename' && shelf ? 'Đổi tên tủ “' + shelf.name + '”'
+      : mode === 'import' ? 'Tên tủ cho danh sách đã lưu' : 'Tên tủ truyện mới';
+    $('#shelfEditorSubmit').textContent = mode === 'rename' ? 'Lưu tên' : 'Tạo tủ';
+    $('#shelfEditorName').value = mode === 'rename' && shelf ? shelf.name : (mode === 'import' ? 'Danh sách đã lưu' : '');
+    var box = $('#shelfEditor');
+    box.classList.add('is-open'); box.setAttribute('aria-hidden', 'false');
+    setTimeout(function () { var i = $('#shelfEditorName'); i.focus(); if (mode === 'rename') i.select(); }, 60);
+  }
+  function closeEditor() {
+    editorMode = '';
+    var box = $('#shelfEditor');
+    if (box) { box.classList.remove('is-open'); box.setAttribute('aria-hidden', 'true'); }
+  }
+  /* ---- HỘP "Thêm truyện vào tủ" kiểu danh mục: dựng DOM MỘT LẦN khi mở, lọc
+     chỉ bật/tắt [hidden] nên tick chọn không bao giờ giật thanh cuộn ---------- */
+  function catChipDefs() {
+    var tally = {};
+    CZ.lib().forEach(function (n) {
+      if (n.slug.startsWith('private-')) return;
+      var a = String(n.author || '').trim();
+      if (a) tally[a] = (tally[a] || 0) + 1;
+    });
+    var top = Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a]; }).slice(0, 3);
+    return [{ id: 'all', label: 'Tất cả' }].concat(top.map(function (a) { return { id: 'a:' + CZ.slugify(a), label: a }; }))
+      .concat([{ id: 'short', label: 'Ngắn (≤ 15 ch.)' }]);
+  }
+  function paintCatChips() {
+    $('#shelfPickerChips').innerHTML = catChipDefs().map(function (c) {
+      var on = catFilter === c.id;
+      return '<button type="button" class="shelf-chip' + (on ? ' on' : '') + '" data-cat-chip="' + esc(c.id) + '" aria-pressed="' + on + '">' + esc(c.label) + '</button>';
+    }).join('');
+  }
+  function buildCatalog(shelf) {
+    var saved = new Set(shelf.books);
+    var avail = CZ.lib().filter(function (n) { return !n.slug.startsWith('private-') && !saved.has(n.slug); });
+    $('#shelfPicker').innerHTML = avail.length ? avail.map(function (n) {
+      return '<button type="button" class="shelf-cat-opt" role="checkbox" aria-checked="false" data-book="' + esc(n.slug) + '"' +
+        ' data-s="' + esc(CZ.slugify(n.title + ' ' + (n.author || '') + ' ' + (n.couple || ''))) + '"' +
+        ' data-a="' + esc(CZ.slugify(n.author || '')) + '" data-n="' + (Number(n.chapters) || 0) + '">' +
+        shelfCover(n, 'shelf-cat-img') +
+        '<span class="shelf-cat-info"><span class="shelf-cat-title">' + esc(n.title) + '</span>' +
+        '<span class="shelf-cat-sub">' + esc(n.author || '') + (n.chapters ? ' · ' + CZ.num(n.chapters) + ' chương' : '') + '</span></span>' +
+        '<span class="shelf-cat-check" aria-hidden="true">' + CZ.icon('check', 'i-s') + '</span></button>';
+    }).join('') + '<p class="empty shelf-cat-empty" data-cat-nomatch hidden>Không tìm thấy truyện phù hợp.</p>'
+      : '<p class="empty shelf-cat-empty">Tất cả truyện trong thư viện đã có trong tủ này.</p>';
+  }
+  function catVisible() {
+    return [].slice.call($('#shelfPicker').querySelectorAll('[data-book]:not([hidden])'));
+  }
+  function filterCatalog() {
+    var raw = $('#shelfSearch').value, q = CZ.slugify(raw);
+    $('#shelfSearchClear').hidden = !raw;
+    var visible = 0;
+    $('#shelfPicker').querySelectorAll('[data-book]').forEach(function (b) {
+      var ok = true;
+      if (q && b.dataset.s.indexOf(q) < 0) ok = false;
+      if (ok && catFilter.indexOf('a:') === 0 && b.dataset.a !== catFilter.slice(2)) ok = false;
+      if (ok && catFilter === 'short' && Number(b.dataset.n) > 15) ok = false;
+      b.hidden = !ok;
+      if (ok) visible++;
+    });
+    $('#shelfPickerInfo').textContent = (q || catFilter !== 'all')
+      ? CZ.num(visible) + ' kết quả phù hợp' : CZ.num(visible) + ' truyện có thể thêm';
+    var nm = $('#shelfPicker [data-cat-nomatch]');
+    if (nm) nm.hidden = visible > 0;
+    syncSelectVisible();
+  }
+  function syncSelectVisible() {
+    var btn = $('#selectVisible'), vis = catVisible();
+    btn.hidden = !vis.length;
+    var all = vis.length && vis.every(function (b) { return catPicks.has(b.dataset.book); });
+    btn.textContent = all ? 'Bỏ chọn tất cả' : 'Chọn tất cả đang hiện';
+  }
+  function markCatOpt(slug) {
+    var el = $('#shelfPicker').querySelector('[data-book="' + slug + '"]');
+    if (!el) return;
+    var on = catPicks.has(slug);
+    el.classList.toggle('on', on);
+    el.setAttribute('aria-checked', String(on));
+  }
+  function syncCatSel() {
+    var n = catPicks.size;
+    $('#selectedCount').textContent = n ? 'Đã chọn ' + CZ.num(n) + ' truyện' : 'Chưa chọn truyện nào';
+    var btn = $('#saveShelf');
+    btn.disabled = !n;
+    btn.textContent = n ? 'Thêm ' + CZ.num(n) + ' truyện vào tủ' : 'Thêm vào tủ';
+    var strip = $('#shelfSelStrip');
+    strip.hidden = !n;
+    strip.innerHTML = !n ? '' : [...catPicks].map(function (slug) {
+      var b = CZ.findLib(slug);
+      if (!b) return '';
+      var t = String(b.title);
+      if (t.length > 24) t = t.slice(0, 23) + '…';
+      return '<span class="shelf-selchip"><span>' + esc(t) + '</span><button type="button" data-unpick="' + esc(slug) + '" aria-label="Bỏ chọn ' + esc(b.title) + '">×</button></span>';
+    }).join('');
+    syncSelectVisible();
+  }
+  function toggleCatPick(slug) {
+    if (catPicks.has(slug)) catPicks.delete(slug); else catPicks.add(slug);
+    markCatOpt(slug); syncCatSel();
+  }
+  function openCatalog(shelf) {
+    if (!space || !shelf) return;
+    catShelfId = shelf.id; catPicks = new Set(); catFilter = 'all';
+    $('#shelfDialogSub').textContent = 'Đang thêm vào tủ “' + shelf.name + '”. Chọn nhiều truyện cùng lúc.';
+    $('#shelfSearch').value = '';
     setMessage($('#shelfMessage'), '');
-    picker(); $('#shelfDialog').showModal(); $('#shelfName').focus();
+    paintCatChips(); buildCatalog(shelf); filterCatalog(); syncCatSel();
+    $('#shelfDialog').showModal();
+    setTimeout(function () { $('#shelfSearch').focus(); }, 60);
   }
   async function publicPage() {
     var id = new URLSearchParams(location.search).get('id');
@@ -1252,12 +1339,12 @@
       localData();
       if (CZ.toast) CZ.toast('Đã xoá lịch sử đọc trên máy này.');
     };
-    $('#newShelf').onclick = function () { editShelf(); };
+    $('#newShelf').onclick = function () { openEditor('create'); };
     var openNewBtn = $('#openNewShelf');
-    if (openNewBtn) openNewBtn.onclick = function () { editShelf(); };
+    if (openNewBtn) openNewBtn.onclick = function () { openEditor('create'); };
     var shelfLoginBtn = $('#shelfLogin');
     if (shelfLoginBtn) shelfLoginBtn.onclick = async function () { shelfLoginBtn.disabled = true; try { await CZ_AUTH.login(); } catch (e) {} finally { shelfLoginBtn.disabled = false; } };
-    $('#importShelf').onclick = function () { editShelf(null, true); };
+    $('#importShelf').onclick = function () { openEditor('import'); };
     $('#shelfList').onclick = function (e) {
       var b = e.target.closest('[data-shelf]');
       if (!b || b.dataset.shelf === selectedShelf) return;
@@ -1266,7 +1353,7 @@
       cloud();
     };
     $('#shelfContent').onclick = async function (e) {
-      if (e.target.closest('[data-new-shelf]')) { editShelf(); return; }
+      if (e.target.closest('[data-new-shelf]')) { openEditor('create'); return; }
       var shelf = space && space.shelves.find(function (s) { return s.id === selectedShelf; });
       if (!shelf) return;
       /* chọn/bỏ chọn trong chế độ Chọn nhiều — đổi lớp tại chỗ, không vẽ lại
@@ -1378,7 +1465,8 @@
         } catch (err) { shelfErr(err); }
         return;
       }
-      if (e.target.closest('[data-edit-shelf]')) { closeShelfPops(); editShelf(shelf); return; }
+      if (e.target.closest('[data-add-books]')) { closeShelfPops(); openCatalog(shelf); return; }
+      if (e.target.closest('[data-rename-shelf]')) { closeShelfPops(); openEditor('rename'); return; }
       /* xoá tủ: bước 1 biến menu ⋯ thành hộp xác nhận (đúng bản mẫu),
          bước 2 Hủy đóng lại / Xóa tủ ghi máy chủ kèm toast Hoàn tác tái tạo tủ */
       if (e.target.closest('[data-delete-shelf]')) {
@@ -1429,6 +1517,7 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
         closeShelfPops();
+        if (editorMode) { closeEditor(); return; }
         if (shelfUI.batch) { shelfUI.batch = false; shelfUI.picks.clear(); paintShelfStories(); }
         return;
       }
@@ -1441,34 +1530,75 @@
     });
     window.addEventListener('resize', function () { positionShelfInk(); });
     $('#closeShelf').onclick = function () { $('#shelfDialog').close(); };
-    /* Nút "Huỷ" ở chân hộp: cùng một hành động với dấu ✕, cho người quen nút chữ. */
+    /* Nút "Hủy" ở chân hộp: cùng một hành động với dấu ✕, cho người quen nút chữ. */
     if ($('#cancelShelf')) $('#cancelShelf').onclick = function () { $('#shelfDialog').close(); };
-    $('#shelfSearch').oninput = function () { pickerLimit = 40; picker(); };
-    $('#shelfPicker').onchange = function (e) {
-      var b = e.target.closest('[data-book]');
-      if (!b) return;
-      if (b.checked) selected.add(b.dataset.book); else selected.delete(b.dataset.book);
-      pickedCount();
+    $('#shelfSearch').oninput = filterCatalog;
+    $('#shelfSearchClear').onclick = function () { $('#shelfSearch').value = ''; filterCatalog(); $('#shelfSearch').focus(); };
+    $('#shelfPickerChips').onclick = function (e) {
+      var c = e.target.closest('[data-cat-chip]');
+      if (c) { catFilter = c.dataset.catChip; paintCatChips(); filterCatalog(); }
     };
-    $('#shelfPickerInfo').onclick = function (e) {
-      if (e.target.closest('[data-picker-more]')) { pickerLimit += 40; picker(); }
+    $('#shelfPicker').onclick = function (e) {
+      var b = e.target.closest('[data-book]');
+      if (b) toggleCatPick(b.dataset.book);
+    };
+    $('#shelfSelStrip').onclick = function (e) {
+      var u = e.target.closest('[data-unpick]');
+      if (u) toggleCatPick(u.dataset.unpick);
+    };
+    $('#selectVisible').onclick = function () {
+      var vis = catVisible();
+      if (!vis.length) return;
+      var all = vis.every(function (b) { return catPicks.has(b.dataset.book); });
+      vis.forEach(function (b) {
+        if (all) catPicks.delete(b.dataset.book); else catPicks.add(b.dataset.book);
+        markCatOpt(b.dataset.book);
+      });
+      syncCatSel();
     };
     $('#shelfForm').onsubmit = async function (e) {
       e.preventDefault();
-      var button = $('#saveShelf');
-      var name = $('#shelfName').value.trim();
-      if (!name) { setMessage($('#shelfMessage'), 'Tên tủ không được để trống.', 'err'); $('#shelfName').focus(); return; }
+      var shelf = shelfById(catShelfId), button = $('#saveShelf');
+      if (!shelf || !catPicks.size) return;
       button.disabled = true; button.textContent = 'Đang lưu…';
       try {
-        if (selected.size > 200) throw Error('Mỗi tủ chứa tối đa 200 truyện.');
-        var before = space.shelves.map(function (s) { return s.id; });
-        await mutate({ shelf: { id: editingShelf || undefined, name: name, description: $('#shelfDescription').value, visibility: $('#shelfVisibility').value, books: [...selected] } });
-        if (!editingShelf) selectedShelf = (space.shelves.find(function (s) { return !before.includes(s.id); }) || {}).id;
-        cloud();
+        var picked = [...catPicks].filter(function (s) { return shelf.books.indexOf(s) < 0; });
+        /* truyện mới lên ĐẦU tủ như bản mẫu */
+        var books = picked.concat(shelf.books);
+        if (books.length > 200) throw Error('Mỗi tủ chứa tối đa 200 truyện.');
+        await mutate({ shelf: { id: shelf.id, name: shelf.name, description: shelf.description, visibility: shelf.visibility, books: books } });
+        catPicks = new Set();
         $('#shelfDialog').close();
-        if (CZ.toast) CZ.toast(editingShelf ? 'Đã cập nhật tủ' : 'Đã tạo tủ mới', 'ok');
+        if (CZ.toast) CZ.toast('Đã thêm ' + CZ.num(picked.length) + ' truyện vào “' + shelf.name + '”', 'ok');
       } catch (err) { setMessage($('#shelfMessage'), err.message, 'err'); }
-      finally { button.disabled = false; button.textContent = 'Lưu tủ truyện'; }
+      finally { syncCatSel(); }
+    };
+    $('#shelfEditorCancel').onclick = closeEditor;
+    $('#shelfEditorForm').onsubmit = async function (e) {
+      e.preventDefault();
+      if (!editorMode || !space) return;
+      var name = $('#shelfEditorName').value.trim().slice(0, 60);
+      if (!name) { $('#shelfEditorName').focus(); return; }
+      var button = $('#shelfEditorSubmit'), renaming = editorMode === 'rename';
+      button.disabled = true;
+      try {
+        if (renaming) {
+          var shelf = shelfById(selectedShelf);
+          if (shelf) {
+            await mutate({ shelf: { id: shelf.id, name: name, description: shelf.description, visibility: shelf.visibility, books: shelf.books } });
+            closeEditor();
+            if (CZ.toast) CZ.toast('Đã đổi tên thành “' + name + '”', 'ok');
+          }
+        } else {
+          var books = editorMode === 'import' ? CZ.shelfIds().filter(function (s) { return !s.startsWith('private-'); }).slice(0, 200) : [];
+          var before = space.shelves.map(function (s) { return s.id; });
+          await mutate({ shelf: { name: name, description: '', visibility: 'private', books: books } });
+          selectedShelf = (space.shelves.find(function (s) { return !before.includes(s.id); }) || {}).id || selectedShelf;
+          cloud(); closeEditor();
+          if (CZ.toast) CZ.toast('Đã tạo tủ “' + name + '”', 'ok');
+        }
+      } catch (err) { shelfErr(err); }
+      finally { button.disabled = false; }
     };
     loadAccount(true);
     CZ.reveal();

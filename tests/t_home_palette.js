@@ -133,8 +133,10 @@ ok(/rdMark'\)\.setAttribute\('aria-label'/.test(STORY),
 /* ================= 4. SCANNER HẾT BÁO ĐỘNG GIẢ ================= */
 ok(/tagName === 'TEXTAREA'/.test(SCAN) && /tagName === 'SELECT'/.test(SCAN),
   'scan_uiux.js phải xét TEXTAREA và SELECT khi tìm tên truy cập — bản cũ chỉ xét INPUT nên báo động giả cho shelfDescription');
-ok(/<label class="fl" for="shelfDescription">/.test(read('my-space.html')),
-  'my-space.html vẫn phải có label for của ô Mô tả (để chứng minh cảnh báo cũ là giả, không phải do ta xoá label)');
+/* 23/12/2026: hộp tủ truyện làm lại theo bản mẫu — ô Mô tả đã gỡ, ô có label
+   giờ là tên tủ trong ngăn kéo; cảnh báo giả của scanner vẫn bị khoá ở trên. */
+ok(/<label id="shelfEditorLabel" for="shelfEditorName">/.test(read('my-space.html')),
+  'ngăn kéo tạo/đổi tên tủ phải có label for của ô tên tủ');
 
 /* ================= jsdom: hành vi thật =================
    KHÔNG gọi win.close() giữa chừng: bản A cố tình dùng fetch chậm 1,2s để bắt

@@ -4,7 +4,7 @@
 <meta name="description" content="Không gian đọc và hồ sơ bạn đọc trên ssochuz library.">
 <meta name="robots" content="noindex">
 <title>My Space · ssochuz library</title>
-<link rel="icon" href="/ssochuz.png"><link rel="stylesheet" href="/cz.css?v=20261219r1"><link rel="stylesheet" href="/cz-space.css?v=20261223-myspace-r7">
+<link rel="icon" href="/ssochuz.png"><link rel="stylesheet" href="/cz.css?v=20261219r1"><link rel="stylesheet" href="/cz-space.css?v=20261223-myspace-r8">
 </head><body data-personal-follow-only class="space-page" data-public="false">
 <header id="hdr"></header><main class="space-wrap">
 <nav class="crumb"><a href="/">Trang chủ</a><span>›</span><b>My Space</b></nav>
@@ -28,6 +28,10 @@
     <div><p class="section-eyebrow">THƯ VIỆN RIÊNG</p><h2>Tủ truyện</h2><p id="spaceShelfCount" class="shelf-summary" aria-live="polite">—</p></div>
     <button class="shelf-btn-primary" id="openNewShelf" type="button"><span data-ic="plus"></span><span>Tạo tủ mới</span></button>
   </header>
+  <div id="shelfEditor" class="shelf-editor" aria-hidden="true"><div class="shelf-editor-inner"><form id="shelfEditorForm" class="shelf-editor-card">
+    <div class="shelf-field"><label id="shelfEditorLabel" for="shelfEditorName">Tên tủ truyện mới</label><input id="shelfEditorName" maxlength="60" placeholder="Ví dụ: Ngọt sủng chữa lành, Đọc cuối tuần…" autocomplete="off"></div>
+    <div class="shelf-editor-actions"><button class="shelf-btn-primary shelf-sm" id="shelfEditorSubmit" type="submit">Tạo tủ</button><button class="shelf-btn ghost shelf-sm" id="shelfEditorCancel" type="button">Hủy</button></div>
+  </form></div></div>
   <div id="shelfGuestNotice" class="space-panel space-login-note" hidden>
     <h3>Tủ truyện cần một tài khoản</h3>
     <p>Tạo tủ, phân loại truyện yêu thích và mở lại ở bất kỳ thiết bị nào.</p>
@@ -82,24 +86,23 @@
 </div>
 <dialog id="shelfDialog" class="space-dialog" aria-labelledby="shelfFormTitle"><form id="shelfForm">
 <div class="space-dialog-head">
-  <div><p class="section-eyebrow">TỦ TRUYỆN</p><h2 id="shelfFormTitle">Tạo tủ truyện</h2></div>
+  <div><p class="section-eyebrow">THƯ VIỆN SSOCHUZ</p><h2 id="shelfFormTitle">Thêm truyện vào tủ</h2><p class="space-note" id="shelfDialogSub">Chọn một hoặc nhiều truyện để lưu ngay vào tủ đang mở.</p></div>
   <button type="button" class="space-dialog-close" id="closeShelf" title="Đóng" aria-label="Đóng"><span data-ic="x"></span></button>
 </div>
 <div class="space-dialog-body">
-<label class="fl" for="shelfName">Tên tủ</label><input class="inp" id="shelfName" maxlength="60" required placeholder="Ví dụ: Truyện muốn đọc">
-<label class="fl" for="shelfDescription">Mô tả</label><textarea class="inp" id="shelfDescription" rows="2" maxlength="300"></textarea>
-<label class="fl" for="shelfVisibility">Ai có thể xem?</label><select class="inp" id="shelfVisibility"><option value="private">Chỉ mình tôi — Riêng tư</option><option value="public">Mọi người — Công khai</option></select>
-<p class="space-note">Tủ công khai hiện trên hồ sơ của bạn. Chuyển sang riêng tư sẽ ngừng chia sẻ — bản người khác đã sao chép thì không thu hồi được.</p>
-<div class="fl-title"><label class="fl" for="shelfSearch">Thêm truyện vào tủ</label><span class="fl-count" id="selectedCount">0/200</span></div>
-<input class="inp" id="shelfSearch" placeholder="Tìm theo tên truyện, tác giả…" type="search">
-<div class="shelf-picker-box"><div id="shelfPicker" class="shelf-picker"></div><p class="shelf-picker-foot" id="shelfPickerInfo"></p></div>
+<label class="shelf-search shelf-cat-search"><span data-ic="search"></span><input id="shelfSearch" type="search" placeholder="Tìm theo tên truyện hoặc tên tác giả…" aria-label="Tìm truyện trong thư viện" autocomplete="off"><button type="button" class="shelf-clear" id="shelfSearchClear" aria-label="Xóa từ khóa" hidden>×</button></label>
+<div id="shelfPickerChips" class="shelf-chips" role="group" aria-label="Lọc nhanh"></div>
+<div class="shelf-cat-meta"><span id="shelfPickerInfo" aria-live="polite"></span><button type="button" class="shelf-btn ghost shelf-sm" id="selectVisible" hidden>Chọn tất cả đang hiện</button></div>
+<div id="shelfPicker" class="shelf-catalog" role="group" aria-label="Danh mục truyện"></div>
+<div id="shelfSelStrip" class="shelf-selstrip" hidden></div>
 </div>
 <div class="space-dialog-foot">
 <p id="shelfMessage" role="status"></p>
-<button class="btn ghost" id="cancelShelf" type="button">Huỷ</button>
-<button class="btn pri" id="saveShelf" type="submit">Lưu tủ truyện</button>
+<span class="shelf-sel-count" id="selectedCount" aria-live="polite">Chưa chọn truyện nào</span>
+<button class="btn ghost" id="cancelShelf" type="button">Hủy</button>
+<button class="btn pri" id="saveShelf" type="submit" disabled>Thêm vào tủ</button>
 </div>
 </form></dialog>
 </main><footer id="ftr"></footer><button id="toTop" aria-label="Lên đầu trang"></button>
-<script src="/cz-config.js?v=20261012n"></script><script src="/cz-app.js?v=20261219cmt2"></script><script src="/cz-auth.js?v=20261215fb1"></script><script src="/cz-personal.js?v=20261013notif1"></script><script src="/cz-space.js?v=20261223m5"></script>
+<script src="/cz-config.js?v=20261012n"></script><script src="/cz-app.js?v=20261219cmt2"></script><script src="/cz-auth.js?v=20261215fb1"></script><script src="/cz-personal.js?v=20261013notif1"></script><script src="/cz-space.js?v=20261223m6"></script>
 </body></html>

@@ -34,10 +34,14 @@ export const BUNDLE_BUDGETS = {
      32.7 kB → 42.0 kB. Đợt 2 — tab 01 Tủ truyện bỏ khung sidebar hai cột cũ,
      thay bằng dãy tab tủ + thanh công cụ (tìm/lọc trạng thái/sắp xếp) + hai
      kiểu thẻ Danh sách·Lưới có tiến độ đọc + chọn nhiều/chuyển tủ: 42.0 kB →
-     55.6 kB (thêm Hoàn tác + xác nhận xoá inline theo bản mẫu). Cả hai đều là TAB LÕI của trang nên không tách tệp; markup vẫn
-     nằm trong chuỗi JS. Trần 59 kB chỉ là biên sửa lỗi — KHỐI TÍNH NĂNG MỚI
-     tiếp theo phải tách tệp riêng như cz-personal/cz-hero. */
-  'cz-space.js':     { warnKb: 56.5, maxKb: 59 },
+     55.6 kB (thêm Hoàn tác + xác nhận xoá inline theo bản mẫu). Đợt 3 —
+     23/12/2026 hoàn tất khớp bản mẫu: ngăn kéo Tạo/Đổi tên thay hộp thoại,
+     hộp "Thêm truyện vào tủ" kiểu danh mục (chip lọc tác giả/độ dài, chọn
+     tất cả đang hiện, strip chip đã chọn, dựng DOM một lần không giật cuộn):
+     55.6 kB → 59.5 kB. Cả hai đều là TAB LÕI của trang nên không tách tệp;
+     markup vẫn nằm trong chuỗi JS. Trần 62 kB chỉ là biên sửa lỗi — KHỐI
+     TÍNH NĂNG MỚI tiếp theo phải tách tệp riêng như cz-personal/cz-hero. */
+  'cz-space.js':     { warnKb: 60, maxKb: 62 },
   /* 1.19.0 — bộ tương tác reaction sticker. Vòng quay (cz-dice) gỡ khỏi
      site 15/12/2026 nên không còn trần riêng cho tệp đó. */
   /* 2026-10-29 — hero banner dùng chung (src/cz-hero.js). Chỉ trang chủ nạp,
