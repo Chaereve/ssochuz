@@ -1227,7 +1227,7 @@ import { rewriteImageSrcs } from './shared/static-images.js';
     });
     flush();
     var token=window.CZ_AUTH&&CZ_AUTH.token?CZ_AUTH.token():'';
-    if(!document.querySelector('#czMembershipCss')){var membershipCss=document.createElement('link');membershipCss.id='czMembershipCss';membershipCss.rel='stylesheet';membershipCss.href='/membership-ui.css';document.head.appendChild(membershipCss)}
+    if(!document.querySelector('#czMembershipCss')){var membershipCss=document.createElement('link');membershipCss.id='czMembershipCss';membershipCss.rel='stylesheet';membershipCss.href='/membership-ui.css?v=20261224-vietqr-r2';document.head.appendChild(membershipCss)}
     var summary=document.getElementById('czTocMembership');
     if(!summary){summary=document.createElement('div');summary.id='czTocMembership';summary.className='cz-toc-membership';$('#tocList').parentNode.insertBefore(summary,$('#tocList'));}
     summary.innerHTML=tocVip?'Hội viên đang hoạt động · Mở khóa toàn bộ chương & ngoại truyện':'Đọc thử miễn phí Lời mở đầu & '+freeLimit+' chương đầu · Hội viên 10k/tháng đọc trọn thư viện <button type="button" class="cz-toc-join">Đăng ký hội viên →</button>';
@@ -1628,7 +1628,7 @@ import { rewriteImageSrcs } from './shared/static-images.js';
     /* chương kế đã preload thì dùng luôn HTML dựng sẵn — lật trang tức thì */
     txt.innerHTML = (PRE.ch === cur && PRE.html) ? PRE.html : staticImgs(cleanHTML(c.html));
     if(c.locked){
-      if(!document.querySelector('#czMembershipCss')){var memberCss=document.createElement('link');memberCss.id='czMembershipCss';memberCss.rel='stylesheet';memberCss.href='/membership-ui.css';document.head.appendChild(memberCss)}
+      if(!document.querySelector('#czMembershipCss')){var memberCss=document.createElement('link');memberCss.id='czMembershipCss';memberCss.rel='stylesheet';memberCss.href='/membership-ui.css?v=20261224-vietqr-r2';document.head.appendChild(memberCss)}
       var wall=document.createElement('section');wall.className='cz-membership-wall';wall.innerHTML='<div class="cz-member-fade"></div><div class="cz-member-card"><h3>Tiếp tục đọc trọn bộ '+esc(N.title)+'</h3><p>10.000đ/tháng · không tự gia hạn</p><button type="button" class="btn pri" id="czMemberStart">Đăng ký hội viên →</button></div>';txt.appendChild(wall);
       var openMembership=function(){import('/membership-ui.js').then(function(m){m.open({onPaid:function(){c.html=null;c.locked=false;CZ.forgetChapter(SLUG,cur);ensureChapter(cur,function(){paintChapter(true)})}})}).catch(function(){CZ.toast('Không tải được cửa sổ Hội viên.')})};
       var start=document.getElementById('czMemberStart');if(start)start.onclick=openMembership;
