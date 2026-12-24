@@ -3777,7 +3777,12 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
    nửa phải gần kích thước gốc, bỏ hiệu ứng zoom làm mềm ảnh; phần trái dùng
    lớp chuyển tối để chữ rõ và ảnh trông như poster có chủ ý, không như nền bị kéo. */
 @media (min-width: 901px) {
-  .poster5 .pbg { left: auto; right: 0; width: 48%; object-position: center 24%; }
+  /* 25/12/2026: mép trái của ảnh từng là một đường cắt dọc lộ rõ (ảnh “dán”
+     cạnh panel chữ). Mask cho ảnh tan dần vào nền tối — hết đường ghép, scrim
+     phía trên vẫn lo phần tương phản chữ. */
+  .poster5 .pbg { left: auto; right: 0; width: 48%; object-position: center 24%;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 34%); }
   .poster5.is-active .pbg { transform: none; }
   .poster5 .pscrim { background: linear-gradient(90deg,
     rgba(10,6,4,.98) 0%, rgba(10,6,4,.96) 34%, rgba(10,6,4,.82) 48%,
