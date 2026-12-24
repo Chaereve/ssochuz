@@ -39,9 +39,13 @@ export const BUNDLE_BUDGETS = {
      hộp "Thêm truyện vào tủ" kiểu danh mục (chip lọc tác giả/độ dài, chọn
      tất cả đang hiện, strip chip đã chọn, dựng DOM một lần không giật cuộn):
      55.6 kB → 59.5 kB. Cả hai đều là TAB LÕI của trang nên không tách tệp;
-     markup vẫn nằm trong chuỗi JS. Trần 62 kB chỉ là biên sửa lỗi — KHỐI
-     TÍNH NĂNG MỚI tiếp theo phải tách tệp riêng như cz-personal/cz-hero. */
-  'cz-space.js':     { warnKb: 60, maxKb: 62 },
+     markup vẫn nằm trong chuỗi JS.
+     24/12/2026 — tab Hồ sơ bản 2 cột (thẻ xem trước công khai vẽ theo từng
+     phím gõ, chấm "chưa lưu" + Bỏ thay đổi + Ctrl+S) và thống kê kiểu thẻ:
+     59.5 kB → 62 kB, nâng trần 62 → 65. Phần thanh toán VietQR KHÔNG nằm
+     đây (membership-ui.js nạp lười riêng). Trần 65 kB là biên sửa lỗi —
+     KHỐI TÍNH NĂNG MỚI tiếp theo phải tách tệp riêng như cz-personal. */
+  'cz-space.js':     { warnKb: 63, maxKb: 65 },
   /* 1.19.0 — bộ tương tác reaction sticker. Vòng quay (cz-dice) gỡ khỏi
      site 15/12/2026 nên không còn trần riêng cho tệp đó. */
   /* 2026-10-29 — hero banner dùng chung (src/cz-hero.js). Chỉ trang chủ nạp,

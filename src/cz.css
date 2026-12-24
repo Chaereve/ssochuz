@@ -3268,7 +3268,10 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
   padding-left: var(--sp-gap);
   border-left: 1px solid var(--space-line); }
 .space-hero-side .btn { white-space: nowrap; }
-.space-tabs { position: relative; gap: 2px; padding: 0; margin: 26px 0 34px; border-bottom: 1px solid var(--space-line); }
+/* Thanh tab cuộn ngang được nhưng KHÔNG hiện thanh cuộn (Windows vẽ thanh cuộn
+   mặc định kèm nút mũi tên rất thô — người dùng yêu cầu giấu hẳn, 24/12/2026). */
+.space-tabs { position: relative; gap: 2px; padding: 0; margin: 26px 0 34px; border-bottom: 1px solid var(--space-line); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -ms-overflow-style: none; }
+.space-tabs::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .space-tabs button { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 64px; padding: 8px 20px 9px; border: 0; color: var(--mut); transition: color var(--t-fast) var(--ease), background-color var(--t) var(--ease); }
 .space-tabs button::after { content: ""; position: absolute; left: 20px; right: 20px; bottom: -1px; height: 2px; background: var(--acc); transform: scaleX(0); transform-origin: left center; transition: transform var(--t) var(--ease); }
 .space-tabs button:hover { color: var(--txt); background: color-mix(in srgb, var(--acc) 4%, transparent); }

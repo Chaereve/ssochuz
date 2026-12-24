@@ -72,9 +72,12 @@
 .cz-toc-membership:before{content:'HỘI VIÊN';display:block;margin:0 0 3px;color:var(--mem-accent);font-size:9px;font-weight:760;letter-spacing:.13em}
 .cz-toc-join{margin-left:8px;padding:5px 9px;border:1px solid rgba(230,157,184,.25);border-radius:7px;background:rgba(230,157,184,.08);color:var(--mem-accent);font-size:11px;font-weight:700;cursor:pointer}
 .space-membership{display:grid;gap:.45rem}
-.space-membership b,.cz-vip-label{color:var(--mem-accent)}
+.space-membership b{color:var(--mem-accent)}
 .space-membership small{color:var(--mem-muted)}
-.cz-vip-label{margin-left:.4rem;font-size:.68rem;font-weight:700;white-space:nowrap}
+/* Huy hiệu VIP đồng bộ toàn web (24/12/2026): viên thuốc con dấu + chữ "VIP",
+   bản nhỏ 19px cho nút tài khoản — cùng kiểu .space-member-badge của My Space. */
+.cz-vip-label{display:inline-flex;align-items:center;gap:4px;height:19px;margin-left:.4rem;padding:0 8px 0 5px;border:1px solid rgba(224,133,155,.42);border-radius:999px;background:#261b1f;color:#f4c8d5;font-size:10px;font-weight:600;letter-spacing:.04em;line-height:1;white-space:nowrap}
+.cz-vip-label svg{display:block;flex:none;color:#e0859b}
 #czAuthBtn.cz-member-vip{border-color:rgba(230,157,184,.3)}
 @media(max-width:520px){.cz-member-modal{padding:10px;align-items:center}.cz-member-dialog{width:100%;max-height:94dvh;padding:21px 18px 17px;border-radius:16px}.cz-member-kicker{margin-bottom:14px}.cz-member-benefits{gap:7px;margin-bottom:17px;padding:11px 12px}.cz-plan{min-height:55px;padding:8px 10px}.cz-qr-layout{grid-template-columns:minmax(112px,38%) minmax(0,1fr);gap:11px}.cz-member-dialog .cz-qr-frame img{max-width:100%}.cz-payment-row{gap:3px}.cz-payment-row>b{font-size:10px}.cz-payment-row button{font-size:8px}.cz-payment-state{padding:9px 10px;font-size:10px}}
 @media(max-width:360px){.cz-member-dialog{padding:19px 14px 15px}.cz-plan-copy small{max-width:130px}.cz-plan-price{font-size:13px}.cz-qr-layout{grid-template-columns:104px minmax(0,1fr);gap:9px}}
@@ -287,3 +290,68 @@
 .space-page .space-membership>.space-renew{grid-column:2;grid-row:1/span 2;min-height:34px;border-color:var(--acc-line);border-radius:8px;background:var(--acc-soft);color:var(--acc);font-size:11px}
 .space-page .space-membership>.space-renew:hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,transparent)}
 @media(max-width:560px){.space-page .space-membership{gap:6px;padding:12px 10px 12px 42px}.space-page .space-membership:before{left:10px;top:12px}.space-page .space-membership>.space-renew{grid-column:1/-1;grid-row:auto;width:100%;margin-top:5px}}
+
+/* ===== Gia hạn gói 3 bước (24/12/2026, theo mockup "Gia hạn Hội viên") ===== */
+.cz-member-dialog{padding-top:21px}
+.cz-member-dialog.is-wide{width:min(100%,560px)}
+.cz-member-head{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 15px;padding-right:34px}
+.cz-member-head h2{margin:0;font-size:20px;font-weight:720;letter-spacing:-.035em;line-height:1.2}
+.cz-member-kicker2{margin:0 0 6px;color:var(--mem-accent);font-size:10px;font-weight:750;letter-spacing:.13em}
+.cz-member-head.is-step2{align-items:center;margin-bottom:13px}
+.cz-member-head .cz-member-back{margin:0;flex:none}
+.cz-member-stepmark{flex:1 1 auto;margin:0;color:#cdbac4;font-size:10px;font-weight:750;letter-spacing:.12em;text-align:center}
+.cz-extend-timeline{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin:0 0 15px;padding:12px 14px;border:1px solid rgba(230,157,184,.16);border-radius:11px;background:rgba(230,157,184,.05)}
+.cz-extend-timeline[hidden]{display:none}
+.cz-extend-timeline>div{display:grid;gap:3px;min-width:0}
+.cz-extend-timeline span{color:#9e8c96;font-size:9px;font-weight:650;letter-spacing:.09em;text-transform:uppercase}
+.cz-extend-timeline b{color:#f2e9ed;font-size:13px;font-weight:720;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.cz-extend-timeline b.is-acc{color:var(--mem-accent)}
+.cz-extend-timeline small{color:#a995a0;font-size:10px}
+.cz-extend-plus{justify-items:center;text-align:center}
+.cz-extend-plus b{color:var(--mem-accent);font-size:12px;font-weight:760;white-space:nowrap}
+.cz-extend-plus span{color:var(--mem-accent);font-size:12px;text-transform:none;letter-spacing:0}
+.cz-plan-tag{display:inline-block;margin-left:6px;padding:2px 6px;border:1px solid rgba(230,157,184,.3);border-radius:999px;background:rgba(230,157,184,.1);color:var(--mem-accent);font-size:8px;font-style:normal;font-weight:750;letter-spacing:.08em;text-transform:uppercase;vertical-align:1px}
+.cz-reassure{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:0 0 13px;color:#a995a0;font-size:10px;line-height:1.5}
+.cz-reassure span{position:relative}
+.cz-reassure span+span:before{content:'·';position:absolute;left:-9px;color:#6d5d66}
+.cz-order-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 13px;padding:10px 12px;border:1px solid rgba(255,255,255,.07);border-radius:9px;background:rgba(255,255,255,.025)}
+.cz-order-summary span{color:#c9b8c0;font-size:11px}
+.cz-order-summary b{color:#f4e7ed;font-size:14px;font-weight:760;letter-spacing:-.02em;white-space:nowrap}
+.cz-qr-grid{display:grid;grid-template-columns:186px minmax(0,1fr);align-items:start;gap:15px;margin:0 0 13px}
+.cz-qr-paper{display:grid;justify-items:center;gap:6px;padding:10px 10px 8px;border-radius:10px;background:#fff}
+.cz-qr-paper img{display:block;width:100%;height:auto;border-radius:3px;background:#fff}
+.cz-qr-foot{display:flex;justify-content:space-between;align-items:baseline;width:100%;padding:0 2px}
+.cz-qr-foot b{color:#231f20;font-size:9px;font-weight:800;letter-spacing:.06em}
+.cz-qr-foot i{color:#8a8178;font-size:9px;font-style:normal;font-weight:600;letter-spacing:.03em}
+.cz-bank-table{min-width:0}
+.cz-bank-row{display:grid;grid-template-columns:88px minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.055)}
+.cz-bank-row:last-of-type{border-bottom:0}
+.cz-bank-row>span{color:#9e8c96;font-size:10px;line-height:1.3}
+.cz-bank-row>b{min-width:0;overflow-wrap:anywhere;color:#eee4e9;font-size:11.5px;font-weight:660;line-height:1.35}
+.cz-bank-row>b.is-mono{font-family:ui-monospace,'JetBrains Mono',Menlo,Consolas,monospace;letter-spacing:.02em}
+.cz-copy-mini{flex:none;padding:3px 8px;border:1px solid rgba(230,157,184,.25);border-radius:6px;background:rgba(230,157,184,.06);color:var(--mem-accent);font-size:9px;font-weight:700;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
+.cz-copy-mini:hover{background:rgba(230,157,184,.14)}
+.cz-copy-mini.is-done{border-color:var(--mem-accent);background:var(--mem-accent);color:#281c23}
+.cz-bank-note{margin:8px 0 0;color:#a995a0;font-size:9.5px;line-height:1.55}
+.cz-polling{position:relative;display:flex;align-items:center;gap:8px;margin:0;padding:11px 12px 13px;border:1px solid rgba(230,157,184,.14);border-radius:10px;background:rgba(230,157,184,.055);color:#dfd0d7;font-size:11px;overflow:hidden}
+.cz-polling .cz-countdown{margin-left:auto;color:var(--mem-accent);font-size:13px;font-weight:730;font-variant-numeric:tabular-nums;font-family:ui-monospace,'JetBrains Mono',Menlo,Consolas,monospace}
+.cz-polling-text{min-width:0;line-height:1.45}
+.cz-polling-bar{position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--mem-accent);transition:width 1s linear}
+.cz-polling.is-expired{border-color:rgba(232,176,110,.32);background:rgba(232,176,110,.07);color:#eed9bb}
+.cz-polling.is-expired .cz-new-qr{margin-left:auto;flex:none}
+.cz-success{display:grid;justify-items:center;text-align:center}
+.cz-success-emblem{display:grid;place-items:center;width:54px;height:54px;margin:6px 0 12px;border:1px solid rgba(230,157,184,.35);border-radius:50%;background:rgba(230,157,184,.08);color:var(--mem-accent)}
+.cz-success h2{margin:0 0 5px;font-size:20px;font-weight:720;letter-spacing:-.035em}
+.cz-success .cz-member-intro{margin:0 0 4px}
+.cz-receipt{width:100%;margin:12px 0 15px;padding:3px 13px;border:1px solid rgba(255,255,255,.07);border-radius:11px;background:rgba(255,255,255,.025);text-align:left}
+.cz-receipt .cz-bank-row{grid-template-columns:96px minmax(0,1fr)}
+.cz-receipt .cz-bank-row>b{justify-self:end;text-align:right}
+.cz-success-cta{width:100%}
+@media(max-width:600px){
+ .cz-member-modal{place-items:end center;align-items:end;padding:0}
+ .cz-member-dialog,.cz-member-dialog.is-wide{width:100%;max-width:none;max-height:92dvh;border-radius:18px 18px 0 0;border-bottom:0}
+ .cz-qr-grid{grid-template-columns:minmax(0,1fr);justify-items:center}
+ .cz-qr-paper{width:min(236px,72vw)}
+ .cz-bank-table{width:100%}
+ .cz-extend-timeline{gap:8px;padding:11px 12px}
+}

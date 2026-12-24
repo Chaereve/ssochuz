@@ -121,7 +121,7 @@
       '<div class="space-intro">' +
       '<div class="space-hero-label"><span class="space-live-dot" aria-hidden="true"></span>' +
       '<p class="space-kicker">' + (owner ? 'Hồ sơ của bạn' : 'SSOCHUZ / HỒ SƠ BẠN ĐỌC') + '</p></div>' +
-      '<div class="space-hero-name"><h1>' + esc(name) + '</h1><span class="space-member-badge"' + (pubMember ? '' : ' hidden') + ' title="Hội viên ssochuz" aria-label="Hội viên ssochuz">' + emblem(13) + '<span>Hội viên</span></span></div>' +
+      '<div class="space-hero-name"><h1>' + esc(name) + '</h1><span class="space-member-badge"' + (pubMember ? '' : ' hidden') + ' title="Hội viên ssochuz" aria-label="Hội viên ssochuz">' + emblem(12) + '<span>VIP</span></span></div>' +
       '<p class="space-bio">' + esc(bio) + '</p>' +
       (owner ? '<p class="space-hero-status" hidden></p>' : '') +
       '</div>' +
@@ -190,7 +190,7 @@
     auth.dataset.membership = show ? 'vip' : '';
     var label = auth.querySelector('.cz-vip-label');
     if (show && !label) {
-      if (!document.querySelector('#czMembershipCss')) { var link = document.createElement('link'); link.id = 'czMembershipCss'; link.rel = 'stylesheet'; link.href = '/membership-ui.css?v=20261223-space-dashboard-r1'; document.head.appendChild(link); }
+      if (!document.querySelector('#czMembershipCss')) { var link = document.createElement('link'); link.id = 'czMembershipCss'; link.rel = 'stylesheet'; link.href = '/membership-ui.css?v=20261224-vietqr-r1'; document.head.appendChild(link); }
       label = document.createElement('small'); label.className = 'cz-vip-label'; label.innerHTML = emblem(11) + '<span>VIP</span>';
       label.setAttribute('aria-label', 'Hội viên đang hoạt động'); label.title = 'Hội viên đang hoạt động';
       auth.appendChild(label);
@@ -240,6 +240,7 @@
     syncHeaderBadge(member.active && badgeOn());
     heroMemberBits();
     paintMembership();
+    paintProfilePreview();   /* viên VIP trên thẻ xem trước hồ sơ theo cùng công tắc */
   }
   function refreshMembership() {
     var ticket = ++memberEpoch, u = user();
@@ -273,7 +274,7 @@
       .then(function (d) { if (ticket !== memberEpoch) return; memberOrders = (d && d.orders) || []; memberOrdersState = 'ok'; paintMembership(); })
       .catch(function () { if (ticket !== memberEpoch) return; memberOrdersState = 'err'; paintMembership(); });
   }
-  function memberPillHtml() { return '<span class="space-member-badge" title="Hội viên ssochuz">' + emblem(13) + '<span>Hội viên</span></span>'; }
+  function memberPillHtml() { return '<span class="space-member-badge" title="Hội viên ssochuz">' + emblem(12) + '<span>VIP</span></span>'; }
   function memberPlanLabel(days) {
     var months = Math.round(Number(days || 0) / 30);
     return months >= 1 ? 'Gói ' + months + ' tháng' : 'Gói ' + Number(days || 0) + ' ngày';
@@ -511,11 +512,15 @@
        Thống kê (#myStats) và Lịch sử. */
     var s = CZ.myReadSummary(), max = Math.max(1, ...s.week.map(function (d) { return d.n; }));
     var tiles = [[s.total, 'Chương đã đọc'], [s.today, 'Chương hôm nay'], [s.streak, 'Ngày liên tiếp'], [history.length, 'Truyện đã mở']];
+    /* Bản 24/12/2026 theo mockup "Nhịp đọc": 4 thẻ số liệu rời (số serif, họa
+       tiết vòng tròn góc) + panel biểu đồ cột 7 ngày có đầu đề riêng. */
     $('#myStats').innerHTML = '<div id="myStatsPanel" class="space-stat-grid">' + tiles.map(function (p) {
-      return '<div><strong>' + CZ.num(p[0]) + '</strong><span>' + p[1] + '</span></div>';
-    }).join('') + '</div><div class="space-week" role="img" aria-label="Số chương đã đọc 7 ngày qua">' + s.week.map(function (d) {
-      return '<div><b>' + d.n + '</b><i style="height:' + Math.max(3, 100 * d.n / max) + 'px"></i><small>' + d.k.slice(6) + '/' + d.k.slice(4, 6) + '</small></div>';
+      return '<div class="space-stat-card"><strong>' + CZ.num(p[0]) + '</strong><span>' + p[1] + '</span></div>';
     }).join('') + '</div>' +
+      '<div class="space-panel space-week-panel"><div class="space-week-head"><b>7 ngày gần nhất</b><small>Số chương đọc xong mỗi ngày</small></div>' +
+      '<div class="space-week" role="img" aria-label="Số chương đã đọc 7 ngày qua">' + s.week.map(function (d) {
+        return '<div><b>' + d.n + '</b><i style="height:' + Math.max(3, 100 * d.n / max) + 'px"></i><small>' + d.k.slice(6) + '/' + d.k.slice(4, 6) + '</small></div>';
+      }).join('') + '</div></div>' +
       (s.total ? '' : '<p class="empty">Chưa có số liệu — mở một chương và đọc tới cuối để bắt đầu đếm.</p>');
   }
   function tab(focusPanel) {
@@ -800,6 +805,7 @@
       ? shelfPanel(shelf)
       : '<div class="space-panel shelf-empty-panel"><span class="space-empty-mark" aria-hidden="true">✦</span><h3>Chưa có tủ nào</h3><p class="space-note">Tạo một tủ nhỏ cho những câu chuyện bạn đang để mắt tới.</p><button class="shelf-btn-primary shelf-sm" type="button" data-new-shelf>Tạo tủ truyện</button></div>';
     dockBatchbar();
+    paintProfilePreview();   /* danh sách "Tủ công khai" trên thẻ xem trước hồ sơ bám theo */
     requestAnimationFrame ? requestAnimationFrame(positionShelfInk) : positionShelfInk();
   }
   function paintAvatar() {
@@ -811,11 +817,42 @@
       var acc = (user() || {}).picture || '';
       google.hidden = !acc || isOwnPicture(avatar);
     }
+    profileSyncDirty(); paintProfilePreview();   /* ảnh đổi → thẻ xem trước đổi theo */
   }
   function counts() {
     var n = $('#profileName'), b = $('#profileBio'), nc = $('#profileNameCount'), bc = $('#profileBioCount');
     if (nc && n) { nc.textContent = n.value.length + '/40'; nc.classList.toggle('over', n.value.length >= 40); }
     if (bc && b) { bc.textContent = b.value.length + '/500'; bc.classList.toggle('over', b.value.length >= 500); }
+  }
+  /* --- Tab Hồ sơ bản 2 cột (24/12/2026, theo mockup): cột phải là thẻ "Xem
+     trước công khai" vẽ lại NGAY khi gõ tên/mô tả hay đổi ảnh; chân form có chấm
+     "Có thay đổi chưa lưu" + nút Bỏ thay đổi so với bản đã lưu trên máy chủ. --- */
+  var profileBase = null;
+  function profileSnapshot() { return JSON.stringify({ n: ($('#profileName') ? $('#profileName').value.trim() : ''), b: ($('#profileBio') ? $('#profileBio').value : ''), a: avatar, off: avatarOff }); }
+  function profileSyncDirty() {
+    var dirty = profileBase !== null && profileSnapshot() !== profileBase;
+    var dot = $('#profileDirty'), reset = $('#resetProfile');
+    if (dot) dot.hidden = !dirty;
+    if (reset) reset.hidden = !dirty;
+  }
+  function paintProfilePreview() {
+    var host = $('#profilePreviewCard');
+    if (!host) return;
+    if (!user() || !space) { host.innerHTML = '<p class="empty">Đăng nhập để xem trước hồ sơ công khai của bạn.</p>'; return; }
+    var name = ($('#profileName') && $('#profileName').value.trim()) || 'Bạn đọc';
+    var bio = ($('#profileBio') && $('#profileBio').value) || '';
+    var showVip = member.active && badgeOn();
+    var pubShelves = ((space.shelves) || []).filter(function (s) { return s.visibility === 'public'; });
+    host.innerHTML =
+      '<div class="profile-preview-head"><span class="space-avatar profile-preview-ava' + (showVip ? ' is-vip' : '') + '">' + portrait({ avatar: avatar, name: name }) + '</span>' +
+      '<div class="profile-preview-id"><b>' + esc(name) + '</b>' + (showVip ? memberPillHtml() : '') + '</div>' +
+      '<small class="profile-preview-handle">' + esc(location.host + '/profile?id=' + (space.id || '')) + '</small></div>' +
+      (bio ? '<p class="profile-preview-bio">' + esc(bio) + '</p>' : '<p class="profile-preview-bio is-empty">Chưa có mô tả — vài dòng về gu đọc của bạn sẽ hiện ở đây.</p>') +
+      '<div class="profile-preview-shelves"><span class="profile-preview-sub">Tủ truyện công khai</span>' +
+      (pubShelves.length
+        ? pubShelves.map(function (s) { return '<span class="profile-preview-shelf"><b>' + esc(s.name) + '</b><i>' + CZ.num((s.books || []).length) + ' truyện</i></span>'; }).join('')
+        : '<small class="profile-preview-none">Chưa có tủ công khai — bật Công khai ở tab Tủ truyện.</small>') +
+      '</div>';
   }
   function profileForm(profile) {
     profile = profile || displayProfile();
@@ -825,7 +862,8 @@
     avatar = picture(profile) || '';
     avatarOff = !!profile.avatarOff && !avatar;
     $('#profileFields').disabled = false;
-    paintAvatar(); counts();
+    profileBase = profileSnapshot();   /* mốc so sánh "chưa lưu" = bản vừa đổ vào form */
+    paintAvatar(); counts(); profileSyncDirty();
     $('#myPublicLink').hidden = false; $('#myPublicLink').href = '/profile?id=' + space.id;
     var copy = $('#copyProfileLink'); if (copy) copy.hidden = false;
     setMessage($('#profileMessage'), '');
@@ -905,6 +943,7 @@
     $('#shelfList').innerHTML = ''; $('#shelfContent').innerHTML = ''; dockBatchbar();
     $('#profileFields').disabled = true;
     $('#profileName').value = ''; $('#profileBio').value = ''; $('#avatarPreview').innerHTML = '';
+    profileBase = null; profileSyncDirty(); paintProfilePreview();
     counts();
     if ($('#adjustAvatar')) $('#adjustAvatar').hidden = true;
     if ($('#useAccountAvatar')) $('#useAccountAvatar').hidden = true;
@@ -1239,7 +1278,22 @@
       });
     }
     ['#profileName', '#profileBio'].forEach(function (sel) {
-      var el = $(sel); if (el) el.addEventListener('input', counts);
+      var el = $(sel); if (el) el.addEventListener('input', function () { counts(); profileSyncDirty(); paintProfilePreview(); });
+    });
+    var resetBtn = $('#resetProfile');
+    if (resetBtn) resetBtn.onclick = function () {
+      if (!space) return;
+      profileForm(displayProfile());
+      setMessage($('#profileMessage'), 'Đã bỏ thay đổi — form trở về bản đã lưu.', '');
+    };
+    /* Ctrl/Cmd+S lưu nhanh khi đang ở tab Hồ sơ (như mockup). */
+    document.addEventListener('keydown', function (e) {
+      if (!(e.ctrlKey || e.metaKey) || String(e.key).toLowerCase() !== 's') return;
+      var panel = $('#space-edit-profile');
+      if (!panel || panel.hidden || $('#profileFields').disabled) return;
+      e.preventDefault();
+      var form = $('#profileForm');
+      if (form.requestSubmit) form.requestSubmit(); else $('#saveProfile').click();
     });
     var pnEl = $('#profileName');
     if (pnEl) pnEl.addEventListener('input', function () { pnEl.removeAttribute('aria-invalid'); });

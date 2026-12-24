@@ -127,7 +127,14 @@
    dùng, chọn gói, công tắc huy hiệu, lịch sử thanh toán, khu Admin) ngay trong
    trang, hero gọn lại với con dấu Hội viên cạnh tên. Đổi ?v=: cz-space.js
    20261215n→20261223m8; CZ_SW_VER a82→a91. */
-var CZ_SW_VER = '20261223a91';
+/* 24/12/2026: đồng bộ giao diện phần còn lại của My Space theo mockup — giấu
+   thanh cuộn thanh tab (cz.css), thanh cuộn tự vẽ trong hộp "Thêm truyện vào
+   tủ", huy hiệu VIP kiểu con dấu dùng chung, tab Hồ sơ 2 cột + thẻ xem trước
+   công khai, thống kê kiểu thẻ; cửa sổ VietQR 3 bước nằm ở membership-ui.*
+   (no-cache, không precache). Đổi ?v=: cz.css + cz-reader.css 20261219r1→
+   20261224r1 (bằng nhau), cz-space.css r10→r11 (my-space/profile) và
+   20261219r1→20261224r1 (trang truyện), cz-space.js m8→m9; CZ_SW_VER a91→a92. */
+var CZ_SW_VER = '20261223a92';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -153,12 +160,12 @@ var PRECACHE = [
   '/the-loai/',
   '/my-space',
   '/profile',
-  '/cz-space.js?v=20261223m8',
+  '/cz-space.js?v=20261223m9',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261219r1',
+  '/cz.css?v=20261224r1',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261219r1',
+  '/cz-reader.css?v=20261224r1',
   '/cz-app.js?v=20261219cmt2',
   '/cz-home.js?v=20261219h1',
   '/cz-sched.js?v=20261206s1',
