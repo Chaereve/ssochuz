@@ -161,7 +161,12 @@
    avatar viền chuyển sắc hồng (hero mask-ring + các vòng tab Hồ sơ), chip
    Xem trước về cuối hàng, ghi chú hộp cắt ảnh chuyển sr-only cho popup gọn.
    ?v: cz-space.css r14→r15/r4→r5, cz-auth fb1→fb2; a95→a96. */
-var CZ_SW_VER = '20261223a96';
+/* 24/12/2026 (đợt F5): sửa GỐC vụ huy hiệu VIP lệch tên (margin-top của h1
+   trong flex), viền VIP ôm sát avatar + pha từ --acc hết lạc tông, chân form
+   hồ sơ hết dòng thừa (trạng thái chỉ hiện khi có nháp, lưu xong chỉ toast),
+   hàng Lịch sử vào trang có nhịp so le, gọn thêm câu chữ.
+   ?v: cz-space.css r15→r16/r5→r6, cz-space.js m12→m13; a96→a97. */
+var CZ_SW_VER = '20261223a97';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -187,7 +192,7 @@ var PRECACHE = [
   '/the-loai/',
   '/my-space',
   '/profile',
-  '/cz-space.js?v=20261223m12',
+  '/cz-space.js?v=20261223m13',
   '/assets/brand/momo-logo.webp',
   '/cz.css?v=20261224r1',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm

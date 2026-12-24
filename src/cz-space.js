@@ -481,8 +481,8 @@
     var note = $('#localShelfNote');
     if (note) {
       note.textContent = cloud
-        ? 'Danh sách lưu trên trình duyệt này — không nằm trong tủ đã đồng bộ theo tài khoản.'
-        : 'Đã lưu trên trình duyệt này · đăng nhập để đồng bộ giữa các thiết bị.';
+        ? 'Chỉ lưu trên trình duyệt này, tách khỏi tủ theo tài khoản.'
+        : 'Lưu trên trình duyệt này — đăng nhập để đồng bộ.';
     }
     var localCount = $('#localShelfCount');
     if (localCount) localCount.innerHTML = ids.length ? '<strong>' + CZ.num(ids.length) + '</strong> truyện' : 'Chưa có truyện';
@@ -495,12 +495,12 @@
     }
 
     var history = CZ.lib().filter(function (n) { return CZ.progress(n) > 0; }).sort(function (a, b) { return CZ.lastReadAt(b) - CZ.lastReadAt(a); });
-    $('#spaceHistory').innerHTML = history.map(function (n) {
+    $('#spaceHistory').innerHTML = history.map(function (n, i) {
       var ch = CZ.progress(n), total = Number(n.chapters) || 0;
       var pct = total ? Math.min(100, Math.round(ch / total * 100)) : 0;
       var done = total > 0 && ch >= total;
       var cover = n.thumb || n.slide || '';
-      return '<div class="space-history-row' + (done ? ' is-done' : '') + '">' +
+      return '<div class="space-history-row' + (done ? ' is-done' : '') + '" style="--space-delay:' + Math.min(i * 26, 180) + 'ms">' +
         '<a class="space-history-cover' + (cover ? '' : ' noimg') + '" href="' + esc(CZ.readURL(n.slug, ch)) + '" aria-hidden="true" tabindex="-1">' +
           (cover ? '<img src="' + esc(cover) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : esc(String(n.title || '?').charAt(0).toUpperCase())) + '</a>' +
         '<div class="space-history-main"><b>' + esc(n.title) + '</b>' +
@@ -865,12 +865,11 @@
     var avaDirty = !!profileBase && now.ava !== profileBase.ava;
     var dirty = infoDirty || avaDirty;
     var dot = $('#profileDirty'), reset = $('#resetProfile');
-    /* Chân form kiểu mockup: chấm trạng thái LUÔN hiện, đổi chữ + màu khi có nháp. */
+    /* 24/12 (đợt F5): dòng trạng thái chỉ hiện khi CÓ nháp — đã lưu xong thì
+       chân form im lặng, khỏi lặp "đã đồng bộ" với toast. */
     if (dot) {
-      dot.hidden = false;
+      dot.hidden = !dirty;
       dot.classList.toggle('is-dirty', dirty);
-      var dt = $('#profileDirtyText');
-      if (dt) dt.textContent = dirty ? 'Có thay đổi chưa lưu' : 'Hồ sơ đã đồng bộ';
     }
     if (reset) reset.hidden = !dirty;
     /* nhãn "Đã sửa" theo từng mục như mockup */
@@ -1267,7 +1266,7 @@
       releaseAvatarSource(); avatar = acc; avatarOff = false; avatarSource = acc;
       $('#avatarFile').value = '';
       paintAvatar();
-      setMessage($('#profileMessage'), 'Đã chọn lại ảnh Google. Bấm Lưu hồ sơ để cập nhật.', '');
+      setMessage($('#profileMessage'), 'Đã chọn ảnh Google — bấm Lưu hồ sơ.', '');
     };
     $('#adjustAvatar').onclick = async function () {
       if (!avatarSource || !window.CZ_AUTH || !CZ_AUTH.cropAvatar) return;
@@ -1277,7 +1276,7 @@
         if (cropped) {
           avatar = cropped; avatarSource = cropped; avatarOff = false;
           paintAvatar();
-          setMessage($('#profileMessage'), 'Đã căn chỉnh ảnh. Bấm Lưu hồ sơ để cập nhật.', '');
+          setMessage($('#profileMessage'), 'Đã căn chỉnh — bấm Lưu hồ sơ.', '');
         }
       } catch (err) { setMessage($('#profileMessage'), err.message, 'err'); }
       finally { button.disabled = false; }
@@ -1311,7 +1310,7 @@
         }
         avatar = cropped; avatarSource = cropped; avatarOff = false;
         paintAvatar();
-        setMessage($('#profileMessage'), 'Đã cắt ảnh. Bấm Lưu hồ sơ để cập nhật.', 'ok');
+        setMessage($('#profileMessage'), 'Đã cắt ảnh — bấm Lưu hồ sơ.', 'ok');
       } catch (err) {
         releaseAvatarSource();
         setMessage($('#profileMessage'), err.message || 'Không đọc được ảnh này.', 'err');
@@ -1413,7 +1412,7 @@
         var shown = displayProfile();
         hero(shown, true); profileForm(shown);
         window.CZ_AUTH.applyServerProfile(Object.assign({}, space.profile, { avatarOff: space.profile.avatarOff }));
-        setMessage($('#profileMessage'), 'Đã lưu hồ sơ — tên và ảnh này dùng chung cho bình luận và hồ sơ công khai.', 'ok');
+        setMessage($('#profileMessage'), CZ.toast ? '' : 'Đã lưu hồ sơ.', 'ok');
         if (CZ.toast) CZ.toast('Đã lưu hồ sơ.', 'ok');
       } catch (err) { setMessage($('#profileMessage'), err.message, 'err'); }
       finally { button.disabled = false; button.textContent = 'Lưu hồ sơ'; }

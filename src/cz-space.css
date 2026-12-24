@@ -840,7 +840,6 @@
 .space-page .btn { line-height: 1; }
 .space-member-badge { gap: 5px; padding: 0 9px 0 7px; line-height: 1; }
 .space-member-badge > span { line-height: 1; transform: translateY(.5px); }
-.space-hero-name .space-member-badge { transform: translateY(1px); }
 
 /* ===== Đợt F4 · 24/12/2026 =================================================
    · Huy hiệu VIP cạnh tên hero hạ thêm theo tâm quang học (ảnh góp ý: vẫn trồi).
@@ -849,16 +848,45 @@
      trong tab Hồ sơ vốn là wrapper padding nên đổi thẳng nền gradient.
    · Chip "Xem trước" trong ô thử huy hiệu: thôi nổi trên viền (hay bị cấn),
      về cuối hàng, chữ mờ. Hộp cắt ảnh: ghi chú chuyển sr-only, popup gọn. */
-.space-hero-name .space-member-badge { transform: translateY(3px); }
+.space-badge-cap { position: static; order: 9; flex: none; margin-left: auto; padding: 0; background: transparent; color: var(--dim); font-size: 10px; font-weight: 600; letter-spacing: .05em; }
+
+/* ===== Đợt F5 · 24/12/2026 =================================================
+   1) TÌM RA GỐC vụ huy hiệu VIP lệch với tên: cz.css cho `.space-hero h1`
+      margin-top 12px, mà flex căn giữa theo MARGIN BOX ⇒ chữ bị đẩy xuống
+      ~6px so với pill (hai đợt trước chỉnh translateY là chữa triệu chứng).
+      Nay chuyển margin lên .space-hero-name, h1 về 0; pill chỉ còn bù tâm
+      quang học của Literata (ascent 1177/descent 308 — vùng dấu tiếng Việt
+      rất cao nên chữ nằm thấp trong line box): +4px ở cỡ 40px, +3px ở 24px.
+      Gap 11px → 8px cho pill đứng sát tên.
+   2) Viền VIP quanh avatar: ôm SÁT ảnh (inset = khe − 3px ⇒ cách mép ảnh
+      đúng 1px) và pha từ --acc của trang (không còn hồng pastel lạc tông);
+      conic-gradient cho ánh kim nhẹ, bỏ quầng glow 24px cũ.
+   3) Hàng Lịch sử đọc vào trang có nhịp so le 26ms như thẻ tủ truyện
+      (toàn trang cùng một ngôn ngữ chuyển động: quiet-reveal + stagger;
+      prefers-reduced-motion đã tắt mọi animation qua luật chung cz.css). */
+.space-hero-name { gap: 8px; margin-top: 12px; }
+.space-hero-name h1 { margin: 0; }
+.space-hero-name .space-member-badge { transform: translateY(4px); }
+@media (max-width: 600px) {
+  .space-hero-name { margin-top: 8px; }
+  .space-hero-name .space-member-badge { transform: translateY(3px); }
+}
 .space-hero.has-membership .space-hero-ring {
-  border: 2.5px solid transparent;
-  background: linear-gradient(145deg, rgba(242, 187, 206, .95), rgba(224, 133, 155, .28) 55%, rgba(242, 187, 206, .75)) border-box;
+  inset: calc(var(--sp-ring) - 3px);
+  border: 2px solid transparent;
+  background: conic-gradient(from 318deg,
+      var(--acc),
+      color-mix(in srgb, var(--acc) 30%, var(--bd)) 38%,
+      color-mix(in srgb, var(--acc) 62%, var(--bd)) 66%,
+      var(--acc)) border-box;
   -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
   mask-composite: exclude;
+  box-shadow: none;
 }
 .profile-avatar-ring.is-vip, .profile-preview-ring.is-vip {
-  background: linear-gradient(145deg, #f2bbce, rgba(224, 133, 155, .3) 55%, #f2bbce);
+  background: conic-gradient(from 318deg, var(--acc), color-mix(in srgb, var(--acc) 30%, var(--bd)) 38%, color-mix(in srgb, var(--acc) 62%, var(--bd)) 66%, var(--acc));
 }
-.space-badge-cap { position: static; order: 9; flex: none; margin-left: auto; padding: 0; background: transparent; color: var(--dim); font-size: 10px; font-weight: 600; letter-spacing: .05em; }
+.space-history .space-history-row { animation: quiet-reveal .28s var(--ease) both; animation-delay: var(--space-delay, 0ms); }
+@media (prefers-reduced-motion: reduce) { .space-history .space-history-row { animation: none !important; } }
