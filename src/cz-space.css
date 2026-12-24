@@ -871,23 +871,28 @@
   .space-hero-name { margin-top: 8px; }
   .space-hero-name .space-member-badge { transform: translateY(3px); }
 }
+/* Đợt F7 (24/12/2026) — "Viền Lụa Chuyển Sắc + Khe thở tối" theo spec chủ
+   trang: gradient 135° #f0b2c2 → #e0859b 38% → hồng 24% 76% → #f2c8d4 52%,
+   giữa ảnh và viền có khe tối 2.5px #1b1714. Hero vẽ bằng mask-ring, các
+   vòng tab Hồ sơ là wrapper padding nên đổi thẳng nền. */
 .space-hero.has-membership .space-hero-ring {
-  inset: calc(var(--sp-ring) - 3px);
+  inset: calc(var(--sp-ring) - 4.5px);
   border: 2px solid transparent;
-  background: conic-gradient(from 318deg,
-      var(--acc),
-      color-mix(in srgb, var(--acc) 30%, var(--bd)) 38%,
-      color-mix(in srgb, var(--acc) 62%, var(--bd)) 66%,
-      var(--acc)) border-box;
+  background: linear-gradient(135deg, #f0b2c2 0%, #e0859b 38%, rgba(224, 133, 155, .24) 76%, rgba(242, 200, 212, .52) 100%) border-box;
   -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
   mask-composite: exclude;
   box-shadow: none;
 }
+.space-hero.has-membership .space-hero-avatar { box-shadow: 0 0 0 2.5px #1b1714; }
 .profile-avatar-ring.is-vip, .profile-preview-ring.is-vip {
-  background: conic-gradient(from 318deg, var(--acc), color-mix(in srgb, var(--acc) 30%, var(--bd)) 38%, color-mix(in srgb, var(--acc) 62%, var(--bd)) 66%, var(--acc));
+  background: linear-gradient(135deg, #f0b2c2 0%, #e0859b 38%, rgba(224, 133, 155, .24) 76%, rgba(242, 200, 212, .52) 100%);
 }
+.profile-avatar-ring.is-vip .profile-avatar-inner, .profile-preview-ring.is-vip .profile-preview-ava { box-shadow: 0 0 0 2.5px #1b1714; }
+.profile-mini-ava.is-vip { border: 0; padding: 2px;
+  background: linear-gradient(135deg, #f0b2c2 0%, #e0859b 38%, rgba(224, 133, 155, .24) 76%, rgba(242, 200, 212, .52) 100%); }
+.profile-mini-ava.is-vip img { border-radius: 50%; box-shadow: 0 0 0 1.5px #1b1714; }
 .space-history .space-history-row { animation: quiet-reveal .28s var(--ease) both; animation-delay: var(--space-delay, 0ms); }
 @media (prefers-reduced-motion: reduce) { .space-history .space-history-row { animation: none !important; } }
 

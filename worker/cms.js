@@ -285,6 +285,15 @@ const handler = {
         }
         const res = await stub.fetch(new Request('https://members.internal/' + (owner ? 'owner' : 'public'), inner));
         const data = await res.json();
+        /* 24/12/2026 — đổi công tắc huy hiệu thì gương cờ show vào member_badge
+           để bình luận (tagVipComments) tôn trọng ẩn/hiện ngay, không đợi /status. */
+        if (owner && req.method === 'PUT' && res.ok && data && data.profile && env.CZ_KV) {
+          try {
+            const b = JSON.parse(await env.CZ_KV.get('member_badge:' + id) || 'null');
+            const show = data.profile.badgeVisible !== false;
+            if (b && (b.show !== false) !== show) { b.show = show; await env.CZ_KV.put('member_badge:' + id, JSON.stringify(b)); }
+          } catch (e) { /* KV lỗi: cờ sẽ được đồng bộ ở lượt /api/membership/status sau */ }
+        }
         if (!owner && res.ok && data.profile && data.profile.badgeVisible !== false && env.CZ_KV) {
           try { const badge = JSON.parse(await env.CZ_KV.get('member_badge:' + id) || 'null'); data.profile.memberActive = !!(badge && badge.active && Number(badge.until) > Date.now()); }
           catch { data.profile.memberActive = false; }
@@ -418,11 +427,13 @@ const handler = {
         if(env.CZ_KV && r.ok) {
           const badgeKey='member_badge:'+await profileId(a.user.uid);
           const badge={active:!!data.active,until:Number(data.until||0)};
+          /* 24/12/2026: giữ cờ show (ẩn huy hiệu) đã gương từ /api/member-space */
           /* /api/membership/status runs on reader page loads. Rewriting the same
              public badge to KV on every visit was a write-per-view hotspot even
              though membership truth already lives in the Durable Object. */
           let previous=null;
           try { previous=JSON.parse(await env.CZ_KV.get(badgeKey)||'null'); } catch(e) {}
+          if(previous && previous.show===false) badge.show=false;
           if(!previous || !!previous.active!==badge.active || Number(previous.until||0)!==badge.until) {
             await env.CZ_KV.put(badgeKey,JSON.stringify(badge));
           }
@@ -6035,6 +6046,24 @@ async function writeComments(env, slug, arr) {
   await env.CZ_KV.put('cmt:' + slug, JSON.stringify(arr));
   _cmtCache.set(slug, { at: Date.now(), arr });
 }
+/* 24/12/2026 — bình luận của Hội viên: tra member_badge:<profileId> trong KV
+   (mỗi tác giả một lượt đọc, tối đa 50 tác giả/trang), chỉ gắn vip:true khi
+   còn hạn và không tự ẩn huy hiệu (show:false — xem gương cờ ở /api/member-space).
+   Đáp ứng được đệm ở biên 45 giây nên chi phí KV không đáng kể. */
+async function tagVipComments(env, comments) {
+  if (!env.CZ_KV || !comments.length) return comments;
+  const ids = [...new Set(comments.map((c) => String(c.profileId || '')).filter(Boolean))].slice(0, 50);
+  const map = {};
+  await Promise.all(ids.map(async (id) => {
+    try {
+      const b = JSON.parse(await env.CZ_KV.get('member_badge:' + id) || 'null');
+      map[id] = !!(b && b.active && Number(b.until) > Date.now() && b.show !== false);
+    } catch { map[id] = false; }
+  }));
+  comments.forEach((c) => { if (map[String(c.profileId || '')]) c.vip = true; });
+  return comments;
+}
+
 async function getComments(slug, req, env, cors) {
   if (!env.CZ_KV) return noKV(cors);
   /* Bình luận đi theo chính sách của CHƯƠNG (F-003): riêng tư/bản nháp → 404;
@@ -6074,6 +6103,7 @@ async function getComments(slug, req, env, cors) {
       const comments = await Promise.all(outC.comments.map(async c => ({
         ...publicComment(c), profileId: !c.guest && c.uid ? await profileId(c.uid) : '',
       })));
+      await tagVipComments(env, comments);
       return json({
         ok: true, comments, count: outC.count, shown: comments.length, slug,
         ch: outC.ch, byChapter: outC.byChapter || {},
@@ -6091,6 +6121,7 @@ async function getComments(slug, req, env, cors) {
   /* ch = số chương: chỉ trả bình luận của chương đó (0 = bình luận chung của bộ) */
   const pool = ch == null ? arr : arr.filter((c) => (Number(c.ch) || 0) === ch);
   const comments = await Promise.all(pool.slice(0, limit).map(async c => ({ ...publicComment(c), profileId: !c.guest && c.uid ? await profileId(c.uid) : '' })));
+  await tagVipComments(env, comments);
   const byChap = {};
   arr.forEach((c) => { const k = String(Number(c.ch) || 0); byChap[k] = (byChap[k] || 0) + 1; });
   /* max-age=0 để trình duyệt luôn hỏi lại (trúng bản lưu 15 giây ở biên) —
@@ -6176,9 +6207,10 @@ async function postComment(slug, req, env, cors) {
     const outCmt = await hubJson(hubCmt, '/cmt', { method: 'POST', body: { slug, c: draft } });
     if (outCmt && outCmt.ok) {
       const saved = outCmt.comment || draft;
+      const echoed = { ...publicComment(saved), profileId: u ? await profileId(u.uid) : '' };
+      await tagVipComments(env, [echoed]);
       return json({
-        ok: true,
-        comment: { ...publicComment(saved), profileId: u ? await profileId(u.uid) : '' },
+        ok: true, comment: echoed,
         count: outCmt.count, guest: !u, reply: !!saved.parentId,
       }, { cors });
     }
@@ -6223,7 +6255,9 @@ async function postComment(slug, req, env, cors) {
   arr.unshift(c);
   if (arr.length > 500) arr.length = 500;
   await writeComments(env, slug, arr);
-  return json({ ok: true, comment: { ...publicComment(c), profileId: u ? await profileId(u.uid) : '' }, count: arr.length, guest: !u, reply: !!parent }, { cors });
+  const echoed = { ...publicComment(c), profileId: u ? await profileId(u.uid) : '' };
+  await tagVipComments(env, [echoed]);
+  return json({ ok: true, comment: echoed, count: arr.length, guest: !u, reply: !!parent }, { cors });
 }
 async function deleteComment(slug, id, req, env, cors) {
   const byKey = authed(req, env);            /* quản trị (ADMIN_KEY) xoá được mọi bình luận */

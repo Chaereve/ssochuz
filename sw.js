@@ -174,7 +174,12 @@
    chủ trang đưa (hero/pill/preview/thẻ Hội viên/header); sửa pill header đè
    avatar — dưới 1280px .authbtn bị khóa width nên có huy hiệu thì nở theo
    nội dung. ?v: css r17→r18/r7→r8, js m14→m15, membership r5→r6; a98→a99. */
-var CZ_SW_VER = '20261223a99';
+/* 24/12/2026 (đợt F7): bình luận của Hội viên — Worker gắn cờ vip theo
+   member_badge (tôn trọng công tắc ẩn/hiện, gương qua /api/member-space);
+   client vẽ viền lụa chuyển sắc + khe thở tối quanh avatar, tên hồng nhạt
+   #f4c8d5 + sao sparkle. Viền avatar VIP ở hero/tab Hồ sơ đổi cùng kiểu lụa.
+   ?v: cz.css r1→r2, cz-app cmt2→cmt3, cz-space.css r18→r19/r8→r9; a99→a100. */
+var CZ_SW_VER = '20261223a100';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -202,11 +207,11 @@ var PRECACHE = [
   '/profile',
   '/cz-space.js?v=20261223m15',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261224r1',
+  '/cz.css?v=20261224r2',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261224r1',
-  '/cz-app.js?v=20261219cmt2',
+  '/cz-reader.css?v=20261224r2',
+  '/cz-app.js?v=20261224cmt3',
   '/cz-home.js?v=20261219h1',
   '/cz-sched.js?v=20261206s1',
   '/cz-story.js?v=20261224reader10',

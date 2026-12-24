@@ -3506,6 +3506,8 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
           '<button class="tab' + (state.filter !== 'chap' ? ' on' : '') + '" data-f="all" role="tab">Tất cả' +
             (nAll ? ' <span class="ct">' + nAll + '</span>' : '') + '</button></div>';
       }
+      /* 24/12/2026 (đợt F7) — tác giả là Hội viên (c.vip từ Worker): JS chỉ gắn
+         class is-vip + sao rỗng, CSS vẽ viền lụa và sao (giữ ngân sách bundle). */
       function ava(o) {
         return o && o.picture
           ? '<img class="cmt-ava" src="' + esc(o.picture) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
@@ -3530,8 +3532,8 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         var admin = !!(w.CZ_AUTH && w.CZ_AUTH.isAdmin && w.CZ_AUTH.isAdmin());
         var commentLabel = (opt.chapterFilter !== false && chap && Number(c.ch || 0) === 0 && !c.chTitle)
           ? 'Chung' : ((c.ch || c.chTitle) ? labelOf(c) : '');
-        return '<div class="cmt-item" data-id="' + esc(c.id) + '">' + ava(c) +
-          '<div class="cmt-body"><div class="cmt-h">' + (c.profileId && /^[a-f0-9]{64}$/.test(c.profileId) ? '<a class="cmt-profile" href="/profile?id=' + c.profileId + '"><b>' + esc(c.name || 'Bạn đọc') + '</b></a>' : '<b>' + esc(c.name || 'Bạn đọc') + '</b>') +
+        return '<div class="cmt-item' + (c.vip ? ' is-vip' : '') + '" data-id="' + esc(c.id) + '">' + ava(c) +
+          '<div class="cmt-body"><div class="cmt-h">' + (c.profileId && /^[a-f0-9]{64}$/.test(c.profileId) ? '<a class="cmt-profile" href="/profile?id=' + c.profileId + '"><b>' + esc(c.name || 'Bạn đọc') + '</b></a>' : '<b>' + esc(c.name || 'Bạn đọc') + '</b>') + (c.vip ? '<i class="cmt-vip-star" title="Hội viên ssochuz" aria-label="Hội viên ssochuz"></i>' : '') +
             (c.guest ? '<span class="cmt-guest" title="Bình luận khi chưa đăng nhập">khách</span>' : '') +
             (commentLabel ? '<span class="cmt-ch">' + esc(commentLabel) + '</span>' : '') +
             '<span class="cmt-time">' + esc(timeAgo(c.createdAt)) + '</span>' +

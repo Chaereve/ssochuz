@@ -9,8 +9,11 @@
 export const BUNDLE_BUDGETS = {
   /* 15/12/2026: sau khi gỡ mọi logic checkout khỏi bundle chính, cz-app còn
      125.4 kB vì các tính năng sẵn có; nới đúng 0.5 kB (125.5) làm biên an toàn
-     tối thiểu, không đổi hành vi / không che vượt mức lớn. */
-  'cz-app.js':       { warnKb: 110, maxKb: 125.5 },
+     tối thiểu, không đổi hành vi / không che vượt mức lớn.
+     24/12/2026 (đợt F7): bình luận của Hội viên (class is-vip + sao) — phần vẽ
+     đã dồn hết sang CSS, JS chỉ thêm ~0.15 kB; nới 0.3 kB (125.8) theo đúng
+     tinh thần biên tối thiểu ở trên. */
+  'cz-app.js':       { warnKb: 110, maxKb: 125.8 },
   'cz-auth.js':      { warnKb: 28,  maxKb: 35 },
   /* cz-home.js stayed at 35.8 kB (ranking/hero features predate Membership); a
      minimal +0.9 kB ceiling avoids a fragile 0.2 kB margin. */
