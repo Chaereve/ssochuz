@@ -237,9 +237,8 @@
           '<button class="btn ghost sm" id="czCrIn" type="button" title="Phóng to" aria-label="Phóng to">+</button>' +
           '<button class="btn ghost sm" id="czCrReset" type="button">Căn giữa</button>' +
         '</div>' +
-        '<p class="sm muted mt" id="czCropHint">Kéo để di chuyển · lăn chuột hoặc chụm hai ngón để thu phóng.' +
-          ' Không kéo được thì bấm vào khung rồi dùng phím mũi tên (giữ Shift: dời nhanh),' +
-          ' <kbd>+</kbd>/<kbd>−</kbd> thu phóng, <kbd>0</kbd> căn giữa. Phần trong vòng tròn là ảnh đại diện.</p>' +
+        '<p class="sm muted mt" id="czCropHint">Kéo hoặc lăn chuột để chỉnh — phần trong vòng tròn là ảnh đại diện.' +
+          ' Bàn phím: phím mũi tên dời ảnh (giữ Shift dời nhanh), <kbd>+</kbd>/<kbd>−</kbd> thu phóng, <kbd>0</kbd> căn giữa.</p>' +
       '</div>' +
       '<div class="mf"><button class="btn ghost" data-close>Huỷ</button><button class="btn pri" id="czCrDone">Dùng ảnh này</button></div>',
       { onClose: function () { finish(null); } });

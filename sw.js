@@ -142,7 +142,17 @@
    riêng tư + nhãn "Đã sửa" + dán ảnh Ctrl+V + tab Chỉnh sửa/Xem công khai
    trên mobile. Đổi ?v=: cz-space.css r11→r12 (my-space/profile) và
    20261224r1→r2 (trang truyện), cz-space.js m9→m10; CZ_SW_VER a92→a93. */
-var CZ_SW_VER = '20261223a93';
+/* 24/12/2026 (đợt F): tab Hồ sơ dựng lại theo mockup (panel kẻ mảnh + thẻ Hồ sơ
+   công khai có tag Bản nháp + bình luận cỡ nhỏ), nút trên trang Không gian bỏ
+   IN HOA, hộp Hội viên đổi tông ấm + import membership-ui.js có ?v (hết kẹt
+   bản cũ), chip lọc danh mục to như mockup, huy hiệu VIP khoá kích thước.
+   Đổi ?v=: cz-space.css r12→r13 / 20261224r2→r3, cz-space.js m10→m11,
+   cz-story.js reader8→reader9, membership-ui vietqr-r2→r4; a93→a94.
+   Cùng đợt (F2): vá tràn ngang tab Hồ sơ (grid implicit bị slug nowrap banh
+   rộng), huỷ hộp cắt = giữ ảnh cũ (bỏ autoCrop256), bỏ 2 nút dư đầu tab Hồ sơ,
+   Lịch sử đọc thành panel kẻ mảnh, Thống kê thêm cột chuyển sắc, modal Hội
+   viên: ✕ hết lệch hàng + CTA "Tiếp tục thanh toán" + animation chuyển bước. */
+var CZ_SW_VER = '20261223a94';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -168,7 +178,7 @@ var PRECACHE = [
   '/the-loai/',
   '/my-space',
   '/profile',
-  '/cz-space.js?v=20261223m10',
+  '/cz-space.js?v=20261223m11',
   '/assets/brand/momo-logo.webp',
   '/cz.css?v=20261224r1',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
@@ -177,7 +187,7 @@ var PRECACHE = [
   '/cz-app.js?v=20261219cmt2',
   '/cz-home.js?v=20261219h1',
   '/cz-sched.js?v=20261206s1',
-  '/cz-story.js?v=20261224reader8',
+  '/cz-story.js?v=20261224reader9',
   '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
   '/cz-config.js?v=20261012n',

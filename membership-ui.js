@@ -19,7 +19,7 @@ const sealVip=size=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 20 20"
 const formatVnd=n=>Number(n||0).toLocaleString('vi-VN')+'đ';
 const formatDate=ms=>{try{return new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(Number(ms)))}catch(e){return''}};
 const vipPill=()=>'<span class="cz-vip-label" style="margin:0">'+sealVip(11)+'<span>VIP</span></span>';
-function css(){let l=document.querySelector('#czMembershipCss');if(!l){l=document.createElement('link');l.id='czMembershipCss';l.rel='stylesheet';document.head.appendChild(l)}const href='/membership-ui.css?v=20261224-vietqr-r2';if(!l.href.endsWith(href))l.href=href}
+function css(){let l=document.querySelector('#czMembershipCss');if(!l){l=document.createElement('link');l.id='czMembershipCss';l.rel='stylesheet';document.head.appendChild(l)}const href='/membership-ui.css?v=20261224-vietqr-r4';if(!l.href.endsWith(href))l.href=href}
 function toast(s){if(window.CZ&&CZ.toast)CZ.toast(s);else{let n=document.querySelector('.cz-member-toast');if(!n){n=document.createElement('div');n.className='cz-member-toast';n.setAttribute('role','status');document.body.appendChild(n)}n.textContent=s;n.hidden=false;clearTimeout(n._timer);n._timer=setTimeout(()=>n.remove(),3200)}}
 function badge(v){const b=document.querySelector('#czAuthBtn');if(b){const p=window.CZ_AUTH&&CZ_AUTH.getCustomProfile?CZ_AUTH.getCustomProfile():null,show=!!v&&!(p&&p.badgeVisible===false);b.classList.toggle('cz-member-vip',show);b.dataset.membership=show?'vip':'';if(show&&!b.querySelector('.cz-vip-label')){const x=document.createElement('small');x.className='cz-vip-label';x.innerHTML=sealVip(11)+'<span>VIP</span>';x.setAttribute('aria-label','Hội viên đang hoạt động');x.title='Hội viên đang hoạt động';b.appendChild(x)}else if(!show)b.querySelector('.cz-vip-label')?.remove()}}
 async function refreshBadge(){const t=window.CZ_AUTH&&CZ_AUTH.token&&CZ_AUTH.token();if(!t)return;try{const v=await fetch(apiUrl('/api/membership/status'),{headers:{authorization:'Bearer '+t},cache:'no-store'}).then(r=>r.json());badge(v.active)}catch(e){}}
@@ -37,6 +37,8 @@ export async function open({onPaid,months:preferredMonths,startCheckout=false}={
  const onKey=e=>{if(e.key==='Escape')removeDialog();if(e.key==='Tab'){const f=[...box.querySelectorAll('button:not(:disabled)')];if(!f.length)return;const first=f[0],last=f[f.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}};
  const removeDialog=()=>{if(closed)return;closed=true;stop();document.removeEventListener('keydown',onKey);box.remove();restorePage()};
  box.addEventListener('click',e=>{if(e.target===box)removeDialog()});document.addEventListener('keydown',onKey);
+ /* hiệu ứng chuyển bước: nhấc nội dung lên nhẹ mỗi lần vẽ lại */
+ function swap(){dlg.classList.remove('cz-swap');void dlg.offsetWidth;dlg.classList.add('cz-swap')}
  const renewing=()=>!!(status&&status.active&&Number(status.until)>Date.now());
  const plan=()=>PLANS.find(p=>p.months===months)||PLANS[1];
 
@@ -52,7 +54,7 @@ export async function open({onPaid,months:preferredMonths,startCheckout=false}={
  }
  function paintStep1(){
   dlg.classList.remove('is-wide');
-  dlg.innerHTML='<div class="cz-member-head"><div><p class="cz-member-kicker2">'+(renewing()?'GIA HẠN HỘI VIÊN':'ĐĂNG KÝ HỘI VIÊN')+'</p><h2 id="czMemberTitle">'+(renewing()?'Gia hạn gói Hội viên':'Mở khóa chương VIP')+'</h2></div><button class="cz-member-close" type="button" aria-label="Đóng cửa sổ">×</button></div>'+
+  dlg.innerHTML='<div class="cz-member-head"><div><p class="cz-member-kicker2">'+(renewing()?'Gia hạn Hội viên':'Đăng ký Hội viên')+'</p><h2 id="czMemberTitle">'+(renewing()?'Gia hạn gói Hội viên':'Mở khóa chương VIP')+'</h2></div><button class="cz-member-close" type="button" aria-label="Đóng cửa sổ">×</button></div>'+
    '<div class="cz-extend-timeline" hidden></div>'+
    '<div class="cz-member-section-label">Chọn gói <span>Thanh toán một lần qua VietQR</span></div>'+
    '<div class="cz-plan-grid" role="radiogroup" aria-label="Thời hạn Hội viên">'+PLANS.map(p=>{
@@ -60,12 +62,13 @@ export async function open({onPaid,months:preferredMonths,startCheckout=false}={
     return '<button type="button" class="cz-plan'+(on?' selected':'')+'" role="radio" aria-checked="'+on+'" data-months="'+p.months+'"><span class="cz-plan-radio" aria-hidden="true"></span><span class="cz-plan-copy"><b>'+p.months+' tháng'+(p.tag?' <i class="cz-plan-tag">'+p.tag+'</i>':'')+'</b><small>'+p.note+'</small></span><span class="cz-plan-value"><span class="cz-plan-price">'+formatVnd(amount[p.months])+'</span><i>'+p.per+'</i></span></button>'
    }).join('')+'</div>'+
    '<p class="cz-reassure"><span>Cộng dồn ngày</span><span>Tự mở khóa sau 5–15 giây</span><span>Không tự gia hạn</span></p>'+
-   '<button type="button" class="cz-create-qr">Tiếp tục · Tạo mã VietQR ('+formatVnd(amount[months])+')</button>'+
+   '<button type="button" class="cz-create-qr">Tiếp tục thanh toán</button>'+
    '<p class="cz-member-error" role="alert" hidden></p>';
   paintTimeline();
   dlg.querySelector('.cz-member-close').onclick=removeDialog;
-  dlg.querySelectorAll('.cz-plan').forEach(b=>{b.onclick=()=>{months=+b.dataset.months;dlg.querySelectorAll('.cz-plan').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-checked',String(x===b))});dlg.querySelector('.cz-create-qr').textContent='Tiếp tục · Tạo mã VietQR ('+formatVnd(amount[months])+')';paintTimeline()}});
+  dlg.querySelectorAll('.cz-plan').forEach(b=>{b.onclick=()=>{months=+b.dataset.months;dlg.querySelectorAll('.cz-plan').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-checked',String(x===b))});paintTimeline()}});
   dlg.querySelector('.cz-create-qr').onclick=checkout;
+  swap();
  }
 
  /* ---------- BƯỚC 2 · VietQR + chờ SePay xác nhận ---------- */
@@ -88,13 +91,13 @@ export async function open({onPaid,months:preferredMonths,startCheckout=false}={
  }
  function bankRow(label,value,opts){
   opts=opts||{};
-  return '<div class="cz-bank-row"><span>'+label+'</span><b'+(opts.mono?' class="is-mono"':'')+(opts.acc?' style="color:#E69DB8"':'')+'>'+esc(value)+'</b>'+(opts.copy?'<button type="button" class="cz-copy-mini" data-copy="'+esc(value)+'" aria-label="Sao chép '+label.toLowerCase()+'">Chép</button>':'')+'</div>';
+  return '<div class="cz-bank-row"><span>'+label+'</span><b'+(opts.mono?' class="is-mono"':'')+(opts.acc?' style="color:#e0859b"':'')+'>'+esc(value)+'</b>'+(opts.copy?'<button type="button" class="cz-copy-mini" data-copy="'+esc(value)+'" aria-label="Sao chép '+label.toLowerCase()+'">Chép</button>':'')+'</div>';
  }
  function paintStep2(o){
   stop();
   const reference=o.transferContent||o.referenceCode||'',days=plan().days;
   dlg.classList.add('is-wide');
-  dlg.innerHTML='<div class="cz-member-head is-step2"><button class="cz-member-back" type="button">← Đổi gói</button><p class="cz-member-stepmark">BƯỚC 2 / 2 · VIETQR</p><button class="cz-member-close" type="button" aria-label="Đóng cửa sổ">×</button></div>'+
+  dlg.innerHTML='<div class="cz-member-head is-step2"><button class="cz-member-back" type="button">← Đổi gói</button><p class="cz-member-stepmark">Bước 2/2 · VietQR</p><button class="cz-member-close" type="button" aria-label="Đóng cửa sổ">×</button></div>'+
    '<div class="cz-order-summary"><span>Gói '+months+' tháng · +'+days+' ngày'+(renewing()?' cộng dồn':'')+'</span><b>'+formatVnd(o.amount||amount[months])+'</b></div>'+
    '<div class="cz-qr-grid"><div class="cz-qr-paper"><img alt="Mã VietQR thanh toán" referrerpolicy="no-referrer" loading="eager" decoding="async" src="'+esc(o.qr)+'"><span class="cz-qr-foot"><b>VIETQR</b><i>'+esc(o.bankName||'NAPAS 247')+'</i></span></div>'+
    '<div class="cz-bank-table">'+
@@ -150,6 +153,7 @@ export async function open({onPaid,months:preferredMonths,startCheckout=false}={
    }catch(e){}finally{checking=false}
   };
   check();poller=setInterval(check,4000);
+  swap();
  }
 
  /* ---------- BƯỚC 3 · biên lai thành công ---------- */
@@ -161,18 +165,19 @@ export async function open({onPaid,months:preferredMonths,startCheckout=false}={
    '<p class="cz-member-intro">Cảm ơn bạn đã ủng hộ thư viện. Chương VIP đã mở khóa trên tài khoản này.</p>'+
    '<div class="cz-receipt">'+
     '<div class="cz-bank-row"><span>Trạng thái</span><b>'+vipPill()+'</b></div>'+
-    '<div class="cz-bank-row"><span>Hạn dùng mới</span><b style="color:#E69DB8">'+formatDate(v.until)+'</b></div>'+
+    '<div class="cz-bank-row"><span>Hạn dùng mới</span><b style="color:#e0859b">'+formatDate(v.until)+'</b></div>'+
     '<div class="cz-bank-row"><span>Mã giao dịch</span><b class="is-mono">'+esc(o.orderId)+'</b></div>'+
    '</div>'+
    '<button type="button" class="cz-create-qr cz-success-cta">Tiếp tục đọc truyện</button></div>';
   dlg.querySelector('.cz-success-cta').onclick=removeDialog;
   try{dlg.querySelector('.cz-success-cta').focus({preventScroll:true})}catch(e){}
+  swap();
  }
 
  paintStep1();
  /* Hạn hiện tại lấy từ máy chủ để vẽ dòng thời gian cộng dồn (chỉ khi còn hạn). */
- fetch(apiUrl('/api/membership/status'),{headers:{authorization:'Bearer '+token},cache:'no-store'}).then(r=>r.json()).then(v=>{if(closed||!v)return;status=v;if(dlg.querySelector('.cz-extend-timeline')){const kick=dlg.querySelector('.cz-member-kicker2'),title=dlg.querySelector('#czMemberTitle');if(renewing()){if(kick)kick.textContent='GIA HẠN HỘI VIÊN';if(title)title.textContent='Gia hạn gói Hội viên'}paintTimeline()}}).catch(()=>{});
+ fetch(apiUrl('/api/membership/status'),{headers:{authorization:'Bearer '+token},cache:'no-store'}).then(r=>r.json()).then(v=>{if(closed||!v)return;status=v;if(dlg.querySelector('.cz-extend-timeline')){const kick=dlg.querySelector('.cz-member-kicker2'),title=dlg.querySelector('#czMemberTitle');if(renewing()){if(kick)kick.textContent='Gia hạn Hội viên';if(title)title.textContent='Gia hạn gói Hội viên'}paintTimeline()}}).catch(()=>{});
  if(startCheckout)setTimeout(()=>{const b=dlg.querySelector('.cz-create-qr');if(b)b.click()},0);
  try{dlg.querySelector('.cz-member-close').focus({preventScroll:true})}catch(e){const b=dlg.querySelector('.cz-member-close');if(b)b.focus()}
 }
-export function openLazy(options){return import('/membership-ui.js').then(m=>m.open(options||{}))}
+export function openLazy(options){return import('/membership-ui.js?v=20261224-vietqr-r4').then(m=>m.open(options||{}))}

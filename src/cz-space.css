@@ -617,61 +617,201 @@
 .shelf-tab-ink, .shelf-bar i, .shelf-lcard, .shelf-gcard, [data-card].is-leaving, .shelf-editor, .shelf-cat-check, .shelf-cat-check .i-s, .shelf-selchip, .shelf-pop { transition: none !important; animation: none !important; }
 }
 
-/* ===== Tab Hồ sơ bản 2 cột (24/12/2026, theo mockup "Hồ sơ của tôi") =========
-   Trái: form chỉnh sửa chia mục nhỏ. Phải: thẻ "Xem trước công khai" sticky —
-   đúng những gì người khác thấy ở /profile và dưới bình luận, vẽ lại khi gõ. */
-.profile-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-.profile-sec-label { margin: 0 0 12px; color: var(--mut); font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
-.profile-card .space-avatar-edit { margin-top: 0; padding-bottom: 22px; border-bottom: 1px solid var(--space-line); margin-bottom: 22px; }
-.profile-dirty { display: inline-flex; align-items: center; gap: 7px; margin-right: auto; color: var(--mut); font-size: 11.5px; }
-.profile-dirty i { width: 7px; height: 7px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 18%, transparent); }
-.profile-dirty[hidden] { display: none !important; }
-.profile-preview-wrap { position: sticky; top: 86px; min-width: 0; }
-.profile-preview { margin: 0; padding: 22px; }
-.profile-preview-kicker { margin: 0 0 16px; color: var(--acc); font-size: 10px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
-.profile-preview-head { display: grid; grid-template-columns: 56px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 13px; align-items: center; }
-.profile-preview-ava { grid-row: 1 / span 2; width: 56px; height: 56px; font-size: 22px; }
-.profile-preview-ava.is-vip { border-color: color-mix(in srgb, var(--acc) 55%, var(--bd)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 22%, transparent); }
-.profile-preview-ava img { width: 100%; height: 100%; object-fit: cover; }
-.profile-preview-id { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.profile-preview-id b { overflow-wrap: anywhere; font-size: 15px; font-weight: 700; line-height: 1.3; }
-.profile-preview-handle { grid-column: 2; min-width: 0; overflow: hidden; color: var(--dim); font: 500 10.5px var(--font-mono, monospace); text-overflow: ellipsis; white-space: nowrap; }
-.profile-preview-bio { margin: 14px 0 0; color: var(--mut); font-size: 12.5px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
-.profile-preview-bio.is-empty { color: var(--dim); font-style: italic; }
-.profile-preview-shelves { display: grid; gap: 7px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--space-line); }
-.profile-preview-sub { color: var(--dim); font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
-.profile-preview-shelf { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 8px 11px; border: 1px solid var(--bd); border-radius: 9px; background: color-mix(in srgb, var(--surf2) 55%, transparent); }
-.profile-preview-shelf b { min-width: 0; overflow-wrap: anywhere; font-size: 12px; font-weight: 650; }
-.profile-preview-shelf i { flex: none; color: var(--mut); font-size: 11px; font-style: normal; font-variant-numeric: tabular-nums; }
-.profile-preview-none { color: var(--dim); font-size: 11.5px; line-height: 1.6; }
-.profile-preview-note { margin: 14px 0 0; font-size: 11px; }
-@media (max-width: 980px) { .profile-layout { grid-template-columns: minmax(0, 1fr); } .profile-preview-wrap { position: static; } }
+/* ===== Nút trên My Space & các hộp thoại (24/12/2026, mockup đợt F) ========
+   Chủ trang: "hạn chế viết IN HOA toàn bộ" + nút đồng tông với nút Tạo tủ.
+   .btn gốc (cz.css) là 11px IN HOA thưa chữ — trên trang Không gian đổi về
+   chữ thường 12.5px, bo 8px như hệ nút phẳng của mockup. Chỉ áp trong
+   body.space-page nên trang chủ/truyện không bị đổi theo. */
+.space-page .btn { height: 38px; padding: 0 15px; border-radius: 8px; font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.space-page .btn.sm { height: 32px; padding: 0 12px; font-size: 12px; }
+.space-page .btn.ghost.danger { color: #f09aa7; }
+.space-page .btn.ghost.danger:hover { background: rgba(240, 154, 167, .11); border-color: rgba(240, 154, 167, .3); color: #f6bec6; }
+.space-page .space-history-tail .btn { height: 30px; padding: 0 11px; font-size: 12px; color: var(--mut); }
+.space-page .space-history-tail .btn:hover { color: #f09aa7; border-color: rgba(240, 154, 167, .3); background: rgba(240, 154, 167, .09); }
 
-/* ===== Hồ sơ đợt E (24/12/2026): các mảng còn thiếu so với mockup ========= */
-.profile-sec-flag { display: inline-block; margin-left: 8px; padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--acc) 35%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--acc) 12%, transparent); color: var(--acc); font-size: 9px; font-weight: 700; letter-spacing: .06em; vertical-align: 1px; }
+/* Chip lọc trong hộp "Thêm truyện vào tủ" — to như mockup (ảnh 24/12) */
+#shelfDialog .shelf-chips { gap: 8px; padding: 10px 0 2px; }
+#shelfDialog .shelf-chip { height: 38px; padding: 0 16px; border-radius: 999px; background: color-mix(in srgb, var(--surf2) 55%, transparent); font-size: 13px; }
+#shelfDialog .shelf-chip.on { border-color: color-mix(in srgb, var(--acc) 42%, transparent); background: color-mix(in srgb, var(--acc) 13%, transparent); color: color-mix(in srgb, var(--acc) 40%, #fff); font-weight: 650; }
+
+/* Huy hiệu Hội viên: khoá kích thước con dấu — không cho co/méo trong flex */
+.space-member-badge, .space-member-badge * { box-sizing: border-box; }
+.space-member-badge { width: auto; max-width: none; }
+.space-member-badge svg { width: 12px; height: 12px; }
+
+/* ===== Tab 05 · Hồ sơ của tôi (24/12/2026 đợt F — theo mockup HTML) ========
+   Trái 7 phần: MỘT panel, các mục ngăn bằng kẻ mảnh, chân form có trạng thái
+   đồng bộ. Phải 5 phần: thẻ "Hồ sơ công khai" có tag Đã lưu/Bản nháp, tủ công
+   khai với bìa mini và ngữ cảnh bình luận cỡ nhỏ. */
+.profile-head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.profile-layout { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 22px; align-items: start; }
+.profile-card { padding: 0; overflow: hidden; }
+.profile-card fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.profile-sec { padding: 22px 24px; }
+.profile-sec + .profile-sec { border-top: 1px solid color-mix(in srgb, var(--space-line) 60%, transparent); }
+.profile-sec-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 14px; color: var(--mut); font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.profile-sec-flag { padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--acc) 35%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--acc) 12%, transparent); color: #f3c4d3; font-size: 10px; font-weight: 650; letter-spacing: .02em; text-transform: none; }
 .profile-sec-flag[hidden] { display: none !important; }
-.profile-slug { margin: 7px 2px 0; color: var(--dim); font-size: 11px; }
-.profile-slug b { color: var(--mut); font: 600 11px var(--font-mono, monospace); overflow-wrap: anywhere; }
-.profile-privacy { display: grid; gap: 7px; }
-.profile-priv-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 13px; border: 1px solid var(--bd); border-radius: 10px; background: color-mix(in srgb, var(--surf2) 45%, transparent); }
-.profile-priv-main { display: grid; gap: 3px; min-width: 0; }
-.profile-priv-main b { overflow-wrap: anywhere; font-size: 12.5px; font-weight: 650; }
-.profile-priv-main small { color: var(--dim); font-size: 10.5px; }
-.profile-priv-link { flex: none; color: var(--acc); font-size: 11.5px; font-weight: 650; }
-.profile-priv-link:hover { text-decoration: underline; text-underline-offset: 3px; }
-.profile-priv-pill { flex: none; padding: 3px 10px; border: 1px solid var(--bd); border-radius: 999px; color: var(--mut); font-size: 10.5px; font-weight: 650; }
-.profile-priv-pill.is-public { border-color: color-mix(in srgb, var(--acc) 38%, transparent); background: color-mix(in srgb, var(--acc) 10%, transparent); color: var(--acc); }
-.profile-preview-covers { display: inline-flex; flex: none; }
-.profile-preview-covers img { width: 22px; height: 31px; object-fit: cover; border: 1px solid var(--bd); border-radius: 4px; background: var(--surf2); }
+
+/* — Ảnh đại diện: vòng 82px + lớp phủ "Đổi ảnh" tròn tuyệt đối — */
+.profile-avatar-row { display: flex; align-items: center; gap: 18px; padding: 4px; margin: -4px; border: 1px dashed transparent; border-radius: 12px; transition: background-color .16s var(--ease), border-color .16s var(--ease); }
+.profile-avatar-row.dragging { background: color-mix(in srgb, var(--acc) 10%, transparent); border-color: var(--acc); }
+.profile-avatar-btn { flex: none; margin: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.profile-avatar-ring { display: block; width: 82px; height: 82px; padding: 2px; border-radius: 50%; background: var(--bd); transition: background-color .18s var(--ease); }
+.profile-avatar-ring.is-vip { padding: 3px; background: var(--acc); }
+.profile-avatar-inner { position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; background: var(--surf2); }
+.profile-avatar-inner .space-avatar { display: grid; place-items: center; width: 100%; height: 100%; border: 0; border-radius: 50%; background: transparent; box-shadow: none; font-size: 28px; }
+.profile-avatar-inner .space-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.profile-avatar-mask { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 50%; background: rgba(20, 17, 14, .68); color: var(--txt); font-size: 10px; font-weight: 500; opacity: 0; transition: opacity .15s var(--ease); pointer-events: none; }
+.profile-avatar-mask .i, .profile-avatar-mask .i-s, .profile-avatar-mask svg { width: 18px; height: 18px; }
+.profile-avatar-btn:hover .profile-avatar-mask, .profile-avatar-btn:focus-visible .profile-avatar-mask { opacity: 1; }
+.profile-avatar-meta { min-width: 0; flex: 1; }
+.profile-avatar-meta .avatar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.profile-avatar-meta .avatar-drop-hint { margin: 10px 0 0; color: var(--mut); font-size: 11.5px; line-height: 1.5; }
+.profile-avatar-meta .avatar-drop-hint strong { color: var(--txt); font-weight: 600; }
+.avatar-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* — Thông tin hiển thị — */
+.profile-fields-grid { display: grid; gap: 18px; }
+.profile-field .fl-title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
+.profile-field .fl { margin: 0; color: var(--txt); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.profile-field .fl-count { color: var(--dim); font: 500 11px var(--font-mono, monospace); }
+.profile-field .fl-count.over { color: #f09aa7; font-weight: 650; }
+.profile-slug { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 8px 2px 0; }
+.profile-slug b { min-width: 0; overflow: hidden; color: var(--mut); font: 500 11px var(--font-mono, monospace); text-overflow: ellipsis; white-space: nowrap; }
+.profile-slug-hint { flex: none; color: var(--dim); font-size: 11px; }
+
+/* — Hiển thị & quyền riêng tư — */
+.profile-privacy { display: grid; gap: 10px; }
+.profile-priv-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.profile-priv-main { display: grid; gap: 3px; min-width: 0; flex: 1 1 220px; }
+.profile-priv-title { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; color: var(--txt); }
+.profile-priv-main small { color: var(--mut); font-size: 12px; }
+.space-page a.profile-priv-link { flex: none; }
+.profile-priv-list { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; color: var(--mut); font-size: 12px; }
+.profile-priv-list li { display: flex; align-items: flex-start; gap: 9px; line-height: 1.5; }
+.profile-priv-list li > span:first-child { flex: none; margin-top: 2px; width: 14px; height: 14px; color: var(--dim); }
+.profile-priv-list li > span:first-child svg { width: 14px; height: 14px; }
+.profile-priv-list li.is-pub > span:first-child { color: var(--acc); }
+.profile-priv-list strong { color: var(--txt); font-weight: 600; }
+
+/* — Chân form: trạng thái nháp + Lưu/Bỏ thay đổi — */
+.profile-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--space-line); background: color-mix(in srgb, var(--bg2, #131110) 40%, transparent); }
+.profile-dirty { display: inline-flex; align-items: center; gap: 8px; color: var(--mut); font-size: 12px; }
+.profile-dirty[hidden] { display: none !important; }
+.profile-dirty i { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
+.profile-dirty.is-dirty { color: #f3c4d3; }
+.profile-dirty.is-dirty i { background: var(--acc); animation: profile-dot 1.5s ease-in-out infinite; }
+@keyframes profile-dot { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.profile-foot-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.profile-card #profileMessage { margin: 0; padding: 0 24px; }
+.profile-card #profileMessage:not(:empty) { padding: 12px 24px 16px; }
+
+/* — Cột phải: thẻ Hồ sơ công khai — */
+.profile-preview-wrap { position: sticky; top: 86px; min-width: 0; }
+.profile-preview { margin: 0; padding: 0; overflow: hidden; }
+.profile-preview-head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 20px; border-bottom: 1px solid color-mix(in srgb, var(--space-line) 60%, transparent); }
+.profile-preview-kicker { margin: 0; color: var(--mut); font: 600 10px var(--font-mono, monospace); letter-spacing: .12em; text-transform: uppercase; }
+.profile-sync-tag { flex: none; padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--space-line) 60%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--bg2, #131110) 45%, transparent); color: var(--mut); font-size: 10.5px; font-weight: 500; transition: color .15s var(--ease), border-color .15s var(--ease), background-color .15s var(--ease); }
+.profile-sync-tag.is-draft { border-color: color-mix(in srgb, var(--acc) 35%, transparent); background: color-mix(in srgb, var(--acc) 12%, transparent); color: #f3c4d3; }
+.profile-preview-card { padding: 20px; }
+.profile-preview-head { display: flex; align-items: center; gap: 15px; min-width: 0; }
+.profile-preview-ring { flex: none; display: block; width: 62px; height: 62px; padding: 2px; border-radius: 50%; background: var(--bd); }
+.profile-preview-ring.is-vip { padding: 3px; background: var(--acc); }
+.profile-preview-ava { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border: 0; border-radius: 50%; background: var(--surf2); box-shadow: none; font-size: 22px; }
+.profile-preview-ava img { width: 100%; height: 100%; object-fit: cover; }
+.profile-preview-id { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.profile-preview-nameline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.profile-preview-nameline b { overflow-wrap: anywhere; font-family: var(--font-head, Georgia, serif); font-size: 21px; font-weight: 700; line-height: 1.25; }
+.profile-preview-handle { min-width: 0; overflow: hidden; color: var(--dim); font: 500 11px var(--font-mono, monospace); text-overflow: ellipsis; white-space: nowrap; }
+.profile-preview-bio { margin: 14px 0 0; color: var(--mut); font-size: 13px; line-height: 1.62; white-space: pre-line; overflow-wrap: anywhere; }
+.profile-preview-bio.is-empty { color: var(--dim); font-style: italic; }
+.profile-preview-shelves { margin-top: 18px; padding-top: 16px; border-top: 1px solid color-mix(in srgb, var(--space-line) 60%, transparent); display: grid; gap: 8px; }
+.profile-preview-shelves-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+.profile-preview-sub { color: var(--txt); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.profile-preview-shelves-head small { color: var(--mut); font: 500 11px var(--font-mono, monospace); }
+.profile-preview-shelf { display: flex; align-items: center; gap: 11px; padding: 9px 11px; border: 1px solid color-mix(in srgb, var(--space-line) 55%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--bg2, #131110) 45%, transparent); }
+.profile-preview-covers { display: inline-flex; align-items: center; flex: none; }
+.profile-preview-covers img { width: 24px; height: 35px; object-fit: cover; border: 1px solid var(--bd); border-radius: 4px; background: var(--surf2); }
 .profile-preview-covers img + img { margin-left: -7px; }
-.profile-preview-shelf { align-items: center; }
-.profile-preview-shelf b { flex: 1 1 auto; }
+.profile-preview-shelf-copy { min-width: 0; flex: 1; display: grid; gap: 1px; }
+.profile-preview-shelf-copy b { overflow: hidden; font-size: 12.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.profile-preview-shelf-copy i { color: var(--mut); font-size: 11px; font-style: normal; font-variant-numeric: tabular-nums; }
+.profile-preview-none { padding: 12px; border: 1px dashed var(--bd); border-radius: 10px; color: var(--dim); font-size: 11.5px; line-height: 1.6; }
+.profile-preview-foot { display: grid; gap: 10px; padding: 12px 20px 16px; border-top: 1px solid color-mix(in srgb, var(--space-line) 60%, transparent); }
+.profile-preview-minilabel { margin: 0; color: var(--dim); font: 500 10px var(--font-mono, monospace); letter-spacing: .1em; text-transform: uppercase; }
+.profile-mini-comment { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--space-line) 55%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--bg2, #131110) 45%, transparent); }
+.profile-mini-ava { flex: none; display: grid; place-items: center; width: 30px; height: 30px; overflow: hidden; border: 1px solid var(--bd); border-radius: 50%; background: var(--surf2); color: var(--acc); font-family: var(--font-head, Georgia, serif); font-size: 12px; font-weight: 700; }
+.profile-mini-ava.is-vip { border-color: var(--acc); }
+.profile-mini-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.profile-mini-copy { min-width: 0; flex: 1; display: grid; gap: 2px; }
+.profile-mini-top { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; }
+.profile-mini-top b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.profile-mini-top .space-member-badge { height: 18px; padding: 0 6px 0 4px; font-size: 9.5px; }
+.profile-mini-top .space-member-badge svg { width: 10px; height: 10px; }
+.profile-mini-copy i { overflow: hidden; color: var(--mut); font-size: 11.5px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+.profile-preview-note { margin: 0; font-size: 11px; }
+
 /* Tab Chỉnh sửa | Xem công khai — chỉ hiện trên màn hẹp */
-.profile-mobile-tabs { display: none; gap: 4px; margin: 0 0 14px; padding: 4px; border: 1px solid var(--bd); border-radius: 11px; background: var(--surf); }
-.profile-mobile-tabs button { flex: 1; min-height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--mut); font-size: 12.5px; font-weight: 650; }
-.profile-mobile-tabs button.on { background: color-mix(in srgb, var(--acc) 14%, transparent); color: var(--acc); }
+.profile-mobile-tabs { display: none; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 16px; padding: 3px; border: 1px solid var(--bd); border-radius: 10px; background: var(--surf); }
+.profile-mobile-tabs button { min-height: 34px; border: 0; border-radius: 7px; background: transparent; color: var(--mut); font-size: 12.5px; font-weight: 500; transition: background-color .15s var(--ease), color .15s var(--ease); }
+.profile-mobile-tabs button.on { background: var(--surf2); color: var(--txt); font-weight: 600; }
 @media (max-width: 980px) {
-  .profile-mobile-tabs { display: flex; }
+  .profile-layout { grid-template-columns: minmax(0, 1fr); }
+  .profile-preview-wrap { position: static; }
+  .profile-mobile-tabs { display: grid; }
   .profile-layout:not(.show-preview) .profile-preview-wrap { display: none; }
   .profile-layout.show-preview .profile-card { display: none; }
 }
+@media (max-width: 520px) {
+  .profile-sec { padding: 16px; }
+  .profile-foot { padding: 14px 16px; }
+  .profile-foot-actions { width: 100%; }
+  .profile-foot-actions .btn.pri { flex: 1; }
+}
+
+/* ===== Đợt F2 · 24/12/2026 — vá tràn ngang + Lịch sử + Thống kê + hộp cắt ==
+   1) TRÀN NGANG tab Hồ sơ (ảnh chụp: mọi mục bị cắt mép phải): các grid con
+      không khai grid-template-columns nên track implicit co theo max-content —
+      dòng slug white-space:nowrap banh track rộng hơn panel, cả trang tràn.
+      Khoá track về minmax(0,1fr) là ellipsis hoạt động lại.
+   2) Lịch sử đọc gom thành MỘT panel kẻ mảnh (mockup đợt F2): bìa 40×56,
+      "Đọc tiếp" thành nút viền, hàng hover nhẹ, hàng cuối không kẻ.
+   3) Thống kê: vòng tròn trang trí dời xuống góc dưới-phải, cột biểu đồ đổi
+      sang dải chuyển sắc hồng, ngày 0 chương thành vạch xám tròn.
+   4) Hộp cắt ảnh: chú thích nhỏ gọn hơn, hàng công cụ căn giữa. */
+.profile-fields-grid, .profile-privacy, .profile-preview-id,
+.profile-preview-shelf-copy, .profile-mini-copy { grid-template-columns: minmax(0, 1fr); }
+.profile-slug b, .profile-preview-handle { max-width: 100%; }
+.profile-card, .profile-preview { min-width: 0; }
+
+/* — Lịch sử đọc — */
+.space-history { overflow: hidden; border: 1px solid var(--bd); border-radius: 14px; background: var(--surf); }
+.space-history .space-history-row { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 14px; padding: 14px 18px; border-bottom: 1px solid color-mix(in srgb, var(--space-line) 60%, transparent); transition: background-color .15s var(--ease); }
+.space-history .space-history-row:last-child { border-bottom: 0; }
+.space-history .space-history-row:hover { background: rgba(255, 248, 240, .025); }
+.space-history-cover { width: 40px; height: 56px; border-radius: 6px; border: 1px solid var(--bd); }
+.space-history-main b { overflow: hidden; font-size: 13.5px; text-overflow: ellipsis; white-space: nowrap; }
+.space-history-main small { margin-top: 4px; font-size: 12px; }
+.space-history-bar { max-width: 220px; }
+.space-page .space-history-tail .go { display: inline-flex; align-items: center; height: 32px; padding: 0 13px; border: 1px solid var(--bd); border-radius: 8px; background: rgba(255, 248, 245, .035); color: var(--txt); font-size: 12px; font-weight: 600; white-space: nowrap; transition: background-color .15s var(--ease), border-color .15s var(--ease); }
+.space-page .space-history-tail .go:hover { border-color: rgba(255, 245, 240, .22); background: rgba(255, 248, 245, .07); }
+.space-history .empty { margin: 0; padding: 40px 16px; border: 0; background: transparent; text-align: center; }
+
+/* — Thống kê — */
+.space-stat-card::after { right: -22px; top: auto; bottom: -22px; width: 72px; height: 72px; border-color: color-mix(in srgb, var(--acc) 16%, transparent); }
+.space-stat-grid strong { margin-bottom: 10px; font-size: 30px; }
+.space-week { align-items: end; padding: 26px 10px 14px; }
+.space-week > div { gap: 8px; }
+.space-week > div b { color: var(--txt); font-size: 11.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.space-week > div.is-zero b { color: var(--dim); }
+.space-week i { width: 14px; border-radius: 4px 4px 2px 2px; background: linear-gradient(180deg, var(--acc) 0%, color-mix(in srgb, var(--acc) 22%, transparent) 100%); opacity: 1; }
+.space-week > div.is-zero i { border-radius: 999px; background: rgba(255, 248, 240, .1); }
+.space-week small { font-size: 10.5px; font-variant-numeric: tabular-nums; }
+
+/* — Hộp cắt ảnh đại diện — */
+.czcrop { border-radius: 12px; }
+.czcrop-tools { justify-content: center; }
+.czcrop-tools .btn { min-width: 36px; }
+#czCropHint { max-width: min(340px, 100%); margin: 12px auto 0; color: var(--dim); font-size: 11.5px; line-height: 1.6; text-align: center; }
+#czCropHint kbd { padding: 1px 5px; border: 1px solid var(--bd); border-radius: 4px; background: var(--surf2); font-size: 10px; }

@@ -95,7 +95,6 @@
     var u = user() || {};
     return !!src && !!u.picture && String(src) === String(u.picture);
   }
-  var ADJUST_HINT = 'Bấm “Di chuyển & cắt ảnh” nếu muốn căn lại khung.';
 
   function hero(p, owner) {
     var host = $('#spaceHero');
@@ -172,7 +171,7 @@
   /* Hiện/ẩn huy hiệu lấy từ hồ sơ máy chủ; chưa có hồ sơ thì mặc định BẬT. */
   function badgeOn() { return !(space && space.profile && space.profile.badgeVisible === false); }
   function openMembership(extra) {
-    import('/membership-ui.js').then(function (m) {
+    import('/membership-ui.js?v=20261224-vietqr-r4').then(function (m) {
       m.open(Object.assign({ months: memberMonths, onPaid: function (v) { applyMembership(v); loadOrders(true); } }, extra || {}));
     }).catch(function () { if (CZ.toast) CZ.toast('Không mở được cửa sổ thanh toán.'); });
   }
@@ -195,7 +194,7 @@
     auth.dataset.membership = show ? 'vip' : '';
     var label = auth.querySelector('.cz-vip-label');
     if (show && !label) {
-      if (!document.querySelector('#czMembershipCss')) { var link = document.createElement('link'); link.id = 'czMembershipCss'; link.rel = 'stylesheet'; link.href = '/membership-ui.css?v=20261224-vietqr-r2'; document.head.appendChild(link); }
+      if (!document.querySelector('#czMembershipCss')) { var link = document.createElement('link'); link.id = 'czMembershipCss'; link.rel = 'stylesheet'; link.href = '/membership-ui.css?v=20261224-vietqr-r4'; document.head.appendChild(link); }
       label = document.createElement('small'); label.className = 'cz-vip-label'; label.innerHTML = sealVip(11) + '<span>VIP</span>';
       label.setAttribute('aria-label', 'Hội viên đang hoạt động'); label.title = 'Hội viên đang hoạt động';
       auth.appendChild(label);
@@ -508,7 +507,7 @@
           '<small>Chương ' + CZ.num(ch) + (total ? ' / ' + CZ.num(total) : '') + (CZ.lastReadAt(n) ? ' · ' + timeVN(CZ.lastReadAt(n)) : '') + (done ? ' · đã hết' : '') + '</small>' +
           '<span class="space-history-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span></div>' +
         '<div class="space-history-tail"><a class="go" href="' + esc(CZ.readURL(n.slug, ch)) + '">Đọc tiếp →</a>' +
-          '<button class="btn ghost sm" type="button" data-forget="' + esc(n.slug) + '" title="Xoá tiến độ truyện này" aria-label="Xoá tiến độ đọc truyện ' + esc(n.title) + '">Xoá</button></div>' +
+          '<button class="btn ghost sm" type="button" data-forget="' + esc(n.slug) + '" title="Xoá tiến độ truyện này" aria-label="Xoá tiến độ đọc truyện ' + esc(n.title) + '">Xóa</button></div>' +
       '</div>';
     }).join('') || '<p class="empty">Những truyện bạn đã đọc sẽ xuất hiện tại đây. <a href="/">Chọn một bộ để bắt đầu →</a></p>';
     histFilter();   /* ô tìm đang gõ gì thì áp lại sau khi vẽ lại danh sách */
@@ -525,7 +524,7 @@
     }).join('') + '</div>' +
       '<div class="space-panel space-week-panel"><div class="space-week-head"><b>7 ngày gần nhất</b><small>Số chương đọc xong mỗi ngày</small></div>' +
       '<div class="space-week" role="img" aria-label="Số chương đã đọc 7 ngày qua">' + s.week.map(function (d) {
-        return '<div><b>' + d.n + '</b><i style="height:' + Math.max(3, 100 * d.n / max) + 'px"></i><small>' + d.k.slice(6) + '/' + d.k.slice(4, 6) + '</small></div>';
+        return '<div' + (d.n ? '' : ' class="is-zero"') + '><b>' + d.n + '</b><i style="height:' + Math.max(4, 100 * d.n / max) + 'px"></i><small>' + d.k.slice(6) + '/' + d.k.slice(4, 6) + '</small></div>';
       }).join('') + '</div></div>' +
       (s.total ? '' : '<p class="empty">Chưa có số liệu — mở một chương và đọc tới cuối để bắt đầu đếm.</p>');
   }
@@ -826,6 +825,10 @@
   }
   function paintAvatar() {
     $('#avatarPreview').innerHTML = portrait({ avatar: avatar, name: $('#profileName').value });
+    var ring = $('#avatarRing');
+    if (ring) ring.classList.toggle('is-vip', !!(member.active && badgeOn()));
+    var removeBtn = $('#removeAvatar');
+    if (removeBtn) removeBtn.hidden = !avatar;
     var adjust = $('#adjustAvatar');
     if (adjust) adjust.hidden = !avatarSource || !(window.CZ_AUTH && CZ_AUTH.cropAvatar);
     var google = $('#useAccountAvatar');
@@ -856,44 +859,54 @@
     var avaDirty = !!profileBase && now.ava !== profileBase.ava;
     var dirty = infoDirty || avaDirty;
     var dot = $('#profileDirty'), reset = $('#resetProfile');
-    if (dot) dot.hidden = !dirty;
+    /* Chân form kiểu mockup: chấm trạng thái LUÔN hiện, đổi chữ + màu khi có nháp. */
+    if (dot) {
+      dot.hidden = false;
+      dot.classList.toggle('is-dirty', dirty);
+      var dt = $('#profileDirtyText');
+      if (dt) dt.textContent = dirty ? 'Có thay đổi chưa lưu' : 'Hồ sơ đã đồng bộ';
+    }
     if (reset) reset.hidden = !dirty;
     /* nhãn "Đã sửa" theo từng mục như mockup */
     var fa = $('#secFlagAvatar'), fi = $('#secFlagInfo');
     if (fa) fa.hidden = !avaDirty;
     if (fi) fi.hidden = !infoDirty;
+    /* tag "Đã lưu / Bản nháp" trên thẻ xem trước công khai */
+    var tag = $('#profileSyncTag');
+    if (tag) { tag.textContent = dirty ? 'Bản nháp' : 'Đã lưu'; tag.classList.toggle('is-draft', dirty); }
   }
-  /* Mục "Hiển thị & quyền riêng tư": hàng huy hiệu VIP (trỏ sang tab Hội viên,
-     nơi có công tắc thật) + danh sách tủ với nhãn Công khai/Riêng tư. */
+  /* Mục "Hiển thị & quyền riêng tư" theo mockup: MỘT hàng huy hiệu Hội viên
+     (mô tả trạng thái + nút sang tab Hội viên — công tắc thật nằm ở đó);
+     phần Công khai/Riêng tư là danh sách tĩnh trong HTML. */
   function paintProfilePrivacy() {
     var host = $('#profilePrivacy');
     if (!host) return;
     if (!user() || !space) { host.innerHTML = ''; return; }
-    var rows = '<div class="profile-priv-row"><span class="profile-priv-main">' +
-      (member.active && badgeOn() ? memberPillHtml() : '<span class="space-badge-note">' + (member.active ? 'Huy hiệu đang ẩn' : 'Chưa mở khóa huy hiệu') + '</span>') +
-      '<small>Huy hiệu Hội viên cạnh tên của bạn</small></span>' +
-      '<a class="profile-priv-link" href="#membership">Quản lý ở tab Hội viên →</a></div>';
-    rows += (space.shelves || []).map(function (s) {
-      var pub = s.visibility === 'public';
-      return '<div class="profile-priv-row"><span class="profile-priv-main"><b>' + esc(s.name) + '</b><small>' + CZ.num((s.books || []).length) + ' truyện</small></span>' +
-        '<span class="profile-priv-pill' + (pub ? ' is-public' : '') + '">' + (pub ? 'Công khai' : 'Riêng tư') + '</span></div>';
-    }).join('');
-    host.innerHTML = rows;
+    var desc = !member.active ? 'Chưa kích hoạt · Đăng ký ở tab Hội viên để mở khóa huy hiệu.'
+      : badgeOn() ? 'Đang hiển thị cạnh tên trên hồ sơ công khai.' : 'Đang ẩn trên hồ sơ công khai.';
+    host.innerHTML = '<div class="profile-priv-row"><span class="profile-priv-main">' +
+      '<span class="profile-priv-title">Huy hiệu Hội viên' + (member.active && badgeOn() ? ' ' + memberPillHtml() : '') + '</span>' +
+      '<small>' + desc + '</small></span>' +
+      '<a class="btn ghost sm profile-priv-link" href="#membership">Quản lý ở tab Hội viên →</a></div>';
   }
   function paintProfilePreview() {
-    var host = $('#profilePreviewCard');
+    var host = $('#profilePreviewCard'), mini = $('#profileMiniComment');
     if (!host) return;
-    if (!user() || !space) { host.innerHTML = '<p class="empty">Đăng nhập để xem trước hồ sơ công khai của bạn.</p>'; return; }
+    if (!user() || !space) {
+      host.innerHTML = '<p class="empty">Đăng nhập để xem trước hồ sơ công khai của bạn.</p>';
+      if (mini) mini.innerHTML = '';
+      return;
+    }
     var name = ($('#profileName') && $('#profileName').value.trim()) || 'Bạn đọc';
     var bio = ($('#profileBio') && $('#profileBio').value) || '';
     var showVip = member.active && badgeOn();
     var pubShelves = ((space.shelves) || []).filter(function (s) { return s.visibility === 'public'; });
     host.innerHTML =
-      '<div class="profile-preview-head"><span class="space-avatar profile-preview-ava' + (showVip ? ' is-vip' : '') + '">' + portrait({ avatar: avatar, name: name }) + '</span>' +
-      '<div class="profile-preview-id"><b>' + esc(name) + '</b>' + (showVip ? memberPillHtml() : '') + '</div>' +
-      '<small class="profile-preview-handle">' + esc(location.host + '/profile?id=' + (space.id || '')) + '</small></div>' +
+      '<div class="profile-preview-head"><span class="profile-preview-ring' + (showVip ? ' is-vip' : '') + '"><span class="space-avatar profile-preview-ava">' + portrait({ avatar: avatar, name: name }) + '</span></span>' +
+      '<div class="profile-preview-id"><span class="profile-preview-nameline"><b>' + esc(name) + '</b>' + (showVip ? memberPillHtml() : '') + '</span>' +
+      '<small class="profile-preview-handle">' + esc(location.host + '/profile?id=' + (space.id || '')) + '</small></div></div>' +
       (bio ? '<p class="profile-preview-bio">' + esc(bio) + '</p>' : '<p class="profile-preview-bio is-empty">Chưa có mô tả — vài dòng về gu đọc của bạn sẽ hiện ở đây.</p>') +
-      '<div class="profile-preview-shelves"><span class="profile-preview-sub">Tủ truyện công khai</span>' +
+      '<div class="profile-preview-shelves"><div class="profile-preview-shelves-head"><span class="profile-preview-sub">Tủ truyện công khai</span><small>' + CZ.num(pubShelves.length) + ' tủ</small></div>' +
       (pubShelves.length
         ? pubShelves.map(function (s) {
           /* 3 bìa mini đầu tủ — như thẻ xem trước trong mockup */
@@ -902,10 +915,14 @@
             return src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '';
           }).join('');
           return '<span class="profile-preview-shelf">' + (covers ? '<span class="profile-preview-covers" aria-hidden="true">' + covers + '</span>' : '') +
-            '<b>' + esc(s.name) + '</b><i>' + CZ.num((s.books || []).length) + ' truyện</i></span>';
+            '<span class="profile-preview-shelf-copy"><b>' + esc(s.name) + '</b><i>' + CZ.num((s.books || []).length) + ' truyện</i></span></span>';
         }).join('')
         : '<small class="profile-preview-none">Chưa có tủ công khai — bật Công khai ở tab Tủ truyện.</small>') +
       '</div>';
+    /* Ngữ cảnh cỡ nhỏ: tên + huy hiệu dưới một bình luận mẫu (kiểm tra độ rõ ảnh). */
+    if (mini) mini.innerHTML = '<span class="profile-mini-ava' + (showVip ? ' is-vip' : '') + '">' + portrait({ avatar: avatar, name: name }) + '</span>' +
+      '<span class="profile-mini-copy"><span class="profile-mini-top"><b>' + esc(name) + '</b>' + (showVip ? memberPillHtml() : '') + '</span>' +
+      '<i>Chương này dịch mượt quá, cảm ơn nhà nhiều!</i></span>';
   }
   function profileForm(profile) {
     profile = profile || displayProfile();
@@ -917,11 +934,9 @@
     $('#profileFields').disabled = false;
     profileBase = profileSnapshot();   /* mốc so sánh "chưa lưu" = bản vừa đổ vào form */
     paintAvatar(); counts(); profileSyncDirty();
-    $('#myPublicLink').hidden = false; $('#myPublicLink').href = '/profile?id=' + space.id;
     var slugLine = $('#profileSlugLine');
     if (slugLine) { slugLine.hidden = false; $('#profileSlug').textContent = location.host + '/profile?id=' + space.id; }
     paintProfilePrivacy();
-    var copy = $('#copyProfileLink'); if (copy) copy.hidden = false;
     setMessage($('#profileMessage'), '');
   }
   function releaseAvatarSource() {
@@ -1003,8 +1018,6 @@
     counts();
     if ($('#adjustAvatar')) $('#adjustAvatar').hidden = true;
     if ($('#useAccountAvatar')) $('#useAccountAvatar').hidden = true;
-    $('#myPublicLink').hidden = true;
-    if ($('#copyProfileLink')) $('#copyProfileLink').hidden = true;
     setMessage($('#profileMessage'), '');
     guestLoginNote(!u);
     if ($('#shelfDialog') && $('#shelfDialog').open) $('#shelfDialog').close();
@@ -1263,18 +1276,6 @@
       } catch (err) { setMessage($('#profileMessage'), err.message, 'err'); }
       finally { button.disabled = false; }
     };
-    /* cắt tự động 256px khi người dùng bỏ qua hộp thoại cắt (bấm Huỷ) */
-    async function autoCrop256(file) {
-      var image = await createImageBitmap(file);
-      var canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 256;
-      var size = Math.min(image.width, image.height);
-      var ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 256, 256);
-      ctx.drawImage(image, (image.width - size) / 2, (image.height - size) / 2, size, size, 0, 0, 256, 256);
-      try { image.close(); } catch (e) {}
-      return canvas.toDataURL('image/jpeg', 0.85);
-    }
     async function takeAvatarFile(file) {
       if (!file) return;
       avatarBusy = true;
@@ -1285,28 +1286,26 @@
         setMessage($('#profileMessage'), 'Đang mở hộp cắt ảnh…');
         releaseAvatarSource();
         avatarSource = URL.createObjectURL(file);
-        /* mở hộp cắt NGAY khi tải ảnh lên — không bắt người dùng bấm thêm
-           nút riêng. Bỏ qua (Huỷ) thì tự cắt vuông 256px ở giữa. */
+        /* mở hộp cắt NGAY khi tải ảnh lên — không bắt người dùng bấm thêm nút
+           riêng. Huỷ hoặc đóng hộp cắt = KHÔNG đổi ảnh (trước đây vẫn tự cắt
+           256px rồi áp ảnh mới — lỡ tay thoát ra là mất ảnh cũ, bệnh có thật). */
         var cropped = null;
         if (window.CZ_AUTH && CZ_AUTH.cropAvatar) {
           try { cropped = await CZ_AUTH.cropAvatar(avatarSource); } catch (e) { cropped = null; }
         }
         if (ticket !== epoch) return;
         /* blob: URL của lượt chọn này phải được thu hồi trước khi thay bằng data
-           URL — trước đây gán đè nên mỗi lần chọn ảnh để lại một blob sống tới
-           khi đóng tab (rò rỉ bộ nhớ). */
-        if (cropped) {
-          releaseAvatarSource();
-          avatar = cropped; avatarSource = cropped; avatarOff = false;
-        } else {
-          avatar = await autoCrop256(file);
-          releaseAvatarSource();
-          avatarSource = avatar;          /* vẫn “Căn chỉnh” lại được như trước */
-          avatarOff = false;
+           URL — gán đè sẽ để blob sống tới khi đóng tab (rò rỉ bộ nhớ). */
+        releaseAvatarSource();
+        if (!cropped) {
+          avatarSource = avatar || '';
+          paintAvatar();
+          setMessage($('#profileMessage'), 'Đã đóng hộp cắt — ảnh đại diện giữ nguyên.', '');
+          return;
         }
+        avatar = cropped; avatarSource = cropped; avatarOff = false;
         paintAvatar();
-        setMessage($('#profileMessage'),
-          cropped ? 'Đã cắt ảnh. Bấm Lưu hồ sơ để cập nhật.' : 'Ảnh đã sẵn sàng (cắt tự động). ' + ADJUST_HINT, 'ok');
+        setMessage($('#profileMessage'), 'Đã cắt ảnh. Bấm Lưu hồ sơ để cập nhật.', 'ok');
       } catch (err) {
         releaseAvatarSource();
         setMessage($('#profileMessage'), err.message || 'Không đọc được ảnh này.', 'err');
@@ -1321,6 +1320,8 @@
     };
     var box = $('#avatarEditor'), preview = $('#avatarPreview');
     if (preview) preview.onclick = function () { if (!$('#profileFields').disabled) $('#avatarFile').click(); };
+    var avatarBtn = $('#avatarOpenBtn');
+    if (avatarBtn) avatarBtn.onclick = function () { if (!$('#profileFields').disabled) $('#avatarFile').click(); };
     if (box) {
       ['dragenter', 'dragover'].forEach(function (ev) {
         box.addEventListener(ev, function (e) { e.preventDefault(); box.classList.add('dragging'); });
@@ -1410,12 +1411,6 @@
         if (CZ.toast) CZ.toast('Đã lưu hồ sơ.', 'ok');
       } catch (err) { setMessage($('#profileMessage'), err.message, 'err'); }
       finally { button.disabled = false; button.textContent = 'Lưu hồ sơ'; }
-    };
-    $('#copyProfileLink').onclick = function () {
-      if (!space) return;
-      var url = location.origin + '/profile?id=' + space.id;
-      if (CZ.copy && CZ.copy(url)) CZ.toast('Đã sao chép liên kết hồ sơ', 'ok');
-      else if (CZ.toast) CZ.toast(url, '');
     };
   }
   function bindTabs() {
