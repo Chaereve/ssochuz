@@ -170,7 +170,7 @@
   /* Hiện/ẩn huy hiệu lấy từ hồ sơ máy chủ; chưa có hồ sơ thì mặc định BẬT. */
   function badgeOn() { return !(space && space.profile && space.profile.badgeVisible === false); }
   function openMembership(extra) {
-    import('/membership-ui.js?v=20261224-vietqr-r6').then(function (m) {
+    import('/membership-ui.js?v=20261224-vietqr-r7').then(function (m) {
       m.open(Object.assign({ months: memberMonths, onPaid: function (v) { applyMembership(v); loadOrders(true); } }, extra || {}));
     }).catch(function () { if (CZ.toast) CZ.toast('Không mở được cửa sổ thanh toán.'); });
   }
@@ -193,7 +193,7 @@
     auth.dataset.membership = show ? 'vip' : '';
     var label = auth.querySelector('.cz-vip-label');
     if (show && !label) {
-      if (!document.querySelector('#czMembershipCss')) { var link = document.createElement('link'); link.id = 'czMembershipCss'; link.rel = 'stylesheet'; link.href = '/membership-ui.css?v=20261224-vietqr-r6'; document.head.appendChild(link); }
+      if (!document.querySelector('#czMembershipCss')) { var link = document.createElement('link'); link.id = 'czMembershipCss'; link.rel = 'stylesheet'; link.href = '/membership-ui.css?v=20261224-vietqr-r7'; document.head.appendChild(link); }
       label = document.createElement('small'); label.className = 'cz-vip-label'; label.innerHTML = sealVip(11) + '<span>VIP</span>';
       label.setAttribute('aria-label', 'Hội viên đang hoạt động'); label.title = 'Hội viên đang hoạt động';
       auth.appendChild(label);

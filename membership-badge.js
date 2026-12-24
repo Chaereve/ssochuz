@@ -32,7 +32,7 @@ export async function refresh(button) {
       if (!document.querySelector('#czMembershipCss')) {
         const link = document.createElement('link');
         link.id = 'czMembershipCss'; link.rel = 'stylesheet';
-        link.href = '/membership-ui.css?v=20261224-vietqr-r6'; document.head.appendChild(link);
+        link.href = '/membership-ui.css?v=20261224-vietqr-r7'; document.head.appendChild(link);
       }
       badge = document.createElement('small'); badge.className = 'cz-vip-label';
       /* 24/12 (đợt F6): sparkle 4 cánh theo SVG chủ trang đưa — đồng bộ với

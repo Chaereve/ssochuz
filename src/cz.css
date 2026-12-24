@@ -2374,6 +2374,12 @@ body[data-rd] { --rd-bg: #121110; --rd-tx: #d9d5cf; --rd-mut: #8f8a83; --rd-bd: 
      tách tệp — giá trị giữ NGUYÊN từng chữ số nên không đổi một pixel nào. */
   --rd-hi: #fff; --rd-hero: #171210; --rd-hero-tx: #f7f1e7; --rd-on-acc: #1a1113;
   --rd-star: #f6bd4f; --rd-star-off: #55514c; --rd-tip-bg: #1c1917; --rd-tip-tx: #f5e9d8; }
+
+/* 24/12/2026 (đợt F8) — token KHOÁ CHƯƠNG HỘI VIÊN theo hex chủ trang đưa.
+   Khai ở :root (không phải body[data-rd]) vì tab Danh sách chương nằm trên
+   trang thông tin truyện, nơi chưa gắn data-rd; cz-reader.css chỉ dùng token
+   (tệp đó cấm mã màu literal từ vòng 17). */
+:root { --vip-lock-tx: #9b9184; --vip-lock-hi: #f2ebe0; --vip-acc: #e0859b; --vip-div-tx: #a89d8d; }
 /* ================== 11. CHUYỂN ĐỘNG & TIỂU TIẾT ========================== */
 /* Hiện dần khi cuộn tới: JS gắn .in, không có JS thì nội dung vẫn hiện nguyên
    (không đặt trạng thái ẩn mặc định để không bao giờ mất chữ). */

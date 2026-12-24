@@ -101,12 +101,7 @@
 .cz-member-footnote{margin-top:8px;color:#a996a0;font-size:9px}
 .cz-member-close{width:30px;height:30px;right:12px;top:12px;background:transparent;border:0;color:#bba9b1}
 .cz-member-close:hover{background:rgba(224,133,155,.08)}
-.cz-toc-membership{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:10px 12px;border-radius:9px;font-size:11px;line-height:1.4}
-.cz-toc-membership:before{display:none}
-.cz-toc-membership .cz-toc-join{flex:0 0 auto;margin:0;padding:5px 8px;font-size:10px}
-#tocList .toc-lock,#chapGrid .toc-lock,.sbx-lock-icon{color:#e0859b!important}
-#tocList .toc-lock,#chapGrid .toc-lock{display:inline-flex;align-items:center;justify-content:center}
-#tocList .toc-lock svg,#chapGrid .toc-lock svg{color:#e0859b!important;stroke:currentColor;filter:drop-shadow(0 0 3px rgba(224,133,155,.28))}
+.sbx-lock-icon{color:#e0859b!important}
 .sbx-lock-icon{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:1px solid rgba(224,133,155,.24);border-radius:50%;background:rgba(224,133,155,.09)}
 .sbx-lock-icon svg{stroke:currentColor!important}
 @media(max-width:520px){.cz-member-dialog{padding:21px 17px 15px}.cz-member-intro{margin-bottom:15px}.cz-plan{min-height:49px}}
@@ -123,14 +118,8 @@
 .cz-member-card h3{margin:0 0 4px;font-family:inherit;font-size:15px;font-weight:650;line-height:1.35;letter-spacing:-.02em}
 .cz-member-card p{margin:0;color:#B8A6AF;font-size:11px;line-height:1.45}
 .cz-member-card .btn{flex:0 0 auto;min-height:38px;padding:8px 11px;border-radius:7px;background:#e0859b;color:#211519;font-size:11px;font-weight:700;letter-spacing:0;text-transform:none;white-space:nowrap;box-shadow:none}
-.cz-toc-membership{min-height:58px;padding:10px 12px;border:1px solid rgba(224,133,155,.2);border-left:2px solid #e0859b;background:#30222A}
-.cz-toc-membership-copy{display:grid;gap:2px;min-width:0;flex:1}
-.cz-toc-membership-copy b{color:#F6EFF2;font-size:11px;font-weight:700;line-height:1.35}
-.cz-toc-membership-copy small{color:#B8A6AF;font-size:10px;line-height:1.35}
-.cz-toc-membership .cz-toc-join{padding:7px 10px;border:0;border-radius:7px;background:#e0859b;color:#211519;font-size:10px;font-weight:700;white-space:nowrap}
-#tocList .toc-lock,#chapGrid .toc-lock,.sbx-lock-icon{grid-column:3!important;grid-row:1!important;justify-self:end!important;align-self:center!important;position:static!important;display:flex!important;place-items:center;place-self:center end!important;width:18px!important;height:18px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#e0859b!important;box-shadow:none!important}
-#tocList .toc-lock svg,#chapGrid .toc-lock svg,.sbx-lock-icon svg{display:block;width:14px;height:14px;color:#e0859b!important;stroke:#e0859b!important;stroke-width:1.8!important;filter:none!important}
-@media(max-width:520px){.cz-member-card{align-items:flex-start;gap:10px;padding:13px}.cz-member-card .btn{white-space:normal;text-align:center}.cz-toc-membership{gap:8px;padding:9px 10px}.cz-toc-membership .cz-toc-join{padding:7px 8px}}
+.sbx-lock-icon svg{display:block;width:14px;height:14px;color:#e0859b!important;stroke:#e0859b!important;stroke-width:1.8!important;filter:none!important}
+@media(max-width:520px){.cz-member-card{align-items:flex-start;gap:10px;padding:13px}.cz-member-card .btn{white-space:normal;text-align:center}}
 
 /* Checkout is intentionally reduced to the QR, amount, reference and live state. */
 .cz-member-dialog:has(.cz-checkout-total){width:min(100%,390px);padding:19px 20px 17px}
@@ -310,7 +299,7 @@
 .cz-extend-plus{justify-items:center;text-align:center}
 .cz-extend-plus b{color:var(--mem-accent);font-size:12px;font-weight:760;white-space:nowrap}
 .cz-extend-plus span{color:var(--mem-accent);font-size:12px;text-transform:none;letter-spacing:0}
-.cz-plan-tag{display:inline-block;margin-left:6px;padding:2px 6px;border:1px solid rgba(224,133,155,.3);border-radius:999px;background:rgba(224,133,155,.1);color:var(--mem-accent);font-size:8px;font-style:normal;font-weight:750;letter-spacing:.08em;text-transform:uppercase;vertical-align:1px}
+.cz-plan-tag{display:inline-block;margin:-1px 0 0 7px;padding:1.5px 6.5px;border:1px solid rgba(224,133,155,.24);border-radius:999px;background:rgba(224,133,155,.08);color:var(--mem-accent);font-size:8px;font-style:normal;font-weight:700;letter-spacing:.07em;line-height:1.5;text-transform:uppercase;vertical-align:middle}
 .cz-reassure{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:0 0 13px;color:#a89d8d;font-size:10px;line-height:1.5}
 .cz-reassure span{position:relative}
 .cz-reassure span+span:before{content:'·';position:absolute;left:-9px;color:#6d5d66}
