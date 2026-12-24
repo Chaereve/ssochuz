@@ -529,6 +529,15 @@
         panel.classList.remove('space-view-enter');
         void panel.offsetWidth;
         panel.classList.add('space-view-enter');
+        /* Chrome coi phần tử còn animation transform (fill both) là containing
+           block của position:fixed — thanh "Chọn nhiều truyện" vì thế bị ghim
+           cuối panel thay vì nổi ở đáy màn hình. Gỡ class ngay khi hiệu ứng
+           vào tab chạy xong để fixed quay về bám viewport. */
+        panel.addEventListener('animationend', function onEnd(ev) {
+          if (ev.target !== panel) return;
+          panel.classList.remove('space-view-enter');
+          panel.removeEventListener('animationend', onEnd);
+        });
       }
     });
     document.querySelectorAll('[data-space-tab]').forEach(function (b) {
@@ -659,9 +668,8 @@
       (space.shelves.length > 1 ? '<span class="shelf-pop-sep" aria-hidden="true"></span>' +
       '<button type="button" class="shelf-pop-item is-danger" data-delete-shelf>' + CZ.icon('trash', 'i-s') + '<span>Xóa tủ này</span></button>' : '') +
       '</div></span></div></header>' +
-      '<div class="shelf-toolbar"><div class="shelf-toolbar-left">' +
+      '<div class="shelf-toolbar">' +
       '<label class="shelf-search">' + CZ.icon('search', 'i-s') + '<input id="shelfQ" type="search" value="' + esc(shelfUI.q) + '" placeholder="Tìm tên truyện, tác giả…" aria-label="Tìm truyện trong tủ" autocomplete="off"><button type="button" class="shelf-clear" data-clear-q aria-label="Xóa tìm kiếm"' + (shelfUI.q ? '' : ' hidden') + '>×</button><kbd aria-hidden="true"' + (shelfUI.q ? ' hidden' : '') + '>/</kbd></label>' +
-      '<div class="shelf-chips" role="group" aria-label="Lọc theo trạng thái đọc">' + chips + '</div></div>' +
       '<div class="shelf-toolbar-right"><span class="shelf-select"><select data-sort aria-label="Sắp xếp truyện">' +
       '<option value="saved"' + (shelfUI.sort === 'saved' ? ' selected' : '') + '>Thứ tự lưu</option>' +
       '<option value="progress"' + (shelfUI.sort === 'progress' ? ' selected' : '') + '>Tiến độ cao → thấp</option>' +
@@ -669,8 +677,8 @@
       '<span class="shelf-viewtoggle" role="group" aria-label="Kiểu hiển thị">' +
       '<button type="button" class="shelf-view' + (shelfUI.mode === 'list' ? ' on' : '') + '" data-view="list" title="Dạng danh sách" aria-label="Dạng danh sách">' + CZ.icon('list', 'i-s') + '</button>' +
       '<button type="button" class="shelf-view' + (shelfUI.mode === 'grid' ? ' on' : '') + '" data-view="grid" title="Dạng lưới bìa" aria-label="Dạng lưới bìa">' + CZ.icon('grid', 'i-s') + '</button></span></div></div>' +
+      '<div class="shelf-chips shelf-chiprow" role="group" aria-label="Lọc theo trạng thái đọc">' + chips + '</div>' +
       '<div class="shelf-stories">' + storyCards(shelf) + '</div>' +
-      '<footer class="shelf-foot"><span>Mẹo: nhấn <kbd>/</kbd> để tìm nhanh · bấm biểu tượng ⇄ để chuyển truyện sang tủ khác</span><span>' + CZ.num(books.length) + ' truyện trong tủ</span></footer>' +
       '<div class="shelf-batchbar' + (shelfUI.batch ? ' on' : '') + '" role="region" aria-label="Thao tác nhiều truyện"><b data-batch-count>Đã chọn 0 truyện</b>' +
       '<span class="shelf-pop-wrap"><button type="button" class="shelf-btn shelf-sm" data-batch-move>Chuyển tủ ▾</button>' + shelfMovePop('', 'up') + '</span>' +
       '<button type="button" class="shelf-btn danger shelf-sm" data-batch-remove>Bỏ khỏi tủ</button>' +
@@ -1339,7 +1347,6 @@
       localData();
       if (CZ.toast) CZ.toast('Đã xoá lịch sử đọc trên máy này.');
     };
-    $('#newShelf').onclick = function () { openEditor('create'); };
     var openNewBtn = $('#openNewShelf');
     if (openNewBtn) openNewBtn.onclick = function () { openEditor('create'); };
     var shelfLoginBtn = $('#shelfLogin');

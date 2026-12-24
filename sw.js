@@ -126,8 +126,8 @@
 /* 23/12/2026: làm lại My Space theo bản mẫu mới — thêm tab 04 Hội viên (thẻ hạn
    dùng, chọn gói, công tắc huy hiệu, lịch sử thanh toán, khu Admin) ngay trong
    trang, hero gọn lại với con dấu Hội viên cạnh tên. Đổi ?v=: cz-space.js
-   20261215n→20261223m6; CZ_SW_VER a82→a88. */
-var CZ_SW_VER = '20261223a88';
+   20261215n→20261223m7; CZ_SW_VER a82→a89. */
+var CZ_SW_VER = '20261223a89';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -153,7 +153,7 @@ var PRECACHE = [
   '/the-loai/',
   '/my-space',
   '/profile',
-  '/cz-space.js?v=20261223m6',
+  '/cz-space.js?v=20261223m7',
   '/assets/brand/momo-logo.webp',
   '/cz.css?v=20261219r1',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm

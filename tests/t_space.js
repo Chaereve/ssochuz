@@ -44,7 +44,7 @@ const api=(path,opt={})=>{
  assert.equal(store.profile.name,'Alice <b>reader</b>');assert.equal($('#spaceHero script'),null);assert.ok($('#spaceHero').textContent.includes('<b>reader</b>'));
  /* bản mẫu 23/12/2026: tạo tủ bằng NGĂN KÉO (chỉ tên, mặc định riêng tư),
     thêm truyện bằng HỘP DANH MỤC, công khai bằng pill trên đầu tủ */
- $('#newShelf').click();assert.ok($('#shelfEditor').classList.contains('is-open'),'bấm + phải mở ngăn kéo tạo tủ');
+ $('#openNewShelf').click();assert.ok($('#shelfEditor').classList.contains('is-open'),'bấm Tạo tủ mới phải mở ngăn kéo tạo tủ');
  $('#shelfEditorName').value='Secret shelf';
  await $('#shelfEditorForm').onsubmit({preventDefault(){}});
  assert.ok(!$('#shelfEditor').classList.contains('is-open'),'tạo xong ngăn kéo phải đóng');

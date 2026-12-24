@@ -149,7 +149,7 @@ void root;
   /* ngăn kéo tạo tủ: chỉ hỏi tên, mặc định riêng tư */
   const editor = $('#shelfEditor');
   assert.ok(editor && $('#shelfEditorForm') && $('#shelfEditorName') && $('#shelfEditorSubmit') && $('#shelfEditorCancel'), 'ngăn kéo tạo/đổi tên phải đủ form + nút');
-  $('#newShelf').click();
+  $('#openNewShelf').click();
   assert.ok(editor.classList.contains('is-open'), 'bấm + phải mở ngăn kéo');
   assert.equal($('#shelfEditorSubmit').textContent, 'Tạo tủ');
   $('#shelfEditorName').value = 'Tủ thử nghiệm';
