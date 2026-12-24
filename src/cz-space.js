@@ -521,6 +521,9 @@
   function tab(focusPanel) {
     var key = location.hash.slice(1), keys = ['shelves', 'history', 'stats', 'membership', 'edit-profile'];
     if (!keys.includes(key)) key = 'shelves';
+    /* thanh Chọn nhiều nằm ngoài section (xem dockBatchbar) nên không bị
+       [hidden] của tab che — rời tab Tủ truyện thì thoát hẳn chế độ chọn */
+    if (key !== 'shelves' && shelfUI && shelfUI.batch) { shelfUI.batch = false; shelfUI.picks.clear(); paintShelfStories(); }
     keys.forEach(function (k) {
       var panel = $('#space-' + k), active = k === key;
       panel.hidden = !active;
@@ -696,9 +699,20 @@
     ink.style.opacity = '1';
   }
   function closeShelfPops() {
-    document.querySelectorAll('#shelfContent .shelf-pop:not([hidden])').forEach(function (p) { p.hidden = true; });
+    document.querySelectorAll('#shelfContent .shelf-pop:not([hidden]), body > .shelf-batchbar .shelf-pop:not([hidden])').forEach(function (p) { p.hidden = true; });
     var mb = document.querySelector('#shelfContent [data-shelf-menu]');
     if (mb) mb.setAttribute('aria-expanded', 'false');
+  }
+  /* position:fixed của thanh "Chọn nhiều truyện" bị tổ tiên có animation/transform
+     ghim lại (Chrome coi phần tử đó là containing block) nên thanh dính vào cuối
+     panel thay vì lơ lửng theo màn hình khi cuộn. Chuyển hẳn thanh ra <body> —
+     ngoài tầm mọi tổ tiên — sau mỗi lần vẽ lại tủ; click được chuyển tiếp qua
+     listener cấp document trong bind(). */
+  function dockBatchbar() {
+    var old = document.querySelector('body > .shelf-batchbar');
+    if (old) old.remove();
+    var bar = $('#shelfContent .shelf-batchbar');
+    if (bar) document.body.appendChild(bar);
   }
   function paintShelfStories() {
     var shelf = shelfById(selectedShelf), host = $('#shelfContent .shelf-stories');
@@ -706,7 +720,7 @@
     paintBatchBar();
   }
   function paintBatchBar() {
-    var bar = $('#shelfContent .shelf-batchbar');
+    var bar = document.querySelector('body > .shelf-batchbar') || $('#shelfContent .shelf-batchbar');
     if (!bar) return;
     bar.classList.toggle('on', shelfUI.batch);
     var c = bar.querySelector('[data-batch-count]');
@@ -785,6 +799,7 @@
     $('#shelfContent').innerHTML = shelf
       ? shelfPanel(shelf)
       : '<div class="space-panel shelf-empty-panel"><span class="space-empty-mark" aria-hidden="true">✦</span><h3>Chưa có tủ nào</h3><p class="space-note">Tạo một tủ nhỏ cho những câu chuyện bạn đang để mắt tới.</p><button class="shelf-btn-primary shelf-sm" type="button" data-new-shelf>Tạo tủ truyện</button></div>';
+    dockBatchbar();
     requestAnimationFrame ? requestAnimationFrame(positionShelfInk) : positionShelfInk();
   }
   function paintAvatar() {
@@ -887,7 +902,7 @@
     identity = key; var ticket = ++epoch;
     refreshMembership();
     releaseAvatarSource(); space = null; selectedShelf = ''; avatar = ''; avatarOff = false;
-    $('#shelfList').innerHTML = ''; $('#shelfContent').innerHTML = '';
+    $('#shelfList').innerHTML = ''; $('#shelfContent').innerHTML = ''; dockBatchbar();
     $('#profileFields').disabled = true;
     $('#profileName').value = ''; $('#profileBio').value = ''; $('#avatarPreview').innerHTML = '';
     counts();
@@ -1359,7 +1374,7 @@
       shelfUI.q = ''; shelfUI.status = 'all'; shelfUI.batch = false; shelfUI.picks.clear();
       cloud();
     };
-    $('#shelfContent').onclick = async function (e) {
+    var onShelfAreaClick = async function (e) {
       if (e.target.closest('[data-new-shelf]')) { openEditor('create'); return; }
       var shelf = space && space.shelves.find(function (s) { return s.id === selectedShelf; });
       if (!shelf) return;
@@ -1499,6 +1514,12 @@
         } catch (err) { shelfErr(err); }
       }
     };
+    $('#shelfContent').onclick = onShelfAreaClick;
+    /* Thanh "Chọn nhiều truyện" được dockBatchbar() chuyển ra <body> nên click
+       không còn nổi bọt qua #shelfContent — chuyển tiếp từ cấp document. */
+    document.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('body > .shelf-batchbar')) onShelfAreaClick(e);
+    });
     $('#shelfContent').addEventListener('input', function (e) {
       if (e.target && e.target.id === 'shelfQ') {
         shelfUI.q = e.target.value;
