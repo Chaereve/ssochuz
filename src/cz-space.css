@@ -813,8 +813,6 @@
 .czcrop { border-radius: 12px; }
 .czcrop-tools { justify-content: center; }
 .czcrop-tools .btn { min-width: 36px; }
-#czCropHint { max-width: min(340px, 100%); margin: 12px auto 0; color: var(--dim); font-size: 11.5px; line-height: 1.6; text-align: center; }
-#czCropHint kbd { padding: 1px 5px; border: 1px solid var(--bd); border-radius: 4px; background: var(--surf2); font-size: 10px; }
 
 /* ===== Đợt F3 · 24/12/2026 — theo 8 ảnh góp ý ============================
    1) Hộp "Thêm truyện vào tủ": phần đầu (đề + tìm + chip) nhỏ gọn lại để
@@ -843,3 +841,24 @@
 .space-member-badge { gap: 5px; padding: 0 9px 0 7px; line-height: 1; }
 .space-member-badge > span { line-height: 1; transform: translateY(.5px); }
 .space-hero-name .space-member-badge { transform: translateY(1px); }
+
+/* ===== Đợt F4 · 24/12/2026 =================================================
+   · Huy hiệu VIP cạnh tên hero hạ thêm theo tâm quang học (ảnh góp ý: vẫn trồi).
+   · Bật hiện huy hiệu ⇒ avatar có VIỀN CHUYỂN SẮC hồng: hero dùng kỹ thuật
+     mask ring (không đụng luật .space-hero-ring gốc trong cz.css), các vòng
+     trong tab Hồ sơ vốn là wrapper padding nên đổi thẳng nền gradient.
+   · Chip "Xem trước" trong ô thử huy hiệu: thôi nổi trên viền (hay bị cấn),
+     về cuối hàng, chữ mờ. Hộp cắt ảnh: ghi chú chuyển sr-only, popup gọn. */
+.space-hero-name .space-member-badge { transform: translateY(3px); }
+.space-hero.has-membership .space-hero-ring {
+  border: 2.5px solid transparent;
+  background: linear-gradient(145deg, rgba(242, 187, 206, .95), rgba(224, 133, 155, .28) 55%, rgba(242, 187, 206, .75)) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.profile-avatar-ring.is-vip, .profile-preview-ring.is-vip {
+  background: linear-gradient(145deg, #f2bbce, rgba(224, 133, 155, .3) 55%, #f2bbce);
+}
+.space-badge-cap { position: static; order: 9; flex: none; margin-left: auto; padding: 0; background: transparent; color: var(--dim); font-size: 10px; font-weight: 600; letter-spacing: .05em; }

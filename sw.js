@@ -122,7 +122,7 @@
    tuyệt đối “— HH:MM dd/MM/yyyy”. Mã ở cz-home.js, luật .nmeta .b18 ở
    cz.css. Đổi ?v=: cz-home f2→f3, cz.css + cz-reader.css c6→c7 (bằng nhau);
    CZ_SW_VER a8→a9. */
-/* 15/12/2026: Firebase Auth/Firestore + phiên Worker, cập nhật shell và cz-auth.js?v=20261215fb1. */
+/* 15/12/2026: Firebase Auth/Firestore + phiên Worker, cập nhật shell và cz-auth.js?v=20261215fb2. */
 /* 23/12/2026: làm lại My Space theo bản mẫu mới — thêm tab 04 Hội viên (thẻ hạn
    dùng, chọn gói, công tắc huy hiệu, lịch sử thanh toán, khu Admin) ngay trong
    trang, hero gọn lại với con dấu Hội viên cạnh tên. Đổi ?v=: cz-space.js
@@ -157,7 +157,11 @@
    phân màu, nút + huy hiệu VIP canh giữa lại, modal Hội viên bỏ kicker lặp
    chữ + giãn dòng thời gian + icon ✓ ở biên lai, tinh gọn câu chữ.
    ?v: css r13→r14/r3→r4, js m11→m12, story reader9→10, membership r4→r5. */
-var CZ_SW_VER = '20261223a95';
+/* 24/12/2026 (đợt F4): huy hiệu VIP cạnh tên hạ đúng tâm, bật huy hiệu ⇒
+   avatar viền chuyển sắc hồng (hero mask-ring + các vòng tab Hồ sơ), chip
+   Xem trước về cuối hàng, ghi chú hộp cắt ảnh chuyển sr-only cho popup gọn.
+   ?v: cz-space.css r14→r15/r4→r5, cz-auth fb1→fb2; a95→a96. */
+var CZ_SW_VER = '20261223a96';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -203,7 +207,7 @@ var PRECACHE = [
      trống. 65 kB, tải một lần lúc cài, sau đó đọc offline được luôn. */
   '/data/registry.json',
   '/cz-stickers.js?v=20261012n',
-  '/cz-auth.js?v=20261215fb1',
+  '/cz-auth.js?v=20261215fb2',
   '/cz-personal.js?v=20261013notif1',
   /* bộ tính năng tương tác — giữ trong shell để đọc offline vẫn có
      vòng bốc bài. (cz-react.js đã bỏ khỏi PRECACHE: khối cảm xúc gỡ từ r90,

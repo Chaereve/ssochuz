@@ -237,7 +237,9 @@
           '<button class="btn ghost sm" id="czCrIn" type="button" title="Phóng to" aria-label="Phóng to">+</button>' +
           '<button class="btn ghost sm" id="czCrReset" type="button">Căn giữa</button>' +
         '</div>' +
-        '<p class="sm muted mt" id="czCropHint">Kéo hoặc lăn chuột để chỉnh — phần trong vòng tròn là ảnh đại diện.' +
+        /* ghi chú chỉ dành cho trình đọc màn hình (sr-only) — chủ trang muốn
+           hộp cắt gọn, không hiện chữ; lối phím vẫn mô tả đủ cho SC 2.5.7 */
+        '<p class="sr-only" id="czCropHint">Kéo hoặc lăn chuột để chỉnh — phần trong vòng tròn là ảnh đại diện.' +
           ' Bàn phím: phím mũi tên dời ảnh (giữ Shift dời nhanh), <kbd>+</kbd>/<kbd>−</kbd> thu phóng, <kbd>0</kbd> căn giữa.</p>' +
       '</div>' +
       '<div class="mf"><button class="btn ghost" data-close>Huỷ</button><button class="btn pri" id="czCrDone">Dùng ảnh này</button></div>',
