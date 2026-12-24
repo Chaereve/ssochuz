@@ -339,7 +339,6 @@
 .shelf-tab-name { overflow: hidden; max-width: 24ch; text-overflow: ellipsis; }
 .shelf-tab-count { display: inline-grid; place-items: center; min-width: 20px; height: 19px; padding: 0 6px; border-radius: 999px; background: rgba(255, 255, 255, .06); color: var(--mut); font: 500 var(--fs-kick) var(--font-mono); transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
 .shelf-tab.on .shelf-tab-count { background: color-mix(in srgb, var(--acc) 14%, transparent); color: var(--acc); }
-.shelf-tab-dot { width: 5px; height: 5px; flex: none; border-radius: 50%; background: var(--acc); opacity: .7; }
 .shelf-tab-ink { position: absolute; bottom: 0; left: 0; width: 0; height: 2px; border-radius: 2px; background: var(--acc); opacity: 0; pointer-events: none; transition: transform var(--t) var(--ease), width var(--t) var(--ease), opacity var(--t-fast) var(--ease); }
 .shelf-tabs > .empty { margin: 10px 2px; }
 
@@ -356,7 +355,20 @@
 .shelf-share:hover { background: rgba(255, 255, 255, .06); }
 .shelf-meta { margin: 7px 0 0; color: var(--mut); font-size: 12px; font-variant-numeric: tabular-nums; }
 .shelf-desc { margin: 7px 0 0; max-width: 64ch; color: var(--mut); font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; }
-.shelf-head-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.shelf-head-actions { display: flex; align-items: center; gap: 7px; flex: none; }
+
+/* ---- bộ nút của khối tủ: chữ THƯỜNG, nhẹ nhàng như bản mẫu --------------------
+   .btn của cz.css là nút toàn trang (chữ hoa, đệm lớn, dằn mạnh) — đặt vào đầu tủ
+   thì như hô khẩu hiệu. Khối tủ dùng nút riêng: thường = viền mảnh nền kính mờ,
+   .tint = nhuộm son nhạt cho hành động chính (Thêm truyện, Chuyển tủ). */
+.shelf-btn { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 13px; border: 1px solid var(--bd); border-radius: 9px; background: rgba(255, 255, 255, .035); color: var(--txt); font-size: 12px; font-weight: 500; white-space: nowrap; transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.shelf-btn:hover { border-color: var(--bd2, var(--bd)); background: rgba(255, 255, 255, .07); }
+.shelf-btn .i-s { flex: none; }
+.shelf-btn.tint { border-color: color-mix(in srgb, var(--acc) 32%, var(--bd)); background: color-mix(in srgb, var(--acc) 13%, transparent); color: color-mix(in srgb, var(--acc) 82%, var(--txt)); }
+.shelf-btn.tint:hover { border-color: color-mix(in srgb, var(--acc) 50%, var(--bd)); background: color-mix(in srgb, var(--acc) 20%, transparent); }
+.shelf-btn.shelf-danger:hover { border-color: color-mix(in srgb, var(--bad) 40%, var(--bd)); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.shelf-more { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--bd); border-radius: 9px; background: rgba(255, 255, 255, .035); color: var(--mut); transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.shelf-more:hover, .shelf-more[aria-expanded="true"] { border-color: var(--bd2, var(--bd)); background: rgba(255, 255, 255, .07); color: var(--txt); }
 
 /* ---- menu nổi dùng chung (tùy chọn tủ, chuyển tủ) -------------------------- */
 .shelf-pop-wrap { position: relative; display: inline-flex; }
@@ -439,7 +451,9 @@
 .shelf-gtools { display: flex; justify-content: flex-end; gap: 4px; }
 .shelf-gtools .shelf-mini { border-color: rgba(255, 255, 255, .16); background: rgba(12, 10, 9, .78); color: var(--txt); }
 .shelf-gtools .shelf-mini:hover { background: var(--surf2); border-color: color-mix(in srgb, var(--acc) 45%, var(--bd)); }
-.shelf-gread { width: 100%; justify-content: center; }
+/* nút đọc trên lớp phủ ảnh bìa: nền tối đặc cho nổi trên mọi bìa sáng */
+.shelf-gread { width: 100%; justify-content: center; background: rgba(12, 10, 9, .82); border-color: rgba(255, 255, 255, .2); color: var(--txt); }
+.shelf-gread:hover { background: color-mix(in srgb, var(--acc) 26%, rgba(12, 10, 9, .85)); border-color: color-mix(in srgb, var(--acc) 55%, var(--bd)); color: #fff; }
 .shelf-gtitle { overflow: hidden; color: var(--txt); font-size: 13px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
 .shelf-gtitle:hover { color: var(--acc); }
 .shelf-gauthor { margin: 2px 0 7px; }
@@ -454,6 +468,7 @@
 .shelf-batchbar { position: fixed; left: 50%; bottom: 22px; z-index: 35; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 8px 12px 8px 16px; border: 1px solid color-mix(in srgb, var(--acc) 40%, var(--bd)); border-radius: 13px; background: color-mix(in srgb, var(--surf2) 96%, transparent); box-shadow: 0 18px 44px rgba(0, 0, 0, .6); opacity: 0; transform: translate(-50%, 16px); pointer-events: none; transition: transform var(--t) var(--ease), opacity var(--t-fast) var(--ease); }
 .shelf-batchbar.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 .shelf-batchbar b { color: var(--txt); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.shelf-batchbar .shelf-btn { height: 32px; padding: 0 11px; font-size: 11px; }
 .shelf-danger { color: var(--bad); }
 .shelf-danger:hover { background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); }
 

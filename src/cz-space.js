@@ -604,7 +604,7 @@
       return '<div class="shelf-empty-state"><span class="shelf-empty-ic" aria-hidden="true">' + CZ.icon(filtered ? 'search' : 'book') + '</span>' +
         '<h4>' + (filtered ? 'Không có truyện phù hợp' : 'Tủ này chưa có truyện nào') + '</h4>' +
         '<p>' + (filtered ? 'Thử đổi từ khóa tìm kiếm hoặc chọn lại bộ lọc trạng thái đọc.' : 'Gom truyện bạn đang theo dõi hoặc muốn đọc lại vào đây để mở nhanh mọi lúc.') + '</p>' +
-        (filtered ? '<button class="btn ghost sm" type="button" data-reset-filter>Xóa bộ lọc</button>' : '<button class="btn pri sm" type="button" data-edit-shelf>Thêm truyện từ thư viện</button>') + '</div>';
+        (filtered ? '<button class="shelf-btn" type="button" data-reset-filter>Xóa bộ lọc</button>' : '<button class="shelf-btn tint" type="button" data-edit-shelf>Thêm truyện từ thư viện</button>') + '</div>';
     }
     var batch = shelfUI.batch;
     return '<div class="' + (shelfUI.mode === 'grid' ? 'shelf-grid-cards' : 'shelf-list-cards') + '">' + list.map(function (n, i) {
@@ -618,7 +618,7 @@
         return '<article class="shelf-gcard' + (picked ? ' on' : '') + '"' + common + '>' +
           '<span class="shelf-gcover">' + shelfCover(n, 'shelf-gimg') +
           (batch ? pick : '<span class="shelf-gover"><span class="shelf-gtools">' + shelfToolsHtml(n, n.title) + '</span>' +
-            '<a class="btn pri sm shelf-gread" href="' + read + '">' + (v.ch ? 'Đọc chương ' + CZ.num(v.ch) : 'Đọc từ đầu') + '</a></span>') + '</span>' +
+            '<a class="shelf-read shelf-gread" href="' + read + '">' + (v.ch ? 'Đọc chương ' + CZ.num(v.ch) : 'Đọc từ đầu') + '</a></span>') + '</span>' +
           '<a class="shelf-gtitle" href="/truyen/' + esc(n.slug) + '/">' + esc(n.title) + '</a>' +
           '<span class="shelf-gauthor">' + esc(n.author || '') + '</span>' + prog + '</article>';
       }
@@ -646,8 +646,8 @@
       (isPub ? '<button type="button" class="shelf-share" data-share-shelf>' + CZ.icon('link', 'i-s') + '<span>Chép link tủ</span></button>' : '') + '</div>' +
       '<p class="shelf-meta">' + CZ.num(books.length) + ' truyện · ' + (books.length ? CZ.num(reading) + ' đang đọc · ' + CZ.num(done) + ' hoàn tất' : 'trống') + (shelf.updatedAt ? ' · cập nhật ' + esc(timeVN(new Date(shelf.updatedAt).getTime())) : '') + '</p>' +
       (shelf.description ? '<p class="shelf-desc">' + esc(shelf.description) + '</p>' : '') + '</div>' +
-      '<div class="shelf-head-actions"><button class="btn pri sm" type="button" data-edit-shelf>' + CZ.icon('plus', 'i-s') + '<span>Thêm truyện</span></button>' +
-      '<span class="shelf-pop-wrap"><button type="button" class="icon-btn" data-shelf-menu aria-haspopup="true" aria-expanded="false" aria-label="Tùy chọn tủ" title="Tùy chọn tủ">' + CZ.icon('menu', 'i-s') + '</button>' +
+      '<div class="shelf-head-actions"><button class="shelf-btn tint" type="button" data-edit-shelf>' + CZ.icon('plus', 'i-s') + '<span>Thêm truyện</span></button>' +
+      '<span class="shelf-pop-wrap"><button type="button" class="shelf-more" data-shelf-menu aria-haspopup="true" aria-expanded="false" aria-label="Tùy chọn tủ" title="Tùy chọn tủ">' + CZ.icon('menu', 'i-s') + '</button>' +
       '<div class="shelf-pop shelf-pop-menu" hidden>' +
       '<button type="button" class="shelf-pop-item" data-edit-shelf>' + CZ.icon('pen', 'i-s') + '<span>Sửa tủ / đổi tên</span></button>' +
       (books.length ? '<button type="button" class="shelf-pop-item" data-batch-on>' + CZ.icon('check', 'i-s') + '<span>Chọn nhiều truyện</span></button>' : '') +
@@ -666,9 +666,9 @@
       '<button type="button" class="shelf-view' + (shelfUI.mode === 'grid' ? ' on' : '') + '" data-view="grid" title="Dạng lưới bìa" aria-label="Dạng lưới bìa">' + CZ.icon('grid', 'i-s') + '</button></span></div></div>' +
       '<div class="shelf-stories">' + storyCards(shelf) + '</div>' +
       '<div class="shelf-batchbar' + (shelfUI.batch ? ' on' : '') + '" role="region" aria-label="Thao tác nhiều truyện"><b data-batch-count>Đã chọn 0 truyện</b>' +
-      '<span class="shelf-pop-wrap"><button type="button" class="btn ghost sm" data-batch-move>Chuyển tủ ▾</button>' + shelfMovePop('', 'up') + '</span>' +
-      '<button type="button" class="btn ghost sm shelf-danger" data-batch-remove>Bỏ khỏi tủ</button>' +
-      '<button type="button" class="btn ghost sm" data-batch-off>Xong</button></div>' +
+      '<span class="shelf-pop-wrap"><button type="button" class="shelf-btn tint" data-batch-move>Chuyển tủ ▾</button>' + shelfMovePop('', 'up') + '</span>' +
+      '<button type="button" class="shelf-btn shelf-danger" data-batch-remove>Bỏ khỏi tủ</button>' +
+      '<button type="button" class="shelf-btn" data-batch-off>Xong</button></div>' +
       '</section>';
   }
   function positionShelfInk() {
@@ -747,13 +747,12 @@
     $('#shelfList').innerHTML = (space.shelves.map(function (s) {
       var on = s.id === selectedShelf;
       return '<button class="shelf-tab' + (on ? ' on' : '') + '" data-shelf="' + esc(s.id) + '" aria-pressed="' + on + '" type="button">' +
-        (s.visibility === 'public' ? '<span class="shelf-tab-dot" title="Tủ công khai" aria-hidden="true"></span>' : '') +
         '<span class="shelf-tab-name">' + esc(s.name) + '</span><span class="shelf-tab-count">' + CZ.num(s.books.length) + '</span></button>';
     }).join('') || '<p class="empty">Tạo tủ đầu tiên — dành cho truyện muốn đọc, truyện yêu thích, hoặc một couple riêng.</p>') +
       '<span class="shelf-tab-ink" aria-hidden="true"></span>';
     $('#shelfContent').innerHTML = shelf
       ? shelfPanel(shelf)
-      : '<div class="space-panel shelf-empty-panel"><span class="space-empty-mark" aria-hidden="true">✦</span><h3>Chưa có tủ nào</h3><p class="space-note">Tạo một tủ nhỏ cho những câu chuyện bạn đang để mắt tới.</p><button class="btn pri sm" type="button" data-new-shelf>Tạo tủ truyện</button></div>';
+      : '<div class="space-panel shelf-empty-panel"><span class="space-empty-mark" aria-hidden="true">✦</span><h3>Chưa có tủ nào</h3><p class="space-note">Tạo một tủ nhỏ cho những câu chuyện bạn đang để mắt tới.</p><button class="shelf-btn tint" type="button" data-new-shelf>Tạo tủ truyện</button></div>';
     requestAnimationFrame ? requestAnimationFrame(positionShelfInk) : positionShelfInk();
   }
   function paintAvatar() {
