@@ -73,16 +73,17 @@ const MEASURE = () => {
         }
         return false;
       };
-      let maxRight = 0, minLeft = 0;
+      let maxRight = 0, minLeft = 0, who = '';
+      const tag = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.classList.length ? '.' + [...el.classList].join('.') : '');
       document.querySelectorAll('body *').forEach((el) => {
         if (el.closest('header#hdr, .mnav')) return;
         const b = el.getBoundingClientRect();
         if (!b.width && !b.height) return;
         if (inOwnScroller(el)) return;
-        if (b.right > maxRight) maxRight = b.right;
-        if (b.left < minLeft) minLeft = b.left;
+        if (b.right > maxRight) { maxRight = b.right; who = tag(el) + ' right=' + b.right.toFixed(1); }
+        if (b.left < minLeft) { minLeft = b.left; who = tag(el) + ' left=' + b.left.toFixed(1); }
       });
-      return Math.max(maxRight - innerWidth, -minLeft);
+      return { n: Math.max(maxRight - innerWidth, -minLeft), who };
     })(),
     hero: box(hero), ring: box(ring), ava: box(ava), por: box(por), intro: box(intro), side: box(side), sideBtn: box(btn),
     heroInner: inner(hero), heroRadius: hero && getComputedStyle(hero).borderTopLeftRadius,
@@ -159,7 +160,7 @@ const MEASURE = () => {
          ≤1020px lên ≤1200px. Vòng A chạy ở 1024px (dải từng tràn) nên siết đo docOverflow
          trực tiếp — chính là phép hồi quy cho lỗi đó; nếu tràn trở lại, bài này đỏ. */
       assert.ok(m.docOverflow <= 1, width + 'px: cả trang (gồm header dùng chung) tràn ngang ' + m.docOverflow + 'px');
-      assert.ok(m.contentOverflow <= 1, width + 'px: nội dung My Space tràn ngang ' + m.contentOverflow + 'px');
+      assert.ok(m.contentOverflow.n <= 1, width + 'px: nội dung My Space tràn ngang ' + m.contentOverflow.n + 'px — thủ phạm: ' + m.contentOverflow.who);
       assert.ok(m.hero.w <= m.vw + 0.5, width + 'px: hero rộng hơn màn hình');
 
       /* -- 3. hero là hộp giấy cùng ngôn ngữ với .space-panel -- */
