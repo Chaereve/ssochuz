@@ -65,6 +65,10 @@ async function main() {
   if (!regRes.ok) { console.error('Không đọc được registry: HTTP ' + regRes.status + ' — ADMIN_KEY đúng chưa?'); process.exit(1); }
   const reg = await regRes.json();
   const lib = Array.isArray(reg.lib) ? reg.lib : [];
+  /* registry là trọng tài cho bộ 0 chương: "Sắp ra mắt" chưa đăng chương nào
+     thì 0 chương là ĐÚNG THIẾT KẾ (lần chạy 25/12 báo lỗi oan 16 bộ như vậy);
+     chỉ đáng sợ khi registry nói CÓ chương mà tải về lại rỗng. */
+  const choDoi = new Map(lib.filter((e) => e && e.slug).map((e) => [e.slug, Number(e.chapters) || 0]));
   let slugs = lib.map((e) => e && e.slug).filter(Boolean);
   if (ONLY) slugs = slugs.filter((s) => s === ONLY);
   console.log('Registry có ' + slugs.length + ' bộ.');
@@ -84,9 +88,9 @@ async function main() {
         const book = await res.json();
         const n = soChuongCoChu(book);
         const tong = Array.isArray(book.chapters) ? book.chapters.length : 0;
-        if (!tong) throw new Error('bộ không có chương nào — kiểm tra tay trước khi tin bản sơ tán');
+        if (!tong && (choDoi.get(slug) || 0) > 0) throw new Error('registry nói có ' + choDoi.get(slug) + ' chương mà tải về RỖNG — kiểm tra tay trước khi tin bản sơ tán');
         fs.writeFileSync(path.join(DIR, slug + '.json'), JSON.stringify(book));
-        console.log(tag + ' ✓ ' + tong + ' chương (' + n + ' có chữ)');
+        console.log(tag + ' ✓ ' + (tong ? tong + ' chương (' + n + ' có chữ)' : '0 chương — Sắp ra mắt, đúng thiết kế'));
       } else {
         /* ---- ĐỔ VỀ KV: PUT với X-Restore: kv, rồi kiểm lại ---- */
         const file = path.join(DIR, slug + '.json');
