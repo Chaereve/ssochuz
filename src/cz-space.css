@@ -593,7 +593,9 @@
 .shelf-catalog { max-height: 46dvh; }
 /* Màn hẹp: hộp danh mục thành bottom-sheet toàn chiều ngang (như mockup) —
    dễ với ngón tay hơn hộp lơ lửng bị bóp hai bên. */
-#shelfDialog[open] { width: 100%; max-width: none; height: min(94dvh, 780px); max-height: 94dvh; margin: auto 0 0; border-radius: 18px 18px 0 0; border-bottom: 0; }
+/* 25/12: bo góc trên 18→14 cho khớp chuẩn hộp thoại mobile (t_space_browser :197
+   chốt 14px ở ≤700px — ID này thắng .space-dialog[open] nên phải tự hạ). */
+#shelfDialog[open] { width: 100%; max-width: none; height: min(94dvh, 780px); max-height: 94dvh; margin: auto 0 0; border-radius: 14px 14px 0 0; border-bottom: 0; }
 #shelfDialog .space-dialog-head { padding: 16px 16px 13px; }
 #shelfDialog .space-dialog-body { padding-left: 16px; padding-right: 16px; }
 #shelfDialog .space-dialog-foot { padding-left: 16px; padding-right: 16px; }
