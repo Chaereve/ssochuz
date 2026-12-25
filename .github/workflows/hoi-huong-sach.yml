@@ -1,0 +1,85 @@
+# Hồi hương chữ truyện về Cloudflare KV — NÚT BẤM cho chủ trang không dùng terminal.
+#
+# VÌ SAO CẦN: login đã sang Firebase (22/12), dữ liệu cá nhân đã sang D1 (23/12),
+# nhưng chữ của 83 bộ vẫn nằm bảng ssochuz_blobs của project Supabase đã MẤT
+# QUYỀN dashboard. Workflow này gọi tools/hoi_huong_sach_ve_kv.mjs để kéo trọn
+# bộ về KV (zero-downtime, PUT với X-Restore: kv — worker ≥ 6fdcca5).
+#
+# DÙNG: tab Actions → "Hồi hương sách về KV" → Run workflow.
+#   · chế độ "kiem-tra"  (mặc định): CHỈ ĐỌC — tải từng bộ, đếm chương có chữ,
+#     báo bộ nào lỗi. Không ghi gì. Chạy bao nhiêu lần cũng được.
+#   · chế độ "day-len": tải về runner rồi PUT từng bộ về KV. Chạy lại được
+#     (idempotent) — bộ đã về KV thì PUT lần nữa chỉ ghi đè y nguyên.
+#
+# CẦN 1 SECRET (đặt 1 lần): Settings → Secrets and variables → Actions →
+#   New repository secret → tên WORKER_ADMIN_KEY, giá trị = ADMIN_KEY của Worker
+#   (đúng chuỗi dùng để đăng nhập /admin). Chưa đặt thì workflow dừng sớm và
+#   in hướng dẫn, không báo đỏ oan.
+#
+# AN TOÀN TRÊN REPO PUBLIC:
+#   · KHÔNG upload artifact — bản trọn bộ chứa chương Hội viên, artifact của
+#     repo public ai cũng tải được ⇒ lộ nội dung VIP.
+#   · Script chỉ in slug + số chương + số byte, không in nội dung chương.
+#   · Bản gốc trong Supabase KHÔNG bị xoá — hỏng giữa chừng thì chạy lại.
+name: Hồi hương sách về KV
+
+on:
+  workflow_dispatch:
+    inputs:
+      che_do:
+        description: 'kiem-tra = chỉ đọc + báo cáo · day-len = kéo chữ về KV thật'
+        required: true
+        default: 'kiem-tra'
+        type: choice
+        options: [kiem-tra, day-len]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hoi-huong-sach
+  cancel-in-progress: false
+
+jobs:
+  hoi-huong:
+    name: ${{ inputs.che_do == 'day-len' && 'Kéo chữ về KV' || 'Kiểm tra (chỉ đọc)' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Kiểm secret WORKER_ADMIN_KEY
+        env:
+          KEY: ${{ secrets.WORKER_ADMIN_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo '::error::Chưa đặt secret WORKER_ADMIN_KEY. Vào Settings → Secrets and variables → Actions → New repository secret, tên WORKER_ADMIN_KEY, giá trị = ADMIN_KEY của Worker (chuỗi đăng nhập /admin). Đặt xong bấm Run workflow lại.'
+            exit 1
+          fi
+          echo 'Secret có mặt — tiếp tục.'
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Bước 1 — sơ tán (tải trọn bộ, chỉ đọc)
+        env:
+          ADMIN_KEY: ${{ secrets.WORKER_ADMIN_KEY }}
+        run: node tools/hoi_huong_sach_ve_kv.mjs
+
+      - name: Bước 2 — đổ về KV (chỉ chế độ day-len)
+        if: ${{ inputs.che_do == 'day-len' }}
+        env:
+          ADMIN_KEY: ${{ secrets.WORKER_ADMIN_KEY }}
+        run: node tools/hoi_huong_sach_ve_kv.mjs --day-len
+
+      - name: Nhắc việc còn lại
+        if: ${{ inputs.che_do == 'day-len' }}
+        run: |
+          echo '============================================================'
+          echo 'XONG. Việc tay cuối cùng (làm 1 lần):'
+          echo '  Cloudflare → Workers & Pages → chuseoz-cms → Settings →'
+          echo '  Variables and Secrets → XOÁ secret SUPABASE_SERVICE_ROLE.'
+          echo 'Rồi mở /api/health: khối overflow phải hết chữ supabase,'
+          echo 'và mở vài bộ truyện đọc thử chương giữa.'
+          echo '============================================================'
