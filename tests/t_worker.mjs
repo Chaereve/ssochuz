@@ -1523,7 +1523,19 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
         chapters: [{ t: 'Chương 1', html: '<p>một, sửa lỗi chính tả</p>' }, { t: 'Chương 2', html: '<p>hai</p>' }],
       }), { metadata: { saved: new Date().toISOString() } });
 
-      const heal = await call('POST', '/api/admin/heal-updated', { headers: ADMH, body: {} });
+      /* CHỐNG FLAKE 00:00 UTC (lộ 25/12/2026, CI chạy lúc 00:05–00:08 UTC):
+         healStaleUpdated có chốt ngân sách budgetCredits = statsBudget ×
+         giây-đã-trôi-trong-ngày-UTC/86400; ngay sau nửa đêm UTC tem < 4 ⇒ trả
+         {why:'quota'} và bài này đỏ dù logic đúng. Test nâng ngân sách lên
+         trần (5000 ⇒ đủ 4 tem sau ~69 giây) và nếu vẫn dính đúng cửa sổ ~1
+         phút đó thì chờ tem tích đủ rồi gọi lại — hành vi production giữ
+         nguyên, đây chỉ là chuyện đồng hồ của máy chạy test. */
+      const healEnv = { ...env, STATS_WRITE_BUDGET: '5000' };
+      let heal = await call('POST', '/api/admin/heal-updated', { headers: ADMH, body: {}, e: healEnv });
+      for (let i = 0; i < 40 && heal.body && heal.body.ok === false && heal.body.why === 'quota'; i++) {
+        await new Promise((r) => setTimeout(r, 2000));
+        heal = await call('POST', '/api/admin/heal-updated', { headers: ADMH, body: {}, e: healEnv });
+      }
       eq('tự chữa/ cần ADMIN_KEY → 200 khi có key', heal.status, 200);
       const noKey = await call('POST', '/api/admin/heal-updated', { body: {} });
       eq('tự chữa/ không có key → 401', noKey.status, 401);
@@ -1541,7 +1553,7 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
       await kv.put('book:heal-fut', JSON.stringify({
         title: 'Tương Lai', slug: 'heal-fut', chapters: [{ t: 'Chương 1', html: '<p>x</p>' }],
       }), { metadata: { saved: new Date().toISOString() } });
-      await call('POST', '/api/admin/heal-updated', { headers: ADMH, body: {} });
+      await call('POST', '/api/admin/heal-updated', { headers: ADMH, body: {}, e: healEnv });
       eq('tự chữa/ không kéo lùi ngày tương lai', ((await kv.get('registry', { type: 'json' })).lib[0] || {}).updated, FUT2);
 
       /* (l) ADMIN ĐANG MỞ TỪ TRƯỚC (RAM CŨ) BẤM "LƯU BỘ" — KHÔNG ĐƯỢC KÉO LÙI.

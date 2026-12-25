@@ -4129,6 +4129,17 @@ async function health(env, cors, req) {
       doLastOk: hubLastOk() ? new Date(hubLastOk()).toISOString() : '',
     },
     overflow: await overflowStatusResolved(env),
+    /* 25/12/2026: tự kiểm thanh toán Hội viên (SePay/VietQR) — CHỈ cờ boolean,
+       không lộ giá trị secret. ready=true nghĩa là đủ 3 món để nhận tiền:
+       ledger (binding MEMBERSHIP_DO), bank (tên NH + số TK), webhookSecret.
+       Thiếu món nào thì /api/membership/order trả 503 kèm tên món thiếu. */
+    membership: (() => {
+      const bank = !!(String(env.VIETQR_BANK_NAME || env.BANK_NAME || env.BANK_BIN || env.VIETQR_BANK_ID || '').trim()
+        && String(env.BANK_ACCOUNT_NO || env.VIETQR_ACCOUNT_NO || '').trim());
+      const webhookSecret = !!String(env.VIETQR_WEBHOOK_SECRET || env.MEMBERSHIP_WEBHOOK_SECRET || '').trim();
+      const ledger = !!env.MEMBERSHIP_DO;
+      return { ledger, bank, webhookSecret, ready: ledger && bank && webhookSecret };
+    })(),
     /* để trang quản trị biết kênh đăng nhập đã sẵn sàng chưa, thiếu biến nào.
        supabaseUrl = GHIM đang có hiệu lực (biến trên Worker hoặc URL quản trị
        lưu trong KV); supabaseKv = ghim đang lấy từ KV (không cần deploy lại). */

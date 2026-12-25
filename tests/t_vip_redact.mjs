@@ -144,6 +144,17 @@ chapters.push({ t: 'Ngoại Truyện', html: para4(10) });
   ck(cs[0] && !cs[0].locked && cs[1] && cs[1].locked === true, 'override: chương 1 tự do, chương 2 khoá, đang là ' + JSON.stringify(cs.map((c) => !!c.locked)));
 }
 
+/* 6 · /api/health tự kiểm thanh toán: cờ boolean, không secret; env bài này
+   thiếu MEMBERSHIP_DO + bank + webhook secret → ready phải là false */
+{
+  const r = await call('GET', '/api/health');
+  const m = (r.body || {}).membership;
+  ck(r.status === 200 && m && typeof m === 'object', 'health: phải có khối membership, đang là ' + JSON.stringify(m));
+  ck(m && m.ledger === false && m.bank === false && m.webhookSecret === false && m.ready === false,
+    'health: env trống → ledger/bank/webhookSecret/ready đều false, đang là ' + JSON.stringify(m));
+  ck(!r.text.includes(env.SESSION_SECRET) && !r.text.includes(env.ADMIN_KEY), 'health: không được lộ secret');
+}
+
 if (errors.length) {
   console.error('t_vip_redact: THẤT BẠI\n- ' + errors.join('\n- '));
   process.exit(1);
