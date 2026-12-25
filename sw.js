@@ -205,7 +205,7 @@ var PRECACHE = [
   '/the-loai/',
   '/my-space',
   '/profile',
-  '/cz-space.js?v=20261223m15',
+  '/cz-space.js?v=20261225m16',
   '/assets/brand/momo-logo.webp',
   '/cz.css?v=20261224r4',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm

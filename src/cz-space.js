@@ -1415,7 +1415,9 @@
         var shown = displayProfile();
         hero(shown, true); profileForm(shown);
         window.CZ_AUTH.applyServerProfile(Object.assign({}, space.profile, { avatarOff: space.profile.avatarOff }));
-        setMessage($('#profileMessage'), CZ.toast ? '' : 'Đã lưu hồ sơ.', 'ok');
+        /* 25/12: lời xác nhận phải nằm NGAY TẠI FORM (role=status) — toast trôi
+           mất với máy đọc màn hình đang đứng ở nút Lưu; t_space_browser :267 khoá. */
+        setMessage($('#profileMessage'), 'Đã lưu hồ sơ.', 'ok');
         if (CZ.toast) CZ.toast('Đã lưu hồ sơ.', 'ok');
       } catch (err) { setMessage($('#profileMessage'), err.message, 'err'); }
       finally { button.disabled = false; button.textContent = 'Lưu hồ sơ'; }
