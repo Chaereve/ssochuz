@@ -828,6 +828,12 @@
 #shelfDialog .space-dialog-head h2 { font-size: 19px; }
 #shelfDialog .space-dialog-head .section-eyebrow { margin-bottom: 4px; font-size: 9.5px; }
 #shelfDialog .space-dialog-head .space-note { margin-top: 3px; font-size: 12px; }
+/* 25/12 (CI browser, t_space_browser :177): ≤700px cột thao tác hero xuống
+   hàng và nút giãn trọn bề ngang — nút chạm phải ≥44px, nhưng
+   .space-page .btn{height:38px} (chuẩn desktop) áp cả vào đây. Nới riêng. */
+@media (max-width: 700px) {
+  .space-page .space-hero-side .btn { height: 44px; }
+}
 /* 25/12 (CI browser): .shelf-search khai báo SAU nên max-width:360px + flex:1 1 220px
    của nó ĐÈ .shelf-cat-search (cùng specificity) — ô tìm trong hộp bị kẹp 360px,
    hụt mép phải 470px ở 1440px. Chốt bằng ID cho thắng tuyệt đối. */
