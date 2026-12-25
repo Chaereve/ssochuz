@@ -1831,6 +1831,29 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
     kv.m.delete('pushq');
     await scheduled();
     eq('push/hàng đợi rỗng → cron êm', true, true);
+
+    /* --- X-Restore: kv (25/12/2026 — hồi hương chữ truyện khỏi Supabase) ---
+       PUT với header này phải (a) KHÔNG đụng overflow dù secret đang gắn,
+       bản trọn nằm thẳng trong KV; (b) KHÔNG xếp job push dù sách "mới toanh"
+       (oldLen=0) — thiếu điều b là 83 bộ × 1 thông báo dội xuống người đọc. */
+    {
+      kv.m.delete('pushq');
+      const envOv = Object.assign({}, env, { SUPABASE_URL: 'https://sb-restore.test', SUPABASE_SERVICE_ROLE: 'service-role-test' });
+      let sbTries = 0;
+      routes = (u) => (String(u).includes('sb-restore.test') ? (sbTries++, { status: 200, body: {} }) : null);
+      const body = { title: 'Hồi Hương', slug: 'hoi-huong-test', chapters: [{ t: 'Chương 1', html: '<p>chữ về nhà</p>' }] };
+      const r1 = await call('PUT', '/api/book/hoi-huong-test', { e: envOv, headers: { ...ADMH, 'x-restore': 'kv' }, body });
+      const rawKv = JSON.parse(kv.m.get('book:hoi-huong-test').value);
+      eq('restore/PUT X-Restore: kv → trọn bộ nằm KV, không đụng Supabase, không push',
+        [r1.status, r1.body && r1.body.overflow, !!(rawKv.chapters && rawKv.chapters[0] && rawKv.chapters[0].html), sbTries, (await getQ()).length],
+        [200, '', true, 0, 0]);
+      /* đối chứng: PUT thường (không header) vẫn đi overflow + vẫn báo chương mới */
+      const r2 = await call('PUT', '/api/book/hoi-huong-doi-chung', { e: envOv, headers: ADMH, body: { ...body, slug: 'hoi-huong-doi-chung' } });
+      eq('restore/PUT thường vẫn overflow + vẫn xếp push như cũ',
+        [r2.status, sbTries > 0, (await getQ()).length], [200, true, 1]);
+      routes = () => null;
+      kv.m.delete('pushq'); kv.m.delete('book:hoi-huong-test'); kv.m.delete('book:hoi-huong-doi-chung');
+    }
   }
 
   /* ---------- 14. BÌA TRUYỆN → Supabase Storage (kind=cover) ---------- */

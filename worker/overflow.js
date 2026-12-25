@@ -327,14 +327,19 @@ export async function readBookChecked(env, slug) {
   return r;
 }
 
-/* Ghi book: overflow thành công → KV chỉ giữ stub nhỏ. Overflow lỗi → full JSON ở KV. */
-export async function persistBook(env, slug, parsed) {
+/* Ghi book: overflow thành công → KV chỉ giữ stub nhỏ. Overflow lỗi → full JSON ở KV.
+   opts.forceKV (25/12/2026 — dọn nhà khỏi Supabase): ghi TRỌN bộ vào KV, bỏ qua
+   overflow dù đang cấu hình. Đường hồi hương chữ truyện: PUT từng bộ với
+   X-Restore: kv sẽ thế stub bằng bản đầy đủ mà không có giây nào mất đường đọc
+   (stub cũ vẫn tự đọc qua overflow cho tới đúng lúc bị thế chỗ). */
+export async function persistBook(env, slug, parsed, opts) {
   env = await resolveEnv(env);
   const full = JSON.stringify(parsed);
   const bytes = new TextEncoder().encode(full).length;
   const saved = new Date().toISOString();
   const chapters = Array.isArray(parsed.chapters) ? parsed.chapters.length : 0;
-  const ov = hasOverflow(env) ? await putOverflow(env, 'book:' + slug, full, 'application/json') : { ok: false, via: '' };
+  const skipOverflow = !!(opts && opts.forceKV);
+  const ov = !skipOverflow && hasOverflow(env) ? await putOverflow(env, 'book:' + slug, full, 'application/json') : { ok: false, via: '' };
   if (ov.ok) {
     const stub = {
       overflow: ov.via, slug, title: parsed.title || slug, chapters,

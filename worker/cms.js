@@ -3146,14 +3146,19 @@ async function putBook(req, env, slug, cors) {
   /* khóa mật mã do /api/lock/set quản lý — web KHÔNG gửi trường `lock` lên
      (không thấy được nó), nên giữ nguyên bản cũ để tránh lưu chương là tự mở khóa */
   if (oldBook && oldBook.lock && !parsed.lock) parsed.lock = oldBook.lock;
+  /* X-Restore: kv (25/12/2026) — chế độ HỒI HƯƠNG dữ liệu về KV khi dọn nhà
+     khỏi Supabase: ghi trọn bộ vào KV (bỏ qua overflow) và KHÔNG bắn thông báo
+     "chương mới" — bản cũ có thể là stub không đọc được (oldLen=0) nên thiếu
+     cờ này là 83 bộ × 1 thông báo dội xuống mọi người đọc đã đăng ký. */
+  const restoreKV = String(req.headers.get('x-restore') || '').trim().toLowerCase() === 'kv';
   /* ghi book + cập nhật registry SONG SONG: hai việc độc lập nhau, chạy nối
      tiếp chỉ làm phản hồi chậm thêm một vòng KV (~100–200ms). */
   const [stored, sync] = await Promise.all([
-    persistBook(env, slug, parsed),
+    persistBook(env, slug, parsed, restoreKV ? { forceKV: true } : undefined),
     syncCountToRegistry(env, slug, parsed, { liveBefore: chapLen(oldBook) }),
   ]);
   const last = parsed.chapters[parsed.chapters.length - 1] || {};
-  if (parsed.chapters.length > oldLen && !isChapterPending(last)) {
+  if (!restoreKV && parsed.chapters.length > oldLen && !isChapterPending(last)) {
     last.notified = true;
     await enqueuePush(env, slug, parsed.chapters.length, last.t || '');
   }
