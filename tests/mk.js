@@ -65,8 +65,9 @@ function page(file, { url = 'https://ssochuz.pages.dev/', fetch, config = {}, fi
       "window.CZ_COMMUNITY_API=" + JSON.stringify(config.CZ_COMMUNITY_API) + ";");
   }
   /* Keep legacy DOM tests deterministic; Firebase-specific tests opt in explicitly. */
+  const provider = config.CZ_AUTH_PROVIDER || 'supabase';
   html = html.replace(/window\.CZ_AUTH_PROVIDER\s*=\s*'[^']*';/,
-    "window.CZ_AUTH_PROVIDER=" + JSON.stringify(config.CZ_AUTH_PROVIDER || 'supabase') + ";");
+    "window.CZ_AUTH_PROVIDER=" + JSON.stringify(provider) + ";");
   if (config.CZ_STATS_DIRECT !== undefined) {
     html = html.replace(/window\.CZ_STATS_DIRECT\s*=\s*(true|false);/,
       "window.CZ_STATS_DIRECT=" + (config.CZ_STATS_DIRECT ? 'true' : 'false') + ";");
@@ -97,6 +98,16 @@ function page(file, { url = 'https://ssochuz.pages.dev/', fetch, config = {}, fi
       }
       w.IntersectionObserver = w.IntersectionObserver || class { observe() {} unobserve() {} disconnect() {} };
       w.ResizeObserver = w.ResizeObserver || class { observe() {} unobserve() {} disconnect() {} };
+      /* 25/12/2026: cz-config.js đã gỡ URL/khoá Supabase (nghỉ hưu) nhưng các
+         bài DOM cũ vẫn chạy provider 'supabase' (xem trên). Tiêm cặp giả ở đây
+         để giữ nguyên môi trường xác định như trước: sbReady()=true nên
+         cz-auth chờ registry mới chốt phiên (t_skeleton đo đúng khoảng
+         "chưa quyết định"), và không phiên trong máy thì vẫn KHÔNG tải SDK
+         (t_auth_lazy_supabase). setup(w) chạy SAU nên bài nào tự đặt vẫn thắng. */
+      if (provider === 'supabase' && w.CZ_SUPABASE_URL === undefined) {
+        w.CZ_SUPABASE_URL = 'https://gia-lap.supabase.co';
+        w.CZ_SUPABASE_ANON_KEY = 'anon-gia-lap';
+      }
       if (fetch) w.fetch = fetch;
       if (setup) setup(w);
     }

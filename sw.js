@@ -217,7 +217,7 @@ var PRECACHE = [
   '/cz-story.js?v=20261225reader12',
   '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
-  '/cz-config.js?v=20261012n',
+  '/cz-config.js?v=20261225fb',
   /* 03/12/2026: trang chủ rơi về bản TĨNH khi Worker lỗi (/api/registry hỏng,
      Worker chạm trần 100k request/ngày rồi trả 1027, hoặc Supabase trả 402 từ
      02/01/2027). Bản tĩnh đó nằm ở /data/registry.json, mà tệp này TRƯỚC ĐÂY
