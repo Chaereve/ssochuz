@@ -39,7 +39,7 @@ window.CZ_VAPID_PUBLIC_KEY = 'BDzU2yh_uWzhaTZ6HZe3s-aLk6w5BnKCv5gTzUZYNjTyObcAlJ
    'supabase' = Supabase Auth cũ (giữ trong lúc di trú)
    'google'   = Google Identity Services + phiên Worker (đường cũ)
    ''         = tắt đăng nhập (bình luận sẽ báo cần đăng nhập)                 */
-window.CZ_AUTH_PROVIDER = 'supabase'; // Giữ đăng nhập hiện tại đến khi chuyển UID + dữ liệu + VIP hoàn tất.
+window.CZ_AUTH_PROVIDER = 'firebase'; // 25/12/2026: di trú hoàn tất (user 22/12, dữ liệu cá nhân → D1 23/12, chữ truyện → KV 25/12) — Supabase nghỉ hưu.
 
 /* --- FIREBASE (cấu hình web công khai; quyền dữ liệu nằm ở Firestore Rules) --- */
 window.CZ_FIREBASE_CONFIG = {
@@ -51,9 +51,11 @@ window.CZ_FIREBASE_CONFIG = {
   appId: '1:431204063655:web:053db0ac32383bddcb3e82'
 };
 
-/* --- SUPABASE (giữ lại trong thời gian chuyển dữ liệu) ------------------- */
-window.CZ_SUPABASE_URL = 'https://hnyzrkdlmvelbgcowztk.supabase.co';          // URL công khai — DevTools thấy là bình thường
-window.CZ_SUPABASE_ANON_KEY = 'sb_publishable_G-a-An_7qBDMixg3G4kVDA_iwSon3O5';     // khoá CÔNG KHAI; không bao giờ dán sb_secret_/service_role
+/* --- SUPABASE: ĐÃ NGHỈ HƯU (25/12/2026) ----------------------------------
+   Đăng nhập đã sang Firebase, dữ liệu cá nhân ở Cloudflare D1, chữ truyện đã
+   hồi hương về KV (84/84, Actions "Hồi hương sách về KV"), secret
+   SUPABASE_SERVICE_ROLE đã gỡ khỏi Worker. KHÔNG thêm lại URL/khoá ở đây —
+   cần bật lại thì dán URL trong /admin → Cài đặt & đồng bộ → Đăng nhập. */
 
 /* --- GOOGLE (dùng khi CZ_AUTH_PROVIDER = 'google', hoặc làm nút dự phòng) -- */
 window.CZ_GOOGLE_CLIENT_ID = '164350528370-3jmoj701gt07kl4v832vpb25qsfd3qh2.apps.googleusercontent.com';
@@ -77,5 +79,4 @@ window.CZ_FIREBASE_PROJECT = window.CZ_FIREBASE_PROJECT || "chuseoz-library";
   }
   window.CZ_API = fix(window.CZ_API);
   window.CZ_COMMUNITY_API = fix(window.CZ_COMMUNITY_API);
-  window.CZ_SUPABASE_URL = fix(window.CZ_SUPABASE_URL);
 })();

@@ -24,6 +24,11 @@ const SB_ERROR = 'Worker chưa ghim project Supabase — đặt biến SUPABASE_
 const ME_ERROR = 'Chưa mở được không gian của bạn — token Supabase ký ES256 mà Worker chưa ghim project. Vui lòng bấm “Đăng xuất & đăng nhập lại” rồi thử lại.';
 
 function fakeSDK(win, state) {
+  /* 25/12/2026: cz-config.js không còn ship URL/khoá Supabase (đã nghỉ hưu) —
+     bài này kiểm ĐƯỜNG MÃ supabase còn nằm trong cz-auth.js nên tự tiêm cấu
+     hình giả, như t_login_copy/t_auth_lazy_supabase vẫn làm. */
+  win.CZ_SUPABASE_URL = 'https://gia-lap.supabase.co';
+  win.CZ_SUPABASE_ANON_KEY = 'anon-gia-lap';
   win.supabase = {
     createClient(url, key, opts) {
       state.clientOpts = opts;

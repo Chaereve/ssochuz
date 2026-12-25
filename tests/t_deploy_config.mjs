@@ -52,7 +52,9 @@ toml.split('\n').forEach((line) => {
   if (m && table) inTable[m[1]] = table;
 });
 
-const VAR_BINDS = ['SUPABASE_URL', 'BLOG', 'ALLOW_ORIGIN', 'SITE_BASE', 'VAPID_PUBLIC', 'FIREBASE_PROJECT', 'FIREBASE_PROJECT_ID'];
+/* SUPABASE_URL rời danh sách 25/12/2026: Supabase nghỉ hưu (chữ truyện đã về
+   KV, login sang Firebase). Chiều NGƯỢC LẠI mới là điều cần khoá từ nay. */
+const VAR_BINDS = ['BLOG', 'ALLOW_ORIGIN', 'SITE_BASE', 'VAPID_PUBLIC', 'FIREBASE_PROJECT', 'FIREBASE_PROJECT_ID'];
 VAR_BINDS.forEach((k) => {
   ok(k in inTable, 'wrangler.toml thiếu biến ' + k);
   ok(inTable[k] === 'vars', 'wrangler.toml: ' + k + ' nằm trong [' + inTable[k] + '] — phải nằm trong [vars] (nằm sai bảng thì Worker production KHÔNG nhận được)');
@@ -64,6 +66,7 @@ const tomlCode = toml.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
 ok(!/DAN_ID_KV_VAO_DAY/.test(tomlCode), 'wrangler.toml còn placeholder id KV');
 ok(/id\s*=\s*"[0-9a-f]{32}"/.test(toml), 'wrangler.toml: id KV namespace không đúng dạng 32 ký tự hex');
 ok(/binding\s*=\s*"CZ_KV"/.test(toml), 'wrangler.toml thiếu binding CZ_KV');
+ok(!/^\s*SUPABASE_URL\s*=/m.test(tomlCode), 'wrangler.toml có lại SUPABASE_URL — Supabase đã nghỉ hưu 25/12/2026, thêm lại là tự bật overflow sang project không ai quản');
 ok(/crons\s*=\s*\[/.test(toml), 'wrangler.toml thiếu cron (cron lo: hẹn giờ chương, tự chữa ngày, đẩy push)');
 ok(/\[observability\]/.test(toml) && /enabled\s*=\s*true/.test(toml), 'wrangler.toml thiếu [observability] enabled = true');
 const migrationTags = [...toml.matchAll(/^tag\s*=\s*"([^"]+)"/gm)].map((m) => m[1]);
