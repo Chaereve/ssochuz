@@ -5,6 +5,7 @@ import { profileId } from './member-spaces.js';
 import { buildUidMap, readUidMap, learnUidMapping, migratePersonal, rewriteOwners, migrateSpaces, migrationStatus, supabaseDeps, undoOwnerRewrite, remainWork } from './uid-migrate.js';
 import { handleCommunityTocs } from '../community-worker/community.js';
 import { STICKER_BY_ID } from '../src/shared/stickers.js';
+export { vipClassifyChapter, vipFreeLimitFor, vipPreviewHtml, redactVipBook };
 export { MemberSpaces } from './member-spaces.js';
 export { PrivateBooks } from './private-books.js';
 /* Số liệu (lượt xem · phiếu · sao · bình luận) — xem worker/stats-hub.js.
@@ -285,6 +286,15 @@ const handler = {
         }
         const res = await stub.fetch(new Request('https://members.internal/' + (owner ? 'owner' : 'public'), inner));
         const data = await res.json();
+        /* 24/12/2026 — đổi công tắc huy hiệu thì gương cờ show vào member_badge
+           để bình luận (tagVipComments) tôn trọng ẩn/hiện ngay, không đợi /status. */
+        if (owner && req.method === 'PUT' && res.ok && data && data.profile && env.CZ_KV) {
+          try {
+            const b = JSON.parse(await env.CZ_KV.get('member_badge:' + id) || 'null');
+            const show = data.profile.badgeVisible !== false;
+            if (b && (b.show !== false) !== show) { b.show = show; await env.CZ_KV.put('member_badge:' + id, JSON.stringify(b)); }
+          } catch (e) { /* KV lỗi: cờ sẽ được đồng bộ ở lượt /api/membership/status sau */ }
+        }
         if (!owner && res.ok && data.profile && data.profile.badgeVisible !== false && env.CZ_KV) {
           try { const badge = JSON.parse(await env.CZ_KV.get('member_badge:' + id) || 'null'); data.profile.memberActive = !!(badge && badge.active && Number(badge.until) > Date.now()); }
           catch { data.profile.memberActive = false; }
@@ -418,11 +428,13 @@ const handler = {
         if(env.CZ_KV && r.ok) {
           const badgeKey='member_badge:'+await profileId(a.user.uid);
           const badge={active:!!data.active,until:Number(data.until||0)};
+          /* 24/12/2026: giữ cờ show (ẩn huy hiệu) đã gương từ /api/member-space */
           /* /api/membership/status runs on reader page loads. Rewriting the same
              public badge to KV on every visit was a write-per-view hotspot even
              though membership truth already lives in the Durable Object. */
           let previous=null;
           try { previous=JSON.parse(await env.CZ_KV.get(badgeKey)||'null'); } catch(e) {}
+          if(previous && previous.show===false) badge.show=false;
           if(!previous || !!previous.active!==badge.active || Number(previous.until||0)!==badge.until) {
             await env.CZ_KV.put(badgeKey,JSON.stringify(badge));
           }
@@ -2258,6 +2270,10 @@ async function getBookPublic(req, env, cors) {
     };
     if (metadata && metadata.etag) h.etag = metadata.etag;
     const pub = publicBookShape(book);
+    /* chương Hội viên: redact NGAY TẠI ĐÂY — nội dung đầy đủ chỉ đi qua
+       /api/book/<slug>/chapter/<n> (nhánh có kiểm tra membership). Mirror tĩnh
+       data/book/*.json kéo từ endpoint này nên cũng tự sạch theo. */
+    redactVipBook(book, pub);
     if (book && book.lock) {
       const exp = await verifyLockToken(env, slug, u.searchParams.get('token'), String((book.lock && book.lock.set) || ''));
       if (!exp) {
@@ -2302,9 +2318,18 @@ function bookPending(book) {
      kèm lý do; mục lục cũng không liệt kê chúng.
    ========================================================================== */
 function bookHead(book, pub, slug) {
-  const list = (pub && Array.isArray(pub.chapters) ? pub.chapters : []).map((c, i) => ({
-    t: String((c && c.t) || '').trim() || ('Chương ' + (i + 1)),
-  }));
+  /* 25/12: mục lục mang cờ locked + freeLimit tính tại máy chủ — client không
+     phải đoán lại luật (free_limit_override/expected chỉ máy chủ biết). */
+  const types = (pub && Array.isArray(pub.chapters) ? pub.chapters : []).map(vipClassifyChapter);
+  const headFreeLimit = vipFreeLimitFor(book, types.filter((x) => x === 'main').length);
+  let headMainPos = 0;
+  const list = (pub && Array.isArray(pub.chapters) ? pub.chapters : []).map((c, i) => {
+    const ty = types[i];
+    if (ty === 'main') headMainPos++;
+    const it = { t: String((c && c.t) || '').trim() || ('Chương ' + (i + 1)) };
+    if (ty === 'extra' || (ty === 'main' && headMainPos > headFreeLimit)) it.locked = true;
+    return it;
+  });
   const rawCouples = Array.isArray(book && book.couples) && book.couples.length
     ? book.couples.map((c) => String(c || '').trim()).filter(Boolean)
     : [];
@@ -2317,6 +2342,7 @@ function bookHead(book, pub, slug) {
     synFull: String((book && book.synFull) || ''),
     pending: bookPending(book),
     total: list.length,
+    freeLimit: headFreeLimit,
     chapters: list,
   };
   if (rawCouples.length > 1) res.couples = rawCouples;
@@ -2382,12 +2408,12 @@ async function getBookChapterPublic(req, env, cors, slug, n, tocOnly) {
     const ch = hit.c;
     /* Main chapters use one-third free preview; prologue is free, extras are VIP-only.
        Crucially this branch runs before serialization, so locked full HTML never leaves the Worker. */
-    const classify=(c)=>{const explicit=String(c?.chapter_type||'').toLowerCase(); if(['prologue','extra','main'].includes(explicit))return explicit; const t=String(c?.t||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase(); if(/loi mo dau|mo dau|prologue|mo man|van an|gioi thieu/.test(t))return 'prologue'; if(/ngoai truyen|phien ngoai|extra|special|bonus/.test(t))return 'extra'; return 'main';};
-    const chapterType=classify(ch), prologue=chapterType==='prologue', extra=chapterType==='extra';
-    const mains=vis.filter(x=>classify(x.c)==='main');
-    const override=Number(book.free_limit_override), expected=Number(book.expected_main_chapters);
-    const updating=!/hoan thanh|completed|complete/i.test(String(book.status||book.state||''));
-    const freeLimit=Number.isFinite(override)&&override>0?Math.floor(override):updating?(Number.isFinite(expected)&&expected>0?Math.max(2,Math.floor(expected/3)):Math.min(mains.length,5)):(mains.length<=2?mains.length:Math.max(2,Math.floor(mains.length/3)));
+    /* 25/12: luật phân loại + ngưỡng dồn về vipClassifyChapter/vipFreeLimitFor
+       (một nguồn với /api/book redact + mirror) — đồng thời vá regex NFD cũ bị
+       escape kép khiến tiêu đề có dấu không bao giờ khớp. */
+    const chapterType=vipClassifyChapter(ch), prologue=chapterType==='prologue', extra=chapterType==='extra';
+    const mains=vis.filter(x=>vipClassifyChapter(x.c)==='main');
+    const freeLimit=vipFreeLimitFor(book, mains.length);
     const mainPos=mains.findIndex(x=>x.i===hit.i)+1, lockedByRule=extra||(!prologue&&mainPos>freeLimit);
     let vip=false;
     /* Anonymous readers never touch DO. Free/prologue chapters stay in shared edge cache. */
@@ -2395,9 +2421,7 @@ async function getBookChapterPublic(req, env, cors, slug, n, tocOnly) {
     const blocked=!admin&&lockedByRule&&!vip;
     if(lockedByRule&&!admin) membershipPrivate=true;
     if(blocked){
-      const html=String((ch&&ch.html)||'');
-      const paras=html.match(/<p\b[^>]*>[\s\S]*?<\/p>/gi)||[];
-      const preview=paras.slice(0,3).join('');
+      const preview=vipPreviewHtml(ch&&ch.html);
       const h={...JSONH,...cors,'cache-control':'private, no-store','x-cz-cache':'BYPASS'};
       return new Response(JSON.stringify({...head,index:Math.min(n,vis.length),sourceIndex:hit.i,chapter:{t:String((ch&&ch.t)||'').trim(),html:preview},locked:true,freeLimit,chapterType:extra?'extra':(prologue?'prologue':'main')}),{status:200,headers:h});
     }
@@ -2424,6 +2448,63 @@ async function getBookChapterPublic(req, env, cors, slug, n, tocOnly) {
 /* Bản công khai của 1 bộ: BỎ chương chưa tới giờ hẹn và chương đang Ẩn.
    Vì sao lọc ở Worker chứ không ở trang đọc: giấu nội dung ở phía trình duyệt
    là giấu bằng niềm tin — ai mở DevTools cũng đọc được chương chưa tới giờ. */
+/* ============================================================================
+   KHOÁ CHƯƠNG HỘI VIÊN — LUẬT DUY NHẤT (25/12/2026)
+   ----------------------------------------------------------------------------
+   Trước đây luật phân loại + ngưỡng miễn phí chỉ nằm INLINE trong
+   getBookChapterPublic, nên /api/book/<slug> (bộ đầy đủ) trả TRỌN nội dung
+   chương khoá cho bất kỳ ai — và mirror tĩnh data/book/*.json (sinh bởi
+   tools/pull_from_kv.py từ chính endpoint đó) cũng rò theo. Nay luật được
+   tách ra đây, export cho tools/tests dùng CHUNG một nguồn, và /api/book
+   redact mọi chương khoá trước khi serialize.
+   Kèm vá lỗi thật: regex NFD cũ bị escape kép (\\u0300) nên tiêu đề tiếng
+   Việt có dấu ("Lời mở đầu", "Ngoại truyện") không bao giờ khớp từ khoá —
+   ngoại truyện bị xếp nhầm thành chương chính. */
+function vipClassifyChapter(c) {
+  const explicit = String((c && c.chapter_type) || '').toLowerCase();
+  if (['prologue', 'extra', 'main'].includes(explicit)) return explicit;
+  /* đ/Đ không phải dấu tổ hợp — NFD không tách, phải tự đổi ("mở đầu" →
+     "mo đau" lệch khoá "mo dau"; lỗi tồn tại từ bản inline cũ). */
+  const t = String((c && c.t) || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd');
+  if (/loi mo dau|mo dau|prologue|mo man|van an|gioi thieu/.test(t)) return 'prologue';
+  if (/ngoai truyen|phien ngoai|extra|special|bonus/.test(t)) return 'extra';
+  return 'main';
+}
+function vipFreeLimitFor(book, mainCount) {
+  const override = Number(book && book.free_limit_override);
+  const expected = Number(book && book.expected_main_chapters);
+  /* status trong kho ghi CÓ DẤU ("Hoàn thành") — regex không dấu cũ không bao
+     giờ khớp nên mọi bộ đều bị tính là "đang cập nhật" (ngưỡng min(mains,5)).
+     Chuẩn hoá NFD + đ→d trước khi so, như tiêu đề chương. */
+  const st = String((book && (book.status || book.state)) || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd');
+  const updating = !/hoan thanh|completed|complete/.test(st);
+  return Number.isFinite(override) && override > 0 ? Math.floor(override)
+    : updating ? (Number.isFinite(expected) && expected > 0 ? Math.max(2, Math.floor(expected / 3)) : Math.min(mainCount, 5))
+    : (mainCount <= 2 ? mainCount : Math.max(2, Math.floor(mainCount / 3)));
+}
+function vipPreviewHtml(html) {
+  /* chương trong kho dùng cả <p> lẫn <div> làm khối đoạn — bản cũ chỉ bắt <p>
+     nên truyện soạn bằng <div> có "đoạn xem thử" rỗng. */
+  const paras = String(html || '').match(/<(?:p|div)\b[^>]*>[\s\S]*?<\/(?:p|div)>/gi) || [];
+  return paras.slice(0, 3).join('');
+}
+/* Redact TRÊN pub (đã lọc chương pending): chương khoá chỉ còn 3 đoạn đầu +
+   locked:true; trả kèm freeLimit để client khỏi đoán. KHÔNG đụng bản gốc. */
+function redactVipBook(book, pub) {
+  if (!pub || !Array.isArray(pub.chapters)) return pub;
+  const types = pub.chapters.map(vipClassifyChapter);
+  const freeLimit = vipFreeLimitFor(book, types.filter((x) => x === 'main').length);
+  let mainPos = 0;
+  pub.chapters = pub.chapters.map((c, i) => {
+    const ty = types[i];
+    if (ty === 'main') mainPos++;
+    const locked = ty === 'extra' || (ty === 'main' && mainPos > freeLimit);
+    if (!locked) return c;
+    return Object.assign({}, c, { html: vipPreviewHtml(c && c.html), locked: true });
+  });
+  pub.freeLimit = freeLimit;
+  return pub;
+}
 function publicBookShape(book) {
   if (!book || typeof book !== 'object') return book;
   const out = Object.assign({}, book);
@@ -4048,6 +4129,17 @@ async function health(env, cors, req) {
       doLastOk: hubLastOk() ? new Date(hubLastOk()).toISOString() : '',
     },
     overflow: await overflowStatusResolved(env),
+    /* 25/12/2026: tự kiểm thanh toán Hội viên (SePay/VietQR) — CHỈ cờ boolean,
+       không lộ giá trị secret. ready=true nghĩa là đủ 3 món để nhận tiền:
+       ledger (binding MEMBERSHIP_DO), bank (tên NH + số TK), webhookSecret.
+       Thiếu món nào thì /api/membership/order trả 503 kèm tên món thiếu. */
+    membership: (() => {
+      const bank = !!(String(env.VIETQR_BANK_NAME || env.BANK_NAME || env.BANK_BIN || env.VIETQR_BANK_ID || '').trim()
+        && String(env.BANK_ACCOUNT_NO || env.VIETQR_ACCOUNT_NO || '').trim());
+      const webhookSecret = !!String(env.VIETQR_WEBHOOK_SECRET || env.MEMBERSHIP_WEBHOOK_SECRET || '').trim();
+      const ledger = !!env.MEMBERSHIP_DO;
+      return { ledger, bank, webhookSecret, ready: ledger && bank && webhookSecret };
+    })(),
     /* để trang quản trị biết kênh đăng nhập đã sẵn sàng chưa, thiếu biến nào.
        supabaseUrl = GHIM đang có hiệu lực (biến trên Worker hoặc URL quản trị
        lưu trong KV); supabaseKv = ghim đang lấy từ KV (không cần deploy lại). */
@@ -6035,6 +6127,24 @@ async function writeComments(env, slug, arr) {
   await env.CZ_KV.put('cmt:' + slug, JSON.stringify(arr));
   _cmtCache.set(slug, { at: Date.now(), arr });
 }
+/* 24/12/2026 — bình luận của Hội viên: tra member_badge:<profileId> trong KV
+   (mỗi tác giả một lượt đọc, tối đa 50 tác giả/trang), chỉ gắn vip:true khi
+   còn hạn và không tự ẩn huy hiệu (show:false — xem gương cờ ở /api/member-space).
+   Đáp ứng được đệm ở biên 45 giây nên chi phí KV không đáng kể. */
+async function tagVipComments(env, comments) {
+  if (!env.CZ_KV || !comments.length) return comments;
+  const ids = [...new Set(comments.map((c) => String(c.profileId || '')).filter(Boolean))].slice(0, 50);
+  const map = {};
+  await Promise.all(ids.map(async (id) => {
+    try {
+      const b = JSON.parse(await env.CZ_KV.get('member_badge:' + id) || 'null');
+      map[id] = !!(b && b.active && Number(b.until) > Date.now() && b.show !== false);
+    } catch { map[id] = false; }
+  }));
+  comments.forEach((c) => { if (map[String(c.profileId || '')]) c.vip = true; });
+  return comments;
+}
+
 async function getComments(slug, req, env, cors) {
   if (!env.CZ_KV) return noKV(cors);
   /* Bình luận đi theo chính sách của CHƯƠNG (F-003): riêng tư/bản nháp → 404;
@@ -6074,6 +6184,7 @@ async function getComments(slug, req, env, cors) {
       const comments = await Promise.all(outC.comments.map(async c => ({
         ...publicComment(c), profileId: !c.guest && c.uid ? await profileId(c.uid) : '',
       })));
+      await tagVipComments(env, comments);
       return json({
         ok: true, comments, count: outC.count, shown: comments.length, slug,
         ch: outC.ch, byChapter: outC.byChapter || {},
@@ -6091,6 +6202,7 @@ async function getComments(slug, req, env, cors) {
   /* ch = số chương: chỉ trả bình luận của chương đó (0 = bình luận chung của bộ) */
   const pool = ch == null ? arr : arr.filter((c) => (Number(c.ch) || 0) === ch);
   const comments = await Promise.all(pool.slice(0, limit).map(async c => ({ ...publicComment(c), profileId: !c.guest && c.uid ? await profileId(c.uid) : '' })));
+  await tagVipComments(env, comments);
   const byChap = {};
   arr.forEach((c) => { const k = String(Number(c.ch) || 0); byChap[k] = (byChap[k] || 0) + 1; });
   /* max-age=0 để trình duyệt luôn hỏi lại (trúng bản lưu 15 giây ở biên) —
@@ -6176,9 +6288,10 @@ async function postComment(slug, req, env, cors) {
     const outCmt = await hubJson(hubCmt, '/cmt', { method: 'POST', body: { slug, c: draft } });
     if (outCmt && outCmt.ok) {
       const saved = outCmt.comment || draft;
+      const echoed = { ...publicComment(saved), profileId: u ? await profileId(u.uid) : '' };
+      await tagVipComments(env, [echoed]);
       return json({
-        ok: true,
-        comment: { ...publicComment(saved), profileId: u ? await profileId(u.uid) : '' },
+        ok: true, comment: echoed,
         count: outCmt.count, guest: !u, reply: !!saved.parentId,
       }, { cors });
     }
@@ -6223,7 +6336,9 @@ async function postComment(slug, req, env, cors) {
   arr.unshift(c);
   if (arr.length > 500) arr.length = 500;
   await writeComments(env, slug, arr);
-  return json({ ok: true, comment: { ...publicComment(c), profileId: u ? await profileId(u.uid) : '' }, count: arr.length, guest: !u, reply: !!parent }, { cors });
+  const echoed = { ...publicComment(c), profileId: u ? await profileId(u.uid) : '' };
+  await tagVipComments(env, [echoed]);
+  return json({ ok: true, comment: echoed, count: arr.length, guest: !u, reply: !!parent }, { cors });
 }
 async function deleteComment(slug, id, req, env, cors) {
   const byKey = authed(req, env);            /* quản trị (ADMIN_KEY) xoá được mọi bình luận */

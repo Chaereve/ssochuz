@@ -599,6 +599,31 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
     for (let i = 0; i < 5; i++) codes.push((await call('POST', '/api/comments/lunar-secret', { headers: auth, body: { text: 'spam ' + i } })).status);
     ck('comments/chặn spam (có 429)', codes.includes(429), codes, 'có 429');
     eq('comments/thiếu nội dung → 400', (await call('POST', '/api/comments/lunar-secret', { headers: auth, body: { text: '   ' } })).status, 400);
+
+    /* ---- 24/12/2026 (đợt F7): bình luận của HỘI VIÊN mang cờ vip ----
+       Worker tra member_badge:<profileId> trong KV khi đọc/đăng bình luận;
+       chỉ bật khi còn hạn và không tự ẩn huy hiệu (show:false). */
+    {
+      const vipTok = ((await call('POST', '/api/auth/google', { body: { credential: idToken({ sub: 'hoi-vien-cmt', email: 'vip-cmt@gmail.com' }) } })).body || {}).token || '';
+      const vAuth = { authorization: 'Bearer ' + vipTok };
+      const c1 = await call('POST', '/api/comments/third-person', { headers: vAuth, body: { text: 'chưa là hội viên' } });
+      const pid = (c1.body && c1.body.comment && c1.body.comment.profileId) || '';
+      ck('comments-vip/chưa có member_badge → không gắn cờ', !!(c1.body && c1.body.ok) && !c1.body.comment.vip, c1.body && c1.body.comment, 'vip không có');
+      await kv.put('member_badge:' + pid, JSON.stringify({ active: true, until: Date.now() + 86400000 }));
+      const c2 = await call('POST', '/api/comments/third-person', { headers: vAuth, body: { text: 'giờ là hội viên' } });
+      eq('comments-vip/đăng khi còn hạn → echo vip:true', !!(c2.body && c2.body.comment && c2.body.comment.vip), true);
+      const list1 = ((await call('GET', '/api/comments/third-person')).body || {}).comments || [];
+      ck('comments-vip/đọc danh sách: câu của hội viên có vip, câu cũ cũng có (cùng tác giả còn hạn)',
+        list1.length >= 2 && list1.every((c) => c.profileId !== pid || c.vip === true), list1, 'vip:true theo tác giả');
+      await kv.put('member_badge:' + pid, JSON.stringify({ active: true, until: Date.now() + 86400000, show: false }));
+      const list2 = ((await call('GET', '/api/comments/third-person')).body || {}).comments || [];
+      ck('comments-vip/tự ẩn huy hiệu (show:false) → không gắn cờ', list2.every((c) => !c.vip), list2, 'không còn vip');
+      await kv.put('member_badge:' + pid, JSON.stringify({ active: true, until: Date.now() - 1000 }));
+      const list3 = ((await call('GET', '/api/comments/third-person')).body || {}).comments || [];
+      ck('comments-vip/hết hạn → không gắn cờ', list3.every((c) => !c.vip), list3, 'không còn vip');
+      const gl = ((await call('GET', '/api/comments/khach-thu')).body || {}).comments || [];
+      ck('comments-vip/khách không bao giờ có cờ vip', gl.every((c) => !c.vip), gl, 'khách sạch cờ');
+    }
   }
 
   /* ---------- 9. SỐ LIỆU XẾP HẠNG TRÊN KV (không cần Firebase) ---------- */
@@ -1498,7 +1523,19 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
         chapters: [{ t: 'Chương 1', html: '<p>một, sửa lỗi chính tả</p>' }, { t: 'Chương 2', html: '<p>hai</p>' }],
       }), { metadata: { saved: new Date().toISOString() } });
 
-      const heal = await call('POST', '/api/admin/heal-updated', { headers: ADMH, body: {} });
+      /* CHỐNG FLAKE 00:00 UTC (lộ 25/12/2026, CI chạy lúc 00:05–00:08 UTC):
+         healStaleUpdated có chốt ngân sách budgetCredits = statsBudget ×
+         giây-đã-trôi-trong-ngày-UTC/86400; ngay sau nửa đêm UTC tem < 4 ⇒ trả
+         {why:'quota'} và bài này đỏ dù logic đúng. Test nâng ngân sách lên
+         trần (5000 ⇒ đủ 4 tem sau ~69 giây) và nếu vẫn dính đúng cửa sổ ~1
+         phút đó thì chờ tem tích đủ rồi gọi lại — hành vi production giữ
+         nguyên, đây chỉ là chuyện đồng hồ của máy chạy test. */
+      const healEnv = { ...env, STATS_WRITE_BUDGET: '5000' };
+      let heal = await call('POST', '/api/admin/heal-updated', { headers: ADMH, body: {}, e: healEnv });
+      for (let i = 0; i < 40 && heal.body && heal.body.ok === false && heal.body.why === 'quota'; i++) {
+        await new Promise((r) => setTimeout(r, 2000));
+        heal = await call('POST', '/api/admin/heal-updated', { headers: ADMH, body: {}, e: healEnv });
+      }
       eq('tự chữa/ cần ADMIN_KEY → 200 khi có key', heal.status, 200);
       const noKey = await call('POST', '/api/admin/heal-updated', { body: {} });
       eq('tự chữa/ không có key → 401', noKey.status, 401);
@@ -1516,7 +1553,7 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
       await kv.put('book:heal-fut', JSON.stringify({
         title: 'Tương Lai', slug: 'heal-fut', chapters: [{ t: 'Chương 1', html: '<p>x</p>' }],
       }), { metadata: { saved: new Date().toISOString() } });
-      await call('POST', '/api/admin/heal-updated', { headers: ADMH, body: {} });
+      await call('POST', '/api/admin/heal-updated', { headers: ADMH, body: {}, e: healEnv });
       eq('tự chữa/ không kéo lùi ngày tương lai', ((await kv.get('registry', { type: 'json' })).lib[0] || {}).updated, FUT2);
 
       /* (l) ADMIN ĐANG MỞ TỪ TRƯỚC (RAM CŨ) BẤM "LƯU BỘ" — KHÔNG ĐƯỢC KÉO LÙI.

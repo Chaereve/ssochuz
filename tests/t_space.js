@@ -22,9 +22,10 @@ const api=(path,opt={})=>{
  await wait(500);const $=s=>p.doc.querySelector(s);
  assert.equal($('#spaceGuest').hidden,true);assert.equal($('#cloudShelves').hidden,false);
  assert.equal(p.doc.querySelectorAll('.space-history-row').length,1);
- assert.ok($('#spaceContinue .space-continue-card'),'Tổng quan phải dựng thẻ đọc tiếp từ tiến độ đã lưu');
- assert.ok($('#spaceContinue').textContent.includes(reg.lib[0].title),'Thẻ đọc tiếp phải hiện đúng truyện gần đây');
- assert.equal(p.doc.querySelectorAll('#spaceOverviewStats>div').length,3,'Tổng quan có ba chỉ số đọc nhanh');
+ /* Khối "Đọc tiếp hành trình" đã gỡ 23/12/2026 theo yêu cầu chủ trang —
+    khoá để nó không âm thầm quay lại; Lịch sử/Thống kê vẫn đủ số liệu. */
+ assert.equal($('#spaceContinue'),null,'khối Đọc tiếp hành trình phải đã gỡ khỏi tab Tủ truyện');
+ assert.equal($('#spaceOverviewStats'),null,'ba chỉ số tổng quan phải đã gỡ cùng khối Đọc tiếp');
 
  /* Tìm trong lịch sử (mục rà soát duyệt15/12/2026): gõ tên phải giữ dòng,
     gõ tên lạ phải ẩn hết và hiện dòng báo; không dấu vẫn khớp. */
@@ -41,10 +42,19 @@ const api=(path,opt={})=>{
  $('#profileName').value='Alice <b>reader</b>';$('#profileBio').value='A quiet shelf.\n<script>bad()</script>';
  await $('#profileForm').onsubmit({preventDefault(){}});
  assert.equal(store.profile.name,'Alice <b>reader</b>');assert.equal($('#spaceHero script'),null);assert.ok($('#spaceHero').textContent.includes('<b>reader</b>'));
- $('#newShelf').click();assert.equal($('#shelfVisibility').value,'private');$('#shelfName').value='Secret shelf';
- const cb=$('#shelfPicker [data-book="'+slug+'"]');cb.checked=true;cb.dispatchEvent(new p.win.Event('change',{bubbles:true}));
- await $('#shelfForm').onsubmit({preventDefault(){}});assert.equal(store.shelves[0].visibility,'private');assert.deepEqual(store.shelves[0].books,[slug]);
- $('#shelfContent [data-edit-shelf]').click();$('#shelfVisibility').value='public';await $('#shelfForm').onsubmit({preventDefault(){}});
+ /* bản mẫu 23/12/2026: tạo tủ bằng NGĂN KÉO (chỉ tên, mặc định riêng tư),
+    thêm truyện bằng HỘP DANH MỤC, công khai bằng pill trên đầu tủ */
+ $('#openNewShelf').click();assert.ok($('#shelfEditor').classList.contains('is-open'),'bấm Tạo tủ mới phải mở ngăn kéo tạo tủ');
+ $('#shelfEditorName').value='Secret shelf';
+ await $('#shelfEditorForm').onsubmit({preventDefault(){}});
+ assert.ok(!$('#shelfEditor').classList.contains('is-open'),'tạo xong ngăn kéo phải đóng');
+ assert.equal(store.shelves[0].visibility,'private','tủ mới mặc định riêng tư');assert.deepEqual(store.shelves[0].books,[]);
+ $('#shelfContent [data-add-books]').click();assert.equal($('#shelfDialog').open,true,'nút Thêm truyện phải mở hộp danh mục');
+ $('#shelfPicker [data-book="'+slug+'"]').click();
+ assert.match($('#selectedCount').textContent,/Đã chọn 1 truyện/,'tick chọn phải cập nhật bộ đếm chân hộp');
+ await $('#shelfForm').onsubmit({preventDefault(){}});assert.deepEqual(store.shelves[0].books,[slug]);
+ $('#shelfContent [data-toggle-privacy]').click();await wait(150);
+ assert.equal(store.shelves[0].visibility,'public','pill riêng tư phải lật sang công khai');
  const pub=page('profile.html',{config:{CZ_API:'https://cms.test'},url:'https://ssochuz.pages.dev/profile?id='+store.id,fetch:dataFetch({api})});await wait(400);
  assert.equal(pub.doc.querySelectorAll('#publicShelves .card').length,1);assert.ok(!pub.doc.body.textContent.includes('secret@test'));
  assert.equal(pub.doc.querySelector('#spaceHistory'),null);assert.equal(pub.doc.querySelector('script script'),null);

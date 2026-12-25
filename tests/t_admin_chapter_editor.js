@@ -493,8 +493,14 @@ async function tick(n = 6) { for (let i = 0; i < n; i++) await sleep(20); }
 
   /* Render THẬT một chương còn dấu cũ: người đọc phải thấy ✦ chứ không thấy <hr>. */
   {
+    /* 25/12/2026: bỏ qua bộ 18+ — jsdom không bấm được màn xác nhận tuổi nên
+       #rdText trống (ca did-you-know lộ ra sau khi mirror redact chương Hội
+       viên làm đổi bộ đầu tiên còn <hr>). Chương khoá cũng tự loại: bản xem
+       thử 3 đoạn không chứa <hr>. */
+    const reg18 = (() => { try { const rg = JSON.parse(R('data/registry.json')); const ls = Array.isArray(rg) ? rg : (rg.lib || []); return new Set(ls.filter(e => e && e.is18).map(e => String(e.slug))); } catch (e) { return new Set(); } })();
     const slugCoHr = fs.readdirSync(path.join(ROOT, 'data/book')).filter(x => x.endsWith('.json'))
       .map(x => x.slice(0, -5))
+      .filter(sl => !reg18.has(sl))
       .find(sl => ((JSON.parse(R('data/book/' + sl + '.json')).chapters) || []).some(c => /<hr\b/i.test(c.html || '')));
     if (slugCoHr) {
       const bkHr = JSON.parse(R('data/book/' + slugCoHr + '.json'));

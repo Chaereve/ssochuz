@@ -47,7 +47,7 @@ const MEASURE = () => {
   const dlg = q('#shelfDialog'), head = dlg && dlg.querySelector('.space-dialog-head');
   const body = dlg && dlg.querySelector('.space-dialog-body'), foot = dlg && dlg.querySelector('.space-dialog-foot');
   const close = dlg && dlg.querySelector('#closeShelf'), title = dlg && dlg.querySelector('#shelfFormTitle');
-  const inp = dlg && dlg.querySelector('#shelfName'), save = dlg && dlg.querySelector('#saveShelf');
+  const inp = dlg && dlg.querySelector('.shelf-cat-search'), save = dlg && dlg.querySelector('#saveShelf');
   /* mép TRONG của một khối = mép border TRỪ bề rộng viền TRỪ padding: đây là đường mà
      chữ, ô nhập và nút phải cùng nằm trên. Phải trừ cả viền — .space-hero có border 1px
      nên bản cũ (chỉ trừ padding) lệch đúng 1px mỗi bên và làm phép đo sai 2px ở ≤700px. */
@@ -73,16 +73,17 @@ const MEASURE = () => {
         }
         return false;
       };
-      let maxRight = 0, minLeft = 0;
+      let maxRight = 0, minLeft = 0, who = '';
+      const tag = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.classList.length ? '.' + [...el.classList].join('.') : '');
       document.querySelectorAll('body *').forEach((el) => {
         if (el.closest('header#hdr, .mnav')) return;
         const b = el.getBoundingClientRect();
         if (!b.width && !b.height) return;
         if (inOwnScroller(el)) return;
-        if (b.right > maxRight) maxRight = b.right;
-        if (b.left < minLeft) minLeft = b.left;
+        if (b.right > maxRight) { maxRight = b.right; who = tag(el) + ' right=' + b.right.toFixed(1); }
+        if (b.left < minLeft) { minLeft = b.left; who = tag(el) + ' left=' + b.left.toFixed(1); }
       });
-      return Math.max(maxRight - innerWidth, -minLeft);
+      return { n: Math.max(maxRight - innerWidth, -minLeft), who };
     })(),
     hero: box(hero), ring: box(ring), ava: box(ava), por: box(por), intro: box(intro), side: box(side), sideBtn: box(btn),
     heroInner: inner(hero), heroRadius: hero && getComputedStyle(hero).borderTopLeftRadius,
@@ -96,7 +97,7 @@ const MEASURE = () => {
     headInner: inner(head), bodyInner: inner(body), footInner: inner(foot),
     /* thân hộp cuộn thì mép phải của ô nhập lùi vào đúng bằng bề rộng thanh cuộn */
     sbw: body ? body.offsetWidth - body.clientWidth : 0,
-    bodyScrolls: body ? body.scrollHeight - body.clientHeight : 0,
+    pickerScrolls: (() => { const g = document.querySelector('#shelfPicker'); return g ? g.scrollHeight - g.clientHeight : 0; })(),
     dlgRadius: dlg && getComputedStyle(dlg).borderTopLeftRadius,
     dlgJustify: head && getComputedStyle(head).justifyContent,
     dlgAria: dlg && dlg.getAttribute('aria-labelledby'),
@@ -119,12 +120,18 @@ const MEASURE = () => {
       const ctx = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: 'block' });
       const p = await ctx.newPage();
       const errors = []; p.on('pageerror', (e) => errors.push(e.message));
-      await wireMocks(ctx, p, { shelves: [] });
+      await wireMocks(ctx, p, { shelves: [{ id: 's1', name: 'Tủ của tôi', description: '', visibility: 'private', books: [] }] });
       await p.goto(BASE + '/my-space.html');
       await p.waitForSelector('#spaceHero .space-hero-ring');
       await p.waitForFunction(() => { const c = document.querySelector('#cloudShelves'); return c && !c.hidden; });
+      /* ngăn kéo tạo tủ (bản mẫu 23/12): nút Tạo tủ mới mở drawer, không mở hộp thoại */
       await p.click('#openNewShelf');
-      await p.waitForSelector('#shelfDialog[open] #shelfPicker label');
+      await p.waitForFunction(() => document.querySelector('#shelfEditor').classList.contains('is-open'));
+      await p.click('#shelfEditorCancel');
+      await p.waitForFunction(() => !document.querySelector('#shelfEditor').classList.contains('is-open'));
+      /* hộp danh mục "Thêm truyện vào tủ" mở từ đầu tủ */
+      await p.click('#shelfContent [data-add-books]');
+      await p.waitForSelector('#shelfDialog[open] #shelfPicker [data-book]');
       const m = await p.evaluate(MEASURE);
       await shot(p, 'space-' + width);
 
@@ -153,7 +160,7 @@ const MEASURE = () => {
          ≤1020px lên ≤1200px. Vòng A chạy ở 1024px (dải từng tràn) nên siết đo docOverflow
          trực tiếp — chính là phép hồi quy cho lỗi đó; nếu tràn trở lại, bài này đỏ. */
       assert.ok(m.docOverflow <= 1, width + 'px: cả trang (gồm header dùng chung) tràn ngang ' + m.docOverflow + 'px');
-      assert.ok(m.contentOverflow <= 1, width + 'px: nội dung My Space tràn ngang ' + m.contentOverflow + 'px');
+      assert.ok(m.contentOverflow.n <= 1, width + 'px: nội dung My Space tràn ngang ' + m.contentOverflow.n + 'px — thủ phạm: ' + m.contentOverflow.who);
       assert.ok(m.hero.w <= m.vw + 0.5, width + 'px: hero rộng hơn màn hình');
 
       /* -- 3. hero là hộp giấy cùng ngôn ngữ với .space-panel -- */
@@ -179,10 +186,10 @@ const MEASURE = () => {
       assert.equal(m.statsNotes, 0, width + 'px: ghi chú kỹ thuật ở Thống kê phải đã bỏ');
       assert.equal(m.filler, false, width + 'px: không được còn câu "Một người yêu những câu chuyện."');
 
-      /* -- 6. hàng tiêu đề mục: đếm số tủ và nút "+ Tạo tủ truyện" cùng một hàng -- */
+      /* -- 6. topline bản mẫu 23/12/2026: dòng tóm tắt nằm CỘT TRÁI (dưới tiêu đề),
+            nút "Tạo tủ mới" ở mép phải — không còn yêu cầu cùng tâm một hàng -- */
       if (m.count && m.newBtn) {
-        const cCy = m.count.cy, bCy = m.newBtn.cy;
-        assert.ok(width <= 600 || Math.abs(cCy - bCy) <= 2, width + 'px: bộ đếm lệch tâm nút ' + (cCy - bCy).toFixed(1) + 'px');
+        assert.ok(width <= 600 || m.count.cx < m.newBtn.cx, width + 'px: dòng tóm tắt phải nằm bên trái nút Tạo tủ mới');
       }
 
       /* -- 7. hộp thoại: đầu / thân / chân, ba mép cùng một đường -- */
@@ -200,28 +207,28 @@ const MEASURE = () => {
       assert.ok(m.close.w >= 32 && m.close.h >= 32, width + 'px: nút đóng phải ≥32px, đang ' + m.close.w + '×' + m.close.h);
       /* mép trái: tiêu đề, ô nhập, và thân hộp cùng một đường thẳng */
       assert.ok(Math.abs(m.title.x - m.headInner.left) <= 1, width + 'px: tiêu đề lệch mép trái đầu hộp');
-      assert.ok(Math.abs(m.inp.x - m.bodyInner.left) <= 1, width + 'px: ô nhập lệch mép trái thân hộp');
-      assert.ok(Math.abs(m.title.x - m.inp.x) <= 1, width + 'px: tiêu đề và ô nhập không thẳng hàng dọc');
-      /* mép phải ô nhập = mép trong thân hộp trừ thanh cuộn (thân hộp cuộn, đầu thì không) */
+      assert.ok(Math.abs(m.inp.x - m.bodyInner.left) <= 1, width + 'px: ô tìm lệch mép trái thân hộp');
+      assert.ok(Math.abs(m.title.x - m.inp.x) <= 1, width + 'px: tiêu đề và ô tìm không thẳng hàng dọc');
+      /* mép phải ô tìm = mép trong thân hộp trừ thanh cuộn (nếu thân hộp cuộn) */
       assert.ok(Math.abs(m.inp.right - (m.bodyInner.right - m.sbw)) <= 1.5,
-        width + 'px: mép phải ô nhập lệch mép trong thân hộp ' + (m.bodyInner.right - m.sbw - m.inp.right).toFixed(1) + 'px');
-      /* chân hộp luôn thấy được, không phải cuộn thân hộp mới tới nút Lưu */
-      assert.ok(m.save.bottom <= m.vh + 1, width + 'px: nút "Lưu tủ truyện" nằm ngoài màn hình');
-      assert.ok(Math.abs(m.save.right - m.footInner.right) <= 1, width + 'px: nút Lưu không sát mép phải chân hộp');
-      assert.ok(m.bodyScrolls > 0, width + 'px: danh sách chọn truyện phải làm thân hộp cuộn được (để kiểm đầu/chân cố định)');
+        width + 'px: mép phải ô tìm lệch mép trong thân hộp ' + (m.bodyInner.right - m.sbw - m.inp.right).toFixed(1) + 'px');
+      /* chân hộp luôn thấy được, không phải cuộn mới tới nút xác nhận */
+      assert.ok(m.save.bottom <= m.vh + 1, width + 'px: nút "Thêm vào tủ" nằm ngoài màn hình');
+      assert.ok(Math.abs(m.save.right - m.footInner.right) <= 1, width + 'px: nút xác nhận không sát mép phải chân hộp');
+      assert.ok(m.pickerScrolls > 0, width + 'px: lưới danh mục phải cuộn RIÊNG (dựng DOM một lần, không giật thanh cuộn)');
       assert.ok(m.foot.h >= 60, width + 'px: chân hộp quá mỏng, đang ' + m.foot.h);
 
-      /* -- 8. cuộn hết thân hộp thì ĐẦU và CHÂN không được nhúc nhích -- */
+      /* -- 8. cuộn hết lưới danh mục thì ĐẦU và CHÂN hộp không được nhúc nhích -- */
       const before = { headTop: m.head.y, footTop: m.foot.y };
-      await p.evaluate(() => { const b = document.querySelector('#shelfDialog .space-dialog-body'); b.scrollTop = b.scrollHeight; });
+      await p.evaluate(() => { const g = document.querySelector('#shelfPicker'); g.scrollTop = g.scrollHeight; });
       const after = await p.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); return { headTop: r('#shelfDialog .space-dialog-head').y, footTop: r('#shelfDialog .space-dialog-foot').y }; });
-      assert.ok(Math.abs(after.headTop - before.headTop) <= 0.5, width + 'px: đầu hộp trôi khi cuộn thân');
-      assert.ok(Math.abs(after.footTop - before.footTop) <= 0.5, width + 'px: chân hộp trôi khi cuộn thân');
+      assert.ok(Math.abs(after.headTop - before.headTop) <= 0.5, width + 'px: đầu hộp trôi khi cuộn danh mục');
+      assert.ok(Math.abs(after.footTop - before.footTop) <= 0.5, width + 'px: chân hộp trôi khi cuộn danh mục');
 
       /* -- 9. giảm chuyển động: hộp thoại và ảnh không được chạy animation -- */
       await p.emulateMedia({ reducedMotion: 'reduce' });
       await p.evaluate(() => document.querySelector('#shelfDialog').close());
-      await p.click('#openNewShelf');
+      await p.click('#shelfContent [data-add-books]');
       await p.waitForSelector('#shelfDialog[open]');
       assert.equal(await p.locator('#shelfDialog').evaluate((e) => getComputedStyle(e).animationName), 'none', width + 'px: hộp thoại vẫn chạy animation khi giảm chuyển động');
       await p.emulateMedia({ reducedMotion: 'no-preference' });
@@ -276,38 +283,40 @@ const MEASURE = () => {
       assert.equal(await p.inputValue('#profileBio'), 'Bản nháp chưa lưu', width + 'px: lưu trượt thì phải giữ bản nháp trong ô');
       st.failSave = false;
 
-      /* tạo tủ: bộ đếm 0/200 → 1/200, nút Huỷ đóng hộp, lưu xong tủ hiện ở danh sách */
+      /* tạo tủ bằng NGĂN KÉO (bản mẫu 23/12): Hủy không tạo, Tạo tủ ra tab mới,
+         thêm truyện bằng HỘP DANH MỤC, công khai bằng pill trên đầu tủ */
       await p.click('[data-space-tab="shelves"]');
       await p.click('#openNewShelf');
-      await p.waitForSelector('#shelfDialog[open]');
-      assert.equal(await p.inputValue('#shelfVisibility'), 'private', width + 'px: tủ mới mặc định riêng tư');
-      assert.equal((await p.locator('#selectedCount').innerText()).trim(), '0/200', width + 'px: bộ đếm phải theo kiểu 0/200');
-      await p.click('#cancelShelf');
-      await p.waitForSelector('#shelfDialog', { state: 'hidden' });
-      assert.equal(st.store.shelves.length, 0, width + 'px: bấm Huỷ thì không được tạo tủ');
+      await p.waitForFunction(() => document.querySelector('#shelfEditor').classList.contains('is-open'));
+      await p.fill('#shelfEditorName', 'Nháp chưa tạo');
+      await p.click('#shelfEditorCancel');
+      await p.waitForFunction(() => !document.querySelector('#shelfEditor').classList.contains('is-open'));
+      assert.equal(st.store.shelves.length, 0, width + 'px: bấm Hủy thì không được tạo tủ');
       await p.click('#openNewShelf');
-      await p.fill('#shelfName', 'Những truyện muốn đọc');
-      await p.check('[data-book="' + slug + '"]');
-      assert.equal((await p.locator('#selectedCount').innerText()).trim(), '1/200', width + 'px: chọn truyện phải cập nhật bộ đếm');
-      /* tên tủ để trống thì báo lỗi ngay trong chân hộp, không đóng hộp */
+      await p.fill('#shelfEditorName', 'Những truyện muốn đọc');
+      await p.click('#shelfEditorSubmit');
+      await p.waitForSelector('#shelfList .shelf-tab');
+      assert.equal(st.store.shelves.length, 1, width + 'px: Tạo tủ phải tạo đúng một tủ');
+      assert.equal(st.store.shelves[0].visibility, 'private', width + 'px: tủ mới mặc định riêng tư');
+      assert.equal(await p.locator('#shelfList .shelf-tab').count(), 1, width + 'px: tủ mới phải hiện ở dãy tab');
+      await p.click('#shelfContent [data-add-books]');
+      await p.waitForSelector('#shelfDialog[open] #shelfPicker [data-book]');
+      assert.equal((await p.locator('#selectedCount').innerText()).trim(), 'Chưa chọn truyện nào', width + 'px: chưa tick thì bộ đếm phải nói rõ');
+      assert.ok(await p.locator('#saveShelf').isDisabled(), width + 'px: chưa chọn gì thì nút xác nhận phải khoá');
+      await p.click('#shelfPicker [data-book="' + slug + '"]');
+      assert.equal((await p.locator('#selectedCount').innerText()).trim(), 'Đã chọn 1 truyện', width + 'px: tick chọn phải cập nhật bộ đếm');
       await p.click('#saveShelf');
       /* hộp thoại đóng thì <dialog> là display:none nên waitForSelector mặc định
          (chờ phần tử HIỆN) không bao giờ thoả — phải chờ đúng cờ open tắt */
       await p.waitForFunction(() => !document.querySelector('#shelfDialog').open);
-      assert.equal(st.store.shelves.length, 1, width + 'px: lưu phải tạo đúng một tủ');
-      assert.equal(st.store.shelves[0].visibility, 'private');
-      await p.waitForSelector('#shelfList .space-shelf');
-      assert.equal(await p.locator('#shelfList .space-shelf').count(), 1, width + 'px: tủ mới phải hiện ở danh sách');
-      assert.equal(await p.locator('#shelfContent .space-book-cell').count(), 1, width + 'px: truyện đã chọn phải hiện trong tủ');
+      assert.deepEqual(st.store.shelves[0].books, [slug], width + 'px: truyện tick chọn phải vào tủ');
+      await p.waitForSelector('#shelfContent [data-card]');
+      assert.equal(await p.locator('#shelfContent [data-card]').count(), 1, width + 'px: truyện đã chọn phải hiện trong tủ');
 
-      /* riêng tư ↔ công khai, và hồ sơ công khai không lộ dữ liệu riêng */
-      await p.click('[data-edit-shelf]');
-      await p.waitForSelector('#shelfDialog[open]');
-      await p.selectOption('#shelfVisibility', 'public');
-      await p.click('#saveShelf');
-      /* hộp thoại đóng thì <dialog> là display:none nên waitForSelector mặc định
-         (chờ phần tử HIỆN) không bao giờ thoả — phải chờ đúng cờ open tắt */
-      await p.waitForFunction(() => !document.querySelector('#shelfDialog').open);
+      /* riêng tư ↔ công khai bằng PILL, và hồ sơ công khai không lộ dữ liệu riêng */
+      await p.click('[data-toggle-privacy]');
+      await p.waitForSelector('[data-toggle-privacy].is-public');
+      assert.equal(st.store.shelves[0].visibility, 'public', width + 'px: pill phải lật tủ sang công khai');
       const pub = await ctx.newPage();
       const pubErrors = []; pub.on('pageerror', (e) => pubErrors.push(e.message));
       await pub.goto(BASE + '/profile.html?id=' + st.store.id);
@@ -326,12 +335,9 @@ const MEASURE = () => {
       await shot(pub, 'profile-' + width);
       assert.deepEqual(pubErrors, []);
 
-      await p.click('[data-edit-shelf]');
-      await p.selectOption('#shelfVisibility', 'private');
-      await p.click('#saveShelf');
-      /* hộp thoại đóng thì <dialog> là display:none nên waitForSelector mặc định
-         (chờ phần tử HIỆN) không bao giờ thoả — phải chờ đúng cờ open tắt */
-      await p.waitForFunction(() => !document.querySelector('#shelfDialog').open);
+      await p.click('[data-toggle-privacy]');
+      await p.waitForFunction(() => !document.querySelector('[data-toggle-privacy]').classList.contains('is-public'));
+      assert.equal(st.store.shelves[0].visibility, 'private', width + 'px: pill phải lật lại riêng tư');
       await pub.reload();
       await pub.waitForSelector('#publicShelves .empty');
       assert.equal(await pub.locator('#publicShelves .card').count(), 0, width + 'px: chuyển riêng tư rồi thì phải rút khỏi hồ sơ công khai');
@@ -391,7 +397,7 @@ const MEASURE = () => {
 
       assert.deepEqual(errors, []);
       await ctx.close();
-      console.log('CHẠY ' + width + 'px: hồ sơ/ảnh, lưu trượt giữ nháp, Huỷ không tạo tủ, bộ đếm 1/200, tủ riêng tư ↔ công khai, hồ sơ công khai không lộ dữ liệu, hộp chọn tủ trên trang truyện đúng bo góc/viền/căn phải — đạt');
+      console.log('CHẠY ' + width + 'px: hồ sơ/ảnh, lưu trượt giữ nháp, ngăn kéo Hủy không tạo tủ, hộp danh mục đếm "Đã chọn 1 truyện", pill riêng tư ↔ công khai, hồ sơ công khai không lộ dữ liệu, hộp chọn tủ trên trang truyện đúng bo góc/viền/căn phải — đạt');
     }
     console.log('Xong: đo ' + WIDTHS.length + ' cỡ màn hình + chạy luồng thật ở 1440px và 390px.');
   } finally { await browser.close(); }

@@ -122,8 +122,64 @@
    tuyệt đối “— HH:MM dd/MM/yyyy”. Mã ở cz-home.js, luật .nmeta .b18 ở
    cz.css. Đổi ?v=: cz-home f2→f3, cz.css + cz-reader.css c6→c7 (bằng nhau);
    CZ_SW_VER a8→a9. */
-/* 15/12/2026: Firebase Auth/Firestore + phiên Worker, cập nhật shell và cz-auth.js?v=20261215fb1. */
-var CZ_SW_VER = '20261219a82';
+/* 15/12/2026: Firebase Auth/Firestore + phiên Worker, cập nhật shell và cz-auth.js?v=20261215fb2. */
+/* 23/12/2026: làm lại My Space theo bản mẫu mới — thêm tab 04 Hội viên (thẻ hạn
+   dùng, chọn gói, công tắc huy hiệu, lịch sử thanh toán, khu Admin) ngay trong
+   trang, hero gọn lại với con dấu Hội viên cạnh tên. Đổi ?v=: cz-space.js
+   20261215n→20261223m8; CZ_SW_VER a82→a91. */
+/* 24/12/2026: đồng bộ giao diện phần còn lại của My Space theo mockup — giấu
+   thanh cuộn thanh tab (cz.css), thanh cuộn tự vẽ trong hộp "Thêm truyện vào
+   tủ", huy hiệu VIP kiểu con dấu dùng chung, tab Hồ sơ 2 cột + thẻ xem trước
+   công khai, thống kê kiểu thẻ; cửa sổ VietQR 3 bước nằm ở membership-ui.*
+   (no-cache, không precache). Đổi ?v=: cz.css + cz-reader.css 20261219r1→
+   20261224r1 (bằng nhau), cz-space.css r10→r11 (my-space/profile) và
+   20261219r1→20261224r1 (trang truyện), cz-space.js m8→m9; CZ_SW_VER a91→a92. */
+/* 24/12/2026 (đợt 2): menu "Chuyển sang tủ" hết tràn mép trái (lật neo .is-left),
+   hộp danh mục thành bottom-sheet + nút chân chữ thường trên màn hẹp, thanh
+   cuộn tự vẽ áp dụng được trên Chrome (bỏ scrollbar-width khỏi phần tử có
+   ::-webkit-scrollbar — Chrome bỏ qua pseudo khi có thuộc tính chuẩn), huy
+   hiệu VIP con dấu HAI TÔNG đúng mockup, tab Hồ sơ thêm mục Hiển thị & quyền
+   riêng tư + nhãn "Đã sửa" + dán ảnh Ctrl+V + tab Chỉnh sửa/Xem công khai
+   trên mobile. Đổi ?v=: cz-space.css r11→r12 (my-space/profile) và
+   20261224r1→r2 (trang truyện), cz-space.js m9→m10; CZ_SW_VER a92→a93. */
+/* 24/12/2026 (đợt F): tab Hồ sơ dựng lại theo mockup (panel kẻ mảnh + thẻ Hồ sơ
+   công khai có tag Bản nháp + bình luận cỡ nhỏ), nút trên trang Không gian bỏ
+   IN HOA, hộp Hội viên đổi tông ấm + import membership-ui.js có ?v (hết kẹt
+   bản cũ), chip lọc danh mục to như mockup, huy hiệu VIP khoá kích thước.
+   Đổi ?v=: cz-space.css r12→r13 / 20261224r2→r3, cz-space.js m10→m11,
+   cz-story.js reader8→reader9, membership-ui vietqr-r2→r4; a93→a94.
+   Cùng đợt (F2): vá tràn ngang tab Hồ sơ (grid implicit bị slug nowrap banh
+   rộng), huỷ hộp cắt = giữ ảnh cũ (bỏ autoCrop256), bỏ 2 nút dư đầu tab Hồ sơ,
+   Lịch sử đọc thành panel kẻ mảnh, Thống kê thêm cột chuyển sắc, modal Hội
+   viên: ✕ hết lệch hàng + CTA "Tiếp tục thanh toán" + animation chuyển bước. */
+/* 24/12/2026 (đợt F3, theo 8 ảnh góp ý): hộp Thêm truyện gọn phần đầu, menu
+   Chuyển sang tủ hết bị thẻ kế đè/cắt (.pop-host), nút Đọc tiếp/Xóa ở Lịch sử
+   phân màu, nút + huy hiệu VIP canh giữa lại, modal Hội viên bỏ kicker lặp
+   chữ + giãn dòng thời gian + icon ✓ ở biên lai, tinh gọn câu chữ.
+   ?v: css r13→r14/r3→r4, js m11→m12, story reader9→10, membership r4→r5. */
+/* 24/12/2026 (đợt F4): huy hiệu VIP cạnh tên hạ đúng tâm, bật huy hiệu ⇒
+   avatar viền chuyển sắc hồng (hero mask-ring + các vòng tab Hồ sơ), chip
+   Xem trước về cuối hàng, ghi chú hộp cắt ảnh chuyển sr-only cho popup gọn.
+   ?v: cz-space.css r14→r15/r4→r5, cz-auth fb1→fb2; a95→a96. */
+/* 24/12/2026 (đợt F5): sửa GỐC vụ huy hiệu VIP lệch tên (margin-top của h1
+   trong flex), viền VIP ôm sát avatar + pha từ --acc hết lạc tông, chân form
+   hồ sơ hết dòng thừa (trạng thái chỉ hiện khi có nháp, lưu xong chỉ toast),
+   hàng Lịch sử vào trang có nhịp so le, gọn thêm câu chữ.
+   ?v: cz-space.css r15→r16/r5→r6, cz-space.js m12→m13; a96→a97. */
+/* 24/12/2026 (đợt F5b): menu Chuyển sang tủ ở thẻ LƯỚI hết bị bìa cắt cụt —
+   menu từng nằm trong .shelf-gcover (overflow:hidden bo góc bìa); nay là con
+   trực tiếp của .shelf-gcard, neo dưới hàng nút. ?v: css r16→r17/r6→r7,
+   js m13→m14; a97→a98. */
+/* 24/12/2026 (đợt F6): huy hiệu VIP đổi sang icon sparkle 4 cánh theo SVG
+   chủ trang đưa (hero/pill/preview/thẻ Hội viên/header); sửa pill header đè
+   avatar — dưới 1280px .authbtn bị khóa width nên có huy hiệu thì nở theo
+   nội dung. ?v: css r17→r18/r7→r8, js m14→m15, membership r5→r6; a98→a99. */
+/* 24/12/2026 (đợt F7): bình luận của Hội viên — Worker gắn cờ vip theo
+   member_badge (tôn trọng công tắc ẩn/hiện, gương qua /api/member-space);
+   client vẽ viền lụa chuyển sắc + khe thở tối quanh avatar, tên hồng nhạt
+   #f4c8d5 + sao sparkle. Viền avatar VIP ở hero/tab Hồ sơ đổi cùng kiểu lụa.
+   ?v: cz.css r1→r2, cz-app cmt2→cmt3, cz-space.css r18→r19/r8→r9; a99→a100. */
+var CZ_SW_VER = '20261225a103';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -149,16 +205,16 @@ var PRECACHE = [
   '/the-loai/',
   '/my-space',
   '/profile',
-  '/cz-space.js?v=20261215n',
+  '/cz-space.js?v=20261225m16',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261219r1',
+  '/cz.css?v=20261224r4',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261219r1',
-  '/cz-app.js?v=20261219cmt2',
+  '/cz-reader.css?v=20261224r4',
+  '/cz-app.js?v=20261225cmt4',
   '/cz-home.js?v=20261219h1',
   '/cz-sched.js?v=20261206s1',
-  '/cz-story.js?v=20261219reader7',
+  '/cz-story.js?v=20261225reader12',
   '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
   '/cz-config.js?v=20261012n',
@@ -169,7 +225,7 @@ var PRECACHE = [
      trống. 65 kB, tải một lần lúc cài, sau đó đọc offline được luôn. */
   '/data/registry.json',
   '/cz-stickers.js?v=20261012n',
-  '/cz-auth.js?v=20261215fb1',
+  '/cz-auth.js?v=20261215fb2',
   '/cz-personal.js?v=20261013notif1',
   /* bộ tính năng tương tác — giữ trong shell để đọc offline vẫn có
      vòng bốc bài. (cz-react.js đã bỏ khỏi PRECACHE: khối cảm xúc gỡ từ r90,

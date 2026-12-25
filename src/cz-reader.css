@@ -1199,3 +1199,53 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 #rd .rend { margin-top:24px; }
 #rd .rend .endline { justify-content:center; margin-top:0; padding-top:12px; text-align:center; }
 @media (max-width:560px) { #rd .rend { margin-top:18px; } }
+
+/* ==================== KHOÁ CHƯƠNG HỘI VIÊN (đợt F8, 24/12/2026) ============
+   Theo đúng CSS chủ trang đưa: hàng chương khoá chỉ dịu màu chữ + ổ khoá hồng
+   nhạt, hover sáng lại; giữa vùng miễn phí và vùng Hội viên là MỘT đường phân
+   ngưỡng tối giản, không đóng khung banner. Dùng chung cho Mục lục trang đọc
+   (#tocList) và tab Danh sách chương (#chapGrid) — markup ở cz-story.js.
+   Hex của spec dồn vào token --vip-* (:root, cz.css) vì tệp này cấm mã màu
+   literal (luật vòng 17); 11.5px hạ 11px vì luật cấm cỡ chữ lửng. */
+/* Giao diện chương bị khóa — đồng bộ Mục lục trang đọc & Trang thông tin truyện */
+.toc-row.is-locked .toc-title {
+  color: var(--vip-lock-tx);
+  font-weight: 400;
+  transition: color 140ms ease;
+}
+.toc-row.is-locked:hover .toc-title {
+  color: var(--vip-lock-hi);
+}
+.toc-lock-icon {
+  width: 14px;
+  height: 14px;
+  color: rgba(224, 133, 155, 0.56);
+  transition: color 140ms ease;
+}
+.toc-row.is-locked:hover .toc-lock-icon {
+  color: var(--vip-acc);
+}
+
+/* Đường phân ngưỡng tối giản giữa chương miễn phí & Hội viên (không đóng khung banner) */
+.toc-vip-divider {
+  margin: 12px 0 6px;
+  padding: 9px 0 2px;
+  border-top: 1px solid rgba(255, 240, 220, 0.07);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--vip-div-tx);
+}
+/* phần đỡ: ổ khoá đứng gọn trong ô cuối của hàng lưới, stroke mảnh như mẫu */
+.toc-lock { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 16px; }
+.toc-lock .toc-lock-icon { display: block; stroke-width: 1.8; }
+/* trong lưới 2 cột của tab Danh sách chương, đường phân ngưỡng chiếm trọn hàng */
+.chapgrid .toc-vip-divider { grid-column: 1 / -1; }
+/* trong khung mục lục (hàng full-bleed), đường kẻ lùi theo mép chữ của hàng */
+.pb.toc .toc-vip-divider { margin-left: 20px; margin-right: 16px; }
+/* nút ghi danh trên đường phân ngưỡng: lặng, viền tròn, không nền */
+.toc-vip-divider .cz-toc-join { flex: none; margin: 0; padding: 3px 10px; border: 1px solid rgba(224, 133, 155, 0.28); border-radius: 999px; background: transparent; color: var(--vip-acc); font-size: 10.5px; font-weight: 650; white-space: nowrap; cursor: pointer; transition: background 140ms ease, border-color 140ms ease; }
+.toc-vip-divider .cz-toc-join:hover { background: rgba(224, 133, 155, 0.08); border-color: rgba(224, 133, 155, 0.45); }
+@media (max-width: 520px) { .toc-vip-divider { flex-wrap: wrap; font-size: 11px; } }

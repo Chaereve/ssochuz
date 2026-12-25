@@ -131,42 +131,63 @@ void root;
   assert.equal(cs.display, 'grid', 'hộp ảnh phải là grid để căn ảnh vào giữa');
   assert.equal(p.win.getComputedStyle(ringEl).borderRadius, '50%', 'vòng tròn phải tròn');
 
-  /* hộp thoại tủ truyện: đầu – thân – chân, nút đóng bên phải, nút lưu ở chân */
+  /* hộp "Thêm truyện vào tủ" kiểu danh mục (bản mẫu 23/12/2026):
+     đầu – thân (tìm + chip lọc + lưới danh mục) – chân (đếm + nút xác nhận) */
   const dlg = $('#shelfDialog');
   assert.ok(dlg, 'phải còn #shelfDialog');
   const head = dlg.querySelector('.space-dialog-head'), body = dlg.querySelector('.space-dialog-body'), foot = dlg.querySelector('.space-dialog-foot');
   assert.ok(head && body && foot, 'hộp thoại phải có đủ head/body/foot');
   assert.equal(head.querySelector('#closeShelf') && head.lastElementChild.id, 'closeShelf', 'nút đóng phải ở cuối hàng tiêu đề');
   assert.ok(head.querySelector('#shelfFormTitle'), 'tiêu đề phải ở đầu hàng');
-  for (const id of ['#shelfName', '#shelfDescription', '#shelfVisibility', '#shelfSearch', '#shelfPicker', '#shelfPickerInfo']) {
-    assert.ok(body.querySelector(id), id + ' phải nằm trong thân hộp (phần cuộn)');
+  for (const id of ['#shelfSearch', '#shelfPickerChips', '#shelfPickerInfo', '#shelfPicker', '#shelfSelStrip']) {
+    assert.ok(body.querySelector(id), id + ' phải nằm trong thân hộp');
   }
-  for (const id of ['#shelfMessage', '#cancelShelf', '#saveShelf']) {
+  for (const id of ['#shelfMessage', '#selectedCount', '#cancelShelf', '#saveShelf']) {
     assert.ok(foot.querySelector(id), id + ' phải nằm ở chân hộp (luôn thấy được)');
   }
-  assert.equal($('#selectedCount').textContent, '0/200', 'bộ đếm theo kiểu 0/200, không còn ngoặc đơn');
-  assert.equal($('#selectedCount').className, 'fl-count', 'bộ đếm dùng đúng kiểu chữ .fl-count');
 
-  /* mở hộp: chọn 1 truyện rồi lưu — bộ đếm và dữ liệu phải khớp */
-  $('#newShelf').click();
-  assert.equal(dlg.open, true, 'bấm + phải mở hộp');
-  const cb = $('#shelfPicker [data-book="' + slug + '"]');
-  assert.ok(cb, 'danh sách chọn truyện phải có trong thân hộp');
-  cb.checked = true; cb.dispatchEvent(new p.win.Event('change', { bubbles: true }));
-  assert.equal($('#selectedCount').textContent, '1/200', 'chọn truyện phải cập nhật bộ đếm');
-  $('#shelfName').value = 'Tủ thử nghiệm';
+  /* ngăn kéo tạo tủ: chỉ hỏi tên, mặc định riêng tư */
+  const editor = $('#shelfEditor');
+  assert.ok(editor && $('#shelfEditorForm') && $('#shelfEditorName') && $('#shelfEditorSubmit') && $('#shelfEditorCancel'), 'ngăn kéo tạo/đổi tên phải đủ form + nút');
+  $('#openNewShelf').click();
+  assert.ok(editor.classList.contains('is-open'), 'bấm + phải mở ngăn kéo');
+  assert.equal($('#shelfEditorSubmit').textContent, 'Tạo tủ');
+  $('#shelfEditorName').value = 'Tủ thử nghiệm';
+  await $('#shelfEditorForm').onsubmit({ preventDefault() {} });
+  assert.ok(!editor.classList.contains('is-open'), 'tạo xong ngăn kéo phải đóng');
+  const made = store.shelves[store.shelves.length - 1];
+  assert.equal(made.name, 'Tủ thử nghiệm');
+  assert.equal(made.visibility, 'private', 'tủ mới mặc định riêng tư');
+
+  /* hộp danh mục: mở bằng nút Thêm truyện, tick chọn đổi bộ đếm, lưu rồi đóng */
+  $('#shelfContent [data-add-books]').click();
+  assert.equal(dlg.open, true, 'nút Thêm truyện phải mở hộp danh mục');
+  assert.match(($('#shelfDialogSub') || {}).textContent || '', /Đang thêm vào tủ/, 'phụ đề phải nêu tên tủ đang mở');
+  assert.equal($('#selectedCount').textContent, 'Chưa chọn truyện nào');
+  assert.equal($('#saveShelf').disabled, true, 'chưa chọn gì thì nút xác nhận phải khoá');
+  const opt = $('#shelfPicker [data-book="' + slug + '"]');
+  assert.ok(opt, 'danh mục phải có truyện trong thư viện');
+  opt.click();
+  assert.equal(opt.getAttribute('aria-checked'), 'true', 'tick chọn phải lật aria-checked');
+  assert.equal($('#selectedCount').textContent, 'Đã chọn 1 truyện');
+  assert.match($('#saveShelf').textContent, /Thêm 1 truyện vào tủ/, 'nút xác nhận phải đếm số truyện');
+  assert.equal($('#shelfSelStrip').hidden, false, 'strip chip truyện vừa chọn phải hiện');
   await $('#shelfForm').onsubmit({ preventDefault() {} });
   assert.equal(dlg.open, false, 'lưu xong hộp phải đóng');
-  assert.equal(store.shelves[store.shelves.length - 1].name, 'Tủ thử nghiệm');
+  assert.deepEqual(store.shelves[store.shelves.length - 1].books, [slug], 'truyện chọn phải vào tủ');
 
-  /* nút Huỷ và dấu ✕ cùng một hành động, không cần JS riêng cho từng nút */
-  $('#openNewShelf').click();
+  /* nút Hủy và dấu ✕ cùng một hành động; ngăn kéo cũng có nút Hủy riêng */
+  $('#shelfContent [data-add-books]').click();
   assert.equal(dlg.open, true);
   $('#cancelShelf').click();
-  assert.equal(dlg.open, false, 'nút Huỷ phải đóng hộp');
-  $('#openNewShelf').click();
+  assert.equal(dlg.open, false, 'nút Hủy phải đóng hộp');
+  $('#shelfContent [data-add-books]').click();
   $('#closeShelf').click();
   assert.equal(dlg.open, false, 'dấu ✕ phải đóng hộp');
+  $('#openNewShelf').click();
+  assert.ok(editor.classList.contains('is-open'), 'nút Tạo tủ mới phải mở ngăn kéo');
+  $('#shelfEditorCancel').click();
+  assert.ok(!editor.classList.contains('is-open'), 'nút Hủy phải đóng ngăn kéo');
 
   /* ---------- 3. hồ sơ công khai: cùng một hero, không có cột thao tác ---------- */
   const pub = page('profile.html', {
@@ -227,5 +248,5 @@ void root;
   assert.deepEqual(p.errors, []);
   assert.deepEqual(pub.errors, []);
   p.dom.window.close(); pub.dom.window.close();
-  console.log('My Space hero + hộp thoại: vòng đồng tâm theo cấu trúc, cỡ ảnh qua --sp-ava, head/body/foot đúng chỗ, bộ đếm 0/200, hồ sơ công khai cùng khung, ba khối nhắc đăng nhập không lặp ý — đạt');
+  console.log('My Space hero + hộp thoại: vòng đồng tâm theo cấu trúc, cỡ ảnh qua --sp-ava, head/body/foot đúng chỗ, ngăn kéo tạo tủ + hộp danh mục đếm "Đã chọn 1 truyện", hồ sơ công khai cùng khung, ba khối nhắc đăng nhập không lặp ý — đạt');
 })().catch((e) => { console.error(e); process.exit(1); });

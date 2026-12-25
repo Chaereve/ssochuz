@@ -2374,6 +2374,12 @@ body[data-rd] { --rd-bg: #121110; --rd-tx: #d9d5cf; --rd-mut: #8f8a83; --rd-bd: 
      tách tệp — giá trị giữ NGUYÊN từng chữ số nên không đổi một pixel nào. */
   --rd-hi: #fff; --rd-hero: #171210; --rd-hero-tx: #f7f1e7; --rd-on-acc: #1a1113;
   --rd-star: #f6bd4f; --rd-star-off: #55514c; --rd-tip-bg: #1c1917; --rd-tip-tx: #f5e9d8; }
+
+/* 24/12/2026 (đợt F8) — token KHOÁ CHƯƠNG HỘI VIÊN theo hex chủ trang đưa.
+   Khai ở :root (không phải body[data-rd]) vì tab Danh sách chương nằm trên
+   trang thông tin truyện, nơi chưa gắn data-rd; cz-reader.css chỉ dùng token
+   (tệp đó cấm mã màu literal từ vòng 17). */
+:root { --vip-lock-tx: #9b9184; --vip-lock-hi: #f2ebe0; --vip-acc: #e0859b; --vip-div-tx: #a89d8d; }
 /* ================== 11. CHUYỂN ĐỘNG & TIỂU TIẾT ========================== */
 /* Hiện dần khi cuộn tới: JS gắn .in, không có JS thì nội dung vẫn hiện nguyên
    (không đặt trạng thái ẩn mặc định để không bao giờ mất chữ). */
@@ -3268,7 +3274,10 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
   padding-left: var(--sp-gap);
   border-left: 1px solid var(--space-line); }
 .space-hero-side .btn { white-space: nowrap; }
-.space-tabs { position: relative; gap: 2px; padding: 0; margin: 26px 0 34px; border-bottom: 1px solid var(--space-line); }
+/* Thanh tab cuộn ngang được nhưng KHÔNG hiện thanh cuộn (Windows vẽ thanh cuộn
+   mặc định kèm nút mũi tên rất thô — người dùng yêu cầu giấu hẳn, 24/12/2026). */
+.space-tabs { position: relative; gap: 2px; padding: 0; margin: 26px 0 34px; border-bottom: 1px solid var(--space-line); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -ms-overflow-style: none; }
+.space-tabs::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .space-tabs button { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: 64px; padding: 8px 20px 9px; border: 0; color: var(--mut); transition: color var(--t-fast) var(--ease), background-color var(--t) var(--ease); }
 .space-tabs button::after { content: ""; position: absolute; left: 20px; right: 20px; bottom: -1px; height: 2px; background: var(--acc); transform: scaleX(0); transform-origin: left center; transition: transform var(--t) var(--ease); }
 .space-tabs button:hover { color: var(--txt); background: color-mix(in srgb, var(--acc) 4%, transparent); }
@@ -3768,7 +3777,12 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
    nửa phải gần kích thước gốc, bỏ hiệu ứng zoom làm mềm ảnh; phần trái dùng
    lớp chuyển tối để chữ rõ và ảnh trông như poster có chủ ý, không như nền bị kéo. */
 @media (min-width: 901px) {
-  .poster5 .pbg { left: auto; right: 0; width: 48%; object-position: center 24%; }
+  /* 25/12/2026: mép trái của ảnh từng là một đường cắt dọc lộ rõ (ảnh “dán”
+     cạnh panel chữ). Mask cho ảnh tan dần vào nền tối — hết đường ghép, scrim
+     phía trên vẫn lo phần tương phản chữ. */
+  .poster5 .pbg { left: auto; right: 0; width: 48%; object-position: center 24%;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 34%); }
   .poster5.is-active .pbg { transform: none; }
   .poster5 .pscrim { background: linear-gradient(90deg,
     rgba(10,6,4,.98) 0%, rgba(10,6,4,.96) 34%, rgba(10,6,4,.82) 48%,
@@ -4781,3 +4795,16 @@ html[data-notif-demo]::after{position:fixed;z-index:99;left:12px;bottom:12px;pad
   .people #ppGrid.pgrid .pcard:active { transform:scale(.995); }
   .personal-cover:active img { transform:scale(1.02); }
 }
+
+/* ===== Bình luận của Hội viên · đợt F7 · 24/12/2026 ========================
+   Theo spec chủ trang: avatar VIP = viền lụa chuyển sắc 135° (#f0b2c2 →
+   #e0859b → hồng 24% → #f2c8d4 52%) + KHE THỞ TỐI 2.5px (#1b1714) giữa ảnh
+   và viền; bình luận giữ nền phẳng, chỉ nổi bật bằng viền avatar, tên hồng
+   nhạt #f4c8d5 và sao sparkle. Worker gắn cờ c.vip (member_badge, tôn trọng
+   công tắc ẩn/hiện huy hiệu). */
+.cmt-item.is-vip .cmt-ava { border: 2px solid transparent; padding: 2.5px;
+  background: linear-gradient(var(--surf2) 0 0) content-box, linear-gradient(#1b1714 0 0) padding-box,
+    linear-gradient(135deg, #f0b2c2 0%, #e0859b 38%, rgba(224, 133, 155, .24) 76%, rgba(242, 200, 212, .52) 100%) border-box; }
+.cmt-item.is-vip .cmt-h > b, .cmt-item.is-vip .cmt-h .cmt-profile b { color: #f4c8d5; }
+.cmt-vip-star { display: inline-block; flex: none; width: 12px; height: 12px; transform: translateY(1px);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M6.2 6.2L13.8 13.8M13.8 6.2L6.2 13.8' stroke='rgba(224,133,155,.55)' stroke-width='1' stroke-linecap='round'/%3E%3Cpath d='M10 1.8C10.5 6.8 12.2 9.2 16.8 10C12.2 10.8 10.5 13.2 10 18.2C9.5 13.2 7.8 10.8 3.2 10C7.8 9.2 9.5 6.8 10 1.8Z' fill='%23fae0e8'/%3E%3Ccircle cx='10' cy='10' r='1.15' fill='%23b55d75'/%3E%3C/svg%3E") center/contain no-repeat; }

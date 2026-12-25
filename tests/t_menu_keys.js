@@ -53,8 +53,9 @@ const ok = (c, m) => { if (!c) loi.push(m); };
   const menu = doc.querySelector('#czAuthMenu');
   ok(!!btn && !!menu, 'không thấy #czAuthBtn/#czAuthMenu — shell đầu trang đổi cấu trúc');
 
-  /* người đọc thường có đúng 5 mục: sửa hồ sơ, tủ truyện, Hội viên, đang đọc dở,
-     đăng xuất. Khoá số này để mục Hội viên mới cũng nằm trong vòng ↑/↓. */
+  /* người đọc thường có đúng 4 mục: sửa hồ sơ, tủ truyện, đang đọc dở, đăng
+     xuất. 25/12/2026: mục "Hội viên" rời menu theo yêu cầu chủ trang (đường
+     vào còn: tab trong My Space + tường chắn ở chương khoá). */
   btn.dispatchEvent(new win.MouseEvent('click', { bubbles: true }));
   await wait(120);
 
@@ -67,14 +68,15 @@ const ok = (c, m) => { if (!c) loi.push(m); };
   ok(menu.classList.contains('on'), 'bấm nút mà menu không mở');
   ok(btn.getAttribute('aria-expanded') === 'true', 'mở menu mà aria-expanded vẫn false');
   ok(menu.getAttribute('role') === 'menu', '#czAuthMenu mất role="menu"');
-  ok(items().length === 5 && items()[2].textContent.includes('Hội viên'), 'menu phải có đúng 5 mục và lối vào Hội viên ở vị trí 3 (thấy ' + items().length + ')');
+  ok(items().length === 4, 'menu phải có đúng 4 mục (thấy ' + items().length + ')');
+  ok(!items().some(el => (el.textContent || '').includes('Hội viên')), 'mục "Hội viên" đã bỏ khỏi menu (25/12) — không được quay lại');
 
   /* --- mở là focus phải vào MỤC ĐẦU, không ở lại nút --- */
   ok(act() === items()[0],
     'mở menu mà focus không vào mục đầu (đang ở ' + nameOf(act()) + ') — người dùng phím kẹt ở nút');
 
   /* --- ArrowDown đi xuống từng mục, hết danh sách thì VÒNG lên đầu --- */
-  const mong = [1, 2, 3, 4, 0];
+  const mong = [1, 2, 3, 0];
   mong.forEach((mu, lan) => {
     key('ArrowDown');
     ok(act() === items()[mu],
@@ -84,13 +86,13 @@ const ok = (c, m) => { if (!c) loi.push(m); };
 
   /* --- ArrowUp từ mục đầu phải vòng xuống CUỐI, không đứng yên --- */
   key('ArrowUp');
-  ok(act() === items()[4], 'ArrowUp từ mục đầu không vòng xuống mục cuối (đang ở ' + nameOf(act()) + ')');
+  ok(act() === items()[3], 'ArrowUp từ mục đầu không vòng xuống mục cuối (đang ở ' + nameOf(act()) + ')');
 
   /* --- Home / End --- */
   key('Home');
   ok(act() === items()[0], 'Home không về mục đầu');
   key('End');
-  ok(act() === items()[4], 'End không tới mục cuối');
+  ok(act() === items()[3], 'End không tới mục cuối');
 
   /* --- ArrowDown phải preventDefault để trang không cuộn theo --- */
   const eDown = new win.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
