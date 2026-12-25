@@ -1,5 +1,5 @@
 {
-  "rev": "2026-12-22 15:56",
+  "rev": "2026-12-25 11:49",
   "lib": [
     {
       "title": "HOMETOWN ROMANCE - SPECIAL",
@@ -15,7 +15,6 @@
       "updated": "2026-05-29",
       "slide": "https://images.justwatch.com/poster/344507943/s718/hometown-romance.jpg",
       "syn": "Một cuộc hôn nhân chưa bao giờ thực sự êm đềm nhưng lại gắn kết với nhau một cách hoàn hảo, giống hệt như một ly rượu vang đỏ đắt tiền không hiểu sao lại vô cùng ăn ý khi thưởng thức cùng…",
-      "pending": 0,
       "synFull": "Một cuộc hôn nhân chưa bao giờ thực sự êm đềm nhưng lại gắn kết với nhau một cách hoàn hảo, giống hệt như một ly rượu vang đỏ đắt tiền không hiểu sao lại vô cùng ăn ý khi thưởng thức cùng…",
       "genre": [
         "Hài hước",
@@ -23,7 +22,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-09"
+      "publishedAt": "2026-12-09",
+      "lastChapter": {
+        "t": "Chương 10: Tình Nguyện Bằng Cả Trái Tim",
+        "no": 10
+      }
     },
     {
       "title": "Lunar Secret",
@@ -39,7 +42,6 @@
       "updated": "2026-07-09",
       "slide": "https://pbs.twimg.com/media/HGq3VMEbAAAAHhH.jpg",
       "syn": "Dưới ánh đèn rực rỡ của sân khấu, hai vì sao tình cờ chạm mặt nhau. Pawida, nàng công chúa hoàn mỹ không tì vết và Alin, thiên thần mang trong mình những vết sẹo thầm kín. Cùng tắm mình…",
-      "pending": 0,
       "synFull": "Dưới ánh đèn rực rỡ của sân khấu, hai vì sao tình cờ chạm mặt nhau. Pawida, nàng công chúa hoàn mỹ không tì vết và Alin, thiên thần mang trong mình những vết sẹo thầm kín. Cùng tắm mình…",
       "genre": [
         "Lãng mạn",
@@ -48,7 +50,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Chương 39: Một Khởi Đầu Mới",
+        "no": 39
+      }
     },
     {
       "title": "Bake Love Feelings",
@@ -64,7 +70,6 @@
       "updated": "2026-05-29",
       "slide": "https://m.media-amazon.com/images/M/MV5BZmUxODk5MjEtYjM1Mi00MTAxLWE3ODgtY2JmODE1Y2U5MGY2XkEyXkFqcGc@._V1_FMjpg_UX1000_.jpg",
       "syn": "\"Khun Noey, công thức làm bánh mì mới của tôi thế nào?\" Có thể khởi đầu của chúng tôi không mấy suôn sẻ, nhưng tôi hy vọng cả hai sẽ trở nên thân thiết hơn và cùng nhau làm việc mà không…",
-      "pending": 0,
       "synFull": "\"Khun Noey, công thức làm bánh mì mới của tôi thế nào?\" Có thể khởi đầu của chúng tôi không mấy suôn sẻ, nhưng tôi hy vọng cả hai sẽ trở nên thân thiết hơn và cùng nhau làm việc mà không…",
       "genre": [
         "Hài hước",
@@ -73,7 +78,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-09"
+      "publishedAt": "2026-12-09",
+      "lastChapter": {
+        "t": "Ngoại Truyện 3: Bữa Sáng",
+        "no": 3
+      }
     },
     {
       "title": "Love Design",
@@ -89,7 +98,6 @@
       "updated": "2026-06-02",
       "slide": "https://image.tmdb.org/t/p/original/reK7lUsIFp9hqVem94rUR5lAGi7.jpg",
       "syn": "Okbab trở về để giúp anh trai vực dậy công ty gia đình và đối đầu với kẻ thù từng trơ trẽn đánh cắp tác phẩm của cô. Thế nhưng mọi chuyện lại không hề diễn ra đúng như kế hoạch. Nhất là khi…",
-      "pending": 0,
       "synFull": "Okbab trở về để giúp anh trai vực dậy công ty gia đình và đối đầu với kẻ thù từng trơ trẽn đánh cắp tác phẩm của cô. Thế nhưng mọi chuyện lại không hề diễn ra đúng như kế hoạch. Nhất là khi…",
       "genre": [
         "Lãng mạn",
@@ -98,7 +106,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Ngoại Truyện",
+        "no": 0
+      }
     },
     {
       "title": "Yours Ever",
@@ -114,7 +126,6 @@
       "updated": "2026-05-29",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/403871/Thumbnail/book_detail_large.gif?3",
       "syn": "Cách biệt mười năm. Hai trái tim, chung một bầu trời. Từ xuất phát điểm khiêm tốn, Mintra vươn lên trở thành một phi công kiêu hãnh và đầy nhiệt huyết, một người luôn mải mê theo đuổi những…",
-      "pending": 0,
       "synFull": "Cách biệt mười năm. Hai trái tim, chung một bầu trời. Từ xuất phát điểm khiêm tốn, Mintra vươn lên trở thành một phi công kiêu hãnh và đầy nhiệt huyết, một người luôn mải mê theo đuổi những…",
       "genre": [
         "Lãng mạn",
@@ -125,7 +136,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Ngoại Truyện 11: Tuần Trăng Mật",
+        "no": 11
+      }
     },
     {
       "title": "Love On Hire",
@@ -143,7 +158,6 @@
       "syn": "Thitinan chưa bao giờ ở lại. Theerachat chưa từng mất kiểm soát. Cho đến khi một nụ hôn cuốn họ chìm quá sâu, và cả hai đều quên mất cách để dừng lại. Dục vọng rực cháy hóa thành những đêm…",
       "_oldSlug": "love-on-hire",
       "synFull": "Thitinan chưa bao giờ ở lại. Theerachat chưa từng mất kiểm soát. Cho đến khi một nụ hôn cuốn họ chìm quá sâu, và cả hai đều quên mất cách để dừng lại. Dục vọng rực cháy hóa thành những đêm…",
-      "pending": 0,
       "genre": [
         "Lãng mạn",
         "Kịch tính",
@@ -154,7 +168,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Ngoại Truyện 3",
+        "no": 3
+      }
     },
     {
       "title": "Love Bound",
@@ -170,7 +188,6 @@
       "updated": "2026-05-29",
       "slide": "https://pbs.twimg.com/media/G3yj-joWoAALLuQ?format=jpg&name=large",
       "syn": "Hết lần này đến lần khác, cô phải nếm mùi thất bại và đớn đau. Những kẻ từng bước qua đời cô chẳng một ai chung thủy. Danh vọng, tiền tài, danh dự và sắc đẹp—Pijika Theptat chẳng thể tự hào…",
-      "pending": 0,
       "synFull": "Hết lần này đến lần khác, cô phải nếm mùi thất bại và đớn đau. Những kẻ từng bước qua đời cô chẳng một ai chung thủy. Danh vọng, tiền tài, danh dự và sắc đẹp—Pijika Theptat chẳng thể tự hào…",
       "genre": [
         "Lãng mạn",
@@ -178,7 +195,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Ngoại Truyện 3: Pijika x Pimpisut",
+        "no": 3
+      }
     },
     {
       "title": "HOMETOWN ROMANCE",
@@ -194,7 +215,6 @@
       "updated": "2026-05-29",
       "slide": "https://m.media-amazon.com/images/M/MV5BN2U4Yjc4MzktMGRlYS00ZjY2LTg2NzktN2QwNjMwZDFkMGU2XkEyXkFqcGc@._V1_.jpg",
       "syn": "Ai nhìn vào cũng bảo mối tình giữa tiểu thư đài các và cô nàng nông dân này chắc chắn sẽ chẳng đi đến đâu. Thậm chí, ngay cả chính người trong cuộc cũng nghĩ vậy nên mới gật đầu chấp nhận…",
-      "pending": 0,
       "synFull": "Ai nhìn vào cũng bảo mối tình giữa tiểu thư đài các và cô nàng nông dân này chắc chắn sẽ chẳng đi đến đâu. Thậm chí, ngay cả chính người trong cuộc cũng nghĩ vậy nên mới gật đầu chấp nhận…",
       "genre": [
         "Lãng mạn",
@@ -202,7 +222,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-09"
+      "publishedAt": "2026-12-09",
+      "lastChapter": {
+        "t": "Chương 25: Hồi Kết",
+        "no": 25
+      }
     },
     {
       "title": "Be My Angel",
@@ -220,7 +244,6 @@
       "syn": "Khi nền kinh tế sụp đổ, giấc mơ mở tiệm bánh shio pan của 'Jane' cũng tan tành theo. Cô đành thử tìm đến một ứng dụng kỳ lạ tự xưng là có khả năng \"Đổi điểm công đức lấy điều ước\". Thế…",
       "_oldSlug": "be-my-angel",
       "synFull": "Khi nền kinh tế sụp đổ, giấc mơ mở tiệm bánh shio pan của 'Jane' cũng tan tành theo. Cô đành thử tìm đến một ứng dụng kỳ lạ tự xưng là có khả năng \"Đổi điểm công đức lấy điều ước\". Thế…",
-      "pending": 0,
       "genre": [
         "Hài hước",
         "Lãng mạn",
@@ -228,7 +251,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-09"
+      "publishedAt": "2026-12-09",
+      "lastChapter": {
+        "t": "Chương 28: Phước Lành Cuối Cùng",
+        "no": 28
+      }
     },
     {
       "title": "Love Fribe",
@@ -244,7 +271,6 @@
       "updated": "2026-05-29",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/163861/Thumbnail/book_detail_large.gif?11",
       "syn": "Khi sai lầm khiến tình yêu vụt khỏi tầm tay, nhưng sợi tơ tình vương vấn vẫn chưa từng đứt đoạn. Đến một ngày, ngọn gió định mệnh đưa lối cho đường đời của họ lại giao nhau, cô sẽ phải làm…",
-      "pending": 0,
       "synFull": "Khi sai lầm khiến tình yêu vụt khỏi tầm tay, nhưng sợi tơ tình vương vấn vẫn chưa từng đứt đoạn. Đến một ngày, ngọn gió định mệnh đưa lối cho đường đời của họ lại giao nhau, cô sẽ phải làm…",
       "genre": [
         "Lãng mạn",
@@ -253,7 +279,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Ngoại Truyện 2",
+        "no": 2
+      }
     },
     {
       "title": "Chain",
@@ -269,7 +299,6 @@
       "updated": "2026-05-30",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/307051/Thumbnail/book_detail_large.gif?7",
       "syn": "Cuộc sống của cô vốn dĩ đã bận rộn đến mức thở không kịp, làm gì còn tâm trí đâu mà màng tới chuyện yêu đương cơ chứ. Vậy mà chẳng hiểu sao những người xung quanh cứ khăng khăng cho rằng…",
-      "pending": 0,
       "synFull": "Cuộc sống của cô vốn dĩ đã bận rộn đến mức thở không kịp, làm gì còn tâm trí đâu mà màng tới chuyện yêu đương cơ chứ. Vậy mà chẳng hiểu sao những người xung quanh cứ khăng khăng cho rằng…",
       "genre": [
         "Lãng mạn",
@@ -277,7 +306,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-09"
+      "publishedAt": "2026-12-09",
+      "lastChapter": {
+        "t": "Ngoại Truyện 15",
+        "no": 15
+      }
     },
     {
       "title": "Chain Baby",
@@ -293,7 +326,6 @@
       "updated": "2026-05-30",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/343227/Thumbnail/book_detail_large.gif?7",
       "syn": "\"Bé con hỏi chị rằng chị yêu con nhiều đến nhường nào, có yêu nhiều bằng cả bầu trời hay không.\" \"Thế P'So đã trả lời con bé thế nào ạ?\" \"Universe.\" \"Và đối với em yêu, câu trả lời cũng…",
-      "pending": 0,
       "synFull": "\"Bé con hỏi chị rằng chị yêu con nhiều đến nhường nào, có yêu nhiều bằng cả bầu trời hay không.\" \"Thế P'So đã trả lời con bé thế nào ạ?\" \"Universe.\" \"Và đối với em yêu, câu trả lời cũng…",
       "genre": [
         "Lãng mạn",
@@ -303,7 +335,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-09"
+      "publishedAt": "2026-12-09",
+      "lastChapter": {
+        "t": "Chương 14: Pakhira Bé Nhỏ",
+        "no": 14
+      }
     },
     {
       "title": "Un-Trovert",
@@ -319,7 +355,6 @@
       "updated": "2026-05-30",
       "slide": "https://i.mydramalist.com/PxjY28_4f.jpg",
       "syn": "\"Chỗ này ngồi được không thế?\" Câu nói đầu tiên thốt ra từ miệng người mới đến khiến Jaokha chịu dứt mắt khỏi bức tranh đang vẽ dở trong cuốn sổ. Đôi mắt tròn xoe trong veo chăm chú nhìn…",
-      "pending": 0,
       "synFull": "\"Chỗ này ngồi được không thế?\" Câu nói đầu tiên thốt ra từ miệng người mới đến khiến Jaokha chịu dứt mắt khỏi bức tranh đang vẽ dở trong cuốn sổ. Đôi mắt tròn xoe trong veo chăm chú nhìn…",
       "genre": [
         "Lãng mạn",
@@ -330,7 +365,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Ngoại Truyện: Mở Lòng",
+        "no": 0
+      }
     },
     {
       "title": "My Only Sunshine",
@@ -346,7 +385,6 @@
       "updated": "2026-05-30",
       "slide": "https://i.mydramalist.com/l0p7eE_4f.jpg",
       "syn": "Tựa ánh dương rạng ngời, tỏa sáng rực rỡ trên bầu trời... Là ánh dương chói lọi và duy nhất ngự trị trong trái tim này...",
-      "pending": 0,
       "synFull": "Tựa ánh dương rạng ngời, tỏa sáng rực rỡ trên bầu trời... Là ánh dương chói lọi và duy nhất ngự trị trong trái tim này...",
       "genre": [
         "Lãng mạn",
@@ -357,7 +395,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Ngoại Truyện 2",
+        "no": 2
+      }
     },
     {
       "title": "Frozen Valentine",
@@ -373,7 +415,6 @@
       "updated": "2026-06-01",
       "slide": "https://i.mydramalist.com/yWr3pd_4f.jpg",
       "syn": "Ai mà ngờ được... rằng sẽ có một ngày tôi lại được hội ngộ đàn chị xinh đẹp, siêu ngầu mà bản thân đã thầm thương trộm nhớ từ thuở bé! Người đẹp ấy... từng luôn miệng chê bai tôi thật phiền…",
-      "pending": 0,
       "synFull": "Ai mà ngờ được... rằng sẽ có một ngày tôi lại được hội ngộ đàn chị xinh đẹp, siêu ngầu mà bản thân đã thầm thương trộm nhớ từ thuở bé! Người đẹp ấy... từng luôn miệng chê bai tôi thật phiền…",
       "genre": [
         "Đơn phương",
@@ -381,7 +422,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-09"
+      "publishedAt": "2026-12-09",
+      "lastChapter": {
+        "t": "Ngoại Truyện: Đơn Giản Mà Hạnh Phúc",
+        "no": 0
+      }
     },
     {
       "title": "In the Arms of Control",
@@ -397,7 +442,6 @@
       "updated": "2026-06-02",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/388955/Thumbnail/book_detail_large.gif?2",
       "syn": "Khi Aiyada, một nữ quản lý dự án Omega luôn che giấu những khao khát của mình dưới vỏ bọc của một chuyên gia sắc sảo, quyết định bước chân vào ‘The Veil’, câu lạc bộ bí mật dành cho những…",
-      "pending": 0,
       "synFull": "Khi Aiyada, một nữ quản lý dự án Omega luôn che giấu những khao khát của mình dưới vỏ bọc của một chuyên gia sắc sảo, quyết định bước chân vào ‘The Veil’, câu lạc bộ bí mật dành cho những…",
       "genre": [
         "Lãng mạn",
@@ -405,7 +449,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Ngoại Truyện 5: Kỷ Niệm Ngày Đánh Dấu",
+        "no": 5
+      }
     },
     {
       "title": "Buy My Boss",
@@ -430,7 +478,10 @@
       "pubStatus": "published",
       "visibility": "public",
       "publishedAt": "2026-09-24",
-      "pending": 0
+      "lastChapter": {
+        "t": "Ngoại Truyện",
+        "no": 0
+      }
     },
     {
       "title": "Người Chồng Xấu Xa Của Cô Vợ Béo",
@@ -446,7 +497,6 @@
       "updated": "2026-06-02",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/421471/Thumbnail/book_detail_large.gif?5",
       "syn": "Nakin bị mẹ ép cưới đứa con nuôi trong nhà mà bản thân cực kỳ chướng mắt đến mức đặt biệt danh cho cô nàng là 'Moo Wan'. Cô buông lời cay độc, nhẫn tâm, giở đủ trò tồi tệ với đối phương…",
-      "pending": 0,
       "synFull": "Nakin bị mẹ ép cưới đứa con nuôi trong nhà mà bản thân cực kỳ chướng mắt đến mức đặt biệt danh cho cô nàng là 'Moo Wan'. Cô buông lời cay độc, nhẫn tâm, giở đủ trò tồi tệ với đối phương…",
       "genre": [
         "Lãng mạn",
@@ -455,7 +505,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Chương 20: Chồng Yêu Vợ Béo",
+        "no": 20
+      }
     },
     {
       "title": "By Your Side",
@@ -471,7 +525,6 @@
       "updated": "2026-06-02",
       "slide": "https://pbs.twimg.com/media/HJGUeWVXEAEcref?format=jpg&name=large",
       "syn": "Vào ban ngày, Zhaojun chỉ là một nữ sinh viên đại học bình thường, nhưng khi màn đêm buông xuống, cô lại dấn thân vào một thế giới bí mật của những cuộc gặp gỡ đầy rủi ro và những khao khát…",
-      "pending": 0,
       "synFull": "Vào ban ngày, Zhaojun chỉ là một nữ sinh viên đại học bình thường, nhưng khi màn đêm buông xuống, cô lại dấn thân vào một thế giới bí mật của những cuộc gặp gỡ đầy rủi ro và những khao khát…",
       "genre": [
         "Lãng mạn",
@@ -479,7 +532,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-09"
+      "publishedAt": "2026-12-09",
+      "lastChapter": {
+        "t": "Ngoại Truyện 5: Thitikarnwong",
+        "no": 5
+      }
     },
     {
       "title": "Be my Sugar!",
@@ -495,7 +552,6 @@
       "updated": "2026-06-03",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/251141/Thumbnail/book_detail_large.gif?2",
       "syn": "Pipim không hiểu tại sao một người phụ nữ lại đột nhiên đưa ra một thỏa thuận điên rồ để đổi lấy việc giúp đỡ ba cô. Nhưng vì không còn sự lựa chọn nào khác, cô đành phải chấp nhận thỏa…",
-      "pending": 0,
       "synFull": "Pipim không hiểu tại sao một người phụ nữ lại đột nhiên đưa ra một thỏa thuận điên rồ để đổi lấy việc giúp đỡ ba cô. Nhưng vì không còn sự lựa chọn nào khác, cô đành phải chấp nhận thỏa…",
       "genre": [
         "Lãng mạn",
@@ -503,7 +559,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-09"
+      "publishedAt": "2026-12-09",
+      "lastChapter": {
+        "t": "Ngoại Truyện",
+        "no": 0
+      }
     },
     {
       "title": "Be my Sugar! (Special)",
@@ -519,7 +579,6 @@
       "updated": "2026-06-10",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/192037/Thumbnail/book_detail_large.gif?3",
       "syn": "Khun Phuying Tình yêu rồi sẽ luôn tìm thấy lối đi. Bớt đi chút đắng cay, thêm đong đầy mật ngọt. 📚 DANH SÁCH CHƯƠNG Lời Mở Đầu…",
-      "pending": 0,
       "synFull": "Khun Phuying Tình yêu rồi sẽ luôn tìm thấy lối đi. Bớt đi chút đắng cay, thêm đong đầy mật ngọt. 📚 DANH SÁCH CHƯƠNG Lời Mở Đầu…",
       "genre": [
         "Hài hước",
@@ -527,7 +586,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-09"
+      "publishedAt": "2026-12-09",
+      "lastChapter": {
+        "t": "Ngoại Truyện 6: Lời Nhắn Của Peeraya",
+        "no": 6
+      }
     },
     {
       "title": "Like A Palette",
@@ -543,7 +606,6 @@
       "updated": "2026-06-10",
       "slide": "https://i.mydramalist.com/73WA0r_4f.jpg",
       "syn": "Con gái mà cứ nhìn chằm chằm nhau thì còn có thể là chuyện gì được cơ chứ! Tôi là ‘Jane’, vừa mới bước chân vào đại học, ngỡ đâu sẽ bắt đầu một cuộc sống sinh viên năm nhất thật êm đềm và…",
-      "pending": 0,
       "synFull": "Con gái mà cứ nhìn chằm chằm nhau thì còn có thể là chuyện gì được cơ chứ! Tôi là ‘Jane’, vừa mới bước chân vào đại học, ngỡ đâu sẽ bắt đầu một cuộc sống sinh viên năm nhất thật êm đềm và…",
       "genre": [
         "Lãng mạn",
@@ -552,7 +614,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Ngoại Truyện 2: Ghen Một Xíu Thôi",
+        "no": 2
+      }
     },
     {
       "title": "Santy Nextdoor",
@@ -568,7 +634,6 @@
       "updated": "2026-06-11",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/411642/Thumbnail/book_detail_large.gif?2",
       "syn": "Đêm Giáng sinh, một người phụ nữ trong trang phục bà già Noel gợi cảm xuất hiện trước cửa nhà tôi lúc nửa đêm. Cô ấy đến để phát quà sao? Không hề! Cô ấy xuất hiện trong tình trạng say bí…",
-      "pending": 0,
       "synFull": "Đêm Giáng sinh, một người phụ nữ trong trang phục bà già Noel gợi cảm xuất hiện trước cửa nhà tôi lúc nửa đêm. Cô ấy đến để phát quà sao? Không hề! Cô ấy xuất hiện trong tình trạng say bí…",
       "genre": [
         "Lãng mạn",
@@ -576,7 +641,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Chương 16: Chúc Mừng Năm Mới",
+        "no": 16
+      }
     },
     {
       "title": "SNAKE² FISH²",
@@ -592,7 +661,6 @@
       "updated": "2026-07-09",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/238154/Thumbnail/book_detail_large.gif?5",
       "syn": "Mesa, cô bạn người Thái với vốn tiếng Anh vài chữ bẻ đôi, Summer, cô nàng ngoại quốc tóc vàng cũng chỉ bập bẹ được chút ít tiếng Thái. Mối quan hệ của cả hai dần nảy nở giữa những ngày hè…",
-      "pending": 0,
       "synFull": "Mesa, cô bạn người Thái với vốn tiếng Anh vài chữ bẻ đôi, Summer, cô nàng ngoại quốc tóc vàng cũng chỉ bập bẹ được chút ít tiếng Thái. Mối quan hệ của cả hai dần nảy nở giữa những ngày hè…",
       "genre": [
         "Lãng mạn",
@@ -601,7 +669,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Ngoại Truyện 4: Tương Lai Cả Hai Đã Cùng Mơ Về",
+        "no": 4
+      }
     },
     {
       "title": "Ghost house",
@@ -617,7 +689,6 @@
       "updated": "2026-06-11",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/249685/Thumbnail/book_detail_large.gif?18",
       "syn": "Chỉ vì ngoan cố phớt lờ lời cảnh báo của bà đồng rằng bản thân \"sẽ rước họa vào thân vì các thế lực tâm linh\", một cô nàng mạnh miệng như 'Apinya' rốt cuộc lại hốt ngay một cô vợ ma trong…",
-      "pending": 0,
       "synFull": "Chỉ vì ngoan cố phớt lờ lời cảnh báo của bà đồng rằng bản thân \"sẽ rước họa vào thân vì các thế lực tâm linh\", một cô nàng mạnh miệng như 'Apinya' rốt cuộc lại hốt ngay một cô vợ ma trong…",
       "genre": [
         "Lãng mạn",
@@ -627,7 +698,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-09"
+      "publishedAt": "2026-12-09",
+      "lastChapter": {
+        "t": "Ngoại Truyện",
+        "no": 0
+      }
     },
     {
       "title": "The Fire (4 Elements)",
@@ -643,7 +718,6 @@
       "updated": "2026-07-09",
       "slide": "https://pbs.twimg.com/media/HK1GnOYa4AAuUTj?format=jpg&name=large",
       "syn": "Một người là ngọn lửa. Một người là mồi lửa. Khi ở bên nhau, họ cùng nhau bùng cháy. Atchima Fai luôn xem cuộc đời như một chiến trường, đặc biệt là khi liên quan đến cô gái trầm tĩnh…",
-      "pending": 0,
       "synFull": "Một người là ngọn lửa. Một người là mồi lửa. Khi ở bên nhau, họ cùng nhau bùng cháy. Atchima Fai luôn xem cuộc đời như một chiến trường, đặc biệt là khi liên quan đến cô gái trầm tĩnh…",
       "genre": [
         "Lãng mạn",
@@ -654,7 +728,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Ngoại Truyện 5: Onrampha: Xinh Đẹp Tựa Thiên Thần",
+        "no": 5
+      }
     },
     {
       "title": "In Love Forever",
@@ -670,7 +748,6 @@
       "updated": "2026-05-29",
       "slide": "https://i.mydramalist.com/5vl7de_4f.jpg",
       "syn": "Hôn lễ ngập tràn trong tiếng cười, những nụ cười rạng rỡ và muôn lời chúc phúc vốn dĩ chỉ là khởi đầu của cuộc sống hôn nhân. Tương lai phía trước vẫn còn vô vàn chông gai đang chờ đợi cả…",
-      "pending": 0,
       "synFull": "Hôn lễ ngập tràn trong tiếng cười, những nụ cười rạng rỡ và muôn lời chúc phúc vốn dĩ chỉ là khởi đầu của cuộc sống hôn nhân. Tương lai phía trước vẫn còn vô vàn chông gai đang chờ đợi cả…",
       "genre": [
         "Lãng mạn",
@@ -679,7 +756,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Ngoại Truyện",
+        "no": 0
+      }
     },
     {
       "title": "The Hidden Blood",
@@ -695,7 +776,6 @@
       "updated": "2026-05-29",
       "slide": "https://i.mydramalist.com/nO88Vx_4f.jpg",
       "syn": "\"Trước kia đã không thể yêu, hiện tại cũng chẳng cho phép em được rung động, vậy rốt cuộc đến khi nào em mới được làm những điều mình khao khát đây?\" Ánh mắt của Sydney chùng xuống. Cô cảm…",
-      "pending": 0,
       "synFull": "\"Trước kia đã không thể yêu, hiện tại cũng chẳng cho phép em được rung động, vậy rốt cuộc đến khi nào em mới được làm những điều mình khao khát đây?\" Ánh mắt của Sydney chùng xuống. Cô cảm…",
       "genre": [
         "Lãng mạn",
@@ -706,7 +786,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Chương 33: Tình Yêu Của Máu",
+        "no": 33
+      }
     },
     {
       "title": "Bồ Ảo Là Thổ Thần (Linh Nghiệm Trong 7 Ngày)",
@@ -722,7 +806,6 @@
       "updated": "2026-05-29",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/426560/Thumbnail/book_detail_large.gif?2",
       "syn": "Chuyện gì sẽ xảy ra đây! Khi một cô nàng độc thân hệ tâm linh (bất đắc dĩ) đi cầu xin Thổ Thần ban người yêu xuống cho mình, nhưng Thổ Thần lại tự phái 'chính mình' đến làm người yêu hờ cho…",
-      "pending": 0,
       "synFull": "Chuyện gì sẽ xảy ra đây! Khi một cô nàng độc thân hệ tâm linh (bất đắc dĩ) đi cầu xin Thổ Thần ban người yêu xuống cho mình, nhưng Thổ Thần lại tự phái 'chính mình' đến làm người yêu hờ cho…",
       "genre": [
         "Lãng mạn",
@@ -731,7 +814,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-09"
+      "publishedAt": "2026-12-09",
+      "lastChapter": {
+        "t": "Chương 13: Khi Hai Đường Thẳng Song Song Giao Nhau... Nơi Thực Tại",
+        "no": 13
+      }
     },
     {
       "title": "Tỉnh Dậy Hốt Luôn Thổ Thần Làm Vợ",
@@ -747,7 +834,6 @@
       "updated": "2026-06-11",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/427040/Thumbnail/book_detail_large.gif?5",
       "syn": "Bởi vì Kulamas say khướt, Lalita đành phải hóa phép thành người, xốc nách đưa cô nàng về phòng nhằm cho nghỉ ngơi. Thế nhưng chuyện lại thành ra nàng bị cô nàng tóc đỏ đang rạo rực khao…",
-      "pending": 0,
       "synFull": "Bởi vì Kulamas say khướt, Lalita đành phải hóa phép thành người, xốc nách đưa cô nàng về phòng nhằm cho nghỉ ngơi. Thế nhưng chuyện lại thành ra nàng bị cô nàng tóc đỏ đang rạo rực khao…",
       "genre": [
         "Lãng mạn",
@@ -756,7 +842,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Chương 11",
+        "no": 11
+      }
     },
     {
       "title": "Thổ Thần Ơi, Con Khấn Nhầm Rồi!",
@@ -772,7 +862,6 @@
       "updated": "2026-06-11",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/426180/Thumbnail/book_detail_large.gif?2",
       "syn": "Thoát ế rồi nhưng lại lỡ có người yêu là Thổ Thần! Sự xui xẻo đúng là nguyên nhân rành rành không thể chối cãi! ‘Rinda’, một nữ nhân viên kế toán đen đủi bỗng dưng làm mất sạch file công…",
-      "pending": 0,
       "synFull": "Thoát ế rồi nhưng lại lỡ có người yêu là Thổ Thần! Sự xui xẻo đúng là nguyên nhân rành rành không thể chối cãi! ‘Rinda’, một nữ nhân viên kế toán đen đủi bỗng dưng làm mất sạch file công…",
       "genre": [
         "Lãng mạn",
@@ -781,7 +870,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Chương 13: Valentine",
+        "no": 13
+      }
     },
     {
       "title": "Hidden Heart",
@@ -797,7 +890,6 @@
       "updated": "2026-05-29",
       "slide": "https://i.mydramalist.com/3odRdm_4f.jpg",
       "syn": "Nếu đúng người, đúng thời điểm, tình yêu ắt hẳn sẽ trọn vẹn. Nhưng nếu đúng người mà sai thời điểm, tình yêu ấy có lẽ chỉ còn là... một mối tình ẩn giấu trong tim.",
-      "pending": 0,
       "synFull": "Nếu đúng người, đúng thời điểm, tình yêu ắt hẳn sẽ trọn vẹn. Nhưng nếu đúng người mà sai thời điểm, tình yêu ấy có lẽ chỉ còn là... một mối tình ẩn giấu trong tim.",
       "genre": [
         "Lãng mạn",
@@ -805,7 +897,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-09"
+      "publishedAt": "2026-12-09",
+      "lastChapter": {
+        "t": "Ngoại Truyện 2",
+        "no": 2
+      }
     },
     {
       "title": "Like A Puzzle",
@@ -821,7 +917,6 @@
       "updated": "2026-05-29",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/252861/Thumbnail/book_detail_large.gif?5",
       "syn": "‘P'June’ - người chị khóa trên xinh đẹp, vóc dáng nhỏ nhắn, nụ cười ngọt ngào, phong thái dịu dàng và tính cách vô cùng tốt bụng. Chị ấy chính là người mà tôi đã thầm thương trộm nhớ suốt…",
-      "pending": 0,
       "synFull": "‘P'June’ - người chị khóa trên xinh đẹp, vóc dáng nhỏ nhắn, nụ cười ngọt ngào, phong thái dịu dàng và tính cách vô cùng tốt bụng. Chị ấy chính là người mà tôi đã thầm thương trộm nhớ suốt…",
       "genre": [
         "Lãng mạn",
@@ -829,7 +924,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Ngoại Truyện: Một Khía Cạnh Khác Của June",
+        "no": 0
+      }
     },
     {
       "title": "Like A Pillow",
@@ -845,7 +944,6 @@
       "updated": "2026-05-29",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/282089/Thumbnail/book_detail_large.gif?2",
       "syn": "Vốn là một đứa chuyên đi la cà học nhạc ở bar, pub đến tận khuya lơ khuya lắc. Thế nhưng một ngày nọ, tôi, Wai, cuối cùng cũng bị tóm cổ khi đang lén trèo tường vào ký túc xá lúc bốn giờ…",
-      "pending": 0,
       "synFull": "Vốn là một đứa chuyên đi la cà học nhạc ở bar, pub đến tận khuya lơ khuya lắc. Thế nhưng một ngày nọ, tôi, Wai, cuối cùng cũng bị tóm cổ khi đang lén trèo tường vào ký túc xá lúc bốn giờ…",
       "genre": [
         "Lãng mạn",
@@ -854,7 +952,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Ngoại Truyện 2: 7 Ngày Của Wai",
+        "no": 2
+      }
     },
     {
       "title": "VILLAIN STAR",
@@ -870,7 +972,6 @@
       "updated": "2026-06-23",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/224374/Thumbnail/book_detail_large.gif?14",
       "syn": "Keow là nữ diễn viên phản diện mà khán giả nào cũng thích ghét cay ghét đắng. Còn Jao-oei lại là con cưng của ánh đèn sân khấu, một ngôi sao đang lên rực rỡ và tỏa sáng chẳng thể với tới…",
-      "pending": 0,
       "synFull": "Keow là nữ diễn viên phản diện mà khán giả nào cũng thích ghét cay ghét đắng. Còn Jao-oei lại là con cưng của ánh đèn sân khấu, một ngôi sao đang lên rực rỡ và tỏa sáng chẳng thể với tới…",
       "genre": [
         "Lãng mạn",
@@ -880,7 +981,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Ngoại Truyện 13: 4030",
+        "no": 13
+      }
     },
     {
       "title": "Ngọt Ngào Là Mây Bay, Đắng Cay Mới Là Tình",
@@ -896,7 +1001,6 @@
       "updated": "2026-05-29",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/392792/Thumbnail/book_detail_large.gif?2",
       "syn": "Sau khi chị cô Tiểu thư Si kết hôn với người đồng giới, Tiểu thư Song nghiễm nhiên trở thành niềm hy vọng duy nhất của bố mẹ với mong mỏi sớm có cháu ẵm bồng...",
-      "pending": 0,
       "synFull": "Sau khi chị cô Tiểu thư Si kết hôn với người đồng giới, Tiểu thư Song nghiễm nhiên trở thành niềm hy vọng duy nhất của bố mẹ với mong mỏi sớm có cháu ẵm bồng...",
       "genre": [
         "Lãng mạn",
@@ -906,7 +1010,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Chương 23",
+        "no": 23
+      }
     },
     {
       "title": "BUILT IN LOVE",
@@ -922,7 +1030,6 @@
       "updated": "2026-05-29",
       "slide": "https://i.mydramalist.com/PxmZZz_4f.jpg",
       "syn": "Tantiya, một kiến trúc sư tài ba, định mệnh xui khiến cô đụng độ oan gia trong công việc là Renita, một bậc thầy phong thủy \"bàn tay vàng\" chuyên tư vấn nhà cửa giúp gia chủ ăn nên làm ra…",
-      "pending": 0,
       "synFull": "Tantiya, một kiến trúc sư tài ba, định mệnh xui khiến cô đụng độ oan gia trong công việc là Renita, một bậc thầy phong thủy \"bàn tay vàng\" chuyên tư vấn nhà cửa giúp gia chủ ăn nên làm ra…",
       "genre": [
         "Lãng mạn",
@@ -932,7 +1039,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-09"
+      "publishedAt": "2026-12-09",
+      "lastChapter": {
+        "t": "Ngoại Truyện 5: Trong Đèn Thắp Ánh Lửa, Trong Tim Thắp Tình Ta",
+        "no": 5
+      }
     },
     {
       "title": "Dạ Xoa Khuất Phục Nhân Ngư",
@@ -948,7 +1059,6 @@
       "updated": "2026-07-09",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/301955/Thumbnail/book_detail_large.gif?8",
       "syn": "Theo như những gì truyền thuyết kể lại thì vị hoàng tử trẻ tuổi tuấn tú đã bị một nữ dạ xoa bắt cóc về chung sống. Thế nhưng có ai mà ngờ được sự thật đó vốn dĩ chỉ là kế hoạch do ác nữ như…",
-      "pending": 0,
       "synFull": "Theo như những gì truyền thuyết kể lại thì vị hoàng tử trẻ tuổi tuấn tú đã bị một nữ dạ xoa bắt cóc về chung sống. Thế nhưng có ai mà ngờ được sự thật đó vốn dĩ chỉ là kế hoạch do ác nữ như…",
       "genre": [
         "Lãng mạn",
@@ -957,7 +1067,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-09"
+      "publishedAt": "2026-12-09",
+      "lastChapter": {
+        "t": "Ngoại Truyện 11",
+        "no": 11
+      }
     },
     {
       "title": "Enemies With Benefits",
@@ -973,7 +1087,6 @@
       "updated": "2026-05-29",
       "slide": "https://m.media-amazon.com/images/M/MV5BNjkxNjk5MmItZjFjNS00Njk0LWI4YTAtZDQxZmQ4MTdkZTU0XkEyXkFqcGc@._V1_FMjpg_UX1000_.jpg",
       "syn": "Từ hai kẻ vốn chẳng ưa gì nhau, thế nhưng một sự cố ngoài ý muốn đã vô tình hai chúng tôi vướng vào một mối quan hệ sâu sắc khó phai. Một thỏa thuận bí mật giữa đôi bên cũng từ đó mà ra…",
-      "pending": 0,
       "synFull": "Từ hai kẻ vốn chẳng ưa gì nhau, thế nhưng một sự cố ngoài ý muốn đã vô tình hai chúng tôi vướng vào một mối quan hệ sâu sắc khó phai. Một thỏa thuận bí mật giữa đôi bên cũng từ đó mà ra…",
       "genre": [
         "Lãng mạn",
@@ -982,7 +1095,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-09"
+      "publishedAt": "2026-12-09",
+      "lastChapter": {
+        "t": "Ngoại Truyện 25: Ngày Làm Việc",
+        "no": 25
+      }
     },
     {
       "title": "Vượt Khỏi Đường Chân Trời - endless blue beyond",
@@ -998,7 +1115,6 @@
       "updated": "2026-09-05",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/425190/Thumbnail/book_detail_large.gif?2",
       "syn": "Một câu chuyện tình yêu đầy rẫy những cách biệt về giai cấp và chất chứa vô vàn bí mật... Khi ‘Xiao Ying’, con gái của trưởng tộc họ Lâm, trở thành gia sư dạy chữ cho ‘Pimpilai’, ái nữ của…",
-      "pending": 0,
       "synFull": "Một câu chuyện tình yêu đầy rẫy những cách biệt về giai cấp và chất chứa vô vàn bí mật... Khi ‘Xiao Ying’, con gái của trưởng tộc họ Lâm, trở thành gia sư dạy chữ cho ‘Pimpilai’, ái nữ của…",
       "genre": [
         "Lãng mạn",
@@ -1008,7 +1124,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Ngoại Truyện",
+        "no": 0
+      }
     },
     {
       "title": "My mermaid: Ôm Trọn Tiểu Nhân Ngư",
@@ -1049,7 +1169,6 @@
       "updated": "2026-08-14",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/285997/Thumbnail/book_detail_large.gif?14",
       "syn": "Chanchay, một người phụ nữ 51 tuổi với trái tim cô độc, đã quyết định nghỉ hưu sớm. Hiện tại, cô đang trong giai đoạn tìm kiếm bí quyết làm thế nào để sống một mình thật hạnh phúc sau khi…",
-      "pending": 0,
       "synFull": "Chanchay, một người phụ nữ 51 tuổi với trái tim cô độc, đã quyết định nghỉ hưu sớm. Hiện tại, cô đang trong giai đoạn tìm kiếm bí quyết làm thế nào để sống một mình thật hạnh phúc sau khi…",
       "genre": [
         "Lãng mạn",
@@ -1057,7 +1176,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-09"
+      "publishedAt": "2026-12-09",
+      "lastChapter": {
+        "t": "Ngoại Truyện 2",
+        "no": 2
+      }
     },
     {
       "title": "Busaba Lạc Lối Giữa Đêm Trăng",
@@ -1218,7 +1341,10 @@
       "pubStatus": "published",
       "visibility": "public",
       "publishedAt": "2026-09-23",
-      "pending": 0
+      "lastChapter": {
+        "t": "Ngoại Truyện 2: Nếu Ăn Bánh Kem Trên Người Chị, Em Còn Sợ Béo Nữa Không?",
+        "no": 2
+      }
     },
     {
       "title": "Dưới Bóng Tình Thủy Chung",
@@ -1259,7 +1385,6 @@
       "updated": "2026-07-28",
       "slide": "https://cdn-local.mebmarket.com/meb/server1/429499/Thumbnail/book_detail_large.gif?2",
       "syn": "\"Nhưng Bam thích P'Grace mà...\" Cô nức nở thốt lên bằng chất giọng nghẹn ngào, cổ họng đắng ngắt đến mức khó lòng nuốt trôi. \"Nhưng chị không thích Bam và chị cũng không hề thích... phụ…",
-      "pending": 0,
       "synFull": "\"Nhưng Bam thích P'Grace mà...\" Cô nức nở thốt lên bằng chất giọng nghẹn ngào, cổ họng đắng ngắt đến mức khó lòng nuốt trôi. \"Nhưng chị không thích Bam và chị cũng không hề thích... phụ…",
       "genre": [
         "Lãng mạn",
@@ -1267,7 +1392,11 @@
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-10"
+      "publishedAt": "2026-12-10",
+      "lastChapter": {
+        "t": "Chương 6: Chủ Động",
+        "no": 6
+      }
     },
     {
       "title": "My Sassy Bodyguard",
@@ -1308,14 +1437,17 @@
       "updated": "2026-08-04",
       "slide": "https://pbs.twimg.com/media/HGqse-2aAAAMM9w?format=jpg&name=4096x4096",
       "syn": "Bỗng nhiên, Ingdao, cô tiểu thư xinh đẹp và ngọt ngào, lại có một trận cãi vã vô cùng gay gắt với gia đình đến mức cô quyết định bỏ nhà ra đi. Vì sao á? Lý do chắc chắn không ai ngờ tới…",
-      "pending": 0,
       "synFull": "Bỗng nhiên, Ingdao, cô tiểu thư xinh đẹp và ngọt ngào, lại có một trận cãi vã vô cùng gay gắt với gia đình đến mức cô quyết định bỏ nhà ra đi. Vì sao á? Lý do chắc chắn không ai ngờ tới…",
       "genre": [
         "Lãng mạn"
       ],
       "pubStatus": "published",
       "visibility": "public",
-      "publishedAt": "2026-12-09"
+      "publishedAt": "2026-12-09",
+      "lastChapter": {
+        "t": "Ngoại Truyện 8: Earth Bị Ốm",
+        "no": 8
+      }
     },
     {
       "title": "Third Person",
@@ -1337,11 +1469,14 @@
       "pubStatus": "published",
       "visibility": "public",
       "publishedAt": "2026-09-29",
-      "pending": 0,
       "genre": [
         "Lãng mạn",
         "Kịch tính"
-      ]
+      ],
+      "lastChapter": {
+        "t": "Khóc Trong Mơ",
+        "no": 0
+      }
     },
     {
       "title": "Did You Know",
@@ -1395,13 +1530,16 @@
       "pubStatus": "published",
       "visibility": "public",
       "publishedAt": "2026-09-25",
-      "pending": 0,
       "genre": [
         "Lãng mạn",
         "Kịch tính",
         "Tình bạn",
         "Tình chị em"
-      ]
+      ],
+      "lastChapter": {
+        "t": "Lời Kết",
+        "no": 0
+      }
     },
     {
       "title": "Love Above The Clouds: Bẫy Tình Trên Mây",
@@ -1624,12 +1762,15 @@
       "visibility": "public",
       "publishedAt": "2026-09-23",
       "lock": 1,
-      "pending": 0,
       "genre": [
         "Lãng mạn",
         "Kịch tính",
         "Hài hước"
-      ]
+      ],
+      "lastChapter": {
+        "t": "Ngoại Truyện 24: Chương Cuối",
+        "no": 24
+      }
     },
     {
       "title": "Juliet & Juliet",
@@ -1657,7 +1798,10 @@
       "visibility": "public",
       "publishedAt": "2026-09-24",
       "chapters": 31,
-      "pending": 0
+      "lastChapter": {
+        "t": "Chương 30: Chiếc Nhẫn",
+        "no": 30
+      }
     },
     {
       "title": "Người Chồng Lạnh Lùng Của Cô Vợ Béo",
@@ -1678,13 +1822,16 @@
       "visibility": "public",
       "publishedAt": "2026-09-30",
       "chapters": 24,
-      "pending": 0,
       "genre": [
         "Lãng mạn",
         "Kịch tính",
         "Gia đình",
         "Futa"
-      ]
+      ],
+      "lastChapter": {
+        "t": "Ngoại Truyện 4: Không Còn Là Kẻ Lạnh Lùng Nữa",
+        "no": 4
+      }
     },
     {
       "title": "Nakira Là Một Kẻ Nhẫn Tâm",
@@ -1773,13 +1920,16 @@
         "Freen x Becky",
         "Namneung x Noey"
       ],
-      "pending": 0,
       "genre": [
         "Lãng mạn",
         "Hài hước",
         "Tình chị em",
         "Gia đình"
-      ]
+      ],
+      "lastChapter": {
+        "t": "Chương 8: Ngày Chúng Ta Trở Thành Một Đại Gia Đình",
+        "no": 8
+      }
     },
     {
       "title": "My Sugar Lady",
