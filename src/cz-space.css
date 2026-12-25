@@ -569,7 +569,10 @@
 .shelf-check.on { background: var(--acc); border-color: var(--acc); transform: scale(1.06); }
 .shelf-check .i-s { opacity: 0; transform: scale(.5); transition: opacity var(--t-fast) var(--ease), transform var(--t-fast) var(--ease); }
 .shelf-check.on .i-s { opacity: 1; transform: scale(1); }
-.shelf-batchbar { position: fixed; left: 50%; bottom: 22px; z-index: 35; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 8px 12px 8px 16px; border: 1px solid color-mix(in srgb, var(--acc) 40%, var(--bd)); border-radius: 13px; background: color-mix(in srgb, var(--surf2) 96%, transparent); box-shadow: 0 18px 44px rgba(0, 0, 0, .6); opacity: 0; transform: translate(-50%, 16px); pointer-events: none; transition: transform var(--t) var(--ease), opacity var(--t-fast) var(--ease); }
+/* 25/12 (CI browser 360px): hàng nút nowrap rộng ~383px > max-width nên nút
+   "Xong" tràn khỏi mép phải màn hẹp (dù bar ẩn bằng opacity vẫn được layout).
+   Cho phép xuống hàng — màn rộng không đổi vì nội dung vốn vừa một dòng. */
+.shelf-batchbar { position: fixed; left: 50%; bottom: 22px; z-index: 35; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 10px; max-width: calc(100vw - 24px); padding: 8px 12px 8px 16px; border: 1px solid color-mix(in srgb, var(--acc) 40%, var(--bd)); border-radius: 13px; background: color-mix(in srgb, var(--surf2) 96%, transparent); box-shadow: 0 18px 44px rgba(0, 0, 0, .6); opacity: 0; transform: translate(-50%, 16px); pointer-events: none; transition: transform var(--t) var(--ease), opacity var(--t-fast) var(--ease); }
 .shelf-batchbar.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 .shelf-batchbar b { color: var(--txt); font-size: 12px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .shelf-danger { color: var(--bad); }
