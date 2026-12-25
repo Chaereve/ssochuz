@@ -2028,15 +2028,17 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
      worker/wrangler.toml: SUPABASE_URL đặt tay trên dashboard bị XOÁ ⇒ Worker
      mất chỗ đọc overflow ⇒ cả 63 bộ (KV chỉ còn stub) không đọc được, trong khi
      /api/health vẫn báo version mới. Bài này khoá 4 hành vi:
-       (a) wrangler.toml PHẢI có SUPABASE_URL trong [vars] — không để tái diễn
+       (a) 25/12/2026 ĐẢO CHIỀU: Supabase nghỉ hưu (84/84 bộ về KV), wrangler.toml
+           KHÔNG được còn SUPABASE_URL trong [vars] — vì overflow.js tự bật lại
+           đường Supabase khi URL + secret cùng có mặt (t_deploy_config cũng khoá)
        (b) thiếu biến mà /admin đã lưu Project URL → ĐỌC TRUYỆN vẫn chạy (cứu hộ)
        (c) thiếu hẳn → 502 nêu TÊN biến thiếu, không còn "(overflow?)" mù mờ
        (d) "chưa có bộ" vẫn 404, và admin KHÔNG ghi đè được bộ đang unreadable */
   {
     const wr = fs.readFileSync(path.join(ROOT, 'worker', 'wrangler.toml'), 'utf8');
     const varsBlock = (wr.split(/^\[vars\]\s*$/m)[1] || '').split(/^\[/m)[0];
-    ck('mất biến/wrangler.toml [vars] có SUPABASE_URL', /^SUPABASE_URL\s*=\s*"https:\/\/[a-z0-9][a-z0-9-]*\.supabase\.(co|in|net)"\s*$/m.test(varsBlock),
-      varsBlock.slice(0, 140).replace(/\s+/g, ' '), 'SUPABASE_URL = "https://<ref>.supabase.co"');
+    ck('mất biến/wrangler.toml [vars] SẠCH SUPABASE_URL (đã nghỉ hưu 25/12/2026)', !/^\s*SUPABASE_URL\s*=/m.test(varsBlock),
+      varsBlock.slice(0, 140).replace(/\s+/g, ' '), 'không còn dòng SUPABASE_URL =');
 
     /* PostgREST giả giữ bản ĐẦY ĐỦ của 2 bộ — KV chỉ còn stub, y như thật */
     const fullBook = (slug, title) => JSON.stringify({
