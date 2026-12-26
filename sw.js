@@ -183,7 +183,11 @@
    loadAccount lần hai rơi vào early-return không xoá status; boot() cz-auth
    thêm nhánh bắt lỗi để chuỗi Firebase hỏng vẫn chốt phiên ngay.
    ?v: cz-auth/cz-space vip1→vip2; a103→a104. */
-var CZ_SW_VER = '20261226a104';
+/* 26/12/2026 (đợt 2): khu Quản trị Hội viên full-width (danh bạ + thanh cấp
+   gói nêu rõ người nhận, hạn mới dự kiến) + link hồ sơ ngắn ?id=<12 hex>.
+   ?v: cz-space.js vip2→vip3, cz-space.css vip1→vip3, member-admin-ui vip3;
+   a104→a105. */
+var CZ_SW_VER = '20261226a105';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -209,7 +213,7 @@ var PRECACHE = [
   '/the-loai/',
   '/my-space',
   '/profile',
-  '/cz-space.js?v=20261226vip2',
+  '/cz-space.js?v=20261226vip3',
   '/assets/brand/momo-logo.webp',
   '/cz.css?v=20261224r4',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm

@@ -67,6 +67,38 @@ const pubCarol = await call('/api/profiles/' + (await profileId('carol')));
 assert.equal(pubCarol.data.profile.name, 'Carol');
 assert.equal(pubCarol.data.profile.badgeVisible, false, 'Hồ sơ công khai nhận tùy chọn hiển thị huy hiệu');
 
+/* ---- 26/12/2026: LINK HỒ SƠ NGẮN (bí danh pid:* trong KV) --------------
+   profileId 64 hex quá xấu để chia sẻ. Chính chủ mở /api/me/space thì Worker
+   cấp bí danh 12 hex (tiền tố của chính hash) + ghi KV pid:<ngắn>→<đầy đủ>;
+   /api/profiles/<ngắn> tra bí danh rồi phục vụ như link dài. Khoá hợp đồng:
+     · shortId = id.slice(0,12), có trong phản hồi owner;
+     · GET /api/profiles/<ngắn> trả đúng hồ sơ như link 64 hex;
+     · bí danh LẠ (chưa ai cấp) → 404, KHÔNG rơi vào DO idFromName(ngắn);
+     · trùng tiền tố (giả lập) → người sau nhận bí danh dài hơn (16 hex);
+     · link 64 hex cũ vẫn chạy nguyên trạng. */
+r = await call('/api/me/space', 'GET', null, 'alice');
+const aliceShort = r.data.shortId;
+assert.equal(aliceShort, id.slice(0, 12), 'shortId là 12 hex đầu của profileId');
+assert.equal(kv.get('pid:' + aliceShort), id, 'bí danh được ghi vào KV pid:*');
+r = await call('/api/profiles/' + aliceShort);
+assert.equal(r.res.status, 200);
+assert.equal(r.data.profile.name, 'Alice', 'link ngắn mở đúng hồ sơ');
+assert.match(r.res.headers.get('cache-control'), /no-store/);
+r = await call('/api/profiles/' + id);
+assert.equal(r.res.status, 200, 'link 64 hex cũ vẫn chạy');
+r = await call('/api/profiles/' + 'd'.repeat(12));
+assert.equal(r.res.status, 404, 'bí danh chưa cấp phải 404 — không được tạo DO theo tên ngắn');
+/* trùng tiền tố: chiếm chỗ 12 hex của bob trước, bob phải nhận 16 hex */
+const bobFull = await profileId('bob');
+kv.set('pid:' + bobFull.slice(0, 12), 'f'.repeat(64));
+r = await call('/api/me/space', 'GET', null, 'bob');
+assert.equal(r.data.shortId, bobFull.slice(0, 16), 'trùng tiền tố 12 → nhận bí danh 16 hex');
+r = await call('/api/profiles/' + bobFull.slice(0, 16));
+assert.equal(r.res.status, 200, 'bí danh 16 hex mở được hồ sơ');
+/* gọi lại lần nữa: bí danh ổn định, không ghi đè */
+r = await call('/api/me/space', 'GET', null, 'alice');
+assert.equal(r.data.shortId, aliceShort, 'bí danh ổn định giữa các lần mở');
+
 // Rating ownership and withdrawal through the real worker.
 r=await call('/api/rate','POST',{slug:'third-person',rating:5,vid:'alice-device'},'alice');assert.equal(r.data.ratingCount,1);
 r=await call('/api/rate/me','POST',{slug:'third-person',vid:'alice-device'},'alice');assert.equal(r.data.rating,5);
@@ -74,4 +106,4 @@ r=await call('/api/rate/me','POST',{slug:'third-person',vid:'alice-device'},'bob
 r=await call('/api/rate','POST',{slug:'third-person',rating:0,vid:'bob-device'},'bob');assert.equal(r.data.ratingCount,1,'Bob cannot withdraw Alice rating');
 r=await call('/api/rate','POST',{slug:'third-person',rating:0,vid:'alice-device'},'alice');assert.equal(r.data.ratingCount,0);assert.equal(r.data.ratingAvg,0);
 r=await call('/api/rate/me','POST',{slug:'third-person',vid:'alice-device'},'alice');assert.equal(r.data.rating,0);
-console.log('Member Spaces (1.9.9: gieo danh tính tài khoản, ảnh https, cờ avatarOff): real Worker auth, cross-user isolation, private/public switching, no-store, version conflicts, avatar validation, delete, fail-closed and own-rating withdrawal passed');
+console.log('Member Spaces (1.9.9 + link hồ sơ ngắn pid:*): real Worker auth, cross-user isolation, private/public switching, no-store, version conflicts, avatar validation, delete, fail-closed and own-rating withdrawal passed');

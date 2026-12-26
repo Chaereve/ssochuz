@@ -165,6 +165,9 @@
   }
   function emblem(size) { return sealVip(size); }
   function memberDate(ms) { try { return new Date(Number(ms)).toLocaleDateString('vi-VN'); } catch (e) { return ''; } }
+  /* 26/12/2026: Worker cấp bí danh 12 hex (shortId) cho link hồ sơ — gọn để
+     chia sẻ; thiếu bí danh (Worker cũ/KV lỗi) thì rơi về id đầy đủ như trước. */
+  function profilePath() { return '/profile?id=' + ((space && (space.shortId || space.id)) || ''); }
   function memberVnd(n) { return Number(n || 0).toLocaleString('vi-VN') + 'đ'; }
   function memberToken() { return (window.CZ_AUTH && CZ_AUTH.token && CZ_AUTH.token()) || ''; }
   /* Hiện/ẩn huy hiệu lấy từ hồ sơ máy chủ; chưa có hồ sơ thì mặc định BẬT. */
@@ -369,14 +372,14 @@
   function memberAdminCard() {
     if (!user() || !user().admin) return '';
     return '<section class="space-panel space-member-side-card space-member-admin" data-admin-slot>' +
-      '<div class="space-member-side-head"><b>Cấp Hội viên thủ công</b><span class="space-admin-chip">Admin</span></div>' +
+      '<div class="space-member-side-head"><b>Quản trị Hội viên</b><span class="space-admin-chip">Admin</span></div>' +
       '<div class="space-admin-body"><p class="sm muted">Đang tải khu Admin…</p></div></section>';
   }
   function loadAdminUi(slot) {
     var go = function (m) { try { m.mount(slot, { api: CZ.API, token: memberToken, date: memberDate }); } catch (e) { if (window.console) console.warn(e); } };
     /* window.CZ_MEMBER_ADMIN: móc cho jsdom (không chạy được import()) — xem tests/t_member_admin_ui.js */
     if (window.CZ_MEMBER_ADMIN) return go(window.CZ_MEMBER_ADMIN);
-    import('/member-admin-ui.js?v=20261226vip1').then(go).catch(function () {
+    import('/member-admin-ui.js?v=20261226vip3').then(go).catch(function () {
       var b = slot.querySelector('.space-admin-body');
       if (b) b.innerHTML = '<p class="sm muted">Không tải được khu Admin — tải lại trang rồi thử lại.</p>';
     });
@@ -405,7 +408,10 @@
     /* lịch sử đơn nạp lười: chỉ gọi khi tab đã có người dùng và trạng thái đã rõ */
     if (memberOrdersState === 'idle' && member.known && !member.failed) loadOrders();
     view.innerHTML = '<div class="space-member-main">' + memberLeftCard() + '</div>' +
-      '<div class="space-member-aside">' + memberBadgeCard() + memberOrdersCard() + memberAdminCard() + '</div>';
+      '<div class="space-member-aside">' + memberBadgeCard() + memberOrdersCard() + '</div>' +
+      /* 26/12/2026: khu Admin rời cột phụ chật chội — thành khối toàn chiều
+         ngang dưới cùng tab Hội viên (grid-column 1/-1, xem cz-space.css). */
+      memberAdminCard();
     view.querySelectorAll('[data-plan-months]').forEach(function (b) {
       b.onclick = function () { memberMonths = Number(b.dataset.planMonths) || 3; paintMembership(); };
     });
@@ -896,7 +902,7 @@
     host.innerHTML =
       '<div class="profile-preview-head"><span class="profile-preview-ring' + (showVip ? ' is-vip' : '') + '"><span class="space-avatar profile-preview-ava">' + portrait({ avatar: avatar, name: name }) + '</span></span>' +
       '<div class="profile-preview-id"><span class="profile-preview-nameline"><b>' + esc(name) + '</b>' + (showVip ? memberPillHtml() : '') + '</span>' +
-      '<small class="profile-preview-handle">' + esc(location.host + '/profile?id=' + (space.id || '')) + '</small></div></div>' +
+      '<small class="profile-preview-handle">' + esc(location.host + profilePath()) + '</small></div></div>' +
       (bio ? '<p class="profile-preview-bio">' + esc(bio) + '</p>' : '<p class="profile-preview-bio is-empty">Chưa có mô tả — vài dòng về gu đọc của bạn sẽ hiện ở đây.</p>') +
       '<div class="profile-preview-shelves"><div class="profile-preview-shelves-head"><span class="profile-preview-sub">Tủ truyện công khai</span><small>' + CZ.num(pubShelves.length) + ' tủ</small></div>' +
       (pubShelves.length
@@ -927,7 +933,7 @@
     profileBase = profileSnapshot();   /* mốc so sánh "chưa lưu" = bản vừa đổ vào form */
     paintAvatar(); counts(); profileSyncDirty();
     var slugLine = $('#profileSlugLine');
-    if (slugLine) { slugLine.hidden = false; $('#profileSlug').textContent = location.host + '/profile?id=' + space.id; }
+    if (slugLine) { slugLine.hidden = false; $('#profileSlug').textContent = location.host + profilePath(); }
     paintProfilePrivacy();
     setMessage($('#profileMessage'), '');
   }
@@ -1232,7 +1238,7 @@
   }
   async function publicPage() {
     var id = new URLSearchParams(location.search).get('id');
-    if (!/^[a-f0-9]{64}$/.test(id || '')) { statusBlock('err', 'Đường dẫn hồ sơ không hợp lệ.'); $('#publicShelves').innerHTML = ''; return; }
+    if (!/^[a-f0-9]{12,64}$/.test(id || '')) { statusBlock('err', 'Đường dẫn hồ sơ không hợp lệ.'); $('#publicShelves').innerHTML = ''; return; }
     statusBlock('load', 'Đang mở hồ sơ…');
     try {
       var data = await request('/api/profiles/' + id);
@@ -1587,7 +1593,7 @@
         return;
       }
       if (e.target.closest('[data-share-shelf]')) {
-        var url = location.origin + '/profile?id=' + space.id;
+        var url = location.origin + profilePath();
         if (CZ.copy && CZ.copy(url)) CZ.toast('Đã sao chép liên kết hồ sơ có tủ này', 'ok');
         else if (CZ.toast) CZ.toast(url, '');
         return;
