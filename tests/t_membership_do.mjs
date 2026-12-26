@@ -10,4 +10,14 @@ const first=r.data.until;r=await call('/settle','POST',{id:ref,txid:'bank-tx-1'}
 const before=(await call('/vip?uid='+uid)).data.until;
 const id2=crypto.randomUUID();await call('/order','POST',{id:id2,ref:'SSOABCDEF',uid,amount:10000});r=await call('/settle','POST',{id:id2,manual:true});if(!r.data.ok||r.data.until!==before+30*86400000)fail.push('cumulative extension');
 const bad=await call('/settle','POST',{id:'missing-ref',txid:'x'});if(!bad.data.error)fail.push('reject unknown order');
-console.log(JSON.stringify({errors:fail,checks:['three package amounts','short reference format','idempotent transaction settlement','manual cumulative grant','reject unknown order']}));sql.close();if(fail.length)process.exit(1);
+/* 26/12/2026 — /adjust: đặt ĐÚNG mốc hết hạn (lùi hợp lệ — sửa cấp nhầm), thu hồi = until<=now */
+const exact=Date.now()+5*86400000;
+r=await call('/adjust','POST',{uid,until:exact});if(!r.data.ok||r.data.until!==exact||!r.data.active)fail.push('adjust set exact until');
+if((await call('/vip?uid='+uid)).data.until!==exact)fail.push('adjust persisted');
+const lower=Date.now()+2*86400000;
+r=await call('/adjust','POST',{uid,until:lower});if(!r.data.ok||r.data.until!==lower)fail.push('adjust can LOWER until (fix wrong grant)');
+r=await call('/adjust','POST',{uid,until:Date.now()-1000});if(!r.data.ok||r.data.active)fail.push('adjust past = revoked');
+if((await call('/vip?uid='+uid)).data.active)fail.push('revoked user must be inactive');
+r=await call('/adjust','POST',{uid,until:Date.now()+8000*86400000});if(!r.data.error)fail.push('reject until beyond 20 years');
+r=await call('/adjust','POST',{uid:'',until:exact});if(!r.data.error)fail.push('reject missing uid');
+console.log(JSON.stringify({errors:fail,checks:['three package amounts','short reference format','idempotent transaction settlement','manual cumulative grant','reject unknown order','adjust exact/lower/revoke/bounds']}));sql.close();if(fail.length)process.exit(1);

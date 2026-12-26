@@ -379,7 +379,7 @@
     var go = function (m) { try { m.mount(slot, { api: CZ.API, token: memberToken, date: memberDate }); } catch (e) { if (window.console) console.warn(e); } };
     /* window.CZ_MEMBER_ADMIN: móc cho jsdom (không chạy được import()) — xem tests/t_member_admin_ui.js */
     if (window.CZ_MEMBER_ADMIN) return go(window.CZ_MEMBER_ADMIN);
-    import('/member-admin-ui.js?v=20261226vip3').then(go).catch(function () {
+    import('/member-admin-ui.js?v=20261226vip4').then(go).catch(function () {
       var b = slot.querySelector('.space-admin-body');
       if (b) b.innerHTML = '<p class="sm muted">Không tải được khu Admin — tải lại trang rồi thử lại.</p>';
     });

@@ -535,6 +535,28 @@ const handler = {
         await logAct(env,'quản trị cấp VIP thủ công cho '+String(ident).slice(0,80),req,{kind:'membership'});
         return new Response(await r.text(),{status:r.status,headers:{...cors,'content-type':'application/json','cache-control':'no-store'}});
       }
+      /* 26/12/2026 — CHỈNH HẠN/THU HỒI: grant chỉ biết cộng ngày nên cấp nhầm
+         là bó tay. Nhận {uid|email} + MỘT trong hai: until=<ms> (đặt đúng mốc,
+         lùi cũng được) hoặc revoke=true (hết hạn ngay). Ghi logAct để tra lại. */
+      if (p === '/api/membership/admin/adjust' && req.method === 'POST') {
+        const a=await userFromReq(req,env); if(!isAdminUser(a.user,env)) return json({error:'Chỉ quản trị viên.'},{status:403,cors});
+        const b=await req.json().catch(()=>({}));
+        let ident=String(b.uid||b.email||'').trim();
+        if(!ident) return json({error:'Thiếu uid.'},{status:400,cors});
+        if(ident.indexOf('@')>0){
+          const hit=await findUidByEmail(env,ident);
+          if(!hit.uid) return json({error:hit.error||'Không tìm thấy bạn đọc này.'},{status:404,cors});
+          ident=hit.uid;
+        }
+        const until = b.revoke === true ? Date.now() : Number(b.until);
+        if (!Number.isSafeInteger(until) || until < 0 || until > Date.now() + 7300*86400000) {
+          return json({error:'Hạn không hợp lệ — chọn một ngày trong vòng 20 năm tới.'},{status:400,cors});
+        }
+        const targetUid=await membershipUid(env,ident);
+        const r=await memberStub(targetUid).fetch('https://ledger/adjust',{method:'POST',body:JSON.stringify({uid:targetUid,until})});
+        await logAct(env,(b.revoke===true?'quản trị THU HỒI gói Hội viên của ':'quản trị chỉnh hạn Hội viên ('+new Date(until).toISOString().slice(0,10)+') của ')+String(ident).slice(0,80),req,{kind:'membership'});
+        return new Response(await r.text(),{status:r.status,headers:{...cors,'content-type':'application/json','cache-control':'no-store'}});
+      }
       if ((p === '/api/membership/webhook' || p === '/api/webhooks/vietqr') && req.method === 'POST') {
         const expected = String(env.VIETQR_WEBHOOK_SECRET || env.MEMBERSHIP_WEBHOOK_SECRET || '').trim();
         const authorization = String(req.headers.get('authorization') || '');

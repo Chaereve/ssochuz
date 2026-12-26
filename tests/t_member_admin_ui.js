@@ -33,6 +33,7 @@ const ADMIN_MODULE = fs.readFileSync(path.join(ROOT, 'member-admin-ui.js'), 'utf
   ];
   const userCalls = [];
   const grants = [];
+  const adjusts = [];
   const p = page('my-space.html', {
     url: 'https://ssochuz.pages.dev/my-space#membership',
     config: { CZ_API: 'https://cms.test' },
@@ -48,6 +49,12 @@ const ADMIN_MODULE = fs.readFileSync(path.join(ROOT, 'member-admin-ui.js'), 'utf
       if (url.includes('/api/membership/admin/grant')) {
         grants.push(JSON.parse(options.body || '{}'));
         return J({ ok: true, until: Date.now() + 30 * 86400000 });
+      }
+      if (url.includes('/api/membership/admin/adjust')) {
+        const b = JSON.parse(options.body || '{}');
+        adjusts.push(b);
+        const until = b.revoke === true ? Date.now() : Number(b.until);
+        return J({ ok: true, until, active: until > Date.now() });
       }
       if (url.includes('/api/membership/status')) return J({ active: false, until: 0 });
       if (url.includes('/api/membership/orders')) return J({ orders: [] });
@@ -113,6 +120,44 @@ const ADMIN_MODULE = fs.readFileSync(path.join(ROOT, 'member-admin-ui.js'), 'utf
   const out = form.querySelector('output').textContent;
   assert(out.includes('Mèo Bự'), 'output phải gọi tên người được cấp, đang là: ' + out);
 
+  /* 3b · 26/12 đợt 3: bàn điều khiển phải nêu TRẠNG THÁI hiện tại của người
+     đang chọn + có hai chế độ; mặc định là Cộng ngày */
+  assert(form.querySelector('[data-picked-status]'), 'phải có dòng trạng thái hiện tại của người được chọn');
+  const modeFix = form.querySelector('[data-admin-mode="fix"]');
+  assert(modeFix, 'phải có chế độ "Chỉnh hạn · Thu hồi"');
+  assert(form.querySelector('[data-admin-pane="fix"]').hidden, 'pane chỉnh hạn phải ẩn khi chưa chuyển chế độ');
+  modeFix.dispatchEvent(new p.win.MouseEvent('click', { bubbles: true }));
+  assert(!form.querySelector('[data-admin-pane="fix"]').hidden, 'bấm chế độ là mở pane chỉnh hạn');
+  assert(form.querySelector('[data-admin-pane="add"]').hidden, 'pane cộng ngày phải ẩn khi sang chế độ kia');
+
+  /* 3c · đặt ĐÚNG hạn — ô date đã prefill, đổi ngày rồi bấm → POST adjust {uid, until} */
+  const fixDate = form.querySelector('[data-admin-fixdate]');
+  assert(fixDate && fixDate.value, 'ô ngày hết hạn phải được điền sẵn');
+  fixDate.value = '2027-03-15';
+  form.querySelector('[data-admin-setuntil]').dispatchEvent(new p.win.MouseEvent('click', { bubbles: true }));
+  await wait(250);
+  assert.equal(adjusts.length, 1, 'phải có đúng một lời gọi adjust');
+  assert.equal(adjusts[0].uid, 'fb-meo', 'adjust phải nhắm đúng người đã chọn');
+  const sent = new p.win.Date(adjusts[0].until);
+  assert(sent.getFullYear() === 2027 && sent.getMonth() === 2 && sent.getDate() === 15,
+    'until phải là CUỐI ngày 15/03/2027, đang là ' + sent.toString());
+  const outFix = form.querySelector('output').textContent;
+  assert(outFix.includes('Mèo Bự') && outFix.includes('Đã đặt hạn'), 'output đặt hạn phải gọi tên, đang là: ' + outFix);
+
+  /* 3d · thu hồi phải xác nhận 2 BƯỚC: bấm một lần chưa được gọi API */
+  const revoke = form.querySelector('[data-admin-revoke]');
+  assert(revoke, 'phải có nút Thu hồi gói');
+  revoke.dispatchEvent(new p.win.MouseEvent('click', { bubbles: true }));
+  assert.equal(adjusts.length, 1, 'bấm thu hồi LẦN MỘT không được gọi API (chỉ vũ trang)');
+  assert(revoke.classList.contains('arm'), 'lần một phải chuyển nút sang trạng thái chờ xác nhận');
+  revoke.dispatchEvent(new p.win.MouseEvent('click', { bubbles: true }));
+  await wait(250);
+  assert.equal(adjusts.length, 2, 'bấm lần hai mới gọi API');
+  assert.equal(adjusts[1].revoke, true, 'lời gọi thứ hai phải là revoke:true');
+  assert.equal(adjusts[1].uid, 'fb-meo');
+  const outRevoke = form.querySelector('output').textContent;
+  assert(outRevoke.includes('thu hồi'), 'output phải xác nhận đã thu hồi, đang là: ' + outRevoke);
+
   /* 4 · lối thủ công vẫn còn */
   const manualBtn = form.querySelector('[data-admin-manual]');
   assert(manualBtn, 'còn nút "Nhập UID/email thủ công"');
@@ -121,5 +166,5 @@ const ADMIN_MODULE = fs.readFileSync(path.join(ROOT, 'member-admin-ui.js'), 'utf
 
   assert.deepEqual(p.errors, []);
   p.dom.window.close();
-  console.log('Màn cấp Hội viên: tìm tên/email, bấm chọn, cấp đúng người — không còn bắt thuộc UID.');
+  console.log('Bàn Quản trị Hội viên: tìm-chọn-cộng ngày, đặt đúng hạn (sửa cấp nhầm), thu hồi 2 bước — đủ đường đi.');
 })().catch((e) => { console.error(e); process.exit(1); });
