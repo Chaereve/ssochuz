@@ -122,7 +122,7 @@
    tuyệt đối “— HH:MM dd/MM/yyyy”. Mã ở cz-home.js, luật .nmeta .b18 ở
    cz.css. Đổi ?v=: cz-home f2→f3, cz.css + cz-reader.css c6→c7 (bằng nhau);
    CZ_SW_VER a8→a9. */
-/* 15/12/2026: Firebase Auth/Firestore + phiên Worker, cập nhật shell và cz-auth.js?v=20261226vip1. */
+/* 15/12/2026: Firebase Auth/Firestore + phiên Worker, cập nhật shell và cz-auth.js?v=20261226vip2. */
 /* 23/12/2026: làm lại My Space theo bản mẫu mới — thêm tab 04 Hội viên (thẻ hạn
    dùng, chọn gói, công tắc huy hiệu, lịch sử thanh toán, khu Admin) ngay trong
    trang, hero gọn lại với con dấu Hội viên cạnh tên. Đổi ?v=: cz-space.js
@@ -179,7 +179,11 @@
    client vẽ viền lụa chuyển sắc + khe thở tối quanh avatar, tên hồng nhạt
    #f4c8d5 + sao sparkle. Viền avatar VIP ở hero/tab Hồ sơ đổi cùng kiểu lụa.
    ?v: cz.css r1→r2, cz-app cmt2→cmt3, cz-space.css r18→r19/r8→r9; a99→a100. */
-var CZ_SW_VER = '20261225a103';
+/* 26/12/2026: khách mở My Space bị treo "Đang kiểm tra phiên đăng nhập…" —
+   loadAccount lần hai rơi vào early-return không xoá status; boot() cz-auth
+   thêm nhánh bắt lỗi để chuỗi Firebase hỏng vẫn chốt phiên ngay.
+   ?v: cz-auth/cz-space vip1→vip2; a103→a104. */
+var CZ_SW_VER = '20261226a104';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -205,7 +209,7 @@ var PRECACHE = [
   '/the-loai/',
   '/my-space',
   '/profile',
-  '/cz-space.js?v=20261226vip1',
+  '/cz-space.js?v=20261226vip2',
   '/assets/brand/momo-logo.webp',
   '/cz.css?v=20261224r4',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
@@ -225,7 +229,7 @@ var PRECACHE = [
      trống. 65 kB, tải một lần lúc cài, sau đó đọc offline được luôn. */
   '/data/registry.json',
   '/cz-stickers.js?v=20261012n',
-  '/cz-auth.js?v=20261226vip1',
+  '/cz-auth.js?v=20261226vip2',
   '/cz-personal.js?v=20261013notif1',
   /* bộ tính năng tương tác — giữ trong shell để đọc offline vẫn có
      vòng bốc bài. (cz-react.js đã bỏ khỏi PRECACHE: khối cảm xúc gỡ từ r90,

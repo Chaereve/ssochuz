@@ -104,7 +104,14 @@
   function fbClient() {
     if (fb) return Promise.resolve(fb);
     if (fbLoading) return fbLoading;
-    fbLoading = import('/firebase-client.js').then(function (mod) {
+    /* w.CZ_FIREBASE_SDK_IMPORT: móc cho jsdom — import() thật làm sập VM node
+       (ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING) nên bài kiểm tiêm hàm trả
+       Promise thay thế (xem tests/t_space_guest_checking.js). Trình duyệt
+       thật không bao giờ đặt biến này. */
+    var imp;
+    try { imp = w.CZ_FIREBASE_SDK_IMPORT ? w.CZ_FIREBASE_SDK_IMPORT() : import('/firebase-client.js'); }
+    catch (e) { return Promise.reject(e); }
+    fbLoading = Promise.resolve(imp).then(function (mod) {
       fb = Object.assign({}, mod, mod.client(fbConfig()));
       return fb;
     }).catch(function (e) { fbLoading = null; throw e; });
@@ -1092,7 +1099,10 @@
     /* Không cấu hình gì để kiểm tra, hoặc mọi thứ đã xong: chốt trạng thái.
        Lưới an toàn 8 giây để giao diện không bao giờ đứng ở "đang kiểm tra". */
     if (!configured() && !token) settle();
-    else first.then(settle);
+    /* 26/12/2026: chuỗi khởi động có thể LỖI (vd firebase-client.js/SDK không
+       tải được) — bản cũ không có nhánh bắt lỗi nên phải chờ lưới 8 giây mới
+       hết "đang kiểm tra". Lỗi cũng là một kết luận: chốt phiên ngay. */
+    else first.then(settle, settle);
     try { setTimeout(settle, 8000); } catch (e) {}
   }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', boot); else boot();
