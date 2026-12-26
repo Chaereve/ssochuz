@@ -41,6 +41,10 @@
 /membership-ui.css
   Cache-Control: no-cache
 
+# khu Admin cấp VIP (nạp lười từ cz-space.js, chỉ admin tải)
+/member-admin-ui.js
+  Cache-Control: no-cache
+
 /admin.js
   Cache-Control: no-cache
 

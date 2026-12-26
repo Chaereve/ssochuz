@@ -47,7 +47,11 @@ export const BUNDLE_BUDGETS = {
      phím gõ, chấm "chưa lưu" + Bỏ thay đổi + Ctrl+S) và thống kê kiểu thẻ:
      59.5 kB → 62 kB, nâng trần 62 → 65. Phần thanh toán VietQR KHÔNG nằm
      đây (membership-ui.js nạp lười riêng). Trần 65 kB là biên sửa lỗi —
-     KHỐI TÍNH NĂNG MỚI tiếp theo phải tách tệp riêng như cz-personal. */
+     KHỐI TÍNH NĂNG MỚI tiếp theo phải tách tệp riêng như cz-personal.
+     26/12/2026: khu Admin "Cấp Hội viên thủ công" (danh bạ bạn đọc → bấm chọn
+     → cấp) LÀM ĐÚNG quy tắc trên: toàn bộ UI nằm ở member-admin-ui.js nạp lười
+     (chỉ admin tải), cz-space.js chỉ thêm khung thẻ + import() (~0.5 kB) →
+     63.4 kB, vẫn dưới trần. */
   'cz-space.js':     { warnKb: 63, maxKb: 65 },
   /* 1.19.0 — bộ tương tác reaction sticker. Vòng quay (cz-dice) gỡ khỏi
      site 15/12/2026 nên không còn trần riêng cho tệp đó. */

@@ -122,7 +122,7 @@
    tuyệt đối “— HH:MM dd/MM/yyyy”. Mã ở cz-home.js, luật .nmeta .b18 ở
    cz.css. Đổi ?v=: cz-home f2→f3, cz.css + cz-reader.css c6→c7 (bằng nhau);
    CZ_SW_VER a8→a9. */
-/* 15/12/2026: Firebase Auth/Firestore + phiên Worker, cập nhật shell và cz-auth.js?v=20261215fb2. */
+/* 15/12/2026: Firebase Auth/Firestore + phiên Worker, cập nhật shell và cz-auth.js?v=20261226vip1. */
 /* 23/12/2026: làm lại My Space theo bản mẫu mới — thêm tab 04 Hội viên (thẻ hạn
    dùng, chọn gói, công tắc huy hiệu, lịch sử thanh toán, khu Admin) ngay trong
    trang, hero gọn lại với con dấu Hội viên cạnh tên. Đổi ?v=: cz-space.js
@@ -205,13 +205,13 @@ var PRECACHE = [
   '/the-loai/',
   '/my-space',
   '/profile',
-  '/cz-space.js?v=20261225m16',
+  '/cz-space.js?v=20261226vip1',
   '/assets/brand/momo-logo.webp',
   '/cz.css?v=20261224r4',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
   '/cz-reader.css?v=20261224r4',
-  '/cz-app.js?v=20261225cmt4',
+  '/cz-app.js?v=20261226vip1',
   '/cz-home.js?v=20261219h1',
   '/cz-sched.js?v=20261206s1',
   '/cz-story.js?v=20261225reader12',
@@ -225,7 +225,7 @@ var PRECACHE = [
      trống. 65 kB, tải một lần lúc cài, sau đó đọc offline được luôn. */
   '/data/registry.json',
   '/cz-stickers.js?v=20261012n',
-  '/cz-auth.js?v=20261215fb2',
+  '/cz-auth.js?v=20261226vip1',
   '/cz-personal.js?v=20261013notif1',
   /* bộ tính năng tương tác — giữ trong shell để đọc offline vẫn có
      vòng bốc bài. (cz-react.js đã bỏ khỏi PRECACHE: khối cảm xúc gỡ từ r90,

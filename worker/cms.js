@@ -483,14 +483,46 @@ const handler = {
         const qr = `https://qr.sepay.vn/img?bank=${encodeURIComponent(bank)}&acc=${encodeURIComponent(accountNo)}&template=compact2&amount=${amount}&des=${encodeURIComponent(created.ref)}`;
         return json({ orderId: id, referenceCode: created.ref, amount: amount, currency: 'VND', qr: qr, transferContent: created.ref, bankName: bank, accountName: accountName, accountNo: accountNo }, { cors, headers: { 'cache-control': 'private, no-store' } });
       }
+      /* 26/12/2026: danh bạ cho màn cấp VIP — admin tìm theo tên/email thay vì
+         dán UID. Trả kèm trạng thái gói của từng người (hỏi sổ DO, tối đa 12). */
+      if (p === '/api/membership/admin/users' && req.method === 'GET') {
+        const a=await userFromReq(req,env); if(!isAdminUser(a.user,env)) return json({error:'Chỉ quản trị viên.'},{status:403,cors});
+        if (!env.CZ_KV) return noKV(cors);
+        const qRaw=String(new URL(req.url).searchParams.get('q')||'').trim(), q=vnFold(qRaw);
+        const all=await listKnownUsers(env);
+        let users=[...all.values()];
+        if (q) users=users.filter((u)=>vnFold(u.name).includes(q)||vnFold(u.email).includes(q)||u.uid===qRaw);
+        users.sort((x,y)=>Number(y.at||0)-Number(x.at||0));
+        const total=users.length;
+        users=users.slice(0,12);
+        if (env.MEMBERSHIP_DO) {
+          for (const u of users) {
+            try {
+              const mu=await membershipUid(env,u.uid);
+              const vr=await memberStub(mu).fetch('https://ledger/vip?uid='+encodeURIComponent(mu));
+              const v=await vr.json();
+              u.vip=!!v.active; u.until=Number(v.until||0);
+            } catch (e) { u.vip=false; u.until=0; }
+          }
+        }
+        return json({ok:true,users,total},{cors,headers:{'cache-control':'private, no-store'}});
+      }
       if (p === '/api/membership/admin/grant' && req.method === 'POST') {
         const a=await userFromReq(req,env); if(!isAdminUser(a.user,env)) return json({error:'Chỉ quản trị viên.'},{status:403,cors});
-        const b=await req.json().catch(()=>({})); if(!b.uid) return json({error:'Thiếu uid.'},{status:400,cors});
-        const targetUid=await membershipUid(env,String(b.uid));
+        const b=await req.json().catch(()=>({}));
+        /* nhận uid HOẶC email (ô thủ công dán gì cũng chạy) */
+        let ident=String(b.uid||b.email||'').trim();
+        if(!ident) return json({error:'Thiếu uid.'},{status:400,cors});
+        if(ident.indexOf('@')>0){
+          const hit=await findUidByEmail(env,ident);
+          if(!hit.uid) return json({error:hit.error||'Không tìm thấy bạn đọc này.'},{status:404,cors});
+          ident=hit.uid;
+        }
+        const targetUid=await membershipUid(env,ident);
         const id=crypto.randomUUID(), ref='SSO'+Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join(''); const cr=await memberStub(targetUid).fetch('https://ledger/order',{method:'POST',body:JSON.stringify({id,ref,uid:targetUid,amount:10000,durationDays:b.durationDays||30})});
         if(!cr.ok) return new Response(await cr.text(),{status:cr.status,headers:{...cors,'content-type':'application/json'}});
         const r=await memberStub(targetUid).fetch('https://ledger/settle',{method:'POST',body:JSON.stringify({id,uid:targetUid,manual:true})});
-        await logAct(env,'quản trị cấp VIP thủ công cho '+String(b.uid).slice(0,80),req,{kind:'membership'});
+        await logAct(env,'quản trị cấp VIP thủ công cho '+String(ident).slice(0,80),req,{kind:'membership'});
         return new Response(await r.text(),{status:r.status,headers:{...cors,'content-type':'application/json','cache-control':'no-store'}});
       }
       if ((p === '/api/membership/webhook' || p === '/api/webhooks/vietqr') && req.method === 'POST') {
@@ -2425,7 +2457,11 @@ async function getBookChapterPublic(req, env, cors, slug, n, tocOnly) {
       const h={...JSONH,...cors,'cache-control':'private, no-store','x-cz-cache':'BYPASS'};
       return new Response(JSON.stringify({...head,index:Math.min(n,vis.length),sourceIndex:hit.i,chapter:{t:String((ch&&ch.t)||'').trim(),html:preview},locked:true,freeLimit,chapterType:extra?'extra':(prologue?'prologue':'main')}),{status:200,headers:h});
     }
-    if(membershipPrivate) { try { /* VIP material is user-authorized; never persist it in browser/edge caches. */ } catch(e) {} }
+    /* 26/12/2026: bản TRỌN của chương khoá (mở nhờ gói Hội viên) cũng phải
+       private,no-store — bug cũ: `h` dựng từ đầu load() lúc membershipPrivate
+       còn false nên bản trọn mang public,s-maxage, lọt được vào cache chung
+       và cache trình duyệt/SW của máy dùng chung. */
+    if(membershipPrivate) h['cache-control']='private, no-store';
     const out = Object.assign({}, head, {
       index: Math.min(n, vis.length),
       sourceIndex: hit.i,
@@ -2442,7 +2478,17 @@ async function getBookChapterPublic(req, env, cors, slug, n, tocOnly) {
     return raw;
   }
   /* Auth-dependent chapter output must never enter shared edge cache (including locked previews). */
-  if (membershipPrivate) return await load();
+  /* 26/12/2026: phép kiểm `membershipPrivate` cũ chạy TRƯỚC load() — mà biến
+     này chỉ được gán BÊN TRONG load(), nên luôn false: người có gói vẫn đi
+     qua edgeCached và bản trọn chương VIP có thể nằm lại cache chung theo URL
+     cho khách đọc ké. Nay: cứ có Authorization là đi thẳng KV, không đọc/ghi
+     cache chung. Client chỉ gắn Bearer khi gặp chương khoá (xem CZ.chapter)
+     nên chương tự do của khách vẫn trúng cache biên như cũ. */
+  if (req.headers.get('authorization')) {
+    const raw = await load();
+    try { raw.headers.set('x-cz-cache', 'BYPASS'); } catch (e) {}
+    return raw;
+  }
   return await edgeCached(req, cors, ttl, load);
 }
 /* Bản công khai của 1 bộ: BỎ chương chưa tới giờ hẹn và chương đang Ẩn.
@@ -5671,6 +5717,81 @@ async function verifyFirebaseIdToken(token, projectId) {
   if (!(Number(payload.auth_time) > 0 && Number(payload.auth_time) <= now + 300)) throw new Error('Firebase ID token thiếu thời điểm xác thực');
   return payload;
 }
+/* ── DANH BẠ BẠN ĐỌC (26/12/2026) ──────────────────────────────────────────
+   Vì sao có: ô "Cấp Hội viên thủ công" bắt admin dán UID — thứ không ai thuộc.
+   Worker tự ghi {uid, email, tên, ảnh} mỗi lần một phiên đăng nhập được xác
+   minh (đổi token Firebase/Google, hoặc /api/auth/me của phiên sẵn có — nhờ
+   nhánh này danh bạ tự đầy ngay cả với người KHÔNG đăng nhập lại). Admin tìm
+   theo tên/email rồi bấm chọn. Ghi có điều kiện (mục mới, đổi tên/ảnh, hoặc
+   >24h) để không thành điểm nóng ghi KV theo lượt mở trang (bài học
+   member_badge 24/12). */
+const USERDIR_KEY = 'userdir';
+const USERDIR_MAX = 800;
+export async function recordUserDir(env, user) {
+  if (!env || !env.CZ_KV || !user || !user.uid) return false;
+  const uid = String(user.uid);
+  let doc = null;
+  try { doc = await env.CZ_KV.get(USERDIR_KEY, { type: 'json' }); } catch (e) { doc = null; }
+  if (!doc || typeof doc !== 'object' || !doc.users) doc = { users: {} };
+  const prev = doc.users[uid];
+  const entry = {
+    email: String(user.email || '').toLowerCase().slice(0, 120),
+    name: String(user.name || '').slice(0, 60),
+    picture: String(user.picture || '').slice(0, 300),
+    provider: String(user.provider || '').slice(0, 20),
+    at: Date.now(),
+  };
+  if (prev && prev.email === entry.email && prev.name === entry.name && prev.picture === entry.picture
+      && entry.at - Number(prev.at || 0) < 86400000) return false;
+  doc.users[uid] = entry;
+  const uids = Object.keys(doc.users);
+  if (uids.length > USERDIR_MAX) {
+    uids.sort((a, b) => Number(doc.users[a].at || 0) - Number(doc.users[b].at || 0))
+      .slice(0, uids.length - USERDIR_MAX).forEach((k) => { delete doc.users[k]; });
+  }
+  try { await env.CZ_KV.put(USERDIR_KEY, JSON.stringify(doc)); } catch (e) { return false; }
+  return true;
+}
+/* so khớp không dấu: "meo" tìm ra "Mèo", "đ" về "d" */
+function vnFold(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+}
+/* Gom mọi người từng thấy: danh bạ (uid hiện hành) + bảng ánh xạ di trú
+   (người cũ Supabase, kể cả người CHƯA đăng nhập lại — họ vẫn cấp được VIP
+   vì sổ VIP ghi theo uid cũ qua membershipUid). */
+async function listKnownUsers(env) {
+  const out = new Map();
+  let dir = null;
+  try { dir = await env.CZ_KV.get(USERDIR_KEY, { type: 'json' }); } catch (e) { dir = null; }
+  Object.keys((dir && dir.users) || {}).forEach((uid) => {
+    const u = dir.users[uid] || {};
+    out.set(uid, { uid, email: String(u.email || ''), name: String(u.name || ''), picture: String(u.picture || ''), at: Number(u.at || 0) });
+  });
+  let um = null;
+  try { um = await env.CZ_KV.get('uidmap', { type: 'json' }); } catch (e) { um = null; }
+  Object.keys((um && um.map) || {}).forEach((old) => {
+    const m = um.map[old] || {};
+    const uid = String(m.uid || old);
+    if (!out.has(uid)) out.set(uid, { uid, email: String(m.email || '').toLowerCase(), name: String(m.name || ''), picture: '', at: Date.parse(m.learnedAt || '') || 0 });
+  });
+  ((um && um.missing) || []).forEach((m) => {
+    const uid = String((m && m.uid) || '');
+    if (uid && !out.has(uid)) out.set(uid, { uid, email: String(m.email || '').toLowerCase(), name: String(m.name || ''), picture: '', at: 0, legacy: true });
+  });
+  return out;
+}
+/* tìm đúng MỘT người theo email — mơ hồ (2+ uid cùng email) thì từ chối chứ
+   không đoán, vì cấp VIP nhầm người là mất tiền thật */
+async function findUidByEmail(env, email) {
+  const want = String(email || '').trim().toLowerCase();
+  if (!want) return { uid: '' };
+  const all = await listKnownUsers(env);
+  const hits = [...all.values()].filter((u) => u.email === want);
+  if (!hits.length) return { uid: '', error: 'Không tìm thấy bạn đọc có email ' + want + ' — họ cần đăng nhập web ít nhất một lần.' };
+  if (hits.length > 1) return { uid: '', error: 'Email ' + want + ' khớp ' + hits.length + ' tài khoản — hãy chọn đúng người trong danh sách thay vì gõ email.' };
+  return { uid: hits[0].uid, name: hits[0].name };
+}
+
 export async function membershipUid(env, uid) {
   const current = String(uid || '');
   if (!current || !env.CZ_KV) return current;
@@ -5698,6 +5819,8 @@ async function authFirebase(req, env, cors) {
     mappingLearned = await learnUidMapping(env, { uid: user.uid, email: user.email, name: user.name, emailVerified: true }, { requireVerifiedEmail: true }).catch(() => false);
   }
   const token = await signSession(user, secret);
+  /* danh bạ cho màn cấp VIP — chạy nền, lỗi không được làm hỏng đăng nhập */
+  if (env.CZ_KV) await recordUserDir(env, user).catch(() => {});
   return json({ ok: true, token, user: publicUser(user, env), admin: isAdminUser(user, env), mappingLearned }, { cors, headers: { 'cache-control': 'no-store' } });
 }
 
@@ -6002,6 +6125,7 @@ async function authGoogle(req, env, cors) {
      vào bảng ánh xạ ⇒ bước chuyển dữ liệu bớt phụ thuộc vào việc chủ trang
      phải đi hỏi từng người. Chạy nền, lỗi không được làm hỏng đăng nhập. */
   if (env.CZ_KV) learnUidMapping(env, user).catch(() => {});
+  if (env.CZ_KV) await recordUserDir(env, user).catch(() => {});
   return json({ ok: true, token, user: publicUser(user, env), admin: isAdminUser(user, env) }, { cors });
 }
 /* POST /api/auth/supabase { accessToken } — đổi access_token Supabase lấy session
@@ -6061,6 +6185,9 @@ async function authConfig(env, cors) {
 async function authMe(req, env, cors) {
   const { user: u, err, source } = await userFromReq(req, env);
   if (!u) return json({ ok: false, error: err ? ('token không hợp lệ: ' + err) : 'chưa đăng nhập' }, { status: 401, cors });
+  /* 26/12/2026: phiên sẵn có cũng vào danh bạ bạn đọc (recordUserDir tự giãn
+     nhịp ghi >24h) — nhờ vậy admin thấy được cả người KHÔNG đăng nhập lại. */
+  if (env.CZ_KV && source === 'session') await recordUserDir(env, u).catch(() => {});
   const aud = Array.isArray(u.aud) ? u.aud : [u.aud];
   const authenticated = source === 'supabase' ? u.role === 'authenticated' && aud.includes('authenticated') : true;
   return json({ ok: true, user: publicUser(u, env), admin: isAdminUser(u, env), authSource: source || '', authenticated }, { cors });

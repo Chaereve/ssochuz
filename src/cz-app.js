@@ -315,11 +315,14 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
      trí đang hiện (thay vì tải cả bộ như `book(slug)`). Worker cũ hoặc mất mạng
      thì hai hàm trả null/`ok:false` → tự rớt về đường cũ. Không thử lại ở đây,
      không nhớ kết quả vào localStorage (chương sửa xong phải thấy ngay). */
-  function lightFetch(url, ms, fresh) {
+  function lightFetch(url, ms, fresh, auth) {
     var opt = {}, ctl = null, to = null;
     /* fresh: bỏ qua cache trình duyệt; service worker cũng nhường request
        `no-store` đi thẳng mạng (xem sw.js) ⇒ luôn là bản mới nhất trên KV. */
     if (fresh) opt.cache = 'no-store';
+    /* auth (26/12/2026): gắn Bearer khi hỏi lại chương khoá — và khi đó LUÔN
+       no-store: bản mở nhờ gói Hội viên không được nằm lại cache nào cả. */
+    if (auth) { opt.headers = { authorization: 'Bearer ' + auth }; opt.cache = 'no-store'; }
     if (w.AbortController && ms !== -1) { ctl = new w.AbortController(); opt.signal = ctl.signal; to = setTimeout(function () { ctl.abort(); }, ms || 12000); }
     return fetch(url, opt).then(function (r) {
       if (to) clearTimeout(to);
@@ -330,6 +333,9 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     }).catch(function () { if (to) clearTimeout(to); return null; });
   }
   var lightChaps = {};        /* slug#n → promise, chỉ sống trong phiên */
+  /* đổi phiên đăng nhập là đổi quyền xem chương khoá → quên hết bản nhớ,
+     lần hỏi sau sẽ đi đúng đường (có/không Bearer) theo phiên mới */
+  try { w.addEventListener('cz:auth', function () { lightChaps = {}; }); } catch (e) {}
   function lightURL(slug, tail) {
     var tok = lockToken(slug);
     return API + '/api/book/' + encodeURIComponent(slug) + tail + (tok ? (tail.indexOf('?') >= 0 ? '&' : '?') + 'token=' + encodeURIComponent(tok) : '');
@@ -368,6 +374,17 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     if (lightChaps[k]) return lightChaps[k];
     var p = lightFetch(lightURL(slug, '/chapter/' + n)).then(function (r) {
       if (!r || !r.ok || !r.body || !r.body.chapter) { delete lightChaps[k]; return null; }
+      /* 26/12/2026 — lỗi "đã mua gói, huy hiệu sáng mà trang đọc vẫn đòi VIP":
+         đường đọc thường cố ý KHÔNG gắn token (để chương tự do của khách trúng
+         cache biên), nên Worker không biết ai đang hỏi và luôn trả bản xem
+         thử. Gặp locked mà đang đăng nhập thì hỏi lại MỘT lần kèm Bearer:
+         người có gói nhận bản trọn (private,no-store), người chưa có giữ
+         nguyên bản xem thử — không tốn thêm request cho chương tự do. */
+      if (r.body.locked && authToken()) {
+        return lightFetch(lightURL(slug, '/chapter/' + n), 12000, true, authToken()).then(function (r2) {
+          return (r2 && r2.ok && r2.body && r2.body.chapter) ? r2.body : r.body;
+        });
+      }
       return r.body;
     });
     lightChaps[k] = p;
