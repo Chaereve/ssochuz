@@ -650,9 +650,17 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
        chờ hẹn giờ (STATS_FLUSH_MS) chạy xong rồi mới soi KV. `call()` đã chờ
        waitUntil, ở đây chờ thêm một nhịp cho chắc (hẹn giờ 50ms). */
     await call('POST', '/api/view', { body: { slug: 'schedule-check', vid: 'may-9' } });
-    await new Promise((r) => setTimeout(r, 120));
-    const raw = await kv.get('stats', { type: 'json' });
-    const it = (raw && raw.items && raw.items['schedule-check']) || {};
+    /* CHỐNG FLAKE RUNNER CHẬM (26/12/2026, main run 51993481172): hẹn giờ 50ms
+       + waitUntil trên runner đang quá tải có thể trễ hơn mốc chờ cố định
+       120ms ⇒ bài đỏ dù logic đúng. Poll tới 3 giây — máy nhanh vẫn xong ở
+       nhịp đầu, máy chậm không còn đỏ oan. */
+    let it = {};
+    for (let i = 0; i < 25; i++) {
+      await new Promise((r) => setTimeout(r, 120));
+      const raw = await kv.get('stats', { type: 'json' });
+      it = (raw && raw.items && raw.items['schedule-check']) || {};
+      if ((it.got || {}).views === 1) break;
+    }
     eq('view/lượt đọc lẻ loi vẫn được ghi (hẹn giờ)', (it.got || {}).views, 1);
   }
   {
