@@ -38,7 +38,7 @@ export class MembershipLedger {
       const uid = url.searchParams.get('uid') || '';
       if (!uid) return this.json({ error: 'uid required' }, 400);
       const rows = this.sql.exec(
-        'SELECT id, ref, amount, status, created_ms, duration_days FROM orders WHERE uid = ? ORDER BY created_ms DESC LIMIT 50', uid,
+        'SELECT id, ref, amount, status, created_ms, duration_days, settled_ms FROM orders WHERE uid = ? ORDER BY created_ms DESC LIMIT 50', uid,
       ).toArray();
       return this.json({ orders: rows.map((row) => ({
         orderId: row.id,
@@ -47,6 +47,8 @@ export class MembershipLedger {
         status: row.status,
         createdAt: row.created_ms,
         durationDays: row.duration_days,
+        /* 23/12/2026: bàn Hội viên trong admin cần cột “Thanh toán lúc” */
+        settledAt: row.settled_ms || 0,
       })) });
     }
 

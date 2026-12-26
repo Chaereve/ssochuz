@@ -122,7 +122,11 @@ for (const f of files) {
    binding / chép dữ liệu cũ phải gõ curl trong terminal — chủ trang không làm
    được. Đã rút hết mức: khối dùng chung câu ngắn, phần giải thích chỉ còn 1
    đoạn (idempotent + không xoá KV). Thêm thực tế ~900 ký tự. */
-ok(tot <= 41200, 'ngân sách chữ admin: thấy ' + tot + ' ký tự, trần 41200 (sau đợt gọn 38276, +khối DO 1.29.1)');
+/* 23/12/2026: 41200 → 43000. Tab HỘI VIÊN (bàn quản gói VIP ngay trong admin):
+   danh bạ + hồ sơ gói + ba thao tác (cộng ngày / chỉnh hạn / thu hồi 2 bước).
+   Toàn bộ là chữ nghiệp vụ thật — hạn dự kiến, cảnh báo thu hồi, cột lịch sử
+   đơn; đã rút 6 câu dài trước khi nới (~200 ký tự), phần tăng thực ~1.6k. */
+ok(tot <= 43000, 'ngân sách chữ admin: thấy ' + tot + ' ký tự, trần 43000 (sau đợt gọn 38276; +DO 1.29.1; +Hội viên 23/12)');
 
 /* ---------- 4. bảng thay thế phải là JSON lành lặn ---------- */
 /* (các mục "from" áp TUẦN TỰ lên bản đang sinh, có mục trỏ vào chữ do mục trước

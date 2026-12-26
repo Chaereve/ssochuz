@@ -1542,6 +1542,65 @@
     });
   }
 
+  
+  function memFmtVn(ms) {
+    if (!ms) return '—';
+    var d = new Date(Number(ms)), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear();
+  }
+  function loadMembers(q) {
+    return apiCall('/api/membership/admin/users' + (q ? '?q=' + encodeURIComponent(q) : '')).then(function (r) {
+      S.members = (r.users || []).map(function (u) {
+        return { uid: String(u.uid || ''), name: String(u.name || ''), email: String(u.email || ''), vip: !!u.vip, until: Number(u.until || 0) };
+      });
+      S.memTotal = Number(r.total || S.members.length);
+      return r;
+    });
+  }
+  function loadMemberDetail(ident) {
+    return apiCall('/api/membership/admin/detail?u=' + encodeURIComponent(ident)).then(function (r) {
+      S.memDetail = { until: Number(r.until || 0), active: !!r.active, orders: Array.isArray(r.orders) ? r.orders : [], memberUid: String(r.memberUid || '') };
+      
+      (S.members || []).forEach(function (m) {
+        if (m.uid === r.uid || m.uid === S.memSel) { m.until = Number(r.until || 0); m.vip = !!r.active; }
+      });
+      return r;
+    });
+  }
+  function realMemSearch(q) {
+    S.memQ = String(q || '');
+    S.memMsg = ''; S.memMsgTone = '';
+    return loadMembers(S.memQ.trim()).then(function () { redraw(); }).catch(function (e) {
+      say('Không đọc được danh bạ bạn đọc: ' + ((e && e.message) || e), 'bad');
+    });
+  }
+  function openMemberProfile(ident) {
+    ident = String(ident || '').trim();
+    if (!ident) return;
+    S.memSel = ident; S.memArm = 0; S.memMsg = ''; S.memMsgTone = ''; S.memDetail = null;
+    redraw();
+    loadMemberDetail(ident).then(function (r) {
+      
+      if (r && r.uid && r.uid !== S.memSel) {
+        var has = (S.members || []).some(function (m) { return m.uid === r.uid; });
+        if (!has) S.members.unshift({ uid: r.uid, name: '', email: ident.indexOf('@') > 0 ? ident : '', vip: !!r.active, until: Number(r.until || 0) });
+        S.memSel = r.uid;
+      }
+      redraw();
+    }).catch(function (e) {
+      S.memMsg = 'Không đọc được hồ sơ gói: ' + ((e && e.message) || e); S.memMsgTone = 'bad';
+      S.memDetail = { until: 0, active: false, orders: [] };
+      redraw();
+    });
+  }
+  function memAfterWrite(okMsg, ident) {
+    return function (r) {
+      WRITES += 1; setQuota();
+      S.memMsg = okMsg + (r && r.until ? ' · hạn mới: ' + memFmtVn(r.until) : ''); S.memMsgTone = '';
+      return loadMemberDetail(ident).catch(function () {});
+    };
+  }
+
   function loadAll(regP) {
     var first = regP || apiCall('/api/registry').then(function (reg) {
       hydrate(reg); redraw();
@@ -1550,7 +1609,8 @@
       return Promise.allSettled([
         loadComments(), loadReports(),
         loadStats() .then(function () { return loadVoters().catch(function () {}); }),
-        loadLog(), loadKv(), loadDo(), loadBook(S.selectedBook, true)
+        loadLog(), loadKv(), loadDo(), loadBook(S.selectedBook, true),
+        loadMembers(S.memQ ? S.memQ.trim() : '')
       ]);
     }).then(function () { setQuota(); redraw(); });
   }
@@ -1561,6 +1621,7 @@
     }).then(function (reg) {
       hydrate(reg);
       S.comments = []; S.reports = []; S.votes = [];
+      S.members = []; S.memTotal = 0; S.memSel = ''; S.memDetail = null;
       replaceArr(M.SAMPLE_LOGS, []); replaceArr(M.SAMPLE_NOTIFS, [{ t: 'Chế độ đọc tĩnh · chỉ đọc', s: '/data/registry.json' }]);
       replaceArr(M.SAMPLE_READS, [0]);
       redraw();
@@ -3544,6 +3605,65 @@
       S.logPage = 1;
       redraw();
     },
+    
+    'mem-search': function () {
+      if (!ensureOnline()) return;
+      realMemSearch(String(((D.querySelector('[data-role="mem-q"]') || {}).value) || ''));
+    },
+    'mem-pick': function (el) {
+      if (!ensureOnline()) return;
+      openMemberProfile(el.dataset.id);
+    },
+    'mem-pick-q': function () {
+      if (!ensureOnline()) return;
+      var q = String(((D.querySelector('[data-role="mem-q"]') || {}).value) || '').trim();
+      if (!q) { say('Dán email hoặc UID vào ô tìm trước đã.', 'warn'); return; }
+      S.memQ = q;
+      openMemberProfile(q);
+    },
+    'mem-grant': function () {
+      if (!ensureOnline() || S.memBusy) return;
+      var ident = String(S.memSel || ''); if (!ident) return;
+      var free = Math.floor(Number(((D.querySelector('[data-role="mem-days-free"]') || {}).value)));
+      var days = (Number.isFinite(free) && free >= 1 && free <= 3650) ? free : (Number(S.memDays) || 30);
+      S.memDays = days;
+      S.memBusy = true; S.memMsg = 'Đang cộng ' + days + ' ngày…'; S.memMsgTone = ''; redraw();
+      apiCall('/api/membership/admin/grant', { method: 'POST', body: { uid: ident, durationDays: days } })
+        .then(memAfterWrite('Đã cộng ' + days + ' ngày VIP', ident))
+        .catch(function (e) { S.memMsg = 'Cộng ngày lỗi: ' + ((e && e.message) || e); S.memMsgTone = 'bad'; })
+        .then(function () { S.memBusy = false; redraw(); });
+    },
+    'mem-setdate': function () {
+      if (!ensureOnline() || S.memBusy) return;
+      var ident = String(S.memSel || ''); if (!ident) return;
+      var v = String(((D.querySelector('[data-role="mem-date"]') || {}).value) || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) { S.memMsg = 'Chọn một ngày trước đã.'; S.memMsgTone = 'bad'; redraw(); return; }
+      S.memDate = v;
+      var parts = v.split('-');
+      
+      var until = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 23, 59, 59, 999).getTime();
+      S.memBusy = true; S.memMsg = 'Đang đặt hạn…'; S.memMsgTone = ''; redraw();
+      apiCall('/api/membership/admin/adjust', { method: 'POST', body: { uid: ident, until: until } })
+        .then(memAfterWrite(until > Date.now() ? 'Đã đặt hạn đến 23:59 ' + memFmtVn(until) : 'Mốc đã qua — gói hết hạn ngay', ident))
+        .catch(function (e) { S.memMsg = 'Chỉnh hạn lỗi: ' + ((e && e.message) || e); S.memMsgTone = 'bad'; })
+        .then(function () { S.memBusy = false; redraw(); });
+    },
+    'mem-revoke': function () {
+      if (!ensureOnline() || S.memBusy) return;
+      var ident = String(S.memSel || ''); if (!ident) return;
+      
+      if (!(S.memArm && Date.now() - S.memArm < 4000)) {
+        S.memArm = Date.now(); redraw();
+        setTimeout(function () { if (S.memArm && Date.now() - S.memArm >= 4000) { S.memArm = 0; try { redraw(); } catch (e) {} } }, 4200);
+        return;
+      }
+      S.memArm = 0;
+      S.memBusy = true; S.memMsg = 'Đang thu hồi…'; S.memMsgTone = ''; redraw();
+      apiCall('/api/membership/admin/adjust', { method: 'POST', body: { uid: ident, revoke: true } })
+        .then(function (r) { WRITES += 1; setQuota(); S.memMsg = 'Đã thu hồi gói Hội viên — hết hạn ngay.'; S.memMsgTone = ''; return loadMemberDetail(ident).catch(function () {}); })
+        .catch(function (e) { S.memMsg = 'Thu hồi lỗi: ' + ((e && e.message) || e); S.memMsgTone = 'bad'; })
+        .then(function () { S.memBusy = false; redraw(); });
+    },
     'retry-chapter': function () {
       var slug = String(BOOK_SLUG || S.chapterBook || '');
       if (!slug) { say('Chưa chọn bộ để tải chương.', 'warn'); return; }
@@ -4950,6 +5070,12 @@
         snapshotLiveEditor();
         updateSaveNoteDom();
       }
+    }
+    else if (r === 'mem-q') {
+      
+      e.preventDefault(); e.stopPropagation();
+      if (S.conn === 'online' && CFG.key) realMemSearch(String(el.value || ''));
+      else S.memQ = String(el.value || '');
     }
     else if (r === 'log-q') {
       
