@@ -51,6 +51,11 @@
   var fbAuthBound = false;
   var fbAuthPromise = null;
   var fbExchangeJobs = Object.create(null);
+  /* Trang này đã từng THẤY một người dùng Firebase chưa? Dùng để phân biệt
+     "đăng xuất thật" (trước có, giờ null) với "SDK không còn phiên trong máy"
+     (null ngay từ đầu — Safari dọn IndexedDB, duyệt ẩn…). Ca sau KHÔNG được
+     xoá phiên Worker 30 ngày đang còn hạn trong localStorage. */
+  var fbSawUser = false;
   var gisReady = null;
   var settingsApplied = false;
   var settled = false;      /* đã kiểm tra phiên xong lần đầu chưa */
@@ -841,6 +846,16 @@
           return null;
         }).then(function () {
           c.onAuthStateChanged(c.auth, function (u) {
+            /* 23/12/2026 — LỖI THẬT: u = null lúc khởi động chỉ có nghĩa là SDK
+               Firebase không khôi phục được phiên TRONG MÁY NÀY (Safari dọn
+               IndexedDB sau 7 ngày, duyệt ẩn, xoá dữ liệu trang…). Bản cũ vẫn
+               gọi firebaseExchange(null) ⇒ save(null) ⇒ XOÁ luôn phiên Worker
+               30 ngày còn hạn: khách "vừa đăng nhập xong, mở lại trang là văng".
+               Phiên Worker mới là nguồn sự thật — refresh() trong boot() đã xác
+               minh nó với /api/auth/me. Chỉ khi trang này TỪNG thấy người dùng
+               Firebase (tức một cú đăng xuất thật) mới được xoá. */
+            if (!u && !fbSawUser) { settle(); resolve(c); return; }
+            if (u) fbSawUser = true;
             firebaseExchange(u).then(function () { settle(); resolve(c); }).catch(function (e) {
               w.console && w.console.warn && w.console.warn('Firebase auth exchange failed', e && e.message);
               /* nêu LÝ DO THẬT từ Worker (thiếu SESSION_SECRET, sai project…)
@@ -875,10 +890,17 @@
   }
   function loginFirebase() {
     return fbClient().then(function (c) {
-      var ua = String(w.navigator && w.navigator.userAgent || '');
-      var redirect = /iPhone|iPad|iPod/i.test(ua) || (/(Macintosh)/i.test(ua) && w.navigator && w.navigator.maxTouchPoints > 1);
-      return c.signInGoogle(c.auth, redirect).then(function (r) {
-        if (redirect) return null;
+      /* 23/12/2026 — LỖI THẬT ngoài sản xuất ("đăng nhập báo thành công mà
+         không vô"): bản cũ ép iPhone/iPad đi signInWithRedirect. Từ Safari
+         16.1 (chặn bộ nhớ bên thứ ba), redirect qua authDomain
+         *.firebaseapp.com — KHÁC nguồn với web — không mang được phiên quay
+         về: khách chọn tài khoản Google xong xuôi (trông như thành công),
+         trang mở lại mà getRedirectResult trả RỖNG, không user, không lỗi.
+         Google ghi nhận chính thức trong "redirect best practices" và khuyên
+         dùng popup (hoạt động trên iOS khi mở từ cú bấm của người dùng).
+         Nay: popup cho MỌI máy; redirect chỉ còn là đường cùng khi trình
+         duyệt chặn popup. */
+      return c.signInGoogle(c.auth, false).then(function (r) {
         return firebaseExchange(r && r.user);
       }).catch(function (e) {
         /* popup bị trình duyệt chặn → xoay sang redirect ngay trong cùng cú

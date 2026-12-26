@@ -191,7 +191,12 @@
    (đặt đúng ngày hết hạn — lùi được khi cấp nhầm; thu hồi 2 bước) + ghi chú
    bù ngày lỗi ở chế độ Cộng ngày. ?v: cz-space vip3→vip4, member-admin-ui
    vip4; a105→a106. */
-var CZ_SW_VER = '20261226a106';
+/* 26/12/2026 (đợt 4): SỬA LỖI ĐĂNG NHẬP "báo thành công mà không vô" —
+   iPhone/iPad bị ép signInWithRedirect (Safari 16.1+ chặn bộ nhớ bên thứ ba
+   nên redirect qua *.firebaseapp.com không mang phiên về) → đổi sang popup
+   cho mọi máy; và onAuthStateChanged(null) lúc khởi động không được xoá
+   phiên Worker 30 ngày còn hạn. ?v: cz-auth vip2→vip3; a106→a107. */
+var CZ_SW_VER = '20261226a107';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -237,7 +242,7 @@ var PRECACHE = [
      trống. 65 kB, tải một lần lúc cài, sau đó đọc offline được luôn. */
   '/data/registry.json',
   '/cz-stickers.js?v=20261012n',
-  '/cz-auth.js?v=20261226vip2',
+  '/cz-auth.js?v=20261226vip3',
   '/cz-personal.js?v=20261013notif1',
   /* bộ tính năng tương tác — giữ trong shell để đọc offline vẫn có
      vòng bốc bài. (cz-react.js đã bỏ khỏi PRECACHE: khối cảm xúc gỡ từ r90,
