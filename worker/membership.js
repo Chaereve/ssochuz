@@ -55,7 +55,11 @@ export class MembershipLedger {
     if (req.method === 'GET' && url.pathname === '/order') {
       const id = url.searchParams.get('id') || '';
       if (!id || id.length > 80) return this.json({ error: 'invalid order id' }, 400);
-      const row = this.sql.exec('SELECT id, ref, uid, amount, status, created_ms FROM orders WHERE id = ?', id).toArray()[0];
+      /* 26/12/2026: nhận cả MÃ CHUYỂN KHOẢN (SSO…) — admin dán mã hoá đơn từ
+         sao kê vào ô tìm là ra đúng đơn + đúng người, thay vì "không có kết
+         quả" như trước (bàn Hội viên chỉ biết tìm theo tên/email/uid). Cùng
+         mẫu WHERE id OR ref như /settle; ref lưu chữ HOA nên so bản HOA. */
+      const row = this.sql.exec('SELECT id, ref, uid, amount, status, created_ms, duration_days, settled_ms FROM orders WHERE id = ? OR ref = ?', id, id.toUpperCase()).toArray()[0];
       return row ? this.json({
         orderId: row.id,
         referenceCode: row.ref,
@@ -63,7 +67,26 @@ export class MembershipLedger {
         status: row.status,
         amount: row.amount,
         createdAt: row.created_ms,
+        durationDays: row.duration_days,
+        settledAt: row.settled_ms || 0,
       }) : this.json({ error: 'order not found' }, 404);
+    }
+
+    /* 26/12/2026 — đọc GỘP hạn VIP của nhiều người trong MỘT chuyến: danh bạ
+       admin trước đây hỏi /vip tuần tự 12 lần (12 vòng khứ hồi DO) nên bảng
+       Hội viên hiện rất chậm. POST {uids:[…]} → {vips:{uid:until_ms}}. */
+    if (req.method === 'POST' && url.pathname === '/vips') {
+      const body = await req.json().catch(() => null);
+      const uids = body && Array.isArray(body.uids)
+        ? body.uids.filter((u) => typeof u === 'string' && u && u.length <= 128).slice(0, 50)
+        : null;
+      if (!uids) return this.json({ error: 'invalid uids' }, 400);
+      const vips = {};
+      for (const u of uids) {
+        const row = this.sql.exec('SELECT until_ms FROM vip WHERE uid = ?', u).toArray()[0];
+        vips[u] = Number(row && row.until_ms) || 0;
+      }
+      return this.json({ vips, now });
     }
 
     if (req.method === 'POST' && url.pathname === '/order') {

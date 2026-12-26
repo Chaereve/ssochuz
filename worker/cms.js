@@ -511,21 +511,47 @@ const handler = {
         if(!await memberAdminOK()) return json({error:'Chỉ quản trị viên.'},{status:403,cors});
         if (!env.CZ_KV) return noKV(cors);
         const qRaw=String(new URL(req.url).searchParams.get('q')||'').trim(), q=vnFold(qRaw);
+        let uidmapDoc=null;
+        try { uidmapDoc=await env.CZ_KV.get('uidmap',{type:'json'}); } catch (e) { uidmapDoc=null; }
         const all=await listKnownUsers(env);
+        /* 26/12/2026: dán MÃ CHUYỂN KHOẢN (SSOXXXXXX, gõ thường cũng nhận) là
+           ra đúng đơn + đúng chủ đơn — trước đây ô tìm chỉ lọc tên/email/uid
+           nên tra mã hoá đơn từ sao kê "không ra kết quả". */
+        const refQ=qRaw.toUpperCase();
+        if (env.MEMBERSHIP_DO && /^SSO[A-HJ-NP-Z2-9]{6}$/.test(refQ)) {
+          const orr=await memberStub(refQ).fetch('https://ledger/order?id='+encodeURIComponent(refQ));
+          if (orr.ok) {
+            const o=await orr.json();
+            const ouid=String(o.uid||'');
+            /* chủ đơn: sổ VIP ghi theo uid cũ (membershipUid) nên thử khớp
+               thẳng, không có thì tìm người trong danh bạ ánh xạ về uid này */
+            let u=all.get(ouid)||null;
+            if (!u) { for (const cand of all.values()) { if (membershipUidWith(uidmapDoc,cand.uid)===ouid) { u={...cand}; break; } } }
+            if (!u) u={uid:ouid,email:'',name:'',picture:'',at:0};
+            try {
+              const vr=await memberStub(ouid).fetch('https://ledger/vip?uid='+encodeURIComponent(ouid));
+              const v=await vr.json();
+              u.vip=!!v.active; u.until=Number(v.until||0);
+            } catch (e) { u.vip=false; u.until=0; }
+            return json({ok:true,users:[u],total:1,order:{referenceCode:String(o.referenceCode||refQ),status:String(o.status||''),amount:Number(o.amount||0),createdAt:Number(o.createdAt||0),settledAt:Number(o.settledAt||0),durationDays:Number(o.durationDays||0)}},{cors,headers:{'cache-control':'private, no-store'}});
+          }
+          return json({ok:true,users:[],total:0,order:null,refMiss:refQ},{cors,headers:{'cache-control':'private, no-store'}});
+        }
         let users=[...all.values()];
         if (q) users=users.filter((u)=>vnFold(u.name).includes(q)||vnFold(u.email).includes(q)||u.uid===qRaw);
         users.sort((x,y)=>Number(y.at||0)-Number(x.at||0));
         const total=users.length;
         users=users.slice(0,12);
-        if (env.MEMBERSHIP_DO) {
-          for (const u of users) {
-            try {
-              const mu=await membershipUid(env,u.uid);
-              const vr=await memberStub(mu).fetch('https://ledger/vip?uid='+encodeURIComponent(mu));
-              const v=await vr.json();
-              u.vip=!!v.active; u.until=Number(v.until||0);
-            } catch (e) { u.vip=false; u.until=0; }
-          }
+        if (env.MEMBERSHIP_DO && users.length) {
+          /* 26/12/2026: đọc hạn VIP GỘP một chuyến (DO /vips) thay cho 12 vòng
+             khứ hồi tuần tự + 12 lượt đọc uidmap — lý do bàn Hội viên chậm. */
+          const mus=users.map((u)=>membershipUidWith(uidmapDoc,u.uid));
+          try {
+            const vr=await memberStub('batch').fetch('https://ledger/vips',{method:'POST',body:JSON.stringify({uids:mus})});
+            const vd=await vr.json();
+            const nowMs=Date.now();
+            users.forEach((u,i)=>{const until=Number(((vd&&vd.vips)||{})[mus[i]]||0); u.vip=until>nowMs; u.until=until;});
+          } catch (e) { users.forEach((u)=>{u.vip=false;u.until=0;}); }
         }
         return json({ok:true,users,total},{cors,headers:{'cache-control':'private, no-store'}});
       }
@@ -538,15 +564,29 @@ const handler = {
         if (!env.MEMBERSHIP_DO) return json({error:'Membership ledger chưa được cấu hình.'},{status:503,cors});
         let ident=String(new URL(req.url).searchParams.get('u')||'').trim();
         if(!ident) return json({error:'Thiếu uid hoặc email.'},{status:400,cors});
-        if(ident.indexOf('@')>0){
+        /* 26/12/2026: ?u= nhận cả MÃ CHUYỂN KHOẢN — đơn thuộc ai thì mở hồ sơ
+           gói của người đó. Khi tra ra từ đơn thì uid ĐÃ là uid sổ VIP, không
+           đi qua membershipUid nữa (tránh ánh xạ hai lần). */
+        let refResolved=false;
+        const refU=ident.toUpperCase();
+        if(env.MEMBERSHIP_DO && /^SSO[A-HJ-NP-Z2-9]{6}$/.test(refU)){
+          const orr0=await memberStub(refU).fetch('https://ledger/order?id='+encodeURIComponent(refU));
+          if(!orr0.ok) return json({error:'Không tìm thấy đơn có mã '+refU+'.'},{status:404,cors});
+          const o0=await orr0.json();
+          ident=String(o0.uid||''); refResolved=true;
+        }
+        else if(ident.indexOf('@')>0){
           const hit=await findUidByEmail(env,ident);
           if(!hit.uid) return json({error:hit.error||'Không tìm thấy bạn đọc này.'},{status:404,cors});
           ident=hit.uid;
         }
-        const mu=await membershipUid(env,ident);
-        const vr=await memberStub(mu).fetch('https://ledger/vip?uid='+encodeURIComponent(mu));
+        const mu=refResolved?ident:await membershipUid(env,ident);
+        /* vip + orders hỏi SONG SONG — hồ sơ gói mở nhanh gấp đôi */
+        const [vr,orr]=await Promise.all([
+          memberStub(mu).fetch('https://ledger/vip?uid='+encodeURIComponent(mu)),
+          memberStub(mu).fetch('https://ledger/orders?uid='+encodeURIComponent(mu)),
+        ]);
         const v=await vr.json().catch(()=>({}));
-        const orr=await memberStub(mu).fetch('https://ledger/orders?uid='+encodeURIComponent(mu));
         const od=orr.ok?await orr.json().catch(()=>({orders:[]})):{orders:[]};
         return json({ok:true,uid:ident,memberUid:mu,until:Number(v.until||0),active:!!v.active,orders:Array.isArray(od.orders)?od.orders:[]},{cors,headers:{'cache-control':'private, no-store'}});
       }
@@ -5875,14 +5915,22 @@ async function findUidByEmail(env, email) {
   return { uid: hits[0].uid, name: hits[0].name };
 }
 
+/* 26/12/2026: tách phần tra cứu thuần ra để danh bạ admin tính uid sổ VIP cho
+   CẢ TRANG bằng MỘT lượt đọc KV `uidmap` (trước: 12 người = 12 lượt đọc nối
+   đuôi — một phần lý do bàn Hội viên hiện chậm). */
+export function membershipUidWith(doc, uid) {
+  const current = String(uid || '');
+  if (!current) return current;
+  const matches = Object.keys((doc && doc.map) || {}).filter((oldUid) => String(doc.map[oldUid] && doc.map[oldUid].uid) === current);
+  /* Chỉ alias khi ánh xạ duy nhất; nếu mơ hồ không tự gộp quyền VIP. */
+  return matches.length === 1 ? matches[0] : current;
+}
 export async function membershipUid(env, uid) {
   const current = String(uid || '');
   if (!current || !env.CZ_KV) return current;
   try {
     const doc = await env.CZ_KV.get('uidmap', { type: 'json' });
-    const matches = Object.keys((doc && doc.map) || {}).filter((oldUid) => String(doc.map[oldUid] && doc.map[oldUid].uid) === current);
-    /* Chỉ alias khi ánh xạ duy nhất; nếu mơ hồ không tự gộp quyền VIP. */
-    return matches.length === 1 ? matches[0] : current;
+    return membershipUidWith(doc, current);
   } catch (e) { return current; }
 }
 
