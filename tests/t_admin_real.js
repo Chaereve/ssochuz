@@ -65,6 +65,17 @@ const KV = {
     'lunar-secret': [{ key: 'g:lunar', at: '2026-11-02T10:00:00Z' }]
   }
 };
+/* Hội viên (23/12/2026): sổ cái membership giả trong RAM — danh bạ, hạn VIP,
+   lịch sử đơn — cho bàn quản gói VIP ngay trong admin. */
+const MEMBERS = [
+  { uid: 'fb-uid-an', name: 'Trần Văn An', email: 'an@vidu.vn' },
+  { uid: 'fb-uid-binh', name: 'Lê Bình', email: 'binh@vidu.vn' },
+  { uid: 'fb-uid-chi', name: 'Phạm Chi', email: 'chi@vidu.vn' }
+];
+const VIPS = { 'fb-uid-an': Date.now() + 10 * 86400000 };
+const MEM_ORDERS = {
+  'fb-uid-an': [{ orderId: 'ord-qa-1', referenceCode: 'SSOQAZX2', amount: 10000, status: 'paid', createdAt: Date.now() - 86400000, durationDays: 30, settledAt: Date.now() - 86400000 + 60000 }]
+};
 const calls = [];
 /* HỒI QUY CORS: worker/cms.js chỉ cho phép đúng các header này trong preflight.
    Bất kỳ header lạ (vd 'cache-control') làm OPTIONS bị từ chối ⇒ trình duyệt
@@ -134,6 +145,38 @@ function fakeFetch(url, opts) {
   if (p === '/api/admin/voters') {
     const list = KV.voters[u.searchParams.get('slug')] || [];
     return send({ ok: true, book: { count: list.length, voters: list } });
+  }
+  /* ----- membership admin (Hội viên): worker thật nhận x-admin-key từ 23/12/2026 ----- */
+  if (p.startsWith('/api/membership/admin/')) {
+    if (!hdr['x-admin-key']) return send({ error: 'Chỉ quản trị viên.' }, 403);
+    if (p === '/api/membership/admin/users') {
+      const q = (u.searchParams.get('q') || '').toLowerCase();
+      const users = MEMBERS
+        .filter(x => !q || (x.name + ' ' + x.email).toLowerCase().includes(q) || x.uid === q)
+        .map(x => ({ uid: x.uid, name: x.name, email: x.email, vip: (VIPS[x.uid] || 0) > Date.now(), until: VIPS[x.uid] || 0 }));
+      return send({ ok: true, users, total: users.length });
+    }
+    if (p === '/api/membership/admin/detail') {
+      let id = u.searchParams.get('u') || '';
+      if (id.includes('@')) {
+        const hit = MEMBERS.find(x => x.email === id);
+        if (!hit) return send({ error: 'Không tìm thấy bạn đọc này.' }, 404);
+        id = hit.uid;
+      }
+      const until = VIPS[id] || 0;
+      return send({ ok: true, uid: id, memberUid: id, until, active: until > Date.now(), orders: MEM_ORDERS[id] || [] });
+    }
+    if (p === '/api/membership/admin/grant' && method === 'POST') {
+      const id = String(body.uid || ''); const days = Number(body.durationDays) || 30;
+      VIPS[id] = Math.max(Date.now(), VIPS[id] || 0) + days * 86400000;
+      (MEM_ORDERS[id] = MEM_ORDERS[id] || []).unshift({ orderId: 'ord-qa-' + (calls.length), referenceCode: 'SSOQAAB3', amount: 10000, status: 'paid', createdAt: Date.now(), durationDays: days, settledAt: Date.now() });
+      return send({ ok: true, until: VIPS[id] });
+    }
+    if (p === '/api/membership/admin/adjust' && method === 'POST') {
+      const id = String(body.uid || ''); const until = body.revoke === true ? Date.now() : Number(body.until);
+      VIPS[id] = until;
+      return send({ ok: true, until, active: until > Date.now() });
+    }
   }
   if (p.startsWith('/api/comments/')) return send({ ok: true });
   /* Ảnh bìa Tạo bộ: PHẢI trả id/url TRƯỚC catch-all (catch-all không có id ⇒
@@ -647,7 +690,7 @@ function confirmStrong(phrase) {
     ok(topGroup && topGroup.querySelectorAll('.nav-item').length === 2 &&
       /Tổng quan/i.test((topGroup.querySelector('.lb') || {}).textContent || ''),
       'admin.html: nhóm “Tổng quan” phải gồm Dashboard + Homepage CMS');
-    /* Không mục nào được mất: 14 mục (13 của bản mẫu + Thể loại). */
+    /* Không mục nào được mất: 15 mục (13 của bản mẫu + Thể loại + Hội viên). */
     /* 08/12/2026 (vòng 2) — BA BẬC HẠ NHỊP THEO CHIỀU CAO phải có mặt trong
        admin.html. Đo bằng Chromium thật: trước khi có chúng, 1366x768 tràn 45px
        và 1280x720 tràn 93px ⇒ sidebar admin vẫn phải cuộn dù đã gộp nhóm.
@@ -666,9 +709,9 @@ function confirmStrong(phrase) {
     const iLowBreak = cssNoCmt.indexOf('@media (pointer:coarse) and (max-height:860px)');
     ok(iRow44 > 0 && iLowBreak > iRow44,
       'admin.html: bậc hạ nhịp cho cửa sổ thấp phải đứng SAU luật min-height:44px của máy chạm (cùng độ ưu tiên ⇒ luật sau mới thắng)');
-    /* 08/12/2026: 14 mục — thêm “Thể loại” (danh mục thể loại dùng chung) */
-    ok(side && side.querySelectorAll('.nav-item').length === 14,
-      'admin.html: sidebar phải còn đủ 14 mục (thấy ' + (side ? side.querySelectorAll('.nav-item').length : 0) + ')');
+    /* 23/12/2026: 15 mục — thêm tab “Hội viên” (bàn quản gói VIP) */
+    ok(side && side.querySelectorAll('.nav-item').length === 15,
+      'admin.html: sidebar phải còn đủ 15 mục (thấy ' + (side ? side.querySelectorAll('.nav-item').length : 0) + ')');
   }
 
   /* nhãn chương thì mockup tự chuẩn hoá lại theo số chương (hành vi sẵn có,
@@ -900,6 +943,63 @@ function confirmStrong(phrase) {
   click('[data-act="log-kind"][data-k="all"]');
   await tick(4);
   ok(w.document.querySelectorAll('#logBody tbody tr').length === 2, 'bỏ lọc loại ⇒ lại đủ 2 dòng');
+
+  /* ---- 6c · HỘI VIÊN (23/12/2026): bàn quản gói VIP ngay trong admin ---- */
+  const viewTxt = () => $('#view').textContent;
+  const setRole = (role, v) => {
+    const e = w.document.querySelector('[data-role="' + role + '"]');
+    if (!e) throw new Error('không thấy [data-role=' + role + ']');
+    e.value = v;
+    e.dispatchEvent(new w.Event('change', { bubbles: true }));
+  };
+  nav('hoi-vien'); await tick(6);
+  ok(w.document.querySelectorAll('.list-item.mem').length === 3,
+    'tab Hội viên: boot đã nạp danh bạ thật (3 bạn đọc, không còn dữ liệu mẫu)');
+  ok(/Trần Văn An/.test(viewTxt()) && !/uid-mau/.test(viewTxt()), 'danh bạ hiện tên thật từ Worker, không phải SAMPLE_MEMBERS');
+  /* tìm theo email → Worker lọc (không phải lọc mảng mẫu rỗng) */
+  setRole('mem-q', 'an@vidu.vn'); await tick(6);
+  ok(w.document.querySelectorAll('.list-item.mem').length === 1 && /Trần Văn An/.test(viewTxt()),
+    'tìm “an@vidu.vn” hỏi Worker và chỉ còn 1 dòng');
+  /* mở hồ sơ gói: hạn + lịch sử đơn ĐẦY ĐỦ */
+  click('[data-act="mem-pick"]'); await tick(8);
+  ok(S().memSel === 'fb-uid-an' && S().memDetail && S().memDetail.orders.length === 1,
+    'mở hồ sơ: memDetail có hạn + 1 đơn lịch sử');
+  ok(/VIP đến/.test(viewTxt()) && /SSOQAZX2/.test(viewTxt()) && /Đã thanh toán/.test(viewTxt()),
+    'card hồ sơ hiện “VIP đến …”, mã CK và trạng thái đơn — đủ thông tin gói để biết mà cộng');
+  /* cộng ngày: chip 90 → POST grant durationDays:90 */
+  click('[data-act="mem-days"][data-id="90"]'); await tick(2);
+  const vipBefore = VIPS['fb-uid-an'];
+  click('[data-act="mem-grant"]'); await tick(8);
+  const grantCalls = calls.filter(c => c.p === '/api/membership/admin/grant');
+  ok(grantCalls.length === 1 && grantCalls[0].body.durationDays === 90 && grantCalls[0].body.uid === 'fb-uid-an' && grantCalls[0].key,
+    'Cộng ngày gửi đúng POST /grant {uid, durationDays:90} kèm x-admin-key');
+  ok(VIPS['fb-uid-an'] > vipBefore && S().memDetail.until === VIPS['fb-uid-an'] && /Đã cộng 90 ngày VIP/.test(viewTxt()),
+    'sau khi cộng: hạn trong hồ sơ cập nhật theo sổ cái + có dòng báo kết quả');
+  ok(S().memDetail.orders.length === 2, 'lịch sử đơn nạp lại sau khi cộng (2 đơn)');
+  /* chỉnh hạn chính xác: đặt 15/03/2027 → until = 23:59:59 ngày đó */
+  click('[data-act="mem-mode"][data-id="fix"]'); await tick(2);
+  setRole('mem-date', '2027-03-15');
+  click('[data-act="mem-setdate"]'); await tick(8);
+  const adjCalls = () => calls.filter(c => c.p === '/api/membership/admin/adjust');
+  const wantUntil = new w.Date(2027, 2, 15, 23, 59, 59, 999).getTime();
+  ok(adjCalls().length === 1 && adjCalls()[0].body.until === wantUntil && !adjCalls()[0].body.revoke,
+    'Chỉnh hạn gửi POST /adjust until = cuối ngày 15/03/2027 (nhận: ' + JSON.stringify(adjCalls()[0] && adjCalls()[0].body) + ')');
+  ok(/Đã đặt hạn đến 23:59 15\/03\/2027/.test(viewTxt()), 'dòng báo nêu rõ mốc hạn mới');
+  /* thu hồi 2 bước: cú đầu CHỈ lên đạn, cú hai mới gọi API */
+  click('[data-act="mem-mode"][data-id="revoke"]'); await tick(2);
+  const nAdj = adjCalls().length;
+  click('[data-act="mem-revoke"]'); await tick(2);
+  ok(adjCalls().length === nAdj && /Bấm lần nữa để THU HỒI/.test(viewTxt()),
+    'cú bấm thu hồi ĐẦU chỉ lên đạn, chưa gọi API');
+  click('[data-act="mem-revoke"]'); await tick(8);
+  ok(adjCalls().length === nAdj + 1 && adjCalls()[nAdj].body.revoke === true && /Đã thu hồi gói Hội viên/.test(viewTxt()),
+    'cú bấm thứ hai gửi {revoke:true} và báo đã thu hồi');
+  ok(VIPS['fb-uid-an'] <= Date.now() + 1000 && /Chưa có gói/.test(viewTxt()), 'sau thu hồi: sổ cái hết hạn ngay, card hiện “Chưa có gói”');
+  /* mở hồ sơ theo ô tìm (email chưa có trong danh bạ đang lọc) */
+  setRole('mem-q', 'chi@vidu.vn'); await tick(6);
+  click('[data-act="mem-pick-q"]'); await tick(8);
+  ok(S().memSel === 'fb-uid-chi' && S().memDetail && S().memDetail.orders.length === 0 && /Chưa có đơn nào/.test(viewTxt()),
+    '“Mở theo ô tìm” phân giải email → uid thật và hiện hồ sơ trống đúng cách');
 
   /* ---- 7 · không có key ⇒ chặn ghi ---- */
   const n0 = calls.length;

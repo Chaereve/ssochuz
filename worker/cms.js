@@ -429,6 +429,11 @@ const handler = {
 
       /* ---------- membership: all state is held by the atomic SQLite DO ---------- */
       const memberStub = (uid) => env.MEMBERSHIP_DO.get(env.MEMBERSHIP_DO.idFromName('membership-ledger'));
+      /* 23/12/2026 — các route membership/admin nhận HAI đường xác thực cùng
+         một quyền: (1) phiên đăng nhập của tài khoản quản trị (My Space),
+         (2) x-admin-key (trang quản trị admin.html vốn không có phiên người
+         dùng). Thiếu cả hai mới trả 403. */
+      const memberAdminOK = async () => authed(req, env) || isAdminUser((await userFromReq(req, env)).user, env);
       if (p === '/api/membership/status' && req.method === 'GET') {
         const a = await userFromReq(req, env); if (!a.user) return json({error:'Cần đăng nhập.'},{status:401,cors,headers:{'cache-control':'no-store'}});
         if (!env.MEMBERSHIP_DO) return json({error:'Membership ledger chưa được cấu hình.'},{status:503,cors});
@@ -496,7 +501,7 @@ const handler = {
       /* 26/12/2026: danh bạ cho màn cấp VIP — admin tìm theo tên/email thay vì
          dán UID. Trả kèm trạng thái gói của từng người (hỏi sổ DO, tối đa 12). */
       if (p === '/api/membership/admin/users' && req.method === 'GET') {
-        const a=await userFromReq(req,env); if(!isAdminUser(a.user,env)) return json({error:'Chỉ quản trị viên.'},{status:403,cors});
+        if(!await memberAdminOK()) return json({error:'Chỉ quản trị viên.'},{status:403,cors});
         if (!env.CZ_KV) return noKV(cors);
         const qRaw=String(new URL(req.url).searchParams.get('q')||'').trim(), q=vnFold(qRaw);
         const all=await listKnownUsers(env);
@@ -517,8 +522,29 @@ const handler = {
         }
         return json({ok:true,users,total},{cors,headers:{'cache-control':'private, no-store'}});
       }
+      /* 23/12/2026 — HỒ SƠ GÓI đầy đủ của MỘT bạn đọc cho bàn Hội viên trong
+         admin.html: hạn VIP hiện tại + toàn bộ lịch sử đơn (mã CK, số tiền,
+         số ngày, trạng thái, mốc tạo/thanh toán). Trước đây admin chỉ thấy cờ
+         vip/until trong danh bạ nên “chả biết mà cộng”. Nhận ?u=<uid|email>. */
+      if (p === '/api/membership/admin/detail' && req.method === 'GET') {
+        if(!await memberAdminOK()) return json({error:'Chỉ quản trị viên.'},{status:403,cors});
+        if (!env.MEMBERSHIP_DO) return json({error:'Membership ledger chưa được cấu hình.'},{status:503,cors});
+        let ident=String(new URL(req.url).searchParams.get('u')||'').trim();
+        if(!ident) return json({error:'Thiếu uid hoặc email.'},{status:400,cors});
+        if(ident.indexOf('@')>0){
+          const hit=await findUidByEmail(env,ident);
+          if(!hit.uid) return json({error:hit.error||'Không tìm thấy bạn đọc này.'},{status:404,cors});
+          ident=hit.uid;
+        }
+        const mu=await membershipUid(env,ident);
+        const vr=await memberStub(mu).fetch('https://ledger/vip?uid='+encodeURIComponent(mu));
+        const v=await vr.json().catch(()=>({}));
+        const orr=await memberStub(mu).fetch('https://ledger/orders?uid='+encodeURIComponent(mu));
+        const od=orr.ok?await orr.json().catch(()=>({orders:[]})):{orders:[]};
+        return json({ok:true,uid:ident,memberUid:mu,until:Number(v.until||0),active:!!v.active,orders:Array.isArray(od.orders)?od.orders:[]},{cors,headers:{'cache-control':'private, no-store'}});
+      }
       if (p === '/api/membership/admin/grant' && req.method === 'POST') {
-        const a=await userFromReq(req,env); if(!isAdminUser(a.user,env)) return json({error:'Chỉ quản trị viên.'},{status:403,cors});
+        if(!await memberAdminOK()) return json({error:'Chỉ quản trị viên.'},{status:403,cors});
         const b=await req.json().catch(()=>({}));
         /* nhận uid HOẶC email (ô thủ công dán gì cũng chạy) */
         let ident=String(b.uid||b.email||'').trim();
@@ -539,7 +565,7 @@ const handler = {
          là bó tay. Nhận {uid|email} + MỘT trong hai: until=<ms> (đặt đúng mốc,
          lùi cũng được) hoặc revoke=true (hết hạn ngay). Ghi logAct để tra lại. */
       if (p === '/api/membership/admin/adjust' && req.method === 'POST') {
-        const a=await userFromReq(req,env); if(!isAdminUser(a.user,env)) return json({error:'Chỉ quản trị viên.'},{status:403,cors});
+        if(!await memberAdminOK()) return json({error:'Chỉ quản trị viên.'},{status:403,cors});
         const b=await req.json().catch(()=>({}));
         let ident=String(b.uid||b.email||'').trim();
         if(!ident) return json({error:'Thiếu uid.'},{status:400,cors});

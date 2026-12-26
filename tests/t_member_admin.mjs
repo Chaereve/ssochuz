@@ -183,8 +183,42 @@ const readerTok = await sessionTokenOf({ uid: 'fb-meo', email: 'meo@x.vn', name:
   ck(r.status === 400, 'hạn quá 20 năm phải 400, đang là ' + r.status);
 }
 
+/* 8 · x-admin-key (admin.html) đi được CẢ 4 đường membership/admin — trang
+   quản trị không có phiên người dùng, chỉ có ADMIN_KEY (23/12/2026) */
+{
+  const keyCall = async (method, p, body) => {
+    const headers = { origin: 'https://web.test', 'content-type': 'application/json', 'x-admin-key': env.ADMIN_KEY };
+    const req = new Request('https://cms.test' + p, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    const res = await worker.fetch(req, env, { waitUntil: () => {} });
+    const txt = await res.text();
+    let j = null; try { j = JSON.parse(txt); } catch (e) { j = null; }
+    return { status: res.status, body: j, text: txt };
+  };
+  const r1 = await keyCall('GET', '/api/membership/admin/users?q=meo');
+  ck(r1.status === 200 && ((r1.body && r1.body.users) || []).length === 1, 'x-admin-key: users phải 200, đang là ' + r1.status + ' ' + r1.text.slice(0, 120));
+  const r2 = await keyCall('POST', '/api/membership/admin/grant', { uid: 'meo@x.vn', durationDays: 7 });
+  ck(r2.status === 200 && r2.body && r2.body.ok === true, 'x-admin-key: grant phải 200 ok, đang là ' + r2.status + ' ' + r2.text.slice(0, 120));
+  /* detail: hồ sơ gói ĐẦY ĐỦ — hạn + lịch sử đơn (bàn Hội viên trong admin) */
+  const r3 = await keyCall('GET', '/api/membership/admin/detail?u=meo@x.vn');
+  ck(r3.status === 200 && r3.body && r3.body.ok === true && r3.body.uid === 'fb-meo' && r3.body.active === true,
+    'detail theo email: phân giải uid + active, đang là ' + r3.status + ' ' + r3.text.slice(0, 160));
+  ck(Array.isArray(r3.body && r3.body.orders) && r3.body.orders.length >= 1 &&
+    r3.body.orders[0].status === 'paid' && Number(r3.body.orders[0].durationDays) === 7 && Number(r3.body.orders[0].settledAt) > 0,
+    'detail phải kèm lịch sử đơn (ref/amount/durationDays/settledAt), đang là ' + JSON.stringify(r3.body && r3.body.orders));
+  const r4 = await keyCall('POST', '/api/membership/admin/adjust', { uid: 'fb-meo', revoke: true });
+  ck(r4.status === 200 && r4.body && r4.body.active === false, 'x-admin-key: adjust/revoke phải chạy, đang là ' + r4.status + ' ' + r4.text.slice(0, 120));
+  /* detail cũng là đường admin: thiếu cả phiên lẫn key → 403 */
+  const r5 = await call('GET', '/api/membership/admin/detail?u=fb-meo', { token: readerTok });
+  const r6 = await call('GET', '/api/membership/admin/detail?u=fb-meo', {});
+  ck(r5.status === 403 && r6.status === 403, 'detail: người thường/vô danh phải 403, đang là ' + r5.status + '/' + r6.status);
+  /* key SAI không được lọt */
+  const badHeaders = { origin: 'https://web.test', 'x-admin-key': 'b'.repeat(32) };
+  const badRes = await worker.fetch(new Request('https://cms.test/api/membership/admin/users', { headers: badHeaders }), env, { waitUntil: () => {} });
+  ck(badRes.status === 403, 'x-admin-key SAI: users phải 403, đang là ' + badRes.status);
+}
+
 if (errors.length) {
   console.error('t_member_admin: THẤT BẠI\n- ' + errors.join('\n- '));
   process.exit(1);
 }
-console.log('Danh bạ bạn đọc + cấp/chỉnh hạn/thu hồi Hội viên: ' + 7 + ' nhóm hành vi đạt.');
+console.log('Danh bạ bạn đọc + cấp/chỉnh hạn/thu hồi Hội viên: ' + 8 + ' nhóm hành vi đạt.');
