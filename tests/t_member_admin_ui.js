@@ -1,0 +1,112 @@
+/* ============================================================================
+   t_member_admin_ui.js · MÀN CẤP HỘI VIÊN TÌM THEO TÊN/EMAIL (26/12/2026)
+   ----------------------------------------------------------------------------
+   Vì sao có: màn cũ chỉ có một ô "UID người dùng" — chủ trang không biết UID
+   lấy ở đâu nên không cấp được cho ai. Bài này mở My Space THẬT (jsdom) với
+   phiên admin và khoá hợp đồng mới:
+     1. thẻ admin có ô tìm + danh bạ tự tải (/api/membership/admin/users)
+     2. gõ từ khoá → gọi lại ?q=…; bấm chọn một người → nút Cấp mở khoá
+     3. bấm Cấp → POST /api/membership/admin/grant đúng {uid đã chọn, durationDays}
+        và output nêu TÊN người (không bắt ai đọc UID)
+     4. vẫn còn lối "Nhập UID/email thủ công" cho ca hãn hữu
+   Chạy:  node tests/t_member_admin_ui.js  (cần jsdom: cd tests && npm ci)
+   ========================================================================== */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { page, ROOT } = require('./mk');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* Khu Admin nằm ở member-admin-ui.js nạp lười bằng import() — thứ jsdom không
+   chạy được. cz-space.js chừa móc window.CZ_MEMBER_ADMIN cho đúng ca này: nạp
+   CHÍNH MÃ THẬT của module (đổi `export function mount` thành hàm thường) rồi
+   gắn vào móc — bài kiểm vẫn đo mã sẽ chạy ở trình duyệt thật. */
+const ADMIN_MODULE = fs.readFileSync(path.join(ROOT, 'member-admin-ui.js'), 'utf8')
+  .replace('export function mount', 'function mount')
+  + '\n;window.CZ_MEMBER_ADMIN = { mount: mount };';
+
+(async () => {
+  const admin = { uid: 'admin-ui', name: 'Chủ Trang', email: 'chu-trang@x.vn', exp: Math.floor(Date.now() / 1000) + 3600 };
+  const DIR = [
+    { uid: 'fb-meo', name: 'Mèo Bự', email: 'meo@x.vn', vip: false, until: 0, at: Date.now() },
+    { uid: 'fb-tho', name: 'Thỏ Trắng', email: 'tho@x.vn', vip: true, until: Date.now() + 10 * 86400000, at: Date.now() - 1 },
+  ];
+  const userCalls = [];
+  const grants = [];
+  const p = page('my-space.html', {
+    url: 'https://ssochuz.pages.dev/my-space#membership',
+    config: { CZ_API: 'https://cms.test' },
+    fetch: async (url, options = {}) => {
+      url = String(url);
+      const J = (b, status = 200) => new Response(JSON.stringify(b), { status });
+      if (url.includes('/api/auth/me')) return J({ ok: true, user: admin, admin: true });
+      if (url.includes('/api/membership/admin/users')) {
+        const q = decodeURIComponent((url.match(/[?&]q=([^&]*)/) || [])[1] || '');
+        userCalls.push(q);
+        return J({ ok: true, users: q ? DIR.filter((u) => (u.name + u.email).toLowerCase().includes(q.toLowerCase())) : DIR, total: DIR.length });
+      }
+      if (url.includes('/api/membership/admin/grant')) {
+        grants.push(JSON.parse(options.body || '{}'));
+        return J({ ok: true, until: Date.now() + 30 * 86400000 });
+      }
+      if (url.includes('/api/membership/status')) return J({ active: false, until: 0 });
+      if (url.includes('/api/membership/orders')) return J({ orders: [] });
+      if (url.includes('/api/me/space')) return J({ ok: true, version: 1, profile: { name: 'Chủ Trang' }, shelves: [], history: [] });
+      if (url.includes('/api/registry')) return J({ ok: true, reg: { novels: {}, settings: {} } });
+      return J({ ok: true, items: {} });
+    },
+    setup(win) {
+      win.localStorage.setItem('ssochuz-user', JSON.stringify(admin));
+      win.localStorage.setItem('ssochuz-auth-token', 'tok-admin');
+      /* via=firebase ⇒ verified() true: refresh() đi thẳng /api/auth/me (nhận
+         admin:true), không rẽ nhánh đồng bộ Supabase (jsdom không tải SDK) */
+      win.localStorage.setItem('ssochuz-auth-via', 'firebase');
+      win.eval(ADMIN_MODULE);
+    },
+  });
+  await wait(900);
+
+  /* 1 · thẻ admin dựng với ô tìm + danh bạ đã tải */
+  const form = p.doc.querySelector('[data-admin-grant]');
+  assert(form, 'thẻ Cấp Hội viên phải tồn tại cho admin');
+  assert(form.querySelector('#memberAdminQ'), 'phải có ô tìm bạn đọc (không còn bắt dán UID trần)');
+  assert(userCalls.length >= 1, 'mở thẻ là tự tải danh bạ (q rỗng)');
+  const rows = () => [...form.querySelectorAll('.space-admin-person')];
+  assert.equal(rows().length, 2, 'danh bạ phải vẽ đủ 2 bạn đọc');
+  assert(rows()[1].textContent.includes('VIP đến'), 'người có gói phải thấy hạn VIP ngay trên dòng');
+  const submit = form.querySelector('button[type="submit"]');
+  assert(submit.disabled, 'chưa chọn ai thì nút Cấp phải khoá');
+
+  /* 2 · gõ từ khoá → gọi ?q=; chọn người → mở nút */
+  const q = form.elements.q;
+  q.value = 'meo';
+  q.dispatchEvent(new p.win.Event('input', { bubbles: true }));
+  await wait(450);
+  assert(userCalls.includes('meo'), 'gõ từ khoá phải gọi lại danh bạ với ?q=meo, đang là ' + JSON.stringify(userCalls));
+  const row = form.querySelector('[data-pick-uid="fb-meo"]');
+  assert(row, 'kết quả lọc phải còn Mèo Bự');
+  row.dispatchEvent(new p.win.MouseEvent('click', { bubbles: true }));
+  await wait(30);
+  assert(!submit.disabled, 'chọn người xong nút Cấp phải mở');
+  assert.equal(form.elements.uid.value, 'fb-meo', 'uid ẩn phải nhận đúng người đã chọn');
+
+  /* 3 · cấp → POST đúng uid + số ngày, output gọi TÊN */
+  form.querySelector('[data-admin-days="90"]').dispatchEvent(new p.win.MouseEvent('click', { bubbles: true }));
+  form.dispatchEvent(new p.win.Event('submit', { bubbles: true, cancelable: true }));
+  await wait(300);
+  assert.equal(grants.length, 1, 'phải có đúng một lời gọi grant');
+  assert.equal(grants[0].uid, 'fb-meo');
+  assert.equal(grants[0].durationDays, 90, 'chip 90 ngày phải đổ vào durationDays');
+  const out = form.querySelector('output').textContent;
+  assert(out.includes('Mèo Bự'), 'output phải gọi tên người được cấp, đang là: ' + out);
+
+  /* 4 · lối thủ công vẫn còn */
+  const manualBtn = form.querySelector('[data-admin-manual]');
+  assert(manualBtn, 'còn nút "Nhập UID/email thủ công"');
+  manualBtn.dispatchEvent(new p.win.MouseEvent('click', { bubbles: true }));
+  assert(!form.querySelector('.space-admin-manualbox').hidden, 'bấm là mở ô thủ công');
+
+  assert.deepEqual(p.errors, []);
+  p.dom.window.close();
+  console.log('Màn cấp Hội viên: tìm tên/email, bấm chọn, cấp đúng người — không còn bắt thuộc UID.');
+})().catch((e) => { console.error(e); process.exit(1); });

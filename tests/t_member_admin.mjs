@@ -1,0 +1,164 @@
+/* ============================================================================
+   t_member_admin.mjs · DANH BẠ BẠN ĐỌC + CẤP HỘI VIÊN KHÔNG CẦN UID (26/12/2026)
+   ----------------------------------------------------------------------------
+   Vì sao có: màn "Cấp Hội viên thủ công" cũ bắt admin dán UID — chủ trang
+   không biết UID lấy ở đâu ("nó để UID mà t ko hiểu"). Nay Worker giữ danh bạ
+   (userdir trên KV, ghi lúc xác minh phiên) và:
+     1. GET /api/membership/admin/users          → danh sách + trạng thái gói
+     2. ?q= tìm KHÔNG DẤU theo tên/email ("meo" ra "Mèo")
+     3. POST grant nhận cả EMAIL, tự tìm đúng một người; email mơ hồ → từ chối
+     4. grant đi qua membershipUid: người di trú (uid mới) được cộng gói vào
+        đúng sổ cũ, /api/membership/status của họ thấy ngay
+     5. /api/auth/me của phiên sẵn có tự ghi danh bạ (recordUserDir)
+     6. người thường gọi 2 đường admin → 403
+   Chạy THẬT worker/cms.js + MembershipLedger (node:sqlite), KV giả trong RAM.
+   Chạy:  node tests/t_member_admin.mjs
+   ========================================================================== */
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { makeSql } from './fake_stats_do.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const mod = await import(pathToFileURL(path.join(ROOT, 'worker', 'cms.js')).href);
+const worker = mod.default;
+const { MembershipLedger } = await import(pathToFileURL(path.join(ROOT, 'worker', 'membership.js')).href);
+
+class FakeKV {
+  constructor() { this.m = new Map(); }
+  async get(k, opt) {
+    const v = this.m.get(k);
+    if (v === undefined) return null;
+    if (opt && opt.type === 'json') { try { return JSON.parse(v.value); } catch (e) { return null; } }
+    return v.value;
+  }
+  async getWithMetadata(k, opt) {
+    const v = this.m.get(k);
+    if (v === undefined) return { value: null, metadata: null };
+    return { value: opt && opt.type === 'json' ? JSON.parse(v.value) : v.value, metadata: v.metadata };
+  }
+  async put(k, value, opt) { this.m.set(k, { value: String(value), metadata: (opt && opt.metadata) || null }); }
+  async delete(k) { this.m.delete(k); }
+  async list({ prefix = '', limit = 1000, cursor } = {}) {
+    const all = [...this.m.keys()].filter((k) => k.startsWith(prefix)).sort();
+    const start = cursor ? all.indexOf(cursor) + 1 : 0;
+    const keys = all.slice(start, start + limit).map((name) => ({ name, metadata: this.m.get(name).metadata }));
+    const done = start + limit >= all.length;
+    return { keys, list_complete: done, cursor: done ? undefined : all[start + limit - 1] };
+  }
+}
+
+const sql = makeSql();
+const ledger = new MembershipLedger({ storage: { sql, transactionSync(fn) { sql.raw.exec('BEGIN'); try { fn(); sql.raw.exec('COMMIT'); } catch (e) { sql.raw.exec('ROLLBACK'); throw e; } } } });
+const kv = new FakeKV();
+const env = {
+  ADMIN_KEY: 'a'.repeat(32), CZ_KV: kv, ALLOW_ORIGIN: 'https://web.test',
+  SESSION_SECRET: 'session-secret-dai-hon-32-ky-tu-cho-chac',
+  ADMIN_EMAILS: 'chu-trang@x.vn',
+  MEMBERSHIP_DO: { idFromName: () => 'membership-ledger', get: () => ({ fetch: (u, i) => ledger.fetch(new Request(u, i)) }) },
+};
+globalThis.caches = undefined;
+
+const b64u = (buf) => Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function sessionTokenOf(user) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(env.SESSION_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const now = Math.floor(Date.now() / 1000);
+  const data = b64u(enc.encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))) + '.' +
+    b64u(enc.encode(JSON.stringify({ uid: user.uid, email: user.email || '', name: user.name || '', picture: user.picture || '', iat: now, exp: now + 3600 })));
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(data));
+  return data + '.' + b64u(new Uint8Array(sig));
+}
+async function call(method, p, { token, body } = {}) {
+  const headers = { origin: 'https://web.test', 'content-type': 'application/json' };
+  if (token) headers.authorization = 'Bearer ' + token;
+  const req = new Request('https://cms.test' + p, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const res = await worker.fetch(req, env, { waitUntil: () => {} });
+  const txt = await res.text();
+  let j = null; try { j = JSON.parse(txt); } catch (e) { j = null; }
+  return { status: res.status, body: j, text: txt };
+}
+
+const errors = [];
+const ck = (cond, msg) => { if (!cond) errors.push(msg); };
+
+/* ---------- dữ liệu nền: danh bạ 2 người + 1 người di trú chưa đăng nhập lại
+   (uidmap: uid Supabase cũ ↔ uid Firebase mới + 1 người missing) ---------- */
+await kv.put('userdir', JSON.stringify({ users: {
+  'fb-meo': { email: 'meo@x.vn', name: 'Mèo Bự', picture: '', provider: 'firebase', at: Date.now() - 1000 },
+  'fb-tho': { email: 'tho@x.vn', name: 'Thỏ Trắng', picture: '', provider: 'firebase', at: Date.now() - 2000 },
+} }));
+await kv.put('uidmap', JSON.stringify({
+  map: { 'sb-tho-cu': { uid: 'fb-tho', email: 'tho@x.vn', name: 'Thỏ Trắng', learnedAt: new Date().toISOString() } },
+  byEmail: { 'tho@x.vn': 'fb-tho' },
+  missing: [{ uid: 'sb-gau-cu', email: 'gau@x.vn', name: 'Gấu Nâu' }],
+  ready: false,
+}));
+
+const adminTok = await sessionTokenOf({ uid: 'admin-1', email: 'chu-trang@x.vn', name: 'Chủ Trang' });
+const readerTok = await sessionTokenOf({ uid: 'fb-meo', email: 'meo@x.vn', name: 'Mèo Bự' });
+
+/* 1 · danh sách đầy đủ: 2 người danh bạ + 1 người di trú chưa về */
+{
+  const r = await call('GET', '/api/membership/admin/users', { token: adminTok });
+  const us = (r.body && r.body.users) || [];
+  ck(r.status === 200 && us.length === 3, 'users: 200 + đủ 3 người (2 danh bạ + 1 missing), đang là ' + r.status + ' n=' + us.length);
+  ck(us.every((u) => typeof u.vip === 'boolean'), 'users: mỗi người phải kèm cờ vip, đang là ' + JSON.stringify(us.map((u) => u.vip)));
+  ck(!us.some((u) => u.uid === 'sb-tho-cu'), 'users: người ĐÃ ánh xạ chỉ hiện uid MỚI (không nhân đôi), đang là ' + JSON.stringify(us.map((u) => u.uid)));
+}
+
+/* 2 · tìm không dấu */
+{
+  const r = await call('GET', '/api/membership/admin/users?q=meo', { token: adminTok });
+  const us = (r.body && r.body.users) || [];
+  ck(us.length === 1 && us[0].uid === 'fb-meo', 'q=meo (không dấu) phải ra đúng Mèo Bự, đang là ' + JSON.stringify(us.map((u) => u.uid)));
+}
+
+/* 3 · cấp theo EMAIL cho người di trú → vào đúng sổ uid CŨ, status của uid MỚI thấy */
+{
+  const r = await call('POST', '/api/membership/admin/grant', { token: adminTok, body: { uid: 'tho@x.vn', durationDays: 30 } });
+  ck(r.status === 200 && r.body && r.body.ok === true, 'grant theo email: phải ok, đang là ' + r.status + ' ' + r.text.slice(0, 120));
+  const vipOld = await (await ledger.fetch(new Request('https://ledger/vip?uid=sb-tho-cu'))).json();
+  ck(vipOld.active === true, 'grant phải cộng vào sổ uid CŨ (membershipUid), đang là ' + JSON.stringify(vipOld));
+  const thoTok = await sessionTokenOf({ uid: 'fb-tho', email: 'tho@x.vn', name: 'Thỏ Trắng' });
+  const st = await call('GET', '/api/membership/status', { token: thoTok });
+  ck(st.body && st.body.active === true, 'status của uid MỚI phải thấy gói ngay, đang là ' + st.text.slice(0, 120));
+  const r2 = await call('GET', '/api/membership/admin/users?q=tho', { token: adminTok });
+  const u2 = ((r2.body && r2.body.users) || [])[0] || {};
+  ck(u2.vip === true && u2.until > Date.now(), 'users sau grant: chip VIP phải sáng kèm hạn, đang là ' + JSON.stringify(u2));
+}
+
+/* 4 · email không có / email mơ hồ → từ chối rõ lời */
+{
+  const r = await call('POST', '/api/membership/admin/grant', { token: adminTok, body: { uid: 'khongai@x.vn' } });
+  ck(r.status === 404 && /Không tìm thấy/.test((r.body && r.body.error) || ''), 'email lạ: 404 + lời rõ, đang là ' + r.status + ' ' + r.text.slice(0, 120));
+  const dup = JSON.parse((await kv.get('userdir')) || '{}');
+  dup.users['fb-tho-2'] = { email: 'tho@x.vn', name: 'Thỏ Trắng Nick Phụ', at: Date.now() };
+  await kv.put('userdir', JSON.stringify(dup));
+  const r2 = await call('POST', '/api/membership/admin/grant', { token: adminTok, body: { uid: 'tho@x.vn' } });
+  ck(r2.status === 404 && /khớp 2 tài khoản/.test((r2.body && r2.body.error) || ''), 'email trùng 2 người: phải từ chối chứ không đoán, đang là ' + r2.status + ' ' + r2.text.slice(0, 160));
+  delete dup.users['fb-tho-2'];
+  await kv.put('userdir', JSON.stringify(dup));
+}
+
+/* 5 · /api/auth/me của phiên sẵn có tự ghi danh bạ */
+{
+  const tok = await sessionTokenOf({ uid: 'fb-vit', email: 'vit@x.vn', name: 'Vịt Bầu' });
+  const r = await call('GET', '/api/auth/me', { token: tok });
+  ck(r.status === 200 && r.body && r.body.ok === true, 'auth/me: 200 ok, đang là ' + r.status);
+  const dir = JSON.parse((await kv.get('userdir')) || '{}');
+  ck(dir.users && dir.users['fb-vit'] && dir.users['fb-vit'].email === 'vit@x.vn',
+    'auth/me phải ghi người vào danh bạ (recordUserDir), đang là ' + JSON.stringify(Object.keys((dir || {}).users || {})));
+}
+
+/* 6 · người thường: cả hai đường admin phải 403 */
+{
+  const r1 = await call('GET', '/api/membership/admin/users', { token: readerTok });
+  const r2 = await call('POST', '/api/membership/admin/grant', { token: readerTok, body: { uid: 'fb-meo' } });
+  ck(r1.status === 403 && r2.status === 403, 'người thường: users/grant phải 403, đang là ' + r1.status + '/' + r2.status);
+}
+
+if (errors.length) {
+  console.error('t_member_admin: THẤT BẠI\n- ' + errors.join('\n- '));
+  process.exit(1);
+}
+console.log('Danh bạ bạn đọc + cấp Hội viên theo tên/email: ' + 6 + ' nhóm hành vi đạt.');

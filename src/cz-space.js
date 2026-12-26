@@ -362,21 +362,24 @@
     var count = memberOrdersState === 'ok' ? CZ.num(memberOrders.length) + ' giao dịch' : '';
     return '<section class="space-panel space-member-side-card"><div class="space-member-side-head"><b>Lịch sử thanh toán</b><span>' + count + '</span></div>' + body + '</section>';
   }
+  /* 26/12/2026: màn cấp VIP mới (danh bạ bạn đọc → bấm chọn → cấp) nằm trong
+     member-admin-ui.js NẠP LƯỜI — cz-space.js đã kịch trần 65 kB và
+     tools/bundle_budget.mjs quy định khối tính năng mới phải tách tệp riêng.
+     Ở đây chỉ còn khung thẻ + import(); chỉ admin mới tải module. */
   function memberAdminCard() {
     if (!user() || !user().admin) return '';
-    return '<section class="space-panel space-member-side-card space-member-admin">' +
+    return '<section class="space-panel space-member-side-card space-member-admin" data-admin-slot>' +
       '<div class="space-member-side-head"><b>Cấp Hội viên thủ công</b><span class="space-admin-chip">Admin</span></div>' +
-      '<form data-admin-grant>' +
-      '<div class="space-admin-grid">' +
-      '<div><label class="fl" for="memberAdminUid">UID người dùng</label><input class="inp" id="memberAdminUid" name="uid" required autocomplete="off" placeholder="UID người dùng"></div>' +
-      '<div><label class="fl" for="memberAdminDays">Số ngày</label><input class="inp" id="memberAdminDays" name="days" type="number" min="1" max="3650" value="30" required></div>' +
-      '</div>' +
-      '<div class="space-admin-row">' +
-      '<div class="space-admin-quick">' + [30, 90, 180].map(function (d) { return '<button type="button" class="space-chip" data-admin-days="' + d + '">' + d + ' ngày</button>'; }).join('') + '</div>' +
-      '<button class="btn pri sm" type="submit">Cấp Hội viên</button>' +
-      '</div>' +
-      '<output aria-live="polite"></output>' +
-      '</form></section>';
+      '<div class="space-admin-body"><p class="sm muted">Đang tải khu Admin…</p></div></section>';
+  }
+  function loadAdminUi(slot) {
+    var go = function (m) { try { m.mount(slot, { api: CZ.API, token: memberToken, date: memberDate }); } catch (e) { if (window.console) console.warn(e); } };
+    /* window.CZ_MEMBER_ADMIN: móc cho jsdom (không chạy được import()) — xem tests/t_member_admin_ui.js */
+    if (window.CZ_MEMBER_ADMIN) return go(window.CZ_MEMBER_ADMIN);
+    import('/member-admin-ui.js?v=20261226vip1').then(go).catch(function () {
+      var b = slot.querySelector('.space-admin-body');
+      if (b) b.innerHTML = '<p class="sm muted">Không tải được khu Admin — tải lại trang rồi thử lại.</p>';
+    });
   }
   function toggleBadge() {
     if (!member.active) { if (CZ.toast) CZ.toast('Đăng ký Hội viên để mở khóa huy hiệu.'); return; }
@@ -416,27 +419,8 @@
     if (ordersRetry) ordersRetry.onclick = function () { loadOrders(true); };
     var badgeSwitch = view.querySelector('[data-badge-switch]');
     if (badgeSwitch) badgeSwitch.onclick = function () { toggleBadge(); };
-    var adminForm = view.querySelector('[data-admin-grant]');
-    if (adminForm) {
-      adminForm.querySelectorAll('[data-admin-days]').forEach(function (b) {
-        b.onclick = function () { adminForm.elements.days.value = b.dataset.adminDays; };
-      });
-      adminForm.onsubmit = function (e) {
-        e.preventDefault();
-        var out = adminForm.querySelector('output');
-        var uid = adminForm.elements.uid.value.trim();
-        var days = Math.max(1, parseInt(adminForm.elements.days.value, 10) || 30);
-        fetch(CZ.API + '/api/membership/admin/grant', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', authorization: 'Bearer ' + memberToken() },
-          body: JSON.stringify({ uid: uid, durationDays: days })
-        }).then(async function (r) {
-          var x = await r.json();
-          if (!r.ok) throw Error(x.error || 'Không cấp được');
-          out.textContent = 'Đã cấp tới ' + memberDate(x.until) + ' cho ' + uid;
-        }).catch(function (err) { out.textContent = err.message; });
-      };
-    }
+    var adminSlot = view.querySelector('[data-admin-slot]');
+    if (adminSlot) loadAdminUi(adminSlot);
   }
 
   function bookGrid(slugs, editable) {

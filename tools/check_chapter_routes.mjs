@@ -20,7 +20,12 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const worker = (await import(pathToFileURL(path.join(ROOT, 'worker', 'cms.js')).href)).default;
+const workerMod = await import(pathToFileURL(path.join(ROOT, 'worker', 'cms.js')).href);
+const worker = workerMod.default;
+/* luật phân loại/ngưỡng miễn phí: dùng ĐÚNG hàm Worker xuất ra (một nguồn luật,
+   như tools/redact_vip_mirror.mjs) — bản chép tay cũ dính bug escape kép NFD
+   nên tiêu đề có dấu không bao giờ khớp "ngoại truyện"/"mở đầu". */
+const { vipClassifyChapter, vipFreeLimitFor } = workerMod;
 
 class FakeKV {
   constructor() { this.m = new Map(); this.reads = 0; this.writes = 0; }
@@ -59,6 +64,11 @@ const call = async (p) => {
 };
 
 const dir = path.join(ROOT, 'data', 'book');
+/* mirror không mang `status` (pull_from_kv giữ tối thiểu) — mượn status từ
+   registry như redact_vip_mirror.mjs để vipFreeLimitFor đi đúng nhánh
+   "Hoàn thành"/"Đang cập nhật", khớp bản KV thật mà Worker đang phục vụ. */
+const regLib = (JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'registry.json'), 'utf8')).lib) || [];
+const statusOf = new Map(regLib.map((e) => [String(e && e.slug), String((e && e.status) || '')]));
 const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
 /* lấy mẫu trải đều theo dung lượng: bộ lớn nhất, vài bộ cỡ vừa, bộ nhỏ nhất,
    cộng 1 bộ có cụm nút phân trang Blogger (chỗ dễ sai nhất) */
@@ -73,6 +83,7 @@ for (const f of picks) {
   const slug = f.replace(/\.json$/, '');
   const book = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
   if (!Array.isArray(book.chapters) || !book.chapters.length) continue;
+  book.status = book.status || statusOf.get(slug) || '';
   await kv.put('book:' + slug, JSON.stringify(book));
   const fullBytes = Buffer.byteLength(JSON.stringify(book));
 
@@ -84,9 +95,9 @@ for (const f of picks) {
   if (JSON.stringify(toc.body).includes('<div')) errors.push(slug + ': /toc có kèm cả nội dung chương (đáng lẽ chỉ tên)');
 
   /* thử chương đầu/giữa/cuối và xét đúng luật membership cho từng loại */
-  const classify=(c)=>{const explicit=String(c?.chapter_type||'').toLowerCase();if(['prologue','extra','main'].includes(explicit))return explicit;const t=String(c?.t||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();if(/loi mo dau|mo dau|prologue|mo man|van an|gioi thieu/.test(t))return 'prologue';if(/ngoai truyen|phien ngoai|extra|special|bonus/.test(t))return 'extra';return 'main'};
+  const classify=vipClassifyChapter;
   const mainList=book.chapters.map((c,i)=>({c,i})).filter(x=>classify(x.c)==='main');
-  const freeLimit=mainList.length<=2?mainList.length:Math.max(2,Math.floor(mainList.length/3));
+  const freeLimit=vipFreeLimitFor(book, mainList.length);
   const mids=[...new Set([1,Math.ceil(book.chapters.length/2),book.chapters.length])];
   let worst = 0;
   for (const n of mids) {
@@ -106,7 +117,12 @@ for (const f of picks) {
     if(String((ch.body.chapter||{}).t)!==String((src&&src.t)||'').trim())errors.push(slug+' #'+n+': tên chương không khớp');
     worst=Math.max(worst,Buffer.byteLength(ch.text));
   }
-  if (worst / fullBytes > 0.15) errors.push(slug + ': mở 1 chương tốn ' + (worst / fullBytes * 100).toFixed(1) + '% cả bộ (đáng lẽ < 15 %)');
+  /* mirror ĐÃ RỬA chương khoá (redact_vip_mirror) nên "cả bộ" trong repo nhỏ
+     hơn bản KV thật rất nhiều — tỉ lệ 15 % chỉ có nghĩa khi mẫu số là bộ đầy
+     đủ. Bộ có chương stub (c.locked) thì bỏ phép đo tỉ lệ, các phép so nội
+     dung/khoá phía trên vẫn giữ nguyên. */
+  const redactedMirror = book.chapters.some((c) => c && c.locked);
+  if (!redactedMirror && worst / fullBytes > 0.15) errors.push(slug + ': mở 1 chương tốn ' + (worst / fullBytes * 100).toFixed(1) + '% cả bộ (đáng lẽ < 15 %)');
   rows.push({
     slug, chuong: book.chapters.length,
     ca_bo_kb: +(fullBytes / 1024).toFixed(0), toc_kb: +(Buffer.byteLength(toc.text) / 1024).toFixed(1),

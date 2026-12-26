@@ -155,8 +155,106 @@ chapters.push({ t: 'Ngoại Truyện', html: para4(10) });
   ck(!r.text.includes(env.SESSION_SECRET) && !r.text.includes(env.ADMIN_KEY), 'health: không được lộ secret');
 }
 
+/* ====================================================================== */
+/* 7–10 · NGƯỜI CÓ GÓI ĐỌC ĐƯỢC, VÀ BẢN TRỌN KHÔNG LỌT CACHE CHUNG (26/12)
+   Lỗi thật 25/12: mua gói xong huy hiệu sáng mà trang đọc vẫn đòi VIP — vì
+   client không gắn Bearer khi hỏi /chapter/ (vá ở CZ.chapter), còn Worker thì
+   (a) kiểm `membershipPrivate` TRƯỚC khi load() gán nó → người có gói vẫn đi
+   qua edgeCached, và (b) header của bản TRỌN dựng từ lúc membershipPrivate
+   còn false → mang public,s-maxage. Khối này chạy sổ VIP THẬT (MembershipLedger
+   + node:sqlite) với session THẬT (HS256) và một cache biên giả để khoá cả
+   ba hành vi. */
+const { makeSql } = await import('./fake_stats_do.mjs');
+const { MembershipLedger } = await import(pathToFileURL(path.join(ROOT, 'worker', 'membership.js')).href);
+const _sql = makeSql();
+const _ledger = new MembershipLedger({ storage: { sql: _sql, transactionSync(fn) { _sql.raw.exec('BEGIN'); try { fn(); _sql.raw.exec('COMMIT'); } catch (e) { _sql.raw.exec('ROLLBACK'); throw e; } } } });
+const MEMBERSHIP_DO = {
+  idFromName: () => 'membership-ledger',
+  get: () => ({ fetch: (u, i) => _ledger.fetch(new Request(u, i)) }),
+};
+/* cache biên giả theo đúng nết Cloudflare: KHÔNG nhận private/no-store */
+const cachePuts = [];
+const edgeBox = new Map();
+globalThis.caches = { default: {
+  async match(k) { return edgeBox.get(typeof k === 'string' ? k : k.url) || undefined; },
+  async put(k, res) {
+    const key = typeof k === 'string' ? k : k.url;
+    cachePuts.push(key);
+    const cc = String(res.headers.get('cache-control') || '');
+    if (/no-store|private/i.test(cc)) return;
+    edgeBox.set(key, new Response(await res.clone().text(), { status: res.status, headers: res.headers }));
+  },
+  async delete(k) { edgeBox.delete(typeof k === 'string' ? k : k.url); },
+} };
+const env2 = { ...env, MEMBERSHIP_DO };
+const b64u = (buf) => Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function sessionTokenOf(user) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(env.SESSION_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const now = Math.floor(Date.now() / 1000);
+  const data = b64u(enc.encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))) + '.' +
+    b64u(enc.encode(JSON.stringify({ uid: user.uid, email: user.email || '', name: user.name || '', picture: '', iat: now, exp: now + 3600 })));
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(data));
+  return data + '.' + b64u(new Uint8Array(sig));
+}
+async function call2(method, p, { token, body } = {}) {
+  const headers = { origin: 'https://web.test', 'content-type': 'application/json' };
+  if (token) headers.authorization = 'Bearer ' + token;
+  const req = new Request('https://cms.test' + p, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  const res = await worker.fetch(req, env2, { waitUntil: () => {} });
+  const txt = await res.text();
+  let j = null; try { j = JSON.parse(txt); } catch (e) { j = null; }
+  return { status: res.status, headers: res.headers, body: j, text: txt };
+}
+/* cấp gói cho vip-doc-gia thẳng trong sổ (đường webhook/grant kiểm ở bài khác) */
+{
+  const oid = crypto.randomUUID();
+  await _ledger.fetch(new Request('https://ledger/order', { method: 'POST', body: JSON.stringify({ id: oid, ref: 'SSOVPTES2', uid: 'vip-doc-gia', amount: 10000 }) }));
+  const st = await (await _ledger.fetch(new Request('https://ledger/settle', { method: 'POST', body: JSON.stringify({ id: oid, manual: true }) }))).json();
+  ck(st.ok === true, 'sổ VIP: cấp gói cho vip-doc-gia phải ok, đang là ' + JSON.stringify(st));
+}
+
+/* 7 · người CÓ gói + Bearer: đọc trọn chương khoá, private,no-store, BYPASS */
+{
+  const tok = await sessionTokenOf({ uid: 'vip-doc-gia', email: 'vip@x.vn', name: 'VIP Đọc Giả' });
+  const r = await call2('GET', '/api/book/vip-redact/chapter/5', { token: tok });
+  const h = String((r.body && r.body.chapter && r.body.chapter.html) || '');
+  ck(r.status === 200 && r.body && !r.body.locked, 'VIP: chương khoá phải MỞ (locked falsy), đang là ' + r.status + ' locked=' + (r.body && r.body.locked));
+  ck(h.includes('BI-MAT-4'), 'VIP: phải nhận TRỌN chữ (BI-MAT-4), đang là: ' + h.slice(0, 160));
+  ck(/private/.test(String(r.headers.get('cache-control') || '')) && /no-store/.test(String(r.headers.get('cache-control') || '')),
+    'VIP: bản trọn phải private,no-store (bug cũ: public,s-maxage), đang là ' + r.headers.get('cache-control'));
+  ck(r.headers.get('x-cz-cache') === 'BYPASS', 'VIP: có Bearer phải BYPASS cache chung, đang là ' + r.headers.get('x-cz-cache'));
+}
+
+/* 8 · bản trọn tuyệt đối KHÔNG được nằm vào cache chung, khách hỏi sau vẫn bị khoá */
+{
+  ck(!edgeBox.size || ![...edgeBox.keys()].some((k) => k.includes('/chapter/5')),
+    'cache chung: không được giữ bản nào của chương khoá, đang giữ ' + JSON.stringify([...edgeBox.keys()]));
+  const r = await call2('GET', '/api/book/vip-redact/chapter/5', {});
+  ck(r.body && r.body.locked === true && !r.text.includes('BI-MAT-'),
+    'khách hỏi SAU người VIP vẫn phải nhận bản xem thử, đang là: ' + r.text.slice(0, 160));
+}
+
+/* 9 · đăng nhập nhưng CHƯA có gói: vẫn bản xem thử */
+{
+  const tok = await sessionTokenOf({ uid: 'chua-co-goi', email: 'thuong@x.vn', name: 'Chưa Có Gói' });
+  const r = await call2('GET', '/api/book/vip-redact/chapter/5', { token: tok });
+  ck(r.status === 200 && r.body && r.body.locked === true && !r.text.includes('BI-MAT-'),
+    'thường: đăng nhập không gói phải vẫn locked + không rò chữ, đang là ' + r.status + ' ' + r.text.slice(0, 120));
+}
+
+/* 10 · chương TỰ DO của khách vẫn hưởng cache biên như cũ (không được vì vá VIP mà mất cache) */
+{
+  const before = cachePuts.length;
+  const r1 = await call2('GET', '/api/book/vip-redact/chapter/2', {});
+  ck(r1.status === 200 && String((r1.body.chapter || {}).html || '').includes('BI-MAT-1'), 'khách chương tự do: trọn chữ, đang là ' + r1.text.slice(0, 120));
+  ck(cachePuts.length > before, 'khách chương tự do: phải ĐI QUA cache chung (có put), đang puts=' + cachePuts.length + ' trước=' + before);
+}
+
+globalThis.caches = undefined;
+
 if (errors.length) {
   console.error('t_vip_redact: THẤT BẠI\n- ' + errors.join('\n- '));
   process.exit(1);
 }
-console.log('Chống rò chương Hội viên: /api/book + /toc + /chapter redact đúng, admin đọc trọn, override tôn trọng.');
+console.log('Chống rò chương Hội viên: /api/book + /toc + /chapter redact đúng, admin đọc trọn, override tôn trọng, người có gói đọc trọn mà bản trọn không lọt cache chung.');

@@ -355,6 +355,55 @@ const clickSel = (p, sel) => { const e = p.doc.querySelector(sel); if (e) e.disp
   eq('hẹn giờ: không có lỗi JS', p.errors.length, 0);
 }
 
+/* ============ 9. CHƯƠNG KHOÁ + ĐANG ĐĂNG NHẬP → HỎI LẠI KÈM BEARER =========
+   Lỗi thật 25/12/2026: mua gói xong huy hiệu sáng mà trang đọc vẫn đòi VIP.
+   Đường đọc thường cố ý KHÔNG gắn token (chương tự do của khách trúng cache
+   biên); gặp locked:true mà đang đăng nhập thì CZ.chapter phải hỏi lại đúng
+   MỘT lần kèm `authorization: Bearer` + no-store, và dùng bản trọn Worker trả.
+   Khách (không token) thì tuyệt đối không có lượt hỏi thứ hai. */
+{
+  const log = [];
+  const authedCalls = [];
+  const base = apiLight(log);          /* registry/stats/health… như các bài trên */
+  const api = (p, opt = {}) => {
+    const J = (b, ok = true, st = 200) => Promise.resolve({
+      ok, status: st, json: () => Promise.resolve(b), text: () => Promise.resolve(JSON.stringify(b)),
+    });
+    const mc = p.match(/\/chapter\/(\d+)$/);
+    if (mc) {
+      log.push((opt.method || 'GET') + ' ' + p);
+      const n = Number(mc[1]);
+      const auth = String((opt.headers && opt.headers.authorization) || '');
+      if (auth) authedCalls.push({ n, auth, cache: opt.cache });
+      if (n === 5 && !auth) return J({ ...HEAD, index: 5, sourceIndex: 4, locked: true, chapter: { t: 'Chương 4', html: '<p>xem thử</p>' } });
+      if (n === 5 && auth === 'Bearer tok-vip') return J({ ...HEAD, index: 5, sourceIndex: 4, chapter: { t: 'Chương 4', html: '<p>TRON-VEN-VIP</p>' } });
+      return J({ ...HEAD, index: n, sourceIndex: n - 1, chapter: CH[n - 1] });
+    }
+    return base(p, opt);
+  };
+  const p = page('index.html', { config: { CZ_API: BASE }, fetch: fetchWith(api, log) });
+  await wait(300);
+  /* người CÓ phiên: giả CZ_AUTH tối thiểu (CZ.chapter chỉ cần .token()) */
+  p.win.CZ_AUTH = { token: () => 'tok-vip' };
+  const vip = await p.win.CZ.chapter('light-truyen', 5);
+  ck('VIP: nhận bản TRỌN từ lượt hỏi lại', String((vip && vip.chapter && vip.chapter.html) || '').includes('TRON-VEN-VIP'),
+    vip && vip.chapter && vip.chapter.html, 'TRON-VEN-VIP');
+  ck('VIP: locked phải hết sau khi mở', !(vip && vip.locked), vip && vip.locked, false);
+  eq('VIP: đúng MỘT lượt hỏi lại kèm Bearer + no-store', authedCalls.map((c) => c.n + '|' + c.auth + '|' + c.cache), ['5|Bearer tok-vip|no-store']);
+  /* chương TỰ DO: không được tốn lượt hỏi thứ hai dù đang đăng nhập */
+  const free = await p.win.CZ.chapter('light-truyen', 2);
+  ck('tự do: vẫn một lượt, không gắn Bearer', authedCalls.length === 1 && String((free.chapter || {}).html || '').includes('NOI-DUNG-CHUONG-1'),
+    authedCalls.length, 1);
+  /* KHÁCH: không token → giữ nguyên bản xem thử, không có lượt kèm auth */
+  p.win.CZ_AUTH = { token: () => '' };
+  p.win.CZ.forgetChapter('light-truyen', 5);
+  const guest = await p.win.CZ.chapter('light-truyen', 5);
+  ck('khách: giữ bản xem thử + locked:true', !!(guest && guest.locked) && String((guest.chapter || {}).html || '').includes('xem thử'),
+    guest && guest.locked, true);
+  eq('khách: không có thêm lượt kèm Bearer', authedCalls.length, 1);
+  eq('bài 9: không có lỗi JS', p.errors.length, 0);
+}
+
 /* ------------------------------- kết quả --------------------------------- */
 const bad = checks.filter((c) => !c.ok);
 console.log(JSON.stringify({

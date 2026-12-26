@@ -836,7 +836,9 @@
           c.onAuthStateChanged(c.auth, function (u) {
             firebaseExchange(u).then(function () { settle(); resolve(c); }).catch(function (e) {
               w.console && w.console.warn && w.console.warn('Firebase auth exchange failed', e && e.message);
-              if (u) toast('Chưa xác minh được phiên đăng nhập. Thử tải lại trang.', 'err');
+              /* nêu LÝ DO THẬT từ Worker (thiếu SESSION_SECRET, sai project…)
+                 thay vì câu chung chung — đúng tinh thần t_auth_flow mục B */
+              if (u) toast('Chưa xác minh được phiên đăng nhập: ' + ((e && e.message) || 'lỗi không rõ') + ' — thử tải lại trang.', 'err');
               settle(); resolve(c);
             });
           });
@@ -845,6 +847,25 @@
       return fbAuthPromise;
     });
   }
+  /* 26/12/2026: "khách đăng nhập báo thất bại" mà toast chỉ in mã lỗi tiếng
+     Anh của Firebase — không ai biết bệnh ở đâu. Dịch các mã hay gặp thành
+     lời chỉ đúng chỗ sửa (phần lớn là công tắc trong Firebase Console). */
+  function fbLoginErrorVN(e) {
+    var code = String((e && e.code) || '');
+    if (code === 'auth/unauthorized-domain') {
+      return 'Firebase chưa cho phép tên miền ' + (w.location && w.location.hostname || 'này') +
+        ' đăng nhập. Chủ trang mở Firebase Console → Authentication → Settings → Authorized domains và thêm tên miền đó.';
+    }
+    if (code === 'auth/operation-not-allowed' || code === 'auth/configuration-not-found') {
+      return 'Firebase chưa bật đăng nhập Google. Chủ trang mở Firebase Console → Authentication → Sign-in method → bật Google (nhớ chọn support email) rồi Lưu.';
+    }
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || code === 'auth/user-cancelled') {
+      return 'Bạn đã đóng cửa sổ đăng nhập giữa chừng — bấm đăng nhập lại khi sẵn sàng.';
+    }
+    if (code === 'auth/network-request-failed') return 'Mạng chập chờn, chưa gọi được Google — thử lại sau ít giây.';
+    if (code === 'auth/too-many-requests') return 'Thử đăng nhập hơi nhiều — đợi vài phút rồi thử lại.';
+    return (e && e.message) || 'Đăng nhập thất bại';
+  }
   function loginFirebase() {
     return fbClient().then(function (c) {
       var ua = String(w.navigator && w.navigator.userAgent || '');
@@ -852,6 +873,13 @@
       return c.signInGoogle(c.auth, redirect).then(function (r) {
         if (redirect) return null;
         return firebaseExchange(r && r.user);
+      }).catch(function (e) {
+        /* popup bị trình duyệt chặn → xoay sang redirect ngay trong cùng cú
+           bấm (người dùng khỏi phải đi mở cài đặt popup) */
+        if (e && (e.code === 'auth/popup-blocked')) {
+          return c.signInGoogle(c.auth, true).then(function () { return null; });
+        }
+        throw new Error(fbLoginErrorVN(e));
       });
     });
   }
