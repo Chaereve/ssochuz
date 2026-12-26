@@ -2035,7 +2035,7 @@ function membersHTML(){
       '<button class="btn sm'+(on?'':' ghost')+'" data-act="mem-pick" data-id="'+esc(m.uid)+'">'+icon('users','s')+(on?'Đang mở':'Hồ sơ gói')+'</button></div>';
   }).join(''):'<div class="state" style="min-height:140px;border:0">'+icon('inbox')+'<h3>Chưa thấy bạn đọc nào</h3><p>Gõ tên/email rồi bấm Tìm, hoặc dán email/UID rồi bấm “Mở theo ô tìm”.</p></div>';
   var listCard='<div class="card"><div class="card-hd"><h3>Danh bạ bạn đọc</h3><span class="right">'+list.length+(state.memTotal>list.length?'/'+state.memTotal:'')+' người</span></div><div class="card-bd">'+
-    '<div class="toolbar mb"><div class="search">'+icon('search','xs')+'<input class="inp" data-role="mem-q" placeholder="Tên, email hoặc dán UID…" value="'+esc(state.memQ)+'" aria-label="Tìm bạn đọc" autocomplete="off"></div>'+
+    '<div class="toolbar mb"><div class="search">'+icon('search','xs')+'<input class="inp" data-role="mem-q" placeholder="Tên, email, UID hoặc mã đơn SSO…" value="'+esc(state.memQ)+'" aria-label="Tìm bạn đọc" autocomplete="off"></div>'+
     '<button class="btn sm" data-act="mem-search">'+icon('search','s')+'Tìm</button>'+
     '<button class="btn sm ghost" data-act="mem-pick-q" data-tip="Mở hồ sơ theo email/UID đang gõ trong ô tìm">'+icon('users','s')+'Mở theo ô tìm</button></div>'+
     '<div class="tight" style="padding:0">'+rows+'</div></div></div>';

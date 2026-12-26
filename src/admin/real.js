@@ -1679,7 +1679,21 @@
   function realMemSearch(q) {
     S.memQ = String(q || '');
     S.memMsg = ''; S.memMsgTone = '';
-    return loadMembers(S.memQ.trim()).then(function () { redraw(); }).catch(function (e) {
+    /* 26/12/2026: dán mã chuyển khoản (ssoxxxxxx gõ thường cũng nhận) — Worker
+       tra đơn theo ref, trả đúng chủ đơn trong r.order; tự mở luôn hồ sơ gói
+       thay vì bắt admin bấm thêm một lần. */
+    var qt = S.memQ.trim();
+    if (/^sso[a-z0-9]{6}$/i.test(qt)) qt = qt.toUpperCase();
+    return loadMembers(qt).then(function (r) {
+      if (r && r.order && r.users && r.users[0]) {
+        var who = r.users[0];
+        say('Đơn ' + r.order.referenceCode + ' (' + (r.order.status === 'paid' ? 'đã thanh toán' : 'chờ thanh toán') + ') — của ' + (who.name || who.email || who.uid) + '.');
+        openMemberProfile(who.uid);
+        return;
+      }
+      if (r && r.refMiss) say('Không có đơn nào mang mã ' + r.refMiss + '.', 'warn');
+      redraw();
+    }).catch(function (e) {
       say('Không đọc được danh bạ bạn đọc: ' + ((e && e.message) || e), 'bad');
     });
   }
