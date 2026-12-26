@@ -76,6 +76,14 @@ const ADMIN_MODULE = fs.readFileSync(path.join(ROOT, 'member-admin-ui.js'), 'utf
   assert(rows()[1].textContent.includes('VIP đến'), 'người có gói phải thấy hạn VIP ngay trên dòng');
   const submit = form.querySelector('button[type="submit"]');
   assert(submit.disabled, 'chưa chọn ai thì nút Cấp phải khoá');
+  /* bản 26/12 đợt 2: khối admin phải là thẻ TOÀN CHIỀU NGANG (con trực tiếp
+     của #membershipView, không nằm trong cột phụ) + thanh cấp gói còn ẩn */
+  const slot = p.doc.querySelector('[data-admin-slot]');
+  assert(slot && slot.parentElement && slot.parentElement.id === 'membershipView',
+    'khu Quản trị Hội viên phải là khối riêng của tab (không kẹt trong cột phụ)');
+  const grantBar = form.querySelector('[data-admin-grantbar]');
+  assert(grantBar && grantBar.hidden, 'chưa chọn ai thì thanh cấp gói phải ẩn');
+  assert(form.querySelector('[data-admin-reload]'), 'phải có nút Tải lại danh bạ');
 
   /* 2 · gõ từ khoá → gọi ?q=; chọn người → mở nút */
   const q = form.elements.q;
@@ -89,6 +97,10 @@ const ADMIN_MODULE = fs.readFileSync(path.join(ROOT, 'member-admin-ui.js'), 'utf
   await wait(30);
   assert(!submit.disabled, 'chọn người xong nút Cấp phải mở');
   assert.equal(form.elements.uid.value, 'fb-meo', 'uid ẩn phải nhận đúng người đã chọn');
+  assert(!grantBar.hidden, 'chọn người là thanh cấp gói hiện ra');
+  assert(grantBar.textContent.includes('Mèo Bự'), 'thanh cấp gói phải nêu rõ ĐANG CẤP CHO AI');
+  assert.equal(form.querySelector('[data-admin-until]').textContent.includes('Hạn mới dự kiến'), true,
+    'phải thấy hạn mới dự kiến khi đã chọn người');
 
   /* 3 · cấp → POST đúng uid + số ngày, output gọi TÊN */
   form.querySelector('[data-admin-days="90"]').dispatchEvent(new p.win.MouseEvent('click', { bubbles: true }));
@@ -97,6 +109,7 @@ const ADMIN_MODULE = fs.readFileSync(path.join(ROOT, 'member-admin-ui.js'), 'utf
   assert.equal(grants.length, 1, 'phải có đúng một lời gọi grant');
   assert.equal(grants[0].uid, 'fb-meo');
   assert.equal(grants[0].durationDays, 90, 'chip 90 ngày phải đổ vào durationDays');
+  assert(form.querySelector('[data-admin-days="90"]').classList.contains('on'), 'chip 90 phải sáng khi được chọn');
   const out = form.querySelector('output').textContent;
   assert(out.includes('Mèo Bự'), 'output phải gọi tên người được cấp, đang là: ' + out);
 

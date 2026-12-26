@@ -242,7 +242,7 @@ const handler = {
         lookupStory: (slug) => lookupCommunityStory(env, slug),
       });
       if (communityTocs) return communityTocs;
-      if (p === '/api/me/space' || /^\/api\/profiles\/[a-f0-9]{64}$/.test(p)) {
+      if (p === '/api/me/space' || /^\/api\/profiles\/[a-f0-9]{12,64}$/.test(p)) {
         const owner = p === '/api/me/space';
         let id, seedName = '', seedPic = '';
         if (owner) {
@@ -264,6 +264,15 @@ const handler = {
         } else {
           if (req.method !== 'GET') return json({ error: 'Không được phép.' }, { status: 405, cors });
           id = p.split('/').pop();
+          /* 26/12/2026 — link hồ sơ GỌN: /profile?id=<12 hex> (bí danh KV pid:*)
+             thay vì bắt chia sẻ nguyên chuỗi 64 ký tự. Link 64 hex cũ vẫn chạy
+             nguyên trạng; bí danh chỉ được cấp khi CHÍNH CHỦ mở /api/me/space
+             (xem ensureShortProfileId) nên không đoán mò được hồ sơ người khác. */
+          if (id.length !== 64) {
+            const full = env.CZ_KV ? await env.CZ_KV.get(SHORT_PID_PREFIX + id) : null;
+            if (!/^[a-f0-9]{64}$/.test(full || '')) return json({ error: 'Hồ sơ không tồn tại hoặc liên kết đã cũ.' }, { status: 404, cors });
+            id = full;
+          }
         }
         if (!env.MEMBER_SPACES) return json({ error: 'Kho hồ sơ chưa được triển khai. Tủ trên thiết bị vẫn dùng được.' }, { status: 503, cors });
         if (!['GET', 'PUT'].includes(req.method)) return json({ error: 'Không được phép.' }, { status: 405, cors });
@@ -299,7 +308,8 @@ const handler = {
           try { const badge = JSON.parse(await env.CZ_KV.get('member_badge:' + id) || 'null'); data.profile.memberActive = !!(badge && badge.active && Number(badge.until) > Date.now()); }
           catch { data.profile.memberActive = false; }
         }
-        return json({ ...data, id }, { status: res.status, cors, headers: { 'cache-control': 'private, no-store' } });
+        const shortId = owner && res.ok ? await ensureShortProfileId(env, id) : '';
+        return json({ ...data, id, ...(shortId ? { shortId } : {}) }, { status: res.status, cors, headers: { 'cache-control': 'private, no-store' } });
       }
       if (p === '/api/rate/me' && req.method === 'POST') return await myRating(req, env, cors);
 
@@ -5725,6 +5735,24 @@ async function verifyFirebaseIdToken(token, projectId) {
    theo tên/email rồi bấm chọn. Ghi có điều kiện (mục mới, đổi tên/ảnh, hoặc
    >24h) để không thành điểm nóng ghi KV theo lượt mở trang (bài học
    member_badge 24/12). */
+/* ---- bí danh hồ sơ ngắn (26/12/2026) ------------------------------------
+   profileId là SHA-256 (64 hex) — đúng cho tên DO nhưng quá xấu để chia sẻ.
+   Bí danh = 12 hex ĐẦU của chính hash, lưu KV `pid:<ngắn>` → <đầy đủ>, chỉ
+   cấp khi chính chủ mở /api/me/space. Trùng tiền tố (xác suất ~2^-48 với
+   cộng đồng cỡ này) thì nới dần 16/20 hex; vẫn trùng nữa thì trả bản đầy đủ. */
+const SHORT_PID_PREFIX = 'pid:';
+async function ensureShortProfileId(env, fullId) {
+  if (!env.CZ_KV || !/^[a-f0-9]{64}$/.test(fullId || '')) return '';
+  for (const len of [12, 16, 20]) {
+    const short = fullId.slice(0, len);
+    let cur = null;
+    try { cur = await env.CZ_KV.get(SHORT_PID_PREFIX + short); } catch (e) { return ''; }
+    if (!cur) { try { await env.CZ_KV.put(SHORT_PID_PREFIX + short, fullId); } catch (e) { return ''; } return short; }
+    if (cur === fullId) return short;
+  }
+  return fullId;
+}
+
 const USERDIR_KEY = 'userdir';
 const USERDIR_MAX = 800;
 export async function recordUserDir(env, user) {
