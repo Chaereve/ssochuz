@@ -144,6 +144,26 @@ export class MembershipLedger {
       return this.json(result || { error: 'settlement failed' }, status);
     }
 
+    /* 26/12/2026 — admin CHỈNH HẠN trực tiếp (đặt đúng mốc / thu hồi).
+       Vì sao cần: /settle manual chỉ biết CỘNG ngày — cấp nhầm là không có
+       đường lùi. Route này đặt until_ms = đúng giá trị gửi lên (lùi cũng hợp
+       lệ; until <= now nghĩa là thu hồi ngay). Chỉ Worker gọi được DO qua
+       binding; quyền admin do cms.js kiểm ở /api/membership/admin/adjust. */
+    if (req.method === 'POST' && url.pathname === '/adjust') {
+      const body = await req.json().catch(() => null);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return this.json({ error: 'invalid adjust' }, 400);
+      const uid = String(body.uid || '');
+      const until = Number(body.until);
+      if (!uid || uid.length > 128 || !Number.isSafeInteger(until) || until < 0 || until > now + 7300 * 86400000) {
+        return this.json({ error: 'invalid adjust' }, 400);
+      }
+      this.sql.exec(
+        'INSERT INTO vip(uid, until_ms) VALUES(?, ?) ON CONFLICT(uid) DO UPDATE SET until_ms = excluded.until_ms',
+        uid, until,
+      );
+      return this.json({ ok: true, until, active: until > now });
+    }
+
     return this.json({ error: 'not found' }, 404);
   }
 }

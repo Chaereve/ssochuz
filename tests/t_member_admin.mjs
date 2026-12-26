@@ -150,15 +150,41 @@ const readerTok = await sessionTokenOf({ uid: 'fb-meo', email: 'meo@x.vn', name:
     'auth/me phải ghi người vào danh bạ (recordUserDir), đang là ' + JSON.stringify(Object.keys((dir || {}).users || {})));
 }
 
-/* 6 · người thường: cả hai đường admin phải 403 */
+/* 6 · người thường: cả ba đường admin phải 403 */
 {
   const r1 = await call('GET', '/api/membership/admin/users', { token: readerTok });
   const r2 = await call('POST', '/api/membership/admin/grant', { token: readerTok, body: { uid: 'fb-meo' } });
-  ck(r1.status === 403 && r2.status === 403, 'người thường: users/grant phải 403, đang là ' + r1.status + '/' + r2.status);
+  const r3 = await call('POST', '/api/membership/admin/adjust', { token: readerTok, body: { uid: 'fb-meo', revoke: true } });
+  ck(r1.status === 403 && r2.status === 403 && r3.status === 403, 'người thường: users/grant/adjust phải 403, đang là ' + r1.status + '/' + r2.status + '/' + r3.status);
+}
+
+/* 7 · adjust: đặt ĐÚNG hạn (lùi được — sửa cấp nhầm) + thu hồi, qua email,
+   vào đúng sổ uid CŨ nhờ membershipUid — như grant */
+{
+  const exact = Date.now() + 9 * 86400000;
+  let r = await call('POST', '/api/membership/admin/adjust', { token: adminTok, body: { email: 'tho@x.vn', until: exact } });
+  ck(r.status === 200 && r.body && r.body.ok === true && r.body.until === exact,
+    'adjust theo email phải đặt đúng mốc, đang là ' + r.status + ' ' + r.text.slice(0, 120));
+  const thoTok2 = await sessionTokenOf({ uid: 'fb-tho', email: 'tho@x.vn', name: 'Thỏ Trắng' });
+  let st = await call('GET', '/api/membership/status', { token: thoTok2 });
+  ck(st.body && st.body.active === true && Number(st.body.until) === exact,
+    'status của uid MỚI phải thấy mốc vừa đặt (đường membershipUid), đang là ' + JSON.stringify(st.body));
+  /* LÙI hạn — chính là ca "cấp nhầm" */
+  const lower = Date.now() + 1 * 86400000;
+  r = await call('POST', '/api/membership/admin/adjust', { token: adminTok, body: { email: 'tho@x.vn', until: lower } });
+  ck(r.status === 200 && r.body.until === lower, 'adjust phải LÙI được hạn, đang là ' + r.status);
+  /* thu hồi 2 bước phía UI → server chỉ cần revoke:true */
+  r = await call('POST', '/api/membership/admin/adjust', { token: adminTok, body: { email: 'tho@x.vn', revoke: true } });
+  ck(r.status === 200 && r.body.ok === true && r.body.active === false, 'revoke phải tắt gói ngay, đang là ' + r.text.slice(0, 120));
+  st = await call('GET', '/api/membership/status', { token: thoTok2 });
+  ck(st.body && st.body.active === false, 'sau thu hồi, status phải hết hiệu lực, đang là ' + JSON.stringify(st.body));
+  /* hạn vô lý phải bị chặn từ Worker */
+  r = await call('POST', '/api/membership/admin/adjust', { token: adminTok, body: { email: 'tho@x.vn', until: Date.now() + 9000 * 86400000 } });
+  ck(r.status === 400, 'hạn quá 20 năm phải 400, đang là ' + r.status);
 }
 
 if (errors.length) {
   console.error('t_member_admin: THẤT BẠI\n- ' + errors.join('\n- '));
   process.exit(1);
 }
-console.log('Danh bạ bạn đọc + cấp Hội viên theo tên/email: ' + 6 + ' nhóm hành vi đạt.');
+console.log('Danh bạ bạn đọc + cấp/chỉnh hạn/thu hồi Hội viên: ' + 7 + ' nhóm hành vi đạt.');

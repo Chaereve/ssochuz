@@ -187,7 +187,11 @@
    gói nêu rõ người nhận, hạn mới dự kiến) + link hồ sơ ngắn ?id=<12 hex>.
    ?v: cz-space.js vip2→vip3, cz-space.css vip1→vip3, member-admin-ui vip3;
    a104→a105. */
-var CZ_SW_VER = '20261226a105';
+/* 26/12/2026 (đợt 3): bàn Quản trị Hội viên thêm chế độ "Chỉnh hạn · Thu hồi"
+   (đặt đúng ngày hết hạn — lùi được khi cấp nhầm; thu hồi 2 bước) + ghi chú
+   bù ngày lỗi ở chế độ Cộng ngày. ?v: cz-space vip3→vip4, member-admin-ui
+   vip4; a105→a106. */
+var CZ_SW_VER = '20261226a106';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -213,7 +217,7 @@ var PRECACHE = [
   '/the-loai/',
   '/my-space',
   '/profile',
-  '/cz-space.js?v=20261226vip3',
+  '/cz-space.js?v=20261226vip4',
   '/assets/brand/momo-logo.webp',
   '/cz.css?v=20261224r4',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm

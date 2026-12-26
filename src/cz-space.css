@@ -389,9 +389,21 @@
 .space-admin-ava { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; border: 1px solid var(--bd); background: var(--bg3, var(--bg2)); color: var(--dim); font-size: 13px; font-weight: 700; }
 .space-admin-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .space-admin-person .space-admin-person-main { flex: 1 1 auto; }
-.space-admin-grantbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 11px; padding: 12px 13px; border: 1px solid color-mix(in srgb, var(--acc) 30%, var(--bd)); border-radius: 12px; background: color-mix(in srgb, var(--acc) 6%, var(--bg2)); }
+.space-admin-grantbar { display: flex; flex-direction: column; gap: 11px; margin-top: 11px; padding: 13px 14px; border: 1px solid color-mix(in srgb, var(--acc) 30%, var(--bd)); border-radius: 12px; background: color-mix(in srgb, var(--acc) 6%, var(--bg2)); }
+/* 26/12/2026 đợt 3 — bàn điều khiển 2 chế độ: Cộng ngày | Chỉnh hạn · Thu hồi */
+.space-admin-picked [data-picked-status] { margin-left: auto; }
+.space-admin-modes { display: inline-flex; gap: 0; border: 1px solid var(--bd); border-radius: 999px; padding: 3px; align-self: flex-start; }
+.space-admin-mode { border: 0; background: none; color: var(--dim); font-size: 11.5px; font-weight: 650; padding: 5px 13px; border-radius: 999px; cursor: pointer; transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease); }
+.space-admin-mode.on { background: color-mix(in srgb, var(--acc) 18%, var(--bg2)); color: var(--acc); }
+.space-admin-pane[hidden] { display: none !important; }
+.space-admin-panenote { margin: 7px 0 0; }
+.space-admin-panenote b { color: inherit; }
+.space-admin-fixdate { width: 150px; }
+.space-admin-revoke { border-color: color-mix(in srgb, #e05a5a 45%, var(--bd)); color: #e08585; }
+.space-admin-revoke:hover { border-color: #e05a5a; color: #ff9b9b; }
+.space-admin-revoke.arm { background: color-mix(in srgb, #e05a5a 18%, var(--bg2)); border-color: #e05a5a; color: #ffb3b3; }
 .space-admin-grantbar[hidden] { display: none !important; }
-.space-admin-picked { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 220px; }
+.space-admin-picked { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .space-admin-picked .space-admin-ava { width: 38px; height: 38px; }
 .space-admin-picked-copy { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .space-admin-picked-copy small { color: var(--dim); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
