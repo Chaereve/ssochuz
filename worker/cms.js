@@ -475,6 +475,13 @@ const handler = {
         const a = await userFromReq(req, env);
         if (!a.user) return json({ error: 'Cần đăng nhập.' }, { status: 401, cors });
         if (!env.MEMBERSHIP_DO) return json({ error: 'Membership ledger chưa được cấu hình.' }, { status: 503, cors });
+        /* 26/12/2026 (rà soát bảo mật): mỗi lần bấm "Tạo mã QR" là MỘT dòng
+           pending vĩnh viễn trong sổ DO SQLite — trước đây không có trần nên
+           một tài khoản đăng nhập có thể spam hàng vạn đơn làm phình sổ cái.
+           10 đơn/giờ/người là quá đủ cho người mua thật (đổi gói vài lần). */
+        if (!await rateLimit(env, 'rl:mborder:' + hash(a.user.uid), 10, 3600)) {
+          return json({ error: 'Bạn vừa tạo quá nhiều đơn — dùng lại mã QR đang có hoặc quay lại sau 1 giờ.' }, { status: 429, cors, headers: { 'cache-control': 'private, no-store' } });
+        }
         const body = await req.json().catch(() => ({}));
         const months = Number(body.months);
         const amount = ({ 1: 10000, 3: 28000, 6: 55000 })[months];
