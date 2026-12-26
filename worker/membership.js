@@ -72,6 +72,47 @@ export class MembershipLedger {
       }) : this.json({ error: 'order not found' }, 404);
     }
 
+    /* 26/12/2026 — BÀN KIỂM DUYỆT ĐƠN VIP: hai đường đọc cho admin.
+       /recent: đơn MỚI NHẤT toàn hệ thống (mọi uid) — trước đây admin chỉ xem
+       được lịch sử đơn của TỪNG người đã mở hồ sơ, đơn chờ của người lạ thì
+       vô hình, webhook trượt một phát là tiền treo không ai biết.
+       /stats: số liệu kiểm duyệt trong MỘT chuyến SQL — VIP đang hiệu lực,
+       đơn chờ, đơn/doanh thu 30 ngày. Doanh thu CHỈ đếm tiền thật (txid không
+       mang tiền tố manual: — cấp tay/duyệt tay không phải doanh thu). */
+    if (req.method === 'GET' && url.pathname === '/recent') {
+      const limit = Math.max(1, Math.min(100, Number(url.searchParams.get('limit')) || 30));
+      const status = String(url.searchParams.get('status') || '');
+      const rows = (status === 'pending' || status === 'paid'
+        ? this.sql.exec('SELECT id, ref, uid, amount, status, created_ms, duration_days, settled_ms, txid FROM orders WHERE status = ? ORDER BY created_ms DESC LIMIT ?', status, limit)
+        : this.sql.exec('SELECT id, ref, uid, amount, status, created_ms, duration_days, settled_ms, txid FROM orders ORDER BY created_ms DESC LIMIT ?', limit)
+      ).toArray();
+      return this.json({ orders: rows.map((row) => ({
+        orderId: row.id,
+        referenceCode: row.ref,
+        uid: row.uid,
+        amount: row.amount,
+        status: row.status,
+        createdAt: row.created_ms,
+        durationDays: row.duration_days,
+        settledAt: row.settled_ms || 0,
+        manual: String(row.txid || '').indexOf('manual:') === 0,
+      })) });
+    }
+
+    if (req.method === 'GET' && url.pathname === '/stats') {
+      const one = (q, ...a) => this.sql.exec(q, ...a).toArray()[0] || {};
+      const d30 = now - 30 * 86400000;
+      return this.json({
+        vipActive: Number(one('SELECT COUNT(*) AS n FROM vip WHERE until_ms > ?', now).n) || 0,
+        pending: Number(one("SELECT COUNT(*) AS n FROM orders WHERE status = 'pending'").n) || 0,
+        paid30: Number(one("SELECT COUNT(*) AS n FROM orders WHERE status = 'paid' AND settled_ms > ?", d30).n) || 0,
+        revenue30: Number(one("SELECT COALESCE(SUM(amount),0) AS s FROM orders WHERE status = 'paid' AND settled_ms > ? AND txid NOT LIKE 'manual:%'", d30).s) || 0,
+        paidAll: Number(one("SELECT COUNT(*) AS n FROM orders WHERE status = 'paid'").n) || 0,
+        revenueAll: Number(one("SELECT COALESCE(SUM(amount),0) AS s FROM orders WHERE status = 'paid' AND txid NOT LIKE 'manual:%'").s) || 0,
+        now,
+      });
+    }
+
     /* 26/12/2026 — đọc GỘP hạn VIP của nhiều người trong MỘT chuyến: danh bạ
        admin trước đây hỏi /vip tuần tự 12 lần (12 vòng khứ hồi DO) nên bảng
        Hội viên hiện rất chậm. POST {uids:[…]} → {vips:{uid:until_ms}}. */

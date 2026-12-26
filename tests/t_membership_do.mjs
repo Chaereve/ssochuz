@@ -20,4 +20,26 @@ r=await call('/adjust','POST',{uid,until:Date.now()-1000});if(!r.data.ok||r.data
 if((await call('/vip?uid='+uid)).data.active)fail.push('revoked user must be inactive');
 r=await call('/adjust','POST',{uid,until:Date.now()+8000*86400000});if(!r.data.error)fail.push('reject until beyond 20 years');
 r=await call('/adjust','POST',{uid:'',until:exact});if(!r.data.error)fail.push('reject missing uid');
-console.log(JSON.stringify({errors:fail,checks:['three package amounts','short reference format','idempotent transaction settlement','manual cumulative grant','reject unknown order','adjust exact/lower/revoke/bounds']}));sql.close();if(fail.length)process.exit(1);
+/* 26/12/2026 — bàn kiểm duyệt đơn: /recent trả đơn mới nhất TOÀN hệ thống (lọc được theo status,
+   cờ manual = txid mang tiền tố manual:), /stats đếm VIP hiệu lực + đơn chờ + tiền THẬT (bỏ manual). */
+r=await call('/recent');
+if(!Array.isArray(r.data.orders)||r.data.orders.length<4)fail.push('recent returns all-system orders');
+else{
+  const refs=r.data.orders.map(o=>o.referenceCode);
+  if(refs.indexOf('SSOABCDEF')<0||refs.indexOf('SSO7K4M9P')<0)fail.push('recent must span every uid');
+  const byRef={};r.data.orders.forEach(o=>byRef[o.referenceCode]=o);
+  if(byRef.SSOABCDEF.manual!==true)fail.push('manual settle must carry manual:true flag');
+  if(byRef['SSO7K4M9P'].manual!==false)fail.push('bank settle must carry manual:false flag');
+  if(!byRef.SSOABCDEF.uid||!Number(byRef['SSO7K4M9P'].settledAt))fail.push('recent rows need uid + settledAt');
+  for(let i=1;i<r.data.orders.length;i++)if(r.data.orders[i-1].createdAt<r.data.orders[i].createdAt){fail.push('recent must be newest-first');break;}
+}
+r=await call('/recent?status=pending');
+if(!Array.isArray(r.data.orders)||r.data.orders.some(o=>o.status!=='pending')||r.data.orders.length<3)fail.push('recent status filter');
+r=await call('/recent?limit=2');if(r.data.orders?.length!==2)fail.push('recent limit clamp');
+r=await call('/stats');
+if(r.data.pending!==(await call('/recent?status=pending')).data.orders.length)fail.push('stats.pending must match pending orders');
+if(r.data.paidAll!==2||r.data.paid30!==2)fail.push('stats paid counters');
+/* tiền thật: chỉ đơn SSO7K4M9P (28000, bank) — SSOABCDEF là duyệt tay, không tính doanh thu */
+if(r.data.revenueAll!==28000||r.data.revenue30!==28000)fail.push('stats revenue must skip manual settles');
+if(typeof r.data.vipActive!=='number'||r.data.vipActive<0)fail.push('stats vipActive');
+console.log(JSON.stringify({errors:fail,checks:['three package amounts','short reference format','idempotent transaction settlement','manual cumulative grant','reject unknown order','adjust exact/lower/revoke/bounds','recent all-system newest-first + manual flag + filters','stats pending/paid/revenue-skips-manual']}));sql.close();if(fail.length)process.exit(1);

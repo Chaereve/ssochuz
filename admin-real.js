@@ -1567,6 +1567,28 @@
       return r;
     });
   }
+  
+  function loadMemOrders() {
+    return apiCall('/api/membership/admin/orders?limit=50').then(function (r) {
+      S.memOrders = (r.orders || []).map(function (o) {
+        return {
+          referenceCode: String(o.referenceCode || ''), orderId: String(o.orderId || ''),
+          uid: String(o.uid || ''), ownerUid: String(o.ownerUid || o.uid || ''),
+          name: String(o.name || ''), email: String(o.email || ''),
+          amount: Number(o.amount || 0), durationDays: Number(o.durationDays || 30),
+          status: String(o.status || ''), createdAt: Number(o.createdAt || 0),
+          settledAt: Number(o.settledAt || 0), manual: !!o.manual
+        };
+      });
+      return r;
+    });
+  }
+  function loadMemStats() {
+    return apiCall('/api/membership/admin/stats').then(function (r) {
+      S.memStats = { vipActive: Number(r.vipActive || 0), pending: Number(r.pending || 0), paid30: Number(r.paid30 || 0), revenue30: Number(r.revenue30 || 0) };
+      return r;
+    });
+  }
   function realMemSearch(q) {
     S.memQ = String(q || '');
     S.memMsg = ''; S.memMsgTone = '';
@@ -1609,6 +1631,7 @@
     return function (r) {
       WRITES += 1; setQuota();
       S.memMsg = okMsg + (r && r.until ? ' · hạn mới: ' + memFmtVn(r.until) : ''); S.memMsgTone = '';
+      loadMemStats().catch(function () {});
       return loadMemberDetail(ident).catch(function () {});
     };
   }
@@ -1622,7 +1645,8 @@
         loadComments(), loadReports(),
         loadStats() .then(function () { return loadVoters().catch(function () {}); }),
         loadLog(), loadKv(), loadDo(), loadBook(S.selectedBook, true),
-        loadMembers(S.memQ ? S.memQ.trim() : '')
+        loadMembers(S.memQ ? S.memQ.trim() : ''),
+        loadMemOrders(), loadMemStats()
       ]);
     }).then(function () { setQuota(); redraw(); });
   }
@@ -1634,6 +1658,7 @@
       hydrate(reg);
       S.comments = []; S.reports = []; S.votes = [];
       S.members = []; S.memTotal = 0; S.memSel = ''; S.memDetail = null;
+      S.memOrders = []; S.memStats = null; S.memSettleArm = '';
       replaceArr(M.SAMPLE_LOGS, []); replaceArr(M.SAMPLE_NOTIFS, [{ t: 'Chế độ đọc tĩnh · chỉ đọc', s: '/data/registry.json' }]);
       replaceArr(M.SAMPLE_READS, [0]);
       redraw();
@@ -3674,6 +3699,32 @@
       apiCall('/api/membership/admin/adjust', { method: 'POST', body: { uid: ident, revoke: true } })
         .then(function (r) { WRITES += 1; setQuota(); S.memMsg = 'Đã thu hồi gói Hội viên — hết hạn ngay.'; S.memMsgTone = ''; return loadMemberDetail(ident).catch(function () {}); })
         .catch(function (e) { S.memMsg = 'Thu hồi lỗi: ' + ((e && e.message) || e); S.memMsgTone = 'bad'; })
+        .then(function () { S.memBusy = false; redraw(); });
+    },
+    
+    'mem-ordreload': function () {
+      if (!ensureOnline()) return;
+      say('Đang đọc lại đơn và số liệu từ sổ cái…', 'info');
+      Promise.allSettled([loadMemOrders(), loadMemStats()]).then(function () { say('Đã đọc lại đơn VIP + số liệu.'); redraw(); });
+    },
+    'mem-settle': function (el) {
+      if (!ensureOnline() || S.memBusy) return;
+      var ref = String(el.dataset.id || ''); if (!ref) return;
+      
+      if (!(S.memSettleArm === ref && Date.now() - S.memSettleArmAt < 4000)) {
+        S.memSettleArm = ref; S.memSettleArmAt = Date.now(); redraw();
+        setTimeout(function () { if (S.memSettleArm === ref && Date.now() - S.memSettleArmAt >= 4000) { S.memSettleArm = ''; try { redraw(); } catch (e) {} } }, 4200);
+        return;
+      }
+      S.memSettleArm = '';
+      S.memBusy = true; say('Đang duyệt tay đơn ' + ref + '…', 'info'); redraw();
+      apiCall('/api/membership/admin/settle', { method: 'POST', body: { id: ref } })
+        .then(function (r) {
+          WRITES += 1; setQuota();
+          say(r && r.duplicate ? 'Đơn ' + ref + ' vốn đã thanh toán rồi — không cộng thêm.' : 'Đã duyệt tay đơn ' + ref + (r && r.until ? ' · hạn mới: ' + memFmtVn(r.until) : '') + '.');
+          return Promise.allSettled([loadMemOrders(), loadMemStats(), S.memSel ? loadMemberDetail(S.memSel) : Promise.resolve()]);
+        })
+        .catch(function (e) { say('Duyệt tay lỗi: ' + ((e && e.message) || e), 'bad'); })
         .then(function () { S.memBusy = false; redraw(); });
     },
     'retry-chapter': function () {

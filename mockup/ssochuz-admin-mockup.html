@@ -457,6 +457,14 @@ select.inp{appearance:none;padding-right:32px;cursor:pointer}
 .mem-status .big{font:700 19px/1.3 var(--head);color:var(--txt)}
 .mem-chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .btn.danger.arm{background:var(--bad);border-color:var(--bad);color:#fff}
+/* Bàn kiểm duyệt đơn (26/12/2026): dải số liệu VIP + bảng đơn toàn hệ thống */
+.mem-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.mem-stat{background:var(--surf2);border:1px solid var(--bd);border-radius:var(--r8);padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.mem-stat b{font:700 20px/1.2 var(--head);color:var(--txt)}
+.mem-stat span{font-size:12px;color:var(--mut)}
+.mem-ord-who{display:flex;flex-direction:column;gap:1px;min-width:0}
+.mem-ord-who b{font-size:12px;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.mem-ord-who span{font-size:11px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
 /* Vòng 18d: báo lỗi dài phải đọc được hết, không cắt bằng dấu “…” một dòng. */
 .list-item.rep .rep-txt{display:block;font-size:12px;color:var(--txt);white-space:normal;overflow-wrap:anywhere}
 .list-item .t>span.rep-txt{white-space:normal}
@@ -1226,6 +1234,15 @@ const SAMPLE_MEMBERS = [
   {uid:'uid-mau-002',name:'Bạn đọc mẫu B',email:'b@vidu.test',vip:false,until:0},
   {uid:'uid-mau-003',name:'Bạn đọc mẫu C',email:'c@vidu.test',vip:true,until:Date.now()+3*86400000}
 ];
+/* Bàn kiểm duyệt đơn VIP (26/12/2026): đơn mới nhất TOÀN hệ thống + số liệu
+   kiểm duyệt — bản phát hành thay bằng []/null rồi admin-real.js nạp từ
+   /api/membership/admin/orders và /api/membership/admin/stats. */
+const SAMPLE_MEM_ORDERS = [
+  {referenceCode:'SSOMAU22',uid:'uid-mau-002',ownerUid:'uid-mau-002',name:'Bạn đọc mẫu B',email:'b@vidu.test',amount:28000,durationDays:90,status:'pending',createdAt:Date.now()-26*60000,settledAt:0,manual:false},
+  {referenceCode:'SSOMAU21',uid:'uid-mau-001',ownerUid:'uid-mau-001',name:'Bạn đọc mẫu A',email:'a@vidu.test',amount:10000,durationDays:30,status:'paid',createdAt:Date.now()-2*86400000,settledAt:Date.now()-2*86400000+90000,manual:false},
+  {referenceCode:'SSOMAU20',uid:'uid-mau-003',ownerUid:'uid-mau-003',name:'Bạn đọc mẫu C',email:'c@vidu.test',amount:55000,durationDays:180,status:'paid',createdAt:Date.now()-9*86400000,settledAt:Date.now()-9*86400000+300000,manual:true}
+];
+const SAMPLE_MEM_STATS = {vipActive:2,pending:1,paid30:2,revenue30:38000};
 const SAMPLE_STATS = {
   reads:[['Truyện mẫu 01',1840],['Truyện mẫu 12',1520],['Truyện mẫu 02',1310],['Truyện mẫu 08',980],['Truyện mẫu 05',760]],
   likes:[['Truyện mẫu 01',312],['Truyện mẫu 02',268],['Truyện mẫu 12',240],['Truyện mẫu 05',190],['Truyện mẫu 08',151]],
@@ -1302,6 +1319,10 @@ const state = {
      ms của cú bấm thứ nhất, quá 4s tự nguội). */
   members:SAMPLE_MEMBERS.slice(), memTotal:SAMPLE_MEMBERS.length, memQ:'', memSel:'',
   memDetail:null, memMode:'add', memDays:30, memMsg:'', memMsgTone:'', memArm:0, memBusy:false,
+  /* Bàn kiểm duyệt đơn (26/12/2026): memOrdFilter = 'all'|'pending'|'paid';
+     memSettleArm = mã đơn đang chờ cú bấm thứ hai của “Duyệt tay” (4s nguội). */
+  memOrders:SAMPLE_MEM_ORDERS.slice(), memOrdFilter:'all', memStats:SAMPLE_MEM_STATS,
+  memSettleArm:'', memSettleArmAt:0,
   paletteOpen:false, paletteQuery:'', paletteIndex:0,
   demoOpen:false, specOpen:false, modal:null, docsOpen:false, pendingDelete:null,
   editorSeed:'<p>Đây là <b>nội dung chương mẫu</b>. Gõ vào đây để thấy chỉ báo tự lưu nháp cập nhật.</p><p>Mọi tên truyện, tên người và số liệu trong mockup đều là DỮ LIỆU MẪU.</p>'
@@ -1519,7 +1540,7 @@ const PAGES = {
   'binh-luan':{label:'Bình luận',desc:'Đọc bình luận · xoá nghi spam.',act:{l:'Đọc bình luận',a:'refresh',tone:''}},
   'bao-loi':{label:'Báo lỗi',desc:'Lỗi độc giả gửi · xử lý, mở lại.',act:{l:'Đọc báo lỗi',a:'refresh',tone:''}},
   'phieu-bau':{label:'Phiếu bầu',desc:'Phiếu theo người đọc · gỡ có xác nhận.',act:{l:'Reset phiếu bộ này',a:'reset-votes',tone:'danger pri'}},
-  'hoi-vien':{label:'Hội viên',desc:'Gói VIP của bạn đọc: hạn, lịch sử đơn · cộng ngày, chỉnh hạn, thu hồi.',act:{l:'Đọc danh sách',a:'refresh',tone:''}},
+  'hoi-vien':{label:'Hội viên',desc:'Gói VIP của bạn đọc: hạn, đơn khắp hệ thống · cộng ngày, chỉnh hạn, thu hồi, duyệt tay đơn treo.',act:{l:'Đọc danh sách',a:'refresh',tone:''}},
   /* Vòng 17b: trang chủ KHÔNG đặt nút Lưu ở pagehead nữa. Thanh tóm tắt dính
      đã có Lưu + Hoàn tác + trạng thái ● Chưa lưu; hai nút cùng tên ở hai nơi
      làm người dùng băn khoăn “bấm cái nào mới lưu”. Một hành động, một chỗ. */
@@ -2040,6 +2061,41 @@ function memApplySearch(){
   state.memTotal=state.members.length;
 }
 var MEM_ORDER_STATUS={paid:['Đã thanh toán','tone-ok'],pending:['Chờ chuyển khoản','tone-warn']};
+/* Bàn kiểm duyệt đơn (26/12/2026): admin thấy MỌI đơn VIP mới nhất (kể cả của
+   người chưa mở hồ sơ) + số liệu kiểm duyệt. Đơn chờ mà tiền đã về (webhook
+   trượt) thì “Duyệt tay” ngay tại bảng — 2 bước như Thu hồi, 4s tự nguội. */
+function memStatsHTML(){
+  var st=state.memStats;
+  if(!st)return '';
+  var cells=[[String(st.vipActive||0),'VIP đang hiệu lực'],[String(st.pending||0),'Đơn chờ chuyển khoản'],[String(st.paid30||0),'Đơn đã trả · 30 ngày'],[nfmt(st.revenue30||0)+'₫','Tiền thật về · 30 ngày']];
+  return '<div class="mem-stats mb" role="group" aria-label="Số liệu gói Hội viên">'+cells.map(function(c){
+    return '<div class="mem-stat"><b>'+esc(c[0])+'</b><span>'+esc(c[1])+'</span></div>';
+  }).join('')+'</div>';
+}
+function memOrdersHTML(){
+  var all=state.memOrders||[],f=state.memOrdFilter||'all';
+  var list=f==='all'?all:all.filter(function(o){return o.status===f;});
+  var tabs='<div class="tabs" style="margin:0">'+[['all','Tất cả'],['pending','Chờ chuyển khoản'],['paid','Đã thanh toán']].map(function(t){
+    return '<button class="tab'+(f===t[0]?' on':'')+'" data-act="mem-ordfilter" data-id="'+t[0]+'">'+esc(t[1])+'</button>';
+  }).join('')+'</div>';
+  var rows=list.length?list.map(function(o){
+    var st=MEM_ORDER_STATUS[o.status]||[o.status,'tone-neutral'];
+    var ref=String(o.referenceCode||o.orderId||'—');
+    var armed=state.memSettleArm===ref&&(Date.now()-state.memSettleArmAt<4000);
+    var owner=String(o.ownerUid||o.uid||'');
+    var acts=(o.status==='pending'?'<button class="btn sm'+(armed?' danger arm':'')+'" data-act="mem-settle" data-id="'+esc(ref)+'" data-tip="Tiền đã về mà đơn còn treo? Duyệt tay = ghi đã trả, cộng gói ngay.">'+icon(armed?'alert':'check','s')+(armed?'Bấm lần nữa: duyệt THẬT':'Duyệt tay')+'</button>':'')+
+      (owner?'<button class="btn sm ghost" data-act="mem-pick" data-id="'+esc(owner)+'">'+icon('users','s')+'Hồ sơ</button>':'');
+    return '<tr><td><span class="mono sm">'+esc(ref)+'</span></td>'+
+      '<td><div class="mem-ord-who"><b>'+esc(o.name||'(chưa đặt tên)')+'</b><span>'+esc(o.email||owner||'—')+'</span></div></td>'+
+      '<td class="sm">'+nfmt(o.amount||0)+'₫ · '+esc(String(o.durationDays||30))+' ngày</td>'+
+      '<td>'+badge(st[0],st[1])+(o.manual?' <span class="xs dim">duyệt tay</span>':'')+'</td>'+
+      '<td class="sm mut">'+esc(o.createdAt?new Date(Number(o.createdAt)).toLocaleString('vi-VN'):'—')+'</td>'+
+      '<td><div class="row" style="justify-content:flex-end">'+acts+'</div></td></tr>';
+  }).join(''):'<tr><td colspan="6" class="sm mut">'+(f==='pending'?'Không còn đơn chờ nào — sạch bàn.':'Chưa có đơn nào trong sổ cái.')+'</td></tr>';
+  return '<div class="card mt"><div class="card-hd"><h3>Đơn VIP khắp hệ thống</h3><span class="right">'+list.length+' đơn</span>'+
+    '<button class="btn sm ghost" data-act="mem-ordreload" data-tip="Đọc lại đơn và số liệu từ sổ cái">'+icon('refresh','s')+'Đọc lại</button></div><div class="card-bd">'+
+    tabs+'<div class="table-wrap mt" style="border-radius:8px"><table><thead><tr><th>Mã CK</th><th>Người</th><th>Gói</th><th>Trạng thái</th><th>Tạo lúc</th><th style="text-align:right">Thao tác</th></tr></thead><tbody>'+rows+'</tbody></table></div></div></div>';
+}
 function membersHTML(){
   var list=state.members||[];
   var sel=null;list.forEach(function(m){if(m.uid===state.memSel)sel=m;});
@@ -2058,7 +2114,7 @@ function membersHTML(){
     '<button class="btn sm" data-act="mem-search">'+icon('search','s')+'Tìm</button>'+
     '<button class="btn sm ghost" data-act="mem-pick-q" data-tip="Mở hồ sơ theo email/UID đang gõ trong ô tìm">'+icon('users','s')+'Mở theo ô tìm</button></div>'+
     '<div class="tight" style="padding:0">'+rows+'</div></div></div>';
-  if(!sel)return listCard+'<div class="state mt" style="min-height:120px"><h3>Chọn một bạn đọc</h3><p>Bấm “Hồ sơ gói” để xem hạn VIP, lịch sử đơn và cộng/chỉnh/thu hồi.</p></div>';
+  if(!sel)return memStatsHTML()+listCard+'<div class="state mt" style="min-height:120px"><h3>Chọn một bạn đọc</h3><p>Bấm “Hồ sơ gói” để xem hạn VIP, lịch sử đơn và cộng/chỉnh/thu hồi.</p></div>'+memOrdersHTML();
   /* ----- hồ sơ gói ----- */
   var until=det?Number(det.until||0):Number(sel.until||0);
   var active=until>Date.now();
@@ -2103,7 +2159,7 @@ function membersHTML(){
   var msg=state.memMsg?'<div class="state-note mt" style="margin:12px 0 0'+(state.memMsgTone==='bad'?';border-color:var(--bad);color:var(--bad)':'')+'">'+icon(state.memMsgTone==='bad'?'alert':'info','s')+' '+esc(state.memMsg)+'</div>':'';
   var deskCard='<div class="card mt"><div class="card-hd"><h3>'+esc(sel.name||sel.uid)+'</h3><span class="right">'+esc(sel.email||'')+' · <span class="mono">'+esc(sel.uid)+'</span></span></div><div class="card-bd">'+
     statusLine+tabs+pane+msg+'</div></div>';
-  return listCard+deskCard+histCard;
+  return memStatsHTML()+listCard+deskCard+histCard+memOrdersHTML();
 }
 
 /* ---------- 9 · Homepage CMS ---------- */
@@ -3701,6 +3757,18 @@ document.addEventListener('click',function(e){
       var sms=new Date(sd+'T23:59:59').getTime();
       if(sm){sm.until=sms;sm.vip=sms>Date.now();state.memDetail.until=sms;}
       state.memMsg='Đã đặt hạn đến 23:59 '+sd.split('-').reverse().join('/')+' (mô phỏng).';state.memMsgTone='';render();break;
+    }
+    case 'mem-ordfilter':state.memOrdFilter=el.dataset.id||'all';state.memSettleArm='';render();break;
+    case 'mem-ordreload':toast('Mockup: bản phát hành đọc lại đơn + số liệu từ sổ cái. DỮ LIỆU MẪU.','info');break;
+    case 'mem-settle':{
+      var so=(state.memOrders||[]).filter(function(o){return o.referenceCode===id;})[0];
+      if(!so||so.status!=='pending')break;
+      if(!(state.memSettleArm===id&&Date.now()-state.memSettleArmAt<4000)){state.memSettleArm=id;state.memSettleArmAt=Date.now();render();break;}
+      so.status='paid';so.settledAt=Date.now();so.manual=true;
+      var sow=state.members.filter(function(m){return m.uid===(so.ownerUid||so.uid);})[0];
+      if(sow){sow.until=Math.max(Date.now(),Number(sow.until)||0)+Number(so.durationDays||30)*86400000;sow.vip=true;}
+      if(state.memStats){state.memStats.pending=Math.max(0,Number(state.memStats.pending||0)-1);state.memStats.paid30=Number(state.memStats.paid30||0)+1;}
+      state.memSettleArm='';toast('Đã duyệt tay đơn '+id+' (mô phỏng).','ok');render();break;
     }
     case 'mem-revoke':{
       if(!(state.memArm&&Date.now()-state.memArm<4000)){state.memArm=Date.now();render();break;}
