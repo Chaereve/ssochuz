@@ -999,7 +999,16 @@
   function clearStatus() { var host = $('#spaceStatus'); host.innerHTML = ''; host.removeAttribute('data-kind'); }
   async function loadAccount(force) {
     var u = user(), key = (u && u.uid) || '';
-    if (!force && !loadFailed && key === identity) { heroFromAccount(); paintSession(); return; }
+    if (!force && !loadFailed && key === identity) {
+      heroFromAccount(); paintSession();
+      /* 26/12/2026: khách mở trang khi phiên còn 'checking' — lần gọi đầu đã vẽ
+         "Đang kiểm tra phiên đăng nhập…" và ghi identity=''. Khi phiên chốt
+         xong, onReady gọi lại loadAccount(false) nhưng rơi đúng early-return
+         này nên dòng trạng thái TREO MÃI dù nút Đăng nhập đã hiện. Phiên đã
+         chốt mà vẫn là khách thì xoá nó tại đây. */
+      if (!u && authState() !== 'checking') clearStatus();
+      return;
+    }
     identity = key; var ticket = ++epoch;
     refreshMembership();
     releaseAvatarSource(); space = null; selectedShelf = ''; avatar = ''; avatarOff = false;
