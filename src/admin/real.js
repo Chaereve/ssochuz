@@ -2853,7 +2853,11 @@
       var cfg = (REG && REG.settings && REG.settings.auth) || {};
       S.healthAuth = a;
       S.authCfg = {
-        provider: String(cfg.provider || (a && a.supabase ? 'supabase' : 'google') || 'supabase'),
+        /* 23/12/2026: KV chưa lưu provider thì phải hiện ĐÚNG cái web đang
+           chạy. Bản cũ mặc định 'google' (thời chuyển nhà 05/12) ⇒ sau khi đã
+           lên Firebase, tab Cài đặt tô sáng "Google trực tiếp" — chủ trang bấm
+           Lưu là ghi 'google' vào KV và TẮT đăng nhập Firebase của cả trang. */
+        provider: String(cfg.provider || (window.CZ_FIREBASE_CONFIG ? 'firebase' : (a && a.supabase ? 'supabase' : 'google')) || 'supabase'),
         googleClientId: String(cfg.googleClientId || window.CZ_GOOGLE_CLIENT_ID || '')
       };
       redraw();

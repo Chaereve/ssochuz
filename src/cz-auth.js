@@ -1018,7 +1018,13 @@
     return fetch(api() + '/api/auth/me', { headers: { authorization: 'Bearer ' + token } })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
-          if (j && j.ok && j.user) save(Object.assign({}, user, j.user, { admin: !!j.admin }), token, via);
+          if (j && j.ok && j.user) {
+            /* /api/auth/me dựng user từ payload session (không mang provider)
+               — không để chuỗi rỗng của nó đè mất provider đã biết */
+            var patched = Object.assign({}, user, j.user, { admin: !!j.admin });
+            if (!patched.provider && user && user.provider) patched.provider = user.provider;
+            save(patched, token, via);
+          }
           else if (r.status === 401 && provider() !== 'supabase') save(null, null, '');
           return user;
         });
@@ -1040,7 +1046,20 @@
     /* Trong thời gian chuyển Auth, bỏ qua provider `supabase` cũ đã lưu trong
        registry nếu bản web đã có Firebase config và chọn Firebase làm mặc định.
        Lựa chọn khác (vd Google legacy) vẫn có thể được admin áp dụng. */
-    if (s.provider && !(fbReadyCfg() && s.provider === 'supabase')) w.CZ_AUTH_PROVIDER = s.provider;
+    if (s.provider) {
+      var sp = String(s.provider).toLowerCase();
+      var fc = fbConfig();
+      var fbCfgOK = !!(fc && fc.apiKey && fc.projectId && fc.authDomain);
+      if (fbCfgOK && sp === 'supabase') { /* giữ Firebase — giá trị cũ thời Supabase */ }
+      /* 23/12/2026: 'google' mà KHÔNG có Client ID (cả KV lẫn cz-config) thì
+         đè là TẮT đăng nhập của cả trang: configured() thành false, nút chỉ
+         còn mở hộp "Chưa bật đăng nhập". Giá trị như vậy chỉ có thể là rác
+         cũ/lưu nhầm — giữ Firebase đang chạy. (googleId() đã tính cả
+         s.googleClientId vừa áp ở trên, nên lựa chọn Google HỢP LỆ của admin
+         vẫn được tôn trọng.) */
+      else if (fbCfgOK && sp === 'google' && !googleId()) { /* giữ Firebase */ }
+      else w.CZ_AUTH_PROVIDER = s.provider;
+    }
     /* adminEmails cố ý không đọc từ cấu hình công khai; quyền chỉ do Worker cấp. */
     if (sbReady() && !sb) syncFromSession(true);
   }

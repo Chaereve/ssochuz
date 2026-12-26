@@ -196,7 +196,13 @@
    nên redirect qua *.firebaseapp.com không mang phiên về) → đổi sang popup
    cho mọi máy; và onAuthStateChanged(null) lúc khởi động không được xoá
    phiên Worker 30 ngày còn hạn. ?v: cz-auth vip2→vip3; a106→a107. */
-var CZ_SW_VER = '20261226a107';
+/* 23/12/2026 (soát toàn hệ thống): tủ truyện/tiến độ không được đòi
+   client.auth.currentUser của SDK Firebase (phiên Worker là căn cứ) — hết
+   "Phiên Firebase hết hạn" với người đang đăng nhập hợp lệ; đồng bộ D1 lỗi
+   thì giữ cache uid thay vì tủ trống; chặn provider 'google' rác trong KV
+   (không Client ID) tắt đăng nhập cả trang. ?v: cz-auth vip3→vip4,
+   cz-personal 20261013notif1→20261223fix1; a107→a108. */
+var CZ_SW_VER = '20261226a108';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -242,8 +248,8 @@ var PRECACHE = [
      trống. 65 kB, tải một lần lúc cài, sau đó đọc offline được luôn. */
   '/data/registry.json',
   '/cz-stickers.js?v=20261012n',
-  '/cz-auth.js?v=20261226vip3',
-  '/cz-personal.js?v=20261013notif1',
+  '/cz-auth.js?v=20261226vip4',
+  '/cz-personal.js?v=20261223fix1',
   /* bộ tính năng tương tác — giữ trong shell để đọc offline vẫn có
      vòng bốc bài. (cz-react.js đã bỏ khỏi PRECACHE: khối cảm xúc gỡ từ r90,
      không trang nào nạp tệp đó nữa ⇒ precache chỉ tốn 17 kB mỗi lần cài) */

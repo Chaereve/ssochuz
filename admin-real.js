@@ -2640,7 +2640,8 @@
       var cfg = (REG && REG.settings && REG.settings.auth) || {};
       S.healthAuth = a;
       S.authCfg = {
-        provider: String(cfg.provider || (a && a.supabase ? 'supabase' : 'google') || 'supabase'),
+        
+        provider: String(cfg.provider || (window.CZ_FIREBASE_CONFIG ? 'firebase' : (a && a.supabase ? 'supabase' : 'google')) || 'supabase'),
         googleClientId: String(cfg.googleClientId || window.CZ_GOOGLE_CLIENT_ID || '')
       };
       redraw();
