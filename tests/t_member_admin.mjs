@@ -217,8 +217,60 @@ const readerTok = await sessionTokenOf({ uid: 'fb-meo', email: 'meo@x.vn', name:
   ck(badRes.status === 403, 'x-admin-key SAI: users phải 403, đang là ' + badRes.status);
 }
 
+/* 9 · BÀN KIỂM DUYỆT ĐƠN (26/12/2026): /admin/orders thấy đơn TOÀN hệ thống
+   kèm tên chủ đơn (kể cả khi sổ VIP ghi uid CŨ — tra ngược uidmap),
+   /admin/stats trả số liệu, /admin/settle duyệt tay đơn chờ theo mã CK
+   (gõ thường cũng nhận) và lặp lại thì báo duplicate chứ không cộng đôi. */
+{
+  const keyCall = async (method, p, body) => {
+    const headers = { origin: 'https://web.test', 'content-type': 'application/json', 'x-admin-key': env.ADMIN_KEY };
+    const req = new Request('https://cms.test' + p, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    const res = await worker.fetch(req, env, { waitUntil: () => {} });
+    const txt = await res.text();
+    let j = null; try { j = JSON.parse(txt); } catch (e) { j = null; }
+    return { status: res.status, body: j, text: txt };
+  };
+  /* đơn chờ của Thỏ — sổ VIP ghi theo uid CŨ sb-tho-cu (di trú) */
+  await ledger.fetch(new Request('https://ledger/order', { method: 'POST', body: JSON.stringify({ id: crypto.randomUUID(), ref: 'SSOTEST22', uid: 'sb-tho-cu', amount: 28000 }) }));
+  const o1 = await keyCall('GET', '/api/membership/admin/orders?limit=50');
+  ck(o1.status === 200 && Array.isArray(o1.body && o1.body.orders) && o1.body.orders.length >= 2,
+    'orders: phải 200 + đủ đơn toàn hệ thống, đang là ' + o1.status + ' ' + o1.text.slice(0, 160));
+  const rowTho = ((o1.body && o1.body.orders) || []).find((o) => o.referenceCode === 'SSOTEST22');
+  ck(!!rowTho && rowTho.status === 'pending' && rowTho.name === 'Thỏ Trắng' && rowTho.ownerUid === 'fb-tho',
+    'orders: đơn uid CŨ phải tra ngược ra đúng chủ (Thỏ Trắng/fb-tho), đang là ' + JSON.stringify(rowTho));
+  const manualRow = ((o1.body && o1.body.orders) || []).find((o) => o.status === 'paid' && o.manual === true);
+  ck(!!manualRow, 'orders: đơn cấp tay phải mang cờ manual:true');
+  const o2 = await keyCall('GET', '/api/membership/admin/orders?status=pending');
+  ck(o2.status === 200 && ((o2.body && o2.body.orders) || []).length >= 1 && (o2.body.orders || []).every((o) => o.status === 'pending'),
+    'orders?status=pending: chỉ trả đơn chờ, đang là ' + o2.status + ' ' + o2.text.slice(0, 160));
+  const st1 = await keyCall('GET', '/api/membership/admin/stats');
+  ck(st1.status === 200 && st1.body && Number(st1.body.pending) >= 1 && typeof st1.body.vipActive === 'number' && typeof st1.body.revenue30 === 'number',
+    'stats: pending/vipActive/revenue30 phải có, đang là ' + st1.status + ' ' + st1.text.slice(0, 160));
+  /* duyệt tay theo mã CK gõ thường */
+  const before = Number(st1.body.pending);
+  const s1 = await keyCall('POST', '/api/membership/admin/settle', { id: 'ssotest22' });
+  ck(s1.status === 200 && s1.body && s1.body.ok === true && Number(s1.body.until) > Date.now(),
+    'settle: duyệt tay mã thường phải ok + hạn mới, đang là ' + s1.status + ' ' + s1.text.slice(0, 160));
+  const s2 = await keyCall('POST', '/api/membership/admin/settle', { id: 'SSOTEST22' });
+  ck(s2.status === 200 && s2.body && s2.body.duplicate === true, 'settle lặp: phải duplicate, không cộng đôi, đang là ' + s2.status + ' ' + s2.text.slice(0, 120));
+  const st2 = await keyCall('GET', '/api/membership/admin/stats');
+  ck(Number(st2.body && st2.body.pending) === before - 1, 'stats: pending phải giảm 1 sau duyệt tay, đang là ' + (st2.body && st2.body.pending));
+  const o3 = await keyCall('GET', '/api/membership/admin/orders?limit=50');
+  const rowSau = ((o3.body && o3.body.orders) || []).find((o) => o.referenceCode === 'SSOTEST22');
+  ck(!!rowSau && rowSau.status === 'paid' && rowSau.manual === true && Number(rowSau.settledAt) > 0,
+    'orders sau settle: đơn phải paid + manual + settledAt, đang là ' + JSON.stringify(rowSau));
+  const sBad = await keyCall('POST', '/api/membership/admin/settle', { id: 'SSOKHONG9' });
+  ck(sBad.status === 404, 'settle mã lạ: phải 404, đang là ' + sBad.status);
+  /* người thường / vô danh: cả 3 route mới đều 403 */
+  const f1 = await call('GET', '/api/membership/admin/orders', { token: readerTok });
+  const f2 = await call('GET', '/api/membership/admin/stats', {});
+  const f3 = await call('POST', '/api/membership/admin/settle', { token: readerTok, body: { id: 'SSOTEST22' } });
+  ck(f1.status === 403 && f2.status === 403 && f3.status === 403,
+    'orders/stats/settle: người thường + vô danh phải 403, đang là ' + f1.status + '/' + f2.status + '/' + f3.status);
+}
+
 if (errors.length) {
   console.error('t_member_admin: THẤT BẠI\n- ' + errors.join('\n- '));
   process.exit(1);
 }
-console.log('Danh bạ bạn đọc + cấp/chỉnh hạn/thu hồi Hội viên: ' + 8 + ' nhóm hành vi đạt.');
+console.log('Danh bạ bạn đọc + cấp/chỉnh hạn/thu hồi Hội viên + bàn kiểm duyệt đơn: ' + 9 + ' nhóm hành vi đạt.');

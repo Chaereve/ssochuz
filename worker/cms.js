@@ -630,6 +630,60 @@ const handler = {
         await logAct(env,(b.revoke===true?'quản trị THU HỒI gói Hội viên của ':'quản trị chỉnh hạn Hội viên ('+new Date(until).toISOString().slice(0,10)+') của ')+String(ident).slice(0,80),req,{kind:'membership'});
         return new Response(await r.text(),{status:r.status,headers:{...cors,'content-type':'application/json','cache-control':'no-store'}});
       }
+      /* 26/12/2026 — BÀN KIỂM DUYỆT ĐƠN VIP (3 route, đều memberAdminOK):
+         /admin/orders: đơn mới nhất TOÀN hệ thống, kèm tên/email chủ đơn tra
+         từ danh bạ (uid sổ VIP có thể là uid cũ — tra cả chiều ánh xạ).
+         /admin/stats: số liệu kiểm duyệt (VIP hiệu lực, đơn chờ, tiền thật).
+         /admin/settle: DUYỆT TAY một đơn chờ — chủ trang thấy tiền về trong
+         app ngân hàng mà webhook trượt (sai secret, SePay nghỉ…) thì bấm một
+         nút là gói chạy, không phải mò UID để cấp tay 30 ngày nữa. */
+      if (p === '/api/membership/admin/orders' && req.method === 'GET') {
+        if(!await memberAdminOK()) return json({error:'Chỉ quản trị viên.'},{status:403,cors});
+        if (!env.MEMBERSHIP_DO) return json({error:'Membership ledger chưa được cấu hình.'},{status:503,cors});
+        const u0=new URL(req.url);
+        const st=String(u0.searchParams.get('status')||''), lim=Math.max(1,Math.min(100,Number(u0.searchParams.get('limit'))||30));
+        const rr=await memberStub('recent').fetch('https://ledger/recent?limit='+lim+(st==='pending'||st==='paid'?'&status='+st:''));
+        if(!rr.ok) return new Response(await rr.text(),{status:rr.status,headers:{...cors,'content-type':'application/json'}});
+        const data=await rr.json();
+        const orders=Array.isArray(data.orders)?data.orders:[];
+        if (orders.length && env.CZ_KV) {
+          /* tên/email chủ đơn: đọc danh bạ + uidmap MỘT lần, tra thẳng rồi tra
+             chiều ngược (đơn ghi theo uid sổ VIP = uid cũ của người đã di trú) */
+          let uidmapDoc=null;
+          try { uidmapDoc=await env.CZ_KV.get('uidmap',{type:'json'}); } catch (e) { uidmapDoc=null; }
+          const all=await listKnownUsers(env);
+          const rev=new Map();
+          for (const u of all.values()) { const mu=membershipUidWith(uidmapDoc,u.uid); if(!rev.has(mu)) rev.set(mu,u); }
+          for (const o of orders) {
+            const owner=all.get(String(o.uid))||rev.get(String(o.uid))||null;
+            o.name=owner?String(owner.name||''):'';
+            o.email=owner?String(owner.email||''):'';
+            o.ownerUid=owner?String(owner.uid):String(o.uid||'');
+          }
+        }
+        return json({ok:true,orders},{cors,headers:{'cache-control':'private, no-store'}});
+      }
+      if (p === '/api/membership/admin/stats' && req.method === 'GET') {
+        if(!await memberAdminOK()) return json({error:'Chỉ quản trị viên.'},{status:403,cors});
+        if (!env.MEMBERSHIP_DO) return json({error:'Membership ledger chưa được cấu hình.'},{status:503,cors});
+        const sr=await memberStub('stats').fetch('https://ledger/stats');
+        const sd=await sr.json().catch(()=>({}));
+        return json(Object.assign({ok:sr.ok},sd),{status:sr.status,cors,headers:{'cache-control':'private, no-store'}});
+      }
+      if (p === '/api/membership/admin/settle' && req.method === 'POST') {
+        if(!await memberAdminOK()) return json({error:'Chỉ quản trị viên.'},{status:403,cors});
+        if (!env.MEMBERSHIP_DO) return json({error:'Membership ledger chưa được cấu hình.'},{status:503,cors});
+        const b=await req.json().catch(()=>({}));
+        const rawId=String(b.id||b.ref||'').trim();
+        if(!rawId||rawId.length>80) return json({error:'Thiếu mã đơn.'},{status:400,cors});
+        const lookId=/^SSO[A-HJ-NP-Z2-9]{6}$/i.test(rawId)?rawId.toUpperCase():rawId;
+        const orr=await memberStub(lookId).fetch('https://ledger/order?id='+encodeURIComponent(lookId));
+        if(!orr.ok) return json({error:'Không tìm thấy đơn '+lookId+'.'},{status:404,cors});
+        const o=await orr.json();
+        const r=await memberStub(String(o.uid||'')).fetch('https://ledger/settle',{method:'POST',body:JSON.stringify({id:String(o.orderId||lookId),uid:String(o.uid||''),manual:true})});
+        await logAct(env,'quản trị DUYỆT TAY đơn '+String(o.referenceCode||lookId).slice(0,20)+' ('+Number(o.amount||0)+'₫) của '+String(o.uid||'').slice(0,80),req,{kind:'membership'});
+        return new Response(await r.text(),{status:r.status,headers:{...cors,'content-type':'application/json','cache-control':'no-store'}});
+      }
       if ((p === '/api/membership/webhook' || p === '/api/webhooks/vietqr') && req.method === 'POST') {
         const expected = String(env.VIETQR_WEBHOOK_SECRET || env.MEMBERSHIP_WEBHOOK_SECRET || '').trim();
         const authorization = String(req.headers.get('authorization') || '');
