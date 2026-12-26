@@ -247,12 +247,27 @@
   }
   function firebaseMode() { return !!(AUTH.provider && AUTH.provider() === 'firebase'); }
   function firebaseSession(expectedUid) {
-    if (!AUTH.getFirebaseClient) return Promise.reject(new Error('Firebase chưa được nạp. Tải lại trang rồi thử lại.'));
+    /* 23/12/2026 — LỖI THẬT: bản cũ ĐÒI client.auth.currentUser, nhưng SDK
+       Firebase có thể không còn phiên trong máy (Safari dọn IndexedDB, duyệt
+       ẩn, SDK chưa khôi phục xong) trong khi phiên Worker 30 ngày vẫn còn
+       hạn — và Worker mới là nơi xác thực thật của /api/personal (uid lấy từ
+       token Bearer, không bao giờ tin client). Đòi cứng ở đây làm tủ truyện +
+       tiến độ đọc báo "Phiên Firebase hết hạn" với người ĐANG đăng nhập hợp
+       lệ. Nay chỉ còn MỘT lý do chặn: SDK đang giữ một NGƯỜI KHÁC (đổi tài
+       khoản giữa chừng) — tránh trộn dữ liệu hai tài khoản trên cùng máy. */
+    if (!AUTH.getFirebaseClient) return Promise.resolve(null);
     return AUTH.getFirebaseClient().then(function (client) {
       var current = client.auth && client.auth.currentUser;
-      if (!current || !current.uid) throw new Error('Phiên Firebase hết hạn. Vui lòng đăng nhập lại.');
-      if (expectedUid && String(current.uid) !== String(expectedUid)) throw new Error('UID Firebase không khớp phiên đăng nhập.');
+      if (current && current.uid && expectedUid && String(current.uid) !== String(expectedUid)) {
+        var mismatch = new Error('Tài khoản Google trong trình duyệt không khớp phiên đăng nhập — đăng xuất rồi đăng nhập lại.');
+        mismatch.uidMismatch = true;
+        throw mismatch;
+      }
       return client;
+    }).catch(function (error) {
+      if (error && error.uidMismatch) throw error;
+      /* SDK không tải được (CDN chập chờn…) cũng không chặn: token Worker là căn cứ */
+      return null;
     });
   }
   function d1PersonalRequest(uid, method, body) {
@@ -387,6 +402,17 @@
         emit('ready');
         return active;
       });
+    }).catch(function (error) {
+      /* 23/12/2026: đồng bộ D1 lỗi (mạng, Worker…) — KHÔNG rơi về trạng thái
+         'error' trống trơn: người dùng đăng nhập mà thấy tủ truyện trống là
+         tưởng mất dữ liệu. Giữ cache của chính uid đó (giống kvHydrate) và
+         báo lỗi để lớp trên hiện thông báo; lượt ghi sau vẫn thử lại được. */
+      if (gen !== generation || authUid !== uid) return active;
+      var cached = readUserCache(uid);
+      active = { mode: 'server', uid: uid, error: String(error && error.message || error), progress: cached.progress, follows: cached.follows };
+      emit('ready');
+      emit('error', { error: active.error, operation: 'hydrate' });
+      return active;
     });
   }
   function hydrate(uid, gen) {
@@ -637,7 +663,7 @@
     if (!slug) return Promise.reject(new Error('Truyện không hợp lệ'));
     if (followPending[slug]) return followPending[slug];
     if (active.mode === 'loading') return Promise.reject(new Error('Đang đồng bộ dữ liệu cá nhân — thử lại sau ít giây'));
-    if (active.mode === 'error') return Promise.reject(new Error('Không tải được dữ liệu Supabase: ' + (active.error || 'lỗi kết nối')));
+    if (active.mode === 'error') return Promise.reject(new Error('Không tải được dữ liệu cá nhân: ' + (active.error || 'lỗi kết nối')));
     var old = active.follows[slug] || null;
     var on = !old;
     var story = CZ.findLib ? CZ.findLib(slug) : null;
@@ -777,7 +803,7 @@
       ? authToken()
       : ((!visibleUser || active.mode === 'guest' || active.mode === 'loading' || active.mode === 'error') ? Promise.resolve('') : authToken().catch(function () { return ''; }));
     return tokenJob.then(function (token) {
-      if (options.requireAuth && !token) throw new Error(kvMode() ? 'Bạn chưa đăng nhập — đăng nhập rồi thử lại' : 'Cần đăng nhập bằng Supabase để thực hiện thao tác này');
+      if (options.requireAuth && !token) throw new Error((kvMode() || firebaseMode()) ? 'Bạn chưa đăng nhập — đăng nhập rồi thử lại' : 'Cần đăng nhập bằng Supabase để thực hiện thao tác này');
       return send(token).then(function (result) {
         if (result.response.status === 401 && token && !options.requireAuth && !options._retried) {
           return send('').then(function (retry) {
