@@ -407,6 +407,12 @@ import { rewriteImageSrcs } from './shared/static-images.js';
     var c = CHS[i - 1];
     return String((c && c.t) || '').replace(/\s+/g, ' ').trim();
   }
+  /* bộ đã HOÀN THÀNH chưa — quyết định chữ cuối chương mới nhất là "Hết truyện"
+     hay "Còn tiếp" (N.statusCls do CZ.norm điền; phòng hờ meta thô thì tự quy) */
+  function storyDone() {
+    if (!N) return false;
+    return (N.statusCls || CZ.statusCls(N.status)) === 'done';
+  }
   function chapLabel(i) {                     /* i: vị trí 1-based trong sách */
     var c = CHS[i - 1];
     if (!c) return 'Chương ' + i;
@@ -1441,7 +1447,7 @@ import { rewriteImageSrcs } from './shared/static-images.js';
       return sp.name || chapLabel(i);
     }
     var left = prev ? navName(cur - 1) : 'Đây là chương đầu';
-    var right = next ? navName(cur + 1) : 'Hết truyện';
+    var right = next ? navName(cur + 1) : (storyDone() ? 'Hết truyện' : 'Còn tiếp');
     /* nhãn: chương có số thì ghi số, mục không số thì ghi "Mục trước/Mục tiếp"
        — tránh trường hợp nhãn và tên trùng nhau ("Lời Mở Đầu" hai lần) */
     function navKind(i) {
@@ -1899,8 +1905,15 @@ import { rewriteImageSrcs } from './shared/static-images.js';
     var last = cur >= CHS.length;
     /* dấu hết chương bằng CHỮ, không thêm đường kẻ: đã có kẻ ở chuyển chương, thêm
        nữa thành hai vạch sát nhau. */
+    /* 24/12/2026 — LỖI NGƯỜI DÙNG CHỤP MÀN HÌNH: bộ ĐANG CẬP NHẬT mà cuối
+       chương mới nhất in chữ to "HẾT TRUYỆN", ngay cạnh câu "Bộ này đang cập
+       nhật…" — hai vế đá nhau chan chát, người đọc tưởng truyện đã hết thật.
+       "Hết truyện" chỉ dành cho bộ HOÀN THÀNH; bộ còn ra thì là "Còn tiếp". */
     $('#rdEnd').innerHTML = last
-      ? '<div class="endline"><span class="endmark">Hết truyện</span><span class="endsub">Bộ này đang cập nhật. Lưu vào tủ để quay lại khi có chương mới.</span></div><a class="btn ghost sm mt" href="' + esc(CZ.storyURL(N.slug)) + '" id="endInfo">' + ic('info', 'i-s') + 'Thông tin truyện</a>'
+      ? '<div class="endline"><span class="endmark">' + (storyDone() ? 'Hết truyện' : 'Còn tiếp') + '</span><span class="endsub">' +
+        (storyDone() ? 'Bạn đã đọc trọn bộ — ghé trang truyện để đánh giá hoặc tìm bộ mới nhé.'
+                     : 'Bộ này đang cập nhật. Lưu vào tủ để quay lại khi có chương mới.') +
+        '</span></div><a class="btn ghost sm mt" href="' + esc(CZ.storyURL(N.slug)) + '" id="endInfo">' + ic('info', 'i-s') + 'Thông tin truyện</a>'
       : '<div class="endline"><span class="endmark">Hết ' + esc(chapLabel(cur)) + '</span></div>';
     var scrollMax = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     var currentScrollPercent = keepScroll && scrollMax > 0

@@ -202,7 +202,7 @@
    thì giữ cache uid thay vì tủ trống; chặn provider 'google' rác trong KV
    (không Client ID) tắt đăng nhập cả trang. ?v: cz-auth vip3→vip4,
    cz-personal 20261013notif1→20261223fix1; a107→a108. */
-var CZ_SW_VER = '20261228a110';
+var CZ_SW_VER = '20261228a111';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -237,7 +237,7 @@ var PRECACHE = [
   '/cz-app.js?v=20261226vip1',
   '/cz-home.js?v=20261219h1',
   '/cz-sched.js?v=20261206s1',
-  '/cz-story.js?v=20261225reader12',
+  '/cz-story.js?v=20261228reader13',
   '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
   '/cz-config.js?v=20261228self1',
