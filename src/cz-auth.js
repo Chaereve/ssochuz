@@ -105,19 +105,40 @@
     return 'supabase';
   }
   function fbConfig() {
-    var c = w.CZ_FIREBASE_CONFIG && typeof w.CZ_FIREBASE_CONFIG === 'object' ? w.CZ_FIREBASE_CONFIG : null;
-    /* 23/12/2026 — authDomain CÙNG NGUỒN (Firebase "redirect best practices",
-       phương án 3): authDomain mặc định *.firebaseapp.com KHÁC nguồn với web,
-       nên từ Chrome 115 (phân vùng bộ nhớ)/Safari 16.1/Firefox ETP, đăng nhập
-       kiểu chuyển trang không mang được phiên quay về (getRedirectResult rỗng,
-       không lỗi). Khi chủ trang bật CZ_FIREBASE_AUTH_SELF (sau khi đã thêm
-       https://<domain>/__/auth/handler vào Google OAuth client — xem
-       functions/__/[[path]].js), trang tự đổi authDomain thành chính nó:
-       popup lẫn redirect đều chạy trong bộ nhớ cùng nguồn, hết bệnh. */
-    if (c && w.CZ_FIREBASE_AUTH_SELF === true && w.location && w.location.protocol === 'https:' && w.location.host) {
-      return Object.assign({}, c, { authDomain: w.location.host });
-    }
-    return c;
+    return w.CZ_FIREBASE_CONFIG && typeof w.CZ_FIREBASE_CONFIG === 'object' ? w.CZ_FIREBASE_CONFIG : null;
+  }
+  /* --- authDomain CÙNG NGUỒN cho đường CHUYỂN TRANG (24/12/2026) ------------
+     Firebase "redirect best practices" phương án 3. Vấn đề: authDomain mặc
+     định *.firebaseapp.com KHÁC nguồn với web, nên từ Chrome 115 (phân vùng
+     bộ nhớ)/Safari 16.1/Firefox ETP, signInWithRedirect không mang được phiên
+     quay về (getRedirectResult rỗng, không lỗi). Cách chữa: app Firebase PHỤ
+     ('czSelf') với authDomain = chính domain web — trang /__/auth/* được proxy
+     cùng nguồn bởi functions/__/[[path]].js nên toàn bộ vòng đi-về nằm trong
+     bộ nhớ first-party. CHỦ ĐÍCH chỉ dùng app phụ cho redirect: popup giữ app
+     chính (authDomain gốc) vì popup vốn chạy tốt và KHÔNG phụ thuộc bước khai
+     Google Cloud Console — lỡ chủ trang chưa khai redirect URI thì đường đăng
+     nhập chính vẫn nguyên vẹn, chỉ đường dự phòng chờ khai xong mới thông. */
+  function fbSelfConfig() {
+    var c = fbConfig();
+    if (!c || w.CZ_FIREBASE_AUTH_SELF !== true) return null;
+    if (!w.location || w.location.protocol !== 'https:' || !w.location.host) return null;
+    return Object.assign({}, c, { authDomain: w.location.host });
+  }
+  var fbSelf = null;
+  function fbSelfClient() {
+    if (fbSelf) return Promise.resolve(fbSelf);
+    return fbClient().then(function (c) {
+      if (fbSelf) return fbSelf;
+      fbSelf = Object.assign({}, c, c.client(fbSelfConfig(), 'czSelf'));
+      return fbSelf;
+    });
+  }
+  /* Phát lệnh đăng nhập kiểu chuyển trang: cắm cờ rồi đi qua app phụ cùng
+     nguồn nếu có; thiếu thì đành app chính (hành vi cũ). */
+  function fbGoRedirect(c) {
+    markFbRedirect();
+    var pick = fbSelfConfig() ? fbSelfClient().catch(function () { return c; }) : Promise.resolve(c);
+    return pick.then(function (rc) { return rc.signInGoogle(rc.auth, true); });
   }
   function fbReadyCfg() { var c = fbConfig(); return provider() === 'firebase' && !!(c && c.apiKey && c.projectId && c.authDomain); }
   function fbClient() {
@@ -874,6 +895,21 @@
       if (fbAuthBound) return fbAuthPromise || c;
       fbAuthBound = true;
       fbAuthPromise = new Promise(function (resolve) {
+        /* 24/12/2026 — vừa quay về từ một cú CHUYỂN TRANG và app phụ cùng
+           nguồn đang bật: hỏi app phụ TRƯỚC (kết quả redirect nằm trong bộ
+           nhớ của app 'czSelf', app chính không thấy). Có user thì xoá cờ +
+           đổi token Worker ngay; không có thì rơi xuống chuỗi cũ — cờ còn
+           nguyên nên toast giải thích bên dưới vẫn nổ đúng chỗ. */
+        var pre = Promise.resolve(null);
+        if (fbSelfConfig() && fbRedirectPending()) {
+          pre = fbSelfClient().then(function (sc) {
+            return sc.getRedirectResult(sc.auth);
+          }).then(function (r) {
+            if (r && r.user) { clearFbRedirect(); return firebaseExchange(r.user); }
+            return null;
+          }).catch(function () { return null; });
+        }
+        pre.then(function () {
         c.getRedirectResult(c.auth).catch(function (e) {
           if (e && e.code && e.code !== 'auth/no-auth-event') { clearFbRedirect(); toast('Đăng nhập Firebase lỗi: ' + (e.message || e.code), 'err'); }
           return null;
@@ -912,6 +948,7 @@
             });
           });
         }).catch(function () { settle(); resolve(c); });
+        });
       });
       return fbAuthPromise;
     });
@@ -947,8 +984,7 @@
   function popupBlockedDialog(c, inApp) {
     if (!w.CZ || !w.CZ.modal) {
       /* trang không có modal (hiếm): đành đi redirect, nhưng có cắm cờ */
-      markFbRedirect();
-      return c.signInGoogle(c.auth, true).then(function () { return null; });
+      return fbGoRedirect(c).then(function () { return null; });
     }
     return new Promise(function (resolve, reject) {
       var done = false;
@@ -984,8 +1020,7 @@
         });
       });
       bind('#czPbRedirect', function () {
-        markFbRedirect();
-        c.signInGoogle(c.auth, true).catch(function (e) { clearFbRedirect(); toast(fbLoginErrorVN(e), 'err'); });
+        fbGoRedirect(c).catch(function (e) { clearFbRedirect(); toast(fbLoginErrorVN(e), 'err'); });
       });
     });
   }
@@ -1079,6 +1114,10 @@
     var p = Promise.resolve();
     if (fb && fb.auth) { try { p = fb.signOut(fb.auth).catch(function () {}); } catch (e) { p = Promise.resolve(); } }
     else if (sb) { try { p = sb.auth.signOut().catch(function () {}); } catch (e) { p = Promise.resolve(); } }
+    /* app phụ 'czSelf' (đăng nhập kiểu chuyển trang cùng nguồn) cũng phải
+       đăng xuất — kẻo phiên của nó nằm ì trong IndexedDB sau khi người dùng
+       đã bấm Đăng xuất */
+    if (fbSelf && fbSelf.auth) { try { fbSelf.signOut(fbSelf.auth).catch(function () {}); } catch (e) {} }
     return p.then(function () {
       save(null, null, '');
       try { localStorage.removeItem(SB_STORAGE); } catch (e) {}

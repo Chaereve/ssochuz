@@ -44,6 +44,10 @@ export async function onRequest({ request, params }) {
      luôn tác dụng của proxy) */
   const loc = out.get('location');
   if (loc && loc.indexOf(UPSTREAM) === 0) out.set('location', loc.slice(UPSTREAM.length));
+  /* fetch() của Workers đã GIẢI NÉN body; giữ content-encoding/length cũ là
+     trình duyệt nhận header gzip với body trần — hỏng trang handler */
+  out.delete('content-encoding');
+  out.delete('content-length');
   out.set('cache-control', 'no-store');
   return new Response(res.body, { status: res.status, headers: out });
 }

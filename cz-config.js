@@ -52,17 +52,19 @@ window.CZ_FIREBASE_CONFIG = {
 };
 
 /* --- ĐĂNG NHẬP CÙNG NGUỒN (Firebase "redirect best practices" phương án 3) ---
-   false = đăng nhập đi qua authDomain *.firebaseapp.com như cũ (popup chạy;
-   riêng kiểu CHUYỂN TRANG bị trình duyệt hiện đại chặn bộ nhớ bên thứ ba).
-   Đổi thành true ĐỂ SỬA TẬN GỐC — nhưng CHỈ SAU KHI đã làm bước console:
+   true = đường đăng nhập KIỂU CHUYỂN TRANG (dự phòng khi popup bị chặn) đi
+   qua app Firebase phụ với authDomain = chính domain web, nhờ proxy
+   functions/__/[[path]].js phục vụ /__/auth/* cùng nguồn — trình duyệt hiện
+   đại hết chặn (bộ nhớ first-party đầu-cuối). Popup — đường đăng nhập chính —
+   KHÔNG đổi gì: vẫn authDomain *.firebaseapp.com, không phụ thuộc cờ này.
+   ⚠️ ĐỂ ĐƯỜNG CHUYỂN TRANG THÔNG, chủ trang phải khai 1 lần trong
      Google Cloud Console → project ssochuz-userdata → APIs & Services →
      Credentials → OAuth 2.0 Client (Web client auto created by Google Service)
        · Authorized JavaScript origins  += https://ssochuz.pages.dev
        · Authorized redirect URIs       += https://ssochuz.pages.dev/__/auth/handler
-   (proxy /__/auth/* đã có sẵn trong functions/__/[[path]].js — Pages tự deploy).
-   Bật true mà CHƯA khai console thì Google trả redirect_uri_mismatch cho MỌI
-   lượt đăng nhập — đừng bật mò. */
-window.CZ_FIREBASE_AUTH_SELF = false;
+   Chưa khai thì riêng nút "Đăng nhập kiểu chuyển trang" hiện lỗi Google 400
+   redirect_uri_mismatch (đăng nhập popup vẫn chạy bình thường). */
+window.CZ_FIREBASE_AUTH_SELF = true;
 
 /* --- SUPABASE: ĐÃ NGHỈ HƯU (25/12/2026) ----------------------------------
    Đăng nhập đã sang Firebase, dữ liệu cá nhân ở Cloudflare D1, chữ truyện đã
