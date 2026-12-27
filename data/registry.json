@@ -1,5 +1,5 @@
 {
-  "rev": "2026-12-25 11:49",
+  "rev": "2026-12-27 17:40",
   "lib": [
     {
       "title": "HOMETOWN ROMANCE - SPECIAL",
@@ -26,7 +26,8 @@
       "lastChapter": {
         "t": "Chương 10: Tình Nguyện Bằng Cả Trái Tim",
         "no": 10
-      }
+      },
+      "pending": 0
     },
     {
       "title": "Lunar Secret",
@@ -1606,12 +1607,12 @@
       "author": "Chao Planoy",
       "couple": "Diana x Yoshi",
       "year": "2025",
-      "status": "Đang cập nhật",
-      "chapters": 31,
+      "status": "Hoàn thành",
+      "chapters": 43,
       "is18": true,
       "thumb": "https://i.mydramalist.com/DkelP5_4f.jpg",
-      "countLabel": "31/44",
-      "updated": "2026-12-19",
+      "countLabel": "43/43",
+      "updated": "2026-12-28",
       "slide": "https://i.mydramalist.com/DkelP5_4f.jpg",
       "syn": "Tôi là 'Chama', hay chính là 'Baicha', chủ doanh nghiệp xuất nhập khẩu, đã nhận được rất nhiều giải thưởng với danh hiệu nữ doanh nhân tiêu biểu. Vì công việc kinh doanh bắt đầu mở rộng nên phải tuyển thêm nhân viên, cho",
       "synFull": "Tôi là 'Chama', hay chính là 'Baicha', chủ doanh nghiệp xuất nhập khẩu, đã nhận được rất nhiều giải thưởng với danh hiệu nữ doanh nhân tiêu biểu.\n\nVì công việc kinh doanh bắt đầu mở rộng nên phải tuyển thêm nhân viên, cho đến khi tôi gặp cô ấy, 'Nilmukda'.\n\nCô nhân viên mới đến ứng tuyển vị trí kế toán.\n\nChỉ cần chạm mắt, tôi đã biết ngay cô ấy chính là người dành cho mình.\n\nNào là lén mang hoa đến tặng, gửi giấy nhớ, gửi các loại trái cây.\n\nNhưng cô ấy lại sợ vì không biết ai đang bám theo dò xét, nhìn chằm chằm vào mình.\n\nÔi trời... người ta đã yêu và có ý tốt mất rồi, làm thế này chị mất hết tự tin luôn đấy!",
@@ -1625,10 +1626,10 @@
       "publishedAt": "2026-12-10",
       "updatedAt": "2026-12-18T17:16:27.905Z",
       "lastChapter": {
-        "t": "Chương 30",
-        "no": 30
+        "t": "Ngoại Truyện: Nilmukda",
+        "no": 0
       },
-      "pending": 13
+      "pending": 0
     },
     {
       "title": "My Gorgeous Wife",
@@ -2172,9 +2173,9 @@
       "couple": "",
       "year": "2024",
       "status": "Đang cập nhật",
-      "countLabel": "0/1",
+      "countLabel": "1/1",
       "is18": false,
-      "updated": "2026-12-03",
+      "updated": "2026-12-27",
       "thumb": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/a2186cb8-799d-4eff-83f9-d3c1f0ccf9da.webp",
       "slide": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/a2186cb8-799d-4eff-83f9-d3c1f0ccf9da.webp",
       "synFull": "Pancheewa, nhà điều hành tài giỏi có thể nói là hoàn hảo về mọi mặt, cả chuyện công việc lẫn chuyện tình cảm với người bạn trai đang hẹn hò.\nNhưng tình yêu lần này dường như bắt đầu lung lay khi có cơn bão như Pimpila, chị họ của bạn trai, bước vào tạo nên sức ảnh hưởng và khiến cô hiểu tình yêu đích thực trông như thế nào.",
@@ -2182,14 +2183,18 @@
       "pubStatus": "published",
       "visibility": "public",
       "publishedAt": "2026-12-03",
-      "chapters": 0,
-      "pending": 1,
+      "chapters": 1,
       "genre": [
         "Lãng mạn",
         "Kịch tính",
         "Gia đình",
         "Tình chị em"
-      ]
+      ],
+      "updatedAt": "2026-12-27T15:47:32.568Z",
+      "lastChapter": {
+        "t": "Chương 0: Ước Mơ Lớn Nhất Của Cuộc Đời",
+        "no": 0
+      }
     },
     {
       "title": "THE FIRST",
@@ -2468,6 +2473,12 @@
         "detail": ""
       },
       {
+        "days": "Thứ 2",
+        "detail": "",
+        "slug": "my-boss-i-love-you",
+        "title": "My Boss I Love You"
+      },
+      {
         "days": "Thứ 3",
         "slug": "love-in-the-fast-lane",
         "title": "Love in the Fast Lane",
@@ -2476,45 +2487,39 @@
       {
         "days": "Thứ 3",
         "detail": "",
-        "slug": "sweet-bond",
-        "title": "Sweet Bond"
+        "slug": "the-first",
+        "title": "THE FIRST"
       },
       {
         "days": "Thứ 4",
         "detail": "",
-        "slug": "love-above-clouds",
-        "title": "Love Above The Clouds: Bẫy Tình Trên Mây"
+        "slug": "the-second",
+        "title": "THE SECOND"
       },
       {
-        "days": "Thứ 5",
+        "days": "Thứ 6",
         "detail": "",
         "slug": "be-my-baby",
         "title": "Be my Baby!"
       },
       {
-        "days": "Thứ 6",
-        "detail": "",
-        "slug": "my-boss-i-love-you",
-        "title": "My Boss I Love You"
-      },
-      {
         "days": "Thứ 7",
         "detail": "",
-        "slug": "the-first",
-        "title": "THE FIRST"
+        "slug": "love-above-clouds",
+        "title": "Love Above The Clouds: Bẫy Tình Trên Mây"
       },
       {
         "days": "Chủ nhật",
         "detail": "",
-        "slug": "the-second",
-        "title": "THE SECOND"
+        "slug": "sweet-bond",
+        "title": "Sweet Bond"
       }
     ],
     "note": "Lịch có thể thay đổi nếu có việc đột xuất.",
-    "updated": "2026-12-17"
+    "updated": "2026-12-28"
   },
   "source": {
-    "synced": "2026-12-22T15:56:48.786Z",
+    "synced": "2026-12-27T17:40:01.027Z",
     "note": "ghi registry từ admin ssochuz"
   },
   "editorChoice": [
