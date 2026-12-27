@@ -406,9 +406,20 @@ select.inp{appearance:none;padding-right:32px;cursor:pointer}
 .badges{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;vertical-align:middle;max-width:100%}
 [data-tip]{position:relative}
 [data-tip]:hover::after,[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:70;white-space:nowrap;padding:6px 9px;border:1px solid var(--bd2);border-radius:var(--r6);background:var(--surf3);color:var(--txt);font:500 11px/1.3 var(--mono);pointer-events:none}
-.file{display:flex;align-items:center;gap:10px;min-height:var(--h);padding:0 12px;border:1px dashed var(--bd-ui);border-radius:var(--r6);background:var(--surf2);color:var(--mut);font-size:12px}
-.file input{width:100%;font-size:12px;color:var(--mut)}
-.file input::file-selector-button{height:28px;margin-right:10px;padding:0 10px;border:1px solid var(--bd-ui);border-radius:var(--r6);background:var(--surf3);color:var(--txt);font:600 11px/1 var(--mono);cursor:pointer}
+.file{position:relative;display:flex;align-items:center;gap:10px;min-height:var(--h);padding:0 12px;border:1px dashed var(--bd-ui);border-radius:var(--r6);background:var(--surf2);color:var(--mut);font-size:12px;cursor:pointer}
+/* 23/12/2026 (vòng V4) — nút chọn tệp native hiện "Choose File/No file chosen"
+   tiếng Anh và bị cắt thành "N…sen" trong cột hẹp. Input phủ trong suốt lên cả
+   ô (vẫn bấm/focus được), nhãn tiếng Việt vẽ bằng 2 span bên dưới. */
+.file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.file:focus-within{border-color:var(--acc)}
+.file::before{content:"Chọn tệp";flex:0 0 auto;display:inline-flex;align-items:center;height:28px;padding:0 10px;border:1px solid var(--bd-ui);border-radius:var(--r6);background:var(--surf3);color:var(--txt);font:600 11px/1 var(--mono)}
+.file::after{content:"Chưa chọn tệp nào";flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file[data-name]::after{content:attr(data-name)}
+/* 23/12/2026 (vòng V4) — bảng nằm trong card đã tự phân trang: cuộn-trong-cuộn
+   chỉ cắt dòng giữa chừng. .fit bỏ trần cao, đặt min-width để cột không bị bóp
+   từng-chữ-một ở khổ hẹp (bảng cuộn ngang có chủ đích). */
+.table-wrap.fit{max-height:none}
+.table-wrap.fit>table{min-width:640px}
 
 /* ---------- Nội dung trang ---------- */
 .view{width:100%;max-width:1480px;margin-inline:auto;padding:var(--s4) var(--s4) 120px;min-width:0}
@@ -929,8 +940,13 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
   .topbar .search{order:5;flex:1 1 100%;max-width:none}
   .tools{margin-left:auto}
   .tools .lbl{display:none}
-  .gate{grid-template-columns:minmax(0,1fr)}
-  .gate-brand{display:none}
+  .gate{grid-template-columns:minmax(0,1fr);align-content:start}
+  /* 23/12/2026 (vòng V4) — trước đây ẩn cả .gate-brand nên mobile không còn
+     logo nào: màn đăng nhập chỉ là card trôi giữa nền đen. Giữ lại dòng logo,
+     ẩn phần hero chữ dài. */
+  .gate-brand{padding:20px 20px 0;border-right:0;background:none}
+  .gate-brand h1,.gate-brand p,.gate-brand .gate-features{display:none}
+  .gate-panel{padding:16px 24px 48px}
 }
 /* 08/12/2026 (vòng 2) — DRAWER ĐIỆN THOẠI: đo được còn tràn 69px ở 390x844
    (13 mục × 44px). Nhịp hàng hạ theo chiều cao màn, KHÔNG bỏ mục nào. Hai bậc
@@ -1012,9 +1028,10 @@ body.sim360 .btn,body.sim360 .inp,body.sim360 .tool,body.sim360 .tab{min-height:
 body.sim360 .table-wrap{max-height:none}
 body.sim360 .toolbar .search,body.sim360 .toolbar .sel{flex:1 1 100%;max-width:none}
 body.sim360 #login{width:360px;max-width:360px;margin:0 auto;border-left:1px solid var(--bd2);border-right:1px solid var(--bd2)}
-body.sim360 .gate{grid-template-columns:minmax(0,1fr)}
-body.sim360 .gate-brand{display:none}
-body.sim360 .gate-panel{padding:24px 14px}
+body.sim360 .gate{grid-template-columns:minmax(0,1fr);align-content:start}
+body.sim360 .gate-brand{display:flex;padding:20px 20px 0;border-right:0;background:none}
+body.sim360 .gate-brand h1,body.sim360 .gate-brand p,body.sim360 .gate-brand .gate-features{display:none}
+body.sim360 .gate-panel{padding:16px 14px 48px}
 body.sim360 .gate-card{padding:20px}
 body.sim360 .demo{right:auto;left:calc(50% + 180px);max-height:70vh}
 @media (max-width:760px){body.sim360 .demo{left:8px;right:8px;width:auto}}
@@ -1077,7 +1094,7 @@ body.sim360 .demo{right:auto;left:calc(50% + 180px);max-height:70vh}
 .ch-tools>.search{flex:1 1 200px;max-width:300px}
 .ch-tools>.search .inp{height:36px}
 .ch-tools .tabs .tab .mono{font-size:10px}
-.table-wrap thead th{position:sticky;top:0;z-index:2;background:var(--surf2)}
+.table-wrap thead th{position:sticky;top:0;z-index:2;background:var(--surf2);white-space:nowrap}
 .table-wrap tbody tr:hover>td{background:var(--surf2)}
 @media (max-width:600px){
   .ch-tools>.search{flex:1 1 100%;max-width:none}
@@ -1709,7 +1726,11 @@ function libraryHTML(){
     '<button class="btn sm" data-act="export" data-type="csv">'+icon('download','s')+'CSV</button>'+
     '<button class="btn sm" data-act="export" data-type="json">JSON</button>'+
     '<button class="btn ghost sm" data-act="clear-sel">Bỏ chọn</button></div>':'';
-  var table='<div class="table-wrap" style="max-height:420px"><table aria-label="Bảng thư viện mẫu"><thead><tr>'+
+  /* 23/12/2026 (vòng V4) — max-height:420px inline cắt dòng thứ 5 giữa chừng
+     (trang đã phân 8 dòng/trang nên cuộn-trong-cuộn là thừa) và đè luôn luật
+     mobile .table-wrap{max-height:none}. min-width để cột tên không bị bóp
+     từng-chữ-một ở khổ hẹp — bảng cuộn ngang có chủ đích. */
+  var table='<div class="table-wrap fit"><table aria-label="Bảng thư viện mẫu" style="min-width:960px"><thead><tr>'+
     '<th style="width:44px"><label class="chk"><input type="checkbox" data-role="sel-all" aria-label="Chọn tất cả trên trang"'+(rows.length&&rows.every(function(b){return state.sel.has(b.id);})?' checked':'')+'><span class="box"></span></label></th>'+
     '<th>Bìa</th><th>Truyện</th><th>Tác giả gốc</th><th>Hoàn thành</th><th>Xuất bản</th><th style="text-align:right">Chương</th><th>Cập nhật</th><th style="text-align:right">Đọc</th><th style="text-align:right">Thao tác</th></tr></thead><tbody>'+
     rows.map(function(b){
@@ -2059,7 +2080,10 @@ function votesHTML(){
      Nay có ô chọn BỘ (mặc định bộ của dòng đầu), chip cho biết đang thao tác
      trên bộ nào, và cột “Phạm vi” (Cả bộ / Chương n). */
   var all=state.votes||[];
-  var bookOf=function(v){return (v&&(v.s||v.slug))||'';};
+  /* 23/12/2026 (vòng V4) — phiếu mẫu (và phiếu cũ từ KV) không có s/slug nên
+     names rỗng ⇒ ô chọn BỘ trống trơn và chip "Đang thao tác" không tên.
+     Rơi về tên bộ v.b để select luôn có lựa chọn. */
+  var bookOf=function(v){return (v&&(v.s||v.slug||v.b))||'';};
   var names=[];
   all.forEach(function(v){var sl=bookOf(v);if(sl&&names.indexOf(sl)<0)names.push(sl);});
   if(state.voteBook&&names.indexOf(state.voteBook)<0)names.push(state.voteBook);
@@ -2080,10 +2104,10 @@ function votesHTML(){
   var bookSel='<div class="row wrap mb" style="gap:8px"><span class="sel" style="flex:1 1 240px"><select class="inp" data-role="vote-book" aria-label="Chọn bộ để thao tác phiếu">'+
     names.map(function(sl){return '<option value="'+esc(sl)+'"'+(cur===sl?' selected':'')+'>'+esc(bookName(sl))+' · '+all.filter(function(v){return bookOf(v)===sl;}).length+' phiếu</option>';}).join('')+
     '</select></span>'+
-    '<span class="tag" title="Mọi nút bên dưới chỉ tác động bộ này"><b>Đang thao tác</b> '+esc(bookName(cur))+'</span></div>';
-  return kpis+'<div class="card"><div class="card-hd"><h3>Phiếu theo người đọc</h3><span class="right">'+state.voteSel.size+' phiếu được chọn · '+list.length+'/ '+all.length+' phiếu</span></div><div class="card-bd tight">'+
+    '<span class="tag" title="Mọi nút bên dưới chỉ tác động bộ này"><b style="margin-right:5px">Đang thao tác</b>'+esc(bookName(cur))+'</span></div>';
+  return kpis+'<div class="card"><div class="card-hd"><h3>Phiếu theo người đọc</h3><span class="right">'+state.voteSel.size+' phiếu được chọn · '+list.length+'/'+all.length+' phiếu</span></div><div class="card-bd tight">'+
     '<div style="padding:0 16px">'+bookSel+'</div>'+
-    (rows.length?'<div class="table-wrap" style="border:0;border-radius:0"><table><thead><tr><th style="width:44px">Chọn</th><th>Khóa người đọc</th><th>Bộ được bầu</th><th>Phạm vi</th><th>Ngày</th></tr></thead><tbody>'+
+    (rows.length?'<div class="table-wrap fit" style="border:0;border-radius:0"><table><thead><tr><th style="width:44px">Chọn</th><th>Khóa người đọc</th><th>Bộ được bầu</th><th>Phạm vi</th><th>Ngày</th></tr></thead><tbody>'+
     rows.map(function(v,i){var gi=(page-1)*per+i;return '<tr><td><label class="chk"><input type="checkbox" data-role="vote-sel" data-idx="'+gi+'"'+(state.voteSel.has(gi)?' checked':'')+' aria-label="Chọn phiếu '+esc(v.k)+'"><span class="box"></span></label></td>'+
       '<td><span class="mono sm">'+esc(v.k)+'</span>'+(v.kind?'<div class="xs dim">'+esc(v.kind)+'</div>':'')+'</td>'+
       '<td>'+esc(v.b)+'</td>'+
@@ -2091,7 +2115,7 @@ function votesHTML(){
       '<td class="sm mut">'+esc(v.d||'—')+'</td></tr>';}).join('')+
     '</tbody></table></div>':'<div class="state" style="min-height:120px;border:0"><h3>Bộ này không còn phiếu</h3><p>Chọn bộ khác ở ô phía trên.</p></div>')+
     '<div class="row wrap mt" style="gap:8px;padding:0 16px 14px"><button class="btn danger sm" data-act="remove-votes">'+icon('trash','s')+'Gỡ phiếu đã chọn</button><span class="grow"></span>'+
-      '<input class="inp sm" style="width:150px;max-width:100%" data-role="reset-ch" placeholder="chương? (trống = cả bộ)" aria-label="Số chương cần reset phiếu" autocomplete="off">'+
+      '<input class="inp sm" style="width:210px;max-width:100%" data-role="reset-ch" placeholder="Chương? (trống = cả bộ)" aria-label="Số chương cần reset phiếu" autocomplete="off">'+
       '<button class="btn danger sm" data-act="reset-votes">Reset phiếu bộ đang chọn</button></div>'+
     '</div></div>'+pagination(list.length,page,pages,'page-votes',6);
 }
@@ -2154,7 +2178,7 @@ function memOrdersHTML(){
   }).join(''):'<tr><td colspan="6" class="sm mut">'+(f==='pending'?'Không còn đơn chờ nào — sạch bàn.':'Chưa có đơn nào trong sổ cái.')+'</td></tr>';
   return '<div class="card mt"><div class="card-hd"><h3>Đơn VIP khắp hệ thống</h3><span class="right">'+list.length+' đơn</span>'+
     '<button class="btn sm ghost" data-act="mem-ordreload" data-tip="Đọc lại đơn và số liệu từ sổ cái">'+icon('refresh','s')+'Đọc lại</button></div><div class="card-bd">'+
-    tabs+'<div class="table-wrap mt" style="border-radius:8px"><table><thead><tr><th>Mã CK</th><th>Người</th><th>Gói</th><th>Trạng thái</th><th>Tạo lúc</th><th style="text-align:right">Thao tác</th></tr></thead><tbody>'+rows+'</tbody></table></div></div></div>';
+    tabs+'<div class="table-wrap mt fit" style="border-radius:8px"><table><thead><tr><th>Mã CK</th><th>Người</th><th>Gói</th><th>Trạng thái</th><th>Tạo lúc</th><th style="text-align:right">Thao tác</th></tr></thead><tbody>'+rows+'</tbody></table></div></div></div>';
 }
 function membersHTML(){
   var list=state.members||[];
@@ -2621,7 +2645,7 @@ function statsHTML(){
 
   var table='<div class="card"><div class="card-hd"><h3>Số liệu KV</h3><span class="right">'+(st.days&&st.days.length?st.days.length+' ngày gần nhất':'Lượt đọc 30 ngày')+'</span></div><div class="card-bd tight">'+
     (rows.length
-      ? '<div class="table-wrap" style="border:0;border-radius:0"><table><thead><tr><th>Bộ</th><th>Views</th><th>Votes</th><th>Voters</th><th>Hôm nay</th></tr></thead><tbody>'+
+      ? '<div class="table-wrap fit" style="border:0;border-radius:0"><table><thead><tr><th>Bộ</th><th>Views</th><th>Votes</th><th>Voters</th><th>Hôm nay</th></tr></thead><tbody>'+
         rows.map(function(r){return '<tr><td><span class="strong">'+esc(r[0])+'</span></td><td>'+nfmt(r[1])+'</td><td>'+nfmt(r[2])+'</td><td>'+nfmt(r[3])+'</td><td class="sm mut">'+nfmt(r[4])+' đọc</td></tr>';}).join('')+
         '</tbody></table></div>'
       : '<div class="state" style="min-height:160px"><p>Chưa có lượt đọc nào trong KV. Số liệu xuất hiện sau lượt đọc đầu tiên.</p></div>')+
@@ -2648,7 +2672,10 @@ function statsHTML(){
       : '<div class="state" style="min-height:140px"><p>Chưa có phiếu theo chương nào trong KV.</p></div>')+
     '</div></div>';
 
-  return kpi+'<div class="grid2">'+table+'<div class="stack">'+trend+chap+'</div></div>';
+  /* 23/12/2026 (vòng V4) — bảng 5 cột nằm trong nửa trái grid2 chỉ được
+     ~400px: cột Voters/Hôm nay bị che hẳn trên desktop 1440. Bảng chiếm trọn
+     bề ngang; xu hướng + phiếu theo chương xuống hàng grid2 bên dưới. */
+  return kpi+table+'<div class="grid2 mt">'+(trend||'')+chap+'</div>';
 }
 
 /* ---------- 13 · Kiểm tra dữ liệu ---------- */
@@ -2685,7 +2712,7 @@ function doctorHTML(){
       '<span class="xs dim">'+shown.length+' / '+all.length+' dòng</span>'+
     '</div>';
   var body=shown.length
-    ? '<div class="table-wrap" style="border:0;border-radius:0"><table><thead><tr><th>Bộ</th><th>Vấn đề</th><th>Registry</th><th>Book</th><th style="text-align:right">Thao tác</th></tr></thead><tbody>'+
+    ? '<div class="table-wrap fit" style="border:0;border-radius:0"><table><thead><tr><th>Bộ</th><th>Vấn đề</th><th>Registry</th><th>Book</th><th style="text-align:right">Thao tác</th></tr></thead><tbody>'+
       shown.map(function(x){
         var reg=x.reg!==undefined?x.reg:(x.d||'—');
         var bk=x.book!==undefined&&x.book!==''?x.book:'…';
@@ -2843,7 +2870,7 @@ function logsHTML(){
       esc(LOG_KIND_LABEL[k]||k)+' <span class="mono xs dim">'+counts[k]+'</span></button>';
   }).join('');
   var body = rows.length
-    ? '<div class="table-wrap" style="border:0;border-radius:0"><table><thead><tr><th style="width:150px">Thời gian</th><th style="width:190px">Người</th><th>Hành động</th><th style="width:190px">Đối tượng</th></tr></thead><tbody>'+
+    ? '<div class="table-wrap fit" style="border:0;border-radius:0"><table><thead><tr><th style="width:150px">Thời gian</th><th style="width:190px">Người</th><th>Hành động</th><th style="width:190px">Đối tượng</th></tr></thead><tbody>'+
       rows.map(function(l){
         return '<tr><td class="mono xs mut" style="white-space:nowrap">'+esc(l.t)+'</td>'+
           '<td class="sm" style="overflow:hidden;text-overflow:ellipsis">'+esc(l.a)+'</td>'+
@@ -4093,6 +4120,7 @@ document.addEventListener('change',function(e){
     case 'sched-book':state.schedule[Number(el.dataset.idx)].b=el.value;hpSyncLive();break;
     case 'restore-file':
       if(el.files&&el.files.length){
+        var rfl=el.closest('.file');if(rfl)rfl.setAttribute('data-name',el.files[0].name);
         openStrong('Khôi phục từ JSON','Ghi đè registry và book · không hoàn tác.','KHÔI PHỤC',function(){
           toast('Đã khôi phục backup mẫu (mô phỏng).');render();
         },'Khôi phục');
@@ -4115,6 +4143,7 @@ document.addEventListener('change',function(e){
       }break;
     case 'cover-upload':
       if(el.files&&el.files.length){
+        var fnl=el.closest('.file');if(fnl)fnl.setAttribute('data-name',el.files[0].name);
         var t=document.getElementById(el.dataset.target);
         if(t)t.innerHTML='<span class="cover cv-3 lg" aria-label="Ô màu bìa mẫu đã tải">ẢNH<br>MẪU</span>';
         toast('Đã tải ảnh bìa mẫu: '+el.files[0].name+' (mô phỏng).','info');
