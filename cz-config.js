@@ -51,6 +51,19 @@ window.CZ_FIREBASE_CONFIG = {
   appId: '1:431204063655:web:053db0ac32383bddcb3e82'
 };
 
+/* --- ĐĂNG NHẬP CÙNG NGUỒN (Firebase "redirect best practices" phương án 3) ---
+   false = đăng nhập đi qua authDomain *.firebaseapp.com như cũ (popup chạy;
+   riêng kiểu CHUYỂN TRANG bị trình duyệt hiện đại chặn bộ nhớ bên thứ ba).
+   Đổi thành true ĐỂ SỬA TẬN GỐC — nhưng CHỈ SAU KHI đã làm bước console:
+     Google Cloud Console → project ssochuz-userdata → APIs & Services →
+     Credentials → OAuth 2.0 Client (Web client auto created by Google Service)
+       · Authorized JavaScript origins  += https://ssochuz.pages.dev
+       · Authorized redirect URIs       += https://ssochuz.pages.dev/__/auth/handler
+   (proxy /__/auth/* đã có sẵn trong functions/__/[[path]].js — Pages tự deploy).
+   Bật true mà CHƯA khai console thì Google trả redirect_uri_mismatch cho MỌI
+   lượt đăng nhập — đừng bật mò. */
+window.CZ_FIREBASE_AUTH_SELF = false;
+
 /* --- SUPABASE: ĐÃ NGHỈ HƯU (25/12/2026) ----------------------------------
    Đăng nhập đã sang Firebase, dữ liệu cá nhân ở Cloudflare D1, chữ truyện đã
    hồi hương về KV (84/84, Actions "Hồi hương sách về KV"), secret
