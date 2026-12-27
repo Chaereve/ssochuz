@@ -104,7 +104,21 @@
     if (p === 'none' || p === 'off' || p === '') return '';
     return 'supabase';
   }
-  function fbConfig() { return w.CZ_FIREBASE_CONFIG && typeof w.CZ_FIREBASE_CONFIG === 'object' ? w.CZ_FIREBASE_CONFIG : null; }
+  function fbConfig() {
+    var c = w.CZ_FIREBASE_CONFIG && typeof w.CZ_FIREBASE_CONFIG === 'object' ? w.CZ_FIREBASE_CONFIG : null;
+    /* 23/12/2026 — authDomain CÙNG NGUỒN (Firebase "redirect best practices",
+       phương án 3): authDomain mặc định *.firebaseapp.com KHÁC nguồn với web,
+       nên từ Chrome 115 (phân vùng bộ nhớ)/Safari 16.1/Firefox ETP, đăng nhập
+       kiểu chuyển trang không mang được phiên quay về (getRedirectResult rỗng,
+       không lỗi). Khi chủ trang bật CZ_FIREBASE_AUTH_SELF (sau khi đã thêm
+       https://<domain>/__/auth/handler vào Google OAuth client — xem
+       functions/__/[[path]].js), trang tự đổi authDomain thành chính nó:
+       popup lẫn redirect đều chạy trong bộ nhớ cùng nguồn, hết bệnh. */
+    if (c && w.CZ_FIREBASE_AUTH_SELF === true && w.location && w.location.protocol === 'https:' && w.location.host) {
+      return Object.assign({}, c, { authDomain: w.location.host });
+    }
+    return c;
+  }
   function fbReadyCfg() { var c = fbConfig(); return provider() === 'firebase' && !!(c && c.apiKey && c.projectId && c.authDomain); }
   function fbClient() {
     if (fb) return Promise.resolve(fb);
@@ -516,6 +530,25 @@
   function clearLoginPending() {
     try { w.sessionStorage.removeItem('ssochuz-auth-pending'); } catch (e) {}
   }
+  /* Cờ "vừa rời trang để đăng nhập Google kiểu CHUYỂN TRANG (redirect)".
+     Vì sao (23/12/2026): với authDomain *.firebaseapp.com, các trình duyệt
+     chặn bộ nhớ bên thứ ba làm getRedirectResult trả RỖNG khi quay về — không
+     user, không lỗi. Bản cũ im lặng coi như khách: người dùng "chọn tài khoản
+     xong, về trang chủ vẫn chưa đăng nhập" mà không một lời giải thích.
+     Có cờ này thì lúc quay về tay trắng, trang BIẾT là một cú redirect vừa
+     thất bại để nói rõ và chỉ cách (cho phép cửa sổ nổi rồi thử lại). */
+  var FB_REDIRECT_FLAG = 'ssochuz-fb-redirect';
+  function fbRedirectPending() { try { return w.sessionStorage.getItem(FB_REDIRECT_FLAG) === '1'; } catch (e) { return false; } }
+  function markFbRedirect() { try { w.sessionStorage.setItem(FB_REDIRECT_FLAG, '1'); } catch (e) {} }
+  function clearFbRedirect() { try { w.sessionStorage.removeItem(FB_REDIRECT_FLAG); } catch (e) {} }
+  /* Trình duyệt NHÚNG TRONG ỨNG DỤNG (Zalo, Facebook, Messenger, Instagram,
+     TikTok…): window.open thường bị chặn/mở cùng tab và Google cũng từ chối
+     OAuth từ webview — đăng nhập kiểu nào cũng cụt đường. Nhận diện để hướng
+     dẫn mở bằng Chrome/Safari thay vì để người dùng kẹt trong vòng lặp. */
+  function inAppBrowser() {
+    var ua = String((w.navigator && w.navigator.userAgent) || '');
+    return /FBAN|FBAV|FB_IAB|Instagram|Zalo|TikTok|musical_ly|MicroMessenger|\bLine\//i.test(ua);
+  }
   function exchange(u, accessToken) {
     var base = api();
     if (!base || !accessToken) { save(Object.assign({}, u, { local: !base }), accessToken || '', 'local'); return Promise.resolve(u); }
@@ -842,9 +875,12 @@
       fbAuthBound = true;
       fbAuthPromise = new Promise(function (resolve) {
         c.getRedirectResult(c.auth).catch(function (e) {
-          if (e && e.code && e.code !== 'auth/no-auth-event') toast('Đăng nhập Firebase lỗi: ' + (e.message || e.code), 'err');
+          if (e && e.code && e.code !== 'auth/no-auth-event') { clearFbRedirect(); toast('Đăng nhập Firebase lỗi: ' + (e.message || e.code), 'err'); }
           return null;
-        }).then(function () {
+        }).then(function (redirectResult) {
+          /* redirect THÀNH CÔNG mang user về: xoá cờ ngay (onAuthStateChanged
+             bên dưới sẽ lo phần đổi token với Worker). */
+          if (redirectResult && redirectResult.user) clearFbRedirect();
           c.onAuthStateChanged(c.auth, function (u) {
             /* 23/12/2026 — LỖI THẬT: u = null lúc khởi động chỉ có nghĩa là SDK
                Firebase không khôi phục được phiên TRONG MÁY NÀY (Safari dọn
@@ -854,8 +890,19 @@
                Phiên Worker mới là nguồn sự thật — refresh() trong boot() đã xác
                minh nó với /api/auth/me. Chỉ khi trang này TỪNG thấy người dùng
                Firebase (tức một cú đăng xuất thật) mới được xoá. */
-            if (!u && !fbSawUser) { settle(); resolve(c); return; }
-            if (u) fbSawUser = true;
+            if (!u && !fbSawUser) {
+              /* 23/12/2026 — vừa quay về từ một cú đăng nhập CHUYỂN TRANG mà
+                 tay trắng (trình duyệt không mang được phiên qua authDomain
+                 khác nguồn). Bản cũ im lặng ở đây — người dùng "chọn tài khoản
+                 xong vẫn chưa đăng nhập" và không ai biết vì sao. Nói rõ + chỉ
+                 cách: đăng nhập lại bằng CỬA SỔ NỔI (popup) là được. */
+              if (fbRedirectPending()) {
+                clearFbRedirect();
+                toast('Bạn đã chọn tài khoản Google nhưng trình duyệt không mang được phiên quay về trang (chặn lưu trữ bên thứ ba khi đăng nhập kiểu chuyển trang). Bấm Đăng nhập lần nữa và cho phép cửa sổ nổi (popup) nhé.', 'err');
+              }
+              settle(); resolve(c); return;
+            }
+            if (u) { fbSawUser = true; clearFbRedirect(); }
             firebaseExchange(u).then(function () { settle(); resolve(c); }).catch(function (e) {
               w.console && w.console.warn && w.console.warn('Firebase auth exchange failed', e && e.message);
               /* nêu LÝ DO THẬT từ Worker (thiếu SESSION_SECRET, sai project…)
@@ -888,6 +935,60 @@
     if (code === 'auth/too-many-requests') return 'Thử đăng nhập hơi nhiều — đợi vài phút rồi thử lại.';
     return (e && e.message) || 'Đăng nhập thất bại';
   }
+  /* Popup bị chặn → KHÔNG tự rơi vào redirect nữa (23/12/2026).
+     Vì sao: redirect qua authDomain *.firebaseapp.com đã hỏng trên mọi trình
+     duyệt hiện đại (Chrome 115+ phân vùng bộ nhớ, Safari 16.1+, Firefox ETP) —
+     người dùng chọn tài khoản xong quay về vẫn là khách, KHÔNG một lời báo.
+     Đó chính là phản ánh "chọn tài khoản xong load ra trang chủ thì hiện chưa
+     login". Nay mở hộp thoại: nút "Mở cửa sổ đăng nhập" chạy signInWithPopup
+     ngay trong cú bấm MỚI (user activation tươi → trình duyệt gần như luôn cho
+     mở); redirect chỉ còn khi người dùng TỰ chọn, có cắm cờ để lúc quay về
+     tay trắng trang biết đường giải thích. */
+  function popupBlockedDialog(c, inApp) {
+    if (!w.CZ || !w.CZ.modal) {
+      /* trang không có modal (hiếm): đành đi redirect, nhưng có cắm cờ */
+      markFbRedirect();
+      return c.signInGoogle(c.auth, true).then(function () { return null; });
+    }
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      function finish(fn, v) { if (!done) { done = true; fn(v); } }
+      var m = w.CZ.modal('czPopupBlocked',
+        '<div class="mh"><h4>' + (inApp ? 'Ứng dụng này chặn đăng nhập Google' : 'Cửa sổ đăng nhập bị chặn') + '</h4></div>' +
+        '<div class="mb">' + (inApp
+          ? '<p class="sm">Bạn đang mở web bên trong một ứng dụng (Zalo, Facebook, Messenger…). Trình duyệt trong ứng dụng không đăng nhập Google được. Hãy mở trang bằng <b>Chrome hoặc Safari</b> rồi đăng nhập lại nhé.</p>' +
+            '<div class="row mt"><button class="btn pri" id="czPbCopy">Sao chép link trang</button></div>'
+          : '<p class="sm">Trình duyệt vừa chặn cửa sổ đăng nhập Google. Bấm nút bên dưới để mở lại — nếu vẫn bị chặn, hãy cho phép cửa sổ nổi (popup) cho trang này rồi thử lần nữa.</p>' +
+            '<div class="row mt"><button class="btn pri" id="czPbRetry">Mở cửa sổ đăng nhập</button>' +
+            '<button class="btn ghost" id="czPbRedirect">Đăng nhập kiểu chuyển trang</button></div>') +
+        '</div>' +
+        '<div class="mf"><button class="btn ghost" data-close>Đóng</button></div>',
+        { onClose: function () { finish(resolve, null); } });
+      function bind(id, fn) { var b = m.querySelector(id); if (b) b.addEventListener('click', fn); }
+      bind('#czPbCopy', function () {
+        var href = String(w.location.href || '');
+        try { w.navigator.clipboard.writeText(href).then(function () { toast('Đã sao chép — dán vào Chrome hoặc Safari để mở', 'ok'); }); }
+        catch (e) { toast(href, 'ok'); }
+      });
+      bind('#czPbRetry', function () {
+        c.signInGoogle(c.auth, false).then(function (r) {
+          if (m._close) m._close();
+          return firebaseExchange(r && r.user);
+        }).then(function (u) { finish(resolve, u); }).catch(function (e) {
+          if (e && e.code === 'auth/popup-blocked') {
+            toast('Cửa sổ vẫn bị chặn — hãy cho phép cửa sổ nổi (popup) cho trang này trong cài đặt trình duyệt, hoặc dùng nút "Đăng nhập kiểu chuyển trang".', 'err');
+            return;   /* giữ hộp thoại mở cho người dùng thử tiếp */
+          }
+          if (m._close) m._close();
+          finish(reject, new Error(fbLoginErrorVN(e)));
+        });
+      });
+      bind('#czPbRedirect', function () {
+        markFbRedirect();
+        c.signInGoogle(c.auth, true).catch(function (e) { clearFbRedirect(); toast(fbLoginErrorVN(e), 'err'); });
+      });
+    });
+  }
   function loginFirebase() {
     return fbClient().then(function (c) {
       /* 23/12/2026 — LỖI THẬT ngoài sản xuất ("đăng nhập báo thành công mà
@@ -898,16 +999,13 @@
          trang mở lại mà getRedirectResult trả RỖNG, không user, không lỗi.
          Google ghi nhận chính thức trong "redirect best practices" và khuyên
          dùng popup (hoạt động trên iOS khi mở từ cú bấm của người dùng).
-         Nay: popup cho MỌI máy; redirect chỉ còn là đường cùng khi trình
-         duyệt chặn popup. */
+         Nay: popup cho MỌI máy; popup bị chặn thì popupBlockedDialog lo
+         (webview trong ứng dụng thì khỏi thử — hướng dẫn luôn). */
+      if (inAppBrowser()) return popupBlockedDialog(c, true);
       return c.signInGoogle(c.auth, false).then(function (r) {
         return firebaseExchange(r && r.user);
       }).catch(function (e) {
-        /* popup bị trình duyệt chặn → xoay sang redirect ngay trong cùng cú
-           bấm (người dùng khỏi phải đi mở cài đặt popup) */
-        if (e && (e.code === 'auth/popup-blocked')) {
-          return c.signInGoogle(c.auth, true).then(function () { return null; });
-        }
+        if (e && (e.code === 'auth/popup-blocked')) return popupBlockedDialog(c, false);
         throw new Error(fbLoginErrorVN(e));
       });
     });
@@ -1102,6 +1200,12 @@
        kết quả; applySettings chỉ đè `provider`, còn URL/khoá vẫn giữ giá trị
        sẵn có để không phá cấu hình đang chạy. */
     var first = Promise.resolve();
+    /* 23/12/2026: nạp SDK Firebase NGAY từ lúc mở trang (không đợi chuỗi
+       registry → refresh xong). Vì sao: bấm Đăng nhập khi SDK chưa nạp ⇒
+       import() chạy vài trăm ms–vài giây ⇒ window.open rơi ra NGOÀI khung
+       user-activation ⇒ trình duyệt chặn popup ⇒ rơi vào đường redirect hỏng.
+       Nạp sẵn thì cú bấm đầu tiên cũng mở popup được. */
+    if (fbReadyCfg()) { try { fbClient().catch(function () {}); } catch (e) {} }
     if (w.CZ && w.CZ.registry) {
       first = w.CZ.registry().then(function (o) {
         var s = o && o.reg && o.reg.settings && o.reg.settings.auth;

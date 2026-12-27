@@ -202,7 +202,7 @@
    thì giữ cache uid thay vì tủ trống; chặn provider 'google' rác trong KV
    (không Client ID) tắt đăng nhập cả trang. ?v: cz-auth vip3→vip4,
    cz-personal 20261013notif1→20261223fix1; a107→a108. */
-var CZ_SW_VER = '20261226a108';
+var CZ_SW_VER = '20261227a109';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -240,7 +240,7 @@ var PRECACHE = [
   '/cz-story.js?v=20261225reader12',
   '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
-  '/cz-config.js?v=20261225fb',
+  '/cz-config.js?v=20261227pb1',
   /* 03/12/2026: trang chủ rơi về bản TĨNH khi Worker lỗi (/api/registry hỏng,
      Worker chạm trần 100k request/ngày rồi trả 1027, hoặc Supabase trả 402 từ
      02/01/2027). Bản tĩnh đó nằm ở /data/registry.json, mà tệp này TRƯỚC ĐÂY
@@ -248,7 +248,7 @@ var PRECACHE = [
      trống. 65 kB, tải một lần lúc cài, sau đó đọc offline được luôn. */
   '/data/registry.json',
   '/cz-stickers.js?v=20261012n',
-  '/cz-auth.js?v=20261226vip4',
+  '/cz-auth.js?v=20261227pb1',
   '/cz-personal.js?v=20261223fix1',
   /* bộ tính năng tương tác — giữ trong shell để đọc offline vẫn có
      vòng bốc bài. (cz-react.js đã bỏ khỏi PRECACHE: khối cảm xúc gỡ từ r90,
@@ -614,6 +614,14 @@ self.addEventListener('fetch', function (e) {
   var req = e.request, url;
   try { url = new URL(req.url); } catch (err) { return; }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+  /* /__/auth/* + /__/firebase/* (23/12/2026): các trang handler đăng nhập
+     Firebase phục vụ cùng nguồn qua functions/__/[[path]].js. SW tuyệt đối
+     không cache/không fallback shell cho các URL này — dính cache là luồng
+     đăng nhập nhận trang cũ/sai và đứt giữa chừng. */
+  if (url.origin === self.location.origin && url.pathname.indexOf('/__/') === 0) {
+    e.respondWith(fetch(req, { cache: 'no-store' })); return;
+  }
 
   // Never persist authenticated/profile responses, including public shelf visibility.
   /* /api/personal* (05/12/2026): tủ truyện + tiến độ đọc trên KV — dữ liệu
