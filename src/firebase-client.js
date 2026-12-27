@@ -7,7 +7,20 @@ import { getAuth, GoogleAuthProvider, getRedirectResult, onAuthStateChanged,
 import { collection, deleteDoc, doc, getDocs, getFirestore, setDoc } from 'firebase/firestore';
 
 let cached;
-export function client(config) {
+const named = Object.create(null);
+export function client(config, name) {
+  /* name (24/12/2026): app PHỤ cho đăng nhập kiểu chuyển trang qua authDomain
+     cùng nguồn (cz-auth gọi client(cfg, 'czSelf')). App phụ chỉ phục vụ
+     signInWithRedirect/getRedirectResult — không mở Firestore cho đỡ tốn. */
+  if (name) {
+    if (named[name]) return named[name];
+    if (!config || !config.apiKey || !config.projectId || !config.authDomain) {
+      throw new Error('Thiếu cấu hình Firebase web app.');
+    }
+    const app = getApps().some((a) => a.name === name) ? getApp(name) : initializeApp(config, name);
+    named[name] = { app, auth: getAuth(app), db: null };
+    return named[name];
+  }
   if (cached) return cached;
   if (!config || !config.apiKey || !config.projectId || !config.authDomain) {
     throw new Error('Thiếu cấu hình Firebase web app.');
