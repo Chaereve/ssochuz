@@ -37,6 +37,20 @@ for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
 }
 if (!files) errors.push('data/book: không thấy file mirror nào — đường dẫn sai?');
 
+/* 28/12/2026 — ĐÊM 27/12 ĐÃ XẢY RA THẬT: workflow "Đồng bộ KV → repo" kéo JSON
+   thô từ KV và commit thẳng, đè 11 file đã rửa ⇒ nội dung VIP lộ lại trên repo
+   public, main đỏ. Khoá cứng: sync-kv-to-repo.yml PHẢI gọi redact_vip_mirror
+   sau bước pull, trước bước commit — ai gỡ bước này là bài kiểm đỏ ngay. */
+const wf = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'sync-kv-to-repo.yml'), 'utf8');
+const iPull = wf.indexOf('pull_from_kv.py');
+const iRedact = wf.indexOf('redact_vip_mirror.mjs');
+const iCommit = wf.indexOf('id: commit');
+if (iRedact < 0) {
+  errors.push('sync-kv-to-repo.yml: thiếu bước `node tools/redact_vip_mirror.mjs` — sync sẽ tái lộ nội dung VIP mỗi lần chạy');
+} else if (!(iPull >= 0 && iPull < iRedact && iRedact < iCommit)) {
+  errors.push('sync-kv-to-repo.yml: bước redact_vip_mirror phải đứng SAU pull_from_kv và TRƯỚC bước commit');
+}
+
 if (errors.length) {
   console.error('t_mirror_vip: THẤT BẠI\n- ' + errors.slice(0, 10).join('\n- ') + (errors.length > 10 ? '\n- … ' + (errors.length - 10) + ' file nữa' : ''));
   process.exit(1);

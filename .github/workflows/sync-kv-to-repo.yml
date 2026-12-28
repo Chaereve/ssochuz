@@ -59,6 +59,15 @@ jobs:
           fi
           python3 tools/pull_from_kv.py "${ARGS[@]}"
 
+      # 28/12/2026 — BẮT BUỘC, đứng TRƯỚC commit: pull_from_kv kéo JSON thô từ
+      # KV, tức data/book/*.json mang NGUYÊN VĂN nội dung chương Hội viên (VIP).
+      # Repo PUBLIC — commit thẳng là phát hành miễn phí nội dung trả tiền.
+      # Đã xảy ra thật đêm 27/12: sync đè 11 file đã rửa ⇒ t_mirror_vip đỏ main
+      # ⇒ may mà guard chặn. Rửa lại ngay sau khi kéo: chương locked chỉ giữ
+      # đoạn xem thử (cùng công cụ với lần rửa tay 25/12, xem t_mirror_vip.mjs).
+      - name: Rửa nội dung chương khoá khỏi bản sao công khai
+        run: node tools/redact_vip_mirror.mjs
+
       - id: commit
         name: Commit nếu có thay đổi
         run: |
