@@ -847,7 +847,7 @@ import { rewriteImageSrcs } from './shared/static-images.js';
   function ensureMembershipCss() {
     if (document.querySelector('#czMembershipCss')) return;
     var l = document.createElement('link'); l.id = 'czMembershipCss'; l.rel = 'stylesheet';
-    l.href = '/membership-ui.css?v=20261224-vietqr-r7'; document.head.appendChild(l);
+    l.href = '/membership-ui.css?v=20261228s1'; document.head.appendChild(l);
   }
   var vipStatusAsked = false;
   /* nạp CSS + gắn listener một lần + hỏi trạng thái Hội viên một lần — gọi từ
@@ -1712,7 +1712,7 @@ import { rewriteImageSrcs } from './shared/static-images.js';
     /* chương kế đã preload thì dùng luôn HTML dựng sẵn — lật trang tức thì */
     txt.innerHTML = (PRE.ch === cur && PRE.html) ? PRE.html : staticImgs(cleanHTML(c.html));
     if(c.locked){
-      if(!document.querySelector('#czMembershipCss')){var memberCss=document.createElement('link');memberCss.id='czMembershipCss';memberCss.rel='stylesheet';memberCss.href='/membership-ui.css?v=20261224-vietqr-r7';document.head.appendChild(memberCss)}
+      if(!document.querySelector('#czMembershipCss')){var memberCss=document.createElement('link');memberCss.id='czMembershipCss';memberCss.rel='stylesheet';memberCss.href='/membership-ui.css?v=20261228s1';document.head.appendChild(memberCss)}
       var wall=document.createElement('section');wall.className='cz-membership-wall';wall.innerHTML='<div class="cz-member-fade"></div><div class="cz-member-card"><h3>Tiếp tục đọc trọn bộ '+esc(N.title)+'</h3><p>10.000đ/tháng · không tự gia hạn</p><button type="button" class="btn pri" id="czMemberStart">Đăng ký hội viên →</button></div>';txt.appendChild(wall);
       var openMembership=function(){import('/membership-ui.js?v=20261224-vietqr-r7').then(function(m){m.open({onPaid:function(){c.html=null;c.locked=false;CZ.forgetChapter(SLUG,cur);ensureChapter(cur,function(){paintChapter(true)})}})}).catch(function(){CZ.toast('Không tải được cửa sổ Hội viên.')})};
       var start=document.getElementById('czMemberStart');if(start)start.onclick=openMembership;

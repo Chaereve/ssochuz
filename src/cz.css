@@ -1527,6 +1527,12 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
    tiêu đề 2 dòng + dòng tác giả). Cột nhỏ nhất 154px để bìa không bao giờ hẹp
    hơn tỉ lệ 2/3 ở mức khó nhìn. */
 .grid { display: grid; gap: 24px 16px; grid-template-columns: repeat(auto-fill, minmax(154px, 1fr)); }
+/* 28/12/2026 — MƯỢT KHI CUỘN LƯỚI DÀI: thư viện/thể loại dựng 80+ thẻ một lúc;
+   content-visibility:auto để máy chỉ dàn trang các thẻ trong (và sát) màn hình,
+   phần dưới nếp gấp bỏ qua — đúng kỹ thuật đã dùng cho .cha và .cmt-item bên
+   cz-reader.css. Cỡ nội suy ~300px (bìa 2/3 ở cột 154px ≈ 231px + chữ ≈ 70px);
+   `auto` giữ lại cỡ ĐÃ ĐO sau lần vẽ đầu nên thanh cuộn không giật khi lướt lại. */
+.grid > .card { content-visibility: auto; contain-intrinsic-size: auto 300px; }
 /* khung xám chờ: vệt sáng chạy ngang bằng background-position — mượt, không nhấp nháy */
 .skcard { display: block; min-width: 0; }
 .skcard .skth, .skcard .skl { display: block; border-radius: var(--r-sm); position: relative; overflow: hidden; }
@@ -2534,8 +2540,12 @@ html { scroll-behavior: auto; }
 .czcrop { width: 100%; }
 .czcrop-tools { max-width: 100%; }
 }
-/* màn rất hẹp: nút gọn lại để hàng nút không tràn / phải quấn quá nhiều */
+/* màn rất hẹp: nút gọn lại để hàng nút không tràn / phải quấn quá nhiều.
+   28/12/2026: thêm luật chung cho MỌI .btn — đệm ngang 18px là dáng màn rộng,
+   trên máy 360–430px hai nút nowrap đứng cạnh nhau (Đọc tiếp + Lưu vào tủ…)
+   dễ vượt bề ngang làm hàng phải quấn sớm; hạ còn 14px thì vừa, chữ không đổi. */
 @media (max-width: 430px) { .hero .btn-row .btn.lg { font-size: 13px; }
+  .btn { padding: 0 14px; }
   .hero h1 { font-size: 30px; } }
 /* ==========================================================================
    v1.5 · ĐĂNG NHẬP (Supabase) · THÍCH THEO CHƯƠNG · BÌNH LUẬN TRONG TRANG ĐỌC
