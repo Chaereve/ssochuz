@@ -5,7 +5,7 @@
     "note": "không còn CSS/nút/aside demo"
   },
   {
-    "from": "<button id=\"demoToggle\" class=\"demo-toggle\" data-act=\"demo\" aria-expanded=\"false\" aria-controls=\"demo\" aria-label=\"Bảng điều khiển demo\" data-tip=\"Bảng điều khiển demo\"><span class=\"ic s\" data-icon=\"gear\"></span></button>",
+    "from": "<button id=\"demoToggle\" type=\"button\" class=\"demo-toggle\" data-act=\"demo\" aria-expanded=\"false\" aria-controls=\"demo\" aria-label=\"Bảng điều khiển demo\" data-tip=\"Bảng điều khiển demo\"><span class=\"ic s\" data-icon=\"gear\"></span></button>",
     "to": "",
     "note": "xoá nút tròn demo"
   },

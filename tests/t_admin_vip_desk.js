@@ -49,7 +49,14 @@ function makeDom(html, onlineFetch) {
   vc.on('jsdomError', (e) => errs.push('jsdom: ' + ((e && e.message) || e)));
   vc.on('error', (...a) => errs.push('console.error: ' + a.join(' ')));
   const dom = new JSDOM(html, { url: 'https://ssochuz.pages.dev/admin',
-    runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc });
+    runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
+    /* render() của mockup cuộn về đầu khi đổi route — jsdom không cài đặt
+       window.scrollTo thật sự; stub TRƯỚC khi script trang chạy (beforeParse),
+       không thì lượt render đầu tiên đã ghi jsdomError vào errs. */
+    beforeParse(w) {
+      w.Element.prototype.scrollIntoView = function () {};
+      w.scrollTo = () => {};
+    } });
   const w = dom.window, D = w.document;
   w.HTMLElement.prototype.scrollIntoView = function () {};
   w.scrollTo = () => {};
@@ -227,7 +234,7 @@ async function main() {
     box2.value = '';
     box2.dispatchEvent(new w.Event('input', { bubbles: true }));
     await sleep(800);
-    const hoso = [...D.querySelectorAll('#view .list-item.mem [data-act="mem-pick"]')].find((b) => b.dataset.id === 'u-0');
+    const hoso = [...D.querySelectorAll('#view .list-item.mem[data-act="mem-pick"]')].find((b) => b.dataset.id === 'u-0');
     ok(!!hoso, 'ONLINE: danh bạ trang 1 có nút Hồ sơ cho u-0');
     hoso.click(); await sleep(500);
     let copied = '';
