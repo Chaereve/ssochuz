@@ -57,7 +57,7 @@ for (const [tag, width, height] of VIEWPORTS) {
   await page.evaluate(() => { state.accountOpen = false; state.paletteOpen = true; render(); });     // eslint-disable-line no-undef
   await page.waitForTimeout(200);
   await shot(page, `${tag}-x-palette`, false);
-  await page.evaluate(() => { state.paletteOpen = false; openStrong('Xoá bộ khỏi KV', 'Thao tác mẫu để rà giao diện modal — gõ đúng cụm bên dưới để mở nút đỏ.', 'XOA BO', function () {}, 'Xoá vĩnh viễn'); }); // eslint-disable-line no-undef
+  await page.evaluate(() => { state.paletteOpen = false; render(); openStrong('Xoá bộ khỏi KV', 'Thao tác mẫu để rà giao diện modal — gõ đúng cụm bên dưới để mở nút đỏ.', 'XOA BO', function () {}, 'Xoá vĩnh viễn'); }); // eslint-disable-line no-undef
   await page.waitForTimeout(200);
   await shot(page, `${tag}-x-modal`, false);
   await page.evaluate(() => { closeModal(); });                        // eslint-disable-line no-undef
