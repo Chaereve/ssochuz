@@ -693,7 +693,11 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
 .list-item.mem.on{box-shadow:inset 2px 0 0 var(--acc);background:var(--surf2)}
 .mem-status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .mem-status .big{font:600 18px/1.3 var(--head);color:var(--txt)}
-.mem-chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mem-filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.mem-filters .mem-sort{margin-left:auto}
+.mem-sort .inp{height:30px;padding:0 8px 0 8px;font-size:12px;min-width:132px}
+.list-item.mem{cursor:pointer}
+.list-item.mem:hover{background:var(--surf2)}
 .mem-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .mem-stat{background:var(--surf2);border:1px solid var(--bd);border-radius:var(--r10);padding:10px 12px;display:flex;flex-direction:column;gap:2px}
 .mem-stat b{font:600 20px/1.2 var(--head);color:var(--txt);font-variant-numeric:tabular-nums}
@@ -701,6 +705,7 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
 .mem-ord-who{display:flex;flex-direction:column;gap:1px;min-width:0}
 .mem-ord-who b{font-size:12px;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
 .mem-ord-who span{font-size:11px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+@media (max-width:600px){.mem-filters .mem-sort{margin-left:0;width:100%}.mem-sort .inp{width:100%}}
 .warnbox{display:flex;gap:10px;padding:10px 12px;border:1px solid var(--bad-bd);border-radius:var(--r8);background:var(--bad-bg);font-size:12px;color:var(--txt)}
 .warnbox .ic{width:17px;height:17px;color:var(--bad);flex:none;margin-top:1px}
 
@@ -1204,6 +1209,8 @@ const state = {
   members:SAMPLE_MEMBERS.slice(), memTotal:SAMPLE_MEMBERS.length, memQ:'', memSel:'',
   memDetail:null, memMode:'add', memDays:30, memMsg:'', memMsgTone:'', memArm:0, memBusy:false,
   
+  memFilter:'all', memSort:'recent', memOffset:0, memPage:25,
+  
   memOrders:SAMPLE_MEM_ORDERS.slice(), memOrdFilter:'all', memStats:SAMPLE_MEM_STATS,
   memSettleArm:'', memSettleArmAt:0,
   paletteOpen:false, paletteQuery:'', paletteIndex:0,
@@ -1277,6 +1284,18 @@ function toast(msg,tone){
   host.appendChild(box);
   while(host.children.length>3)host.removeChild(host.firstElementChild);
   setTimeout(function(){box.remove();},4200);
+}
+
+function copyText(text,okMsg){
+  var t=String(text||'');
+  var done=function(){toast(okMsg||'Đã copy.','ok');};
+  var fail=function(){toast('Trình duyệt chặn copy — bôi đen rồi Ctrl+C.','warn');};
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(done,fail); return; } }catch(e){}
+  try{
+    var ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');
+    ta.style.position='fixed';ta.style.opacity='0';ta.style.left='-9999px';
+    document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();done();
+  }catch(e){fail();}
 }
 function timeNow(){var d=new Date();return [d.getHours(),d.getMinutes(),d.getSeconds()].map(function(x){return String(x).padStart(2,'0');}).join(':');}
 function download(name,text,type){
@@ -1843,8 +1862,17 @@ var MEM_PLANS=[[30,'30 ngày · gói 1 tháng'],[90,'90 ngày · gói 3 tháng']
 
 function memApplySearch(){
   var fq=String(state.memQ||'').trim().toLowerCase();
-  state.members=SAMPLE_MEMBERS.filter(function(m){return !fq||(m.name+' '+m.email+' '+m.uid).toLowerCase().indexOf(fq)>=0;});
-  state.memTotal=state.members.length;
+  var list=SAMPLE_MEMBERS.filter(function(m){return !fq||(m.name+' '+m.email+' '+m.uid).toLowerCase().indexOf(fq)>=0;});
+  var now=Date.now();
+  if(state.memFilter==='vip')list=list.filter(function(m){return m.vip&&Number(m.until)>now;});
+  else if(state.memFilter==='expiring')list=list.filter(function(m){return m.vip&&Number(m.until)>now&&(Number(m.until)-now)<=7*86400000;});
+  if(state.memSort==='name')list=list.slice().sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''),'vi');});
+  state.memTotal=list.length;
+  var pages=Math.max(1,Math.ceil(list.length/state.memPage));
+  var maxOff=(pages-1)*state.memPage;
+  if(!(state.memOffset>=0))state.memOffset=0;
+  if(state.memOffset>maxOff)state.memOffset=maxOff;
+  state.members=list.slice(state.memOffset,state.memOffset+state.memPage);
 }
 var MEM_ORDER_STATUS={paid:['Đã thanh toán','tone-ok'],pending:['Chờ chuyển khoản','tone-warn']};
 
@@ -1882,22 +1910,34 @@ function memOrdersHTML(){
 }
 function membersHTML(){
   var list=state.members||[];
+  var total=Number(state.memTotal||0);
+  var page=Math.floor((state.memOffset||0)/state.memPage)+1;
+  var pages=Math.max(1,Math.ceil(total/state.memPage));
+  var from=total?(state.memOffset+1):0, to=Math.min(total,state.memOffset+list.length);
   var sel=null;list.forEach(function(m){if(m.uid===state.memSel)sel=m;});
   if(!sel&&state.memSel)sel={uid:state.memSel,name:'',email:''};
   var det=state.memDetail;
   
   var rows=list.length?list.map(function(m){
     var on=m.uid===state.memSel;
-    return '<div class="list-item mem'+(on?' on':'')+'"><div class="t"><b>'+esc(m.name||'(chưa đặt tên)')+'</b>'+
+    return '<div class="list-item mem'+(on?' on':'')+'" data-act="mem-pick" data-id="'+esc(m.uid)+'" data-tip="Mở hồ sơ gói"><div class="t"><b>'+esc(m.name||'(chưa đặt tên)')+'</b>'+
       '<span>'+esc(m.email||'—')+' · <span class="mono">'+esc(m.uid)+'</span></span></div>'+
       memBadge(m.until)+
       '<button class="btn sm'+(on?'':' ghost')+'" data-act="mem-pick" data-id="'+esc(m.uid)+'">'+icon('users','s')+(on?'Đang mở':'Hồ sơ gói')+'</button></div>';
-  }).join(''):'<div class="state" style="min-height:140px;border:0">'+icon('inbox')+'<h3>Chưa thấy bạn đọc nào</h3><p>Gõ tên/email rồi bấm Tìm, hoặc dán email/UID rồi bấm “Mở theo ô tìm”.</p></div>';
-  var listCard='<div class="card"><div class="card-hd"><h3>Danh bạ bạn đọc</h3><span class="right">'+list.length+(state.memTotal>list.length?'/'+state.memTotal:'')+' người</span></div><div class="card-bd">'+
+  }).join(''):'<div class="state" style="min-height:140px;border:0">'+icon('inbox')+'<h3>Chưa thấy bạn đọc nào</h3><p>'+(state.memFilter&&state.memFilter!=='all'?'Không ai khớp bộ lọc này — đổi bộ lọc hoặc xoá từ khoá.':'Gõ tên/email rồi bấm Tìm, hoặc dán email/UID rồi bấm “Mở theo ô tìm”.')+'</p></div>';
+  var chip=function(id,label){
+    var on=(state.memFilter||'all')===id;
+    return '<button class="btn sm'+(on?' pri':' ghost')+'" data-act="mem-filter" data-id="'+id+'" aria-pressed="'+on+'">'+esc(label)+'</button>';
+  };
+  var filterBar='<div class="mem-filters mb" role="group" aria-label="Lọc danh bạ">'+chip('all','Tất cả')+chip('vip','Đang VIP')+chip('expiring','Sắp hết hạn · 7 ngày')+
+    '<label class="sel mem-sort"><select class="inp" data-role="mem-sort" aria-label="Sắp xếp danh bạ">'+[['recent','Mới hoạt động'],['name','Tên A → Z']].map(function(o){return '<option value="'+o[0]+'"'+((state.memSort||'recent')===o[0]?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select></label></div>';
+  var pager=total>state.memPage?pagination(total,page,pages,'mem-page',state.memPage):'';
+  var listCard='<div class="card"><div class="card-hd"><h3>Danh bạ bạn đọc</h3><span class="right">'+(total===0?'0':String(from)+'–'+String(to)+' / '+total)+' người</span></div><div class="card-bd">'+
     '<div class="toolbar mb"><div class="search">'+icon('search','xs')+'<input class="inp" data-role="mem-q" placeholder="Tên, email, UID hoặc mã đơn SSO…" value="'+esc(state.memQ)+'" aria-label="Tìm bạn đọc" autocomplete="off"></div>'+
     '<button class="btn sm" data-act="mem-search">'+icon('search','s')+'Tìm</button>'+
     '<button class="btn sm ghost" data-act="mem-pick-q" data-tip="Mở hồ sơ theo email/UID đang gõ trong ô tìm">'+icon('users','s')+'Mở theo ô tìm</button></div>'+
-    '<div class="tight" style="padding:0">'+rows+'</div></div></div>';
+    filterBar+
+    '<div class="tight" style="padding:0">'+rows+'</div>'+pager+'</div></div>';
   if(!sel)return memStatsHTML()+listCard+'<div class="state mt" style="min-height:120px"><h3>Chọn một bạn đọc</h3><p>Bấm “Hồ sơ gói” để xem hạn VIP, lịch sử đơn và cộng/chỉnh/thu hồi.</p></div>'+memOrdersHTML();
   
   var until=det?Number(det.until||0):Number(sel.until||0);
@@ -1941,7 +1981,7 @@ function membersHTML(){
       (armed?'<p class="xs dim" style="margin:8px 0 0">Nút tự nguội sau 4 giây nếu không bấm tiếp.</p>':'');
   }
   var msg=state.memMsg?'<div class="state-note mt" style="margin:12px 0 0'+(state.memMsgTone==='bad'?';border-color:var(--bad);color:var(--bad)':'')+'">'+icon(state.memMsgTone==='bad'?'alert':'info','s')+' '+esc(state.memMsg)+'</div>':'';
-  var deskCard='<div class="card mt"><div class="card-hd"><h3>'+esc(sel.name||sel.uid)+'</h3><span class="right">'+esc(sel.email||'')+' · <span class="mono">'+esc(sel.uid)+'</span></span></div><div class="card-bd">'+
+  var deskCard='<div class="card mt"><div class="card-hd"><h3>'+esc(sel.name||sel.uid)+'</h3><span class="right">'+esc(sel.email||'')+' · <span class="mono">'+esc(sel.uid)+'</span></span><button class="btn sm icon ghost" data-act="mem-copy" data-id="'+esc(sel.uid)+'" data-tip="Copy UID vào clipboard" aria-label="Copy UID">'+icon('copy','s')+'</button></div><div class="card-bd">'+
     statusLine+tabs+pane+msg+'</div></div>';
   return memStatsHTML()+listCard+deskCard+histCard+memOrdersHTML();
 }
@@ -3162,7 +3202,15 @@ document.addEventListener('click',function(e){
     
     case 'mem-search':
       state.memQ=(document.querySelector('[data-role="mem-q"]')||{}).value||'';
+      state.memOffset=0;memApplySearch();render();break;
+    case 'mem-filter':
+      state.memFilter=el.dataset.id||'all';state.memOffset=0;
       memApplySearch();render();break;
+    case 'mem-page':
+      state.memOffset=(Math.max(1,Number(el.dataset.page)||1)-1)*state.memPage;
+      memApplySearch();render();break;
+    case 'mem-copy':
+      copyText(el.dataset.id||'','Đã copy UID '+(el.dataset.id||''));break;
     case 'mem-pick':
       state.memSel=id;state.memArm=0;state.memMsg='';
       state.memDetail={until:(state.members.filter(function(m){return m.uid===id;})[0]||{}).until||0,
@@ -3411,7 +3459,8 @@ document.addEventListener('change',function(e){
     case 'rep-book':state.repBook=el.value;render();break;
     case 'vote-book':state.voteBook=el.value;state.votePage=1;state.voteSel.clear();render();break;
     
-    case 'mem-q':state.memQ=el.value;memApplySearch();render();break;
+    case 'mem-q':state.memQ=el.value;state.memOffset=0;memApplySearch();render();break;
+    case 'mem-sort':state.memSort=el.value;state.memOffset=0;memApplySearch();render();break;
     case 'mem-days-free':state.memDays=Math.max(1,Math.min(3650,Math.floor(Number(el.value))||30));render();break;
     case 'mem-date':state.memDate=el.value;break;
     case 'mode':state.modes[state.route]=el.value;render();break;
@@ -3555,6 +3604,11 @@ document.addEventListener('input',function(e){
       state.cmtQ=el.value;
       scheduleSearchRender('cmt-q',el.value.length);
       break;
+    case 'mem-q':
+      
+      state.memQ=el.value;state.memOffset=0;memApplySearch();
+      scheduleSearchRender('mem-q',el.value.length);
+      break;
     case 'lib-q':
       state.lib.q=el.value;state.lib.page=1;
       scheduleSearchRender('lib-q',el.value.length);
@@ -3679,6 +3733,6 @@ window.CZ_MOCKUP = {
 };
 </script>
 <script src="/cz-config.js?v=eb503e50ff"></script>
-<script src="/admin-real.js?v=8b83f5d7e1"></script>
+<script src="/admin-real.js?v=4f453c2833"></script>
 </body>
 </html>

@@ -11,6 +11,9 @@
        đường sửa khi cấp nhầm) qua /api/membership/admin/adjust, và nút
        Thu hồi gói xác nhận 2 bước (hết hạn ngay lập tức).
    Trên đầu bàn có dòng trạng thái hiện tại: "VIP đến … · còn N ngày".
+   Bản 28/12/2026: danh bạ nay PHÂN TRANG — mặc định 12 người mới nhất như
+   trước, nút "Xem thêm" gọi ?offset= để duyệt hết (trước đây kẹt 12 người
+   đầu, xem sót mọi người cũ). Tổng hiển thị cạnh ô tìm.
    mount(slot, ctx): slot = <section data-admin-slot> do cz-space dựng sẵn;
    ctx = { api: gốc Worker, token(): Bearer hiện tại, date(ms): dd/mm/yyyy }. */
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -93,6 +96,7 @@ export function mount(slot, ctx) {
   var revokeBtn = adminForm.querySelector('[data-admin-revoke]');
   var picked = null;      /* {uid, name, email, picture, vip, until} đang chọn */
   var reqSeq = 0, debounceTimer = null, revokeArmTimer = null;
+  var accumulated = [], currentQ = '', pageSize = 12, lastTotal = 0;
   function memberName(u) { return String(u.name || '').trim() || String(u.email || '').trim() || u.uid; }
   function days() { return Math.max(1, parseInt(adminForm.elements.days.value, 10) || 30); }
   function target() { return picked ? picked.uid : (manualBox && !manualBox.hidden ? String(adminForm.elements.manualId.value || '').trim() : ''); }
@@ -170,17 +174,46 @@ export function mount(slot, ctx) {
       if (again) picked = again;
     }
     setPicked(picked);
+    /* 28/12/2026 — còn người chưa vẽ thì mời gọi tiếp (danh bạ > 12 người) */
+    var rest = Number(total || 0) - users.length;
+    if (rest > 0) {
+      box.insertAdjacentHTML('beforeend',
+        '<button type="button" class="btn ghost sm space-admin-more" data-admin-more style="margin-top:8px">Xem thêm · còn ' + esc(String(rest)) + ' người</button>');
+      var moreBtn = box.querySelector('[data-admin-more]');
+      if (moreBtn) moreBtn.onclick = function () { loadPeople(currentQ, true); };
+    }
   }
-  function loadPeople(q) {
+  function loadPeople(q, append) {
     var seq = ++reqSeq;
-    paintPeople([], 'Đang tìm…');
-    fetch(ctx.api + '/api/membership/admin/users?q=' + encodeURIComponent(q || ''), {
+    currentQ = String(q || '');
+    var from = append ? accumulated.length : 0;
+    if (append) {
+      var pendingBtn = box.querySelector('[data-admin-more]');
+      if (pendingBtn) { pendingBtn.disabled = true; pendingBtn.textContent = 'Đang tải…'; }
+    } else {
+      accumulated = [];
+      paintPeople([], 'Đang tìm…');
+    }
+    fetch(ctx.api + '/api/membership/admin/users?q=' + encodeURIComponent(currentQ) + '&offset=' + from + '&limit=' + pageSize, {
       headers: { authorization: 'Bearer ' + ctx.token() }, cache: 'no-store'
     }).then(async function (r) {
       var x = await r.json();
       if (!r.ok) throw Error(x.error || 'Không tải được danh bạ');
-      if (seq === reqSeq) paintPeople(x.users || [], undefined, Number(x.total || 0));
-    }).catch(function (err) { if (seq === reqSeq) paintPeople([], err.message); });
+      if (seq === reqSeq) {
+        accumulated = append ? accumulated.concat(x.users || []) : (x.users || []).slice();
+        lastTotal = Number(x.total || accumulated.length);
+        paintPeople(accumulated, undefined, lastTotal);
+      }
+    }).catch(function (err) {
+      if (seq !== reqSeq) return;
+      if (append) {
+        /* giữ nguyên phần đã tải; nút “Xem thêm” được vẽ lại nên bấm lần nữa là thử lại */
+        paintPeople(accumulated, undefined, lastTotal);
+        out.textContent = err.message;
+        return;
+      }
+      paintPeople([], err.message);
+    });
   }
   /* một đường gọi chung cho cộng ngày / đặt hạn / thu hồi */
   function act(path, payload, okText) {
