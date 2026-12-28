@@ -196,7 +196,7 @@
     auth.dataset.membership = show ? 'vip' : '';
     var label = auth.querySelector('.cz-vip-label');
     if (show && !label) {
-      if (!document.querySelector('#czMembershipCss')) { var link = document.createElement('link'); link.id = 'czMembershipCss'; link.rel = 'stylesheet'; link.href = '/membership-ui.css?v=20261224-vietqr-r7'; document.head.appendChild(link); }
+      if (!document.querySelector('#czMembershipCss')) { var link = document.createElement('link'); link.id = 'czMembershipCss'; link.rel = 'stylesheet'; link.href = '/membership-ui.css?v=20261228s1'; document.head.appendChild(link); }
       label = document.createElement('small'); label.className = 'cz-vip-label'; label.innerHTML = sealVip(11) + '<span>VIP</span>';
       label.setAttribute('aria-label', 'Hội viên đang hoạt động'); label.title = 'Hội viên đang hoạt động';
       auth.appendChild(label);

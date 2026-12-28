@@ -394,7 +394,11 @@ body.rd-hide .rdbar { transform: translateY(-100%); }
 #rdMark.on .i { fill: currentColor; }
 .rdprog { height: 2px; background: var(--rd-bd); }
 .rdprog i { display: block; height: 100%; width: 100%; background: var(--rd-acc);
-  transform: scaleX(0); transform-origin: 0 50%; }
+  transform: scaleX(0); transform-origin: 0 50%;
+  /* 28/12/2026: thanh này đổi scaleX ở MỖI khung hình khi cuộn đọc — hứa trước
+     với trình duyệt để nó nằm sẵn trên lớp compositor, khỏi vẽ lại thanh dính
+     đầu trang theo từng nhịp cuộn (một nguồn "hơi lag" trên máy yếu). */
+  will-change: transform; }
 /* fallback 680px theo đúng --rd-w mặc định của §1.41 (xem src/cz.css) — nếu
    lệch nhau thì trang đọc hiện cột 720 mỗi khi token chưa kịp áp. */
 .rdhead { max-width: var(--rd-w, 680px); margin: 0 auto; padding: 40px 24px 0; }
