@@ -1,12 +1,16 @@
 /* ============================================================================
-   shot_admin.mjs · chụp màn hình mọi tab của giao diện quản trị (mockup)
+   shot_admin.mjs · chụp màn hình giao diện quản trị (mockup) để rà bằng mắt
    ----------------------------------------------------------------------------
-   Chỉ chạy trong CI (sandbox Arena không tải được Chromium). Mở mockup tự chứa
-   (cùng CSS/render với admin.html thật, có dữ liệu MẪU nên thấy đủ nội dung),
-   duyệt từng route trong NAV ở 2 khổ: desktop 1366×900 và điện thoại 390×844.
-   Ảnh ghi vào thư mục đối số 1 (mặc định /tmp/admin-shots) để workflow
-   admin-shots.yml đẩy lên artifact. Xong việc rà giao diện thì xoá workflow;
-   script giữ lại được (vô hại, không ai nạp).
+   Chỉ chạy trong CI (sandbox Arena không tải được Chromium, artifact cũng bị
+   chặn host → workflow commit ảnh vào branch rà). Mở mockup tự chứa (cùng
+   CSS/render với admin.html thật, có dữ liệu MẪU), chụp:
+     · 15 route × 3 khổ: desktop 1366×900 · tablet 768×1024 · phone 390×844;
+     · các TRẠNG THÁI MỞ: drawer, popover chuông + tài khoản, palette Ctrl+K,
+       modal xác nhận mạnh, overlay trang Series, cổng Đăng nhập/nối Worker;
+     · vòng STRESS tên dài: đổi bộ đầu thành tên/tác giả rất dài rồi chụp lại
+       các tab hay tràn (thu-vien, chuong, hoi-vien, homepage-cms, dashboard).
+   `state` là const — binding toàn cục, KHÔNG phải window.state ⇒ evaluate gọi
+   thẳng định danh. Ảnh JPEG q70 cho nhẹ commit.
    ========================================================================== */
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -18,34 +22,70 @@ mkdirSync(OUT, { recursive: true });
 const ROUTES = ['dashboard', 'homepage-cms', 'thu-vien', 'them-bo', 'sua-bo', 'chuong',
   'the-loai', 'binh-luan', 'bao-loi', 'phieu-bau', 'hoi-vien', 'thong-ke',
   'kiem-tra-du-lieu', 'nhat-ky', 'cai-dat'];
-const VIEWPORTS = [['desk', 1366, 900], ['phone', 390, 844]];
+const VIEWPORTS = [['desk', 1366, 900], ['tab', 768, 1024], ['phone', 390, 844]];
+const LONG_T = 'Busaba lạc lối giữa đêm trăng — ngoại truyện đặc biệt mùa lễ hội hoa đăng (bản đầy đủ)';
+const LONG_A = 'Wathinwanit Phattharanarumon × Chanthara Siriwadee';
+
+const shot = (page, name, full = true) =>
+  page.screenshot({ path: `${OUT}/${name}.jpg`, fullPage: full, type: 'jpeg', quality: 70 });
 
 const browser = await chromium.launch();
 for (const [tag, width, height] of VIEWPORTS) {
   const page = await browser.newPage({ viewport: { width, height } });
   await page.goto(BASE + '/mockup/ssochuz-admin-mockup.html#/dashboard', { waitUntil: 'networkidle' });
-  /* 'sua-bo' đòi selectedBook — chọn sẵn một bộ mẫu để tab không đá về Thư viện.
-     `state` là const (binding toàn cục, KHÔNG phải window.state) nên evaluate
-     gọi thẳng định danh. */
   await page.evaluate(() => {
     /* eslint-disable no-undef */
     const b = (state.books || [])[0];
     if (b) { state.selectedBook = b.id; initEditModels(getBook(b.id)); }
-    /* bảng demo che góc: CHE bằng CSS (renderDemo() vẫn cần phần tử tồn tại) */
     const st = document.createElement('style');
-    st.textContent = '.demo,.demo-toggle{display:none !important}';
+    st.textContent = '.demo,.demo-toggle{display:none !important}';   /* bảng demo che góc */
     document.head.appendChild(st);
   });
   for (const route of ROUTES) {
-    await page.evaluate((r) => { navigate(r); }, route);                   // eslint-disable-line no-undef
-    await page.waitForTimeout(350);
-    await page.screenshot({ path: `${OUT}/${tag}-${route}.jpg`, fullPage: true, type: 'jpeg', quality: 70 });
+    await page.evaluate((r) => { navigate(r); }, route);               // eslint-disable-line no-undef
+    await page.waitForTimeout(300);
+    await shot(page, `${tag}-${route}`);
   }
-  /* điện thoại: chụp thêm drawer điều hướng đang mở */
-  if (tag === 'phone') {
-    await page.evaluate(() => { state.drawer = true; render(); });         // eslint-disable-line no-undef
+
+  /* ---- trạng thái mở (viewport-size, không fullPage cho popover/palette) --- */
+  await page.evaluate(() => { navigate('dashboard'); });               // eslint-disable-line no-undef
+  await page.waitForTimeout(250);
+  await page.evaluate(() => { state.notifOpen = true; renderTopbar(); });      // eslint-disable-line no-undef
+  await shot(page, `${tag}-x-notif`, false);
+  await page.evaluate(() => { state.notifOpen = false; state.accountOpen = true; renderTopbar(); }); // eslint-disable-line no-undef
+  await shot(page, `${tag}-x-account`, false);
+  await page.evaluate(() => { state.accountOpen = false; state.paletteOpen = true; render(); });     // eslint-disable-line no-undef
+  await page.waitForTimeout(200);
+  await shot(page, `${tag}-x-palette`, false);
+  await page.evaluate(() => { state.paletteOpen = false; openStrong('Xoá bộ khỏi KV', 'Thao tác mẫu để rà giao diện modal — gõ đúng cụm bên dưới để mở nút đỏ.', 'XOA BO', function () {}, 'Xoá vĩnh viễn'); }); // eslint-disable-line no-undef
+  await page.waitForTimeout(200);
+  await shot(page, `${tag}-x-modal`, false);
+  await page.evaluate(() => { closeModal(); });                        // eslint-disable-line no-undef
+  /* overlay trang Series (mở từ Homepage CMS) */
+  await page.evaluate(() => { navigate('homepage-cms'); });            // eslint-disable-line no-undef
+  await page.waitForTimeout(250);
+  const sbtn = await page.$('[data-act="series-page"]');
+  if (sbtn) { await sbtn.click(); await page.waitForTimeout(300); await shot(page, `${tag}-x-series`); await page.keyboard.press('Escape'); }
+  /* cổng đăng nhập */
+  await page.evaluate(() => { navigate('dang-nhap'); });               // eslint-disable-line no-undef
+  await page.waitForTimeout(250);
+  await shot(page, `${tag}-x-login`);
+
+  /* ---- vòng stress TÊN DÀI: lộ lỗi tràn/bóp chữ với dữ liệu thật ---------- */
+  await page.evaluate(([t, a]) => {
+    const b = (state.books || [])[0];                                  // eslint-disable-line no-undef
+    if (b) { b.t = t; b.a = a; }
+  }, [LONG_T, LONG_A]);
+  for (const route of ['thu-vien', 'chuong', 'hoi-vien', 'homepage-cms', 'dashboard']) {
+    await page.evaluate((r) => { navigate(r); render(); }, route);     // eslint-disable-line no-undef
     await page.waitForTimeout(250);
-    await page.screenshot({ path: `${OUT}/${tag}-drawer.jpg`, fullPage: false, type: 'jpeg', quality: 70 });
+    await shot(page, `${tag}-long-${route}`);
+  }
+
+  if (tag === 'phone') {
+    await page.evaluate(() => { navigate('thu-vien'); state.drawer = true; render(); }); // eslint-disable-line no-undef
+    await page.waitForTimeout(250);
+    await shot(page, 'phone-drawer', false);
   }
   await page.close();
 }

@@ -1,0 +1,53 @@
+# TẠM THỜI — chụp màn hình các tab admin để rà giao diện (sandbox Arena không
+# cài được Chromium, artifact bị chặn host) → commit ảnh vào chính branch rà.
+# XOÁ file này và các commit [shots] trước khi mở PR về main.
+name: admin-shots
+on:
+  push:
+    branches: ['arena/5f7c304a-ssochuz']
+permissions:
+  contents: write
+jobs:
+  shots:
+    if: ${{ !startsWith(github.event.head_commit.message, '[shots]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.x'
+      - name: Cài phụ thuộc (tests/)
+        run: npm ci
+        working-directory: tests
+      - name: Cache Chromium của Playwright
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('tests/package-lock.json') }}
+      - name: Cài Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: tests
+      - name: Dev server tĩnh
+        run: |
+          nohup python3 tools/dev_server.py --port 8000 > /tmp/dev_server.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://127.0.0.1:8000/; then exit 0; fi; sleep 1
+          done
+          cat /tmp/dev_server.log; exit 1
+      - name: Chụp màn hình (không fail job — log + ảnh đều được commit)
+        run: |
+          mkdir -p /tmp/admin-shots
+          node shot_admin.mjs /tmp/admin-shots 2>&1 | tee /tmp/admin-shots/_log.txt || true
+        working-directory: tests
+      - name: Commit ảnh vào branch
+        run: |
+          rm -rf tmp-shots && mkdir tmp-shots && cp -r /tmp/admin-shots/. tmp-shots/
+          git config user.name 'admin-shots-bot'
+          git config user.email 'bot@users.noreply.github.com'
+          git add tmp-shots
+          git commit -m '[shots] ảnh chụp các tab admin (commit tạm, sẽ gỡ trước khi mở PR)'
+          git push origin HEAD:arena/5f7c304a-ssochuz
