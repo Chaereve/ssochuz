@@ -1020,6 +1020,25 @@ body.sim360 .gate-card{padding:20px}
   .ch-tools .tabs{max-width:100%;overflow:auto}
 }
 
+
+
+.hp-series-cv,.hp-pv-thumb,.hp-pv-mini{color:transparent}
+td.sm{white-space:nowrap}
+@media (max-width:600px){
+  .toolbar .sel{flex:1 1 calc(50% - 5px);max-width:none}
+  .grid3:has(>.card>.card-bd>.num){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .list-item.mem{flex-wrap:wrap}
+  .list-item.mem>.t{flex:1 1 100%}
+  .list-item.mem>.btn{margin-left:auto}
+  .topbar .tools{display:contents}
+  .topbar .tools>.chip{order:1;margin-left:auto}
+  .topbar .tools>.quota{order:2}
+  .topbar .tools>div,.topbar .tools>.tool{order:6}
+  .topbar .search{order:5;flex:1 1 160px;max-width:none}
+  .topbar .search kbd{display:none}
+  .topbar .tools>div{position:static !important}
+  .topbar .popover{right:12px;left:12px;min-width:0}
+}
 </style>
 <!-- Bản phát hành: gỡ hoàn toàn bảng điều khiển prototype. -->
 </head>

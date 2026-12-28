@@ -1101,6 +1101,41 @@ body.sim360 .demo{right:auto;left:calc(50% + 180px);max-height:70vh}
   .ch-tools .tabs{max-width:100%;overflow:auto}
 }
 
+
+/* ========== 29/12/2026 · RÀ GIAO DIỆN BẰNG ẢNH CHỤP CI (tests/shot_admin.mjs) ==
+   Vết xấu thấy trên ảnh chụp THẬT (desktop 1366 / điện thoại 390), sửa từng chỗ:
+   1) Ô bìa mini (xem trước Homepage CMS, hàng Series) in CẢ TÊN TRUYỆN bằng chữ
+      6–8px — rác không đọc nổi; tên đã có ở nhãn bên cạnh → ẩn chữ, giữ ô màu
+      (aria-label vẫn còn cho máy đọc màn hình).
+   2) Ô tiền "28.000đ · 90 ngày" gãy 3 dòng trong bảng vốn đã cuộn ngang → cấm
+      gãy; td.sm chỉ dùng cho ô tiền·hạn (đã kiểm: 3 chỗ, đều ngắn).
+   3) Điện thoại: 6 ô lọc Thư viện xếp dọc chiếm gần trọn màn hình trước khi
+      thấy nội dung → xếp 2 cột, ô tìm kiếm vẫn nguyên hàng.
+   4) Hội viên: hàng bạn đọc bóp tên còn "Bạn đ…" vì badge + nút chiếm cứng chỗ
+      → cho hàng gãy: tên một hàng riêng, badge + nút dạt xuống dưới.
+   5) Topbar điện thoại chiếm 4 hàng, hàng ☰ và hàng avatar gần như RỖNG → gom
+      còn 2 hàng: [☰ · 2 chip KV] và [ô tìm · chuông · Xem web · tài khoản].
+      display:contents thả các nút ra khỏi hộp .tools để flex của topbar tự xếp;
+      popover chuông/tài khoản neo theo CẢ THANH (nút đã đứng giữa hàng, neo theo
+      nút sẽ lòi mép phải). CTRL+K là phím tắt bàn phím — vô nghĩa trên máy chạm.
+   6) KPI Thống kê (.grid3 có .num) 1 cột toàn thẻ khổng lồ → 2 cột điện thoại. */
+.hp-series-cv,.hp-pv-thumb,.hp-pv-mini{color:transparent}
+td.sm{white-space:nowrap}
+@media (max-width:600px){
+  .toolbar .sel{flex:1 1 calc(50% - 5px);max-width:none}
+  .grid3:has(>.card>.card-bd>.num){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .list-item.mem{flex-wrap:wrap}
+  .list-item.mem>.t{flex:1 1 100%}
+  .list-item.mem>.btn{margin-left:auto}
+  .topbar .tools{display:contents}
+  .topbar .tools>.chip{order:1;margin-left:auto}
+  .topbar .tools>.quota{order:2}
+  .topbar .tools>div,.topbar .tools>.tool{order:6}
+  .topbar .search{order:5;flex:1 1 160px;max-width:none}
+  .topbar .search kbd{display:none}
+  .topbar .tools>div{position:static !important}
+  .topbar .popover{right:12px;left:12px;min-width:0}
+}
 </style>
 </head>
 <body>
