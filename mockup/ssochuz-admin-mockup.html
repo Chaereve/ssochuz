@@ -1121,6 +1121,14 @@ body.sim360 .demo{right:auto;left:calc(50% + 180px);max-height:70vh}
    6) KPI Thống kê (.grid3 có .num) 1 cột toàn thẻ khổng lồ → 2 cột điện thoại. */
 .hp-series-cv,.hp-pv-thumb,.hp-pv-mini{color:transparent}
 td.sm{white-space:nowrap}
+/* 29/12/2026 (vòng rà 2 · stress tên dài): tên bộ thật có thể dài ~90 ký tự —
+   ô Truyện trong bảng cao 9 dòng trên điện thoại. Kẹp 3 dòng + ellipsis; slug
+   bên dưới vẫn đủ nhận diện, trang Sửa bộ luôn có tên đầy đủ. */
+.table-wrap td .strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+/* 29/12/2026 (vòng rà 2): dải KPI (grid3 chứa .num — Thống kê, Phiếu bầu) có
+   4 thẻ nhưng lưới 3 cột ⇒ desktop lệch 3+1. auto-fit cho thẻ tự chia đều;
+   điện thoại vẫn 2 cột nhờ luật trong @media bên dưới (đứng sau nên thắng). */
+.grid3:has(>.card>.card-bd>.num){grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 @media (max-width:600px){
   .toolbar .sel{flex:1 1 calc(50% - 5px);max-width:none}
   .grid3:has(>.card>.card-bd>.num){grid-template-columns:repeat(2,minmax(0,1fr))}

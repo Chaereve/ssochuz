@@ -65,7 +65,7 @@ for (const [tag, width, height] of VIEWPORTS) {
   await page.evaluate(() => { navigate('homepage-cms'); });            // eslint-disable-line no-undef
   await page.waitForTimeout(250);
   const sbtn = await page.$('[data-act="series-page"]');
-  if (sbtn) { await sbtn.click(); await page.waitForTimeout(300); await shot(page, `${tag}-x-series`); await page.keyboard.press('Escape'); }
+  if (sbtn) { await sbtn.click(); await page.waitForTimeout(300); await shot(page, `${tag}-x-series`, false); await page.keyboard.press('Escape'); }
   /* cổng đăng nhập */
   await page.evaluate(() => { navigate('dang-nhap'); });               // eslint-disable-line no-undef
   await page.waitForTimeout(250);
