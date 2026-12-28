@@ -3831,6 +3831,10 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 #homeTabs::-webkit-scrollbar-button:vertical { display: none !important; width: 0 !important; height: 0 !important; }
 .ht-rail-controls { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; padding: 0 0 0 12px; flex: none; }
 #homeTabs .ht-rail-controls { transform: translateY(-7px); }
+/* ≤560px: 3 tab + cặp mũi tên không đủ bề ngang — mũi tên trái bị cắt đôi ở
+   mép phải (ảnh phản hồi 29/12/2026). Màn cỡ này là máy chạm, rail vuốt ngang
+   được nên cặp mũi tên là thừa → ẩn hẳn thay vì để lòi nửa nút. */
+@media (max-width: 560px) { #homeTabs .ht-rail-controls { display: none; } }
 #bien-tap .series-sechead { align-items: center; gap: 8px; }
 .series-sechead .series-rail-controls { margin-left: 0; padding: 0; gap: 0; }
 .series-sechead .ht-rail-btn { width: 30px; height: 32px; }

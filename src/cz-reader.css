@@ -155,7 +155,11 @@ body.spage .wrap { max-width: 1080px; }
    tô xám đọc ra như đã chấm), điểm đứng trước phần chữ. */
 .shero .editable-rating { margin: 11px 0 0; }
 .shero .editable-rating .rating-main { gap: 0 8px; }
-.shero .editable-rating .rating-control { gap: 8px; }
+.shero .editable-rating .rating-control { gap: 8px 10px; flex-wrap: wrap; }
+/* Cột thông tin hẹp từng bóp “2 lượt” quấn dòng GIỮA CHỮ (ảnh phản hồi
+   29/12/2026): hàng sao–điểm–lượt không wrap nên flex co chữ. Cho hàng wrap
+   + khoá nguyên cụm bằng nowrap ⇒ thiếu chỗ thì cả cụm xuống dòng gọn. */
+.shero .editable-rating .rl, .shero .editable-rating .rating-value { white-space: nowrap; }
 /* .40 trên nền #171210 chỉ được ~3,2:1 — dưới ngưỡng 4,5:1 cho chữ 11,5px
    (axe báo color-contrast ở “chưa có đánh giá”). .58 cho ~6,8:1, vẫn là chữ
    phụ mờ chứ không phải chữ chính. */
