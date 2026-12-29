@@ -845,6 +845,8 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     var m = String((e && e.message) || '');
     var code = String((e && e.code) || '');
     if (/^Firebase: Error/i.test(m) || /(^|\s)auth\//.test(m) || /^auth\//.test(code)) return fallback;
+    /* lỗi mạng/HTTP thô (TypeError của fetch, status tổng hợp) — không phải tiếng người dùng được */
+    if (/^(failed to fetch|load failed|networkerror|network request failed)/i.test(m) || /^HTTP \d{3}/i.test(m)) return fallback;
     return m || fallback;
   }
   function toggleFollow(n) {
@@ -3931,7 +3933,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         }).catch(function (e) {
           state.busy = false;
           paint();
-          toast(String(e.message || 'Không gửi được trả lời'), 'err');
+          toast(friendlyAuthErr(e, 'Không gửi được trả lời. Thử lại sau.'), 'err');
         });
       }
       function send() {
@@ -3976,7 +3978,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         }).catch(function (e) {
           state.busy = false;
           paint();
-          toast(String(e.message || 'Không gửi được bình luận'), 'err');
+          toast(friendlyAuthErr(e, 'Không gửi được bình luận. Thử lại sau.'), 'err');
         });
       }
       function del(cid) {
@@ -3993,7 +3995,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
               load(true);
               toast('Đã xoá bình luận', 'ok');
             });
-          }).catch(function (e) { toast(String(e.message || 'Không xoá được. Thử lại sau.'), 'err'); });
+          }).catch(function (e) { toast(friendlyAuthErr(e, 'Không xoá được. Thử lại sau.'), 'err'); });
         });
       }
       function load(keepUI) {

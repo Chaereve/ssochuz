@@ -2914,6 +2914,7 @@ import { rewriteImageSrcs } from './shared/static-images.js';
           var rawMsg = String((err && err.message) || '');
           /* lỗi thô Firebase SDK không bao giờ hiện nguyên văn cho người đọc */
           if (/^Firebase: Error/i.test(rawMsg) || /auth\//.test(rawMsg) || /^auth\//.test(String((err && err.code) || ''))) rawMsg = '';
+          if (/^(failed to fetch|load failed|networkerror)/i.test(rawMsg) || /^HTTP \d{3}/i.test(rawMsg)) rawMsg = '';
           toast(rawMsg || 'Không thể lưu vào tủ lúc này', 'err');
           renderChoices();
         }
@@ -2922,7 +2923,9 @@ import { rewriteImageSrcs } from './shared/static-images.js';
     } catch (err) {
       var body = $('#storyShelfModalBody');
       if (body) {
-        body.innerHTML = '<p class="empty err">' + esc(err.message || 'Không tải được danh sách tủ') + '</p>' +
+        var loadMsg = String((err && err.message) || '');
+        if (/^Firebase: Error/i.test(loadMsg) || /auth\//.test(loadMsg) || /^(failed to fetch|load failed|networkerror)/i.test(loadMsg) || /^HTTP \d{3}/i.test(loadMsg)) loadMsg = '';
+        body.innerHTML = '<p class="empty err">' + esc(loadMsg || 'Không tải được danh sách tủ') + '</p>' +
           '<div style="text-align:right;margin-top:12px"><button class="btn sm ghost" type="button" data-close-shelf-modal>Đóng</button></div>';
         var cBtn2 = body.querySelector('[data-close-shelf-modal]');
         if (cBtn2) cBtn2.onclick = function () { dlg.close(); };
