@@ -214,7 +214,13 @@
    apis.google.com + www.gstatic.com (Firebase Auth iframe/gapi) và beacon
    static.cloudflareinsights.com để console sạch; service worker tăng version
    để PWA đang cài nhận được bản có sửa lỗi đăng nhập từ PR #222. a115→b115. */
-var CZ_SW_VER = '20261229b115';
+/* 29/12/2026 (b116): chuông thông báo đẩy hết kẹt trạng thái — footer trước nay suy
+   “Bật/Tắt” từ Notification.permission (ở lại granted sau khi tắt) ⇒ từng tắt xong
+   vẫn hiện “Bật” và bấm lại thành no-op, không bao giờ bật lại được từ chuông.
+   Nay footer/nút bấm suy từ subscription THẬT (serviceWorker.pushManager.
+   getSubscription), tự kiểm và vẽ lại khi chưa biết; unsubscribe/subscribe cập
+   nhật trạng thái ngay. ?v cz-app v2→v3. b115→b116. */
+var CZ_SW_VER = '20261229b116';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -246,7 +252,7 @@ var PRECACHE = [
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
   '/cz-reader.css?v=20261229t1',
-  '/cz-app.js?v=20261229v2',
+  '/cz-app.js?v=20261229v3',
   '/cz-home.js?v=20261219h1',
   '/cz-sched.js?v=20261206s1',
   '/cz-story.js?v=20261229s1',
