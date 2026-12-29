@@ -127,10 +127,10 @@
 /the-loai/hoc-duong/  /the-loai/hoc-duong/   200
 /the-loai/tinh-ban   /the-loai/tinh-ban/   200
 /the-loai/tinh-ban/  /the-loai/tinh-ban/   200
-/the-loai/age-gap   /the-loai/age-gap/   200
-/the-loai/age-gap/  /the-loai/age-gap/   200
 /the-loai/tinh-chi-em   /the-loai/tinh-chi-em/   200
 /the-loai/tinh-chi-em/  /the-loai/tinh-chi-em/   200
+/the-loai/age-gap   /the-loai/age-gap/   200
+/the-loai/age-gap/  /the-loai/age-gap/   200
 /the-loai/ky-ao   /the-loai/ky-ao/   200
 /the-loai/ky-ao/  /the-loai/ky-ao/   200
 /the-loai/don-phuong   /the-loai/don-phuong/   200
@@ -155,8 +155,12 @@
 /the-loai/tong-tai/  /the-loai/tong-tai/   200
 /the-loai/abo   /the-loai/abo/   200
 /the-loai/abo/  /the-loai/abo/   200
+/the-loai/am-nhac   /the-loai/am-nhac/   200
+/the-loai/am-nhac/  /the-loai/am-nhac/   200
 /the-loai/bao-thu   /the-loai/bao-thu/   200
 /the-loai/bao-thu/  /the-loai/bao-thu/   200
+/the-loai/chua-lanh   /the-loai/chua-lanh/   200
+/the-loai/chua-lanh/  /the-loai/chua-lanh/   200
 /the-loai/co-trang   /the-loai/co-trang/   200
 /the-loai/co-trang/  /the-loai/co-trang/   200
 /the-loai/doi-song   /the-loai/doi-song/   200
@@ -165,8 +169,12 @@
 /the-loai/hoang-gia/  /the-loai/hoang-gia/   200
 /the-loai/kinh-di   /the-loai/kinh-di/   200
 /the-loai/kinh-di/  /the-loai/kinh-di/   200
+/the-loai/mafia   /the-loai/mafia/   200
+/the-loai/mafia/  /the-loai/mafia/   200
 /the-loai/nhan-ngu   /the-loai/nhan-ngu/   200
 /the-loai/nhan-ngu/  /the-loai/nhan-ngu/   200
+/the-loai/nhat-ban   /the-loai/nhat-ban/   200
+/the-loai/nhat-ban/  /the-loai/nhat-ban/   200
 /the-loai/tinh-yeu-set-danh   /the-loai/tinh-yeu-set-danh/   200
 /the-loai/tinh-yeu-set-danh/  /the-loai/tinh-yeu-set-danh/   200
 /the-loai/trung-sinh   /the-loai/trung-sinh/   200
@@ -343,6 +351,14 @@
 /truyen/tiger-heart/  /truyen/tiger-heart/   200
 /truyen/occult-exorcism   /truyen/occult-exorcism/   200
 /truyen/occult-exorcism/  /truyen/occult-exorcism/   200
+/truyen/the-game-of-love   /truyen/the-game-of-love/   200
+/truyen/the-game-of-love/  /truyen/the-game-of-love/   200
+/truyen/love-trap   /truyen/love-trap/   200
+/truyen/love-trap/  /truyen/love-trap/   200
+/truyen/resonance   /truyen/resonance/   200
+/truyen/resonance/  /truyen/resonance/   200
+/truyen/the-third   /truyen/the-third/   200
+/truyen/the-third/  /truyen/the-third/   200
 # -- OG-END --
 # ===== 2) LUẬT ĐỘNG (có dấu *) — PHẢI nằm cuối tệp, TỔNG SỐ ≤ ~20 ==========
 # Sticker assets được giữ nguyên dưới public/; các alias dưới đây phục vụ đúng
