@@ -1657,14 +1657,52 @@
     var d = new Date(Number(ms)), p = function (n) { return (n < 10 ? '0' : '') + n; };
     return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear();
   }
-  function loadMembers(q) {
-    return apiCall('/api/membership/admin/users' + (q ? '?q=' + encodeURIComponent(q) : '')).then(function (r) {
+  /* 28/12/2026 — PHÂN TRANG + LỌC + XẾP cho bàn Hội viên: trước đây Worker
+     cắt 12 người đầu mới nhất và admin không có cách duyệt hết danh bạ.
+     opts = {offset, limit, filter, sort}; mặc định đọc trạng thái đang có. */
+  function loadMembers(q, opts) {
+    opts = opts || {};
+    var offset = Number(opts.offset != null ? opts.offset : (S.memOffset || 0));
+    if (!isFinite(offset) || offset < 0) offset = 0;
+    var limit = Number(opts.limit != null ? opts.limit : (S.memLimit || 25));
+    if (!isFinite(limit) || limit < 1) limit = 25;
+    limit = Math.min(50, Math.floor(limit));
+    var filter = String(opts.filter != null ? opts.filter : (S.memFilter || 'all'));
+    var sort = String(opts.sort != null ? opts.sort : (S.memSort || 'recent'));
+    var p = '/api/membership/admin/users?limit=' + limit + '&offset=' + offset;
+    if (q) p += '&q=' + encodeURIComponent(q);
+    if (filter && filter !== 'all') p += '&filter=' + encodeURIComponent(filter);
+    if (sort && sort !== 'recent') p += '&sort=' + encodeURIComponent(sort);
+    return apiCall(p).then(function (r) {
       S.members = (r.users || []).map(function (u) {
         return { uid: String(u.uid || ''), name: String(u.name || ''), email: String(u.email || ''), vip: !!u.vip, until: Number(u.until || 0) };
       });
       S.memTotal = Number(r.total || S.members.length);
+      S.memOffset = offset; S.memLimit = limit; S.memFilter = filter; S.memSort = sort;
+      S.memHasMore = !!r.hasMore;
       return r;
     });
+  }
+  /* vẽ lại nhưng giữ con trỏ cho ô đang gõ (ô tìm danh bạ) */
+  function redrawKeepingRole(role, caret) {
+    redraw();
+    try {
+      var n = D.querySelector('[data-role="' + role + '"]');
+      if (n) {
+        n.focus();
+        if (typeof caret === 'number' && n.setSelectionRange) n.setSelectionRange(caret, caret);
+      }
+    } catch (e) {}
+  }
+  var MEM_SEARCH_TIMER = 0, MEM_COMPOSE = false;
+  function memSearchFromBox() {
+    if (MEM_COMPOSE) return;
+    var box = D.querySelector('[data-role="mem-q"]');
+    var q = box ? String(box.value || '') : String(S.memQ || '');
+    var caret = (box && D.activeElement === box && typeof box.selectionStart === 'number') ? box.selectionStart : null;
+    S.memQ = q; S.memOffset = 0;
+    if (S.conn === 'online' && CFG.key) realMemSearch(q);
+    else redrawKeepingRole('mem-q', caret);
   }
   function loadMemberDetail(ident) {
     return apiCall('/api/membership/admin/detail?u=' + encodeURIComponent(ident)).then(function (r) {
@@ -1702,12 +1740,16 @@
   function realMemSearch(q) {
     S.memQ = String(q || '');
     S.memMsg = ''; S.memMsgTone = '';
+    S.memOffset = 0;
     /* 26/12/2026: dán mã chuyển khoản (ssoxxxxxx gõ thường cũng nhận) — Worker
        tra đơn theo ref, trả đúng chủ đơn trong r.order; tự mở luôn hồ sơ gói
        thay vì bắt admin bấm thêm một lần. */
     var qt = S.memQ.trim();
     if (/^sso[a-z0-9]{6}$/i.test(qt)) qt = qt.toUpperCase();
-    return loadMembers(qt).then(function (r) {
+    var box = D.querySelector('[data-role="mem-q"]');
+    var keepFocus = !!box && D.activeElement === box;
+    var caret = keepFocus && typeof box.selectionStart === 'number' ? box.selectionStart : null;
+    return loadMembers(qt, { offset: 0 }).then(function (r) {
       if (r && r.order && r.users && r.users[0]) {
         var who = r.users[0];
         say('Đơn ' + r.order.referenceCode + ' (' + (r.order.status === 'paid' ? 'đã thanh toán' : 'chờ thanh toán') + ') — của ' + (who.name || who.email || who.uid) + '.');
@@ -1715,7 +1757,7 @@
         return;
       }
       if (r && r.refMiss) say('Không có đơn nào mang mã ' + r.refMiss + '.', 'warn');
-      redraw();
+      redrawKeepingRole('mem-q', keepFocus ? caret : null);
     }).catch(function (e) {
       say('Không đọc được danh bạ bạn đọc: ' + ((e && e.message) || e), 'bad');
     });
@@ -3908,6 +3950,42 @@
       S.memQ = q;
       openMemberProfile(q);
     },
+    /* 28/12/2026 — duyệt hết danh bạ: lọc chip + xếp trang (Worker phân trang) */
+    'mem-filter': function (el) {
+      var f = String(el.dataset.id || 'all');
+      if (S.memFilter === f) return;
+      S.memFilter = f; S.memOffset = 0;
+      if (!ensureOnline()) { redraw(); return; }
+      loadMembers(String(S.memQ || '').trim(), { offset: 0, filter: f }).then(redraw).catch(function (e) {
+        say('Không đọc được danh bạ bạn đọc: ' + ((e && e.message) || e), 'bad');
+      });
+    },
+    'mem-page': function (el) {
+      var page = Math.max(1, Number(el.dataset.page) || 1);
+      var limit = Number(S.memLimit || 25);
+      var offset = (page - 1) * limit;
+      if (!ensureOnline()) { S.memOffset = offset; redraw(); return; }
+      loadMembers(String(S.memQ || '').trim(), { offset: offset, limit: limit }).then(function () {
+        redraw();
+        /* đổi trang thì đưa ô tìm vào tầm nhìn — đỡ phải cuộn ngược trên máy mobile */
+        try { var hd = D.querySelector('[data-role="mem-q"]'); if (hd && hd.scrollIntoView) hd.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+      }).catch(function (e) {
+        say('Không đọc được danh bạ bạn đọc: ' + ((e && e.message) || e), 'bad');
+      });
+    },
+    'mem-copy': function (el) {
+      var t = String(el.dataset.id || ''); if (!t) return;
+      var ok = function () { say('Đã copy UID ' + t, 'info'); };
+      var bad = function () { say('Không copy được — bôi đen UID rồi Ctrl+C.', 'warn'); };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(ok, bad); return; }
+      } catch (e) {}
+      try {
+        var ta = D.createElement('textarea');
+        ta.value = t; ta.readOnly = true; ta.style.cssText = 'position:fixed;opacity:0;left:-9999px';
+        D.body.appendChild(ta); ta.select(); D.execCommand('copy'); ta.remove(); ok();
+      } catch (e) { bad(); }
+    },
     'mem-grant': function () {
       if (!ensureOnline() || S.memBusy) return;
       var ident = String(S.memSel || ''); if (!ident) return;
@@ -5322,6 +5400,16 @@
   D.addEventListener('input', function (e) {
     var el = e.target;
     if (!el) return;
+    if (el.dataset && el.dataset.role === 'mem-q') {
+      /* Hội viên: gõ là tìm — debounce 220ms, giữ con trỏ; IME tiếng Việt
+         (composition) thì chờ gõ xong mới gọi. stopPropagation để bản mẫu
+         (mockup) không chạy chồng lên và đè danh bạ thật bằng dữ liệu mẫu. */
+      e.preventDefault(); e.stopPropagation();
+      S.memQ = String(el.value || ''); S.memOffset = 0;
+      clearTimeout(MEM_SEARCH_TIMER);
+      MEM_SEARCH_TIMER = setTimeout(memSearchFromBox, 220);
+      return;
+    }
     /* ô tìm của bảng gợi ý: vẽ lại bảng theo từ khoá, KHÔNG đóng bảng */
     if (el.classList && el.classList.contains('sgq')) {
       var qi = D.getElementById(el.closest('.sg').dataset.for);
@@ -5396,9 +5484,25 @@
     renderChapterListOnly();
   });
 
+  D.addEventListener('compositionstart', function (e) {
+    var el = e.target; if (el && el.dataset && el.dataset.role === 'mem-q') MEM_COMPOSE = true;
+  }, true);
+  D.addEventListener('compositionend', function (e) {
+    var el = e.target; if (!el || !el.dataset || el.dataset.role !== 'mem-q') return;
+    MEM_COMPOSE = false;
+    clearTimeout(MEM_SEARCH_TIMER);
+    MEM_SEARCH_TIMER = setTimeout(memSearchFromBox, 60);
+  }, true);
   D.addEventListener('change', function (e) {
     var el = e.target; if (!el || !el.dataset) return;
     var r = el.dataset.role;
+    if (r === 'mem-sort') {
+      e.preventDefault(); e.stopPropagation();
+      S.memSort = String(el.value || 'recent'); S.memOffset = 0;
+      if (S.conn === 'online' && CFG.key) realMemSearch(String(S.memQ || ''));
+      else redraw();
+      return;
+    }
     if (r === 'restore-file') { e.preventDefault(); e.stopPropagation(); realRestoreFile(el); }
     else if (r === 'import-file') { e.preventDefault(); e.stopPropagation(); realImportFile(el); }
     else if (r === 'chapter-image') { e.preventDefault(); e.stopPropagation(); realInsertImage(el); }
@@ -5428,8 +5532,9 @@
       /* Enter / rời ô tìm Hội viên: hỏi Worker (case của mockup chỉ lọc mảng
          mẫu — mảng này RỖNG ở bản phát hành nên sẽ xoá sạch danh bạ thật). */
       e.preventDefault(); e.stopPropagation();
-      if (S.conn === 'online' && CFG.key) realMemSearch(String(el.value || ''));
-      else S.memQ = String(el.value || '');
+      S.memQ = String(el.value || ''); S.memOffset = 0;
+      if (S.conn === 'online' && CFG.key) realMemSearch(S.memQ);
+      else redraw();
     }
     else if (r === 'log-q') {
       /* Tìm trong nhật ký: chạy ở 'change' (Enter / rời ô) để không dựng lại

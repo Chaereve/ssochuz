@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
@@ -300,6 +300,7 @@ select.inp{appearance:none;padding-right:28px;cursor:pointer}
 .pg button:hover{background:var(--surf2);color:var(--txt)}
 .pg button.on{background:var(--surf2);border-color:var(--acc-line);color:var(--acc)}
 .pg button:disabled{opacity:.35;cursor:not-allowed}
+.pg-ellipsis{display:inline-flex;align-items:center;justify-content:center;min-width:22px;color:var(--dim);user-select:none}
 .badge{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;height:20px;padding:0 7px;border-radius:5px;font:600 10px/1 var(--font);white-space:nowrap;background:var(--surf2);color:var(--mut)}
 .badge .ic{width:12px;height:12px}
 .tone-ok{background:var(--ok-bg);color:var(--ok)}
@@ -682,11 +683,16 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
 
 /* ---------- Hội viên / quản trị VIP ---------- */
 .mem-layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:var(--s2);align-items:start}
-.list-item.mem{padding:11px 14px}
+.list-item.mem{padding:11px 14px;width:100%;text-align:left;border-bottom:1px solid var(--bd);border-radius:0;background:transparent}
 .list-item.mem.on{box-shadow:inset 2px 0 0 var(--acc);background:var(--surf2)}
+.list-item.mem:focus-visible{outline:2px solid var(--ring);outline-offset:-2px;border-radius:var(--r6)}
 .mem-status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .mem-status .big{font:600 18px/1.3 var(--head);color:var(--txt)}
-.mem-chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mem-filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.mem-filters .mem-sort{margin-left:auto}
+.mem-sort .inp{height:30px;padding:0 8px 0 8px;font-size:12px;min-width:132px}
+.list-item.mem{cursor:pointer}
+.list-item.mem:hover{background:var(--surf2)}
 .mem-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .mem-stat{background:var(--surf2);border:1px solid var(--bd);border-radius:var(--r10);padding:10px 12px;display:flex;flex-direction:column;gap:2px}
 .mem-stat b{font:600 20px/1.2 var(--head);color:var(--txt);font-variant-numeric:tabular-nums}
@@ -694,6 +700,7 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
 .mem-ord-who{display:flex;flex-direction:column;gap:1px;min-width:0}
 .mem-ord-who b{font-size:12px;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
 .mem-ord-who span{font-size:11px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+@media (max-width:600px){.mem-filters .mem-sort{margin-left:0;width:100%}.mem-sort .inp{width:100%}}
 .warnbox{display:flex;gap:10px;padding:10px 12px;border:1px solid var(--bad-bd);border-radius:var(--r8);background:var(--bad-bg);font-size:12px;color:var(--txt)}
 .warnbox .ic{width:17px;height:17px;color:var(--bad);flex:none;margin-top:1px}
 
@@ -1064,7 +1071,7 @@ body.force-drawer .app.collapsed .nav-group+.nav-group{margin-top:0;padding-top:
 <section id="login" class="gate" aria-label="Đăng nhập quản trị" hidden></section>
 
 <div id="palette" class="palette" hidden></div>
-<button id="demoToggle" class="demo-toggle" data-act="demo" aria-expanded="false" aria-controls="demo" aria-label="Bảng điều khiển demo" data-tip="Bảng điều khiển demo"><span class="ic s" data-icon="gear"></span></button>
+<button id="demoToggle" type="button" class="demo-toggle" data-act="demo" aria-expanded="false" aria-controls="demo" aria-label="Bảng điều khiển demo" data-tip="Bảng điều khiển demo"><span class="ic s" data-icon="gear"></span></button>
 <aside id="demo" class="demo" hidden aria-label="Bảng điều khiển demo"></aside>
 <datalist id="dl-genre"></datalist>
 <div id="czTip" role="tooltip"></div>
@@ -1082,6 +1089,7 @@ const ICONS = {
   plus:'<path d="M12 5v14M5 12h14"/>',
   edit:'<path d="M4 20h4L18.5 9.5l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
   chapter:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v5h4M9 12h7M9 16h7"/>',
+  book:'<path d="M4 5a2 2 0 0 1 2-2h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2z"/><path d="M4 5v14"/><path d="M9 7h6M9 11h6"/>',
   chat:'<path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 9h8M8 12h5"/>',
   alert:'<path d="M12 3l9 16H3l9-16z"/><path d="M12 9v5M12 17h.01"/>',
   vote:'<path d="M12 20s-7-4.6-7-9.4A4 4 0 0 1 12 8a4 4 0 0 1 7 2.6C19 15.4 12 20 12 20z"/>',
@@ -1326,6 +1334,10 @@ const state = {
      ms của cú bấm thứ nhất, quá 4s tự nguội). */
   members:SAMPLE_MEMBERS.slice(), memTotal:SAMPLE_MEMBERS.length, memQ:'', memSel:'',
   memDetail:null, memMode:'add', memDays:30, memMsg:'', memMsgTone:'', memArm:0, memBusy:false,
+  /* 28/12/2026: lọc + xếp + phân trang danh bạ. Trước đây chỉ có từ khoá —
+     danh bạ kẹt ở trang đầu, muốn xem hết phải gõ mò. memPage = kích thước
+     trang (25), memOffset = vị trí đầu trang. */
+  memFilter:'all', memSort:'recent', memOffset:0, memPage:25,
   /* Bàn kiểm duyệt đơn (26/12/2026): memOrdFilter = 'all'|'pending'|'paid';
      memSettleArm = mã đơn đang chờ cú bấm thứ hai của “Duyệt tay” (4s nguội). */
   memOrders:SAMPLE_MEM_ORDERS.slice(), memOrdFilter:'all', memStats:SAMPLE_MEM_STATS,
@@ -1416,6 +1428,18 @@ function toast(msg,tone){
   while(host.children.length>3)host.removeChild(host.firstElementChild);
   setTimeout(function(){box.remove();},4200);
 }
+/* Copy mã/UID vào clipboard — trình duyệt chặn thì lùi về bôi đen + Ctrl+C. */
+function copyText(text,okMsg){
+  var t=String(text||'');
+  var done=function(){toast(okMsg||'Đã copy.','ok');};
+  var fail=function(){toast('Trình duyệt chặn copy — bôi đen rồi Ctrl+C.','warn');};
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(done,fail); return; } }catch(e){}
+  try{
+    var ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');
+    ta.style.position='fixed';ta.style.opacity='0';ta.style.left='-9999px';
+    document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();done();
+  }catch(e){fail();}
+}
 function timeNow(){var d=new Date();return [d.getHours(),d.getMinutes(),d.getSeconds()].map(function(x){return String(x).padStart(2,'0');}).join(':');}
 function download(name,text,type){
   var blob=new Blob([text],{type:type||'text/plain;charset=utf-8'});
@@ -1428,7 +1452,16 @@ function pagination(total,page,pages,act,per){
   var from=total?((page-1)*per+1):0, to=Math.min(total,page*per);
   var h='<div class="pager"><span>'+(total?('mục '+from+'–'+to+' / '+total):'0 mục')+'</span><div class="pg">';
   h+='<button data-act="'+act+'" data-page="'+(page-1)+'"'+(page<=1?' disabled':'')+' aria-label="Trang trước">'+icon('left','s')+'</button>';
-  for(var i=1;i<=pages;i++) h+='<button data-act="'+act+'" data-page="'+i+'" class="'+(i===page?'on':'')+'"'+(i===page?' aria-current="page"':'')+'>'+i+'</button>';
+  var win=[],i;
+  for(i=1;i<=pages;i++){ if(i===1||i===pages||Math.abs(i-page)<=2) win.push(i); }
+  var last=0;
+  win.forEach(function(i2){
+    if(last&&i2-last>1)h+='<span class="pg-ellipsis" aria-hidden="true">…</span>';
+    h+=(i2===page)
+      ? '<button data-act="'+act+'" data-page="'+i2+'" class="on" aria-current="page">'+i2+'</button>'
+      : '<button data-act="'+act+'" data-page="'+i2+'">'+i2+'</button>';
+    last=i2;
+  });
   h+='<button data-act="'+act+'" data-page="'+(page+1)+'"'+(page>=pages?' disabled':'')+' aria-label="Trang sau">'+icon('right','s')+'</button>';
   return h+'</div></div>';
 }
@@ -1452,6 +1485,14 @@ function stateBlock(mode,label){
 /* ============================================================
    KHUNG: sidebar, thanh trên, banner, bảng điều khiển demo
    ============================================================ */
+function focusBurger(){
+  try{ var b=document.querySelector('[data-act="toggle-drawer"]'); if(b)b.focus(); }catch(e){}
+}
+function focusDrawerEntry(){
+  /* chỉ dời focus khi drawer THỰC SỰ mở (mobile ≤820px / forceDrawer) */
+  if(!state.drawer&&!state.forceDrawer)return;
+  try{ var n=document.querySelector('#sidebar .nav-item'); if(n)n.focus(); }catch(e){}
+}
 function renderSidebar(){
   /* 08/12/2026 — BỐ CỤC KIỂU shadcn/ReUI Sidebar:
        · dải đầu (brand) DÍNH, vạch tóc chạy hết bề ngang panel;
@@ -1615,7 +1656,7 @@ function dashboardHTML(){
     '</div></div>';
   var max=Math.max.apply(null,SAMPLE_READS);
   var chart='<div class="card"><div class="card-hd"><h3>Lượt đọc 14 ngày</h3><span class="right">03/11 20:40 · MẪU</span></div><div class="card-bd">'+
-    '<div class="chart">'+SAMPLE_READS.map(function(v,i){return '<div class="bar'+(i===SAMPLE_READS.length-1?' last':'')+'" style="height:'+Math.round(v/max*100)+'%" title="Ngày mẫu: '+v+' lượt đọc" data-tip="'+v+' lượt đọc · MẪU"></div>';}).join('')+'</div>'+
+    '<div class="chart" role="img" aria-label="Lượt đọc 14 ngày qua; ngày cuối: '+SAMPLE_READS[SAMPLE_READS.length-1]+' lượt">'+SAMPLE_READS.map(function(v,i){return '<div class="bar'+(i===SAMPLE_READS.length-1?' last':'')+'" aria-hidden="true" style="height:'+Math.round(v/max*100)+'%" title="Ngày mẫu: '+v+' lượt đọc" data-tip="'+v+' lượt đọc · MẪU"></div>';}).join('')+'</div>'+
     '<div class="chart-labels"><span>21/10</span><span>28/10</span><span>03/11</span></div></div></div>';
   var recent='<div class="card"><div class="card-hd"><h3>Mới cập nhật</h3><span class="right">3 bộ · MẪU</span></div><div class="card-bd tight" style="padding:0 18px">'+
     state.books.slice(0,3).map(function(b){
@@ -2086,8 +2127,17 @@ var MEM_PLANS=[[30,'30 ngày · gói 1 tháng'],[90,'90 ngày · gói 3 tháng']
 /* mockup: lọc danh bạ mẫu tại chỗ — bản phát hành thay bằng gọi Worker */
 function memApplySearch(){
   var fq=String(state.memQ||'').trim().toLowerCase();
-  state.members=SAMPLE_MEMBERS.filter(function(m){return !fq||(m.name+' '+m.email+' '+m.uid).toLowerCase().indexOf(fq)>=0;});
-  state.memTotal=state.members.length;
+  var list=SAMPLE_MEMBERS.filter(function(m){return !fq||(m.name+' '+m.email+' '+m.uid).toLowerCase().indexOf(fq)>=0;});
+  var now=Date.now();
+  if(state.memFilter==='vip')list=list.filter(function(m){return m.vip&&Number(m.until)>now;});
+  else if(state.memFilter==='expiring')list=list.filter(function(m){return m.vip&&Number(m.until)>now&&(Number(m.until)-now)<=7*86400000;});
+  if(state.memSort==='name')list=list.slice().sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''),'vi');});
+  state.memTotal=list.length;
+  var pages=Math.max(1,Math.ceil(list.length/state.memPage));
+  var maxOff=(pages-1)*state.memPage;
+  if(!(state.memOffset>=0))state.memOffset=0;
+  if(state.memOffset>maxOff)state.memOffset=maxOff;
+  state.members=list.slice(state.memOffset,state.memOffset+state.memPage);
 }
 var MEM_ORDER_STATUS={paid:['Đã thanh toán','tone-ok'],pending:['Chờ chuyển khoản','tone-warn']};
 /* Bàn kiểm duyệt đơn (26/12/2026): admin thấy MỌI đơn VIP mới nhất (kể cả của
@@ -2127,22 +2177,34 @@ function memOrdersHTML(){
 }
 function membersHTML(){
   var list=state.members||[];
+  var total=Number(state.memTotal||0);
+  var page=Math.floor((state.memOffset||0)/state.memPage)+1;
+  var pages=Math.max(1,Math.ceil(total/state.memPage));
+  var from=total?(state.memOffset+1):0, to=Math.min(total,state.memOffset+list.length);
   var sel=null;list.forEach(function(m){if(m.uid===state.memSel)sel=m;});
   if(!sel&&state.memSel)sel={uid:state.memSel,name:'',email:''};
   var det=state.memDetail;
   /* ----- danh bạ ----- */
   var rows=list.length?list.map(function(m){
     var on=m.uid===state.memSel;
-    return '<div class="list-item mem'+(on?' on':'')+'"><div class="t"><b>'+esc(m.name||'(chưa đặt tên)')+'</b>'+
+    return '<button type="button" class="list-item mem'+(on?' on':'')+'" data-act="mem-pick" data-id="'+esc(m.uid)+'" aria-label="Mở hồ sơ gói của '+esc(m.name||m.uid)+'"><div class="t"><b>'+esc(m.name||'(chưa đặt tên)')+'</b>'+
       '<span>'+esc(m.email||'—')+' · <span class="mono">'+esc(m.uid)+'</span></span></div>'+
       memBadge(m.until)+
-      '<button class="btn sm'+(on?'':' ghost')+'" data-act="mem-pick" data-id="'+esc(m.uid)+'">'+icon('users','s')+(on?'Đang mở':'Hồ sơ gói')+'</button></div>';
-  }).join(''):'<div class="state" style="min-height:140px;border:0">'+icon('inbox')+'<h3>Chưa thấy bạn đọc nào</h3><p>Gõ tên/email rồi bấm Tìm, hoặc dán email/UID rồi bấm “Mở theo ô tìm”.</p></div>';
-  var listCard='<div class="card"><div class="card-hd"><h3>Danh bạ bạn đọc</h3><span class="right">'+list.length+(state.memTotal>list.length?'/'+state.memTotal:'')+' người</span></div><div class="card-bd">'+
+      '<span class="btn sm'+(on?'':' ghost')+'" aria-hidden="true">'+icon('users','s')+(on?'Đang mở':'Hồ sơ gói')+'</span></button>';
+  }).join(''):'<div class="state" style="min-height:140px;border:0">'+icon('inbox')+'<h3>Chưa thấy bạn đọc nào</h3><p>'+(state.memFilter&&state.memFilter!=='all'?'Không ai khớp bộ lọc này — đổi bộ lọc hoặc xoá từ khoá.':'Gõ tên/email rồi bấm Tìm, hoặc dán email/UID rồi bấm “Mở theo ô tìm”.')+'</p></div>';
+  var chip=function(id,label){
+    var on=(state.memFilter||'all')===id;
+    return '<button class="btn sm'+(on?' pri':' ghost')+'" data-act="mem-filter" data-id="'+id+'" aria-pressed="'+on+'">'+esc(label)+'</button>';
+  };
+  var filterBar='<div class="mem-filters mb" role="group" aria-label="Lọc danh bạ">'+chip('all','Tất cả')+chip('vip','Đang VIP')+chip('expiring','Sắp hết hạn · 7 ngày')+
+    '<label class="sel mem-sort"><select class="inp" data-role="mem-sort" aria-label="Sắp xếp danh bạ">'+[['recent','Mới hoạt động'],['name','Tên A → Z']].map(function(o){return '<option value="'+o[0]+'"'+((state.memSort||'recent')===o[0]?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select></label></div>';
+  var pager=total>state.memPage?pagination(total,page,pages,'mem-page',state.memPage):'';
+  var listCard='<div class="card"><div class="card-hd"><h3>Danh bạ bạn đọc</h3><span class="right">'+(total===0?'0':String(from)+'–'+String(to)+' / '+total)+' người</span></div><div class="card-bd">'+
     '<div class="toolbar mb"><div class="search">'+icon('search','xs')+'<input class="inp" data-role="mem-q" placeholder="Tên, email, UID hoặc mã đơn SSO…" value="'+esc(state.memQ)+'" aria-label="Tìm bạn đọc" autocomplete="off"></div>'+
     '<button class="btn sm" data-act="mem-search">'+icon('search','s')+'Tìm</button>'+
     '<button class="btn sm ghost" data-act="mem-pick-q" data-tip="Mở hồ sơ theo email/UID đang gõ trong ô tìm">'+icon('users','s')+'Mở theo ô tìm</button></div>'+
-    '<div class="tight" style="padding:0">'+rows+'</div></div></div>';
+    filterBar+
+    '<div class="tight" style="padding:0">'+rows+'</div>'+pager+'</div></div>';
   if(!sel)return memStatsHTML()+listCard+'<div class="state mt" style="min-height:120px"><h3>Chọn một bạn đọc</h3><p>Bấm “Hồ sơ gói” để xem hạn VIP, lịch sử đơn và cộng/chỉnh/thu hồi.</p></div>'+memOrdersHTML();
   /* ----- hồ sơ gói ----- */
   var until=det?Number(det.until||0):Number(sel.until||0);
@@ -2186,7 +2248,7 @@ function membersHTML(){
       (armed?'<p class="xs dim" style="margin:8px 0 0">Nút tự nguội sau 4 giây nếu không bấm tiếp.</p>':'');
   }
   var msg=state.memMsg?'<div class="state-note mt" style="margin:12px 0 0'+(state.memMsgTone==='bad'?';border-color:var(--bad);color:var(--bad)':'')+'">'+icon(state.memMsgTone==='bad'?'alert':'info','s')+' '+esc(state.memMsg)+'</div>':'';
-  var deskCard='<div class="card mt"><div class="card-hd"><h3>'+esc(sel.name||sel.uid)+'</h3><span class="right">'+esc(sel.email||'')+' · <span class="mono">'+esc(sel.uid)+'</span></span></div><div class="card-bd">'+
+  var deskCard='<div class="card mt"><div class="card-hd"><h3>'+esc(sel.name||sel.uid)+'</h3><span class="right">'+esc(sel.email||'')+' · <span class="mono">'+esc(sel.uid)+'</span></span><button class="btn sm icon ghost" data-act="mem-copy" data-id="'+esc(sel.uid)+'" data-tip="Copy UID vào clipboard" aria-label="Copy UID">'+icon('copy','s')+'</button></div><div class="card-bd">'+
     statusLine+tabs+pane+msg+'</div></div>';
   return memStatsHTML()+listCard+deskCard+histCard+memOrdersHTML();
 }
@@ -2706,7 +2768,7 @@ function migrationCard(){
       '<button class="btn pri sm" data-act="mirror-images" data-only="chapters"'+(blocked?' disabled':'')+'>'+icon('download','s')+'Sao lưu ảnh chương về R2</button>'+
     '</div>'+
     '<p class="xs dim mt" style="margin-top:8px">Bấm lần lượt, mỗi nút tự dừng trước hạn 50 subrequest của Cloudflare Free. Nếu còn ảnh, bấm lại sau vài giây — bấm tới khi dòng kết quả báo <b>xong</b>.</p>'+
-    '<div class="row wrap mt" style="gap:8px;border-top:1px solid var(--line);padding-top:12px">'+opts.map(function(o){
+    '<div class="row wrap mt" style="gap:8px;border-top:1px solid var(--bd);padding-top:12px">'+opts.map(function(o){
       return '<button class="btn ghost sm" data-act="migrate" data-only="'+o[0]+'"'+(blocked?' disabled':'')+'>'+icon('database','s')+esc(o[1])+'</button>';
     }).join('')+'</div>'+
     '<p class="xs dim" style="margin-top:6px">Ba nút trên chuyển <b>dữ liệu tràn</b> (book JSON) — không phải ảnh.</p>'+
@@ -2774,7 +2836,7 @@ function depsBlock(){
       '<td>'+(x.con?'<span style="color:var(--bad)">còn</span>':'<span style="color:var(--ok)">hết</span>')+'</td>'+
       '<td class="xs dim">'+esc(x.chiTiet||'')+'</td></tr>';
   }).join('');
-  return '<div class="mt" style="border-top:1px solid var(--line);padding-top:12px">'+
+  return '<div class="mt" style="border-top:1px solid var(--bd);padding-top:12px">'+
     '<p class="sm"><b>Còn '+esc(d.conLai)+' chỗ phụ thuộc Supabase</b>'+
       (d.sanSangXoa?' — <span style="color:var(--ok)">đã sẵn sàng xoá project</span>':'')+'</p>'+
     '<div class="dc-tbl" style="overflow-x:auto"><table class="tbl"><thead><tr><th>Phần</th><th>Trạng thái</th><th>Chi tiết</th></tr></thead><tbody>'+row+'</tbody></table></div>'+
@@ -3445,6 +3507,7 @@ function renderView(){
 }
 function render(){
   var login=state.route==='dang-nhap';
+  var routeChanged=state._renderedRoute!==state.route;
   document.getElementById('app').hidden=login;
   document.getElementById('login').hidden=!login;
   document.body.classList.toggle('force-drawer',state.forceDrawer);
@@ -3455,6 +3518,12 @@ function render(){
   renderSidebar();renderTopbar();renderDemo();
   if(login)document.getElementById('login').innerHTML=loginHTML();
   else renderView();
+  /* Đổi route: cuộn về đầu + dời focus vào vùng nội dung. Sidebar/topbar được
+     dựng lại ⇒ focus đang ở nút điều hướng cũ bị tách khỏi DOM, rơi về <body>. */
+  if(routeChanged){
+    state._renderedRoute=state.route;
+    try{ window.scrollTo(0,0); var v=document.getElementById('view'); if(v&&!login&&v.focus)v.focus({preventScroll:true}); }catch(e){}
+  }
   if(state.paletteOpen)renderPalette();
   hydrateIcons(document);
   renderModal();
@@ -3731,9 +3800,9 @@ document.addEventListener('click',function(e){
   switch(a){
     case 'go':navigate(id);break;
     case 'toggle-collapse':state.collapsed=!state.collapsed;render();break;
-    case 'toggle-drawer':state.drawer=!state.drawer;render();break;
+    case 'toggle-drawer':state.drawer=!state.drawer;render();focusDrawerEntry();break;
     case 'open-palette':openPalette();break;
-    case 'close-drawer':state.drawer=false;state.forceDrawer=false;render();break;
+    case 'close-drawer':state.drawer=false;state.forceDrawer=false;render();focusBurger();break;
     case 'toggle-notif':state.notifOpen=!state.notifOpen;state.accountOpen=false;renderTopbar();break;
     case 'toggle-account':state.accountOpen=!state.accountOpen;state.notifOpen=false;renderTopbar();break;
     case 'view-web':toast('Mockup: không mở trang web thật. DỮ LIỆU MẪU.','info');break;
@@ -3769,7 +3838,15 @@ document.addEventListener('click',function(e){
     /* ----- Hội viên (mô phỏng trong mockup; bản phát hành do admin-real.js xử lý) ----- */
     case 'mem-search':
       state.memQ=(document.querySelector('[data-role="mem-q"]')||{}).value||'';
+      state.memOffset=0;memApplySearch();render();break;
+    case 'mem-filter':
+      state.memFilter=el.dataset.id||'all';state.memOffset=0;
       memApplySearch();render();break;
+    case 'mem-page':
+      state.memOffset=(Math.max(1,Number(el.dataset.page)||1)-1)*state.memPage;
+      memApplySearch();render();break;
+    case 'mem-copy':
+      copyText(el.dataset.id||'','Đã copy UID '+(el.dataset.id||''));break;
     case 'mem-pick':
       state.memSel=id;state.memArm=0;state.memMsg='';
       state.memDetail={until:(state.members.filter(function(m){return m.uid===id;})[0]||{}).until||0,
@@ -4026,7 +4103,8 @@ document.addEventListener('change',function(e){
     case 'vote-book':state.voteBook=el.value;state.votePage=1;state.voteSel.clear();render();break;
     /* Hội viên: Enter/rời ô tìm = tìm luôn; ô số ngày tự do và ô ngày nhớ vào state
        để render lại không nuốt mất giá trị đang gõ. */
-    case 'mem-q':state.memQ=el.value;memApplySearch();render();break;
+    case 'mem-q':state.memQ=el.value;state.memOffset=0;memApplySearch();render();break;
+    case 'mem-sort':state.memSort=el.value;state.memOffset=0;memApplySearch();render();break;
     case 'mem-days-free':state.memDays=Math.max(1,Math.min(3650,Math.floor(Number(el.value))||30));render();break;
     case 'mem-date':state.memDate=el.value;break;
     case 'mode':state.modes[state.route]=el.value;render();break;
@@ -4112,25 +4190,34 @@ function scheduleSearchRender(r,p){
     if(f){var n=document.querySelector('[data-role="'+r+'"]');if(n){n.focus();try{n.setSelectionRange(p,p);}catch(e){}}}
   },160);
 }
-/* Tooltip singleton — #czTip (không lệ thuộc title native) */
+/* Tooltip singleton — #czTip (không lệ thuộc title native).
+   Hiện khi trỏ chuột HOẶC khi bàn phím focus vào phần tử mang data-tip —
+   trước đây người dùng bàn phím không bao giờ thấy gợi ý dù nút chỉ có data-tip. */
 (function(){
   var tipEl=document.getElementById('czTip'), lastTipNode=null;
   if(!tipEl)return;
+  function show(t){
+    tipEl.textContent=t.getAttribute('data-tip');
+    tipEl.classList.add('show');
+    var r=t.getBoundingClientRect(),tw=tipEl.offsetWidth,th=tipEl.offsetHeight;
+    tipEl.style.left=Math.max(8,Math.min(window.innerWidth-tw-8,r.left+r.width/2-tw/2))+'px';
+    tipEl.style.top=(r.top-th-8<8?r.bottom+8:r.top-th-8)+'px';
+  }
+  function hide(){ tipEl.classList.remove('show'); lastTipNode=null; }
+  function target(e){ return e.target&&e.target.closest?e.target.closest('[data-tip]'):null; }
   document.addEventListener('mouseover',function(e){
-    var t=e.target.closest?e.target.closest('[data-tip]'):null;
+    var t=target(e);
     if(t===lastTipNode)return;
     lastTipNode=t;
-    if(t){
-      tipEl.textContent=t.getAttribute('data-tip');
-      tipEl.classList.add('show');
-      var r=t.getBoundingClientRect(),tw=tipEl.offsetWidth,th=tipEl.offsetHeight;
-      tipEl.style.left=Math.max(8,Math.min(window.innerWidth-tw-8,r.left+r.width/2-tw/2))+'px';
-      tipEl.style.top=(r.top-th-8<8?r.bottom+8:r.top-th-8)+'px';
-    }else{
-      tipEl.classList.remove('show');
-    }
+    if(t)show(t);else tipEl.classList.remove('show');
   });
-  document.addEventListener('scroll',function(){tipEl.classList.remove('show');lastTipNode=null;},true);
+  document.addEventListener('focusin',function(e){
+    var t=target(e);
+    lastTipNode=t;
+    if(t)show(t);
+  });
+  document.addEventListener('focusout',function(){ hide(); });
+  document.addEventListener('scroll',function(){ hide(); },true);
 })();
 /* Giữ nguyên vùng chọn khi bấm nút định dạng (Vietnamese caret) */
 document.addEventListener('mousedown',function(e){
@@ -4169,6 +4256,12 @@ document.addEventListener('input',function(e){
     case 'cmt-q':
       state.cmtQ=el.value;
       scheduleSearchRender('cmt-q',el.value.length);
+      break;
+    case 'mem-q':
+      /* Hội viên: gõ là tìm (debounce 160ms + giữ con trỏ) — trước đây phải
+         gõ xong, blur hoặc Enter mới chịu lọc. */
+      state.memQ=el.value;state.memOffset=0;memApplySearch();
+      scheduleSearchRender('mem-q',el.value.length);
       break;
     case 'lib-q':
       state.lib.q=el.value;state.lib.page=1;
@@ -4245,7 +4338,7 @@ document.addEventListener('keydown',function(e){
   if(e.key==='Escape'){
     if(state.modal){closeModal();return;}
     if(state.paletteOpen){closePalette();return;}
-    if(state.drawer||state.forceDrawer){state.drawer=false;state.forceDrawer=false;render();return;}
+    if(state.drawer||state.forceDrawer){state.drawer=false;state.forceDrawer=false;render();focusBurger();return;}
     if(state.notifOpen||state.accountOpen||state.suggestOpen){
       state.notifOpen=false;state.accountOpen=false;state.suggestOpen=false;renderTopbar();return;
     }
@@ -4278,6 +4371,9 @@ document.addEventListener('keydown',function(e){
 window.addEventListener('hashchange',function(){syncRoute();render();});
 state.defaultEditor=state.editorSeed;
 syncRoute();
+/* lượt render ĐẦU không cuộn: trình duyệt đã ở đầu trang; chỉ “cuộn về đầu
+   khi đổi tab” mới áp dụng cho các lần render sau. */
+state._renderedRoute=state.route;
 render();
 </script>
 </body>

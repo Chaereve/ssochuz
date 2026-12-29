@@ -31,7 +31,9 @@ const ADMIN_MODULE = fs.readFileSync(path.join(ROOT, 'member-admin-ui.js'), 'utf
     { uid: 'fb-meo', name: 'Mèo Bự', email: 'meo@x.vn', vip: false, until: 0, at: Date.now() },
     { uid: 'fb-tho', name: 'Thỏ Trắng', email: 'tho@x.vn', vip: true, until: Date.now() + 10 * 86400000, at: Date.now() - 1 },
   ];
+  const DIR2 = Array.from({ length: 15 }, (_, i) => ({ uid: 'big-' + (i + 1), name: 'Người Mẫu ' + String(i + 1).padStart(2, '0'), email: 'mau' + (i + 1) + '@x.vn', vip: false, until: 0, at: Date.now() - i }));
   const userCalls = [];
+  const offsetCalls = [];
   const grants = [];
   const adjusts = [];
   const p = page('my-space.html', {
@@ -43,8 +45,12 @@ const ADMIN_MODULE = fs.readFileSync(path.join(ROOT, 'member-admin-ui.js'), 'utf
       if (url.includes('/api/auth/me')) return J({ ok: true, user: admin, admin: true });
       if (url.includes('/api/membership/admin/users')) {
         const q = decodeURIComponent((url.match(/[?&]q=([^&]*)/) || [])[1] || '');
+        const offset = Number((url.match(/[?&]offset=([^&]*)/) || [])[1] || 0);
         userCalls.push(q);
-        return J({ ok: true, users: q ? DIR.filter((u) => (u.name + u.email).toLowerCase().includes(q.toLowerCase())) : DIR, total: DIR.length });
+        offsetCalls.push(offset);
+        const src = q === 'big' ? DIR2 : (q ? DIR.filter((u) => (u.name + u.email).toLowerCase().includes(q.toLowerCase())) : DIR);
+        const page = src.slice(offset, offset + 12);
+        return J({ ok: true, users: page, total: src.length, offset, limit: 12, hasMore: offset + page.length < src.length });
       }
       if (url.includes('/api/membership/admin/grant')) {
         grants.push(JSON.parse(options.body || '{}'));
@@ -157,6 +163,21 @@ const ADMIN_MODULE = fs.readFileSync(path.join(ROOT, 'member-admin-ui.js'), 'utf
   assert.equal(adjusts[1].uid, 'fb-meo');
   const outRevoke = form.querySelector('output').textContent;
   assert(outRevoke.includes('thu hồi'), 'output phải xác nhận đã thu hồi, đang là: ' + outRevoke);
+
+  /* 5 · PHÂN TRANG danh bạ: tìm “big” → 12 người đầu + nút “Xem thêm” → đủ 15 */
+  const qBig = form.elements.q;
+  qBig.value = 'big';
+  qBig.dispatchEvent(new p.win.Event('input', { bubbles: true }));
+  await wait(450);
+  assert.equal(rows().length, 12, 'trang đầu phải vẽ đúng 12 người, đang có ' + rows().length);
+  const more = form.querySelector('[data-admin-more]');
+  assert(more, 'danh bạ còn người thì phải có nút Xem thêm');
+  assert(more.textContent.includes('3'), 'nút Xem thêm phải nói còn 3 người, đang là: ' + more.textContent);
+  more.dispatchEvent(new p.win.MouseEvent('click', { bubbles: true }));
+  await wait(400);
+  assert.equal(rows().length, 15, 'Xem thêm phải vẽ nốt 3 người, đang có ' + rows().length);
+  assert(!form.querySelector('[data-admin-more]'), 'hết người thì nút Xem thêm phải biến mất');
+  assert(offsetCalls.includes(0) && offsetCalls.includes(12), 'phải gọi offset=0 rồi offset=12, đang là ' + JSON.stringify(offsetCalls));
 
   /* 4 · lối thủ công vẫn còn */
   const manualBtn = form.querySelector('[data-admin-manual]');

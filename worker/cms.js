@@ -510,7 +510,10 @@ const handler = {
       if (p === '/api/membership/admin/users' && req.method === 'GET') {
         if(!await memberAdminOK()) return json({error:'Chỉ quản trị viên.'},{status:403,cors});
         if (!env.CZ_KV) return noKV(cors);
-        const qRaw=String(new URL(req.url).searchParams.get('q')||'').trim(), q=vnFold(qRaw);
+        const u0=new URL(req.url);
+        const qRaw=String(u0.searchParams.get('q')||'').trim(), q=vnFold(qRaw);
+        const filter=String(u0.searchParams.get('filter')||'');
+        const sort=String(u0.searchParams.get('sort')||'recent');
         let uidmapDoc=null;
         try { uidmapDoc=await env.CZ_KV.get('uidmap',{type:'json'}); } catch (e) { uidmapDoc=null; }
         const all=await listKnownUsers(env);
@@ -537,23 +540,55 @@ const handler = {
           }
           return json({ok:true,users:[],total:0,order:null,refMiss:refQ},{cors,headers:{'cache-control':'private, no-store'}});
         }
+        /* lọc theo gói mà sổ cái chưa cấu hình → báo rõ, không trả sai danh sách */
+        if ((filter==='vip'||filter==='expiring') && !env.MEMBERSHIP_DO) {
+          return json({error:'Sổ cái VIP chưa cấu hình — không lọc được theo gói.'},{status:503,cors});
+        }
         let users=[...all.values()];
         if (q) users=users.filter((u)=>vnFold(u.name).includes(q)||vnFold(u.email).includes(q)||u.uid===qRaw);
-        users.sort((x,y)=>Number(y.at||0)-Number(x.at||0));
+        /* 28/12/2026: hai cách xếp — “recent” (mới hoạt động gần nhất, mặc định)
+           và “name” (tên A–Z, tìm người quen tay). */
+        if (sort==='name') users.sort((x,y)=>vnFold(String(x.name||'')).localeCompare(vnFold(String(y.name||'')),'vi')||Number(y.at||0)-Number(x.at||0));
+        else users.sort((x,y)=>Number(y.at||0)-Number(x.at||0));
+        /* 28/12/2026 — PHÂN TRANG + LỌC VIP cho bàn Hội viên: trước đây hàm này
+           cắt đúng 12 người đầu (mới đăng nhập nhất) nên quản trị KHÔNG THỂ duyệt
+           hết danh bạ; nay nhận ?offset=&limit= (limit ≤ 50) và ?filter=vip|expiring
+           (expiring = đang VIP và hết hạn trong 7 ngày). Trả kèm total + hasMore
+           để giao diện xếp trang; mặc định khớp hành vi cũ (12 người đầu). */
+        const limitRaw=Number(u0.searchParams.get('limit'));
+        const limit=Number.isFinite(limitRaw)&&limitRaw>0?Math.min(50,Math.floor(limitRaw)):12;
+        const offsetRaw=Number(u0.searchParams.get('offset'));
+        const offset=Number.isFinite(offsetRaw)&&offsetRaw>0?Math.floor(offsetRaw):0;
+        const nowMs=Date.now();
+        /* filter=vip|expiring cần hạn VIP của TOÀN BỘ ứng viên — đọc GỘP theo
+           lô 100 uid (DO /vips nhận mảng) rồi mới lọc + xếp trang. */
+        if (env.MEMBERSHIP_DO && (filter==='vip'||filter==='expiring') && users.length) {
+          const musAll=users.map((u)=>membershipUidWith(uidmapDoc,u.uid));
+          const untilMap={};
+          for (let i=0;i<musAll.length;i+=100) {
+            try {
+              const vr=await memberStub('batch').fetch('https://ledger/vips',{method:'POST',body:JSON.stringify({uids:musAll.slice(i,i+100)})});
+              const vd=await vr.json();
+              Object.assign(untilMap,(vd&&vd.vips)||{});
+            } catch (e) { /* DO lỗi → coi như chưa có gói */ }
+          }
+          users=users.map((u,i)=>{const until=Number(untilMap[musAll[i]]||0); return Object.assign({},u,{until,vip:until>nowMs});});
+          if (filter==='vip') users=users.filter((u)=>u.vip);
+          else if (filter==='expiring') users=users.filter((u)=>u.vip&&(u.until-nowMs)<=7*86400000);
+        }
         const total=users.length;
-        users=users.slice(0,12);
-        if (env.MEMBERSHIP_DO && users.length) {
+        users=users.slice(offset,offset+limit);
+        if (env.MEMBERSHIP_DO && users.length && filter!=='vip' && filter!=='expiring') {
           /* 26/12/2026: đọc hạn VIP GỘP một chuyến (DO /vips) thay cho 12 vòng
              khứ hồi tuần tự + 12 lượt đọc uidmap — lý do bàn Hội viên chậm. */
           const mus=users.map((u)=>membershipUidWith(uidmapDoc,u.uid));
           try {
             const vr=await memberStub('batch').fetch('https://ledger/vips',{method:'POST',body:JSON.stringify({uids:mus})});
             const vd=await vr.json();
-            const nowMs=Date.now();
             users.forEach((u,i)=>{const until=Number(((vd&&vd.vips)||{})[mus[i]]||0); u.vip=until>nowMs; u.until=until;});
           } catch (e) { users.forEach((u)=>{u.vip=false;u.until=0;}); }
         }
-        return json({ok:true,users,total},{cors,headers:{'cache-control':'private, no-store'}});
+        return json({ok:true,users,total,offset,limit,hasMore:offset+users.length<total},{cors,headers:{'cache-control':'private, no-store'}});
       }
       /* 23/12/2026 — HỒ SƠ GÓI đầy đủ của MỘT bạn đọc cho bàn Hội viên trong
          admin.html: hạn VIP hiện tại + toàn bộ lịch sử đơn (mã CK, số tiền,

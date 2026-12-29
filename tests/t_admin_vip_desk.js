@@ -49,7 +49,14 @@ function makeDom(html, onlineFetch) {
   vc.on('jsdomError', (e) => errs.push('jsdom: ' + ((e && e.message) || e)));
   vc.on('error', (...a) => errs.push('console.error: ' + a.join(' ')));
   const dom = new JSDOM(html, { url: 'https://ssochuz.pages.dev/admin',
-    runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc });
+    runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
+    /* render() của mockup cuộn về đầu khi đổi route — jsdom không cài đặt
+       window.scrollTo thật sự; stub TRƯỚC khi script trang chạy (beforeParse),
+       không thì lượt render đầu tiên đã ghi jsdomError vào errs. */
+    beforeParse(w) {
+      w.Element.prototype.scrollIntoView = function () {};
+      w.scrollTo = () => {};
+    } });
   const w = dom.window, D = w.document;
   w.HTMLElement.prototype.scrollIntoView = function () {};
   w.scrollTo = () => {};
@@ -100,7 +107,7 @@ async function main() {
     ok(paidTxt.indexOf('SSOMAU22') >= 0 && paidTxt.indexOf('Đã thanh toán') >= 0,
       'PROTO: SSOMAU22 chuyển sang khay Đã thanh toán');
     /* người B được cộng gói: mở hồ sơ từ nút Hồ sơ của chính dòng đơn */
-    const hosoBtn = [...D.querySelectorAll('#view [data-act="mem-pick"]')].find((b) => b.dataset.id === 'uid-mau-002');
+    const hosoBtn = [...D.querySelectorAll('#view .card:last-of-type [data-act="mem-pick"]')].find((b) => b.dataset.id === 'uid-mau-002');
     ok(!!hosoBtn, 'PROTO: dòng đơn có nút Hồ sơ trỏ đúng chủ đơn');
     hosoBtn.click(); await sleep(80);
     const bigTxt = (D.querySelector('#view .mem-status .big') || {}).textContent || '';
@@ -113,6 +120,15 @@ async function main() {
     const resp = (x, st = 200) => ({ ok: st < 400, status: st,
       headers: { get: (n) => (n === 'content-type' ? 'application/json' : '') },
       json: async () => x, text: async () => JSON.stringify(x) });
+    const vnFold = (x) => String(x || '').toLowerCase().normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd');
+    /* danh bạ 60 người — đủ để phân trang 25/trang ×3 và lọc 3 VIP */
+    const DIR60 = Array.from({ length: 60 }, (_, i) => {
+      const vip = i % 20 === 0;
+      return { uid: 'u-' + i, name: 'Người ' + String(i).padStart(2, '0'), email: 'n' + i + '@x.vn',
+        vip, until: vip ? Date.now() + 30 * 86400000 : 0, at: Date.now() - i };
+    });
+    const userRequests = [];
     let ORDERS = [
       { referenceCode: 'SSOTEST99', orderId: 'id-99', uid: 'sb-tho-cu', ownerUid: 'fb-tho', name: 'Thỏ Trắng', email: 'tho@x.vn', amount: 28000, durationDays: 90, status: 'pending', createdAt: Date.now() - 60000, settledAt: 0, manual: false },
       { referenceCode: 'SSOTEST88', orderId: 'id-88', uid: 'fb-meo', ownerUid: 'fb-meo', name: 'Mèo Bự', email: 'meo@x.vn', amount: 10000, durationDays: 30, status: 'paid', createdAt: Date.now() - 86400000, settledAt: Date.now() - 86000000, manual: true },
@@ -129,10 +145,21 @@ async function main() {
       if (p === '/api/admin/stats') return Promise.resolve(resp({ ok: true, items: {}, days: [] }));
       if (p === '/api/admin/log') return Promise.resolve(resp({ ok: true, items: [] }));
       if (p === '/api/admin/kv') return Promise.resolve(resp({ ok: true, writesToday: 1, readsToday: 1, keys: 1, bytes: 1, groups: [] }));
-      if (p === '/api/membership/admin/users') return Promise.resolve(resp({ ok: true, users: [
-        { uid: 'fb-tho', name: 'Thỏ Trắng', email: 'tho@x.vn', vip: false, until: 0 },
-        { uid: 'fb-meo', name: 'Mèo Bự', email: 'meo@x.vn', vip: true, until: Date.now() + 5 * 86400000 },
-      ], total: 2 }));
+      if (p === '/api/membership/admin/users') {
+        const qRaw = url.searchParams.get('q') || '', q = vnFold(qRaw);
+        const filter = url.searchParams.get('filter') || 'all';
+        const sort = url.searchParams.get('sort') || 'recent';
+        const offset = Number(url.searchParams.get('offset') || 0);
+        const limit = Math.min(50, Number(url.searchParams.get('limit') || 12));
+        let users = DIR60.filter((u) => !q || vnFold(u.name + ' ' + u.email + ' ' + u.uid).indexOf(q) >= 0);
+        if (filter === 'vip') users = users.filter((u) => u.vip);
+        else if (filter === 'expiring') users = users.filter((u) => u.vip);
+        if (sort === 'name') users = users.slice().sort((a, b) => vnFold(a.name).localeCompare(vnFold(b.name), 'vi'));
+        else users = users.slice().sort((a, b) => b.at - a.at);
+        const total = users.length, page = users.slice(offset, offset + limit);
+        userRequests.push({ q: qRaw, filter, sort, offset, limit });
+        return Promise.resolve(resp({ ok: true, users: page, total, offset, limit, hasMore: offset + page.length < total }));
+      }
       if (p === '/api/membership/admin/orders') return Promise.resolve(resp({ ok: true, orders: ORDERS }));
       if (p === '/api/membership/admin/stats') return Promise.resolve(resp(STATS));
       if (p === '/api/membership/admin/settle') {
@@ -172,6 +199,58 @@ async function main() {
     w.render();
     const rowTxt = (D.getElementById('view').textContent || '');
     ok(rowTxt.indexOf('Đã thanh toán') >= 0, 'ONLINE: bảng hiện "Đã thanh toán" sau duyệt');
+
+    /* ===== 28/12/2026 · DUYỆT HẾT DANH BẠ (phân trang + lọc + xếp + tìm + copy) ===== */
+    ok(S.memTotal === 60, 'ONLINE: total=60 từ Worker, đang là ' + S.memTotal);
+    ok((S.members || []).length === 25, 'ONLINE: trang 1 vẽ 25 người, đang là ' + (S.members || []).length);
+    ok(userRequests.some((r) => r.offset === 0 && r.limit === 25), 'ONLINE: lần nạp đầu hỏi limit=25&offset=0');
+    const page2 = D.querySelector('#view [data-act="mem-page"][data-page="2"]');
+    ok(!!page2, 'ONLINE: tổng 60 > 25 thì phải có phân trang (nút Trang 2)');
+    page2.click(); await sleep(600);
+    ok(S.memOffset === 25 && (S.members || []).length === 25, 'ONLINE: trang 2 nạp offset=25, đang offset=' + S.memOffset);
+    ok(userRequests.some((r) => r.offset === 25 && r.limit === 25), 'ONLINE: Worker nhận offset=25 limit=25');
+    const page1btn = D.querySelector('#view [data-act="mem-page"][data-page="1"]');
+    ok(!!page1btn, 'ONLINE: trang 2 thì có nút về Trang 1');
+    /* lọc Đang VIP — 3 VIP trong danh bạ giả (u-0, u-20, u-40) */
+    const chipVip = [...D.querySelectorAll('#view [data-act="mem-filter"]')].find((b) => b.dataset.id === 'vip');
+    ok(!!chipVip, 'ONLINE: có chip lọc Đang VIP');
+    chipVip.click(); await sleep(600);
+    ok((S.members || []).length === 3 && (S.members || []).every((m) => m.vip),
+      'ONLINE: lọc Đang VIP còn đúng 3 VIP, đang ' + (S.members || []).length);
+    ok(userRequests.some((r) => r.filter === 'vip' && r.offset === 0), 'ONLINE: Worker nhận filter=vip&offset=0');
+    const chipAll = [...D.querySelectorAll('#view [data-act="mem-filter"]')].find((b) => b.dataset.id === 'all');
+    chipAll.click(); await sleep(600);
+    /* gõ vào ô tìm: debounce 220ms → tự lọc, đúng q gửi Worker */
+    const box = D.querySelector('#view [data-role="mem-q"]');
+    ok(!!box, 'ONLINE: có ô tìm danh bạ');
+    box.value = 'Người 4';
+    box.focus();
+    box.dispatchEvent(new w.Event('input', { bubbles: true }));
+    await sleep(800);
+    ok(userRequests.some((r) => r.q === 'Người 4' && r.offset === 0),
+      'ONLINE: gõ ô tìm phải tự lọc (q="Người 4"), đang: ' + JSON.stringify(userRequests.map((r) => r.q)));
+    /* xoá ô tìm cho danh bạ đầy lại (ô cũ đã bị render thay → truy vấn lại) */
+    const box2 = D.querySelector('#view [data-role="mem-q"]');
+    box2.value = '';
+    box2.dispatchEvent(new w.Event('input', { bubbles: true }));
+    await sleep(800);
+    const hoso = [...D.querySelectorAll('#view .list-item.mem[data-act="mem-pick"]')].find((b) => b.dataset.id === 'u-0');
+    ok(!!hoso, 'ONLINE: danh bạ trang 1 có nút Hồ sơ cho u-0');
+    hoso.click(); await sleep(500);
+    let copied = '';
+    Object.defineProperty(w.navigator, 'clipboard', {
+      value: { writeText: (t) => { copied = t; return Promise.resolve(); } }, configurable: true });
+    const copyBtn = D.querySelector('#view [data-act="mem-copy"]');
+    ok(!!copyBtn && copyBtn.dataset.id === 'u-0', 'ONLINE: hồ sơ gói có nút Copy UID đúng uid');
+    copyBtn.click(); await sleep(80);
+    ok(copied === 'u-0', 'ONLINE: Copy UID ghi đúng "u-0" vào clipboard, thấy "' + copied + '"');
+    /* sắp xếp tên A→Z */
+    const sel = D.querySelector('#view [data-role="mem-sort"]');
+    ok(!!sel, 'ONLINE: có ô sắp xếp danh bạ');
+    sel.value = 'name';
+    sel.dispatchEvent(new w.Event('change', { bubbles: true }));
+    await sleep(600);
+    ok(userRequests.some((r) => r.sort === 'name'), 'ONLINE: chọn "Tên A → Z" gửi sort=name Worker');
     ok(errs.length === 0, 'ONLINE: 0 lỗi JS — ' + errs.slice(0, 3).join(' | '));
   }
 

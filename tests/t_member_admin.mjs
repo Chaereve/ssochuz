@@ -269,8 +269,45 @@ const readerTok = await sessionTokenOf({ uid: 'fb-meo', email: 'meo@x.vn', name:
     'orders/stats/settle: người thường + vô danh phải 403, đang là ' + f1.status + '/' + f2.status + '/' + f3.status);
 }
 
+
+/* 10 · PHÂN TRANG + LỌC/TÌM cho bàn Hội viên (28/12/2026): ?offset=&limit=
+   (limit ≤ 50), ?filter=vip|expiring (7 ngày), ?sort=name|recent. Quản trị
+   nay duyệt hết danh bạ thay vì kẹt ở 12 người mới nhất. */
+{
+  const keyCall = async (method, p, body) => {
+    const headers = { origin: 'https://web.test', 'content-type': 'application/json', 'x-admin-key': env.ADMIN_KEY };
+    const req = new Request('https://cms.test' + p, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    const res = await worker.fetch(req, env, { waitUntil: () => {} });
+    const txt = await res.text();
+    let j = null; try { j = JSON.parse(txt); } catch (e) { j = null; }
+    return { status: res.status, body: j, text: txt };
+  };
+  /* ghim hạn: Mèo sắp hết (3 ngày), Thỏ còn xa (100 ngày) — Vịt & Gấu không gói */
+  await keyCall('POST', '/api/membership/admin/adjust', { uid: 'fb-meo', until: Date.now() + 3 * 86400000 });
+  await keyCall('POST', '/api/membership/admin/adjust', { uid: 'fb-tho', until: Date.now() + 100 * 86400000 });
+  /* danh bạ lúc này: meo, tho, vit (danh bạ) + gau (missing) = 4 người */
+  const p1 = await keyCall('GET', '/api/membership/admin/users?limit=3&offset=0');
+  ck(p1.status === 200 && ((p1.body && p1.body.users) || []).length === 3 && Number(p1.body.total) === 4 && p1.body.hasMore === true,
+    'offset=0 limit=3: 3 người đầu + total 4 + hasMore, đang là ' + p1.status + ' ' + p1.text.slice(0, 160));
+  const p2 = await keyCall('GET', '/api/membership/admin/users?limit=3&offset=3');
+  ck(((p2.body && p2.body.users) || []).length === 1 && p2.body.hasMore === false && Number(p2.body.offset) === 3,
+    'offset=3 limit=3: nốt 1 người + hasMore false, đang là ' + p2.text.slice(0, 160));
+  const vipAll = await keyCall('GET', '/api/membership/admin/users?filter=vip&limit=50');
+  ck(vipAll.status === 200 && ((vipAll.body && vipAll.body.users) || []).every((u) => u.vip === true) && (vipAll.body.users || []).length === 2,
+    'filter=vip: đúng 2 VIP (Mèo+Thỏ), đang là ' + vipAll.text.slice(0, 200));
+  const exp = await keyCall('GET', '/api/membership/admin/users?filter=expiring');
+  ck(exp.status === 200 && ((exp.body && exp.body.users) || []).length === 1 && exp.body.users[0].uid === 'fb-meo',
+    'filter=expiring: đúng Mèo (3 ngày), đang là ' + exp.text.slice(0, 200));
+  const byName = await keyCall('GET', '/api/membership/admin/users?sort=name&limit=50');
+  const names = ((byName.body && byName.body.users) || []).map((u) => u.name);
+  ck(names.length === 4 && names.join('|') === 'Gấu Nâu|Mèo Bự|Thỏ Trắng|Vịt Bầu',
+    'sort=name: A→Z theo tên không dấu, đang là ' + JSON.stringify(names));
+  const cap = await keyCall('GET', '/api/membership/admin/users?limit=999');
+  ck(Number(cap.body && cap.body.limit) === 50, 'limit bị cắt về trần 50, đang là ' + (cap.body && cap.body.limit));
+}
+
 if (errors.length) {
   console.error('t_member_admin: THẤT BẠI\n- ' + errors.join('\n- '));
   process.exit(1);
 }
-console.log('Danh bạ bạn đọc + cấp/chỉnh hạn/thu hồi Hội viên + bàn kiểm duyệt đơn: ' + 9 + ' nhóm hành vi đạt.');
+console.log('Danh bạ bạn đọc + cấp/chỉnh hạn/thu hồi Hội viên + bàn kiểm duyệt đơn + phân trang/lọc: 10 nhóm hành vi đạt.');

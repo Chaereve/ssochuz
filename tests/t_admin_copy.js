@@ -131,7 +131,12 @@ for (const f of files) {
    nút "Duyệt tay" 2 bước cho đơn treo khi webhook trượt. Toàn bộ là chữ nghiệp
    vụ thật (nhãn số liệu, trạng thái đơn, lời lên đạn); đã rút tooltip dài
    trước khi nới — phần tăng thực ~530 ký tự. */
-ok(tot <= 43800, 'ngân sách chữ admin: thấy ' + tot + ' ký tự, trần 43800 (…+Hội viên 23/12; +bàn kiểm duyệt đơn 26/12)');
+/* 28/12/2026: 43800 → 43900. DUYỆT ĐẦY ĐỦ DANH BẠ trong tab Hội viên: chip
+   lọc (Tất cả / Đang VIP / Sắp hết hạn · 7 ngày), ô sắp xếp (mới hoạt động /
+   tên A→Z), phân trang danh bạ, nút Copy UID ở hồ sơ gói, lời báo ô trống khi
+   bộ lọc không khớp. Phần tăng thực chỉ ~40 ký tự (đa số chữ mới ngắn dưới
+   ngưỡng 20); không rút được thêm mà không mất chữ nghiệp vụ. */
+ok(tot <= 43900, 'ngân sách chữ admin: thấy ' + tot + ' ký tự, trần 43900 (…+Hội viên 23/12; +bàn kiểm duyệt đơn 26/12; +duyệt đầy đủ danh bạ 28/12)');
 
 /* ---------- 4. bảng thay thế phải là JSON lành lặn ---------- */
 /* (các mục "from" áp TUẦN TỰ lên bản đang sinh, có mục trỏ vào chữ do mục trước
