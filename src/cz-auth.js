@@ -718,7 +718,7 @@
       bindAuthEvents(c);
       /* link email (?)token_hash=…) phải đổi TRƯỚC khi đọc session */
       return consumeMagicLink(c).catch(function (e) {
-        if (justLoggedIn()) { clearLoginPending(); toast(e && e.message ? fbLoginErrorVN(e) : 'Link đăng nhập không còn hiệu lực', 'err'); }
+        logLoginWarn(e); if (justLoggedIn()) { clearLoginPending(); toast(e && e.message ? fbLoginErrorVN(e) : 'Link đăng nhập không còn hiệu lực', 'err'); }
         return null;
       }).then(function () {
         if (urlErr && !user) { toast('Đăng nhập chưa xong: ' + urlErr, 'err'); cleanURL(); settle(); return null; }
@@ -911,7 +911,7 @@
         }
         pre.then(function () {
         c.getRedirectResult(c.auth).catch(function (e) {
-          if (e && e.code && e.code !== 'auth/no-auth-event') { clearFbRedirect(); toast('Đăng nhập chưa hoàn tất: ' + fbLoginErrorVN(e), 'err'); }
+          if (e && e.code && e.code !== 'auth/no-auth-event') { clearFbRedirect(); logLoginWarn(e); toast('Đăng nhập chưa hoàn tất: ' + fbLoginErrorVN(e), 'err'); }
           return null;
         }).then(function (redirectResult) {
           /* redirect THÀNH CÔNG mang user về: xoá cờ ngay (onAuthStateChanged
@@ -940,7 +940,7 @@
             }
             if (u) { fbSawUser = true; clearFbRedirect(); }
             firebaseExchange(u).then(function () { settle(); resolve(c); }).catch(function (e) {
-              w.console && w.console.warn && w.console.warn('Firebase auth exchange failed', e && e.message);
+              logLoginWarn(e);
               /* nêu LÝ DO THẬT từ Worker (thiếu SESSION_SECRET, sai project…)
                  thay vì câu chung chung — đúng tinh thần t_auth_flow mục B */
               if (u) toast(fbLoginErrorVN(e), 'err');
@@ -952,6 +952,26 @@
       });
       return fbAuthPromise;
     });
+  }
+  /* 29/12/2026 — bản soi lỗi ĐẦY ĐỦ ghi ra console cho chủ trang: code +
+     thông điệp gốc + customData (che đúng các khoá nhạy cảm: token, khoá,
+     mật khẩu…). Toast chỉ hiện câu tiếng Việt; dòng [login] này là thứ duy
+     nhất cho biết bệnh thật khi khách báo "đăng nhập trên web nào cũng lỗi"
+     (vd API key bị thu hẹp referrer, OAuth client của Firebase bị xoá/disabled,
+     domain chưa nằm trong Authorized domains, provider bị tắt, quota hết…).
+     KHÔNG bao giờ hiện cho người đọc. */
+  function logLoginWarn(e) {
+    try {
+      if (!w.console || !w.console.warn) return;
+      var detail = '';
+      try {
+        detail = JSON.stringify((e && e.customData) || {}, function (k, v) {
+          return /^(idToken|refreshToken|access_?token|stsTokenManager|password|secret|api_?key|client_?secret|credential|authorization)$/i.test(k) ? '<che>' : v;
+        }) || '';
+      } catch (e2) { detail = String((e && e.customData) || ''); }
+      if (detail.length > 800) detail = detail.slice(0, 800) + '…';
+      w.console.warn('[login]', (e && e.code) || '', (e && e.message) || e, detail);
+    } catch (e2) {}
   }
   /* 26/12/2026: "khách đăng nhập báo thất bại" mà toast chỉ in mã lỗi tiếng
      Anh của Firebase — không ai biết bệnh ở đâu. Dịch các mã hay gặp thành
@@ -1044,11 +1064,12 @@
             return;   /* giữ hộp thoại mở cho người dùng thử tiếp */
           }
           if (m._close) m._close();
+          logLoginWarn(e);
           finish(reject, new Error(fbLoginErrorVN(e)));
         });
       });
       bind('#czPbRedirect', function () {
-        fbGoRedirect(c).catch(function (e) { clearFbRedirect(); toast(fbLoginErrorVN(e), 'err'); });
+        fbGoRedirect(c).catch(function (e) { clearFbRedirect(); logLoginWarn(e); toast(fbLoginErrorVN(e), 'err'); });
       });
     });
   }
@@ -1113,7 +1134,7 @@
       var e = i ? String(i.value || '').trim() : '';
       if (!/^\S+@\S+\.\S+$/.test(e)) { toast('Email chưa đúng', 'err'); return; }
       loginEmail(e).then(function () { if (m._close) m._close(); })
-        .catch(function (er) { toast(er && er.message ? fbLoginErrorVN(er) : 'Không gửi được', 'err'); });
+        .catch(function (er) { logLoginWarn(er); toast(er && er.message ? fbLoginErrorVN(er) : 'Không gửi được', 'err'); });
     });
     return Promise.resolve(null);
   }
@@ -1135,7 +1156,7 @@
       /* 29/12/2026 — lỗi thô của SDK (vd “Firebase: Error (auth/internal-error).”)
          hiện nguyên văn trên toast là người đọc không làm gì được. Dịch qua
          fbLoginErrorVN; console giữ bản đầy đủ cho chủ trang soi. */
-      try { if (w.console && w.console.warn) w.console.warn('[login]', (e && e.code) || '', (e && e.message) || e); } catch (e2) {}
+      logLoginWarn(e);
       toast(fbLoginErrorVN(e), 'err');
       throw e;
     });
