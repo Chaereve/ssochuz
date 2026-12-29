@@ -941,6 +941,20 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
   function pushReady() {
     return !!(API && VAPID && 'Notification' in w && 'PushManager' in w && navigator.serviceWorker);
   }
+  /* Trạng thái đăng ký THẬT cho thông báo đẩy — không suy suy từ Notification.permission.
+     Bug cũ: permission ở lại 'granted' sau khi bấm tắt ⇒ footer vẫn hiện “Bật”, bấm lại
+     thì nhánh unsubscribe no-op ⇒ không bao giờ bật lại được từ chuông (toast thì báo
+     “Đã tắt”). null = chưa kiểm kể từ khi nạp trang; paintNotif tự kiểm và vẽ lại. */
+  var pushSubscribed = null;
+  function checkPushSub() {
+    if (!pushReady() || Notification.permission !== 'granted') { pushSubscribed = false; return Promise.resolve(false); }
+    return navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.getSubscription();
+    }).then(function (sub) { pushSubscribed = !!sub; }, function () { pushSubscribed = false; });
+  }
+  function pushEnabled() {
+    return pushReady() && Notification.permission === 'granted' && pushSubscribed !== false;
+  }
   function b64ToU8(s) {
     s = String(s || '').replace(/-/g, '+').replace(/_/g, '/');
     while (s.length % 4) s += '=';
@@ -956,7 +970,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     pushSyncTimer = setTimeout(function () {
       navigator.serviceWorker.ready.then(function (reg) {
           return reg.pushManager.getSubscription();
-        }).then(function (sub) { if (sub) return pushSend(sub, false); }).catch(function () {});
+        }).then(function (sub) { pushSubscribed = !!sub; if (sub) return pushSend(sub, false); }).catch(function () {});
     }, 200);
   }
   function pushSend(sub, remove) {
@@ -1009,19 +1023,20 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     return navigator.serviceWorker.ready.then(function (reg) {
       return reg.pushManager.getSubscription().then(function (sub) {
         /* đã đăng ký rồi → gửi lại sub lên server (ghi đè, không hỏi nữa) */
-        if (sub) return pushSend(sub, false).then(function () { return 'old'; });
+        if (sub) return pushSend(sub, false).then(function () { pushSubscribed = true; return 'old'; });
         if (Notification.permission === 'denied') return 'denied';
         var p = Notification.permission === 'granted' ? Promise.resolve('granted')
           : Notification.requestPermission();
         return p.then(function (perm) {
-          if (perm !== 'granted') return 'no';
+          if (perm !== 'granted') { pushSubscribed = false; return 'no'; }
           return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(VAPID) })
-            .then(function (s2) { return pushSend(s2, false).then(function () { return 'new'; }); });
+            .then(function (s2) { return pushSend(s2, false).then(function () { pushSubscribed = true; return 'new'; }); });
         });
       });
     }).catch(function () { return 'err'; });
   }
   function pushUnsubscribe() {
+    pushSubscribed = false;   /* tắt ngay cho UI; server nhận remove qua pushSend */
     if (!('PushManager' in w) || !navigator.serviceWorker) return Promise.resolve();
     return navigator.serviceWorker.ready.then(function (reg) {
       return reg.pushManager.getSubscription().then(function (sub) {
@@ -1313,8 +1328,10 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         '<span class="nnum">+' + it.c + '</span></a>' +
         '<button type="button" class="nskip" role="menuitem" data-skip="' + esc(n.slug) + '" data-title="' + esc(n.title) + '" aria-label="Đánh dấu đã xem riêng: ' + esc(n.title) + '" title="Đánh dấu đã xem riêng truyện này"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
     }).join('');
-    var pushOn = pushReady() && Notification.permission === 'granted';
-    var pushState = !pushReady() ? 'off' : Notification.permission === 'granted' ? 'on' : Notification.permission === 'denied' ? 'denied' : 'off';
+    if (pushSubscribed === null && pushReady() && Notification.permission === 'granted') checkPushSub().then(paintNotif);
+    var pushState = !pushReady() ? 'off'
+      : Notification.permission === 'granted' ? (pushSubscribed === false ? 'off' : 'on')
+      : Notification.permission === 'denied' ? 'denied' : 'off';
     var pushTxt = pushState === 'on' ? 'Bật' : pushState === 'denied' ? 'Đã chặn' : 'Tắt';
     var footer = pushReady() ? '<div class="nfoot" role="presentation"><button type="button" class="npush' + (pushState === 'denied' ? ' npush-denied' : '') + '" role="menuitem" aria-pressed="' + (pushState === 'on') + '">' +
       '<span class="st" aria-hidden="true"></span><span class="npush-label">Thông báo đẩy: <b>' + pushTxt + '</b></span>' +
@@ -1357,7 +1374,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     if (pushAction) pushAction.addEventListener('click', function () {
       if (Notification.permission === 'denied') { toast('Thông báo đang bị chặn — bật lại trong cài đặt trang của trình duyệt.', 'err'); return; }
       if (Notification.permission === 'granted') {
-        if (pushAction.getAttribute('aria-pressed') === 'true') pushUnsubscribe().then(function () { toast('Đã tắt thông báo đẩy', 'ok'); paintNotif(); });
+        if (pushEnabled()) pushUnsubscribe().then(function () { toast('Đã tắt thông báo đẩy', 'ok'); paintNotif(); });
         else pushSubscribe().then(function (r) { if (r === 'err') toast('Không bật được thông báo. Kiểm tra kết nối rồi thử lại.', 'err'); else { toast('Đã bật thông báo chương mới', 'ok'); paintNotif(); } });
         return;
       }
