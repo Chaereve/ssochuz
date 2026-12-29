@@ -87,9 +87,29 @@ function ok(cond, label) { checks++; if (!cond) fails.push(label); }
   /* ------------------------------------------------ BỐ CỤC & THANH TÓM TẮT */
   goHome();
   ok(!!D.querySelector('.hp-wrap'), 'bố cục mới: có .hp-wrap');
-  ok(D.querySelectorAll('.hp-cols .hp-main > .hp-block').length === 4,
-    'cột sửa có đúng 4 khối: Hero · Series · Lịch · Thông báo');
-  ok(!!D.querySelector('.hp-cols .hp-side .hp-pv'), 'cột phải có khung Xem trước');
+  ok(D.querySelectorAll('.hp-panel').length === 4,
+    'đúng 4 panel trong DOM: Hero · Series · Lịch · Thông báo');
+  ok(D.querySelectorAll('.hp-tab').length === 4,
+    '4 tab tương ứng 4 panel');
+  ok(D.querySelectorAll('.hp-panel:not([hidden])').length === 1,
+    'chỉ 1 panel hiện (Hero mặc định)');
+  ok(!!D.querySelector('#hpPreview .hp-pv'), 'overlay có khung Xem trước');
+  ok(D.getElementById('hpPreview').hidden === true, 'overlay ẩn mặc định (bấm Xem thử mới hiện)');
+  /* ---------------- TABS: bấm tab chuyển panel, đúng một panel hiện ---------------- */
+  const tabById = id => D.querySelector('.hp-tab[data-tab="' + id + '"]');
+  ok(tabById('hero').getAttribute('aria-selected') === 'true', 'tab Hero đang chọn mặc định');
+  tabById('series').click(); await wait(10);
+  ok(tabById('series').getAttribute('aria-selected') === 'true'
+    && tabById('hero').getAttribute('aria-selected') === 'false', 'bấm tab Chuyển thể → aria-selected đổi');
+  ok(D.getElementById('hpPanel-series').hidden === false
+    && D.getElementById('hpPanel-hero').hidden === true, 'bấm tab Chuyển thể → chỉ panel Series hiện');
+  tabById('lich').click(); await wait(10);
+  ok(D.getElementById('hpPanel-lich').hidden === false
+    && D.getElementById('hpPanel-series').hidden === true, 'bấm tab Lịch → panel Lịch hiện');
+  tabById('notice').click(); await wait(10);
+  ok(D.getElementById('hpPanel-notice').hidden === false
+    && D.getElementById('hpPanel-lich').hidden === true, 'bấm tab Thông báo → panel Thông báo hiện');
+  tabById('hero').click(); await wait(10);
   ok(!!D.getElementById('hpDirty') && D.getElementById('hpDirty').hidden === true,
     'vừa nạp: ● Chưa lưu đang ẩn');
   /* Vòng 17b: chưa có thay đổi thì KHÔNG hiện nút Hoàn tác (đỡ một nút chết
@@ -184,6 +204,17 @@ function ok(cond, label) { checks++; if (!cond) fails.push(label); }
     'nút đang chọn có aria-pressed=true');
   D.querySelector('[data-act="hp-preview"][data-v="desktop"]').click(); await wait(20);
   ok(!D.querySelector('.hp-pv.mob'), 'nút Máy tính mở lại khung rộng');
+
+  /* ------------------------------------------ XEM THỬ: OVERLAY TOÀN MH ----------------------------------------- */
+  D.querySelector('[data-act="hp-preview-open"]').click(); await wait(20);
+  ok(D.getElementById('hpPreview').hidden === false, 'bấm Xem thử → overlay hiện');
+  ok(D.body.classList.contains('hp-preview-open'), 'body khoá cuộn nền khi overlay mở');
+  ok(!!D.querySelector('#hpPreview [data-act="hp-preview"][data-v="mobile"]'),
+    'overlay có nút chuyển Máy tính/Điện thoại');
+  D.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await wait(20);
+  ok(D.getElementById('hpPreview').hidden === true, 'Esc đóng overlay');
+  ok(!D.body.classList.contains('hp-preview-open'), 'đóng overlay → trả cuộn nền');
 
   /* ------------------------------------------------------------- HOÀN TÁC */
   D.getElementById('hpReset').click(); await wait(40);

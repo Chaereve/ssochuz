@@ -30,17 +30,16 @@ const ADM = read('admin.html') + read('admin.js')
 const MOI = [
   'để xác nhận ghi KV', 'Bản backup gồm registry (thư viện, trang chủ, Series, lịch)',
   'Ghi đè metadata (tên, tác giả, bìa, tình trạng) toàn registry',
-  'bấm chip chọn thứ, khỏi gõ tay', 'Bỏ tick để gỡ bộ.',
-  'Link chỉ nhận “/…” nội bộ hoặc https://',
+  /* Vòng 20: owner chốt cắt HẾT dòng ghi chú hp-hint của trang chủ (giao diện tabs),
+     kể cả câu “Link chỉ nhận …” — không còn khoá câu nào ở đây nữa. */
   'Ghi số đang đệm ra KV.', 'Trang chủ ẩn khối “Chuyển thể Series” tới khi',
   'KV chưa có slide;', 'URL Worker nhớ trên máy;', 'Thiếu ở thẻ & trang truyện',
   'bấm tới khi dòng kết quả báo', 'Ba nút trên chuyển', 'Đổi từ khoá hoặc bộ lọc.',
   '. Link cũ sẽ hỏng; lưu sẽ hỏi xác nhận.', 'Dán URL ảnh bìa; tải ảnh lên sẽ ghi đè.',
   'Xoá <b>vĩnh viễn trên KV</b>, gồm cả câu trả lời bên dưới',
-  'hero hiện tối đa 12 slide', 'Đủ 8 slide — trần của hero.',
+  'hero hiện tối đa 12 slide',
   '— xem hết ở trang Chuyển thể Series.', '— chọn lại bộ cho chắc.',
   'Chưa chọn thứ — bấm ít nhất một chip.', 'Bộ này trùng ở ', 'trang chủ hiện lặp.',
-  'gom cùng ngày thành một nhóm, ghi rõ số bộ',
   'Công tắc BẬT nhưng chưa có nội dung — trang chủ không hiện banner.',
   'Banner đang tắt — trang chủ không hiện thông báo.',
   'Sạch — registry và book khớp nhau.',
@@ -142,7 +141,13 @@ for (const f of files) {
    trong web. Toàn bộ chữ nghiệp vụ thật (nhãn hàng, hint, lời xác nhận gộp).
    Phần tăng thực ~1.77k; không rút được thêm mà không mất hướng dẫn thao tác —
    đây là tab duy nhất admin thao tác TRỰC TIẾP lên danh mục dùng chung toàn bộ. */
-ok(tot <= 45700, 'ngân sách chữ admin: thấy ' + tot + ' ký tự, trần 45700 (…+duyệt đầy đủ danh bạ 28/12; +Tab Thể loại v2 29/12)');
+/* 29/12/2026 (vòng 21): 45700 → 46500. TAB THỂ LOẠI v3: dải tóm tắt dính
+   (danh mục/đang dùng/chưa phân loại/chữ lệch/chết + Chưa lưu + Hoàn tác), 3 tab,
+   card “Sức khoẻ danh mục” (4 ô thống kê + danh sách thể loại chết + bỏ hết),
+   tick hàng loạt “Dọn chữ lệch” + modal xác nhận gộp N nhóm 1 lượt ghi KV,
+   bảng “Đang dùng” thêm cột Trong DM + mở từng bộ ở Sửa bộ + strip thống kê
+   phủ thể loại. Toàn chữ nghiệp vụ; đã rút mọi câu trang trí trước khi nới. */
+ok(tot <= 46500, 'ngân sách chữ admin: thấy ' + tot + ' ký tự, trần 46500 (…+Tab Thể loại v3 29/12)');
 
 /* ---------- 4. bảng thay thế phải là JSON lành lặn ---------- */
 /* (các mục "from" áp TUẦN TỰ lên bản đang sinh, có mục trỏ vào chữ do mục trước

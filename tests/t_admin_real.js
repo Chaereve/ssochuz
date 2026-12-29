@@ -38,6 +38,12 @@ const registry = JSON.parse(R('data/registry.json'));
   const n = registry.lib.length;
   registry.lib[n - 1].genre = ['Ngôn tình', 'Học đường'];
   registry.lib[n - 2].genre = 'ngôn tình';
+  /* vòng 21: trồng thêm nhóm lệch “học đường” (thường hết, canonical vẫn là
+     “Học đường”) và một nhóm “Trinh Thám” (canonical “Trinh Thám”) — mỗi nhóm
+     để gộp hàng loạt và gộp lẻ trong 3d+ chạy thật. */
+  registry.lib[n - 3].genre = ['học đường'];
+  registry.lib[n - 4].genre = ['Trinh Thám'];
+  registry.lib[n - 5].genre = ['trinh thám'];
 })();
 const bookSeed = JSON.parse(R('data/book/bake-love-feelings.json'));
 const KV = {
@@ -556,8 +562,59 @@ function confirmStrong(phrase) {
       await tick(3);
       ok(doc.querySelectorAll('#gfRows tr').length >= 2, 'xoá lọc ⇒ bảng đủ hàng lại');
     }
-    const grp = [...doc.querySelectorAll('.gvar-group')].find(g => /ngôn tình/i.test(g.textContent));
-    ok(!!grp, 'card “Dọn chữ viết lệch” dựng nhóm thật (thấy ' + doc.querySelectorAll('.gvar-group').length + ' nhóm)');
+    /* ---- 3d+ · vòng 21 · TAB THỂ LOẠI v3: tab bar, gộp HÀNG LOẠT 1 lượt PUT ----
+       Tick sẵn 2/3 nhóm (ngôn tình · học đường) rồi bấm “Gộp 2 nhóm” — kỳ vọng:
+       MỘT lượt PUT registry duy nhất, cách viết lệch biến mất khỏi KV giả, nhóm
+       “Trinh Thám” còn nguyên cho khối gộp lẻ bên dưới. */
+    const tabs = [...doc.querySelectorAll('.hp-tabs [role="tab"]')];
+    ok(tabs.length === 3 && tabs.some(t => /Danh mục/.test(t.textContent)) && tabs.some(t => /Dọn chữ lệch/.test(t.textContent)) && tabs.some(t => /Đang dùng/.test(t.textContent)),
+      'tab Thể loại v3 có đúng 3 tab (thấy ' + tabs.map(t => t.textContent.trim()).join(' | ') + ')');
+    const tabVar = tabs.find(t => /Dọn chữ lệch/.test(t.textContent));
+    if (tabVar) { tabVar.click(); await tick(3); }
+    ok(doc.getElementById('genrePanel-var').hidden === false && doc.getElementById('genrePanel-cat').hidden === true && doc.getElementById('genrePanel-used').hidden === true,
+      'bấm tab “Dọn chữ lệch” ⇒ chỉ panel lệch hiện');
+    const allBox = doc.getElementById('gvarAll');
+    ok(!!allBox && doc.querySelectorAll('.gvar-sel-box').length === 3,
+      'tab Dọn chữ lệch có 3 nhóm lệch + ô “Chọn tất cả”');
+    if (allBox) { allBox.click(); await tick(2); }
+    ok([...doc.querySelectorAll('.gvar-sel-box')].every(b => b.checked),
+      'bấm Chọn tất cả ⇒ tick hết các nhóm');
+    if (allBox) { allBox.click(); await tick(2); }
+    ok([...doc.querySelectorAll('.gvar-sel-box')].every(b => !b.checked),
+      'bấm Chọn tất cả lần nữa ⇒ bỏ tick hết');
+    const tickBox = key => { const b = doc.querySelector('.gvar-sel-box[data-key="' + key + '"]'); if (b && !b.checked) b.click(); return !!b; };
+    ok(tickBox('ngon tinh') && tickBox('hoc duong'), 'tick hai nhóm ngôn tình + học đường');
+    await tick(2);
+    const bulkBtn = doc.getElementById('gvarBulkBtn');
+    ok(!!bulkBtn && !bulkBtn.disabled && /2/.test(bulkBtn.textContent),
+      'nút gộp mở khoá với số 2 (thấy “' + (bulkBtn && bulkBtn.textContent.trim()) + '”)');
+    const putsBeforeBulk = calls.filter(c => c.p === '/api/registry' && c.method === 'PUT').length;
+    if (bulkBtn) bulkBtn.click(); await tick(3);
+    const bulkModal = doc.querySelector('.modal');
+    ok(!!bulkModal && /hàng loạt/.test(bulkModal.textContent),
+      'bấm Gộp hàng loạt ⇒ modal xác nhận hiện ra (chưa đụng KV)');
+    const bulkConfirm = bulkModal && bulkModal.querySelector('[data-act="confirm-ok"]');
+    if (bulkConfirm) bulkConfirm.click(); await tick(14);
+    const putsAfterBulk = calls.filter(c => c.p === '/api/registry' && c.method === 'PUT').length;
+    ok(putsAfterBulk - putsBeforeBulk === 1,
+      'gộp hàng loạt = ĐÚNG 1 lượt PUT registry (thấy ' + (putsAfterBulk - putsBeforeBulk) + ')');
+    const bulkPut = calls.filter(c => c.p === '/api/registry' && c.method === 'PUT').pop();
+    const bulkFlat = bulkPut ? JSON.stringify(bulkPut.body) : '';
+    ok(!!bulkPut && !/"ngôn tình"/.test(bulkFlat) && !/"học đường"/.test(bulkFlat),
+      'sau gộp hàng loạt: PUT registry không còn cách viết lệch nào');
+    const spellWrong = (KV.registry.lib || []).filter(b => Array.isArray(b.genre)
+      && b.genre.some(g => ['ngôn tình', 'học đường'].indexOf(g) >= 0));
+    ok(spellWrong.length === 0, 'sau gộp hàng loạt: không bộ nào còn cách viết lệch trong KV giả');
+    ok(doc.querySelectorAll('.gvar-group').length === 1,
+      'sau gộp hàng loạt còn đúng 1 nhóm (trinh thám) — thấy ' + doc.querySelectorAll('.gvar-group').length);
+    const tabCat = doc.querySelector('.hp-tab[data-tab="cat"]');
+    if (tabCat) { tabCat.click(); await tick(3); }
+    ok(doc.getElementById('genrePanel-cat').hidden === false && doc.getElementById('genrePanel-var').hidden === true,
+      'bấm tab “Danh mục” ⇒ panel danh mục hiện lại');
+
+    /* ---- gộp LẺ từng nhóm vẫn chạy (giữ lưới an toàn cho trường hợp 1 nhóm) ---- */
+    const grp = [...doc.querySelectorAll('.gvar-group')].find(g => /trinh/i.test(g.textContent));
+    ok(!!grp, 'card “Dọn chữ viết lệch” vẫn dựng nhóm thật (thấy ' + doc.querySelectorAll('.gvar-group').length + ' nhóm)');
     const mergeBtn = grp && grp.querySelector('[data-act="genre-merge"]');
     if (mergeBtn) {
       mergeBtn.click(); await tick(3);
@@ -567,9 +624,9 @@ function confirmStrong(phrase) {
       if (confirmBtn) confirmBtn.click(); await tick(12);
       const put = calls.filter(c => c.p === '/api/registry' && c.method === 'PUT').pop();
       const flat = put ? JSON.stringify(put.body) : '';
-      ok(!!put && !/"ngôn tình"/.test(flat), 'sau gộp: PUT registry không còn “ngôn tình” thường');
-      const wrongCase = (KV.registry.lib || []).filter(b => Array.isArray(b.genre) && b.genre.indexOf('ngôn tình') >= 0);
-      ok(wrongCase.length === 0, 'sau gộp: không bộ nào còn “ngôn tình” thường trong KV giả');
+      ok(!!put && !/"trinh thám"/.test(flat), 'sau gộp lẻ: PUT registry không còn cách viết lệch “trinh thám”');
+      const wrongCase = (KV.registry.lib || []).filter(b => Array.isArray(b.genre) && b.genre.indexOf('trinh thám') >= 0);
+      ok(wrongCase.length === 0, 'sau gộp lẻ: không bộ nào còn cách viết lệch “trinh thám” trong KV giả');
     }
     nav('the-loai'); await tick(2);
     const renBtn = doc.querySelector('[data-act="genre-rename"][data-id="Học đường"]');

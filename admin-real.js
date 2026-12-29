@@ -320,6 +320,9 @@
     
     S.kvWrites = 0; S.kvReads = 0;
     S.couples = { nb: [''], eb: [''] };
+    
+    S.genreList = []; S.genreVariants = 0; S.genreVarSel = new Set();
+    delete S.models['gf-new'];
     var zeroRows = [['—', 0], ['—', 0], ['—', 0], ['—', 0], ['—', 0]];
     ['reads', 'likes', 'voters', 'today'].forEach(function (k) {
       replaceArr(M.SAMPLE_STATS[k], zeroRows.map(function (r) { return r.slice(); }));
@@ -1939,6 +1942,23 @@
       function () { applyGenreRewrite(k, to, 'Đã gộp thành “' + to + '”').catch(fail); },
       'Gộp', true);
   }
+  
+  function realGenreMergeBulk(items) {
+    if (!ensureOnline()) return;
+    items = (items || []).filter(function (x) { return x && x.key && x.to; });
+    if (!items.length) { say('Chưa chọn nhóm nào.', 'warn'); return; }
+    var next = clone(REG);
+    var touchedTotal = 0, names = [];
+    items.forEach(function (it) {
+      touchedTotal += rewriteGenreEverywhere(next, it.key, it.to);
+      names.push(it.to);
+    });
+    writeRegistry(next).then(function () {
+      say('Đã gộp ' + items.length + ' nhóm (' + names.slice(0, 6).join(', ') + (names.length > 6 ? '…' : '') + ') — ' + touchedTotal + ' bộ đã ghi lại.');
+    }).catch(fail);
+  }
+  window.__czGenreMergeBulk = realGenreMergeBulk;
+
   function realGenreRebuild() {
     
     var list = genreCatalogNames();
@@ -4634,21 +4654,6 @@
     return '<p class="sample-note">DỮ LIỆU THẬT · CLOUDFLARE KV · ' + esc(host) + '</p>';
   };
   var origCover = M.cover;
-  
-  function fitPreviewColumn() {
-    var side = D.querySelector('.hp-side'), card = D.querySelector('.hp-pv-card');
-    if (!side || !card) return;
-    side.style.position = '';
-    var h = card.getBoundingClientRect ? card.getBoundingClientRect().height : 0;
-    var limit = (window.innerHeight || 900) - 90;
-    if (h > limit) {
-      side.style.position = 'static';
-      card.setAttribute('data-own-scroll', '1');
-    } else {
-      card.removeAttribute('data-own-scroll');
-    }
-  }
-
   window.cover = function (b, cls) {
     var u = b && String(b.thumb || '').trim();
     if (u && /^https?:\/\//i.test(u))
@@ -4657,12 +4662,6 @@
         esc(String(b.t || '').slice(0, 3)) + '">';
     return origCover(b, cls);
   };
-  var resizeT = 0;
-  window.addEventListener('resize', function () {
-    clearTimeout(resizeT);
-    resizeT = setTimeout(function () { if (S.route === 'homepage-cms') { try { fitPreviewColumn(); } catch (e) {} } }, 120);
-  });
-
   var st = D.createElement('style');
   st.textContent = 'img.cover{object-fit:cover;display:block;padding:0}';
   D.head.appendChild(st);
@@ -4681,8 +4680,6 @@
     S.kvWrites = WRITES; S.kvReads = READS;
     origRender();
     LAST_RENDER_ROUTE = S.route;
-    
-    if (S.route === 'homepage-cms') { try { fitPreviewColumn(); } catch (e) {} }
     FORCE_EDITOR_SEED = false;
     try {
       var clock = D.getElementById('czClock');
