@@ -420,7 +420,7 @@ const NGUONG = 3;   /* phải khớp NGUONG trong cz-people.js */
   pO.doc.body.dispatchEvent(eOne);
   ok(pO.doc.activeElement !== pO.doc.querySelector('#ppQ'), 'trang một người (ô lọc ẩn) thì phím tắt không được nhảy vào ô đang ẩn');
 
-  /* ---- /couple/ dùng chung code: cùng cải thiện, nhãn đổi theo, ngưỡng nhóm tự tắt ---- */
+  /* ---- /couple/ dùng chung code: cùng cải thiện, nhãn đổi theo, ngưỡng nhóm lấy THEO DỮ LIỆU ---- */
   const c = page('couple/index.html', { url: 'https://ssochuz.pages.dev/couple/', fetch: dataFetch() });
   await wait(1200);
   const CW = c.win, CD = c.doc;
@@ -436,11 +436,35 @@ const NGUONG = 3;   /* phải khớp NGUONG trong cz-people.js */
   ok(ccards().length === CN.length, 'couple phải liệt kê đủ ' + CN.length + ' (thay ' + ccards().length + ')');
   ok(CD.querySelector('#ppSub').textContent === CN.length + ' couple · ' + soBoCoCouple + ' truyện',
     'dòng đếm couple phải theo số bộ CÓ couple (' + soBoCoCouple + '), không phải cả thư viện ' + CLIB.length + ' (thay: "' + CD.querySelector('#ppSub').textContent + '")');
-  ok(Math.max(...CN.map((k) => ccnt[k])) < NGUONG, 'dữ liệu couple phải dưới ngưỡng ' + NGUONG + ' bộ thì khẳng định "không tách nhóm" mới có nghĩa');
+  const cNNhieu = CN.filter((k) => ccnt[k] >= NGUONG);
+  const cNHet = CN.length - cNNhieu.length;
+  const cPhaiTach = cNNhieu.length > 0 && cNHet > 0;
   CD.querySelector('#ppSort button[data-v="most"]').dispatchEvent(new CW.MouseEvent('click', { bubbles: true }));
   await wait(80);
-  ok(CD.querySelectorAll('#ppGrid .plead').length === 0,
-    'couple không được tách nhóm (không ai tới ' + NGUONG + ' bộ) — ngưỡng phải lấy THEO DỮ LIỆU chứ không rẽ nhánh theo KIND');
+  const cleaves = () => [...CD.querySelectorAll('#ppGrid .plead')];
+  if (cPhaiTach) {
+    /* Dữ liệu couple đang chạm ngưỡng (vd “Lookmhee x Sonya” 3 bộ): đúng luật
+       “ngưỡng theo dữ liệu chứ không theo KIND” thì /couple/ phải tách 2 nhóm
+       như /tac-gia/. Bản cũ khoá cứng “couple không tách nhóm” nên đỏ oan khi
+       dữ liệu đổi — nay khẳng định theo dữ liệu, không theo trạng thái cũ. */
+    ok(cleaves().length === 2,
+      'couple đạt ngưỡng dữ liệu nên PHẢI tách 2 nhóm như tác giả (ngưỡng theo dữ liệu chứ không theo KIND) — thay: ' + cleaves().length + ' nhãn nhóm');
+    ok(/Từ 3 truyện trở lên/.test(cleaves()[0].textContent) && cleaves()[0].textContent.indexOf(String(cNNhieu.length)) >= 0,
+      'nhóm đầu couple phải là “Từ 3 truyện trở lên” kèm “' + cNNhieu.length + ' couple” (thay: "' + cleaves()[0].textContent.trim() + '")');
+    ok(/Dưới 3 truyện/.test(cleaves()[1].textContent) && cleaves()[1].textContent.indexOf(String(cNHet)) >= 0,
+      'nhóm sau couple phải là “Dưới 3 truyện” kèm “' + cNHet + ' couple” (thay: "' + cleaves()[1].textContent.trim() + '")');
+    let nhomC = 0; const loiNhomC = [];
+    [...CD.querySelector('#ppGrid').children].forEach((el) => {
+      if (el.classList.contains('plead')) { nhomC++; return; }
+      if (!el.classList.contains('pcard')) return;
+      if (nhomC === 1 && ccnt[cten(el)] < NGUONG) loiNhomC.push(cten(el) + ' (' + ccnt[cten(el)] + ' bộ) nằm nhóm đầu');
+      if (nhomC === 2 && ccnt[cten(el)] >= NGUONG) loiNhomC.push(cten(el) + ' (' + ccnt[cten(el)] + ' bộ) nằm nhóm sau');
+    });
+    ok(loiNhomC.length === 0, 'couple phân nhóm sai ngưỡng ' + NGUONG + ': ' + loiNhomC.slice(0, 5).join(', '));
+  } else {
+    ok(cleaves().length === 0,
+      'couple chưa chạm ngưỡng dữ liệu nên không được tách nhóm (ngưỡng theo dữ liệu chứ không rẽ nhánh theo KIND)');
+  }
   ok(cten(ccards()[0]) === cNhieuNhat, 'sort=most của couple phải đưa ' + cNhieuNhat + ' lên đầu (thay: ' + cten(ccards()[0]) + ')');
   ok(CW.location.search.indexOf('sort=most') >= 0, 'couple cũng phải ghi ?sort= lên URL (thay: "' + CW.location.search + '")');
   ok(ccards().every((x) => x.querySelectorAll('.pth img, .pth .pnoimg').length === 1),
@@ -467,7 +491,7 @@ const NGUONG = 3;   /* phải khớp NGUONG trong cz-people.js */
       '.empty wide (không style nội tuyến), nêu đúng chuỗi, ẩn hết thẻ và hết nhãn nhóm; ' +
       'phím tắt ⌘K/Ctrl K// không mở ô tìm kiếm site; ' +
       'đổi hash sang một người thì ẩn lại ô lọc + nhóm sắp xếp + hiện <h2> "Truyện" nhãn vùng lưới, xoá hash thì hiện lại; ' +
-      '/couple/ cùng cải thiện và không tách nhóm (36/36 đột biến bị bắt)',
+      '/couple/ cùng cải thiện, tách nhóm theo ngưỡng dữ liệu (36/36 đột biến bị bắt)',
   }, null, 1));
   process.exit(loi.n ? 1 : 0);
 })().catch((e) => { console.error('✗ lỗi chạy jsdom: ' + (e && e.stack)); process.exit(1); });
