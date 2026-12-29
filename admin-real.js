@@ -1851,6 +1851,37 @@
       say('Đã lưu ' + list.length + ' thể loại trong danh mục lên KV.');
     }).catch(fail);
   }
+  
+  function rewriteGenreEverywhere(next, fromKey, to) {
+    var touched = 0;
+    (next.lib || []).forEach(function (m) {
+      if (!m || !m.genre) return;
+      var arr = (Array.isArray(m.genre) ? m.genre.slice() : String(m.genre).split(/[,;]+/))
+        .map(function (x) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim(); })
+        .filter(Boolean);
+      var out = [];
+      arr.forEach(function (x) {
+        var y = genreKey(x) === fromKey ? to : x;
+        if (!out.some(function (z) { return genreKey(z) === genreKey(y); })) out.push(y);
+      });
+      if (out.join('\u0001') !== arr.join('\u0001')) touched++;
+      if (out.length) m.genre = out; else delete m.genre;
+    });
+    next.settings = Object.assign({}, next.settings || {});
+    var list = parseGenreList(val('gf-new')).map(function (x) { return genreKey(x) === fromKey ? to : x; });
+    if (!list.some(function (x) { return genreKey(x) === genreKey(to); })) list.push(to);
+    next.settings.genres = parseGenreList(list.join(', '));
+    if (!next.settings.genres.length) delete next.settings.genres;
+    S.models['gf-new'] = (next.settings.genres || []).join(', ');
+    return touched;
+  }
+  function applyGenreRewrite(fromKey, to, note) {
+    var next = clone(REG);
+    var touched = rewriteGenreEverywhere(next, fromKey, to);
+    return writeRegistry(next).then(function () {
+      say(note + ' — ' + touched + ' bộ đã được ghi lại theo “' + to + '”.');
+    });
+  }
   function realGenreSave() {
     var list = parseGenreList(val('gf-new'));
     
@@ -1875,35 +1906,33 @@
   function realGenreRename(el) {
     if (!ensureOnline()) return;
     var from = String(el.dataset.id || ''), k = genreKey(from);
-    var to = String(window.prompt('Đổi tên thể loại “' + from + '” thành:', from) || '').replace(/\s+/g, ' ').trim();
-    if (!to || to === from) return;
-    if (genreKey(to) === k) { say('Hai tên chỉ khác chữ hoa/thường — bấm Lưu danh mục là đủ.', 'info'); return; }
+    if (!from) return;
     var hit = (S.books || []).filter(function (b) {
       return splitGenres(b.genre).some(function (x) { return genreKey(x) === k; });
+    }).length;
+    M.openGenreRename(from, hit, function (to) {
+      to = String(to || '').replace(/\s+/g, ' ').trim();
+      if (!to || to === from) return;
+      if (genreKey(to) === k) { say('Hai tên chỉ khác chữ hoa/thường — sửa ở ô danh mục là đủ.', 'info'); return; }
+      applyGenreRewrite(k, to, 'Đã đổi “' + from + '” → “' + to + '”').catch(fail);
     });
-    M.openStrong('Đổi tên thể loại', 'Sẽ đổi “' + from + '” thành “' + to + '” ở ' + hit.length + ' bộ và trong danh mục.', 'ĐỔI TÊN', function () {
-      var next = clone(REG);
-      (next.lib || []).forEach(function (m) {
-        if (!m || !m.genre) return;
-        var arr = Array.isArray(m.genre) ? m.genre.slice() : String(m.genre).split(/[,;]+/).map(function (x) { return x.trim(); });
-        var out = [];
-        arr.forEach(function (x) {
-          x = String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
-          if (!x) return;
-          if (genreKey(x) === k) x = to;
-          if (!out.some(function (y) { return genreKey(y) === genreKey(x); })) out.push(x);
-        });
-        if (out.length) m.genre = out; else delete m.genre;
-      });
-      next.settings = Object.assign({}, next.settings || {});
-      var list = parseGenreList(val('gf-new')).map(function (x) { return genreKey(x) === k ? to : x; });
-      if (!list.some(function (x) { return genreKey(x) === genreKey(to); })) list.push(to);
-      next.settings.genres = parseGenreList(list.join(', '));
-      S.models['gf-new'] = next.settings.genres.join(', ');
-      writeRegistry(next).then(function () {
-        say('Đã đổi “' + from + '” → “' + to + '” ở ' + hit.length + ' bộ.');
-      }).catch(fail);
-    }, 'Đổi tên');
+  }
+  
+  function realGenreMerge(el) {
+    if (!ensureOnline()) return;
+    var grp = el.closest ? el.closest('.gvar-group') : null;
+    var checked = grp ? grp.querySelector('input[type=radio]:checked') : null;
+    var to = checked ? String(checked.dataset.to || '') : '';
+    var k = String(el.dataset.key || '');
+    if (!k) return;
+    if (!to) { say('Chọn tên đại diện cho nhóm này trước đã.', 'warn'); return; }
+    var hit = (S.books || []).filter(function (b) {
+      return splitGenres(b.genre).some(function (x) { return genreKey(x) === k; });
+    }).length;
+    M.openSimple('Gộp thể loại thành “' + to + '”',
+      'Mọi cách viết lệch của nhóm này trong thư viện (' + hit + ' bộ) và trong danh mục sẽ được ghi lại theo “' + to + '”. Không hoàn tác được.',
+      function () { applyGenreRewrite(k, to, 'Đã gộp thành “' + to + '”').catch(fail); },
+      'Gộp', true);
   }
   function realGenreRebuild() {
     
@@ -3943,6 +3972,7 @@
     'genre-save': realGenreSave,
     'genre-drop': realGenreDrop,
     'genre-rename': realGenreRename,
+    'genre-merge': realGenreMerge,
     'genre-rebuild': realGenreRebuild,
     'export': function (el) { realExport(el.dataset.type); },
     'refresh': function () {

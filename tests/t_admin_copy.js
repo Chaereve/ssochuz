@@ -136,7 +136,13 @@ for (const f of files) {
    tên A→Z), phân trang danh bạ, nút Copy UID ở hồ sơ gói, lời báo ô trống khi
    bộ lọc không khớp. Phần tăng thực chỉ ~40 ký tự (đa số chữ mới ngắn dưới
    ngưỡng 20); không rút được thêm mà không mất chữ nghiệp vụ. */
-ok(tot <= 43900, 'ngân sách chữ admin: thấy ' + tot + ' ký tự, trần 43900 (…+Hội viên 23/12; +bàn kiểm duyệt đơn 26/12; +duyệt đầy đủ danh bạ 28/12)');
+/* 29/12/2026: 43900 → 45700. TAB THỂ LOẠI v2: chip editor + ô “Thêm thể loại”,
+   gợi ý “Từ thư viện”, bảng “Đang dùng” thêm ô tìm + sắp xếp + Xoá lọc + Hiện thêm,
+   card “Dọn chữ viết lệch” (radio chọn tên đại diện + nút Gộp), modal Đổi tên
+   trong web. Toàn bộ chữ nghiệp vụ thật (nhãn hàng, hint, lời xác nhận gộp).
+   Phần tăng thực ~1.77k; không rút được thêm mà không mất hướng dẫn thao tác —
+   đây là tab duy nhất admin thao tác TRỰC TIẾP lên danh mục dùng chung toàn bộ. */
+ok(tot <= 45700, 'ngân sách chữ admin: thấy ' + tot + ' ký tự, trần 45700 (…+duyệt đầy đủ danh bạ 28/12; +Tab Thể loại v2 29/12)');
 
 /* ---------- 4. bảng thay thế phải là JSON lành lặn ---------- */
 /* (các mục "from" áp TUẦN TỰ lên bản đang sinh, có mục trỏ vào chữ do mục trước

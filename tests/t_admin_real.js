@@ -527,6 +527,69 @@ function confirmStrong(phrase) {
   ok(puts3.some(c => c.p === '/api/book/bo-qa-vong-10/chapter'), 'Lưu chương KHÔNG chọn lại ghi vào bộ MỚI');
   ok(!puts3.some(c => c.p === '/api/book/hometown-romance-special/chapter'), 'KHÔNG ghi nhầm bộ hometown (lib[0])');
 
+  /* ---- 3d · NÂNG CẤP 29/12/2026 · tab Thể loại v2 (chip, lọc, gộp chữ lệch) ----
+     Khoá: chip render từ danh mục; thêm/xoá chip cập nhật #gf-new; ô tìm bảng
+     lọc theo khoá không dấu; nhóm “Dọn chữ viết lệch” gộp thật (PUT registry,
+     ghi lại mọi bộ + danh mục); “Đổi tên” mở modal trong web (không prompt()). */
+  nav('the-loai');
+  {
+    const doc = w.document;
+    const chipTexts = [...doc.querySelectorAll('#gfChips .gchip')].map(c => c.textContent.trim());
+    ok(chipTexts.some(x => /Trinh thám QA/.test(x)) && chipTexts.some(x => /Đam mỹ QA/.test(x)),
+      'chip của tab Thể loại render từ danh mục đã lưu (thấy ' + JSON.stringify(chipTexts) + ')');
+    const rmBtn = doc.querySelector('[data-act="genre-chip-remove"][data-id="Đam mỹ QA"]');
+    ok(!!rmBtn, 'chip “Đam mỹ QA” có nút bỏ riêng');
+    if (rmBtn) rmBtn.click();
+    await tick(4);
+    ok(!/Đam mỹ QA/.test(S().models['gf-new'] || ''), 'xoá chip ⇒ ô thô #gf-new bỏ đúng “Đam mỹ QA” (thấy “' + (S().models['gf-new'] || '') + '”)');
+    ok(!!doc.getElementById('gf-add'), 'ô “Thêm thể loại…” có mặt');
+    const filter = doc.getElementById('gf-filter');
+    if (filter) {
+      filter.value = 'hoc';
+      filter.dispatchEvent(new w.Event('input', { bubbles: true }));
+      await tick(3);
+      const rows = [...doc.querySelectorAll('#gfRows tr')].map(tr => tr.textContent.replace(/\s+/g, ' ').trim());
+      ok(rows.length === 1 && /Học đường/.test(rows[0]), 'lọc “hoc” (không dấu) ⇒ chỉ còn hàng Học đường (thấy ' + JSON.stringify(rows) + ')');
+      const resetBtn = doc.getElementById('gfReset');
+      ok(!!resetBtn && !resetBtn.hidden, 'nút “Xoá lọc” hiện khi có lọc');
+      if (resetBtn) resetBtn.click();
+      await tick(3);
+      ok(doc.querySelectorAll('#gfRows tr').length >= 2, 'xoá lọc ⇒ bảng đủ hàng lại');
+    }
+    const grp = [...doc.querySelectorAll('.gvar-group')].find(g => /ngôn tình/i.test(g.textContent));
+    ok(!!grp, 'card “Dọn chữ viết lệch” dựng nhóm thật (thấy ' + doc.querySelectorAll('.gvar-group').length + ' nhóm)');
+    const mergeBtn = grp && grp.querySelector('[data-act="genre-merge"]');
+    if (mergeBtn) {
+      mergeBtn.click(); await tick(3);
+      const modal = doc.querySelector('.modal');
+      ok(!!modal && /Gộp/.test(modal.textContent), 'bấm Gộp ⇒ modal xác nhận hiện ra (chưa đụng KV)');
+      const confirmBtn = modal && modal.querySelector('[data-act="confirm-ok"]');
+      if (confirmBtn) confirmBtn.click(); await tick(12);
+      const put = calls.filter(c => c.p === '/api/registry' && c.method === 'PUT').pop();
+      const flat = put ? JSON.stringify(put.body) : '';
+      ok(!!put && !/"ngôn tình"/.test(flat), 'sau gộp: PUT registry không còn “ngôn tình” thường');
+      const wrongCase = (KV.registry.lib || []).filter(b => Array.isArray(b.genre) && b.genre.indexOf('ngôn tình') >= 0);
+      ok(wrongCase.length === 0, 'sau gộp: không bộ nào còn “ngôn tình” thường trong KV giả');
+    }
+    nav('the-loai'); await tick(2);
+    const renBtn = doc.querySelector('[data-act="genre-rename"][data-id="Học đường"]');
+    ok(!!renBtn, 'hàng Học đường có nút Đổi tên');
+    if (renBtn) {
+      renBtn.click(); await tick(3);
+      const input = doc.getElementById('genreRenameInput');
+      ok(!!input, 'bấm Đổi tên ⇒ modal trong web với ô nhập (không còn prompt trình duyệt)');
+      if (input) {
+        input.value = 'Hà Gian QA';
+        input.dispatchEvent(new w.Event('input', { bubbles: true }));
+        const okBtn = doc.querySelector('.modal [data-act="confirm-ok"]');
+        if (okBtn) okBtn.click(); await tick(12);
+        const put = calls.filter(c => c.p === '/api/registry' && c.method === 'PUT').pop();
+        const flat = put ? JSON.stringify(put.body) : '';
+        ok(!!put && flat.indexOf('Hà Gian QA') >= 0, 'đổi tên ⇒ PUT registry mang “Hà Gian QA”');
+      }
+    }
+  }
+
   /* ---- 4 · Sửa bộ / đổi slug ---- */
   nav('sua-bo');
   w.selectBook('bo-qa-vong-10'); w.render();

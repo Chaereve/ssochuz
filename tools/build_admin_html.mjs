@@ -47,7 +47,7 @@ window.CZ_MOCKUP = {
   state: state, render: render, toast: toast, esc: esc, cover: cover,
   navigate: navigate, getBook: getBook, initEditModels: initEditModels,
   clearErrors: clearErrors, setErr: setErr, focusFirst: focusFirst,
-  openStrong: openStrong, openSimple: openSimple,
+  openStrong: openStrong, openSimple: openSimple, openGenreRename: openGenreRename,
   sanitizeEditorHtml: sanitizeEditorHtml, download: download,
   SAMPLE_METRICS: SAMPLE_METRICS, SAMPLE_READS: SAMPLE_READS,
   SAMPLE_STATS: SAMPLE_STATS, SAMPLE_ISSUES: SAMPLE_ISSUES,

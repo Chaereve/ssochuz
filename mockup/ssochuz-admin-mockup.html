@@ -1053,6 +1053,37 @@ body.force-drawer .app.collapsed .nav-group+.nav-group{margin-top:0;padding-top:
   .reader-preview .rtext{font-size:17px}
 }
 
+
+/* ---------- Tab Thể loại: chip editor + dọn chữ lệch ---------- */
+.gchips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 4px}
+.gchip{display:inline-flex;align-items:center;gap:7px;padding:3px 6px 3px 11px;border:1px solid var(--bd2);border-radius:999px;background:var(--surf2);font:500 12px/1.5 var(--font);color:var(--fg)}
+.gchip small{font:600 10px/1 var(--mono);color:var(--mut);background:var(--surf);border-radius:99px;padding:2px 6px}
+.gchip button{border:0;background:transparent;color:var(--mut);cursor:pointer;border-radius:50%;width:17px;height:17px;display:inline-grid;place-items:center;padding:0}
+.gchip button:hover{background:var(--bad-bg);color:var(--bad)}
+.gchip-add{border-style:dashed;color:var(--acc);border-color:var(--acc-line);background:var(--acc-tint)}
+.gchip-add small{color:var(--acc)}
+.gadd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:2px}
+.gadd .inp{flex:1 1 220px}
+.gsuggest{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.gadd-label{font:600 10px/1 var(--mono);letter-spacing:.08em;color:var(--mut);text-transform:uppercase;margin-right:2px}
+.gtable-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.gtable-tools .inp[type=search]{flex:1 1 200px}
+.gtable-tools select.inp{flex:0 0 auto;min-width:160px}
+.gf-more{display:flex;justify-content:center;margin-top:10px}
+.gvar{display:grid;gap:10px}
+.gvar-group{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;background:var(--surf2)}
+.gvar-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.gvar-list{display:grid;gap:2px}
+.gvar-item{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:8px;cursor:pointer}
+.gvar-item:hover{background:var(--surf)}
+.gvar-item input[type=radio]{accent-color:var(--acc);margin:0}
+.gvar-item small{color:var(--mut);font:11px/1.4 var(--mono)}
+.gvar-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;border-top:1px solid var(--bd);padding-top:8px}
+.graw{margin-top:10px}
+.graw>summary{cursor:pointer;color:var(--mut);font-size:12px;user-select:none;list-style:none}
+.graw>summary::before{content:'▸ '}
+.graw[open]>summary::before{content:'▾ '}
+.graw[open]>summary{margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -1328,7 +1359,7 @@ const state = {
   /* Danh mục thể loại (07b): state.genreList = mảng tên do admin-real.js nạp từ
      registry.settings.genres + bổ sung mọi thể loại đang dùng; genreVariants =
      số cặp cách-viết khác nhau của cùng một thể loại (báo để dọn chính tả). */
-  genreList:[], genreVariants:0,
+  genreList:[], genreVariants:0, genreFilter:'', genreSort:'count', genreLimit:12,
   /* Hội viên (23/12/2026): danh bạ + hồ sơ gói đang mở. memMode = 'add' (cộng
      ngày) | 'fix' (đặt đúng mốc hạn) | 'revoke' (thu hồi 2 bước, memArm = mốc
      ms của cú bấm thứ nhất, quá 4s tự nguội). */
@@ -2026,33 +2057,156 @@ function adminGenreUsed(){
   });
   return out.sort(function(a,b){return (b.c-a.c)||a.name.localeCompare(b.name,'vi');});
 }
+/* ---------- Tab Thể loại (nâng cấp 29/12/2026): chip editor, lọc/tìm, dọn chữ lệch ---------- */
+function genreSplit(v){ return String(v==null?'':v).split(/[,;]+/).map(function(x){return x.replace(/\s+/g,' ').trim();}).filter(Boolean); }
+function genresListGet(){ return genreSplit(state.models['gf-new']||''); }
+function genresListSet(list){
+  var clean=[],seen={};
+  list.forEach(function(x){
+    x=String(x==null?'':x).replace(/\s+/g,' ').trim(); if(!x)return;
+    var k=adminGenreKey(x); if(seen[k])return; seen[k]=1; clean.push(x);
+  });
+  state.models['gf-new']=clean.join(', ');
+  genresChipsApply();
+}
+function doGenreAdd(el){
+  var inp=document.getElementById('gf-add');
+  var raw=(el && el.dataset && el.dataset.name) ? el.dataset.name : (inp ? inp.value : '');
+  var parts=genreSplit(raw);
+  if(!parts.length){ if(inp)inp.focus(); return; }
+  genresListSet(genresListGet().concat(parts));
+  if(inp){ inp.value=''; inp.focus(); }
+}
+function genresChipRemove(name){
+  var k=adminGenreKey(name);
+  genresListSet(genresListGet().filter(function(x){ return adminGenreKey(x)!==k; }));
+}
+function genresChipsHTML(){
+  var list=genresListGet();
+  if(!list.length) return '<p class="sm mut" style="margin:0">Danh mục đang trống — thêm thể loại đầu tiên ở ô bên dưới.</p>';
+  var used={}; adminGenreUsed().forEach(function(g){ used[g.k]=g.c; });
+  return list.map(function(n){
+    var c=used[adminGenreKey(n)]||0;
+    return '<span class="gchip"><span>'+esc(n)+'</span>'+(c?'<small>'+esc(String(c))+' bộ</small>':'')+
+      '<button type="button" data-act="genre-chip-remove" data-id="'+esc(n)+'" aria-label="Bỏ “'+esc(n)+'” khỏi danh mục" title="Bỏ khỏi danh mục">'+icon('x','s')+'</button></span>';
+  }).join('');
+}
+function genresSuggHTML(){
+  var have=genresListGet().map(adminGenreKey);
+  var add=adminGenreUsed().filter(function(g){ return have.indexOf(g.k)<0; }).slice(0,8);
+  if(!add.length) return '';
+  return '<span class="gadd-label">Từ thư viện</span>'+add.map(function(g){
+    return '<button type="button" class="gchip gchip-add" data-act="genre-add" data-name="'+esc(g.name)+'" title="Thêm vào danh mục"><span>+ '+esc(g.name)+'</span><small>'+esc(String(g.c))+'</small></button>';
+  }).join('');
+}
+function genresChipsApply(){
+  var c=document.getElementById('gfChips'); if(c) c.innerHTML=genresChipsHTML();
+  var s=document.getElementById('gfSugg'); if(s) s.innerHTML=genresSuggHTML();
+  var gi=document.getElementById('gf-new'); if(gi && gi.value!==(state.models['gf-new']||'')) gi.value=state.models['gf-new']||'';
+}
+/* mọi nhóm thể loại có >1 cách viết trong thư viện (cùng genreKey, khác chuỗi) */
+function adminGenreSpellings(){
+  var map={};
+  (state.books||[]).forEach(function(b){
+    adminGenreNames(b.genre).forEach(function(raw){
+      var x=raw.replace(/\s+/g,' ').trim(); if(!x)return;
+      var k=adminGenreKey(x);
+      var g=map[k]||(map[k]={k:k,total:0,variants:{},books:[]});
+      g.total++; g.variants[x]=(g.variants[x]||0)+1;
+      if(g.books.indexOf(b.t)<0) g.books.push(b.t);
+    });
+  });
+  var out=[];
+  Object.keys(map).forEach(function(k){
+    var g=map[k];
+    g.list=Object.keys(g.variants).sort(function(a,b){
+      return (g.variants[b]-g.variants[a])
+        || ((b.match(/[A-Z]/g)||[]).length-(a.match(/[A-Z]/g)||[]).length)
+        || a.localeCompare(b,'vi');
+    });
+    if(g.list.length>1) out.push(g);
+  });
+  out.sort(function(a,b){ return (b.list.length-a.list.length)||(b.total-a.total); });
+  return out;
+}
+function genresVariantsHTML(){
+  var groups=adminGenreSpellings();
+  if(!groups.length) return '<p class="sm mut" style="margin:0">Không có thể loại nào bị lệch chữ — mọi tên trong thư viện đang thống nhất.</p>';
+  var html=groups.slice(0,6).map(function(g,gi){
+    var items=g.list.map(function(v,vi){
+      var id='gm-'+gi+'-'+vi;
+      return '<label class="gvar-item" for="'+id+'"><input type="radio" id="'+id+'" name="gm-grp-'+gi+'" data-to="'+esc(v)+'"'+(vi===0?' checked':'')+'><span><b>'+esc(v)+'</b> <small>×'+g.variants[v]+'</small></span></label>';
+    }).join('');
+    return '<div class="gvar-group"><div class="gvar-head"><b>“'+esc(g.list[0])+'”</b><span class="tag">'+g.list.length+' cách viết</span><span class="sm mut">'+g.total+' lượt · '+g.books.length+' bộ</span></div>'+
+      '<div class="gvar-list">'+items+'</div>'+
+      '<div class="gvar-foot"><span class="xs dim">'+g.books.length+' bộ sẽ được ghi lại theo tên đã chọn</span>'+
+      '<button class="btn sm" data-act="genre-merge" data-key="'+esc(g.k)+'">'+icon('check','s')+'Gộp về tên đã chọn</button></div></div>';
+  }).join('');
+  if(groups.length>6) html+='<p class="sm mut" style="margin:8px 0 0">…và '+(groups.length-6)+' nhóm lệch khác — gộp nhóm trên trước.</p>';
+  return html;
+}
+function genresUsedFiltered(){
+  var used=adminGenreUsed();
+  var f=adminGenreKey(state.genreFilter||'');
+  var list=used.filter(function(g){ return !f || adminGenreKey(g.name).indexOf(f)>=0; });
+  if(state.genreSort==='name') list=list.slice().sort(function(a,b){ return a.name.localeCompare(b.name,'vi'); });
+  return list;
+}
+function genresUsedRowsHTML(){
+  var list=genresUsedFiltered();
+  var lim=Number(state.genreLimit||12), shown=list.slice(0,lim);
+  if(!list.length) return '<tr><td colspan="4" class="sm mut">'+(state.genreFilter?'Không có thể loại nào khớp “'+esc(state.genreFilter)+'”.':'Chưa bộ nào có thể loại.')+'</td></tr>';
+  return shown.map(function(g){
+    return '<tr><td><b>'+esc(g.name)+'</b></td>'+
+      '<td style="text-align:right" class="sm"><span class="tag">'+esc(String(g.c))+'</span></td>'+
+      '<td class="sm mut">'+esc(g.books.slice(0,3).join(', '))+(g.books.length>3?' …':'')+'</td>'+
+      '<td style="text-align:right" class="row"><button class="btn sm ghost" data-act="genre-rename" data-id="'+esc(g.name)+'">Đổi tên</button>'+
+      '<button class="btn sm ghost" data-act="genre-drop" data-id="'+esc(g.name)+'">Bỏ</button></td></tr>';
+  }).join('');
+}
+function genresApply(){
+  var list=genresUsedFiltered(), lim=Number(state.genreLimit||12);
+  var tb=document.getElementById('gfRows'); if(tb) tb.innerHTML=genresUsedRowsHTML();
+  var used=adminGenreUsed();
+  var c=document.getElementById('gfCount'); if(c) c.textContent=(state.genreFilter?(list.length+'/'):'')+used.length+' thể loại';
+  var more=document.getElementById('gfMore');
+  if(more){ more.hidden=list.length<=lim; more.textContent='Hiện thêm '+Math.min(12,list.length-lim)+' thể loại (còn '+(list.length-lim)+')'; }
+  var reset=document.getElementById('gfReset'); if(reset) reset.hidden=!state.genreFilter;
+}
 function genresAdminHTML(){
   var used=adminGenreUsed();
-  var list=Array.isArray(state.genreList)?state.genreList:[];
+  var list=genresListGet();
+  var usedList=genresUsedFiltered();
   var usedTotal=state.books.filter(function(b){return adminGenreNames(b.genre).some(function(x){return x.trim();});}).length;
   var unassigned=state.books.length-usedTotal;
   var missing=state.books.filter(function(b){return !adminGenreNames(b.genre).some(function(x){return x.trim();});});
   var stats='<div class="card"><div class="card-hd"><h3>Danh mục thể loại</h3><span class="right">'+esc(String(used.length))+' thể loại · '+esc(String(usedTotal))+'/'+esc(String(state.books.length))+' bộ có thể loại</span></div><div class="card-bd stack">'+
-    '<p class="sm mut" style="margin:0">Thể loại là <b>chữ tự do</b>: ô này và ô Thể loại của từng bộ đều nhận tên MỚI, không giới hạn ở danh sách gợi ý.</p>'+
+    '<p class="sm mut" style="margin:0">Danh mục là <b>chữ tự do</b>: bấm chip để bỏ, gõ tên mới rồi bấm Thêm (Enter cũng được). Thể loại đang dùng nhưng chưa có trong danh mục được gợi ý ngay bên dưới.</p>'+
     '<div class="row wrap"><span class="tag"><b>Chữ lệch</b> '+esc(String(state.genreVariants||0))+'</span>'+
     '<span class="tag"><b>Bộ chưa phân loại</b> '+esc(String(unassigned))+'</span>'+
     '<span class="grow"></span><button class="btn sm" data-act="genre-save">'+icon('check','s')+'Lưu danh mục lên KV</button></div>'+
-    field('Thể loại trong danh mục','gf-new',list.join(', '),{ph:'Ngôn tình, Trinh thám…',hint:'Phẩy ngăn cách. Tên chưa bộ nào dùng vẫn được giữ.'})+
+    '<div class="gchips" id="gfChips">'+genresChipsHTML()+'</div>'+
+    '<div class="gadd"><input class="inp" id="gf-add" type="text" placeholder="Thêm thể loại… (vd Trinh thám, Đam mỹ)" aria-label="Thêm thể loại vào danh mục" autocomplete="off" spellcheck="false"><button class="btn pri sm" data-act="genre-add">'+icon('plus','s')+'Thêm</button></div>'+
+    '<div class="gsuggest" id="gfSugg">'+genresSuggHTML()+'</div>'+
+    '<details class="graw"><summary>Sửa trực tiếp bằng chữ (phẩy ngăn cách)</summary>'+
+      field('Thể loại trong danh mục','gf-new',list.join(', '),{ph:'Ngôn tình, Trinh thám…',hint:'Phẩy ngăn cách. Tên chưa bộ nào dùng vẫn được giữ. Lưu sẽ chuẩn hoá trùng lặp.'})+
+    '</details>'+
     '</div></div>';
-  var rows=used.length?used.map(function(g){
-    return '<tr><td><b>'+esc(g.name)+'</b></td>'+
-      '<td style="text-align:right" class="sm">'+esc(String(g.c))+'</td>'+
-      '<td class="sm mut">'+esc(g.books.slice(0,3).join(', '))+(g.books.length>3?' …':'')+'</td>'+
-      '<td style="text-align:right" class="row"><button class="btn sm ghost" data-act="genre-rename" data-id="'+esc(g.name)+'">Đổi tên</button>'+
-      '<button class="btn sm ghost" data-act="genre-drop" data-id="'+esc(g.name)+'">Bỏ</button></td></tr>';
-  }).join(''):'<tr><td colspan="4" class="sm mut">Chưa bộ nào có thể loại.</td></tr>';
-  var table='<div class="card mt"><div class="card-hd"><h3>Đang dùng trong thư viện</h3><span class="right">đếm từ KV</span></div><div class="card-bd">'+
-    '<div class="table-wrap" style="border-radius:8px"><table><thead><tr><th>Thể loại</th><th style="text-align:right">Bộ</th><th>Tên bộ</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  var variants='<div class="card mt"><div class="card-hd"><h3>Dọn chữ viết lệch</h3><span class="right">gộp hoa/thường · dấu/không dấu</span></div><div class="card-bd">'+
+    '<p class="sm mut" style="margin:0 0 10px">Cùng một thể loại nhưng thư viện đang viết nhiều kiểu. Chọn tên đại diện rồi bấm <b>Gộp</b> — mọi bộ đang dùng và danh mục sẽ được ghi lại theo tên đó.</p>'+
+    genresVariantsHTML()+
     '</div></div>';
-  /* bộ chưa phân loại: một dòng + lối sang Thư viện, không liệt kê từng bộ
-     (bảng dài làm tab nặng thêm gần 1 kB gzip mà thông tin đã có ở Thư viện) */
+  var table='<div class="card mt"><div class="card-hd"><h3>Đang dùng trong thư viện</h3><span class="right" id="gfCount">'+esc(String(used.length))+' thể loại</span></div><div class="card-bd">'+
+    '<div class="gtable-tools">'+
+      '<input class="inp" id="gf-filter" type="search" data-role="genre-filter" value="'+esc(state.genreFilter||'')+'" placeholder="Tìm thể loại… (gõ không dấu vẫn khớp)" aria-label="Lọc thể loại">'+
+      '<select class="inp" id="gf-sort" data-role="genre-sort" aria-label="Sắp xếp thể loại"><option value="count"'+(state.genreSort!=='name'?' selected':'')+'>Nhiều bộ trước</option><option value="name"'+(state.genreSort==='name'?' selected':'')+'>Tên A → Z</option></select>'+
+      '<button class="btn sm ghost" id="gfReset" data-act="genre-filter-clear"'+(state.genreFilter?'':' hidden')+'>Xoá lọc</button>'+
+    '</div>'+
+    '<div class="table-wrap" style="border-radius:8px"><table><thead><tr><th>Thể loại</th><th style="text-align:right">Bộ</th><th>Tên bộ</th><th></th></tr></thead><tbody id="gfRows">'+genresUsedRowsHTML()+'</tbody></table></div>'+
+    '<div class="gf-more"><button class="btn sm ghost" id="gfMore" data-act="genre-more"'+(usedList.length>Number(state.genreLimit||12)?'':' hidden')+'>Hiện thêm</button></div>'+
+    '</div></div>';
   var miss=missing.length?'<p class="sm mut mt" style="margin:12px 0 0"> '+esc(String(missing.length))+' bộ chưa có thể loại — không lên <b>/the-loai/</b>. <a href="#/thu-vien" data-act="go" data-id="thu-vien">Mở Thư viện</a></p>':'';
-  return stats+table+miss;
+  return stats+variants+table+miss;
 }
 
 /* ---------- 8 · Phiếu bầu ---------- */
@@ -3403,6 +3557,14 @@ function renderModal(){
       '<span class="hint">Cụm cần gõ: <span class="confirm-phrase">'+esc(c.phrase)+'</span></span></div>'+
       '<p class="xs dim">Mọi thao tác chỉ mô phỏng.</p></div>'+
       '<div class="modal-ft"><button class="btn" data-act="close-modal">Huỷ</button><button class="btn danger pri" id="confirmOk" data-act="confirm-ok"'+(ok?'':' disabled')+'>'+esc(c.confirmLabel||'Xác nhận')+'</button></div></div>';
+  }else if(c.kind==='genre-rename'){
+    inner='<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">'+
+      '<div class="modal-hd">'+icon('edit','s')+'<h3 id="modalTitle">'+esc(c.title)+'</h3><button class="btn icon ghost sm" data-act="close-modal" aria-label="Đóng">'+icon('x','s')+'</button></div>'+
+      '<div class="modal-bd"><p class="sm mut">Đổi <b>“'+esc(c.from)+'”</b> ở <b>'+esc(String(c.affected))+'</b> bộ đang dùng và trong danh mục.</p>'+
+      '<div class="field"><label for="genreRenameInput">Tên mới</label>'+
+      '<input class="inp" id="genreRenameInput" data-role="genre-rename-input" autocomplete="off" spellcheck="false" value="'+esc(c.from)+'">'+
+      '<span class="hint">Enter để xác nhận · Esc để huỷ</span></div></div>'+
+      '<div class="modal-ft"><button class="btn" data-act="close-modal">Huỷ</button><button class="btn pri" data-act="confirm-ok">Đổi tên</button></div></div>';
   }else{
     inner='<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">'+
       '<div class="modal-hd">'+icon('info','s')+'<h3 id="modalTitle">'+esc(c.title)+'</h3></div>'+
@@ -3413,8 +3575,8 @@ function renderModal(){
   hydrateIcons(root);
   if(state.modalJustOpened){
     state.modalJustOpened=false;
-    var f=root.querySelector('#confirmPhrase')||root.querySelector('[data-act="confirm-ok"]')||root.querySelector('[data-act="close-modal"]');
-    if(f) f.focus();
+    var f=root.querySelector('#genreRenameInput')||root.querySelector('#confirmPhrase')||root.querySelector('[data-act="confirm-ok"]')||root.querySelector('[data-act="close-modal"]');
+    if(f){ f.focus(); if(f.id==='genreRenameInput'&&f.select){ try{f.select();}catch(e){} } }
   }
 }
 function openModal(cfg){
@@ -3428,6 +3590,9 @@ function openStrong(title,desc,phrase,onConfirm,label){
 function openSimple(title,desc,onConfirm,label,danger){
   openModal({kind:'simple',title:title,desc:desc,onConfirm:onConfirm,confirmLabel:label||'Tiếp tục',danger:!!danger});
 }
+function openGenreRename(from,affected,onConfirm){
+  openModal({kind:'genre-rename',title:'Đổi tên thể loại',from:String(from||''),affected:Number(affected)||0,onConfirm:onConfirm});
+}
 function closeModal(){
   var f=state.lastFocus;
   state.modal=null;state.confirmValue='';
@@ -3436,6 +3601,17 @@ function closeModal(){
 }
 function applyConfirm(){
   var c=state.modal;if(!c)return;
+  if(c.kind==='genre-rename'){
+    var rin=document.getElementById('genreRenameInput');
+    var to=String(rin?rin.value:'').replace(/\s+/g,' ').trim();
+    if(!to){toast('Tên mới không được để trống.','bad');if(rin)rin.focus();return;}
+    var fromT=String(c.from||'').trim();
+    if(to===fromT){closeModal();return;}
+    var rfn=c.onConfirm;
+    closeModal();
+    if(rfn)rfn(to);
+    return;
+  }
   if(c.kind==='strong'){
     if((state.confirmValue||'').trim()!==c.phrase){
       toast('Cụm xác nhận chưa đúng. Gõ chính xác cụm hiển thị.','bad');
@@ -3823,6 +3999,10 @@ document.addEventListener('click',function(e){
     }
     /* Cùng lỗi: nút “Bỏ lọc” của tab Báo lỗi chỉ có case trong listener input. */
     case 'clear-rep-book':state.repBook='';render();break;
+    case 'genre-add':doGenreAdd(el);break;
+    case 'genre-chip-remove':genresChipRemove(el.dataset.id);break;
+    case 'genre-filter-clear':state.genreFilter='';state.genreLimit=12;genresApply();var gf=document.getElementById('gf-filter');if(gf)gf.focus();break;
+    case 'genre-more':state.genreLimit=Number(state.genreLimit||12)+12;genresApply();break;
     case 'docs':openDocs();break;
     case 'close-modal':closeModal();break;
     case 'confirm-ok':applyConfirm();break;
@@ -4099,6 +4279,7 @@ document.addEventListener('change',function(e){
        thật có bắn 'input' cho select nên vẫn chạy, nhưng mọi bài kiểm và môi
        trường không bắn 'input' thì ô lọc im lặng. Đặt ở 'change' cho đúng chuẩn. */
     case 'issue-filter':state.issueLv=el.value;render();break;
+    case 'genre-sort':state.genreSort=el.value;genresApply();break;
     case 'rep-book':state.repBook=el.value;render();break;
     case 'vote-book':state.voteBook=el.value;state.votePage=1;state.voteSel.clear();render();break;
     /* Hội viên: Enter/rời ô tìm = tìm luôn; ô số ngày tự do và ô ngày nhớ vào state
@@ -4303,6 +4484,7 @@ document.addEventListener('input',function(e){
     case 'sched-ch':state.schedule[Number(el.dataset.idx)].c=el.value;hpSyncLive();break;
     case 'hp-slide-q':hpSlideFilter(el.value);break;
     case 'issue-q':state.issueQ=el.value;render();break;
+    case 'genre-filter':state.genreFilter=el.value;state.genreLimit=12;genresApply();break;
   }
 });
 
@@ -4314,6 +4496,8 @@ document.addEventListener('keydown',function(e){
     var er=document.querySelectorAll('[data-role="couple-row"][data-form="'+cf4+'"]');
     if(er.length)er[er.length-1].focus();return;
   }
+  if(e.key==='Enter'&&e.target&&e.target.id==='gf-add'){e.preventDefault();doGenreAdd(null);return;}
+  if(e.key==='Enter'&&e.target&&e.target.dataset&&e.target.dataset.role==='genre-rename-input'){e.preventDefault();applyConfirm();return;}
   if((e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==='k'){
     e.preventDefault();
     if(state.modal)return;
