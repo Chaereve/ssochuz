@@ -849,7 +849,6 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
   .app.drawer .scrim{opacity:1;visibility:visible;pointer-events:auto}
   .burger{display:inline-flex}
   .tool.drawer-close{display:inline-flex;margin-left:auto}
-  .brand .collapse-btn{display:none}
   .sidebar.drag{transition:none}
   .crumb{display:none}
   .gate{grid-template-columns:minmax(0,1fr)}
@@ -980,20 +979,15 @@ body.sim360 .gate-brand{display:none}
   .status i,.sk,.chart,.meter-bar{forced-color-adjust:auto}
 }
 
-/* ---------- Drawer ≤820px & force-drawer: mở lại bố cục đầy đủ ---------- */
+/* ---------- Thu gọn ở ≤820px: rail 60px CHỈ ICON hoạt động như desktop ----------
+   Thu gọn = thứ người dùng bấm để giành lại chiều ngang cho nội dung; ở khổ nhỏ
+   nó càng có ý nghĩa. Nhãn/chấm/logo/chân panel ẩn theo các luật .app.collapsed
+   toàn cục; chỉ cần trả layout về cột rail + gỡ kiểu off-canvas của ngăn kéo. */
 @media (max-width:820px){
-  .app.collapsed{--side:270px}
-  .app.collapsed .brand{justify-content:flex-start;padding:0 8px 0 14px}
-  .app.collapsed .brand .logo{display:inline-flex}
-  .app.collapsed .brand .logo i{display:initial}
-  .app.collapsed .brand .dot{display:block}
-  .app.collapsed .brand .collapse-btn{margin-left:auto}
-  .app.collapsed .nav-group>.lb,.app.collapsed .nav-item>.tx,.app.collapsed .nav-item>.ct{display:initial}
-  .app.collapsed .side-foot{display:grid}
-  .app.collapsed .side-scroll{padding:6px 12px 12px;scrollbar-width:thin}
-  .app.collapsed .side-scroll::-webkit-scrollbar{width:7px;height:7px;display:block}
-  .app.collapsed .nav-item{justify-content:flex-start;padding:0 8px;min-height:44px}
-  .app.collapsed .nav-group+.nav-group{margin-top:0;padding-top:0;border-top:0}
+  .app.collapsed{grid-template-columns:var(--side-col) minmax(0,1fr)}
+  .app.collapsed .frame{grid-column:2;min-width:0}
+  .app.collapsed .sidebar{position:sticky;left:auto;top:0;transform:none;z-index:45;width:var(--side-col);max-width:none;height:100dvh;box-shadow:none;padding-bottom:0}
+  .app.collapsed .burger,.app.collapsed .tool.drawer-close{display:none}
 }
 body.force-drawer .app.collapsed{--side:270px}
 body.force-drawer .app.collapsed .brand{justify-content:flex-start;padding:0 8px 0 14px}
@@ -3992,7 +3986,7 @@ document.addEventListener('click',function(e){
   if(a==='close-drawer'&&e.target.closest('.sidebar'))return;
   switch(a){
     case 'go':navigate(id);break;
-    case 'toggle-collapse':state.collapsed=!state.collapsed;render();break;
+    case 'toggle-collapse':state.collapsed=!state.collapsed;state.drawer=false;render();break;
     case 'toggle-drawer':state.drawer=!state.drawer;render();focusDrawerEntry();break;
     case 'open-palette':openPalette();break;
     case 'close-drawer':state.drawer=false;state.forceDrawer=false;render();focusBurger();break;

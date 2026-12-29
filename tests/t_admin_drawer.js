@@ -60,6 +60,16 @@ ok(/class="tool icon drawer-close" data-act="close-drawer"/.test(html),
   'ngăn kéo phải có nút đóng X (close-drawer) trong dải brand khi ở khổ mobile');
 ok(/body\.drawer-open\{overflow:hidden\}/.test(css),
   'body.drawer-open phải khoá cuộn nền khi ngăn kéo mở');
+const m820all = css.match(/@media \(max-width:820px\)\{[\s\S]*?\n\}/g) || [];
+const m820col = m820all.find(b => b.includes('.app.collapsed')) || '';
+ok(/\.app\.collapsed\{grid-template-columns:var\(--side-col\) minmax\(0,1fr\)\}/.test(m820col),
+  '≤820px: thu gọn phải trả layout về cột rail --side-col (nút Thu gọn có tác dụng thật)');
+ok(/\.app\.collapsed \.sidebar\{position:sticky/.test(m820col),
+  '≤820px: rail phải position:sticky (gỡ kiểu off-canvas của ngăn kéo)');
+ok(/\.app\.collapsed \.frame\{grid-column:2/.test(m820col),
+  '≤820px: frame phải về cột 2 khi rail');
+ok(!/(^|\n)\s*\.app\.collapsed\{--side:270px\}/.test(css),
+  'luật “collapsed = ép 270px mở lại” (thu gọn không tác dụng) phải bị gỡ ở khổ ≤820px');
 ok(/drawer-open',state\.drawer/.test(html),
   'render() phải bật/tắt lớp drawer-open theo trạng thái ngăn kéo');
 
