@@ -2911,7 +2911,10 @@ import { rewriteImageSrcs } from './shared/static-images.js';
           toast(willAdd ? ('Đã thêm vào tủ “' + s.name + '”') : ('Đã bỏ khỏi tủ “' + s.name + '”'));
           renderChoices();
         } catch (err) {
-          toast(err.message || 'Không thể lưu vào tủ lúc này');
+          var rawMsg = String((err && err.message) || '');
+          /* lỗi thô Firebase SDK không bao giờ hiện nguyên văn cho người đọc */
+          if (/^Firebase: Error/i.test(rawMsg) || /auth\//.test(rawMsg) || /^auth\//.test(String((err && err.code) || ''))) rawMsg = '';
+          toast(rawMsg || 'Không thể lưu vào tủ lúc này', 'err');
           renderChoices();
         }
       };

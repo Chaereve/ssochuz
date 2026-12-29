@@ -838,12 +838,21 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     if (personal) return !!slug && personal.isFollowing(slug);
     return !!slug && Object.prototype.hasOwnProperty.call(followMap(), slug);
   }
+  /* Lỗi thô của Firebase SDK (vd "Firebase: Error (auth/internal-error).") không
+     được hiện nguyên văn cho người đọc — thay bằng câu chỉ đường. Mã lỗi vẫn
+     nằm ở console cho chủ trang soi. */
+  function friendlyAuthErr(e, fallback) {
+    var m = String((e && e.message) || '');
+    var code = String((e && e.code) || '');
+    if (/^Firebase: Error/i.test(m) || /(^|\s)auth\//.test(m) || /^auth\//.test(code)) return fallback;
+    return m || fallback;
+  }
   function toggleFollow(n) {
     var slug = (n && n.slug) || (typeof n === 'string' ? n : '');
     if (!slug) return false;
     if ((w.CZPersonal || w.CZFollowPersonal) && (w.CZPersonal || w.CZFollowPersonal).toggleFollowAsync) {
       var on = !isFollowed(slug);
-      (w.CZPersonal || w.CZFollowPersonal).toggleFollowAsync(slug).catch(function (e) { toast(e.message || 'Không lưu được theo dõi', 'err'); });
+      (w.CZPersonal || w.CZFollowPersonal).toggleFollowAsync(slug).catch(function (e) { toast(friendlyAuthErr(e, 'Không lưu được theo dõi'), 'err'); });
       return on;
     }
     var m = followMap();
@@ -2350,7 +2359,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       }).catch(function (error) {
         b.disabled = false;
         refreshFollowUI(slug);  /* service đã hoàn tác optimistic update */
-        toast(error.message || 'Không lưu được. Thử lại sau.', 'err');
+        toast(friendlyAuthErr(error, 'Không lưu được. Thử lại sau.'), 'err');
       });
       return;
     }

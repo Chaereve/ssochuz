@@ -17,8 +17,11 @@ export const BUNDLE_BUDGETS = {
      — dòng hiện khoảng chương đã xem (“Chương 24–25”), nút bỏ qua từng truyện +
      nút “Đánh dấu đã xem” có Hoàn tác (bản chụp mốc đã xem + restore), hàng
      skeleton/CTA/nskip, hộp push có 3 lợi ích + “Không hỏi lại nữa” + trả focus
-     về nút mở. Đo thật 129,4 kB; nới trần 125,8 → 129,5. */
-  'cz-app.js':       { warnKb: 110, maxKb: 129.5 },
+     về nút mở. Đo thật 129,4 kB; nới trần 125,8 → 129,5.
+     29/12/2026 (sửa kèm): friendlyAuthErr — lỗi thô “Firebase: Error (auth/…)”
+     không bao giờ hiện nguyên văn trên toast; thêm ~0,2 kB. Đo 129,6 kB;
+     nới trần 129,5 → 130,0. */
+  'cz-app.js':       { warnKb: 110, maxKb: 130 },
   'cz-auth.js':      { warnKb: 28,  maxKb: 35 },
   /* cz-home.js stayed at 35.8 kB (ranking/hero features predate Membership); a
      minimal +0.9 kB ceiling avoids a fragile 0.2 kB margin. */

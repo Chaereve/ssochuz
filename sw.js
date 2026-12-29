@@ -206,7 +206,10 @@
    dòng “Chương X–Y”, nút × bỏ qua từng truyện, “Đánh dấu đã xem” + Hoàn tác,
    skeleton/khôi phục trống-lỗi, toast gộp (desktop đáy-phải · mobile đáy-giữa,
    thanh PWA nhấc lên), hộp push 3 lợi ích + “Không hỏi lại nữa” + trả focus.
-   ?v: cz-app vip1→v2 · cz.css/cz-reader.css s1→t1; a114→a115. */
+   ?v: cz-app vip1→v2 · cz.css/cz-reader.css s1→t1 · cz-auth self1→a1 ·
+   cz-story reader13→s1. Kèm sửa lỗi: toast không in chuỗi thô “Firebase: Error
+   (auth/internal-error).” — dịch sang hướng dẫn tiếng Việt ở mọi đường đăng
+   nhập/lượt lưu, và có CA4 khoá hành vi. a114→a115. */
 var CZ_SW_VER = '20261229a115';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
@@ -233,7 +236,7 @@ var PRECACHE = [
   '/the-loai/',
   '/my-space',
   '/profile',
-  '/cz-space.js?v=20261226vip4',
+  '/cz-space.js?v=20261229vip5',
   '/assets/brand/momo-logo.webp',
   '/cz.css?v=20261229t1',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
@@ -242,7 +245,7 @@ var PRECACHE = [
   '/cz-app.js?v=20261229v2',
   '/cz-home.js?v=20261219h1',
   '/cz-sched.js?v=20261206s1',
-  '/cz-story.js?v=20261228reader13',
+  '/cz-story.js?v=20261229s1',
   '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
   '/cz-config.js?v=20261228self1',
@@ -253,7 +256,7 @@ var PRECACHE = [
      trống. 65 kB, tải một lần lúc cài, sau đó đọc offline được luôn. */
   '/data/registry.json',
   '/cz-stickers.js?v=20261012n',
-  '/cz-auth.js?v=20261228self1',
+  '/cz-auth.js?v=20261229a1',
   '/cz-personal.js?v=20261223fix1',
   /* bộ tính năng tương tác — giữ trong shell để đọc offline vẫn có
      vòng bốc bài. (cz-react.js đã bỏ khỏi PRECACHE: khối cảm xúc gỡ từ r90,

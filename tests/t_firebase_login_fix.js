@@ -106,5 +106,40 @@ function fakeFirebaseModule(state) {
   await wait(200);
   assert.equal(p2.win.CZ_AUTH.current(), null, 'đăng xuất thật (từng thấy user → null) phải xoá phiên');
 
-  console.log('ĐẠT: popup cho mọi máy; phiên Worker sống sót khi SDK trả null lúc khởi động; đăng xuất thật vẫn xoá phiên.');
+  /* ------------------------------------------------------------------ CA 4 —
+     SDK Firebase ném auth/internal-error (lỗi thật ngoài sản xuất, thấy dạng
+     toast “Firebase: Error (auth/internal-error).” trên trang truyện) ⇒ người
+     đọc PHẢI thấy hướng dẫn tiếng Việt, KHÔNG thấy chuỗi tiếng Anh thô. */
+  const s4 = { signInCalls: [], popupUser: null, restoredUser: null, authCb: null,
+    failWith: { code: 'auth/internal-error', message: 'Firebase: Error (auth/internal-error).' } };
+  const p4 = page('my-space.html', {
+    url: 'https://ssochuz.pages.dev/my-space',
+    config: { CZ_API: 'https://cms.test', CZ_AUTH_PROVIDER: 'firebase' },
+    fetch: async (url) => {
+      url = String(url);
+      const J = (b, status = 200) => new Response(JSON.stringify(b), { status });
+      if (url.includes('/api/registry')) return J({ ok: true, reg: { lib: [], settings: {} } });
+      if (url.includes('/api/auth/me')) return J({ ok: false, error: 'no session' }, 401);
+      return J({ ok: true, items: {} });
+    },
+    setup(win) {
+      const mod = fakeFirebaseModule(s4);
+      mod.signInGoogle = function () {
+        s4.signInCalls.push({ redirect: false });
+        return Promise.reject(Object.assign(new Error(s4.failWith.message), { code: s4.failWith.code }));
+      };
+      win.CZ_FIREBASE_SDK_IMPORT = () => Promise.resolve(mod);
+    },
+  });
+  await wait(600);
+  await p4.win.CZ_AUTH.login();
+  await wait(300);
+  const toasts = Array.from(p4.doc.querySelectorAll('#toasts .toast')).map((t) => t.textContent || '').join(' | ');
+  assert.ok(toasts.length > 10, 'lỗi đăng nhập phải hiện toast — thay: ' + JSON.stringify(toasts));
+  assert.ok(!/Firebase: Error/.test(toasts), 'toast KHÔNG được in chuỗi tiếng Anh thô của SDK — thay: ' + JSON.stringify(toasts));
+  assert.ok(!/auth\/internal-error/.test(toasts.replace(/\(/g, '').replace(/\)/g, '')) || /Google báo lỗi nội bộ/.test(toasts),
+    'lỗi internal-error phải ra hướng dẫn tiếng Việt — thay: ' + JSON.stringify(toasts));
+  assert.ok(/Google báo lỗi nội bộ|Đăng nhập thất bại/.test(toasts), 'toast phải hướng dẫn cách xử lý — thay: ' + JSON.stringify(toasts));
+
+  console.log('ĐẠT: popup cho mọi máy; phiên Worker sống sót khi SDK trả null lúc khởi động; đăng xuất thật vẫn xoá phiên; lỗi auth/internal-error hiện hướng dẫn tiếng Việt, không in chuỗi thô.');
 })().catch((e) => { console.error(e.stack || e); process.exit(1); });
