@@ -45,13 +45,23 @@ const noAtMedia = (src) => {
   return out;
 };
 const globalCss = noAtMedia(css).split('\n').filter(l => !l.includes('body.sim360 ')).join('\n');
-ok(!/\.app\.drawer \.scrim\s*\{[^}]*display\s*:\s*block/.test(globalCss),
+ok(!/\.app\.drawer \.scrim\s*\{[^}]*(display\s*:\s*block|opacity\s*:\s*1)/.test(globalCss),
   'luật hiện scrim khi drawer mở phải nằm trong @media ≤820px/sim360 — để global thì xoay máy/resize màn hình vẫn bị lớp tối phủ');
 const m820 = css.match(/@media \(max-width:820px\)\{[\s\S]*?\n\}/);
-ok(!!m820 && /\.app\.drawer \.scrim\{display:block\}/.test(m820[0]),
-  '@media (max-width:820px) phải chứa luật .app.drawer .scrim{display:block}');
-ok(/body\.sim360 \.app\.drawer \.scrim\{display:block\}/.test(css),
+ok(!!m820 && /\.app\.drawer \.scrim\{opacity:1;visibility:visible;pointer-events:auto\}/.test(m820[0]),
+  '@media (max-width:820px) phải chứa luật hiện scrim (opacity:1;visibility:visible;pointer-events:auto)');
+ok(/body\.sim360 \.app\.drawer \.scrim\{opacity:1;visibility:visible;pointer-events:auto\}/.test(css),
   'body.sim360 (bản thử khung 360px) cũng phải hiện scrim khi drawer mở');
+ok(/\.scrim\{[^}]*transition:opacity \.24s/.test(css),
+  'scrim phải có transition mờ dần (không bật/tắt cứng)');
+ok(/\.side-scroll::-webkit-scrollbar\{width:8px/.test(css),
+  'thanh cuộn .side-scroll phải mảnh & hợp token cả trên Chrome/Windows');
+ok(/class="tool icon drawer-close" data-act="close-drawer"/.test(html),
+  'ngăn kéo phải có nút đóng X (close-drawer) trong dải brand khi ở khổ mobile');
+ok(/body\.drawer-open\{overflow:hidden\}/.test(css),
+  'body.drawer-open phải khoá cuộn nền khi ngăn kéo mở');
+ok(/drawer-open',state\.drawer/.test(html),
+  'render() phải bật/tắt lớp drawer-open theo trạng thái ngăn kéo');
 
 /* ---------- 2. JS: tự đóng ngăn kéo khi vượt 820px ---------- */
 ok(/matchMedia\('\(max-width:820px\)'\)/.test(html),
