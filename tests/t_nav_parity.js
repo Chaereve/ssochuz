@@ -106,16 +106,20 @@ ok(has(body(ADM, '.nav-item .ic'), 'width:17px', 'height:17px'), 'nav admin: ico
 const pubOn = rules(PUB).filter((r) => !r.media && /(^|,\s*)\.mnav a\.on\s*(,|$)/.test(r.sel))
   .map((r) => r.body).join(' ; ');
 const admOn = body(ADM, '.nav-item.on');
-const admPill = body(ADM, '.nav-item.on::before');
+const admNav = body(ADM, '.nav-item');
 ok(has(pubOn, 'color:var(--acc)', 'box-shadow:inset 2px 0 0 var(--acc)', 'background:transparent', 'font-weight:700'),
   'nav đọc: đang xem = chữ son + vạch 2px inset + 700, không nền (thấy: ' + pubOn + ')');
-ok(has(admOn, 'color:var(--acc)', 'background:transparent', 'font-weight:700'),
-  'nav admin: mục đang xem = chữ son + 700, không nền (thấy: ' + admOn + ')');
-/* 29/12/2026: vạch admin đổi từ inset 2px (bị radius cắt cong như dấu ngoặc)
-   sang pill ::before trong đường bo — cùng ngôn ngữ "chữ son + vạch son",
-   nên parity khoá đúng Ý NGHĨA, không khoá kỹ thuật vẽ vạch. */
-ok(has(admPill, 'background:var(--acc)', 'width:3px', 'height:22px', 'border-radius:99px'),
-  'nav admin: vạch của mục đang chọn phải là pill --acc (thấy: ' + admPill + ')');
+ok(has(admOn, 'color:var(--acc)', 'background:transparent', 'font-weight:700', 'box-shadow:inset 2px 0 0 var(--acc)'),
+  'nav admin: đang xem = chữ son + vạch 2px inset + 700, không nền — y hệt mnav trang chủ (thấy: ' + admOn + ')');
+/* 29/12/2026 (vòng 19) — owner chốt "sidebar admin giống sidebar trang chủ":
+   vạch 2px inset quay lại cho admin vì "dấu ngoặc" 09/12 hoá ra do
+   border-radius:8px cắt đầu vạch, không phải do kỹ thuật inset; nay
+   .nav-item border-radius:0. Parity khoá ĐÚNG kỹ thuật mnav (inset 2px +
+   radius 0) và cấm vạch vẽ bằng ::before. */
+ok(has(admNav, 'border-radius:0'),
+  'nav admin: hàng border-radius:0 — vạch 2px inset thẳng tuyệt đối (thấy: ' + admNav + ')');
+ok(ADM.indexOf('.nav-item.on::before{') === -1,
+  'nav admin: không còn luật .nav-item.on::before (pill) — vạch chỉ do box-shadow inset vẽ như mnav');
 
 /* ---------- 5. ĐỆM VÙNG CUỘN + nhịp dòng ---------- */
 ok(has(body(PUB, '.mnav nav'), 'gap:2px'), 'nav đọc: nhịp dòng 2px');

@@ -180,11 +180,10 @@ ul,ol{margin:0;padding:0;list-style:none}
 .nav-group>.lb{display:flex;align-items:center;gap:10px;margin:26px 8px 8px;padding:0;font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .nav-group>.lb::after{content:"";flex:1 1 auto;height:1px;background:var(--bd)}
 .nav-group:first-child>.lb{margin-top:10px}
-.nav-item{display:flex;align-items:center;gap:12px;width:100%;min-width:0;min-height:44px;padding:0 8px;border-radius:var(--r8);color:var(--mut);font:500 15px/1 var(--font);text-align:left;position:relative;white-space:nowrap;transition:background-color .12s ease,color .12s ease}
-.nav-item:hover{background:var(--hover);color:var(--txt)}
+.nav-item{display:flex;align-items:center;gap:12px;width:100%;min-width:0;min-height:44px;padding:0 8px;border-radius:0;color:var(--mut);font:500 15px/1 var(--font);text-align:left;position:relative;white-space:nowrap;transition:color .15s ease}
+.nav-item:hover{background:transparent;color:var(--txt)}
 .nav-item .ic{width:17px;height:17px}
-.nav-item.on{background:transparent;color:var(--acc);font-weight:700}
-.nav-item.on::before{content:"";position:absolute;left:5px;top:50%;transform:translateY(-50%);width:3px;height:22px;border-radius:99px;background:var(--acc)}
+.nav-item.on{background:transparent;color:var(--acc);font-weight:700;box-shadow:inset 2px 0 0 var(--acc)}
 .nav-item.on:hover{background:transparent;color:var(--acc)}
 .nav-item.on .ic,.nav-item.on .i{color:var(--acc)}
 .nav-item .ct{margin-left:auto;flex:none;min-width:20px;height:18px;padding:0 5px;border-radius:99px;background:var(--surf3);color:var(--mut);font:600 10px/18px var(--mono);text-align:center}
@@ -850,17 +849,19 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
   .app.drawer .sidebar{transform:none;box-shadow:var(--sh-drawer)}
   .app.drawer .scrim{opacity:1;visibility:visible;pointer-events:auto}
   .burger{display:inline-flex}
-  .tool.drawer-close{display:inline-flex;margin-left:auto}
-  .collapse-btn{display:none}          /* ngăn kéo chỉ còn nút X để đóng (owner, 29/12/2026) */
+  .tool.drawer-close{display:inline-flex;margin-left:auto;width:34px;height:34px;border-radius:8px}
+  .tool.drawer-close:active{transform:rotate(90deg) scale(.92);transition-duration:.12s}
+  .collapse-btn{display:none}          /* ngăn kéo chỉ còn nút X để đóng (owner chốt) */
   .sidebar.drag{transition:none}
-  .sidebar{width:min(264px,84vw)}
-  .side-scroll{scrollbar-width:none;-ms-overflow-style:none}   /* Windows vẽ thanh cuộn + nút mũi tên đè mất giao diện */
+  .sidebar{width:min(288px,86vw)}       /* đúng bề rộng .mnav trang chủ */
+  .side-scroll{scrollbar-width:none;-ms-overflow-style:none}   /* máy owner vẽ thanh cuộn hệ thống đè giao diện */
   .side-scroll::-webkit-scrollbar{display:none;width:0;height:0}
-  .brand{padding:0 8px 0 12px;gap:8px}
+  .brand{padding:0 10px 0 12px;gap:10px;border-bottom:0}   /* dải đầu kiểu .mnav-hd: không vạch kẻ */
   .brand .dot{display:none}
-  .brand .logo .mark{height:16px}
-  .nav-item{font-size:14px;gap:10px}
-  .nav-item .ic{width:16px;height:16px}
+  .brand .logo .mark{height:15px}             /* ~1em của font-size 15px như .mnav-brand */
+  .side-foot{border-top:0;padding:14px 12px calc(14px + env(safe-area-inset-bottom,0px))}   /* chân kiểu .mnav-ft */
+  .side-foot button,.side-foot a{font:500 13px/1.4 var(--font);color:var(--dim);text-decoration:none;text-underline-offset:0;padding:8px 6px;border-radius:8px;transition:color .15s ease,background-color .15s ease}
+  .side-foot button:hover,.side-foot a:hover{color:var(--txt);background:var(--hover)}
   .crumb{display:none}
   .gate{grid-template-columns:minmax(0,1fr)}
   .gate-brand{display:none}
@@ -927,10 +928,14 @@ body.sim360 .frame{grid-column:1}
 body.sim360 .sidebar{display:none}
 body.sim360 .app.drawer .sidebar{display:flex;position:fixed;width:360px;max-width:100vw;transform:none;z-index:50}
 body.sim360 .app.drawer .scrim{opacity:1;visibility:visible;pointer-events:auto}
-body.sim360 .drawer-close{display:inline-flex}
+body.sim360 .drawer-close{display:inline-flex;width:34px;height:34px;border-radius:8px}
 body.sim360 .brand .collapse-btn{display:none}
 body.sim360 .side-scroll{scrollbar-width:none;-ms-overflow-style:none}
 body.sim360 .side-scroll::-webkit-scrollbar{display:none;width:0;height:0}
+body.sim360 .brand{border-bottom:0}
+body.sim360 .brand .logo .mark{height:15px}
+body.sim360 .side-foot{border-top:0}
+body.sim360 .side-foot button,body.sim360 .side-foot a{font:500 13px/1.4 var(--font);text-decoration:none}
 body.sim360 .burger{display:inline-flex}
 body.sim360 .crumb{display:none}
 body.sim360 .topbar{padding:0 12px;gap:8px}
@@ -3550,6 +3555,17 @@ const DOCS_HTML =
 '<li><b>Không đổi:</b> 13 tab / 5 nhóm, pill vạch mục đang chọn (vòng sửa 867d1d5), chân panel, nhãn nhóm Literata, logo thương hiệu PNG theo spec, dữ liệu KV thật. Footer chân panel vẫn mono + gạch chân và nhãn nhóm vẫn Literata — chủ đích editorial, không phải lỗi.</li>'+
 '</ul>'+
 '<p><b>Kiểm chứng vòng 18:</b> t_admin_drawer / t_nav_drawer / t_admin_rail / t_admin_real / t_nav_parity / t_admin_no_demo đều PASS · build lại admin.html · chủ trang tự xác nhận bằng mắt trên preview (sandbox không chạy được Chromium).</p>'+
+'<h4>VÒNG 19 · SIDEBAR ADMIN = BẢN SAO NGÔN NGỮ “MNAV” TRANG CHỦ</h4>'+
+'<p>Owner, sau chuỗi vòng 7–18 (ảnh image-9/10): “sidebar lỗi giao diện lung tung hết” → chốt hướng “làm giống sidebar trang chủ (mnav)”. Mọi chi tiết mượn đúng ngôn ngữ đã duyệt ngoài đời của src/cz.css (.mnav*):</p>'+
+'<ul>'+
+'<li><b>Mục đang chọn:</b> CHỮ SON + VẠCH 2px inset (box-shadow:inset 2px 0 0 var(--acc)) — y hệt .mnav a.on. “Dấu ngoặc” cong 09/12 không phải do inset mà do border-radius:8px cắt đầu vạch; nay .nav-item border-radius:0 nên vạch thẳng tuyệt đối. Pill 3px (867d1d5) và rule .nav-item.on::before bị XOÁ HẲN.</li>'+
+'<li><b>Hàng mục:</b> radius 0, hover chỉ đổi mực (không nền), 15px/500, icon 17px — đúng .mnav a. Bỏ compaction 5902647 (14px/gap 10/icon 16).</li>'+
+'<li><b>Dải đầu ≤820px:</b> bỏ vạch tóc border-bottom (chỉ còn logo + X như .mnav-hd), logo 15px ~1em, ẩn nút ☰ — giữ ĐÚNG MỘT nút X (34×34, xoay 90° khi bấm như .mnav-x), ẩn .dot. Panel rộng min(288px,86vw) đúng mnav.</li>'+
+'<li><b>Chân panel ≤820px:</b> bỏ vạch tóc và phong cách mono + gạch chân; nút thành chữ thường 13px mờ, hover mực + nền hover — như .mnav-ft.</li>'+
+'<li><b>Giữ nguyên:</b> nút X, scrim + tự đóng (8f6db0b, 37b8d34), rail 60px ≤820px (757f9c4), ẩn thanh cuộn ngăn kéo (6984eae), desktop ≥821px (dải đầu vẫn có vạch tóc, thanh cuộn mảnh 8px), 13 tab / 5 nhóm, logo PNG theo spec.</li>'+
+'<li><b>Test:</b> t_admin_real + t_nav_parity khoá hợp đồng mnav (chữ son + vạch 2px inset + radius 0, cấm .on::before); mọi suite khác giữ nguyên và đều PASS.</li>'+
+'</ul>'+
+'<p><b>Kiểm chứng vòng 19:</b> build lại admin.html · t_admin_real / t_nav_parity / t_nav_drawer / t_admin_drawer / t_admin_rail / t_admin_no_demo / t_admin_copy đều PASS · owner tự soi trên preview (sandbox không chạy được Chromium).</p>'+
 '<h4>ĐỀ XUẤT THÊM (không nằm trong mockup)</h4>'+
 '<ul>'+
 '<li>Phỏng vấn chủ site và quan sát 2 ca tự dịch, đăng chương để kiểm chứng 5 giả thuyết.</li>'+

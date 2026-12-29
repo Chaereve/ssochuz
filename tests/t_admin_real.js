@@ -703,17 +703,20 @@ function confirmStrong(phrase) {
     ok(/\.nav-item\.on\{[^}]*background:transparent/.test(css)
       && /\.nav-item\.on\{[^}]*color:var\(--acc\)/.test(css),
       'admin.html: hàng đang chọn phải là chữ --acc trên nền trong suốt (phương án C)');
-    ok(/\.nav-item\.on::before\{[^}]*background:var\(--acc\)/.test(css),
-      'admin.html: hàng đang chọn phải có vạch son (pill ::before 3px bo tròn)');
+    /* 29/12/2026 (vòng 19) — owner chốt: sidebar admin = bản sao ngôn ngữ
+       “mnav” trang chủ. Vạch 2px inset (đúng chuần mnav) quay lại, và lý do
+       “dấu ngoặc” 09/12 hoá ra KHÔNG phải do inset mà do border-radius:8px
+       cắt đầu vạch ⇒ .nav-item nay border-radius:0 và rule .on::before bị xoá
+       hẳn. Hợp đồng khoá: chữ son + vạch inset 2px + radius 0 + hover không
+       nền, đúng src/cz.css .mnav a(.on). */
+    ok(/\.nav-item\.on\{[^}]*box-shadow:inset 2px 0 0 var\(--acc\)/.test(css),
+      'admin.html: hàng đang chọn phải có vạch son 2px inset — y hệt mnav trang chủ');
+    ok(/\.nav-item\{[^}]*border-radius:0;/.test(css),
+      'admin.html: hàng nav border-radius:0 (vạch inset thẳng tuyệt đối, không thể cong như “dấu ngoặc”)');
+    ok(!/\.nav-item\.on::before\{/.test(css),
+      'admin.html: luật .nav-item.on::before (pill) đã xoá — vạch chỉ vẽ bằng box-shadow inset như mnav');
     ok(/\.nav-item\.on \.i\{[^}]*color:var\(--acc\)/.test(css),
       'admin.html: icon của hàng đang chọn phải là --acc');
-    /* 29/12/2026 — vạch 2px inset cũ bị border-radius 8px cắt đầu thành “dấu
-       ngoặc” cong ~18px, trông như ký tự lạ trên màn DPR cao (chủ trang báo
-       “kì cục”). Vạch nay là pill ::before NẰM TRONG đường bo (left:5px, cao
-       22px, không chạm khung cuộn) — đúng điều kiện an toàn mà quyết định
-       09/12 đặt ra (cấm ::before NGOÀI đường bo). */
-    ok(/\.nav-item\.on::before\{[^}]*left:5px/.test(css) && /\.nav-item\.on::before\{[^}]*border-radius:99px/.test(css),
-      'admin.html: vạch pill phải nằm trong đường bo (left:5px, bo tròn) — không được ra ngoài đường bo/cuộn');
     ok(/--acc-line:#/.test(css), 'admin.html: phải khai token --acc-line (viền hàng đang chọn)');
     /* vòng 3: nhãn nhóm dùng gạch ngắn ::after, KHÔNG vạch kẻ (vạch ở mọi nhóm
        biến panel thành bảng biểu — đúng phản hồi “quá xấu” của chủ trang). */
