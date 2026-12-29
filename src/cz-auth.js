@@ -718,7 +718,7 @@
       bindAuthEvents(c);
       /* link email (?)token_hash=…) phải đổi TRƯỚC khi đọc session */
       return consumeMagicLink(c).catch(function (e) {
-        if (justLoggedIn()) { clearLoginPending(); toast(e && e.message ? e.message : 'Link đăng nhập không còn hiệu lực', 'err'); }
+        logLoginWarn(e); if (justLoggedIn()) { clearLoginPending(); toast(e && e.message ? fbLoginErrorVN(e) : 'Link đăng nhập không còn hiệu lực', 'err'); }
         return null;
       }).then(function () {
         if (urlErr && !user) { toast('Đăng nhập chưa xong: ' + urlErr, 'err'); cleanURL(); settle(); return null; }
@@ -911,7 +911,7 @@
         }
         pre.then(function () {
         c.getRedirectResult(c.auth).catch(function (e) {
-          if (e && e.code && e.code !== 'auth/no-auth-event') { clearFbRedirect(); toast('Đăng nhập Firebase lỗi: ' + (e.message || e.code), 'err'); }
+          if (e && e.code && e.code !== 'auth/no-auth-event') { clearFbRedirect(); logLoginWarn(e); toast('Đăng nhập chưa hoàn tất: ' + fbLoginErrorVN(e), 'err'); }
           return null;
         }).then(function (redirectResult) {
           /* redirect THÀNH CÔNG mang user về: xoá cờ ngay (onAuthStateChanged
@@ -940,10 +940,10 @@
             }
             if (u) { fbSawUser = true; clearFbRedirect(); }
             firebaseExchange(u).then(function () { settle(); resolve(c); }).catch(function (e) {
-              w.console && w.console.warn && w.console.warn('Firebase auth exchange failed', e && e.message);
+              logLoginWarn(e);
               /* nêu LÝ DO THẬT từ Worker (thiếu SESSION_SECRET, sai project…)
                  thay vì câu chung chung — đúng tinh thần t_auth_flow mục B */
-              if (u) toast('Chưa xác minh được phiên đăng nhập: ' + ((e && e.message) || 'lỗi không rõ') + ' — thử tải lại trang.', 'err');
+              if (u) toast(fbLoginErrorVN(e), 'err');
               settle(); resolve(c);
             });
           });
@@ -952,6 +952,26 @@
       });
       return fbAuthPromise;
     });
+  }
+  /* 29/12/2026 — bản soi lỗi ĐẦY ĐỦ ghi ra console cho chủ trang: code +
+     thông điệp gốc + customData (che đúng các khoá nhạy cảm: token, khoá,
+     mật khẩu…). Toast chỉ hiện câu tiếng Việt; dòng [login] này là thứ duy
+     nhất cho biết bệnh thật khi khách báo "đăng nhập trên web nào cũng lỗi"
+     (vd API key bị thu hẹp referrer, OAuth client của Firebase bị xoá/disabled,
+     domain chưa nằm trong Authorized domains, provider bị tắt, quota hết…).
+     KHÔNG bao giờ hiện cho người đọc. */
+  function logLoginWarn(e) {
+    try {
+      if (!w.console || !w.console.warn) return;
+      var detail = '';
+      try {
+        detail = JSON.stringify((e && e.customData) || {}, function (k, v) {
+          return /^(idToken|refreshToken|access_?token|stsTokenManager|password|secret|api_?key|client_?secret|credential|authorization)$/i.test(k) ? '<che>' : v;
+        }) || '';
+      } catch (e2) { detail = String((e && e.customData) || ''); }
+      if (detail.length > 800) detail = detail.slice(0, 800) + '…';
+      w.console.warn('[login]', (e && e.code) || '', (e && e.message) || e, detail);
+    } catch (e2) {}
   }
   /* 26/12/2026: "khách đăng nhập báo thất bại" mà toast chỉ in mã lỗi tiếng
      Anh của Firebase — không ai biết bệnh ở đâu. Dịch các mã hay gặp thành
@@ -970,7 +990,35 @@
     }
     if (code === 'auth/network-request-failed') return 'Mạng chập chờn, chưa gọi được Google — thử lại sau ít giây.';
     if (code === 'auth/too-many-requests') return 'Thử đăng nhập hơi nhiều — đợi vài phút rồi thử lại.';
-    return (e && e.message) || 'Đăng nhập thất bại';
+    /* 29/12/2026 — mã hỏng nhất ngoài sản xuất: auth/internal-error. Firebase
+       không nói lý do; thường là bộ nhớ trong trình duyệt bị chặn (duyệt ẩn,
+       webview trong Zalo/Facebook/Messenger, chặn IndexedDB/storage bên thứ
+       ba) hoặc sản phẩm Firebase từ chối request (cấu hình API key lệch project,
+       billing/quota, key bị giới hạn referrer). KHÔNG bao giờ hiện nguyên chuỗi
+       "Firebase: Error (auth/internal-error)." cho người đọc. */
+    if (code === 'auth/internal-error') {
+      return 'Google báo lỗi nội bộ khi đăng nhập (thường do trình duyệt chặn lưu trữ, hoặc đang mở web trong ứng dụng). Thử lại; nếu mở trong Zalo/Facebook thì dùng “Mở bằng Chrome/Safari”; nếu lặp lại thì báo chủ trang kiểm tra cấu hình Firebase.';
+    }
+    if (code === 'auth/web-storage-unsupported') {
+      return 'Trình duyệt không lưu được dữ liệu đăng nhập (duyệt ẩn hoặc chặn cookie/bộ nhớ). Mở bằng cửa sổ thường, cho phép site lưu dữ liệu rồi thử lại.';
+    }
+    if (code === 'auth/invalid-api-key' || code === 'auth/app-not-authorized' || code === 'auth/api-key-not-valid') {
+      return 'Cấu hình Firebase của web bị lệch (API key không hợp lệ với project). Chủ trang kiểm tra lại CZ_FIREBASE_* trong cz-config.js / trang quản trị → Cài đặt.';
+    }
+    if (code === 'auth/account-exists-with-different-credential') {
+      return 'Email này đã có tài khoản bằng cách đăng nhập khác — hãy dùng đúng cách đăng nhập lúc trước.';
+    }
+    /* mã lạ: giữ thông điệp có sẵn nếu nó là tiếng người (Worker/GIS thường
+       trả tiếng Việt — vd “Thiếu SESSION_SECRET”); chỉ thay khi nó là chuỗi
+       tiếng Anh thô kiểu “Firebase: Error (…)” mà người đọc không dùng được. */
+    var msg = String((e && e.message) || '');
+    /* Supabase (di trú sang Firebase nhưng đường cũ còn dùng): vài lỗi hay gặp */
+    if (/Invalid login credentials/i.test(msg)) return 'Sai email hoặc mật khẩu — kiểm tra lại hoặc dùng “Quên mật khẩu”.';
+    if (/Email not confirmed/i.test(msg)) return 'Email chưa được xác nhận — mở hộp thư và bấm link xác nhận trước đã.';
+    if (/For security purposes/i.test(msg)) return 'Thao tác hơi nhanh — đợi một phút rồi thử lại.';
+    if (/Email rate limit|rate limit/i.test(msg)) return 'Email này vừa gửi hơi nhiều — đợi vài phút rồi thử lại.';
+    if (msg && !/^Firebase: Error/i.test(msg) && !/auth\//i.test(msg)) return msg;
+    return 'Đăng nhập thất bại' + (code ? ' (' + code + ')' : '') + ' — thử lại; nếu mở trong ứng dụng (Zalo/Facebook…) thì mở bằng Chrome hoặc Safari.';
   }
   /* Popup bị chặn → KHÔNG tự rơi vào redirect nữa (23/12/2026).
      Vì sao: redirect qua authDomain *.firebaseapp.com đã hỏng trên mọi trình
@@ -1016,11 +1064,12 @@
             return;   /* giữ hộp thoại mở cho người dùng thử tiếp */
           }
           if (m._close) m._close();
+          logLoginWarn(e);
           finish(reject, new Error(fbLoginErrorVN(e)));
         });
       });
       bind('#czPbRedirect', function () {
-        fbGoRedirect(c).catch(function (e) { clearFbRedirect(); toast(fbLoginErrorVN(e), 'err'); });
+        fbGoRedirect(c).catch(function (e) { clearFbRedirect(); logLoginWarn(e); toast(fbLoginErrorVN(e), 'err'); });
       });
     });
   }
@@ -1041,7 +1090,11 @@
         return firebaseExchange(r && r.user);
       }).catch(function (e) {
         if (e && (e.code === 'auth/popup-blocked')) return popupBlockedDialog(c, false);
-        throw new Error(fbLoginErrorVN(e));
+        /* giữ lại .code để tầng ngoài (doLogin) dịch đúng nhánh thay vì rơi vào
+           câu chung chung — vd auth/internal-error phải ra đúng hướng dẫn */
+        var wrapped = new Error(fbLoginErrorVN(e));
+        wrapped.code = e && e.code;
+        throw wrapped;
       });
     });
   }
@@ -1081,7 +1134,7 @@
       var e = i ? String(i.value || '').trim() : '';
       if (!/^\S+@\S+\.\S+$/.test(e)) { toast('Email chưa đúng', 'err'); return; }
       loginEmail(e).then(function () { if (m._close) m._close(); })
-        .catch(function (er) { toast(er.message || 'Không gửi được', 'err'); });
+        .catch(function (er) { logLoginWarn(er); toast(er && er.message ? fbLoginErrorVN(er) : 'Không gửi được', 'err'); });
     });
     return Promise.resolve(null);
   }
@@ -1100,8 +1153,11 @@
       if (u) toast('Đăng nhập: ' + (u.name || u.email), 'ok');
       return u;
     }).catch(function (e) {
-      var m = (e && e.message) || 'Đăng nhập thất bại';
-      toast(m, 'err');
+      /* 29/12/2026 — lỗi thô của SDK (vd “Firebase: Error (auth/internal-error).”)
+         hiện nguyên văn trên toast là người đọc không làm gì được. Dịch qua
+         fbLoginErrorVN; console giữ bản đầy đủ cho chủ trang soi. */
+      logLoginWarn(e);
+      toast(fbLoginErrorVN(e), 'err');
       throw e;
     });
   }

@@ -395,7 +395,7 @@
         storeBadgePref(next);
         if (CZ.toast) CZ.toast(next ? 'Đã bật huy hiệu Hội viên trên hồ sơ.' : 'Đã ẩn huy hiệu trên hồ sơ.', 'ok');
       })
-      .catch(function (e) { if (CZ.toast) CZ.toast((e && e.message) || 'Chưa lưu được lựa chọn.'); })
+      .catch(function (e) { var m = String((e && e.message) || ''); if (/^Firebase: Error/i.test(m) || /auth\//i.test(m)) m = ''; if (CZ.toast) CZ.toast(m || 'Chưa lưu được lựa chọn.'); })
       .then(function () { memberBadgeBusy = false; paintMemberSurfaces(); });
   }
   function paintMembership() {

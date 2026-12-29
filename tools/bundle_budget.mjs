@@ -12,8 +12,16 @@ export const BUNDLE_BUDGETS = {
      tối thiểu, không đổi hành vi / không che vượt mức lớn.
      24/12/2026 (đợt F7): bình luận của Hội viên (class is-vip + sao) — phần vẽ
      đã dồn hết sang CSS, JS chỉ thêm ~0.15 kB; nới 0.3 kB (125.8) theo đúng
-     tinh thần biên tối thiểu ở trên. */
-  'cz-app.js':       { warnKb: 110, maxKb: 125.8 },
+     tinh thần biên tối thiểu ở trên.
+     29/12/2026: chuông thông báo v2 (mockup notifications-v2 được duyệt cùng ngày)
+     — dòng hiện khoảng chương đã xem (“Chương 24–25”), nút bỏ qua từng truyện +
+     nút “Đánh dấu đã xem” có Hoàn tác (bản chụp mốc đã xem + restore), hàng
+     skeleton/CTA/nskip, hộp push có 3 lợi ích + “Không hỏi lại nữa” + trả focus
+     về nút mở. Đo thật 129,4 kB; nới trần 125,8 → 129,5.
+     29/12/2026 (sửa kèm): friendlyAuthErr — lỗi thô “Firebase: Error (auth/…)”
+     không bao giờ hiện nguyên văn trên toast; thêm ~0,2 kB. Đo 129,6 kB;
+     nới trần 129,5 → 130,0. */
+  'cz-app.js':       { warnKb: 110, maxKb: 130 },
   'cz-auth.js':      { warnKb: 28,  maxKb: 35 },
   /* cz-home.js stayed at 35.8 kB (ranking/hero features predate Membership); a
      minimal +0.9 kB ceiling avoids a fragile 0.2 kB margin. */
@@ -63,8 +71,16 @@ export const BUNDLE_BUDGETS = {
      chỗ sửa. Phần CSS chỉ phục vụ /truyen và /truyen/<slug>/ được tách sang
      cz-reader.css (473 luật) ⇒ cz.css tụt còn 168,8 kB và trần hạ xuống 195 kB
      để phần dùng chung không phình lại. Trang truyện nạp cả hai tệp nên ngân
-     sách trang đọc do audit_a11y.mjs (readerInitial, gzip) giữ, không đổi. */
-  'cz.css':          { warnKb: 178, maxKb: 195 },
+     sách trang đọc do audit_a11y.mjs (readerInitial, gzip) giữ, không đổi.
+     29/12/2026 (chuông thông báo v2, mockup duyệt cùng ngày): gộp bộ luật toast
+     trùng, toast desktop đáy-phải/mobile đáy-giữa + .toast.out, chuông v2 (hàng
+     có nút × bỏ qua riêng, skeleton 3 dòng, .nstatebox có CTA, chip +N viền,
+     nút tổng outline, footer đẩy 3 trạng thái), push-benefits + “Không hỏi
+     lại nữa”. Đã rút gọn trước khi nới (gộp luật, bỏ .nhead span thừa, bỏ một
+     max-width trùng trong media 1230px); phần thêm thật ~1,8 kB, đo 196,0 kB
+     ⇒ nới trần 195 → 196,5. Trang ĐỌC giữ ngân sách riêng
+     (audit_a11y: readerInitial 132,6/160 kB gzip — không đổi). */
+  'cz.css':          { warnKb: 178, maxKb: 196.5 },
   'cz-reader.css':   { warnKb: 45,  maxKb: 55 },
   /* §1.41 — chỉ chứa các @font-face bóc từ src/cz.css cho /admin (admin không nạp
      cz.css). Trần 8 kB: 14 mặt chữ khai ra ~4 kB sau rút gọn, muốn vượt trần thì
