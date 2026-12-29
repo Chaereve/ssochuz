@@ -851,8 +851,11 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
   .app.drawer .scrim{opacity:1;visibility:visible;pointer-events:auto}
   .burger{display:inline-flex}
   .tool.drawer-close{display:inline-flex;margin-left:auto}
+  .collapse-btn{display:none}          /* ngăn kéo chỉ còn nút X để đóng (owner, 29/12/2026) */
   .sidebar.drag{transition:none}
   .sidebar{width:min(264px,84vw)}
+  .side-scroll{scrollbar-width:none;-ms-overflow-style:none}   /* Windows vẽ thanh cuộn + nút mũi tên đè mất giao diện */
+  .side-scroll::-webkit-scrollbar{display:none;width:0;height:0}
   .brand{padding:0 8px 0 12px;gap:8px}
   .brand .dot{display:none}
   .brand .logo .mark{height:16px}
@@ -926,6 +929,8 @@ body.sim360 .app.drawer .sidebar{display:flex;position:fixed;width:360px;max-wid
 body.sim360 .app.drawer .scrim{opacity:1;visibility:visible;pointer-events:auto}
 body.sim360 .drawer-close{display:inline-flex}
 body.sim360 .brand .collapse-btn{display:none}
+body.sim360 .side-scroll{scrollbar-width:none;-ms-overflow-style:none}
+body.sim360 .side-scroll::-webkit-scrollbar{display:none;width:0;height:0}
 body.sim360 .burger{display:inline-flex}
 body.sim360 .crumb{display:none}
 body.sim360 .topbar{padding:0 12px;gap:8px}
@@ -1003,7 +1008,8 @@ body.force-drawer .app.collapsed .brand .dot{display:block}
 body.force-drawer .app.collapsed .brand .collapse-btn{margin-left:auto}
 body.force-drawer .app.collapsed .brand .logo i,body.force-drawer .app.collapsed .nav-group>.lb,body.force-drawer .app.collapsed .nav-item>.tx,body.force-drawer .app.collapsed .nav-item>.ct{display:initial}
 body.force-drawer .app.collapsed .side-foot{display:grid}
-body.force-drawer .app.collapsed .side-scroll{padding:6px 12px 12px;scrollbar-width:thin}
+body.force-drawer .app.collapsed .side-scroll{padding:6px 12px 12px;scrollbar-width:none;-ms-overflow-style:none}
+body.force-drawer .app.collapsed .side-scroll::-webkit-scrollbar{display:none;width:0;height:0}
 body.force-drawer .app.collapsed .nav-item{justify-content:flex-start;padding:0 8px;min-height:44px}
 body.force-drawer .app.collapsed .nav-group+.nav-group{margin-top:0;padding-top:0;border-top:0}
 
@@ -3536,6 +3542,14 @@ const DOCS_HTML =
 '<li><b>Giữ nguyên:</b> 13 tab / 5 nhóm, 49 biến :root / 0 màu literal / 0 emoji, dữ liệu KV thật, 145 mục thay thế fail-fast, và lịch sử các vòng trong tài liệu này.</li>'+
 '</ul>'+
 '<p><b>Kiểm chứng vòng 16:</b> tests/t_v16.js (cấu trúc + 6 màn jsdom thật: banner, link lạ, lý do slide, ghi chú lịch, 20 thẻ trang riêng vs 8 thẻ trang chủ) · t_pwa · t_html (173 luật _redirects) · toàn bộ npm test · audit trợ năng · E2E Worker KV RAM.</p>'+
+'<h4>VÒNG 18 · NGĂN KÉO ≤820PX: CÒN MỘT NÚT X, HẾT THANH CUỘN KIỂU WINDOWS</h4>'+
+'<p>Owner chụp ngăn kéo và nhận xét “sidebar lỗi giao diện lung tung hết”; yêu cầu rõ: “t chỉ muốn giữ lại X để đóng sidebar”. Soi ảnh đúng 2 chỗ còn sai, cả hai đều trong khổ ≤820px:</p>'+
+'<ul>'+
+'<li><b>Hai nút cùng một đầu:</b> ngăn kéo vừa có nút menu (toggle-collapse, kéo rail 60px — không có nghĩa trong ngăn kéo, vốn là lối vòng cho lỗi “thu gọn trong ngăn kéo”) vừa có nút X. Nay ẩn .collapse-btn ở khổ ≤820px; ngăn kéo do burger trên topbar (mở) và nút X (đóng) điều khiển — đúng như body.sim360 vốn đã làm. Desktop không đổi.</li>'+
+'<li><b>Thanh cuộn Windows dày kèm nút mũi tên ▲▼:</b> luật ::-webkit-scrollbar-button{display:none} không đủ — môi trường của owner vẫn vẽ thanh cuộn hệ thống đè lên thiết kế (dày ~15-17px, có nút mũi tên). Nay ẩn hẳn thanh cuộn trong ngăn kéo theo đúng mẫu rail (.app.collapsed): scrollbar-width:none + -ms-overflow-style:none + ::-webkit-scrollbar{display:none;width:0;height:0}; body.sim360 và body.force-drawer đồng bộ theo. VÒNG 11 từng mở lại thanh cuộn mảnh trong ngăn kéo — vòng 18 lật lại quyết định đó vì môi trường thật của owner không tôn trọng, cuộn vẫn bằng wheel/cảm ứng, desktop >820px giữ thanh mảnh 8px theo spec.</li>'+
+'<li><b>Không đổi:</b> 13 tab / 5 nhóm, pill vạch mục đang chọn (vòng sửa 867d1d5), chân panel, nhãn nhóm Literata, logo thương hiệu PNG theo spec, dữ liệu KV thật. Footer chân panel vẫn mono + gạch chân và nhãn nhóm vẫn Literata — chủ đích editorial, không phải lỗi.</li>'+
+'</ul>'+
+'<p><b>Kiểm chứng vòng 18:</b> t_admin_drawer / t_nav_drawer / t_admin_rail / t_admin_real / t_nav_parity / t_admin_no_demo đều PASS · build lại admin.html · chủ trang tự xác nhận bằng mắt trên preview (sandbox không chạy được Chromium).</p>'+
 '<h4>ĐỀ XUẤT THÊM (không nằm trong mockup)</h4>'+
 '<ul>'+
 '<li>Phỏng vấn chủ site và quan sát 2 ca tự dịch, đăng chương để kiểm chứng 5 giả thuyết.</li>'+

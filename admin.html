@@ -845,8 +845,11 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
   .app.drawer .scrim{opacity:1;visibility:visible;pointer-events:auto}
   .burger{display:inline-flex}
   .tool.drawer-close{display:inline-flex;margin-left:auto}
+  .collapse-btn{display:none}          
   .sidebar.drag{transition:none}
   .sidebar{width:min(264px,84vw)}
+  .side-scroll{scrollbar-width:none;-ms-overflow-style:none}   
+  .side-scroll::-webkit-scrollbar{display:none;width:0;height:0}
   .brand{padding:0 8px 0 12px;gap:8px}
   .brand .dot{display:none}
   .brand .logo .mark{height:16px}
@@ -918,6 +921,8 @@ body.sim360 .app.drawer .sidebar{display:flex;position:fixed;width:360px;max-wid
 body.sim360 .app.drawer .scrim{opacity:1;visibility:visible;pointer-events:auto}
 body.sim360 .drawer-close{display:inline-flex}
 body.sim360 .brand .collapse-btn{display:none}
+body.sim360 .side-scroll{scrollbar-width:none;-ms-overflow-style:none}
+body.sim360 .side-scroll::-webkit-scrollbar{display:none;width:0;height:0}
 body.sim360 .burger{display:inline-flex}
 body.sim360 .crumb{display:none}
 body.sim360 .topbar{padding:0 12px;gap:8px}
@@ -992,7 +997,8 @@ body.force-drawer .app.collapsed .brand .dot{display:block}
 body.force-drawer .app.collapsed .brand .collapse-btn{margin-left:auto}
 body.force-drawer .app.collapsed .brand .logo i,body.force-drawer .app.collapsed .nav-group>.lb,body.force-drawer .app.collapsed .nav-item>.tx,body.force-drawer .app.collapsed .nav-item>.ct{display:initial}
 body.force-drawer .app.collapsed .side-foot{display:grid}
-body.force-drawer .app.collapsed .side-scroll{padding:6px 12px 12px;scrollbar-width:thin}
+body.force-drawer .app.collapsed .side-scroll{padding:6px 12px 12px;scrollbar-width:none;-ms-overflow-style:none}
+body.force-drawer .app.collapsed .side-scroll::-webkit-scrollbar{display:none;width:0;height:0}
 body.force-drawer .app.collapsed .nav-item{justify-content:flex-start;padding:0 8px;min-height:44px}
 body.force-drawer .app.collapsed .nav-group+.nav-group{margin-top:0;padding-top:0;border-top:0}
 
