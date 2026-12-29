@@ -925,6 +925,8 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
      → POST /api/push-sub. Bỏ theo dõi truyện cuối cùng → tự huỷ đăng ký. */
   var VAPID = String(w.CZ_VAPID_PUBLIC_KEY || '').trim();
   var PUSH_ASK_KEY = 'ssochuz-push-ask';
+  /* “Không hỏi lại nữa” — cờ vĩnh viễn theo thiết bị (khác “Để sau”: 7 ngày) */
+  var PUSH_NEVER_KEY = 'ssochuz-push-never';
   function pushReady() {
     return !!(API && VAPID && 'Notification' in w && 'PushManager' in w && navigator.serviceWorker);
   }
@@ -1022,28 +1024,47 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     }).catch(function () {});
   }
   function markPushAsked() { try { jsonSet(PUSH_ASK_KEY, Date.now()); } catch (e) {} }
+  function pushNeverAsked() { try { return !!jsonGet(PUSH_NEVER_KEY, 0); } catch (e) { return false; } }
   function closePushPrompt(defer) {
     var card = d.getElementById('czPushPrompt');
+    var origin = card ? card._origin : null;
     if (card) {
       if (card._escHandler) d.removeEventListener('keydown', card._escHandler);
       card.remove();
     }
     if (defer) markPushAsked();
+    /* APG: đóng hộp là trả focus về nút đã mở (nút Theo dõi); không rơi về <body> */
+    var target = (origin && origin.isConnected !== false && d.contains(origin)) ? origin : d.getElementById('czNotifBtn');
+    if (target && target.focus) target.focus();
   }
-  function showPushPrompt() {
+  function showPushPrompt(origin) {
     if (d.getElementById('czPushPrompt')) return;
+    origin = (origin && origin.focus) ? origin : d.activeElement;
+    if (!origin || origin === d.body) origin = d.getElementById('czNotifBtn');
     var card = d.createElement('aside');
     card.id = 'czPushPrompt'; card.className = 'push-prompt';
     card.setAttribute('role', 'dialog'); card.setAttribute('aria-labelledby', 'czPushTitle');
+    card._origin = origin;
     card.innerHTML = '<div class="push-prompt-main"><span class="push-prompt-icon">' + icon('bell') + '</span>' +
       '<div class="push-prompt-copy"><h3 id="czPushTitle">Bật thông báo chương mới?</h3>' +
-      '<p>Chỉ báo truyện bạn theo dõi, tắt lúc nào cũng được.</p></div>' +
+      '<p>Truyện bạn theo dõi ra chương mới là máy báo ngay.</p></div>' +
       '<button type="button" class="push-prompt-close" aria-label="Đóng">×</button></div>' +
+      '<ul class="push-benefits">' +
+        '<li><span class="pchk" aria-hidden="true">✓</span><span>Báo cả khi <b>chưa mở web</b> — trên điện thoại lẫn máy tính</span></li>' +
+        '<li><span class="pchk" aria-hidden="true">✓</span><span>Chỉ gửi cho truyện <b>bạn đã theo dõi</b></span></li>' +
+        '<li><span class="pchk" aria-hidden="true">✓</span><span><b>Tắt lúc nào cũng được</b> — trong chuông hoặc cài đặt trình duyệt</span></li>' +
+      '</ul>' +
       '<div class="push-prompt-actions"><button type="button" class="push-later">Để sau</button>' +
-      '<button type="button" class="push-enable">' + icon('bell') + '<span>Bật thông báo</span></button></div>';
+      '<button type="button" class="push-enable">' + icon('bell') + '<span>Bật thông báo</span></button></div>' +
+      '<button type="button" class="push-never"><u>Không hỏi lại nữa</u> trên thiết bị này</button>';
     d.body.appendChild(card);
     card.querySelector('.push-prompt-close').addEventListener('click', function () { closePushPrompt(true); });
     card.querySelector('.push-later').addEventListener('click', function () { closePushPrompt(true); });
+    card.querySelector('.push-never').addEventListener('click', function () {
+      try { jsonSet(PUSH_NEVER_KEY, 1); } catch (e) {}
+      toast('Đã ghi nhớ — sẽ không hỏi lại trên thiết bị này.', 'ok');
+      closePushPrompt(false);
+    });
     card.querySelector('.push-enable').addEventListener('click', function () {
       closePushPrompt(true);
       pushSubscribe().then(function (r) {
@@ -1055,19 +1076,24 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     });
     card._escHandler = function (e) { if (e.key === 'Escape' && d.getElementById('czPushPrompt')) closePushPrompt(true); };
     d.addEventListener('keydown', card._escHandler);
+    /* mở hộp là đưa focus vào nút chính — Esc/Tab đi tiếp được ngay */
+    var enableBtn = card.querySelector('.push-enable');
+    if (enableBtn && enableBtn.focus) enableBtn.focus();
   }
-  /* Hỏi nhẹ sau khi bấm Theo dõi; không chặn luồng đọc. Bấm “Để sau” thì 7 ngày mới hỏi lại. */
+  /* Hỏi nhẹ sau khi bấm Theo dõi; không chặn luồng đọc. Bấm “Để sau” thì 7 ngày mới hỏi lại, “Không hỏi lại nữa” là cờ vĩnh viễn. */
   function maybeAskPush() {
     if (!pushReady() || Notification.permission === 'denied') return;
+    if (pushNeverAsked()) return;
     var last = 0;
     try { last = parseInt(jsonGet(PUSH_ASK_KEY, 0) || '0', 10) || 0; } catch (e) {}
     if (last && Date.now() - last < 7 * 86400000) return;
+    var origin = d.activeElement;   /* nút Theo dõi vừa bấm — để trả focus khi đóng */
     navigator.serviceWorker.ready.then(function (reg) {
       return reg.pushManager.getSubscription();
     }).then(function (sub) {
       if (sub) { syncExistingPush(); markPushAsked(); return; }
       if (Notification.permission === 'granted') { pushSubscribe().then(function () { markPushAsked(); }); return; }
-      markPushAsked(); showPushPrompt();
+      markPushAsked(); showPushPrompt(origin);
     }).catch(function () {});
   }
   /* hook gọi sau mỗi lần bấm chuông theo dõi (hero + reader dùng chung) */
@@ -1085,6 +1111,44 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
   var notifDemoSeen = Object.create(null);
   var notifState = w.CZ_NOTIF_DEMO ? 'ready' : 'idle', notifLastCheck = 0, notifPending = null;
   var NOTIF_INTERVAL = 60000;
+  /* Bản chụp mốc “đã xem” — dùng cho nút Hoàn tác trên toast sau khi
+     “Đánh dấu đã xem” (một truyện hay tất cả). Chế độ tài khoản đọc/ghi lại
+     đúng row follows qua dịch vụ tài khoản; bản khách localStorage; bản demo
+     (port 8001) chỉ đảo trong bộ nhớ. */
+  function notifSeenSnapshot() {
+    if (w.CZ_NOTIF_DEMO) return Object.assign({}, notifDemoSeen);
+    var personal = (w.CZPersonal || w.CZFollowPersonal);
+    if (personal && (personal.mode() === 'server' || personal.mode() === 'guest') && personal.followMap) {
+      try { return personal.followMap(); } catch (e) { return null; }
+    }
+    var m = jsonGet(LS.follow, {});
+    return (m && typeof m === 'object' && !Array.isArray(m)) ? Object.assign({}, m) : {};
+  }
+  function notifSeenRestore(snap) {
+    if (!snap) return;
+    if (w.CZ_NOTIF_DEMO) { notifDemoSeen = Object.assign({}, snap); paintNotif(); return; }
+    var personal = (w.CZPersonal || w.CZFollowPersonal);
+    if (personal && (personal.mode() === 'server' || personal.mode() === 'guest') && personal.followMap) {
+      var jobs = [];
+      try {
+        var now = personal.followMap() || {};
+        Object.keys(now).forEach(function (slug) {
+          if (Object.prototype.hasOwnProperty.call(snap, slug) && Number(snap[slug]) < Number(now[slug])) {
+            jobs.push(personal.markFollowSeen(slug, Number(snap[slug])));
+          }
+        });
+      } catch (e) {}
+      var done = function () { paintNotif(); };
+      if (jobs.length) Promise.all(jobs).then(done, done); else paintNotif();
+      return;
+    }
+    /* legacy localStorage: giữ cả follow mới thêm trong lúc toast còn hiện */
+    var cur = jsonGet(LS.follow, {});
+    var out = (typeof snap === 'object') ? Object.assign({}, snap) : {};
+    if (cur && typeof cur === 'object') Object.keys(cur).forEach(function (k) { if (!Object.prototype.hasOwnProperty.call(out, k)) out[k] = cur[k]; });
+    jsonSet(LS.follow, out);
+    paintNotif();
+  }
   function refreshNotifications() {
     if (w.CZ_NOTIF_DEMO) { notifState = 'ready'; paintNotif(); return Promise.resolve(); }
     if (notifPending) return notifPending;
@@ -1192,6 +1256,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     var personalMode = (w.CZPersonal || w.CZFollowPersonal) && (w.CZPersonal || w.CZFollowPersonal).mode();
     var state = w.CZ_NOTIF_DEMO ? 'ready' : personalMode === 'loading' ? 'loading' : personalMode === 'error' ? 'error' : notifState;
     var items = notifItems(), total = 0, i;
+    var fm = followMap();
     /* Tài khoản vừa sẵn sàng (server) thì một lần tải registry hỏng TRƯỚC ĐÓ không
        còn là lý do để cả khung đứng ở "Không tải được": danh sách theo dõi và số
        chương mới lúc này do dịch vụ tài khoản trả về, đã có mục để hiện. Giữ
@@ -1212,37 +1277,63 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
        trạng thái tải/trống/lỗi mang role="presentation" nên không phá
        aria-required-children; khung rỗng chuyển sang role="status" (aria-live). */
     var canManage = state === 'ready' && items.length > 0;
+    var menuRole = (state === 'ready' && (items.length || pushReady())) ? 'menu' : 'status';
+    var ctaRole = menuRole === 'menu' ? ' role="menuitem"' : '';
     var head = '<div class="nhead" role="presentation"><div class="nhead-main"><b>Chương mới</b>' +
-      (canManage ? '<span>' + total + ' mới</span>' : '') + '</div>' +
-      (canManage ? '<button type="button" class="nmarkall" role="menuitem">Đánh dấu đã đọc</button>' : '') + '</div>';
+      (canManage ? '<span class="nsum">' + items.length + ' truyện · ' + total + ' chương</span>' : '') + '</div>' +
+      (canManage ? '<button type="button" class="nmarkall" role="menuitem">Đánh dấu đã xem</button>' : '') + '</div>';
     var body;
-    if (state === 'loading') body = '<div class="nempty" role="presentation">Đang tải…</div>';
-    else if (state === 'error') body = '<div class="nempty" role="presentation"><b>Không tải được thông báo</b><span>Kiểm tra kết nối rồi thử lại.</span><button class="nretry" type="button">Thử lại</button></div>';
-    else if (!items.length) body = '<div class="nempty" role="presentation"><span class="nempty-icon">' + icon('bell') + '</span><b>Chưa có chương mới</b><span>Khi truyện bạn theo dõi cập nhật, chương mới sẽ hiện ở đây.</span></div>';
+    if (state === 'loading') body = '<span class="sr-only">Đang tải…</span>' + [1, 2, 3].map(function () {
+      return '<div class="skline" role="presentation"><span class="skc" aria-hidden="true"></span><span class="skt" aria-hidden="true"><i class="w82"></i><i class="w55"></i></span></div>';
+    }).join('');
+    else if (state === 'error') body = '<div class="nstatebox" role="presentation"><b>Không tải được thông báo</b><span>Kiểm tra kết nối rồi thử lại.</span><button class="nretry" type="button">Thử lại</button></div>';
+    else if (!items.length) body = '<div class="nstatebox" role="presentation"><span class="nempty-icon">' + icon('bell') + '</span><b>Chưa có chương mới</b><span>Khi truyện bạn theo dõi cập nhật, chương mới sẽ hiện ở đây.</span><a class="nempty-cta" href="/"' + ctaRole + '>Khám phá truyện <span aria-hidden="true">→</span></a></div>';
     else body = items.map(function (it) {
-      var n = it.n, im = coverSrc(n), when = timeAgo(upAt(n));
-      return '<a href="' + esc(storyURL(n.slug)) + '" data-notif-slug="' + esc(n.slug) + '" role="menuitem" aria-label="' + esc(n.title + ' — ' + it.c + ' chương mới, cập nhật ' + when) + '">' +
+      var n = it.n, im = coverSrc(n), when = timeAgo(upAt(n)), totalN = chaptersOf(n);
+      var seen = Number(fm[n.slug]);
+      var from = (isFinite(seen) && totalN > 0) ? Math.floor(seen) + 1 : 0;
+      var range = '';
+      if (from && from <= totalN) range = from === totalN ? ('Chương ' + totalN) : ('Chương ' + from + '–' + totalN);
+      var meta = range ? (range + '<span class="nsep">·</span>' + esc(when)) : (esc(when) + ' · ' + it.c + ' chương mới');
+      return '<div class="nrow" role="presentation"><a class="nrow-link" href="' + esc(storyURL(n.slug)) + '" data-notif-slug="' + esc(n.slug) + '" role="menuitem" aria-label="' + esc(n.title + ' — ' + it.c + ' chương mới, cập nhật ' + when) + '">' +
         '<span class="nth' + (im ? '' : ' noimg') + '">' +
           (im ? '<img src="' + esc(im) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : '') + '</span>' +
-        '<span class="ntx"><b><span class="ntitle">' + esc(n.title) + '</span></b>' +
-        '<span class="nsub">' + esc(when) + ' · ' + it.c + ' chương mới</span></span>' +
-        '<span class="nnum">+' + it.c + '</span></a>';
+        '<span class="ntx"><span class="ntitle">' + esc(n.title) + '</span><span class="nsub">' + meta + '</span></span>' +
+        '<span class="nnum">+' + it.c + '</span></a>' +
+        '<button type="button" class="nskip" role="menuitem" data-skip="' + esc(n.slug) + '" data-title="' + esc(n.title) + '" aria-label="Đánh dấu đã xem riêng: ' + esc(n.title) + '" title="Đánh dấu đã xem riêng truyện này"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
     }).join('');
     var pushOn = pushReady() && Notification.permission === 'granted';
-    var footer = pushReady() ? '<div class="nfoot" role="presentation"><button type="button" class="npush" role="menuitem" aria-pressed="' + pushOn + '">' +
-      icon('bell', 'i-s') + '<span class="npush-label">Thông báo đẩy: ' + (pushOn ? 'Bật' : 'Tắt') + '</span>' +
+    var pushState = !pushReady() ? 'off' : Notification.permission === 'granted' ? 'on' : Notification.permission === 'denied' ? 'denied' : 'off';
+    var pushTxt = pushState === 'on' ? 'Bật' : pushState === 'denied' ? 'Đã chặn' : 'Tắt';
+    var footer = pushReady() ? '<div class="nfoot" role="presentation"><button type="button" class="npush' + (pushState === 'denied' ? ' npush-denied' : '') + '" role="menuitem" aria-pressed="' + (pushState === 'on') + '">' +
+      '<span class="st" aria-hidden="true"></span><span class="npush-label">Thông báo đẩy: <b>' + pushTxt + '</b></span>' +
       '</button><a href="/my-space" role="menuitem" class="nshelf">Tủ truyện <span aria-hidden="true">→</span></a></div>' : '';
     menu.innerHTML = head + body + (state === 'ready' ? footer : '');
-    menu.setAttribute('role', (state === 'ready' && (items.length || pushReady())) ? 'menu' : 'status');
+    menu.setAttribute('role', menuRole);
     if (menu.classList.contains('on') && d.activeElement === btn) openHdrMenu('czNotifMenu');
     var retry = menu.querySelector('.nretry');
     if (retry) retry.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); notifLastCheck = 0; notifState = 'idle'; refreshNotifications(); });
     var markAll = menu.querySelector('.nmarkall');
     if (markAll) markAll.addEventListener('click', function (e) {
       e.preventDefault(); e.stopPropagation();
-      if (w.CZ_NOTIF_DEMO) { notifItems().forEach(function (it) { notifDemoSeen[it.n.slug] = true; }); paintNotif(); return; }
-      var pending = notifItems().map(function (it) { return markFollowSeen(it.n.slug); });
-      Promise.all(pending).then(function () { paintNotif(); });
+      var itemsNow = notifItems();
+      if (!itemsNow.length) return;
+      var snap = notifSeenSnapshot();
+      var count = itemsNow.length;
+      if (w.CZ_NOTIF_DEMO) { itemsNow.forEach(function (it) { notifDemoSeen[it.n.slug] = true; }); paintNotif(); }
+      else itemsNow.forEach(function (it) { markFollowSeen(it.n.slug); });
+      toast('Đã đánh dấu đã xem ' + count + ' truyện', 'ok', { actionLabel: 'Hoàn tác', onAction: function () { notifSeenRestore(snap); } });
+    });
+    Array.prototype.forEach.call(menu.querySelectorAll('[data-skip]'), function (skipBtn) {
+      skipBtn.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var slug = skipBtn.getAttribute('data-skip');
+        var title = skipBtn.getAttribute('data-title') || slug;
+        var snap = notifSeenSnapshot();
+        if (w.CZ_NOTIF_DEMO) { notifDemoSeen[slug] = true; paintNotif(); }
+        else markFollowSeen(slug);
+        toast('Đã xem: ' + title, 'ok', { actionLabel: 'Hoàn tác', onAction: function () { notifSeenRestore(snap); } });
+      });
     });
     Array.prototype.forEach.call(menu.querySelectorAll('[data-notif-slug]'), function (row) {
       row.addEventListener('click', function (e) {
@@ -1253,7 +1344,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     });
     var pushAction = menu.querySelector('.npush');
     if (pushAction) pushAction.addEventListener('click', function () {
-      if (Notification.permission === 'denied') { toast('Bạn đã chặn thông báo trong cài đặt trình duyệt.'); return; }
+      if (Notification.permission === 'denied') { toast('Thông báo đang bị chặn — bật lại trong cài đặt trang của trình duyệt.', 'err'); return; }
       if (Notification.permission === 'granted') {
         if (pushAction.getAttribute('aria-pressed') === 'true') pushUnsubscribe().then(function () { toast('Đã tắt thông báo đẩy', 'ok'); paintNotif(); });
         else pushSubscribe().then(function (r) { if (r === 'err') toast('Không bật được thông báo. Kiểm tra kết nối rồi thử lại.', 'err'); else { toast('Đã bật thông báo chương mới', 'ok'); paintNotif(); } });

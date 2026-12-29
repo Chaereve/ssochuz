@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Thông báo · Hiện tại vs Đề xuất v2 — ssochuz</title>
+<style>
+/* Trang so sánh: HIỆN TẠI → ĐỀ XUẤT. Flow bình thường, không absolute, không khung cao. */
+:root{
+  --bg:#14110e; --surf:#1e1915; --surf2:#262019; --surf3:#322a20;
+  --txt:#f2ebe0; --mut:#a89d8d; --dim:#8a8174;
+  --acc:#e0859b; --acc-hi:#eda9bb; --acc-soft:rgba(224,133,155,.13); --acc-line:rgba(224,133,155,.40);
+  --ok:#74c69b; --bad:#e58b8b; --warn:#dcae6a;
+  --bd:rgba(255,240,220,.13); --bd-soft:rgba(255,240,220,.07); --bd-ui:rgba(255,240,220,.32);
+  --new-deep:#d7263d;
+  --font:ui-sans-serif,system-ui,-apple-system,'Segoe UI','Be Vietnam Pro',sans-serif;
+  --font-head:Georgia,'Times New Roman',serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(900px 480px at 85% -10%,rgba(224,133,155,.09),transparent 55%),var(--bg);color:var(--txt);font:400 15px/1.55 var(--font);padding:22px 18px 42px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
+button{cursor:pointer;font:inherit}
+code{background:var(--surf2);border:1px solid var(--bd-soft);border-radius:5px;padding:0 5px;font-size:12px;color:var(--acc-hi)}
+
+/* thanh trên + tiêu đề */
+.top{display:flex;align-items:center;gap:12px;padding:10px 4px;margin-bottom:22px;border-bottom:1px solid var(--bd-soft)}
+.brand{font:700 15px/1 var(--font-head)}.brand b{color:var(--acc)}
+.brand small{color:var(--dim);font-size:10.5px;font-weight:600;letter-spacing:.13em;text-transform:uppercase;margin-left:10px;padding-left:10px;border-left:1px solid var(--bd-soft)}
+.chip{margin-left:auto;display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:99px;border:1px solid var(--acc-line);background:var(--acc-soft);color:var(--acc-hi);font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
+.chip i{width:6px;height:6px;border-radius:50%;background:var(--acc)}
+h1{font:600 clamp(26px,3.3vw,38px)/1.18 var(--font-head);letter-spacing:-.01em}
+h1 em{font-style:italic;color:var(--acc-hi)}
+.lede{color:var(--mut);margin:8px 0 0;max-width:70ch}
+.lede b{color:var(--txt)}
+
+/* section */
+section{margin-top:34px}
+.sechead{display:flex;align-items:baseline;gap:14px;border-bottom:1px solid var(--bd-soft);padding-bottom:10px;margin-bottom:14px}
+.idx{color:var(--dim);font-size:12px;font-weight:700;letter-spacing:.1em}
+.sechead h2{font:600 clamp(18px,2.2vw,24px)/1.25 var(--font-head)}
+.sechead span.tag{margin-left:auto;color:var(--dim);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+
+/* lưới so sánh */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:900px){.compare{grid-template-columns:1fr}}
+.side{border:1px solid var(--bd-soft);border-radius:14px;background:var(--surf);overflow:hidden}
+.side.new{border-color:var(--acc-line);box-shadow:0 0 0 1px var(--acc-soft),0 18px 44px rgba(0,0,0,.35)}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 13px;border-bottom:1px solid var(--bd-soft);background:rgba(255,255,255,.02)}
+.bar .dot{width:8px;height:8px;border-radius:50%}
+.bar.old .dot{background:var(--surf3)} .bar.new .dot{background:var(--acc)}
+.bar b{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.side.new .bar b{color:var(--acc-hi)}
+.bar span{margin-left:auto;color:var(--dim);font-size:10.5px}
+.body{padding:14px}
+
+/* ====== tái hiện HIỆN TẠI ====== */
+.oldhdr{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--bd-soft);border-radius:10px}
+.oldbell{position:relative;width:30px;height:30px;display:grid;place-items:center;color:#b5b2bc}
+.olddot{position:absolute;top:0;right:-1px;min-width:13px;height:13px;padding:0 3px;border:1.5px solid var(--surf);border-radius:99px;background:#e69db8;color:#131214;font-size:8px;font-weight:700;line-height:12px;text-align:center}
+.oldnav{color:var(--dim);font-size:11.5px}
+.oldmenu{margin-top:8px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:#18171b}
+.oldhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:9px 11px;border-bottom:1px solid rgba(255,255,255,.055)}
+.oldhead b{color:#f4f3f6;font:600 12px var(--font)}
+.oldhead span{color:#8a8694;font-size:11px}
+.oldmarkall{display:block;margin:6px 11px 0 auto;padding:3px 6px;border:0;background:none;color:#8a8694;font-size:11px}
+.oldrow{display:flex;align-items:center;gap:9px;padding:8px 11px;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.04)}
+.oldrow:last-child{border-bottom:0}
+.oldcov{width:32px;height:46px;border-radius:4px;background:linear-gradient(160deg,var(--surf3),var(--surf2));flex:none}
+.oldtxt{min-width:0;flex:1}
+.oldtxt b{display:block;color:#f4f3f6;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oldtxt span{display:block;color:#8a8694;font-size:10.5px;margin-top:2px}
+.oldpill{flex:none;min-width:26px;height:19px;padding:0 6px;border-radius:5px;background:rgba(230,157,184,.16);color:#f0b4ca;font-size:11px;font-weight:600;line-height:19px;text-align:center}
+.oldfoot{display:flex;justify-content:space-between;align-items:center;padding:7px 11px;border-top:1px solid rgba(255,255,255,.055);color:#8a8694;font-size:11px}
+.oldnote{margin-top:9px;color:var(--dim);font-size:11px}
+
+/* ====== ĐỀ XUẤT ====== */
+.newhdr{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--bd-soft);border-radius:10px}
+.newbell{position:relative;width:30px;height:30px;display:grid;place-items:center;color:var(--acc-hi);background:var(--acc-soft);border-radius:50%}
+.newdot{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;border:2px solid var(--surf);border-radius:99px;background:var(--new-deep);color:#fff;font-size:8.5px;font-weight:800;line-height:13px;text-align:center}
+.newnav{color:var(--mut);font-size:11.5px}
+.newmenu{margin-top:8px;border:1px solid var(--bd);border-radius:14px;background:var(--surf2);overflow:hidden}
+.nhead{display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid var(--bd-soft)}
+.nhead-main{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px}
+.nhead b{font:600 14px/1.3 var(--font-head)}
+.nhead .sum{color:var(--dim);font-size:11.5px;font-variant-numeric:tabular-nums}
+.nmarkall{flex:none;min-height:30px;padding:0 12px;border:1px solid var(--bd-ui);border-radius:8px;background:transparent;color:var(--txt);font-size:11.5px;font-weight:650}
+.nmarkall:hover{border-color:var(--acc-line);color:var(--acc-hi);background:var(--acc-soft)}
+.nrow{position:relative;border-bottom:1px solid var(--bd-soft)}
+.nrow:last-child{border-bottom:0}
+.nrow-link{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:11px;align-items:center;min-height:64px;padding:8px 38px 8px 10px;text-decoration:none;color:var(--txt);border-radius:10px}
+.nrow-link:hover{background:rgba(255,255,255,.045)}
+.ncover{width:44px;height:60px;border-radius:6px;overflow:hidden;background:linear-gradient(165deg,var(--surf3),var(--surf));border:1px solid var(--bd-soft)}
+.ncover img{width:100%;height:100%;object-fit:cover;display:block}
+.ntx{min-width:0;display:flex;flex-direction:column;gap:3px}
+.ntx b{font-size:13px;font-weight:600;line-height:1.32;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nmeta{color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nmeta .sep{margin:0 6px;color:var(--surf3)}
+.npill{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:22px;padding:0 8px;border-radius:6px;border:1px solid var(--acc-line);background:var(--acc-soft);color:var(--acc-hi);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.nskip{position:absolute;top:6px;right:6px;width:25px;height:25px;border:0;border-radius:7px;background:transparent;color:var(--dim);display:grid;place-items:center}
+.nskip:hover{background:rgba(255,255,255,.08);color:var(--txt)}
+.nfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-top:1px solid var(--bd-soft);background:rgba(255,255,255,.02)}
+.npush{display:inline-flex;align-items:center;gap:8px;min-height:30px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--mut);font-size:11.5px;font-weight:600}
+.npush:hover{color:var(--txt)}
+.npush .st{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(116,198,155,.18)}
+.npush[aria-pressed="false"] .st{background:var(--dim);box-shadow:none}
+.nshelf{color:var(--mut);text-decoration:none;font-size:11.5px;font-weight:600}
+.nfootdemo{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:9px;flex-wrap:wrap}
+.seg{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--bd-soft);border-radius:9px;background:var(--surf2)}
+.seg button{min-height:26px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--mut);font-size:11px;font-weight:600}
+.seg button[aria-pressed="true"]{background:var(--acc-soft);color:var(--acc-hi)}
+.newnote{margin-top:9px;color:var(--dim);font-size:11px}
+
+/* delta bullets */
+.deltas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+@media (max-width:900px){.deltas{grid-template-columns:1fr}}
+.delta{display:flex;gap:9px;border:1px solid var(--bd-soft);border-radius:10px;padding:10px 11px;background:var(--surf)}
+.delta .n{flex:none;width:19px;height:19px;border-radius:6px;background:var(--acc-soft);color:var(--acc-hi);font-size:10px;font-weight:800;display:grid;place-items:center;margin-top:1px}
+.delta p{color:var(--mut);font-size:12px;line-height:1.5}
+.delta b{color:var(--txt);font-weight:600}
+
+/* toast so sánh */
+.toast-demo{display:grid;gap:9px}
+.told{display:flex;align-items:center;gap:8px;min-height:36px;padding:8px 11px;border:1px solid rgba(255,255,255,.08);border-radius:9px;background:#1e1c22;color:#f4f3f6;font-size:12px;max-width:320px;margin:0 auto}
+.told.ok{color:#f4f3f6}
+.told .i{color:#b5b2bc;flex:none}
+.told.ok .i{color:#7bd8a8}.told.err{border-color:rgba(242,139,130,.22)}.told.err .i{color:#f28b82}
+.tnew{display:grid;gap:9px}
+.tnew .toast{display:flex;align-items:center;gap:9px;min-height:42px;padding:10px 13px;border:1px solid var(--bd);border-radius:11px;background:#221e19;box-shadow:0 16px 36px rgba(0,0,0,.45);font-size:13px}
+.toast.ok{border-color:rgba(116,198,155,.3)}.toast .ti{flex:none;color:var(--mut)}.toast.ok .ti{color:var(--ok)}.toast.err{border-color:rgba(229,139,139,.35)}.toast.err .ti{color:var(--bad)}
+.toast-action{flex:none;padding:2px 0 2px 11px;border:0;border-left:1px solid var(--bd);background:none;color:var(--acc-hi);font-weight:700}
+.tbns{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.tbns button{min-height:28px;padding:0 11px;border:1px solid var(--bd-soft);border-radius:8px;background:transparent;color:var(--mut);font-size:11.5px;font-weight:600}
+.tbns button:hover{color:var(--txt);border-color:var(--bd-ui)}
+.toast-live{min-height:64px;border:1px dashed var(--bd-soft);border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:7px;justify-content:flex-end;margin-top:9px}
+
+/* push so sánh */
+.pcard{border:1px solid var(--bd-soft);border-radius:12px;padding:12px;background:#18171b;max-width:300px}
+.pcard.new{border-color:var(--bd);border-radius:16px;background:var(--surf2);max-width:none;box-shadow:0 18px 44px rgba(0,0,0,.4)}
+.pcard h4{font-size:13px;font-weight:600}
+.pcard .psub{color:var(--dim);font-size:11px;margin-top:4px}
+.pcard.new .psub{color:var(--mut);font-size:12px}
+.pnone{color:var(--dim);font-size:11px;margin:9px 0 10px;font-style:italic}
+.benefits{list-style:none;margin:10px 0 0 26px;display:grid;gap:6px}
+.benefits li{display:flex;gap:8px;color:var(--mut);font-size:11.5px;line-height:1.45}
+.benefits b{color:var(--txt);font-weight:600}
+.chk{color:var(--ok);font-weight:800;flex:none}
+.prow{display:flex;justify-content:flex-end;gap:8px;margin-top:11px;padding-top:10px;border-top:1px solid var(--bd-soft)}
+.btn-ghost{min-height:32px;padding:0 13px;border:0;border-radius:99px;background:transparent;color:var(--mut);font-weight:600;font-size:12px}
+.btn-pri{min-height:32px;padding:0 15px;border:0;border-radius:99px;background:var(--acc);color:#2a1016;font-weight:750;font-size:12px;display:inline-flex;align-items:center;gap:7px}
+.push-never{margin-top:9px;width:100%;padding-top:9px;border:0;border-top:1px solid var(--bd-soft);background:none;color:var(--dim);font-size:11px;text-align:center}
+
+/* checklist */
+.plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.plan{grid-template-columns:1fr}}
+.plancol{border:1px solid var(--bd-soft);border-radius:12px;padding:13px 14px;background:var(--surf)}
+.plancol h3{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--mut);margin-bottom:10px}
+.pip{width:8px;height:8px;border-radius:50%}.pip-fix{background:var(--warn)}.pip-keep{background:var(--ok)}.pip-no{background:var(--bad)}
+.plancol ul{list-style:none;display:grid;gap:8px}
+.plancol li{color:var(--mut);font-size:11.5px;line-height:1.5;padding-left:13px;position:relative}
+.plancol li::before{content:"";position:absolute;left:1px;top:.48em;width:5px;height:5px;border-radius:50%;background:var(--surf3)}
+.plancol li b{color:var(--txt);font-weight:600}
+
+.skline{display:flex;gap:11px;align-items:center;min-height:64px;padding:10px;border-bottom:1px solid var(--bd-soft)}
+.skline:last-child{border-bottom:0}
+.skc{width:44px;height:60px;border-radius:6px;background:var(--surf3);opacity:.55;flex:none}
+.skt{display:grid;gap:7px;flex:1}
+.skt i{display:block;height:11px;border-radius:5px;background:var(--surf3);opacity:.55}
+.skt i:last-child{height:9px;width:55%}
+.skt .w82{width:82%}
+.nstatebox{padding:22px 14px;text-align:center;color:var(--mut);font-size:12.5px}
+.nstatebox b{color:var(--txt)}
+.nstatebox .nmarkall{display:block;margin:10px auto 0}
+.nstatebox a{display:inline-block;margin-top:9px;color:var(--acc-hi);text-decoration:none}
+.toast-live .toast{font-size:12.5px}
+@keyframes tin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.toast.dyn{animation:tin .2s ease both}
+.foot{margin-top:36px;padding-top:14px;border-top:1px solid var(--bd-soft);color:var(--dim);font-size:11.5px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <span class="brand">sso<b>chuz</b><small>Design review</small></span>
+    <span class="chip"><i></i>Đề xuất · chưa áp dụng</span>
+  </div>
+
+  <h1>Thông báo, <em>đối chiếu từng thứ.</em></h1>
+  <p class="lede"><b>Trái:</b> giao diện đang chạy trên site (dựng lại đúng theo mã nguồn). <b>Phải:</b> đề xuất v2 — tương tác được. Dữ liệu là <b>mẫu</b>; trang không gửi push thật, không gọi Worker.</p>
+
+  <!-- ============ 01 CHUÔNG ============ -->
+  <section aria-labelledby="s1">
+    <div class="sechead"><span class="idx">01</span><h2 id="s1">Chuông “Chương mới”</h2><span class="tag">Dropdown · header</span></div>
+
+    <div class="compare">
+      <!-- HIỆN TẠI -->
+      <div class="side old" role="group" aria-label="Giao diện hiện tại">
+        <div class="bar old"><span class="dot"></span><b>Hiện tại</b><span>đang chạy trên site</span></div>
+        <div class="body">
+          <div class="oldhdr">
+            <span class="oldbell"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="olddot">5</span></span>
+            <span class="oldnav">…ô tìm kiếm · avatar · thanh đầu trang</span>
+          </div>
+          <div class="oldmenu">
+            <div class="oldhead"><b>Chương mới</b><span>5 mới</span></div>
+            <button type="button" class="oldmarkall">Đánh dấu đã đọc</button>
+            <a class="oldrow" href="#" onclick="return false"><span class="oldcov"></span><span class="oldtxt"><b>Lunar Secret</b><span>12 phút trước · 2 chương mới</span></span><span class="oldpill">+2</span></a>
+            <a class="oldrow" href="#" onclick="return false"><span class="oldcov"></span><span class="oldtxt"><b>Bake Love Feelings</b><span>1 giờ trước · 1 chương mới</span></span><span class="oldpill">+1</span></a>
+            <a class="oldrow" href="#" onclick="return false"><span class="oldcov"></span><span class="oldtxt"><b>HOMETOWN ROMANCE</b><span>hôm qua · 2 chương mới</span></span><span class="oldpill">+2</span></a>
+            <div class="oldfoot"><span>Thông báo đẩy: Bật</span><span>Tủ truyện →</span></div>
+          </div>
+          <p class="oldnote">Tên truyện dài bị cắt “…” · không biết chương mấy · trạng thái đang tải là chữ “Đang tải…” · chữ “đã đọc” sai nghĩa.</p>
+        </div>
+      </div>
+
+      <!-- ĐỀ XUẤT -->
+      <div class="side new" role="group" aria-label="Đề xuất v2">
+        <div class="bar new"><span class="dot"></span><b>Đề xuất v2</b><span>bấm thử được</span></div>
+        <div class="body">
+          <div class="newhdr">
+            <span class="newbell"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="newdot" id="demoBadge">5</span></span>
+            <span class="newnav">…ô tìm kiếm · avatar · thanh đầu trang</span>
+          </div>
+          <div class="newmenu" id="demoMenu"></div>
+          <div class="nfootdemo">
+            <div class="seg" role="group" aria-label="Trạng thái dữ liệu">
+              <button type="button" data-st="ready" aria-pressed="true">Có tin</button>
+              <button type="button" data-st="empty" aria-pressed="false">Trống</button>
+              <button type="button" data-st="loading" aria-pressed="false">Đang tải</button>
+              <button type="button" data-st="error" aria-pressed="false">Lỗi</button>
+            </div>
+            <span class="newnav">Bấm một dòng = đã xem · × = bỏ qua riêng truyện</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="deltas">
+      <div class="delta"><span class="n">1</span><p><b>“Chương 24–25”</b> thay cho “+2” — biết ngay ra tới đâu.</p></div>
+      <div class="delta"><span class="n">2</span><p><b>“Đã xem”</b> thay cho “đã đọc” — đúng nghĩa, đúng bản phase-1.</p></div>
+      <div class="delta"><span class="n">3</span><p><b>Skeleton 3 dòng</b> khi tải · trống có CTA “Khám phá truyện →”.</p></div>
+      <div class="delta"><span class="n">4</span><p><b>Bỏ qua từng truyện</b> bằng nút ×, không cần xoá hết.</p></div>
+      <div class="delta"><span class="n">5</span><p><b>Tiêu đề 2 dòng</b> — tên dài không còn bị cắt cụt.</p></div>
+      <div class="delta"><span class="n">6</span><p><b>Toast xác nhận</b> khi đánh dấu đã xem N truyện (khách: Hoàn tác).</p></div>
+    </div>
+  </section>
+
+  <!-- ============ 02 TOAST ============ -->
+  <section aria-labelledby="s2">
+    <div class="sechead"><span class="idx">02</span><h2 id="s2">Toast — thông báo nổi</h2><span class="tag">Tạm thời · 3,5–5s</span></div>
+
+    <div class="compare">
+      <div class="side old">
+        <div class="bar old"><span class="dot"></span><b>Hiện tại</b><span>một dạng · đáy giữa</span></div>
+        <div class="body">
+          <div class="toast-demo">
+            <div class="told"><svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span>Đã lưu thay đổi</span></div>
+            <div class="told ok"><svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Đã bật thông báo chương mới</span></div>
+            <div class="told err"><svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 9v4m0 4h.01"/></svg><span>Không thể kết nối</span></div>
+          </div>
+          <p class="oldnote">CSS bị khai báo <b>trùng hai lần</b> trong <code>cz.css</code> (bottom-phải vs bottom-giữa — bộ sau đè bộ trước); đáy-giữa <b>đè thanh PWA</b> (offline/cập nhật).</p>
+        </div>
+      </div>
+      <div class="side new">
+        <div class="bar new"><span class="dot"></span><b>Đề xuất v2</b><span>bấm “Bắn thử”</span></div>
+        <div class="body">
+          <div class="tnew">
+            <div class="toast"><svg class="ti" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span>Đã lưu thay đổi</span></div>
+            <div class="toast ok"><svg class="ti" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.5 2.5 4.5-5.4"/></svg><span>Đã bật thông báo chương mới</span></div>
+            <div class="toast err"><svg class="ti" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3.5h.01"/></svg><span>Không thể kết nối</span></div>
+            <div class="toast"><svg class="ti" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span>Đã lưu vào tủ truyện</span><button type="button" class="toast-action">Hoàn tác</button></div>
+          </div>
+          <div class="tbns" role="group" aria-label="Bắn toast thử">
+            <button type="button" data-toast="info">Thường</button>
+            <button type="button" data-toast="ok">Thành công</button>
+            <button type="button" data-toast="err">Lỗi</button>
+            <button type="button" data-toast="act">Có nút “Hoàn tác”</button>
+          </div>
+          <div class="toast-live" id="toastStack" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="deltas">
+      <div class="delta"><span class="n">1</span><p><b>Một định nghĩa CSS duy nhất</b> — xoá bộ khai báo trùng.</p></div>
+      <div class="delta"><span class="n">2</span><p><b>Desktop: đáy-phải · Mobile: đáy-giữa</b>; thanh PWA chuyển lên trên.</p></div>
+      <div class="delta"><span class="n">3</span><p><b>Tối đa 3 toast</b> · hover/focus tạm dừng · lỗi &amp; có nút sống 5s · <code>aria-live</code>.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ 03 PUSH ============ -->
+  <section aria-labelledby="s3">
+    <div class="sechead"><span class="idx">03</span><h2 id="s3">Hộp hỏi bật thông báo đẩy</h2><span class="tag">Dialog · không chặn</span></div>
+
+    <div class="compare">
+      <div class="side old">
+        <div class="bar old"><span class="dot"></span><b>Hiện tại</b><span>một dòng chữ</span></div>
+        <div class="body">
+          <div class="pcard">
+            <h4>Bật thông báo chương mới?</h4>
+            <p class="psub">Chỉ báo truyện bạn theo dõi, tắt lúc nào cũng được.</p>
+            <div class="prow"><button type="button" class="btn-ghost">Để sau</button><button type="button" class="btn-pri"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>Bật thông báo</button></div>
+          </div>
+          <p class="oldnote">Không nói vì sao nên bật · “Để sau” = cứ 7 ngày hỏi lại mãi · đóng hộp <b>mất focus</b>.</p>
+        </div>
+      </div>
+      <div class="side new">
+        <div class="bar new"><span class="dot"></span><b>Đề xuất v2</b><span>bấm thử được</span></div>
+        <div class="body">
+          <div class="pcard new" id="pushCard" role="dialog" aria-modal="false" aria-labelledby="pushTitle">
+            <h4 id="pushTitle">Bật thông báo chương mới?</h4>
+            <p class="psub">Truyện bạn theo dõi ra chương mới là máy báo ngay.</p>
+            <ul class="benefits">
+              <li><span class="chk" aria-hidden="true">✓</span><span>Báo cả khi <b>chưa mở web</b>, trên điện thoại lẫn máy tính</span></li>
+              <li><span class="chk" aria-hidden="true">✓</span><span>Chỉ gửi cho truyện <b>bạn đã theo dõi</b></span></li>
+              <li><span class="chk" aria-hidden="true">✓</span><span><b>Tắt lúc nào cũng được</b> — trong chuông hoặc cài đặt trình duyệt</span></li>
+            </ul>
+            <div class="prow"><button type="button" class="btn-ghost" id="pushLater">Để sau</button><button type="button" class="btn-pri" id="pushEnable"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>Bật thông báo</button></div>
+            <button type="button" class="push-never" id="pushNever"><u>Không hỏi lại nữa</u> trên thiết bị này</button>
+          </div>
+          <p class="newnote" id="pushHint">“Để sau” hoãn 7 ngày · “Không hỏi lại nữa” ghi cờ vĩnh viễn · đóng bằng Esc/× trả focus về nút Theo dõi.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="deltas">
+      <div class="delta"><span class="n">1</span><p><b>3 lợi ích rõ ràng</b> — khôi phục đúng ý thiết kế gốc.</p></div>
+      <div class="delta"><span class="n">2</span><p><b>“Không hỏi lại nữa”</b> — thôi làm phiền vĩnh viễn trên thiết bị này.</p></div>
+      <div class="delta"><span class="n">3</span><p><b>Trả focus</b> về nút Theo dõi khi đóng — không rơi về <code>&lt;body&gt;</code>.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ 04 CHECKLIST ============ -->
+  <section aria-labelledby="s4">
+    <div class="sechead"><span class="idx">04</span><h2 id="s4">Kế hoạch &amp; ranh giới</h2><span class="tag">Sau khi bạn duyệt</span></div>
+    <div class="plan">
+      <div class="plancol">
+        <h3><span class="pip pip-fix"></span>Sửa — 11 mục</h3>
+        <ul>
+          <li><b>“Đánh dấu đã đọc” → “Đánh dấu đã xem”</b> — nút tổng, toast, aria-label.</li>
+          <li><b>Dòng hiện khoảng chương</b> (“Chương 24–25 · 12 phút trước”).</li>
+          <li><b>Header</b>: “3 truyện · 5 chương”, nút tổng kiểu outline.</li>
+          <li><b>Skeleton</b> thay chữ “Đang tải…”; <b>rỗng có CTA</b>.</li>
+          <li><b>Bỏ qua từng dòng</b> (nút ×); <b>toast xác nhận</b> + Hoàn tác (bản khách).</li>
+          <li><b>Gom CSS toast trùng</b>; <code>.netbars</code> lên trên; desktop đáy-phải.</li>
+          <li><b>Footer chuông</b>: chấm Xanh/Xám/Đỏ; “Đã chặn” dẫn cài đặt trình duyệt.</li>
+          <li><b>Push prompt</b>: 3 lợi ích + “Không hỏi lại nữa” + trả focus.</li>
+          <li><b>Tiêu đề 2 dòng</b> cho tên truyện dài.</li>
+        </ul>
+      </div>
+      <div class="plancol">
+        <h3><span class="pip pip-keep"></span>Giữ nguyên</h3>
+        <ul>
+          <li><b>Tách tải / lỗi / rỗng</b> — lỗi không giả thành “chưa có chương mới”.</li>
+          <li><b>60 giây/tab</b>, <code>no-store</code>, <b>không polling nền</b>.</li>
+          <li><b>APG Menu</b>: <code>menu ↔ status</code>, phím mũi tên/Home/End, Esc trả focus.</li>
+          <li><b>seen ≠ read</b> — mở truyện chỉ ghi mốc đã xem.</li>
+          <li><b>Push scope v2</b> (<code>topics</code> + cờ account); subscription cũ không nhận gì.</li>
+          <li><b>Bỏ theo dõi truyện cuối ⇒ tự huỷ subscription.</b></li>
+          <li><b>Chuông không biến mất</b> khi 0 tin — chỉ ẩn huy hiệu.</li>
+        </ul>
+      </div>
+      <div class="plancol">
+        <h3><span class="pip pip-no"></span>Không làm</h3>
+        <ul>
+          <li>Không thêm loại thông báo mới (bình luận, hệ thống…).</li>
+          <li>Không đổi <b>lịch cron</b>, không gửi push thử tới độc giả thật.</li>
+          <li>Không gộp “Hôm nay/Hôm qua” — danh sách thường rất ngắn.</li>
+          <li>Không nút “Xoá hết” kiểu hộp thư — chỉ “Đánh dấu đã xem”.</li>
+          <li>Không đổi màu/token site — chỉ dùng biến hiện có.</li>
+          <li>Không <b>realtime</b> (WS/SSE).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <span>ssochuz · notifications-v2 · nội dung &amp; số liệu minh hoạ · bìa: <code>assets/covers/</code></span>
+    <span>Duyệt xong → sửa <code>src/cz-app.js</code> + <code>src/cz.css</code> → <code>npm test</code> → PR</span>
+  </div>
+</div>
+
+<script>
+/* Demo — DỮ LIỆU MẪU, không gọi mạng */
+(function () {
+  'use strict';
+  try { if (!/jsdom/i.test(navigator.userAgent) && 'scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
+  var COVERS = { lunar: '../assets/covers/23ec3114.webp', bake: '../assets/covers/aa1bfb37.webp', home: '../assets/covers/0c9fbe53.webp' };
+  var SAMPLE = [
+    { slug: 'lunar', title: 'Lunar Secret',       seen: 23, total: 25, when: '12 phút trước', cover: COVERS.lunar },
+    { slug: 'bake',  title: 'Bake Love Feelings', seen: 17, total: 18, when: '1 giờ trước',   cover: COVERS.bake  },
+    { slug: 'home',  title: 'HOMETOWN ROMANCE',   seen: 30, total: 32, when: 'hôm qua',       cover: COVERS.home  }
+  ];
+  var state = 'ready';
+  var seenMap = {};
+  var snapshot = null;
+  SAMPLE.forEach(function (s) { seenMap[s.slug] = s.seen; });
+  function esc(t) { var d = document.createElement('i'); d.textContent = String(t); return d.innerHTML; }
+  function remaining() {
+    return SAMPLE.filter(function (s) { return s.total - seenMap[s.slug] > 0; })
+      .map(function (s) { return { s: s, n: s.total - seenMap[s.slug] }; });
+  }
+  function render() {
+    var menu = document.getElementById('demoMenu');
+    var badge = document.getElementById('demoBadge');
+    var items = remaining();
+    var totalNew = items.reduce(function (a, it) { return a + it.n; }, 0);
+    badge.textContent = totalNew > 99 ? '99+' : String(Math.max(totalNew, 0));
+    badge.hidden = totalNew === 0;
+    var head = '<div class="nhead"><div class="nhead-main"><b>Chương mới</b>' +
+      (items.length ? '<span class="sum">' + items.length + ' truyện · ' + totalNew + ' chương</span>' : '') + '</div>' +
+      (items.length ? '<button type="button" class="nmarkall" id="markAll">Đánh dấu đã xem</button>' : '') + '</div>';
+    var body = '';
+    if (state === 'loading') {
+      body = [1, 2, 3].map(function () {
+        return '<div class="skline"><span class="skc"></span><span class="skt"><i class="w82"></i><i class="w55"></i></span></div>';
+      }).join('');
+    } else if (state === 'error') {
+      body = '<div class="nstatebox"><b>Không tải được thông báo</b><br>Kiểm tra kết nối rồi thử lại.<br><button type="button" class="nmarkall" id="retryBtn">Thử lại</button></div>';
+    } else if (!items.length) {
+      body = '<div class="nstatebox"><b>Chưa có chương mới</b><br>Khi truyện bạn theo dõi cập nhật, chương mới sẽ hiện ở đây.<br><a href="#" onclick="return false">Khám phá truyện →</a></div>';
+    } else {
+      body = items.map(function (it) {
+        var s = it.s, from = seenMap[s.slug] + 1, to = s.total;
+        var range = from === to ? 'Chương ' + to : 'Chương ' + from + '–' + to;
+        return '<div class="nrow"><a class="nrow-link" href="#" data-slug="' + esc(s.slug) + '">' +
+          '<span class="ncover"><img src="' + s.cover + '" alt="" loading="lazy" onerror="this.remove()"></span>' +
+          '<span class="ntx"><b>' + esc(s.title) + '</b><span class="nmeta">' + esc(range) + '<span class="sep">·</span>' + esc(s.when) + '</span></span>' +
+          '<span class="npill">+' + it.n + '</span>' +
+        '</a><button type="button" class="nskip" data-skip="' + esc(s.slug) + '" aria-label="Đánh dấu đã xem ' + esc(s.title) + '" title="Đánh dấu đã xem riêng truyện này"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';
+      }).join('');
+    }
+    var foot = state === 'ready'
+      ? '<div class="nfoot"><button type="button" class="npush" id="pushToggle" aria-pressed="true"><span class="st"></span>Thông báo đẩy: <b id="pushState">Bật</b></button><a class="nshelf" href="#" onclick="return false">Tủ truyện →</a></div>'
+      : '';
+    menu.innerHTML = head + body + foot;
+
+    var markAll = document.getElementById('markAll');
+    if (markAll) markAll.addEventListener('click', function () {
+      snapshot = Object.assign({}, seenMap);
+      var count = items.length;
+      SAMPLE.forEach(function (s) { seenMap[s.slug] = s.total; });
+      render();
+      fireToast('ok', 'Đã đánh dấu đã xem ' + count + ' truyện', { label: 'Hoàn tác', fn: function () { seenMap = Object.assign({}, snapshot); snapshot = null; render(); } });
+    });
+    var retry = document.getElementById('retryBtn');
+    if (retry) retry.addEventListener('click', function () { state = 'ready'; syncSeg(); render(); });
+    var pt = document.getElementById('pushToggle');
+    if (pt) pt.addEventListener('click', function () {
+      var on = pt.getAttribute('aria-pressed') === 'true';
+      pt.setAttribute('aria-pressed', String(!on));
+      document.getElementById('pushState').textContent = !on ? 'Bật' : 'Tắt';
+      fireToast(!on ? 'ok' : 'info', !on ? 'Đã bật thông báo chương mới' : 'Đã tắt thông báo đẩy');
+    });
+    Array.prototype.forEach.call(menu.querySelectorAll('a[data-slug]'), function (row) {
+      row.addEventListener('click', function (e) {
+        e.preventDefault();
+        var s = SAMPLE.filter(function (x) { return x.slug === row.getAttribute('data-slug'); })[0];
+        seenMap[s.slug] = s.total; render();
+      });
+    });
+    Array.prototype.forEach.call(menu.querySelectorAll('[data-skip]'), function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var s = SAMPLE.filter(function (x) { return x.slug === btn.getAttribute('data-skip'); })[0];
+        seenMap[s.slug] = s.total; render();
+      });
+    });
+  }
+  function syncSeg() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-st]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-st') === state));
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-st]'), function (b) {
+    b.addEventListener('click', function () { state = b.getAttribute('data-st'); syncSeg(); render(); });
+  });
+
+  var stack = document.getElementById('toastStack');
+  var ICONS = {
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>',
+    ok:   '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.5 2.5 4.5-5.4"/>',
+    err:  '<circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3.5h.01"/>'
+  };
+  function fireToast(kind, msg, action) {
+    var el = document.createElement('div');
+    el.className = 'toast dyn' + (kind === 'ok' ? ' ok' : kind === 'err' ? ' err' : '');
+    el.innerHTML = '<svg class="ti" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[kind] || ICONS.info) + '</svg><span>' + esc(msg) + '</span>';
+    if (action) {
+      var btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'toast-action'; btn.textContent = action.label;
+      btn.addEventListener('click', function () { action.fn(); dismiss(); });
+      el.appendChild(btn);
+    }
+    stack.appendChild(el);
+    while (stack.children.length > 3) stack.firstElementChild.remove();
+    var t = setTimeout(dismiss, (kind === 'err' || action) ? 5000 : 3500);
+    function dismiss() { clearTimeout(t); el.style.opacity = '0'; setTimeout(function () { el.remove(); }, 180); }
+    el.addEventListener('mouseenter', function () { clearTimeout(t); });
+    el.addEventListener('mouseleave', function () { t = setTimeout(dismiss, 1500); });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-toast]'), function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-toast');
+      if (k === 'info') fireToast('info', 'Đã lưu thay đổi');
+      else if (k === 'ok') fireToast('ok', 'Đã bật thông báo chương mới');
+      else if (k === 'err') fireToast('err', 'Không thể kết nối');
+      else fireToast('info', 'Đã lưu vào tủ truyện', { label: 'Hoàn tác', fn: function () {} });
+    });
+  });
+
+  var card = document.getElementById('pushCard');
+  function hideCard() { if (card) card.style.display = 'none'; }
+  var later = document.getElementById('pushLater');
+  var enable = document.getElementById('pushEnable');
+  var never = document.getElementById('pushNever');
+  if (later) later.addEventListener('click', function () { hideCard(); fireToast('info', 'Để sau — hỏi lại sau 7 ngày'); });
+  if (enable) enable.addEventListener('click', function () { hideCard(); fireToast('ok', 'Đã bật thông báo chương mới'); });
+  if (never) never.addEventListener('click', function () { hideCard(); fireToast('info', 'Sẽ không hỏi lại trên thiết bị này'); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideCard(); });
+
+  render();
+})();
+</script>
+</body>
+</html>
