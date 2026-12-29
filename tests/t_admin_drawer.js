@@ -60,6 +60,15 @@ ok(/class="tool icon drawer-close" data-act="close-drawer"/.test(html),
   'ngăn kéo phải có nút đóng X (close-drawer) trong dải brand khi ở khổ mobile');
 ok(/body\.drawer-open\{overflow:hidden\}/.test(css),
   'body.drawer-open phải khoá cuộn nền khi ngăn kéo mở');
+/* 29/12/2026 — LỖI GỐC “bấm X không đóng ngăn kéo” (chủ trang: “nhấn đóng sidebar
+   trong admin panel ko đc”): guard cũ nuốt mọi close-drawer INSIDE .sidebar —
+   mà nút X duy nhất nằm đúng trong đó. Guard đó không bảo vệ gì (scrim nằm
+   NGOÀI .sidebar nên không bao giờ khớp), chỉ giết nút X. Guard close-modal
+   y hệt giết mọi nút Huỷ/Đóng/X bên trong modal. Cả hai đã bị gỡ. */
+ok(!/close-drawer'&&e\.target\.closest\('\.sidebar'\)\)return/.test(html),
+  'cấm guard close-drawer theo closest(.sidebar) — nó nuốt chính nút X');
+ok(!/close-modal'&&e\.target\.closest\('\.modal'\)\)return/.test(html),
+  'cấm guard close-modal theo closest(.modal) — nó nuốt mọi nút đóng của modal');
 const m820all = css.match(/@media \(max-width:820px\)\{[\s\S]*?\n\}/g) || [];
 const m820col = m820all.find(b => b.includes('.app.collapsed')) || '';
 ok(/\.app\.collapsed\{grid-template-columns:var\(--side-col\) minmax\(0,1fr\)\}/.test(m820col),
@@ -109,6 +118,12 @@ setTimeout(() => {
     ok(app.classList.contains('drawer'), 'bấm ☰ lần 3: ngăn kéo mở lại');
     esc();
     ok(!app.classList.contains('drawer'), 'Esc đóng ngăn kéo');
+    burger().click();
+    ok(app.classList.contains('drawer'), 'bấm ☰ mở lại lần nữa');
+    var xBtn = w.document.querySelector('.drawer-close');
+    ok(!!xBtn, 'nút X (.drawer-close) có mặt trong dải brand ngăn kéo');
+    xBtn.click();
+    ok(!app.classList.contains('drawer'), 'bấm nút X trong ngăn kéo đóng ngăn kéo');
     burger().click();
     scrim.click();
     ok(!app.classList.contains('drawer'), 'bấm lớp tối (scrim) đóng ngăn kéo');

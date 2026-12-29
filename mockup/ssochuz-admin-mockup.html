@@ -4020,8 +4020,6 @@ document.addEventListener('click',function(e){
     return;
   }
   var a=el.dataset.act,id=el.dataset.id,idx=Number(el.dataset.idx);
-  if(a==='close-modal'&&e.target.closest('.modal'))return;
-  if(a==='close-drawer'&&e.target.closest('.sidebar'))return;
   switch(a){
     case 'go':navigate(id);break;
     case 'toggle-collapse':state.collapsed=!state.collapsed;state.drawer=false;render();break;
