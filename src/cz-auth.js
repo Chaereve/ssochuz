@@ -992,6 +992,11 @@
        trả tiếng Việt — vd “Thiếu SESSION_SECRET”); chỉ thay khi nó là chuỗi
        tiếng Anh thô kiểu “Firebase: Error (…)” mà người đọc không dùng được. */
     var msg = String((e && e.message) || '');
+    /* Supabase (di trú sang Firebase nhưng đường cũ còn dùng): vài lỗi hay gặp */
+    if (/Invalid login credentials/i.test(msg)) return 'Sai email hoặc mật khẩu — kiểm tra lại hoặc dùng “Quên mật khẩu”.';
+    if (/Email not confirmed/i.test(msg)) return 'Email chưa được xác nhận — mở hộp thư và bấm link xác nhận trước đã.';
+    if (/For security purposes/i.test(msg)) return 'Thao tác hơi nhanh — đợi một phút rồi thử lại.';
+    if (/Email rate limit|rate limit/i.test(msg)) return 'Email này vừa gửi hơi nhiều — đợi vài phút rồi thử lại.';
     if (msg && !/^Firebase: Error/i.test(msg) && !/auth\//i.test(msg)) return msg;
     return 'Đăng nhập thất bại' + (code ? ' (' + code + ')' : '') + ' — thử lại; nếu mở trong ứng dụng (Zalo/Facebook…) thì mở bằng Chrome hoặc Safari.';
   }
