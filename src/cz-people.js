@@ -273,8 +273,9 @@
     document.querySelector('#ppSub').textContent = SUB_ALL;
     /* Nhóm khi sắp xếp “nhiều truyện”: danh sách phẳng 40 thẻ trông giống hệt nhau
        nên không thấy ai viết nhiều. Ngưỡng lấy THEO DỮ LIỆU chứ không theo KIND:
-       couple nhiều nhất 2 bộ nên điều kiện tự tắt và /couple/ vẫn là danh sách phẳng,
-       không cần rẽ nhánh. */
+       KIND nào chạm ngưỡng thì KIND đó tách nhóm (couple cũng vậy khi có người
+       đạt ≥ NGUONG bộ); KIND nào chưa chạm thì danh sách phẳng. Không rẽ nhánh
+       theo KIND — dữ liệu quyết định. */
     var NGUONG = 3, nhieu = [], it = [];
     ents.forEach(function (e) { (e.rows.length >= NGUONG ? nhieu : it).push(e); });
     var groups = (sort === 'most' && nhieu.length && it.length)
