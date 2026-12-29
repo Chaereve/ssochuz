@@ -106,10 +106,16 @@ ok(has(body(ADM, '.nav-item .ic'), 'width:17px', 'height:17px'), 'nav admin: ico
 const pubOn = rules(PUB).filter((r) => !r.media && /(^|,\s*)\.mnav a\.on\s*(,|$)/.test(r.sel))
   .map((r) => r.body).join(' ; ');
 const admOn = body(ADM, '.nav-item.on');
+const admPill = body(ADM, '.nav-item.on::before');
 ok(has(pubOn, 'color:var(--acc)', 'box-shadow:inset 2px 0 0 var(--acc)', 'background:transparent', 'font-weight:700'),
   'nav đọc: đang xem = chữ son + vạch 2px inset + 700, không nền (thấy: ' + pubOn + ')');
-ok(has(admOn, 'color:var(--acc)', 'box-shadow:inset 2px 0 0 var(--acc)', 'background:transparent', 'font-weight:700'),
-  'nav admin: mục đang xem phải cùng tín hiệu (thấy: ' + admOn + ')');
+ok(has(admOn, 'color:var(--acc)', 'background:transparent', 'font-weight:700'),
+  'nav admin: mục đang xem = chữ son + 700, không nền (thấy: ' + admOn + ')');
+/* 29/12/2026: vạch admin đổi từ inset 2px (bị radius cắt cong như dấu ngoặc)
+   sang pill ::before trong đường bo — cùng ngôn ngữ "chữ son + vạch son",
+   nên parity khoá đúng Ý NGHĨA, không khoá kỹ thuật vẽ vạch. */
+ok(has(admPill, 'background:var(--acc)', 'width:3px', 'height:22px', 'border-radius:99px'),
+  'nav admin: vạch của mục đang chọn phải là pill --acc (thấy: ' + admPill + ')');
 
 /* ---------- 5. ĐỆM VÙNG CUỘN + nhịp dòng ---------- */
 ok(has(body(PUB, '.mnav nav'), 'gap:2px'), 'nav đọc: nhịp dòng 2px');
