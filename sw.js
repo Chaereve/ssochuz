@@ -210,7 +210,11 @@
    cz-story reader13→s1. Kèm sửa lỗi: toast không in chuỗi thô “Firebase: Error
    (auth/internal-error).” — dịch sang hướng dẫn tiếng Việt ở mọi đường đăng
    nhập/lượt lưu, và có CA4 khoá hành vi. a114→a115. */
-var CZ_SW_VER = '20261229a115';
+/* 29/12/2026 (b115): CSP production chặn script đăng nhập thật — thêm
+   apis.google.com + www.gstatic.com (Firebase Auth iframe/gapi) và beacon
+   static.cloudflareinsights.com để console sạch; service worker tăng version
+   để PWA đang cài nhận được bản có sửa lỗi đăng nhập từ PR #222. a115→b115. */
+var CZ_SW_VER = '20261229b115';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
