@@ -1828,6 +1828,8 @@ function adminGenreUsed(){
   return out.sort(function(a,b){return (b.c-a.c)||a.name.localeCompare(b.name,'vi');});
 }
 
+
+var GL_PRESETS=['Girl Love','Yuri','Bách hợp','Đồng tính nữ','Học đường','Đại học','Văn phòng','Đô thị','Cổ trang','Hiện đại','Huyền huyễn','Ma thuật','Tương lai','Mạt thế','Hệ thống','Trùng sinh','Xuyên không','Ngôn tình','Lãng mạn','Kịch tính','Thanh mai trúc mã','Yêu thầm','Cưới trước yêu sau','Giả vờ yêu','Hôn nhân hợp đồng','Age gap','Ngọt sủng','Sủng','Ngược','Healing','Tâm lý','Nữ cường','Tổng tài','HEA','BE','OE','Hài hước','Gia đình','Tình bạn','Showbiz','Thể thao','Ẩm thực','Âm nhạc','Nghệ thuật','Bí ẩn','Trinh thám','Kinh dị','Hành động','Phiêu lưu','Không tưởng'];
 function genreSplit(v){ return String(v==null?'':v).split(/[,;]+/).map(function(x){return x.replace(/\s+/g,' ').trim();}).filter(Boolean); }
 function genresListGet(){ return genreSplit(state.models['gf-new']||''); }
 function genresListSet(list){
@@ -1853,7 +1855,7 @@ function genresChipRemove(name){
 }
 function genresChipsHTML(){
   var list=genresListGet();
-  if(!list.length) return '<p class="sm mut" style="margin:0">Danh mục đang trống — thêm thể loại đầu tiên ở ô bên dưới.</p>';
+  if(!list.length) return '<p class="sm mut" style="margin:0">Danh mục trống — thêm tên ở ô dưới.</p>';
   var used={}; adminGenreUsed().forEach(function(g){ used[g.k]=g.c; });
   return list.map(function(n){
     var c=used[adminGenreKey(n)]||0;
@@ -1901,7 +1903,7 @@ function adminGenreSpellings(){
 }
 function genresVariantsHTML(){
   var groups=adminGenreSpellings();
-  if(!groups.length) return '<p class="sm mut" style="margin:0">Không có thể loại nào bị lệch chữ — mọi tên trong thư viện đang thống nhất.</p>';
+  if(!groups.length) return '<p class="sm mut" style="margin:0">Không có chữ lệch — mọi tên đã thống nhất.</p>';
   var html=groups.slice(0,6).map(function(g,gi){
     var items=g.list.map(function(v,vi){
       var id='gm-'+gi+'-'+vi;
@@ -1909,7 +1911,7 @@ function genresVariantsHTML(){
     }).join('');
     return '<div class="gvar-group"><div class="gvar-head"><b>“'+esc(g.list[0])+'”</b><span class="tag">'+g.list.length+' cách viết</span><span class="sm mut">'+g.total+' lượt · '+g.books.length+' bộ</span></div>'+
       '<div class="gvar-list">'+items+'</div>'+
-      '<div class="gvar-foot"><span class="xs dim">'+g.books.length+' bộ sẽ được ghi lại theo tên đã chọn</span>'+
+      '<div class="gvar-foot"><span class="xs dim">Ghi lại '+g.books.length+' bộ</span>'+
       '<button class="btn sm" data-act="genre-merge" data-key="'+esc(g.k)+'">'+icon('check','s')+'Gộp về tên đã chọn</button></div></div>';
   }).join('');
   if(groups.length>6) html+='<p class="sm mut" style="margin:8px 0 0">…và '+(groups.length-6)+' nhóm lệch khác — gộp nhóm trên trước.</p>';
@@ -1951,24 +1953,25 @@ function genresAdminHTML(){
   var unassigned=state.books.length-usedTotal;
   var missing=state.books.filter(function(b){return !adminGenreNames(b.genre).some(function(x){return x.trim();});});
   var stats='<div class="card"><div class="card-hd"><h3>Danh mục thể loại</h3><span class="right">'+esc(String(used.length))+' thể loại · '+esc(String(usedTotal))+'/'+esc(String(state.books.length))+' bộ có thể loại</span></div><div class="card-bd stack">'+
-    '<p class="sm mut" style="margin:0">Danh mục là <b>chữ tự do</b>: bấm chip để bỏ, gõ tên mới rồi bấm Thêm (Enter cũng được). Thể loại đang dùng nhưng chưa có trong danh mục được gợi ý ngay bên dưới.</p>'+
+    '<p class="sm mut" style="margin:0"><b>Chữ tự do</b> — bấm chip để bỏ, Enter để thêm. Gợi ý “Từ thư viện” ngay dưới.</p>'+
     '<div class="row wrap"><span class="tag"><b>Chữ lệch</b> '+esc(String(state.genreVariants||0))+'</span>'+
     '<span class="tag"><b>Bộ chưa phân loại</b> '+esc(String(unassigned))+'</span>'+
     '<span class="grow"></span><button class="btn sm" data-act="genre-save">'+icon('check','s')+'Lưu danh mục lên KV</button></div>'+
     '<div class="gchips" id="gfChips">'+genresChipsHTML()+'</div>'+
     '<div class="gadd"><input class="inp" id="gf-add" type="text" placeholder="Thêm thể loại… (vd Trinh thám, Đam mỹ)" aria-label="Thêm thể loại vào danh mục" autocomplete="off" spellcheck="false"><button class="btn pri sm" data-act="genre-add">'+icon('plus','s')+'Thêm</button></div>'+
     '<div class="gsuggest" id="gfSugg">'+genresSuggHTML()+'</div>'+
+    '<div class="row wrap" style="gap:8px;align-items:center;margin-top:2px"><button class="btn sm ghost" data-act="genre-add-preset">'+icon('plus','s')+'Kho gợi ý Girl Love ('+GL_PRESETS.length+')</button><span class="xs dim">chèn đủ, bấm Lưu để ghi KV</span></div>'+
     '<details class="graw"><summary>Sửa trực tiếp bằng chữ (phẩy ngăn cách)</summary>'+
-      field('Thể loại trong danh mục','gf-new',list.join(', '),{ph:'Ngôn tình, Trinh thám…',hint:'Phẩy ngăn cách. Tên chưa bộ nào dùng vẫn được giữ. Lưu sẽ chuẩn hoá trùng lặp.'})+
+      field('Thể loại trong danh mục','gf-new',list.join(', '),{ph:'Ngôn tình, Trinh thám…',hint:'Phẩy ngăn cách; trùng gộp khi lưu.'})+
     '</details>'+
     '</div></div>';
   var variants='<div class="card mt"><div class="card-hd"><h3>Dọn chữ viết lệch</h3><span class="right">gộp hoa/thường · dấu/không dấu</span></div><div class="card-bd">'+
-    '<p class="sm mut" style="margin:0 0 10px">Cùng một thể loại nhưng thư viện đang viết nhiều kiểu. Chọn tên đại diện rồi bấm <b>Gộp</b> — mọi bộ đang dùng và danh mục sẽ được ghi lại theo tên đó.</p>'+
+    '<p class="sm mut" style="margin:0 0 10px">Chọn tên đại diện, bấm <b>Gộp</b> — mọi bộ + danh mục ghi lại theo tên đó.</p>'+
     genresVariantsHTML()+
     '</div></div>';
   var table='<div class="card mt"><div class="card-hd"><h3>Đang dùng trong thư viện</h3><span class="right" id="gfCount">'+esc(String(used.length))+' thể loại</span></div><div class="card-bd">'+
     '<div class="gtable-tools">'+
-      '<input class="inp" id="gf-filter" type="search" data-role="genre-filter" value="'+esc(state.genreFilter||'')+'" placeholder="Tìm thể loại… (gõ không dấu vẫn khớp)" aria-label="Lọc thể loại">'+
+      '<input class="inp" id="gf-filter" type="search" data-role="genre-filter" value="'+esc(state.genreFilter||'')+'" placeholder="Tìm thể loại… (không dấu vẫn khớp)" aria-label="Lọc thể loại">'+
       '<select class="inp" id="gf-sort" data-role="genre-sort" aria-label="Sắp xếp thể loại"><option value="count"'+(state.genreSort!=='name'?' selected':'')+'>Nhiều bộ trước</option><option value="name"'+(state.genreSort==='name'?' selected':'')+'>Tên A → Z</option></select>'+
       '<button class="btn sm ghost" id="gfReset" data-act="genre-filter-clear"'+(state.genreFilter?'':' hidden')+'>Xoá lọc</button>'+
     '</div>'+
@@ -3391,6 +3394,7 @@ document.addEventListener('click',function(e){
     
     case 'clear-rep-book':state.repBook='';render();break;
     case 'genre-add':doGenreAdd(el);break;
+    case 'genre-add-preset':genresListSet(genresListGet().concat(GL_PRESETS));toast('Đã chèn kho Girl Love — bấm Lưu danh mục lên KV.','ok');break;
     case 'genre-chip-remove':genresChipRemove(el.dataset.id);break;
     case 'genre-filter-clear':state.genreFilter='';state.genreLimit=12;genresApply();var gf=document.getElementById('gf-filter');if(gf)gf.focus();break;
     case 'genre-more':state.genreLimit=Number(state.genreLimit||12)+12;genresApply();break;
@@ -3953,6 +3957,6 @@ window.CZ_MOCKUP = {
 };
 </script>
 <script src="/cz-config.js?v=eb503e50ff"></script>
-<script src="/admin-real.js?v=aa606a3c5a"></script>
+<script src="/admin-real.js?v=a43c4a05e6"></script>
 </body>
 </html>

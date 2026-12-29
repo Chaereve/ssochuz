@@ -81,9 +81,14 @@
     if (dl.dataset.sig !== html) { dl.dataset.sig = html; dl.innerHTML = html; }
   }
   
-  var GENRE_PRESETS = ['Ngôn tình', 'Học đường', 'Thanh xuân', 'Hài hước', 'HEA', 'BE', 'Tổng tài', 'Cổ trang', 'Đô thị', 'Văn phòng',
-    'Showbiz', 'Thể thao', 'Gia đình', 'Tâm lý', 'Bí ẩn', 'Kinh dị', 'Hành động', 'Phiêu lưu', 'Học viện', 'Ma thuật', 'Tương lai',
-    'Không tưởng', 'Nữ cường', 'Sủng', 'Ngược', 'Trùng sinh', 'Xuyên không', 'Mạt thế', 'Hệ thống', 'Truyện tranh'];
+  
+  var GENRE_PRESETS = [
+    'Girl Love', 'Yuri', 'Bách hợp', 'Đồng tính nữ',
+    'Học đường', 'Đại học', 'Văn phòng', 'Đô thị', 'Cổ trang', 'Hiện đại', 'Huyền huyễn', 'Ma thuật', 'Tương lai', 'Mạt thế', 'Hệ thống', 'Trùng sinh', 'Xuyên không',
+    'Ngôn tình', 'Lãng mạn', 'Kịch tính', 'Thanh mai trúc mã', 'Yêu thầm', 'Cưới trước yêu sau', 'Giả vờ yêu', 'Hôn nhân hợp đồng', 'Age gap', 'Ngọt sủng', 'Sủng', 'Ngược', 'Healing', 'Tâm lý', 'Nữ cường', 'Tổng tài',
+    'HEA', 'BE', 'OE',
+    'Hài hước', 'Gia đình', 'Tình bạn', 'Showbiz', 'Thể thao', 'Ẩm thực', 'Âm nhạc', 'Nghệ thuật', 'Bí ẩn', 'Trinh thám', 'Kinh dị', 'Hành động', 'Phiêu lưu', 'Không tưởng'
+  ];
   var SG_CAP = 10;
   function genreFieldOf(el) { return el && el.id && /^(nb|eb)-genre$/.test(el.id) && el.tagName === 'INPUT' ? el : null; }
   function splitGenres(v) {
