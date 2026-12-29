@@ -287,16 +287,27 @@ if (!existsSync(cwPath)) {
   if (dbId !== undefined && dbId !== PLACEHOLDER) {
     ok(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(dbId), 'community-worker/wrangler.toml: database_id không đúng dạng UUID (và không phải placeholder đã tài liệu hoá): ' + dbId);
   }
-  /* Không workflow nào được deploy community worker tự động: placeholder chưa
-     thay mà CI deploy là production lỗi ngay. Muốn deploy phải làm tay theo README. */
+  /* Deploy community worker: CẤM TỰ ĐỘNG, chỉ cho workflow thuần thủ công.
+     29/12/2026: điều kiện gốc của luật này ("placeholder chưa thay") đã hết —
+     database_id trong wrangler.toml là UUID thật từ đợt provision D1 (README:
+     chủ dự án đã áp schema 0002 + backfill thành công). Chủ dự án duyệt thêm
+     một workflow deploy CHỈ BẤM TAY (workflow_dispatch, không push/workflow_run/
+     schedule/pull_request): bấm Run chính là hành động "review/approve riêng"
+     mà community-worker/README.md đòi hỏi. Điều cấm TUYỆT ĐỐI giữ nguyên:
+     không workflow nào TỰ ĐỘNG deploy community worker; D1 migrations vẫn đi
+     qua secret riêng CLOUDFLARE_D1_API_TOKEN và chỉ chạy khi chủ trang tick. */
   const wfDir = path.join(ROOT, '.github', 'workflows');
   const wfFiles = existsSync(wfDir) ? readdirSync(wfDir).filter((f) => /\.(yml|yaml)$/.test(f)) : [];
   wfFiles.forEach((f) => {
     /* Bỏ chú thích: quota.yml có câu "chuseoz-cms + ssochuz-community" trong
        phần giải thích vì sao phải đo cả tài khoản — câu đó KHÔNG deploy gì cả. */
     const wf = codeOnly(readFileSync(path.join(wfDir, f), 'utf8'));
-    ok(!(/ssochuz-community|community-worker/.test(wf) && /wrangler.*deploy/.test(wf)),
-       '.github/workflows/' + f + ' dường như deploy community worker — phải deploy tay theo community-worker/README.md cho tới khi thay database_id');
+    const mentions = /ssochuz-community|community-worker/.test(wf) && /wrangler[^\n]*deploy/.test(wf);
+    if (!mentions) return;
+    const hasManual = /^\s*workflow_dispatch\s*:/m.test(wf);
+    const autoTrigger = /^\s*(push|pull_request|schedule|workflow_run|workflow_call)\s*:/m.test(wf);
+    ok(hasManual && !autoTrigger,
+       '.github/workflows/' + f + ' deploy community worker mà KHÔNG ở chế độ thuần thủ công (workflow_dispatch, không push/pull_request/schedule/workflow_run). Deploy tự động bị cấm — xem community-worker/README.md');
   });
 }
 
