@@ -1,0 +1,150 @@
+# Deploy Community Worker (ssochuz-community) lên Cloudflare — CHỈ BẤM TAY.
+#
+# VÌ SAO CẦN: frontend đã cutover sang gọi D1 qua Community Worker
+# (`cz-personal.js` → `CZ_COMMUNITY_API + /api/personal`) nhưng worker đó chưa
+# từng được deploy ⇒ production trả 404 ở mọi tài khoản Firebase kể từ 23/12/2026
+# (đọc/ghi follows + reading progress chết, dữ liệu D1 chưa từng được ghi).
+# Code worker + migration 0002 đã có trong repo; chỉ thiếu một lần deploy.
+#
+# KHÁC với "Deploy Worker" (worker/cms.js): workflow này KHÔNG tự chạy sau CI.
+# Nó chỉ chạy khi chủ trang bấm Run workflow, đúng quy ước review/approve của
+# community-worker/README.md ("Không chạy lệnh remote hoặc deploy cho tới khi
+# được phép triển khai").
+#
+# CẦN 2 THỨ (đặt 1 lần, Settings → Secrets and variables → Actions):
+#   · Secret   CLOUDFLARE_API_TOKEN   — quyền "Edit Cloudflare Workers" (đang dùng
+#                                       cho Deploy Worker, workflow này dùng lại)
+#   · Variable CLOUDFLARE_ACCOUNT_ID  — mã tài khoản (Workers & Pages → cột phải)
+# Riêng migrations D1 (chỉ khi tick `apply_migrations`) dùng secret riêng:
+#   · Secret   CLOUDFLARE_D1_API_TOKEN — quyền "Account D1 Read + Edit"
+#     (schema 0001/0002 đã được áp sẵn theo README; để trống ô tick nếu vậy)
+#
+# PHIÊN BẢN wrangler được GHIM CỨNG (4.168.0) — giống deploy-worker.yml.
+name: Deploy Community Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply_migrations:
+        description: 'Áp migrations D1 (0001/0002) trước khi deploy — chỉ tick khi DB trống; đã áp sẵn thì ĐỂ TRỐNG'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-community-worker
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: Kiểm điều kiện
+    runs-on: ubuntu-24.04
+    outputs:
+      has_token: ${{ steps.t.outputs.has_token }}
+    steps:
+      - id: t
+        name: Có token Cloudflare chưa
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            echo 'has_token=yes' >> "$GITHUB_OUTPUT"
+          else
+            echo 'has_token=no' >> "$GITHUB_OUTPUT"
+            {
+              echo '### Bỏ qua deploy Community Worker — chưa đặt `CLOUDFLARE_API_TOKEN`'
+              echo ''
+              echo 'Thêm secret này (quyền **Edit Cloudflare Workers** — cùng loại với Deploy Worker CMS) rồi bấm Run workflow lần nữa.'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  deploy:
+    name: Deploy community-worker
+    needs: guard
+    if: needs.guard.outputs.has_token == 'yes'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      # Dry-run bắt lỗi cấu hình NGAY trong Actions (nhanh, không đụng production):
+      # wrangler.toml sai, service binding CMS sai, import hỏng…
+      - name: Kiểm gói trước khi lên sóng (dry-run)
+        working-directory: community-worker
+        run: npx --yes wrangler@4.168.0 deploy --dry-run --outdir /tmp/wrangler-community-dry
+
+      # Chỉ khi chủ trang tick `apply_migrations`. Migrations 0001/0002 đã được áp
+      # sẵn (community-worker/README.md) — bước này dành cho DB trống hoặc lỗi áp
+      # chưa xong; wrangler tự bỏ qua migration đã áp (bảng d1_migrations).
+      - name: Áp migrations D1 (chỉ khi được tick)
+        if: inputs.apply_migrations
+        working-directory: community-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo '::error title=Thiếu CLOUDFLARE_D1_API_TOKEN::Migrations D1 cần secret CLOUDFLARE_D1_API_TOKEN (quyền **Account D1 Read + Edit**). Chưa có thì bỏ tick `apply_migrations` — schema 0001/0002 vốn đã áp sẵn.'
+            exit 1
+          fi
+          npx --yes wrangler@4.168.0 d1 migrations apply ssochuz-community --remote
+
+      - name: Deploy
+        working-directory: community-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set +e
+          set -uo pipefail
+          if [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo '::error title=Thiếu mã tài khoản::Chưa đặt variable CLOUDFLARE_ACCOUNT_ID (Workers & Pages → cột phải của dashboard).'
+          fi
+          npx --yes wrangler@4.168.0 deploy 2>&1 | tee /tmp/deploy-community.log
+          CODE=${PIPESTATUS[0]}
+          if [ "$CODE" -ne 0 ]; then
+            MATCH=$(grep -iE 'error|invalid|not found|unauthor|forbidden|10000|10021|10085' /tmp/deploy-community.log | tail -3 | tr '\n' ' ' | tr -d '\r' | cut -c1-800 || true)
+            echo "::error title=wrangler deploy community::$MATCH"
+          fi
+          exit "$CODE"
+
+      # Kiểm /api/health ngay sau deploy: lấy URL từ chính log của wrangler, gọi
+      # vài lần, in kết quả vào Summary — không cần biết trước account subdomain.
+      - name: Kiểm /api/health sau deploy
+        if: always()
+        run: |
+          set +e
+          URL=$(grep -oE 'https://ssochuz-community\.[A-Za-z0-9.-]+\.workers\.dev' /tmp/deploy-community.log 2>/dev/null | head -1)
+          {
+            echo '### Deploy Community Worker'
+            if [ -z "$URL" ]; then
+              echo ''
+              echo 'Chưa lấy được URL từ log (deploy chưa chạy hoặc hỏng trước bước in URL) — xem các dòng đỏ phía trên.'
+              echo ''
+              echo 'Kiểm tay: `curl -s https://ssochuz-community.<subdomain>.workers.dev/api/health`'
+              echo 'Kỳ vọng: `worker: "ssochuz-community"`, `d1: true`, `cmsBinding: true`.'
+            else
+              echo "URL: $URL"
+              for i in 1 2 3 4 5; do
+                R=$(curl -s --max-time 20 "$URL/api/health")
+                echo "health #$i → $R"
+                case "$R" in
+                  *'"worker":"ssochuz-community"'*)
+                    echo ''
+                    echo '✓ Community Worker đã sống. Mở web (tài khoản Firebase) → DevTools → Network: `/api/personal` trả 200 thay vì 404 ⇒ tủ truyện/tiến độ đọc đồng bộ lại.'
+                    break
+                    ;;
+                esac
+                sleep 5
+              done
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
