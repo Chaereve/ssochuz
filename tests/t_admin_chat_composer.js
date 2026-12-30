@@ -27,15 +27,12 @@
     10. Lưu chương (PUT /api/book/:slug/chapter) gửi HTML .sc-chat SẠCH:
         giữ class, loại contenteditable/tabindex/role/aria-label (không phải
         attr của sanitizer), không có onerror/<script> do composer sinh.
-    12. Bản 3 (30/12/2026): menu “⋯” (details/summary) đủ 3 mục trong head;
-        công tắc “Đã xem” bật/tắt đúng; loại tin Chữ→Sticker→Đã thu hồi
-        (placeholder, ô nội dung khoá); vòng đời lưu → đọc ngược đúng loại;
-        Quick-Paste “~”/“!”; payload KV giữ menu nhưng gỡ details[open].
-    13. Bản 4 (30/12/2026): mọi thành phần “app” (menu ⋯ · “Đã xem” · nút
-        “Thu hồi”) có công tắc riêng, đọc ngược đúng trạng thái, bật/tắt
-        không phá cấu trúc khối; sticker có hàng emoji gỡ nhanh.
-        Bản 4b: 3 chip chọn từng mục của menu “⋯” (Cuộc gọi / Thêm phòng /
-        Chặn) — tắt hết thì bỏ hẳn menu và đầu khung rỗng; đọc ngược đúng chip.
+    12. Bản 5 (30/12/2026, sau khi chủ trang yêu cầu GỌN LẠI): bỏ menu “⋯”;
+        loại tin Chữ→Sticker→Đã thu hồi→Thông báo (thông báo = dòng chữ giữa
+        khung, tự gõ như đoạn chat — vd: “🚫 Bạn đã chặn Wunter”); công tắc
+        “Đã xem”; vòng đời lưu → đọc ngược đúng loại; Quick-Paste “~”/“!”/“=”;
+        payload KV giữ .sc-notice/.sc-bubble--sticker.
+    13. Bản 5: hai công tắc “Đã xem” / “Thu hồi” — tắt, lưu, đọc ngược, bật lại.
 
    Chạy: node tests/t_admin_chat_composer.js   (npm test gọi tự động)
    ========================================================================== */
@@ -359,11 +356,11 @@ const modalOpen = () => !!$('#chatComposerMount');
   ok(!st.content.querySelector('script,[onerror]'), 'Payload dựng lại KHÔNG có <script> hay attribute onerror');
   ok(stored.indexOf('&lt;img') !== -1, 'Chữ độc hại được lưu ở dạng escape');
 
-  /* ---- 12 · Bản 3: menu “⋯”, “Đã xem”, loại tin sticker / đã thu hồi ---- */
+  /* ---- 12 · Bản 5: loại tin sticker / thu hồi / thông báo + “Đã xem” ---- */
   click('[data-act="insert-chat"]');
   await tick(3);
   const seenSw = D.getElementById('chatSeen');
-  ok(seenSw && seenSw.checked === true, 'Công tắc “Hiện Đã xem” BẬT sẵn theo yêu cầu');
+  ok(seenSw && seenSw.checked === true, 'Công tắc “Đã xem” BẬT sẵn theo yêu cầu');
   click('[data-add-side="out"]');
   await tick(2);
   click('[data-add-side="out"]');
@@ -379,8 +376,7 @@ const modalOpen = () => !!$('#chatComposerMount');
   clickEl(emoBtns[0]);   /* 😂 */
   await tick(1);
   ok($$('#chatComposerMount .cc-text')[0].value.indexOf('😂') !== -1, 'Bấm emoji chèn thẳng vào tin sticker');
-  skIn.value = '😂';
-  skIn.dispatchEvent(new w.Event('input', { bubbles: true }));
+  /* dòng 2: Chữ → Sticker → Đã thu hồi → Thông báo */
   const kindRow1a = $$('#chatComposerMount .cc-kind')[1];
   clickEl(kindRow1a);  /* Chữ → Sticker */
   await tick(1);
@@ -389,16 +385,22 @@ const modalOpen = () => !!$('#chatComposerMount');
   await tick(2);
   const revIn = $$('#chatComposerMount .cc-text')[1];
   ok(revIn && revIn.disabled === true, 'Loại tin “Đã thu hồi” ⇒ ô nội dung bị khoá');
+  const kindRow1c = $$('#chatComposerMount .cc-kind')[1];
+  clickEl(kindRow1c);  /* Đã thu hồi → Thông báo */
+  await tick(2);
+  const noticeIn = $$('#chatComposerMount .cc-text')[1];
+  ok(noticeIn && !noticeIn.disabled, 'Loại tin “Thông báo” ⇒ ô nội dung gõ được');
+  const sidePill1 = $$('#chatComposerMount [data-side]')[1];
+  ok(sidePill1 && sidePill1.disabled === true, 'Thông báo không chọn bên (pill bên bị khoá)');
+  noticeIn.value = '🚫 Bạn đã chặn Wunter';
+  noticeIn.dispatchEvent(new w.Event('input', { bubbles: true }));
+  await tick(2);
   const pv3 = $('#chatPreviewMount');
-  ok(!!pv3.querySelector('.sc-bubble--sticker'), 'Preview dựng bong bóng sticker (trong suốt, emoji to)');
-  const revBub = pv3.querySelector('.sc-bubble--revoked');
-  ok(!!revBub && revBub.textContent.indexOf('Bạn đã thu hồi') !== -1, 'Preview dựng “Bạn đã thu hồi một tin nhắn”');
-  ok(!!pv3.querySelector('.sc-seen'), 'Preview hiện dòng “Đã xem” dưới tin cuối phía phải');
+  ok(!!pv3.querySelector('.sc-bubble--sticker'), 'Preview dựng bong bóng sticker');
+  const noticeBub = pv3.querySelector('.sc-notice');
+  ok(!!noticeBub && noticeBub.textContent.indexOf('🚫 Bạn đã chặn Wunter') !== -1, 'Preview dựng dòng “thông báo” giữa khung');
+  ok(!!pv3.querySelector('.sc-seen'), 'Preview hiện “Đã xem” dưới tin cuối phía phải');
   ok(pv3.querySelectorAll('.sc-mact').length >= 1, 'Tin phía phải phủ nút “Thu hồi” trang trí (hover)');
-  const menuEls = pv3.querySelectorAll('details.sc-menu');
-  ok(menuEls.length === 1 && !!menuEls[0].querySelector('summary.sc-menu__btn'), 'Head có menu “⋯” (details/summary thuần HTML)');
-  ok(pv3.querySelectorAll('.sc-menu__item').length === 3, 'Menu đủ 3 mục: Bắt đầu cuộc gọi · Thêm vào phòng chat · Chặn');
-  ok(!!pv3.querySelector('.sc-menu__item--danger'), 'Mục “Chặn người này” đánh dấu nguy hiểm');
   const seenSw2 = D.getElementById('chatSeen');
   seenSw2.checked = false;
   seenSw2.dispatchEvent(new w.Event('change', { bubbles: true }));
@@ -412,119 +414,75 @@ const modalOpen = () => !!$('#chatComposerMount');
   const chatBlocks2 = $$('#editor .sc-chat');
   const blk3 = chatBlocks2[chatBlocks2.length - 1];
   ok(!!blk3 && !!blk3.querySelector('.sc-bubble--sticker'), 'Khối đã chèn giữ bong bóng sticker');
-  ok(!!blk3.querySelector('.sc-bubble--revoked'), 'Khối đã chèn giữ tin đã thu hồi');
-  ok(!!blk3.querySelector('.sc-seen'), 'Khối đã chèn giữ dòng “Đã xem”');
-  ok(!!blk3.querySelector('details.sc-menu'), 'Khối đã chèn giữ menu “⋯”');
+  ok(!!blk3.querySelector('.sc-notice') && blk3.querySelector('.sc-notice').textContent.indexOf('🚫 Bạn đã chặn Wunter') !== -1, 'Khối đã chèn giữ dòng “thông báo”, đúng thứ tự trong luồng');
+  ok(!!blk3.querySelector('.sc-seen'), 'Khối đã chèn giữ “Đã xem”');
   click('[data-act="save-chapter"]');
   await tick(8);
   const put2 = calls.filter(c => c.p === '/api/book/' + SLUG + '/chapter' && c.method === 'PUT').pop();
   const stored2 = put2 && put2.body && put2.body.chapter && put2.body.chapter.html ? put2.body.chapter.html : '';
-  ok(stored2.indexOf('sc-menu') !== -1 && stored2.indexOf('<details') !== -1, 'Payload KV giữ menu “⋯” (details/summary)');
-  ok(!/<details[^>]*\sopen/i.test(stored2), 'Payload KV KHÔNG có details mở sẵn (open bị gỡ khi lưu)');
+  ok(stored2.indexOf('sc-notice') !== -1, 'Payload KV giữ dòng “thông báo”');
   ok(stored2.indexOf('contenteditable') === -1, 'Payload KV vẫn không có contenteditable');
-  ok(stored2.indexOf('sc-bubble--revoked') !== -1 && stored2.indexOf('sc-bubble--sticker') !== -1, 'Payload KV giữ loại tin sticker / đã thu hồi');
-  /* composer đọc ngược khối vừa lưu */
+  ok(stored2.indexOf('sc-bubble--sticker') !== -1, 'Payload KV giữ loại tin sticker');
   const fresh = $$('#editor .sc-chat');
   clickEl(fresh[fresh.length - 1]);
   await tick(4);
   const reKinds = $$('#chatComposerMount .cc-kind');
-  ok(reKinds.length === 2 && reKinds[0].classList.contains('cc-kind--sticker') && reKinds[1].classList.contains('cc-kind--revoked'), 'Composer đọc ngược đúng loại tin sticker / thu hồi');
-  ok(D.getElementById('chatSeen') && D.getElementById('chatSeen').checked === true, 'Composer đọc ngược trạng thái “Đã xem” từ khối đã lưu');
-  ok($$('#chatComposerMount .cc-text')[1].disabled === true, 'Composer khoá ô nội dung của tin đã thu hồi');
+  ok(reKinds.length === 2 && reKinds[0].classList.contains('cc-kind--sticker') && reKinds[1].classList.contains('cc-kind--notice'), 'Composer đọc ngược đúng loại tin sticker / thông báo');
+  ok($$('#chatComposerMount .cc-text')[1].value.indexOf('🚫 Bạn đã chặn Wunter') !== -1, 'Composer đọc ngược đúng nội dung thông báo');
+  ok(D.getElementById('chatSeen') && D.getElementById('chatSeen').checked === true, 'Composer đọc ngược trạng thái “Đã xem”');
   click('[data-act="close-modal"]');
   await tick(2);
-  /* Quick-Paste: ~ = sticker, ! = đã thu hồi */
+  /* Quick-Paste: ~ = sticker, ! = đã thu hồi, = = thông báo giữa khung */
   click('[data-act="insert-chat"]');
   await tick(3);
   click('[data-cmode="quick"]');
   await tick(2);
   const ta2 = $('#chatComposerMount .cc-quick');
-  ta2.value = '@ Wunter\n> ~ Ngovanh: 🤣\n> !';
+  ta2.value = '@ Wunter\n> ~ Ngovanh: 🤣\n> !\n= 🚫 Bạn đã chặn Wunter';
   ta2.dispatchEvent(new w.Event('input', { bubbles: true }));
   await tick(2);
   const pv4 = $('#chatPreviewMount');
   ok(!!pv4.querySelector('.sc-bubble--sticker'), 'Quick-Paste “~” dựng sticker từ bàn phím');
   ok(!!pv4.querySelector('.sc-bubble--revoked'), 'Quick-Paste “!” dựng tin đã thu hồi');
+  ok(!!pv4.querySelector('.sc-notice') && pv4.querySelector('.sc-notice').textContent.indexOf('🚫 Bạn đã chặn Wunter') !== -1, 'Quick-Paste “=” dựng dòng thông báo giữa khung');
   click('[data-cmode="rows"]');
   await tick(2);
   const qk = $$('#chatComposerMount .cc-kind');
-  ok(qk.length === 2 && qk[0].classList.contains('cc-kind--sticker') && qk[1].classList.contains('cc-kind--revoked'), 'Quick-Paste vòng về Từng dòng giữ đúng loại tin');
+  ok(qk.length === 3 && qk[0].classList.contains('cc-kind--sticker') && qk[1].classList.contains('cc-kind--revoked') && qk[2].classList.contains('cc-kind--notice'), 'Quick-Paste vòng về Từng dòng giữ đúng loại tin');
   click('[data-act="close-modal"]');
   await tick(2);
 
-  /* ---- 13 · Bản 4: từng công tắc hiển thị — tắt, lưu, đọc ngược, bật lại ---- */
+  /* ---- 13 · Bản 5: công tắc “Đã xem” / “Thu hồi” — tắt, lưu, đọc ngược, bật lại ---- */
   const t13 = $$('#editor .sc-chat');
   clickEl(t13[t13.length - 1]);
   await tick(4);
-  const seenT = D.getElementById('chatSeen'), menuT = D.getElementById('chatMenu'), revT = D.getElementById('chatRevoke');
-  ok(seenT && menuT && revT, 'Composer có đủ ba công tắc hiển thị (Đã xem · Menu ⋯ · Thu hồi)');
-  ok(seenT.checked && menuT.checked && revT.checked, 'Cả ba công tắc đều BẬT sẵn theo yêu cầu');
+  const seenT = D.getElementById('chatSeen'), revT = D.getElementById('chatRevoke');
+  ok(seenT && revT, 'Composer có công tắc “Đã xem” và “Thu hồi” (menu “⋯” đã bỏ theo yêu cầu)');
+  ok(!D.getElementById('chatMenu'), 'Không còn công tắc menu “⋯”');
+  ok(seenT.checked && revT.checked, 'Cả hai công tắc đều BẬT sẵn');
   seenT.checked = false; seenT.dispatchEvent(new w.Event('change', { bubbles: true }));
-  menuT.checked = false; menuT.dispatchEvent(new w.Event('change', { bubbles: true }));
   revT.checked = false; revT.dispatchEvent(new w.Event('change', { bubbles: true }));
   await tick(2);
-  ok(!$('#chatPreviewMount details.sc-menu'), 'Tắt menu ⇒ preview không còn menu “⋯”');
   ok(!$('#chatPreviewMount .sc-seen'), 'Tắt Đã xem ⇒ preview không còn “Đã xem”');
   ok(!$('#chatPreviewMount .sc-mact'), 'Tắt Thu hồi ⇒ preview không còn nút “Thu hồi”');
-  ok(!$('#chatPreviewMount .sc-chat__head'), 'Không tên đầu khung + tắt menu ⇒ bỏ hẳn đầu khung');
   click('[data-act="chat-save"]');
   await tick(5);
   const savedBlocks = $$('#editor .sc-chat');
   const sb = savedBlocks[savedBlocks.length - 1];
-  ok(!sb.querySelector('details.sc-menu'), 'Khối đã lưu: menu “⋯” mất hẳn');
   ok(!sb.querySelector('.sc-seen') && !sb.querySelector('.sc-mact'), 'Khối đã lưu: hết “Đã xem”, hết nút “Thu hồi”');
-  ok(!sb.querySelector('.sc-chat__head'), 'Khối đã lưu: bỏ hẳn đầu khung rỗng');
   clickEl(sb);
   await tick(4);
-  const seenT2 = D.getElementById('chatSeen'), menuT2 = D.getElementById('chatMenu'), revT2 = D.getElementById('chatRevoke');
-  ok(!seenT2.checked && !menuT2.checked && !revT2.checked, 'Composer đọc ngược đúng: cả ba công tắc đang TẮT');
+  const seenT2 = D.getElementById('chatSeen'), revT2 = D.getElementById('chatRevoke');
+  ok(!seenT2.checked && !revT2.checked, 'Composer đọc ngược đúng: cả hai công tắc đang TẮT');
   seenT2.checked = true; seenT2.dispatchEvent(new w.Event('change', { bubbles: true }));
-  menuT2.checked = true; menuT2.dispatchEvent(new w.Event('change', { bubbles: true }));
   revT2.checked = true; revT2.dispatchEvent(new w.Event('change', { bubbles: true }));
   await tick(2);
-  ok(!!$('#chatPreviewMount details.sc-menu') && !!$('#chatPreviewMount .sc-seen') && !!$('#chatPreviewMount .sc-mact') && !!$('#chatPreviewMount .sc-chat__head'), 'Bật lại ⇒ preview dựng lại đủ đầu khung + menu + Đã xem + Thu hồi');
+  ok(!!$('#chatPreviewMount .sc-seen') && !!$('#chatPreviewMount .sc-mact'), 'Bật lại ⇒ preview dựng lại “Đã xem” + Thu hồi');
   click('[data-act="chat-save"]');
   await tick(5);
   const finBlocks = $$('#editor .sc-chat');
   const fb = finBlocks[finBlocks.length - 1];
-  ok(!!fb.querySelector('details.sc-menu') && !!fb.querySelector('.sc-seen') && !!fb.querySelector('.sc-mact') && !!fb.querySelector('.sc-chat__head'), 'Khối đã lưu lần cuối: đủ đầu khung + menu + Đã xem + Thu hồi');
-
-  /* ---- 14 · Bản 4b: chọn TỪNG MỤC trong menu “⋯” ---- */
-  const t14 = $$('#editor .sc-chat');
-  clickEl(t14[t14.length - 1]);
-  await tick(4);
-  const pick = k => $('#chatMenuPick [data-mkey="' + k + '"]');
-  ok(!!pick('call') && !!pick('room') && !!pick('block'), 'Có đủ 3 chip chọn mục menu');
-  ok(pick('call').classList.contains('on') && pick('room').classList.contains('on') && pick('block').classList.contains('on'), 'Mặc định hiện đủ 3 mục');
-  clickEl(pick('block'));
-  await tick(2);
-  ok(!$('#chatPreviewMount .sc-menu__item--block') && !!$('#chatPreviewMount .sc-menu__item--call') && !!$('#chatPreviewMount .sc-menu__item--room'), 'Tắt Chặn ⇒ preview bỏ mục Chặn, giữ Cuộc gọi + Thêm phòng');
-  clickEl(pick('call'));
-  await tick(1);
-  clickEl(pick('room'));
-  await tick(2);
-  ok(!$('#chatPreviewMount details.sc-menu'), 'Tắt hết 3 mục ⇒ preview bỏ hẳn menu “⋯”');
-  ok(!$('#chatPreviewMount .sc-chat__head'), 'Hết mục + không tên ⇒ bỏ hẳn đầu khung');
-  clickEl(pick('call'));
-  await tick(2);
-  ok(!!$('#chatPreviewMount details.sc-menu') && $$('#chatPreviewMount .sc-menu__item').length === 1, 'Bật lại Cuộc gọi ⇒ menu hiện lại đúng 1 mục');
-  click('[data-act="chat-save"]');
-  await tick(5);
-  const saved14 = $$('#editor .sc-chat');
-  const s14 = saved14[saved14.length - 1];
-  ok(!!s14 && !!s14.querySelector('.sc-menu__item--call') && !s14.querySelector('.sc-menu__item--room') && !s14.querySelector('.sc-menu__item--block'), 'Khối đã lưu: menu chỉ còn mục Cuộc gọi');
-  clickEl(s14);
-  await tick(4);
-  const c2 = $('#chatMenuPick [data-mkey="call"]'), r2 = $('#chatMenuPick [data-mkey="room"]'), b2 = $('#chatMenuPick [data-mkey="block"]');
-  ok(c2.classList.contains('on') && !r2.classList.contains('on') && !b2.classList.contains('on'), 'Composer đọc ngược đúng 3 chip đã chọn');
-  clickEl($('#chatMenuPick [data-mkey="room"]'));
-  clickEl($('#chatMenuPick [data-mkey="block"]'));
-  await tick(1);
-  click('[data-act="chat-save"]');
-  await tick(5);
-  const fin14 = $$('#editor .sc-chat');
-  const fb14 = fin14[fin14.length - 1];
-  ok(!!fb14 && !!fb14.querySelector('.sc-menu__item--call') && !!fb14.querySelector('.sc-menu__item--room') && !!fb14.querySelector('.sc-menu__item--block'), 'Trả về mặc định: khối đã lưu hiện đủ 3 mục');
+  ok(!!fb.querySelector('.sc-seen') && !!fb.querySelector('.sc-mact'), 'Khối đã lưu lần cuối: đủ “Đã xem” + Thu hồi');
 
   ok(jsErrors.length === 0, 'Không có lỗi JS trong console (' + jsErrors.slice(0, 2).join(' | ') + ')');
 

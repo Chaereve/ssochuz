@@ -204,8 +204,6 @@ import { rewriteImageSrcs } from './shared/static-images.js';
        đã được Worker sanitize lúc ghi (putBook/putChapter/seed). */
     $$('script,style,iframe,form,object,embed,link,meta,input,button,svg,math,.pagination-container', tmp).forEach(function (el) { el.remove(); });
     $$('*', tmp).forEach(function (el) {
-      /* menu “⋯” trong .sc-chat: không bao giờ mở sẵn cho mọi người đọc */
-      if (el.tagName === 'DETAILS' && /(^|\s)sc-menu(\s|$)/.test(el.getAttribute('class') || '')) el.removeAttribute('open');
       Array.prototype.slice.call(el.attributes || []).forEach(function (a) {
         var n = String(a.name || '').toLowerCase(), v = String(a.value || '');
         if (n.indexOf('on') === 0) { el.removeAttribute(a.name); return; }

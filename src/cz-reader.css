@@ -1234,12 +1234,12 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
    30/12/2026: bề ngang = đúng khổ cột chữ đọc (--rd-w mặc định 680px) thay vì
    440px lệch khổ — đồng bộ với bề ngang nội dung; tên nhân vật tách khỏi bong
    bóng 6px và thụt khớp mép chữ trong bubble; bong bóng có viền + bóng nhẹ.
-   Bản 3 (30/12/2026): menu “⋯” kiểu app (details/summary thuần HTML, bấm mở
-   menu dọc: Bắt đầu cuộc gọi / Thêm vào phòng chat / Chặn), trạng thái “Đã
-   xem” dưới tin cuối phía phải, tin “đã thu hồi” (bong bóng viền đứt), sticker
-   = emoji gõ từ bàn phím (bong bóng trong suốt, chữ to), nút “Thu hồi” trang
-   trí khi rê chuột lên tin phía phải. Menu KHÔNG bị cắt: bỏ overflow:hidden,
-   bo góc đầu khung cho .sc-chat__head thay thế. */
+   Bản 5 (30/12/2026, gọn lại theo yêu cầu chủ trang): bỏ menu “⋯” + 2 mục
+   Cuộc gọi / Thêm vào phòng. Còn “Đã xem” dưới tin cuối phía phải, tin “đã
+   thu hồi” (viền đứt), sticker = emoji bàn phím (bong bóng trong suốt), dòng
+   “thông báo” tự gõ giữa khung (vd “🚫 Bạn đã chặn Wunter”), nút “Thu hồi”
+   trang trí khi rê chuột tin phía phải. Bỏ overflow:hidden, bo góc đầu khung
+   cho .sc-chat__head thay thế. */
 .sc-chat {
   box-sizing: border-box; width: 100%; max-width: 680px; margin: 1.75em auto;
   border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 20px;
@@ -1282,36 +1282,13 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 .sc-group--out .sc-bubble:first-child { border-top-right-radius: 16px; }
 .sc-group--out .sc-bubble:last-child { border-bottom-right-radius: 16px; }
 .sc-group--out .sc-bubble:only-child { border-radius: 16px 16px 6px 16px; }
-/* ===== Bản 3: menu “⋯” + đã xem + thu hồi + sticker (30/12/2026) ===== */
-/* chữ chỉ dành cho trình đọc màn hình (giữ nguyên chữ “⋯” nhỏ cho mắt) */
-.sc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-/* nút ba chấm & menu dọc — thuần details/summary nên không cần JS; sanitizer
-   đã cho phép details/summary/open nên khối đi qua lớp lọc không đổi */
-.sc-menu { position: relative; margin-left: auto; }
-.sc-menu__btn { list-style: none; display: flex; align-items: center; justify-content: center;
-  width: 34px; height: 34px; margin: -4px -8px -4px 0; border: 1px solid transparent;
-  border-radius: 50%; background: transparent; color: rgba(239, 234, 232, 0.72);
-  font-size: 1.35em; line-height: 1; letter-spacing: 0; cursor: pointer; user-select: none;
-  transition: background 160ms ease, border-color 160ms ease, color 160ms ease; }
-.sc-menu__btn::-webkit-details-marker { display: none; }
-.sc-menu__btn:hover { background: rgba(255, 255, 255, 0.06); color: rgb(239, 234, 232); }
-.sc-menu__btn:focus-visible { outline: 2px solid var(--ring, rgba(242, 168, 189, 0.75)); outline-offset: 2px; }
-.sc-menu[open] .sc-menu__btn { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.1); color: rgb(239, 234, 232); }
-.sc-menu__list { position: absolute; z-index: 30; top: calc(100% + 10px); right: 0;
-  min-width: 218px; margin: 0; padding: 6px; list-style: none; border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(43, 39, 41, 0.97);
-  box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.7); }
-.sc-menu__item { display: flex; align-items: center; gap: 11px; padding: 9px 12px;
-  border-radius: 9px; font-size: .85em; color: rgba(239, 234, 232, 0.9);
-  white-space: nowrap; user-select: none; }
-.sc-menu__item:hover { background: rgba(255, 255, 255, 0.06); }
-.sc-menu__item .sc-menu__ico { font-size: 1.05em; line-height: 1; opacity: .85; width: 1.2em; text-align: center; }
-.sc-menu__item--danger { color: rgb(255, 168, 168); margin-top: 5px; padding-top: 11px;
-  border-top: 1px solid rgba(255, 255, 255, 0.09); border-radius: 0 0 9px 9px; }
-.sc-menu__item--danger:hover { background: rgba(255, 120, 120, 0.09); }
+/* ===== Bản 5: thông báo giữa khung (gọn lại — bỏ menu “⋯”) ===== */
+.sc-notice { align-self: center; text-align: center; max-width: 88%;
+  font-size: .72em; line-height: 1.45;
+  color: rgba(239, 234, 232, 0.5); padding: 1px 10px; }
 /* “Đã xem” — dòng chữ nhỏ dưới bong bóng cuối phía phải (không có giờ, theo yêu cầu) */
-.sc-seen { align-self: flex-end; margin: -9px 4px 0 0; font-size: .68em; font-weight: 550;
-  letter-spacing: .06em; color: rgba(239, 234, 232, 0.42); user-select: none; }
+.sc-seen { align-self: flex-end; margin: -9px 4px 0 0; font-size: .68em;
+  color: rgba(239, 234, 232, 0.42); }
 /* tin đã thu hồi — bong bóng rỗng, viền đứt, chữ nghiêng xám */
 .sc-group--in .sc-bubble.sc-bubble--revoked,
 .sc-group--out .sc-bubble.sc-bubble--revoked { background: transparent; border: 1px dashed rgba(239, 234, 232, 0.28);
@@ -1322,12 +1299,11 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
   box-shadow: none; padding: 2px 8px; font-size: 2.1em; line-height: 1.18; }
 /* nút “Thu hồi” trang trí trên tin phía phải — hiện khi rê chuột vào tin */
 .sc-mact { display: flex; justify-content: flex-end; max-height: 0; overflow: hidden; opacity: 0;
-  transition: opacity 160ms ease, max-height 160ms ease; }
+  transition: opacity .16s, max-height .16s; }
 .sc-group--out .sc-bubble:hover + .sc-mact,
 .sc-mact:hover,
 .sc-group--out .sc-bubble:focus-visible + .sc-mact { max-height: 24px; opacity: 1; }
-.sc-mact__item { font-size: .66em; color: rgba(239, 234, 232, 0.5); letter-spacing: .04em;
-  padding: 1px 10px 4px; cursor: default; user-select: none; transition: color 140ms ease; }
+.sc-mact__item { font-size: .66em; color: rgba(239, 234, 232, 0.5); padding: 1px 10px 4px; cursor: default; user-select: none; transition: color .14s; }
 .sc-mact__item:hover { color: rgb(242, 168, 189); }
 @media (hover: none), print { .sc-mact { display: none; } }
 @media (max-width: 480px) {
@@ -1335,5 +1311,4 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
   .sc-chat__head { border-radius: 15px 15px 0 0; }
   .sc-chat__body { padding: 14px 12px; gap: 13px; }
   .sc-bubbles { max-width: 88%; }
-  .sc-menu__list { min-width: 190px; }
 }

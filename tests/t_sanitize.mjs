@@ -145,33 +145,26 @@ ck('srcset lọc mục độc, giữ mục tốt',
    sanitizeChapterHtml('<img srcset="https://a.test/x.jpg 1x, javascript:alert(1) 2x">'),
    '<img srcset="https://a.test/x.jpg 1x">');
 
-/* ---- 5b. sc-chat bản 3 (30/12/2026): menu “⋯” details/summary được giữ,
-   nhưng details[open] KHÔNG bao giờ thoát ra cho người đọc; loại tin sticker /
-   đã thu hồi + dòng “Đã xem” giữ nguyên; contenteditable bị gỡ ---- */
-const chatV3 = '<div class="sc-chat" contenteditable="false" spellcheck="false">\n' +
+/* ---- 5b. sc-chat bản 5 (30/12/2026): dòng “thông báo” giữa khung, loại tin
+   sticker / đã thu hồi + “Đã xem” giữ nguyên; contenteditable bị gỡ ---- */
+const chatV5 = '<div class="sc-chat" contenteditable="false" spellcheck="false">\n' +
   '  <div class="sc-chat__head">\n' +
   '    <span class="sc-chat__back" aria-hidden="true">‹</span>\n' +
   '    <span class="sc-chat__title">Wunter</span>\n' +
-  '    <details class="sc-menu" open>\n' +
-  '      <summary class="sc-menu__btn" title="Tuỳ chọn hội thoại">⋯<span class="sc-sr">Tuỳ chọn hội thoại</span></summary>\n' +
-  '      <ul class="sc-menu__list">\n' +
-  '        <li class="sc-menu__item"><span class="sc-menu__ico" aria-hidden="true">☎</span><span>Bắt đầu cuộc gọi</span></li>\n' +
-  '        <li class="sc-menu__item sc-menu__item--danger"><span class="sc-menu__ico" aria-hidden="true">🚫</span><span>Chặn người này</span></li>\n' +
-  '      </ul>\n' +
-  '    </details>\n  </div>\n' +
+  '  </div>\n' +
   '  <div class="sc-chat__body">\n' +
   '    <div class="sc-group sc-group--out"><div class="sc-bubbles"><div class="sc-bubble sc-bubble--sticker">😂</div>\n' +
   '        <div class="sc-mact" aria-hidden="true"><span class="sc-mact__item">↩ Thu hồi</span></div></div></div>\n' +
+  '    <div class="sc-notice">🚫 Bạn đã chặn Wunter</div>\n' +
   '    <div class="sc-group sc-group--out"><div class="sc-bubbles"><div class="sc-bubble sc-bubble--revoked">Bạn đã thu hồi một tin nhắn</div></div></div>\n' +
   '    <div class="sc-seen">Đã xem</div>\n  </div>\n</div>';
-const chatOut = sanitizeChapterHtml(chatV3);
-ck('menu “⋯” giữ details/summary + class', chatOut.includes('<details class="sc-menu">') && chatOut.includes('sc-menu__btn') && chatOut.includes('<summary'), chatOut, 'details+summary còn');
-ck('details[open] bị gỡ (menu không mở sẵn cho người đọc)', !/<details[^>]*\sopen/i.test(chatOut), chatOut, 'không còn open');
+const chatOut = sanitizeChapterHtml(chatV5);
+ck('dòng “thông báo” .sc-notice được giữ', chatOut.includes('sc-notice') && chatOut.includes('🚫 Bạn đã chặn Wunter'), chatOut, 'còn thông báo');
 ck('sc-seen / sc-bubble--sticker / sc-bubble--revoked được giữ', chatOut.includes('sc-seen') && chatOut.includes('sc-bubble--sticker') && chatOut.includes('sc-bubble--revoked'), chatOut, 'còn đủ loại tin');
 ck('sc-mact (aria-hidden) được giữ', chatOut.includes('sc-mact') && chatOut.includes('aria-hidden="true"'), chatOut, 'còn nút Thu hồi trang trí');
 ck('contenteditable bị gỡ khỏi khối chat', !chatOut.includes('contenteditable'), chatOut, 'không contenteditable');
 ck('spellcheck trên khối chat được giữ', chatOut.includes('spellcheck="false"'), chatOut, 'còn spellcheck');
-ck('title trên summary được giữ', chatOut.includes('title="Tuỳ chọn hội thoại"'), chatOut, 'còn title');
+ck('head + title được giữ', chatOut.includes('sc-chat__head') && chatOut.includes('Wunter'), chatOut, 'còn đầu khung');
 
 /* ---- 5. kiểm bằng DOM THẬT: đầu ra không được dựng phần tử hay thuộc tính
    nguy hiểm nào (đây là lớp kiểm đúng thứ trình duyệt nhìn thấy) ---- */

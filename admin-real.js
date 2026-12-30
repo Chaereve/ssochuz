@@ -639,8 +639,6 @@
       if (DROP_EDITOR_TAGS[tag]) { ch.remove(); return; }
       var cls = ch.getAttribute('class') || '';
       if (WIDGET_CLS_RE.test(cls)) { ch.remove(); return; }
-      
-      if (tag === 'details' && /(^|\s)sc-menu(\s|$)/.test(cls)) ch.removeAttribute('open');
       if (opts.fromPaste && (tag === 'b' || tag === 'strong')) {
         var bSt = ch.getAttribute('style') || '';
         if (/font-weight\s*:\s*(normal|400)\b/i.test(bSt) || /^docs-internal-guid/i.test(ch.getAttribute('id') || '')) {
@@ -3643,23 +3641,50 @@
 
   function kindOf(m) {
     var k = m && m.kind;
-    return (k === 'sticker' || k === 'revoked') ? k : 'text';
+    return (k === 'sticker' || k === 'revoked' || k === 'notice') ? k : 'text';
   }
-  function chatGroups(list) {
-    var groups = [];
+  
+  function groupHtml(g) {
+    var showSender = g.sender !== '' && !(g.side === 'out' && CHAT && !CHAT.showRightName);
+    var senderHtml = showSender ? '\n      <span class="sc-sender">' + esc(g.sender) + '</span>' : '';
+    var bubbles = g.items.map(function (it) { return bubbleHtml(g, it); }).join('\n');
+    return '    <div class="sc-group sc-group--' + g.side + '">' + senderHtml + '\n      <div class="sc-bubbles">\n' + bubbles + '\n      </div>\n    </div>';
+  }
+  function chatBodyHtml(list) {
+    var parts = [], cur = null;
+    var flush = function () { if (cur) { parts.push(groupHtml(cur)); cur = null; } };
     (list || []).forEach(function (m) {
       if (!m) return;
       var kind = kindOf(m);
       var text = String(m.text || '').trim();
+      if (kind === 'notice') {
+        if (!text) return;
+        flush();
+        parts.push('    <div class="sc-notice">' + esc(text) + '</div>');
+        return;
+      }
       if (kind !== 'revoked' && !text) return;   
       var side = m.side === 'out' ? 'out' : 'in';
       var sender = String(m.sender || '').trim();
-      var prev = groups[groups.length - 1];
       var item = { kind: kind, text: text, sender: sender };
-      if (prev && prev.side === side && prev.sender === sender) prev.items.push(item);
-      else groups.push({ side: side, sender: sender, items: [item] });
+      if (cur && cur.side === side && cur.sender === sender) cur.items.push(item);
+      else { flush(); cur = { side: side, sender: sender, items: [item] }; }
     });
-    return groups;
+    flush();
+    return parts.join('\n');
+  }
+  
+  function chatHasContent(list) {
+    return (list || []).some(function (m) {
+      if (!m) return false;
+      return kindOf(m) === 'revoked' || !!String(m.text || '').trim();
+    });
+  }
+  function lastBubbleSide(list) {
+    for (var i = (list || []).length - 1; i >= 0; i--) {
+      if (kindOf(list[i]) !== 'notice') return list[i].side === 'out' ? 'out' : 'in';
+    }
+    return '';
   }
   function revokedLabel(side, sender) {
     if (side === 'out') return 'Bạn đã thu hồi một tin nhắn';
@@ -3679,54 +3704,21 @@
     }
     return '        <div class="sc-bubble">' + esc(it.text) + '</div>' + mact;
   }
-  function menuItemsHtml() {
-    var mi = (CHAT && CHAT.menuItems) || { call: true, room: true, block: true };
-    var items = [];
-    if (mi.call !== false) items.push('        <li class="sc-menu__item sc-menu__item--call"><span class="sc-menu__ico" aria-hidden="true">☎</span><span>Bắt đầu cuộc gọi</span></li>');
-    if (mi.room !== false) items.push('        <li class="sc-menu__item sc-menu__item--room"><span class="sc-menu__ico" aria-hidden="true">👥</span><span>Thêm vào phòng chat</span></li>');
-    if (mi.block !== false) items.push('        <li class="sc-menu__item sc-menu__item--block sc-menu__item--danger"><span class="sc-menu__ico" aria-hidden="true">🚫</span><span>Chặn người này</span></li>');
-    return items;
-  }
   function chatHeadHtml(ht) {
-    var menu = '';
-    if (!(CHAT && CHAT.showMenu === false)) {
-      var items = menuItemsHtml();
-      if (items.length) {
-        menu = '    <details class="sc-menu">\n' +
-          '      <summary class="sc-menu__btn" title="Tuỳ chọn hội thoại">⋯<span class="sc-sr">Tuỳ chọn hội thoại</span></summary>\n' +
-          '      <ul class="sc-menu__list">\n' + items.join('\n') + '\n      </ul>\n' +
-          '    </details>\n';
-      }
-    }
     return '  <div class="sc-chat__head">\n' +
-      (ht ? '    <span class="sc-chat__back" aria-hidden="true">‹</span>\n    <span class="sc-chat__title">' + esc(ht) + '</span>\n' : '') +
-      menu +
-      '  </div>\n';
+      '    <span class="sc-chat__back" aria-hidden="true">‹</span>\n    <span class="sc-chat__title">' + esc(ht) + '</span>\n  </div>\n';
   }
   function chatBuildHtml(list) {
     var ht = CHAT && CHAT.headerTitle ? String(CHAT.headerTitle).trim() : '';
-    
-    var menuOn = !CHAT || CHAT.showMenu !== false;
-    if (menuOn && CHAT && CHAT.menuItems) {
-      menuOn = CHAT.menuItems.call !== false || CHAT.menuItems.room !== false || CHAT.menuItems.block !== false;
-    }
-    var head = (ht || menuOn) ? chatHeadHtml(ht) : '';
-    var groups = chatGroups(list);
-    if (!groups.length) {
+    var head = ht ? chatHeadHtml(ht) : '';   
+    if (!chatHasContent(list)) {
       return '<div class="sc-chat" contenteditable="false" spellcheck="false">\n' + head +
         '  <div class="sc-chat__body"><div style="text-align:center;color:rgba(239,234,232,0.4);font-size:.85em">Chưa có tin nhắn nào</div></div>\n</div>';
     }
-    var bodyHtml = groups.map(function (g) {
-      var showSender = g.sender !== '' && !(g.side === 'out' && CHAT && !CHAT.showRightName);
-      var senderHtml = showSender ? '\n      <span class="sc-sender">' + esc(g.sender) + '</span>' : '';
-      var bubbles = g.items.map(function (it) { return bubbleHtml(g, it); }).join('\n');
-      return '    <div class="sc-group sc-group--' + g.side + '">' + senderHtml + '\n      <div class="sc-bubbles">\n' + bubbles + '\n      </div>\n    </div>';
-    }).join('\n');
     var showSeen = !CHAT || CHAT.showSeen !== false;
-    var lastGroup = groups[groups.length - 1];
-    var seenHtml = (showSeen && lastGroup.side === 'out') ? '\n    <div class="sc-seen">Đã xem</div>' : '';
+    var seenHtml = (showSeen && lastBubbleSide(list) === 'out') ? '\n    <div class="sc-seen">Đã xem</div>' : '';
     return '<div class="sc-chat" contenteditable="false" spellcheck="false">\n' + head +
-      '  <div class="sc-chat__body">\n' + bodyHtml + seenHtml + '\n  </div>\n</div>';
+      '  <div class="sc-chat__body">\n' + chatBodyHtml(list) + seenHtml + '\n  </div>\n</div>';
   }
   function chatToQuickText(list) {
     var lines = [];
@@ -3734,9 +3726,11 @@
     if (ht) lines.push('@ ' + ht);
     (list || []).forEach(function (m) {
       if (!m) return;
-      var pre = m.side === 'out' ? '>' : '<';
-      var s = String(m.sender || '').trim();
       var kind = kindOf(m);
+      var s = String(m.sender || '').trim();
+      var text = String(m.text || '').trim();
+      if (kind === 'notice') { lines.push('= ' + text); return; }
+      var pre = m.side === 'out' ? '>' : '<';
       if (kind === 'revoked') { lines.push(pre + ' !' + (s ? ' ' + s : '')); return; }
       if (kind === 'sticker') { lines.push(pre + ' ~' + (s ? ' ' + s + ': ' : ' ') + m.text); return; }
       lines.push(s ? pre + ' ' + s + ': ' + m.text : pre + ' ' + m.text);
@@ -3749,6 +3743,12 @@
       var t = line.trim();
       if (!t) return;
       if (t.charAt(0) === '@') { foundHeader = t.slice(1).trim(); return; }
+      
+      if (t.charAt(0) === '=') {
+        var nt = t.slice(1).trim();
+        if (nt) result.push({ side: '', sender: '', text: nt, kind: 'notice' });
+        return;
+      }
       var side = 'in', rest = t;
       if (t.charAt(0) === '>') { side = 'out'; rest = t.slice(1).trim(); }
       else if (t.charAt(0) === '<') { side = 'in'; rest = t.slice(1).trim(); }
@@ -3769,11 +3769,10 @@
   }
   
   function chatFromBlock(el) {
-    var out = { editingEl: el || null, mode: 'rows', headerTitle: '', showRightName: true, showSeen: true, showMenu: true, showRevoke: true, menuItems: { call: true, room: true, block: true }, messages: [], lastSenderIn: '', lastSenderOut: '' };
+    var out = { editingEl: el || null, mode: 'rows', headerTitle: '', showRightName: true, showSeen: true, showRevoke: true, messages: [], lastSenderIn: '', lastSenderOut: '' };
     if (!el) return out;
     if (el.classList && el.classList.contains('chat-container')) {
       out.showSeen = false;   
-      out.showMenu = false;
       out.showRevoke = false;
       Array.prototype.forEach.call(el.querySelectorAll('.msg'), function (m) {
         var side = m.classList.contains('right') ? 'out' : 'in';
@@ -3789,31 +3788,33 @@
       var tEl = el.querySelector('.sc-chat__title');
       out.headerTitle = tEl ? String(tEl.textContent).trim() : '';
       out.showSeen = !!el.querySelector('.sc-seen');
-      out.showMenu = !!el.querySelector('details.sc-menu');
       out.showRevoke = !!el.querySelector('.sc-mact');
-      if (out.showMenu) {
-        
-        var anyItem = el.querySelector('.sc-menu__item--call,.sc-menu__item--room,.sc-menu__item--block');
-        if (anyItem) {
-          out.menuItems = {
-            call: !!el.querySelector('.sc-menu__item--call'),
-            room: !!el.querySelector('.sc-menu__item--room'),
-            block: !!el.querySelector('.sc-menu__item--block'),
-          };
-        }
-      }
-      Array.prototype.forEach.call(el.querySelectorAll('.sc-group'), function (g) {
+      
+      var bodyEl = el.querySelector('.sc-chat__body');
+      var pushBubble = function (side, sender, bub) {
+        var kind = bub.classList.contains('sc-bubble--revoked') ? 'revoked'
+          : (bub.classList.contains('sc-bubble--sticker') ? 'sticker' : 'text');
+        var text = String(bub.textContent || '').trim();
+        if (kind === 'revoked') { out.messages.push({ side: side, sender: sender, text: '', kind: 'revoked' }); return; }
+        if (text) out.messages.push({ side: side, sender: sender, text: text, kind: kind });
+      };
+      var pushGroup = function (g) {
         var side = g.classList.contains('sc-group--out') ? 'out' : 'in';
         var sEl = g.querySelector('.sc-sender');
         var sender = sEl ? String(sEl.textContent).trim() : '';
-        Array.prototype.forEach.call(g.querySelectorAll('.sc-bubble'), function (bub) {
-          var kind = bub.classList.contains('sc-bubble--revoked') ? 'revoked'
-            : (bub.classList.contains('sc-bubble--sticker') ? 'sticker' : 'text');
-          var text = String(bub.textContent || '').trim();
-          if (kind === 'revoked') { out.messages.push({ side: side, sender: sender, text: '', kind: 'revoked' }); return; }
-          if (text) out.messages.push({ side: side, sender: sender, text: text, kind: kind });
+        Array.prototype.forEach.call(g.querySelectorAll('.sc-bubble'), function (bub) { pushBubble(side, sender, bub); });
+      };
+      if (bodyEl) {
+        Array.prototype.forEach.call(bodyEl.children, function (child) {
+          if (child.classList && child.classList.contains('sc-group')) { pushGroup(child); return; }
+          if (child.classList && child.classList.contains('sc-notice')) {
+            var nt = String(child.textContent || '').trim();
+            if (nt) out.messages.push({ side: '', sender: '', text: nt, kind: 'notice' });
+          }
         });
-      });
+      } else {
+        Array.prototype.forEach.call(el.querySelectorAll('.sc-group'), pushGroup);
+      }
     }
     out.messages.forEach(function (m) {
       if (!m.sender) return;
@@ -3879,14 +3880,25 @@
         var row = D.createElement('div');
         row.className = 'cc-row';
         var kind = kindOf(item);
-        var kindIcon = kind === 'sticker' ? '☺' : (kind === 'revoked' ? '↩' : 'Aa');
-        var kindTitle = kind === 'sticker' ? 'Loại tin: Sticker (bấm để đổi → Đã thu hồi)' : (kind === 'revoked' ? 'Loại tin: Đã thu hồi (bấm để đổi → Chữ)' : 'Loại tin: Chữ (bấm để đổi → Sticker)');
-        var textPh = kind === 'sticker' ? 'Emoji sticker… (dán: 😂 ❤️ 👍)' : (kind === 'revoked' ? 'Tin nhắn đã được thu hồi' : 'Nội dung tin nhắn…');
+        var kindMeta = {
+          text:    { icon: 'Aa', title: 'Loại tin: Chữ (bấm để đổi → Sticker)' },
+          sticker: { icon: '☺',  title: 'Loại tin: Sticker (bấm để đổi → Đã thu hồi)' },
+          revoked: { icon: '↩',  title: 'Loại tin: Đã thu hồi (bấm để đổi → Thông báo)' },
+          notice:  { icon: 'ⓘ',  title: 'Loại tin: Thông báo (bấm để đổi → Chữ)' },
+        }[kind];
+        var textPh = kind === 'sticker' ? 'Emoji sticker… (dán: 😂 ❤️ 👍)'
+          : kind === 'revoked' ? 'Tin nhắn đã được thu hồi'
+          : kind === 'notice' ? 'Nội dung thông báo… (vd: 🚫 Bạn đã chặn Wunter)'
+          : 'Nội dung tin nhắn…';
+        var textDis = kind === 'revoked' ? ' disabled' : '';
+        var senderDis = (kind === 'revoked' || kind === 'notice') ? ' disabled' : '';
+        var senderVal = kind === 'notice' ? '' : esc(item.sender);
+        var sideDisabled = kind === 'notice' ? ' disabled' : '';
         row.innerHTML =
-          '<button type="button" class="cc-pill' + (item.side === 'out' ? ' is-out' : '') + '" data-side="1" title="Bấm để đổi bên" aria-label="Đổi bên Trái hoặc Phải">' + (item.side === 'out' ? 'Phải' : 'Trái') + '</button>' +
-          '<button type="button" class="cc-kind cc-kind--' + kind + '" data-kind="1" title="' + esc(kindTitle) + '" aria-label="Đổi loại tin (chữ, sticker, đã thu hồi)">' + kindIcon + '</button>' +
-          '<input type="text" class="inp cc-in cc-sender" placeholder="Tên (trống = ẩn)" spellcheck="false" autocomplete="off" maxlength="60" aria-label="Tên người gửi" value="' + esc(item.sender) + '">' +
-          '<input type="text" class="inp cc-in cc-text" placeholder="' + esc(textPh) + '" spellcheck="false" autocomplete="off" aria-label="Nội dung tin nhắn"' + (kind === 'revoked' ? ' disabled' : '') + ' value="' + esc(item.text) + '">' +
+          '<button type="button" class="cc-pill' + (item.side === 'out' ? ' is-out' : '') + '" data-side="1" title="' + (kind === 'notice' ? 'Thông báo không có bên' : 'Bấm để đổi bên') + '" aria-label="Đổi bên Trái hoặc Phải"' + sideDisabled + '>' + (kind === 'notice' ? '—' : (item.side === 'out' ? 'Phải' : 'Trái')) + '</button>' +
+          '<button type="button" class="cc-kind cc-kind--' + kind + '" data-kind="1" title="' + esc(kindMeta.title) + '" aria-label="Đổi loại tin (chữ, sticker, đã thu hồi, thông báo)">' + kindMeta.icon + '</button>' +
+          '<input type="text" class="inp cc-in cc-sender" placeholder="' + (kind === 'notice' ? 'Thông báo — không có tên' : 'Tên (trống = ẩn)') + '" spellcheck="false" autocomplete="off" maxlength="60" aria-label="Tên người gửi"' + senderDis + ' value="' + senderVal + '">' +
+          '<input type="text" class="inp cc-in cc-text" placeholder="' + esc(textPh) + '" spellcheck="false" autocomplete="off" aria-label="Nội dung tin nhắn"' + textDis + ' value="' + esc(item.text) + '">' +
           '<div class="cc-actions">' +
             '<button type="button" class="btn icon ghost sm" data-mv="-1" title="Đưa lên" aria-label="Đưa tin lên"' + (idx === 0 ? ' disabled' : '') + '>' + window.icon('up', 'xs') + '</button>' +
             '<button type="button" class="btn icon ghost sm" data-mv="1" title="Đưa xuống" aria-label="Đưa tin xuống"' + (idx === CHAT.messages.length - 1 ? ' disabled' : '') + '>' + window.icon('down', 'xs') + '</button>' +
@@ -3905,7 +3917,7 @@
         row.querySelector('[data-kind]').addEventListener('click', function () {
           
           var k = kindOf(item);
-          item.kind = k === 'text' ? 'sticker' : (k === 'sticker' ? 'revoked' : 'text');
+          item.kind = k === 'text' ? 'sticker' : (k === 'sticker' ? 'revoked' : (k === 'revoked' ? 'notice' : 'text'));
           if (item.kind === 'revoked') item.text = '';
           chatRenderComposer();
           chatRefreshPreview();
@@ -3949,8 +3961,8 @@
       }
     } else {
       body.innerHTML =
-        '<textarea class="cc-quick" spellcheck="false" aria-label="Dán nhanh nhiều tin" placeholder="@ Wunter&#10;< Wunter: chào bà nha&#10;> Ngovanh: ừ mày">' + esc(chatToQuickText(CHAT.messages)) + '</textarea>' +
-        '<p class="cc-hint">Cú pháp: <code>@ Tên</code> đầu khung · <code>&lt; Tên: chữ</code> trái · <code>&gt; Tên: chữ</code> phải · <code>&gt; ~ 😂</code> = sticker · <code>&gt; !</code> = đã thu hồi</p>';
+        '<textarea class="cc-quick" spellcheck="false" aria-label="Dán nhanh nhiều tin" placeholder="@ Wunter&#10;< Wunter: chào bà nha&#10;> ~ Ngovanh: 😂&#10;> !&#10;= 🚫 Bạn đã chặn Wunter">' + esc(chatToQuickText(CHAT.messages)) + '</textarea>' +
+        '<p class="cc-hint">Cú pháp: <code>@ Tên</code> đầu khung · <code>&lt; Tên: chữ</code> trái · <code>&gt; Tên: chữ</code> phải · <code>&gt; ~ 😂</code> = sticker · <code>&gt; !</code> = đã thu hồi · <code>= chữ</code> = thông báo giữa khung</p>';
       var ta = body.querySelector('.cc-quick');
       ta.addEventListener('input', function () {
         var parsed = chatParseQuickText(ta.value);
@@ -3975,13 +3987,8 @@
           '<div class="lb" style="margin:2px 0 8px">Tuỳ chọn hiển thị</div>' +
           '<label class="sw mb"><input type="checkbox" id="chatRightName"' + (CHAT.showRightName ? ' checked' : '') + '><span class="track"></span><span>Tên bên phải</span></label>' +
           '<label class="sw mb"><input type="checkbox" id="chatSeen"' + (CHAT.showSeen !== false ? ' checked' : '') + '><span class="track"></span><span>“Đã xem” dưới tin cuối</span></label>' +
-          '<label class="sw mb"><input type="checkbox" id="chatMenu"' + (CHAT.showMenu !== false ? ' checked' : '') + '><span class="track"></span><span>Menu “⋯” (gọi · thêm phòng · chặn)</span></label>' +
           '<label class="sw mb"><input type="checkbox" id="chatRevoke"' + (CHAT.showRevoke !== false ? ' checked' : '') + '><span class="track"></span><span>Nút “Thu hồi” trên tin phía phải</span></label>' +
-          '<div class="cc-menupick" id="chatMenuPick" role="group" aria-label="Các mục trong menu “⋯”">' +
-            '<button type="button" class="cc-pick' + (CHAT.menuItems.call !== false ? ' on' : '') + '" data-mkey="call" aria-pressed="' + (CHAT.menuItems.call !== false) + '" title="Hiện mục Bắt đầu cuộc gọi">☎ Cuộc gọi</button>' +
-            '<button type="button" class="cc-pick' + (CHAT.menuItems.room !== false ? ' on' : '') + '" data-mkey="room" aria-pressed="' + (CHAT.menuItems.room !== false) + '" title="Hiện mục Thêm vào phòng chat">👥 Thêm phòng</button>' +
-            '<button type="button" class="cc-pick' + (CHAT.menuItems.block !== false ? ' on' : '') + '" data-mkey="block" aria-pressed="' + (CHAT.menuItems.block !== false) + '" title="Hiện mục Chặn người này">🚫 Chặn</button>' +
-          '</div>' +
+          '<p class="xs dim mb" style="margin-top:-2px">Chặn / gọi nhỡ / … tự gõ ở loại tin “ⓘ Thông báo” (vd: “🚫 Bạn đã chặn Wunter”)</p>' +
           '<div id="chatComposerMount"></div>' +
         '</div>' +
         '<div class="cc-right"><span class="lb">Xem trước</span>' +
@@ -3998,23 +4005,8 @@
     if (rn) rn.addEventListener('change', function () { CHAT.showRightName = !!rn.checked; chatRefreshPreview(); });
     var sn = D.getElementById('chatSeen');
     if (sn) sn.addEventListener('change', function () { CHAT.showSeen = !!sn.checked; chatRefreshPreview(); });
-    var mn = D.getElementById('chatMenu');
-    if (mn) mn.addEventListener('change', function () { CHAT.showMenu = !!mn.checked; chatRefreshPreview(); });
     var rv = D.getElementById('chatRevoke');
     if (rv) rv.addEventListener('change', function () { CHAT.showRevoke = !!rv.checked; chatRefreshPreview(); });
-    var mp = D.getElementById('chatMenuPick');
-    if (mp) {
-      Array.prototype.forEach.call(mp.querySelectorAll('[data-mkey]'), function (b) {
-        b.addEventListener('click', function () {
-          var k = b.getAttribute('data-mkey');
-          var on = CHAT.menuItems[k] !== false;   
-          CHAT.menuItems[k] = !on;
-          b.classList.toggle('on', !on);
-          b.setAttribute('aria-pressed', !on ? 'true' : 'false');
-          chatRefreshPreview();
-        });
-      });
-    }
     chatRenderComposer();
     chatRefreshPreview();
   }
@@ -5815,8 +5807,6 @@
     var t = e.target;
     var blk = t && t.closest ? (t.closest('.sc-chat') || t.closest('.chat-container')) : null;
     if (!blk) return;
-    
-    if (t.closest && t.closest('.sc-menu')) return;
     var ed = D.getElementById('editor');
     if (!ed || !ed.contains(blk)) return;
     e.preventDefault();

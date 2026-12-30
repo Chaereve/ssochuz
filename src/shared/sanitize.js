@@ -136,11 +136,6 @@ function buildOpen(tag) {
   let hasRel = false;
   for (const [n, v] of tag.attrs) {
     if (!SAFE_ATTRS.has(n)) continue;
-    /* menu “⋯” của .sc-chat: không bao giờ lưu ở trạng thái mở sẵn cho người đọc */
-    if (n === 'open' && tag.name === 'details') {
-      const clsEntry = tag.attrs.find(([k]) => k === 'class');
-      if (clsEntry && /(^|\s)sc-menu(\s|$)/.test(clsEntry[1])) continue;
-    }
     if (n === 'href' || n === 'src' || n === 'poster' || n === 'cite') {
       const u = safeUrlValue(v);
       if (!u) continue;
