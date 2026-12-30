@@ -220,7 +220,18 @@
    Nay footer/nút bấm suy từ subscription THẬT (serviceWorker.pushManager.
    getSubscription), tự kiểm và vẽ lại khi chưa biết; unsubscribe/subscribe cập
    nhật trạng thái ngay. ?v cz-app v2→v3. b115→b116. */
-var CZ_SW_VER = '20261229b116';
+/* 30/12/2026 (a117): cz-reader.css đổi màu khối .sc-chat (đợt màu: khung .045 /
+   viền .095 / bong bóng .09 / tên Trái .78 · tên Phải hồng + bóng khung nhẹ),
+   nên xoay ?v= của cz.css + cz-reader.css 20261229t1→20261230t1 trên mọi trang
+   + PRECACHE (hai ?v= luôn bằng nhau — t_css_split khoá). b116→a117. */
+/* 30/12/2026 (a118): hết chương làm lại kiểu colophon (phương án B duyệt qua
+   preview) — sparkle hồng làm dấu mở, wordmark “Hết truyện”/“Còn tiếp” Literata
+   nghiêng 400 nét thật (hết lỗi dấu tiếng Việt), rule dày–mỏng của sách in ngay
+   dưới chữ, CTA thành pill outline lặng có mũi tên trượt khi hover; gỡ toàn bộ
+   lớp ghi đè chồng nhau trên .rend/.endline/.endmark/.endsub. Vạch tiến độ đầu
+   chương về 0 đúng nghĩa “phần chương đã đọc” (hết hiện 1/N khi chưa cuộn).
+   cz-story.js s1→s2, cz.css/cz-reader.css t1→t2. a117→a118. */
+var CZ_SW_VER = '20261230a118';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -248,14 +259,14 @@ var PRECACHE = [
   '/profile',
   '/cz-space.js?v=20261229vip5',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261229t1',
+  '/cz.css?v=20261230t2',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261229t1',
+  '/cz-reader.css?v=20261230t2',
   '/cz-app.js?v=20261229v3',
   '/cz-home.js?v=20261219h1',
   '/cz-sched.js?v=20261206s1',
-  '/cz-story.js?v=20261229s1',
+  '/cz-story.js?v=20261230s2',
   '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
   '/cz-config.js?v=20261228self1',
