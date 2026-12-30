@@ -33,7 +33,10 @@ const R = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 const bad = [];
 let checks = 0;
-const ok = (c, m) => { checks++; if (!c) bad.push(m); };
+/* In NGAY ra stderr mỗi phép kiểm hỏng: trên CI log thường không đọc được,
+   annotation chỉ lấy vài dòng đầu của stderr — nhờ vậy bài đỏ nói rõ chỗ hỏng
+   thay vì chỉ “✗ LỖI”. Hành vi đếm lỗi giữ nguyên. */
+const ok = (c, m) => { checks++; if (!c) { bad.push(m); try { console.error('✗ ' + m); } catch (e) {} } };
 
 const prod = R('admin.html'), real = R('admin-real.js'), mock = R('mockup/ssochuz-admin-mockup.html');
 const reg = JSON.parse(R('data/registry.json'));

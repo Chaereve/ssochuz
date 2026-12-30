@@ -346,6 +346,16 @@ export function ChapterEditor({ slug, book, loading, loadError, apiBase, onLoad,
     }
     setDraftPhase('saving');
     const t = setTimeout(() => {
+      /* Đến lúc hẹn giờ mới so lại với bản gốc LÚC BẤY GIỜ. Trước đây timer
+         mù ghi thẳng nháp từ closure: bấm Lưu chương giữa lúc timer đang chờ
+         → saveChapter xoá nháp xong, timer 700ms sau lại ghi nháp "lúc nãy"
+         trở lại (kiểm thấy "lưu xong mà nháp cục bộ chưa được xoá"). Nếu chữ
+         đã khớp bản vừa lưu thì bỏ qua, không ghi nháp trùng. */
+      const now = baseRef.current;
+      if (title === now.title && html === now.html && status === now.status && atLocal === now.atLocal) {
+        setDraftPhase('');
+        return;
+      }
       const rec = writeDraft(localBook.slug || slug, index, { title, html, status, atLocal });
       setDraft(rec);
       noteDraft(index, rec);
