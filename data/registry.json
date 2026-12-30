@@ -1,5 +1,5 @@
 {
-  "rev": "2026-12-29 18:08",
+  "rev": "2026-12-30 16:52",
   "lib": [
     {
       "title": "HOMETOWN ROMANCE - SPECIAL",
@@ -2176,29 +2176,30 @@
       "author": "Salmonlover",
       "couple": "",
       "year": "2024",
-      "status": "Đang cập nhật",
-      "countLabel": "1/1",
+      "status": "Hoàn thành",
+      "countLabel": "24/24",
       "is18": false,
-      "updated": "2026-12-27",
+      "updated": "2026-12-30",
       "thumb": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/a2186cb8-799d-4eff-83f9-d3c1f0ccf9da.webp",
       "slide": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/a2186cb8-799d-4eff-83f9-d3c1f0ccf9da.webp",
-      "synFull": "Pancheewa, nhà điều hành tài giỏi có thể nói là hoàn hảo về mọi mặt, cả chuyện công việc lẫn chuyện tình cảm với người bạn trai đang hẹn hò.\nNhưng tình yêu lần này dường như bắt đầu lung lay khi có cơn bão như Pimpila, chị họ của bạn trai, bước vào tạo nên sức ảnh hưởng và khiến cô hiểu tình yêu đích thực trông như thế nào.",
-      "syn": "Pancheewa, nhà điều hành tài giỏi có thể nói là hoàn hảo về mọi mặt, cả chuyện công việc lẫn chuyện tình cảm với người bạn trai đang hẹn hò. Nhưng tình yêu lần này dường như bắt đầu lung lay khi có cơn bão như Pimpila, c",
+      "synFull": "Phanchiwa, nhà điều hành tài giỏi có thể nói là hoàn hảo về mọi mặt, cả chuyện công việc lẫn chuyện tình cảm với người bạn trai đang hẹn hò.\n\nNhưng tình yêu lần này dường như bắt đầu lung lay khi có cơn bão như Phimpila, em họ của bạn trai, bước vào tạo nên sức ảnh hưởng và khiến cô hiểu tình yêu đích thực trông như thế nào.",
+      "syn": "Phanchiwa, nhà điều hành tài giỏi có thể nói là hoàn hảo về mọi mặt, cả chuyện công việc lẫn chuyện tình cảm với người bạn trai đang hẹn hò. Nhưng tình yêu lần này dường như bắt đầu lung lay khi có cơn bão như Phimpila, ",
       "pubStatus": "published",
       "visibility": "public",
       "publishedAt": "2026-12-03",
-      "chapters": 1,
+      "chapters": 24,
       "genre": [
         "Lãng mạn",
         "Kịch tính",
         "Gia đình",
         "Tình chị em"
       ],
-      "updatedAt": "2026-12-27T15:47:32.568Z",
+      "updatedAt": "2026-12-30T15:51:20.824Z",
       "lastChapter": {
-        "t": "Chương 0: Ước Mơ Lớn Nhất Của Cuộc Đời",
-        "no": 0
-      }
+        "t": "Ngoại Truyện 5: Phanchiwa, Phimpila Và Tình Yêu",
+        "no": 5
+      },
+      "pending": 0
     },
     {
       "title": "THE FIRST",
@@ -2570,15 +2571,51 @@
       "enabled": false,
       "text": "",
       "href": ""
-    }
+    },
+    "genres": [
+      "Hài hước",
+      "Lãng mạn",
+      "Kịch tính",
+      "Showbiz",
+      "Oan gia",
+      "Tình bạn",
+      "Y Khoa",
+      "Công sở",
+      "Tổng tài",
+      "Kỳ ảo",
+      "Gia đình",
+      "Học đường",
+      "Đơn phương",
+      "ABO",
+      "Age gap",
+      "Tâm linh",
+      "Tình chị em",
+      "Vampire",
+      "Kinh dị",
+      "Đời sống",
+      "Nhân ngư",
+      "Cổ trang",
+      "Xuyên không",
+      "Trùng sinh",
+      "Tình yêu sét đánh",
+      "Thanh xuân",
+      "Futa",
+      "Hoàng gia",
+      "Ma thuật",
+      "Báo thù",
+      "Mafia",
+      "Âm nhạc",
+      "Chữa lành",
+      "Nhật Bản"
+    ]
   },
   "schedule": {
     "items": [
       {
-        "days": "Thứ 4",
+        "days": "Thứ 5",
         "detail": "",
-        "slug": "the-second",
-        "title": "THE SECOND"
+        "slug": "the-shelter",
+        "title": "THE SHELTER"
       },
       {
         "days": "Thứ 6",
@@ -2603,7 +2640,7 @@
     "updated": "2026-12-30"
   },
   "source": {
-    "synced": "2026-12-29T18:08:32.468Z",
+    "synced": "2026-12-30T16:52:39.858Z",
     "note": "ghi registry từ admin ssochuz"
   },
   "editorChoice": [
