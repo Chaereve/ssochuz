@@ -259,10 +259,10 @@ var PRECACHE = [
   '/profile',
   '/cz-space.js?v=20261229vip5',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261230t2',
+  '/cz.css?v=20261230t3',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261230t2',
+  '/cz-reader.css?v=20261230t3',
   '/cz-app.js?v=20261229v3',
   '/cz-home.js?v=20261219h1',
   '/cz-sched.js?v=20261206s1',

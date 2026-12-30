@@ -510,31 +510,31 @@ td .strong{font-weight:600}
 .meter-bar{height:5px;border-radius:99px;background:var(--surf3);overflow:hidden}
 .meter-bar>i{display:block;height:100%;border-radius:99px;background:var(--acc)}
 .meter-bar>i.ok{background:var(--ok)} .meter-bar>i.warn{background:var(--warn)} .meter-bar>i.bad{background:var(--bad)}
-/* Hộp thoại chat .sc-chat (30/12/2026) — admin không nạp cz-reader.css nên khai báo tại chỗ, khớp src/cz-reader.css. Khối trong #editor/.rtext vùng đệm 0, bấm/focus để sửa bằng composer. */
-.sc-chat{box-sizing:border-box;max-width:440px;margin:1.4em auto;border:1px solid rgba(255,255,255,.095);border-radius:18px;background:rgba(255,255,255,.045);font:.88em/1.48 var(--font);text-align:left;color:rgb(239,234,232);overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.22),0 10px 28px -12px rgba(0,0,0,.45)}
+/* Hộp thoại chat .sc-chat (30/12/2026, bản 2) — admin không nạp cz-reader.css nên khai báo tại chỗ, khớp src/cz-reader.css. Bề ngang = đúng khổ cột chữ (680px), tên nhân vật tách khỏi bong bóng 6px, bong bóng có viền + bóng nhẹ. Khối trong #editor/.rtext vùng đệm 0, bấm/focus để sửa bằng composer. */
+.sc-chat{box-sizing:border-box;width:100%;max-width:680px;margin:1.75em auto;border:1px solid rgba(255,255,255,.08);border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.032));font:.88em/1.5 var(--font);text-align:left;color:rgb(239,234,232);overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.28),0 18px 44px -18px rgba(0,0,0,.6)}
 .sc-chat,.sc-chat *{box-sizing:border-box;text-indent:0!important;text-align:left}
-.sc-chat__head{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.095);background:rgba(255,255,255,.03)}
+.sc-chat__head{display:flex;align-items:center;gap:9px;padding:11px 18px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025)}
 .sc-chat__back{font-size:1.25em;line-height:1;color:rgba(239,234,232,.5);margin-top:-2px;user-select:none}
-.sc-chat__title{font-size:.92em;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sc-chat__body{padding:16px;display:flex;flex-direction:column;gap:14px}
+.sc-chat__title{font-size:.9em;font-weight:600;line-height:1.3;letter-spacing:.015em;color:rgba(239,234,232,.92);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-chat__body{padding:18px;display:flex;flex-direction:column;gap:16px}
 .sc-group{display:flex;flex-direction:column}
 .sc-group--in{align-items:flex-start}
 .sc-group--out{align-items:flex-end}
-.sc-sender{font-size:.76em;font-weight:600;color:rgba(239,234,232,.78);line-height:1.2;letter-spacing:.01em;margin:0 0 4px 10px}
-.sc-group--out .sc-sender{color:rgba(242,168,189,.88);margin:0 10px 4px 0}
-.sc-bubbles{display:flex;flex-direction:column;gap:3px;max-width:84%}
+.sc-sender{font-size:.73em;font-weight:600;color:rgba(239,234,232,.62);line-height:1.25;letter-spacing:.025em;margin:0 0 6px 14px}
+.sc-group--out .sc-sender{color:rgba(242,168,189,.85);margin:0 14px 6px 0}
+.sc-bubbles{display:flex;flex-direction:column;gap:4px;max-width:82%}
 .sc-group--in .sc-bubbles{align-items:flex-start}
 .sc-group--out .sc-bubbles{align-items:flex-end}
-.sc-bubble{padding:8px 12px;overflow-wrap:anywhere;white-space:pre-wrap}
-.sc-group--in .sc-bubble{background:rgba(255,255,255,.11);border-radius:5px 15px 15px 5px}
-.sc-group--out .sc-bubble{background:rgba(242,168,189,.18);border:1px solid rgba(242,168,189,.30);color:rgb(253,235,240);border-radius:15px 5px 5px 15px}
-.sc-group--in .sc-bubble:first-child{border-top-left-radius:15px}
-.sc-group--in .sc-bubble:last-child{border-bottom-left-radius:15px}
-.sc-group--in .sc-bubble:only-child{border-radius:15px 15px 15px 5px}
-.sc-group--out .sc-bubble:first-child{border-top-right-radius:15px}
-.sc-group--out .sc-bubble:last-child{border-bottom-right-radius:15px}
-.sc-group--out .sc-bubble:only-child{border-radius:15px 15px 5px 15px}
-@media (max-width:480px){.sc-chat{border-radius:15px}.sc-chat__body{padding:14px 12px;gap:12px}.sc-bubbles{max-width:88%}}
+.sc-bubble{padding:10px 14px;overflow-wrap:anywhere;white-space:pre-wrap}
+.sc-group--in .sc-bubble{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.055);border-radius:6px 16px 16px 6px;box-shadow:0 1px 1px rgba(0,0,0,.14)}
+.sc-group--out .sc-bubble{background:linear-gradient(165deg,rgba(242,168,189,.28),rgba(242,168,189,.13));border:1px solid rgba(242,168,189,.32);color:rgb(253,238,242);border-radius:16px 6px 6px 16px;box-shadow:0 1px 1px rgba(0,0,0,.16)}
+.sc-group--in .sc-bubble:first-child{border-top-left-radius:16px}
+.sc-group--in .sc-bubble:last-child{border-bottom-left-radius:16px}
+.sc-group--in .sc-bubble:only-child{border-radius:16px 16px 16px 6px}
+.sc-group--out .sc-bubble:first-child{border-top-right-radius:16px}
+.sc-group--out .sc-bubble:last-child{border-bottom-right-radius:16px}
+.sc-group--out .sc-bubble:only-child{border-radius:16px 16px 6px 16px}
+@media (max-width:480px){.sc-chat{border-radius:16px}.sc-chat__body{padding:14px 12px;gap:13px}.sc-bubbles{max-width:88%}}
 #editor div.sc-chat{margin:1.4em auto!important;cursor:pointer}
 #editor .sc-chat *{margin-top:0!important;margin-bottom:0!important}
 #editor .sc-chat:hover{border-color:rgba(242,168,189,.45)}

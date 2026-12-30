@@ -1230,48 +1230,53 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
    Component <div class="sc-chat"> — đoạn nhắn tin mô phỏng xen giữa văn xuôi.
    MỘT kiểu editorial duy nhất · dark-only (body[data-rd]) · màu pha rgba nên hoà
    vào mọi sắc độ đọc. VÒNG 17: tệp này cấm hex — chữ rgb(), phần còn lại rgba().
-   .chat-container/.msg cũ KHÔNG đụng. */
+   .chat-container/.msg cũ KHÔNG đụng.
+   30/12/2026: bề ngang = đúng khổ cột chữ đọc (--rd-w mặc định 680px) thay vì
+   440px lệch khổ — đồng bộ với bề ngang nội dung; tên nhân vật tách khỏi bong
+   bóng 6px và thụt khớp mép chữ trong bubble; bong bóng có viền + bóng nhẹ. */
 .sc-chat {
-  box-sizing: border-box; max-width: 440px; margin: 1.75em auto;
-  border: 1px solid rgba(255, 255, 255, 0.095); border-radius: 18px;
-  background: rgba(255, 255, 255, 0.045); font: .88em/1.48 var(--font);
+  box-sizing: border-box; width: 100%; max-width: 680px; margin: 1.75em auto;
+  border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 20px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.032));
+  font: .88em/1.5 var(--font);
   text-align: left; color: rgb(239, 234, 232); overflow: hidden;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22), 0 10px 28px -12px rgba(0, 0, 0, 0.45); }
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 18px 44px -18px rgba(0, 0, 0, 0.6); }
 .sc-chat, .sc-chat * {
   box-sizing: border-box; text-indent: 0 !important; text-align: left; }
 .rtext.just .sc-chat, .rtext.just .sc-chat * { text-align: left; }
 /* thanh tiêu đề mảnh — chỉ render khi soạn có Tên đầu khung */
-.sc-chat__head { display: flex; align-items: center; gap: 8px; padding: 10px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.095); background: rgba(255, 255, 255, 0.03); }
+.sc-chat__head { display: flex; align-items: center; gap: 9px; padding: 11px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.025); }
 .sc-chat__back { font-size: 1.25em; line-height: 1; color: rgba(239, 234, 232, 0.5); margin-top: -2px; user-select: none; }
-.sc-chat__title { font-size: .92em; font-weight: 600; line-height: 1.25;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sc-chat__body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.sc-chat__title { font-size: .9em; font-weight: 600; line-height: 1.3; letter-spacing: .015em;
+  color: rgba(239, 234, 232, 0.92); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-chat__body { padding: 18px; display: flex; flex-direction: column; gap: 16px; }
 .sc-group { display: flex; flex-direction: column; }
 .sc-group--in { align-items: flex-start; }
 .sc-group--out { align-items: flex-end; }
-/* tên nhân vật NGOÀI bong bóng, đầu cụm; ẩn/hiện theo soạn */
-.sc-sender { font-size: .76em; font-weight: 600; color: rgba(239, 234, 232, 0.78);
-  line-height: 1.2; letter-spacing: .01em; margin: 0 0 4px 10px; }
-.sc-group--out .sc-sender { color: rgba(242, 168, 189, 0.88); margin: 0 10px 4px 0; }
-.sc-bubbles { display: flex; flex-direction: column; gap: 3px; max-width: 84%; }
+/* tên nhân vật NGOÀI bong bóng — tách rõ 6px khỏi bubble, thụt khớp mép chữ trong bubble */
+.sc-sender { font-size: .73em; font-weight: 600; color: rgba(239, 234, 232, 0.62);
+  line-height: 1.25; letter-spacing: .025em; margin: 0 0 6px 14px; }
+.sc-group--out .sc-sender { color: rgba(242, 168, 189, 0.85); margin: 0 14px 6px 0; }
+.sc-bubbles { display: flex; flex-direction: column; gap: 4px; max-width: 82%; }
 .sc-group--in .sc-bubbles { align-items: flex-start; }
 .sc-group--out .sc-bubbles { align-items: flex-end; }
-.sc-bubble { padding: 8px 12px; overflow-wrap: anywhere; white-space: pre-wrap; }
-.sc-group--in .sc-bubble { background: rgba(255, 255, 255, 0.11);
-  border-radius: 5px 15px 15px 5px; }
-.sc-group--out .sc-bubble { background: rgba(242, 168, 189, 0.18);
-  border: 1px solid rgba(242, 168, 189, 0.30); color: rgb(253, 235, 240);
-  border-radius: 15px 5px 5px 15px; }
-/* bo góc động: đầu/cuối khung của cụm vuốt 15px cùng phía */
-.sc-group--in .sc-bubble:first-child { border-top-left-radius: 15px; }
-.sc-group--in .sc-bubble:last-child { border-bottom-left-radius: 15px; }
-.sc-group--in .sc-bubble:only-child { border-radius: 15px 15px 15px 5px; }
-.sc-group--out .sc-bubble:first-child { border-top-right-radius: 15px; }
-.sc-group--out .sc-bubble:last-child { border-bottom-right-radius: 15px; }
-.sc-group--out .sc-bubble:only-child { border-radius: 15px 15px 5px 15px; }
+.sc-bubble { padding: 10px 14px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.sc-group--in .sc-bubble { background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.055); border-radius: 6px 16px 16px 6px;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.14); }
+.sc-group--out .sc-bubble { background: linear-gradient(165deg, rgba(242, 168, 189, 0.28), rgba(242, 168, 189, 0.13));
+  border: 1px solid rgba(242, 168, 189, 0.32); color: rgb(253, 238, 242);
+  border-radius: 16px 6px 6px 16px; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.16); }
+/* bo góc động: đầu/cuối khung của cụm vuốt 16px cùng phía */
+.sc-group--in .sc-bubble:first-child { border-top-left-radius: 16px; }
+.sc-group--in .sc-bubble:last-child { border-bottom-left-radius: 16px; }
+.sc-group--in .sc-bubble:only-child { border-radius: 16px 16px 16px 6px; }
+.sc-group--out .sc-bubble:first-child { border-top-right-radius: 16px; }
+.sc-group--out .sc-bubble:last-child { border-bottom-right-radius: 16px; }
+.sc-group--out .sc-bubble:only-child { border-radius: 16px 16px 6px 16px; }
 @media (max-width: 480px) {
-  .sc-chat { border-radius: 15px; }
-  .sc-chat__body { padding: 14px 12px; gap: 12px; }
+  .sc-chat { border-radius: 16px; }
+  .sc-chat__body { padding: 14px 12px; gap: 13px; }
   .sc-bubbles { max-width: 88%; }
 }
