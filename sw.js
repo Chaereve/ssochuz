@@ -1,3 +1,8 @@
+/* 30/12/2026: cz-reader.css đổi (.rtext > .sc-chat:first-child{margin-top:.75em} —
+   khối hộp thoại chat ở đầu chương không còn dính sát dòng “Tác giả · …”); xoay
+   ?v= cz.css + cz-reader.css 20261230t3→20261230t4 trên mọi trang (t_css_split
+   khoá hai ?v= này bằng nhau); CZ_SW_VER a118→a119 để trình duyệt bỏ kho shell
+   cũ và lấy đúng CSS mới. */
 /* ============================================================================
    sw.js · service worker của ssochuz library (PWA + đọc offline)
    ----------------------------------------------------------------------------
@@ -231,7 +236,7 @@
    lớp ghi đè chồng nhau trên .rend/.endline/.endmark/.endsub. Vạch tiến độ đầu
    chương về 0 đúng nghĩa “phần chương đã đọc” (hết hiện 1/N khi chưa cuộn).
    cz-story.js s1→s2, cz.css/cz-reader.css t1→t2. a117→a118. */
-var CZ_SW_VER = '20261230a118';
+var CZ_SW_VER = '20261230a119';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -259,10 +264,10 @@ var PRECACHE = [
   '/profile',
   '/cz-space.js?v=20261229vip5',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261230t3',
+  '/cz.css?v=20261230t4',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261230t3',
+  '/cz-reader.css?v=20261230t4',
   '/cz-app.js?v=20261229v3',
   '/cz-home.js?v=20261219h1',
   '/cz-sched.js?v=20261206s1',

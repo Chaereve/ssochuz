@@ -1107,6 +1107,9 @@ body.force-drawer .app.collapsed .nav-group+.nav-group{margin-top:0;padding-top:
 #editor.inp[hidden]{display:none}
 #editor:empty::before{content:attr(data-placeholder);color:var(--dim);pointer-events:none}
 #editor>*:first-child,.rtext>*:first-child{margin-top:0}
+/* khối chat ĐẦU chương vẫn cần hơi thở (khớp src/cz-reader.css) —
+   .rtext>*:first-child gỡ margin-top khiến hộp dính sát dòng “meta” */
+.reader-preview .rtext>.sc-chat:first-child{margin-top:.75em}
 #editor p,#editor div:not(.chat-container):not(.msg),.rtext p{margin:0 0 1.05em}
 #editor p:empty,.rtext p:empty{margin:0}
 #editor p:last-child,#editor div:last-child,.rtext p:last-child{margin-bottom:0}
