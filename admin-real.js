@@ -595,7 +595,8 @@
   }
   var SAFE_EDITOR_TAGS = toSetMap('p,div,span,br,hr,b,strong,i,em,u,s,strike,del,ins,mark,small,sub,sup,code,pre,q,cite,abbr,time,blockquote,ul,ol,li,dl,dt,dd,a,img,figure,figcaption,picture,source,video,audio,table,caption,thead,tbody,tfoot,tr,th,td,h1,h2,h3,h4,h5,h6,details,summary');
   var DROP_EDITOR_TAGS = toSetMap('script,style,template,iframe,frame,frameset,noframes,noscript,object,embed,applet,param,form,input,button,select,option,optgroup,textarea,label,fieldset,legend,link,meta,base,title,head,html,body,svg,math,dialog,marquee,blink,portal');
-  var SAFE_EDITOR_ATTRS = toSetMap('class,style,title,dir,lang,align,href,target,rel,src,srcset,sizes,alt,width,height,loading,decoding,colspan,rowspan,scope,start,reversed,type,cite,datetime,controls,poster,open,data-original-height,data-original-width');
+  
+  var SAFE_EDITOR_ATTRS = toSetMap('class,style,title,dir,lang,align,href,target,rel,src,srcset,sizes,alt,width,height,loading,decoding,colspan,rowspan,scope,start,reversed,type,cite,datetime,controls,poster,open,aria-hidden,spellcheck,data-original-height,data-original-width');
   var WIDGET_CLS_RE = /(^|\s)(pagination-container|pagination|page-nav|pagenav|pager|paging)(\s|$)/i;
   var BLOCK_CHILD_SEL = 'div,p,ul,ol,blockquote,table,figure,h1,h2,h3,h4,h5,h6,pre,hr,details';
 
@@ -744,10 +745,13 @@
   function isWsNode(n) {
     return !!(n && n.nodeType === 3 && !String(n.nodeValue || '').replace(/[\s\u00a0\u200b\ufeff]+/g, ''));
   }
+  
+  function inChatBlock(el) { return !!(el && el.closest && el.closest('.sc-chat')); }
   function isSpacerBlock(el) {
     if (!el || el.nodeType !== 1) return false;
     var tg = (el.tagName || '').toLowerCase();
     if (tg !== 'p' && tg !== 'div') return false;
+    if (inChatBlock(el)) return false;
     if (el.classList && (el.classList.contains('ch-sep') || el.classList.contains('chat-container') || el.classList.contains('msg'))) return false;
     if (el.querySelector(KEEP_MEDIA_SEL)) return false;
     return !String(el.textContent || '').replace(/[\s\u00a0\u200b\ufeff]+/g, '');
@@ -773,6 +777,7 @@
     }
     Array.prototype.slice.call(box.querySelectorAll('p,div')).forEach(function (el) {
       if (!el.parentNode) return;
+      if (inChatBlock(el)) return;
       if (el.classList && (el.classList.contains('chat-container') || el.classList.contains('msg') || el.classList.contains('ch-sep'))) return;
       if (el.querySelector(BLOCK_CHILD_SEL) || el.querySelector('img,video,audio,picture,figure,table')) return;
       if (DOUBLE_BR_RE.test(el.innerHTML)) {
@@ -788,6 +793,7 @@
     });
     Array.prototype.slice.call(box.querySelectorAll('div')).reverse().forEach(function (d) {
       if (!d.parentNode) return;
+      if (inChatBlock(d)) return;
       if (d.classList && (d.classList.contains('chat-container') || d.classList.contains('msg'))) return;
       if (isSpacerBlock(d)) { d.remove(); return; }
       if (!d.querySelector(BLOCK_CHILD_SEL)) {
@@ -808,11 +814,13 @@
     });
     Array.prototype.slice.call(box.querySelectorAll('br')).forEach(function (br) {
       if (!br.parentNode) return;
+      if (inChatBlock(br)) return;
       var prev = br.previousSibling; while (prev && isWsNode(prev)) prev = prev.previousSibling;
       var next = br.nextSibling; while (next && isWsNode(next)) next = next.nextSibling;
       if ((prev && prev.nodeType === 1 && BLK_TAG_RE.test(prev.tagName)) || (next && next.nodeType === 1 && BLK_TAG_RE.test(next.tagName))) br.remove();
     });
     Array.prototype.slice.call(box.querySelectorAll('p,li,h1,h2,h3,h4,h5,h6')).forEach(function (el) {
+      if (inChatBlock(el)) return;
       while (el.firstChild && (isWsNode(el.firstChild) || (el.firstChild.nodeType === 1 && el.firstChild.tagName === 'BR'))) {
         if (isWsNode(el.firstChild) && el.firstChild.nextSibling && el.firstChild.nextSibling.tagName !== 'BR') break;
         el.removeChild(el.firstChild);
@@ -3621,6 +3629,284 @@
     markEditorDirtyAndAutosave();
     say('Đã chèn dấu ngăn cách cảnh.');
   }
+  
+  var CHAT = null; 
+
+  function chatGroups(list) {
+    var groups = [];
+    (list || []).forEach(function (m) {
+      var text = String(m.text || '').trim();
+      if (!text) return;
+      var side = m.side === 'out' ? 'out' : 'in';
+      var sender = String(m.sender || '').trim();
+      var prev = groups[groups.length - 1];
+      if (prev && prev.side === side && prev.sender === sender) prev.items.push(text);
+      else groups.push({ side: side, sender: sender, items: [text] });
+    });
+    return groups;
+  }
+  function chatHeadHtml(ht) {
+    return '  <div class="sc-chat__head">\n    <span class="sc-chat__back" aria-hidden="true">‹</span>\n    <span class="sc-chat__title">' + esc(ht) + '</span>\n  </div>\n';
+  }
+  function chatBuildHtml(list) {
+    var ht = CHAT && CHAT.headerTitle ? String(CHAT.headerTitle).trim() : '';
+    var head = ht ? chatHeadHtml(ht) : '';
+    var groups = chatGroups(list);
+    if (!groups.length) {
+      return '<div class="sc-chat" contenteditable="false" spellcheck="false">\n' + head +
+        '  <div class="sc-chat__body"><div style="text-align:center;color:rgba(239,234,232,0.4);font-size:.85em">Chưa có tin nhắn nào</div></div>\n</div>';
+    }
+    var bodyHtml = groups.map(function (g) {
+      var showSender = g.sender !== '' && !(g.side === 'out' && CHAT && !CHAT.showRightName);
+      var senderHtml = showSender ? '\n      <span class="sc-sender">' + esc(g.sender) + '</span>' : '';
+      var bubbles = g.items.map(function (t) { return '        <div class="sc-bubble">' + esc(t) + '</div>'; }).join('\n');
+      return '    <div class="sc-group sc-group--' + g.side + '">' + senderHtml + '\n      <div class="sc-bubbles">\n' + bubbles + '\n      </div>\n    </div>';
+    }).join('\n');
+    return '<div class="sc-chat" contenteditable="false" spellcheck="false">\n' + head +
+      '  <div class="sc-chat__body">\n' + bodyHtml + '\n  </div>\n</div>';
+  }
+  function chatToQuickText(list) {
+    var lines = [];
+    var ht = CHAT && CHAT.headerTitle ? String(CHAT.headerTitle).trim() : '';
+    if (ht) lines.push('@ ' + ht);
+    (list || []).forEach(function (m) {
+      var pre = m.side === 'out' ? '>' : '<';
+      var s = String(m.sender || '').trim();
+      lines.push(s ? pre + ' ' + s + ': ' + m.text : pre + ' ' + m.text);
+    });
+    return lines.join('\n');
+  }
+  function chatParseQuickText(raw) {
+    var foundHeader = null, result = [];
+    String(raw || '').split(/\r?\n/).forEach(function (line) {
+      var t = line.trim();
+      if (!t) return;
+      if (t.charAt(0) === '@') { foundHeader = t.slice(1).trim(); return; }
+      var side = 'in', rest = t;
+      if (t.charAt(0) === '>') { side = 'out'; rest = t.slice(1).trim(); }
+      else if (t.charAt(0) === '<') { side = 'in'; rest = t.slice(1).trim(); }
+      var ci = rest.indexOf(':');
+      if (ci > 0 && ci <= 28) {
+        var sender = rest.slice(0, ci).trim(), text = rest.slice(ci + 1).trim();
+        if (text) result.push({ side: side, sender: sender, text: text });
+      } else if (rest) {
+        result.push({ side: side, sender: '', text: rest });
+      }
+    });
+    return { header: foundHeader, messages: result };
+  }
+  
+  function chatFromBlock(el) {
+    var out = { editingEl: el || null, mode: 'rows', headerTitle: '', showRightName: true, messages: [], lastSenderIn: '', lastSenderOut: '' };
+    if (!el) return out;
+    if (el.classList && el.classList.contains('chat-container')) {
+      Array.prototype.forEach.call(el.querySelectorAll('.msg'), function (m) {
+        var side = m.classList.contains('right') ? 'out' : 'in';
+        var b = m.querySelector('b,strong');
+        var sender = b ? String(b.textContent).trim() : '';
+        var clone = m.cloneNode(true);
+        var cb = clone.querySelector('b,strong');
+        if (cb) cb.parentNode.removeChild(cb);
+        var text = String(clone.textContent || '').trim();
+        if (text) out.messages.push({ side: side, sender: sender, text: text });
+      });
+    } else {
+      var tEl = el.querySelector('.sc-chat__title');
+      out.headerTitle = tEl ? String(tEl.textContent).trim() : '';
+      Array.prototype.forEach.call(el.querySelectorAll('.sc-group'), function (g) {
+        var side = g.classList.contains('sc-group--out') ? 'out' : 'in';
+        var sEl = g.querySelector('.sc-sender');
+        var sender = sEl ? String(sEl.textContent).trim() : '';
+        Array.prototype.forEach.call(g.querySelectorAll('.sc-bubble'), function (bub) {
+          var text = String(bub.textContent || '').trim();
+          if (text) out.messages.push({ side: side, sender: sender, text: text });
+        });
+      });
+    }
+    out.messages.forEach(function (m) {
+      if (!m.sender) return;
+      if (m.side === 'in' && !out.lastSenderIn) out.lastSenderIn = m.sender;
+      if (m.side === 'out' && !out.lastSenderOut) out.lastSenderOut = m.sender;
+    });
+    return out;
+  }
+  function tagChatBlock(el) {
+    if (!el || el.nodeType !== 1) return;
+    el.setAttribute('contenteditable', 'false');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', 'Sửa hộp thoại chat');
+  }
+  
+  function tagChatBlocksInEditor() {
+    var ed = D.getElementById('editor');
+    if (!ed) return;
+    Array.prototype.forEach.call(ed.querySelectorAll('.sc-chat,.chat-container'), tagChatBlock);
+  }
+  function chatRefreshPreview() {
+    var mount = D.getElementById('chatPreviewMount');
+    if (mount) mount.innerHTML = chatBuildHtml((CHAT && CHAT.messages) || []);
+  }
+  function chatRenderComposer() {
+    var mount = D.getElementById('chatComposerMount');
+    if (!mount || !CHAT) return;
+    var mode = CHAT.mode;
+    mount.innerHTML =
+      '<div class="row wrap" style="justify-content:space-between;gap:8px;margin-bottom:10px">' +
+        '<div class="tabs" role="group" aria-label="Chế độ nhập">' +
+          '<button type="button" class="tab' + (mode === 'rows' ? ' on' : '') + '" data-cmode="rows">Từng dòng</button>' +
+          '<button type="button" class="tab' + (mode === 'quick' ? ' on' : '') + '" data-cmode="quick">Quick-Paste</button>' +
+        '</div>' +
+        (mode === 'rows'
+          ? '<div class="row" style="gap:6px">' +
+              '<button type="button" class="btn ghost sm" data-add-side="in">+ Trái</button>' +
+              '<button type="button" class="btn ghost sm" data-add-side="out">+ Phải</button>' +
+            '</div>'
+          : '') +
+      '</div>' +
+      '<div class="cc-composer-body"></div>';
+    var body = mount.querySelector('.cc-composer-body');
+    Array.prototype.forEach.call(mount.querySelectorAll('[data-cmode]'), function (btn) {
+      btn.addEventListener('click', function () { CHAT.mode = btn.getAttribute('data-cmode') === 'quick' ? 'quick' : 'rows'; chatRenderComposer(); });
+    });
+    if (mode === 'rows') {
+      Array.prototype.forEach.call(mount.querySelectorAll('[data-add-side]'), function (btn) {
+        btn.addEventListener('click', function () {
+          var side = btn.getAttribute('data-add-side') === 'out' ? 'out' : 'in';
+          var sender = side === 'out' ? CHAT.lastSenderOut : CHAT.lastSenderIn;
+          CHAT.messages.push({ side: side, sender: sender || '', text: '' });
+          chatRenderComposer();
+          chatRefreshPreview();
+          var inputs = body.querySelectorAll('.cc-text');
+          if (inputs.length) inputs[inputs.length - 1].focus();
+        });
+      });
+      var list = D.createElement('div');
+      list.className = 'cc-rows';
+      CHAT.messages.forEach(function (item, idx) {
+        var row = D.createElement('div');
+        row.className = 'cc-row';
+        row.innerHTML =
+          '<button type="button" class="cc-pill' + (item.side === 'out' ? ' is-out' : '') + '" data-side="1" title="Bấm để đổi bên" aria-label="Đổi bên Trái hoặc Phải">' + (item.side === 'out' ? 'Phải' : 'Trái') + '</button>' +
+          '<input type="text" class="inp cc-in cc-sender" placeholder="Tên (trống = ẩn)" spellcheck="false" autocomplete="off" maxlength="60" aria-label="Tên người gửi" value="' + esc(item.sender) + '">' +
+          '<input type="text" class="inp cc-in cc-text" placeholder="Nội dung tin nhắn…" spellcheck="false" autocomplete="off" aria-label="Nội dung tin nhắn" value="' + esc(item.text) + '">' +
+          '<div class="cc-actions">' +
+            '<button type="button" class="btn icon ghost sm" data-mv="-1" title="Đưa lên" aria-label="Đưa tin lên"' + (idx === 0 ? ' disabled' : '') + '>' + window.icon('up', 'xs') + '</button>' +
+            '<button type="button" class="btn icon ghost sm" data-mv="1" title="Đưa xuống" aria-label="Đưa tin xuống"' + (idx === CHAT.messages.length - 1 ? ' disabled' : '') + '>' + window.icon('down', 'xs') + '</button>' +
+            '<button type="button" class="btn icon ghost sm" data-del="1" title="Xoá dòng" aria-label="Xoá dòng">' + window.icon('x', 'xs') + '</button>' +
+          '</div>';
+        row.querySelector('[data-side]').addEventListener('click', function () {
+          item.side = item.side === 'out' ? 'in' : 'out';
+          chatRenderComposer();
+          chatRefreshPreview();
+        });
+        row.querySelector('.cc-sender').addEventListener('input', function (e) {
+          item.sender = e.target.value;
+          if (item.side === 'out') CHAT.lastSenderOut = item.sender; else CHAT.lastSenderIn = item.sender;
+          chatRefreshPreview();
+        });
+        row.querySelector('.cc-text').addEventListener('input', function (e) {
+          item.text = e.target.value;
+          chatRefreshPreview();
+        });
+        Array.prototype.forEach.call(row.querySelectorAll('[data-mv]'), function (mb) {
+          mb.addEventListener('click', function () {
+            var j = idx + Number(mb.getAttribute('data-mv'));
+            if (j < 0 || j >= CHAT.messages.length) return;
+            var tmp = CHAT.messages[idx]; CHAT.messages[idx] = CHAT.messages[j]; CHAT.messages[j] = tmp;
+            chatRenderComposer();
+            chatRefreshPreview();
+          });
+        });
+        row.querySelector('[data-del]').addEventListener('click', function () {
+          CHAT.messages.splice(idx, 1);
+          chatRenderComposer();
+          chatRefreshPreview();
+        });
+        list.appendChild(row);
+      });
+      if (CHAT.messages.length) {
+        body.appendChild(list);
+      } else {
+        body.innerHTML = '<p class="hint">Chưa có dòng nào — bấm “+ Trái” hoặc “+ Phải” để thêm.</p>';
+      }
+    } else {
+      body.innerHTML =
+        '<textarea class="cc-quick" spellcheck="false" aria-label="Dán nhanh nhiều tin" placeholder="@ Wunter&#10;< Wunter: chào bà nha&#10;> Ngovanh: ừ mày">' + esc(chatToQuickText(CHAT.messages)) + '</textarea>' +
+        '<p class="cc-hint">Cú pháp: <code>@ Tên</code> đầu khung · <code>&lt; Tên: chữ</code> trái · <code>&gt; Tên: chữ</code> phải</p>';
+      var ta = body.querySelector('.cc-quick');
+      ta.addEventListener('input', function () {
+        var parsed = chatParseQuickText(ta.value);
+        CHAT.headerTitle = parsed.header === null ? '' : parsed.header;
+        var hi = D.getElementById('chatHeadInput');
+        if (hi) hi.value = CHAT.headerTitle;
+        CHAT.messages = parsed.messages;
+        chatRefreshPreview();
+      });
+    }
+  }
+  function chatOpenModal(editingEl) {
+    CHAT = chatFromBlock(editingEl || null);
+    var editing = !!CHAT.editingEl;
+    var html = '<div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="chatModalTitle">' +
+      '<div class="modal-hd">' + window.icon('chat', 's') + '<h3 id="chatModalTitle">' + (editing ? 'Sửa hộp thoại' : 'Thêm hộp thoại') + '</h3>' +
+        '<button class="btn icon ghost sm" data-act="close-modal" aria-label="Đóng">' + window.icon('x', 's') + '</button></div>' +
+      '<div class="modal-bd cc-body">' +
+        '<div class="cc-left">' +
+          '<div class="field mb"><label for="chatHeadInput">Tên ở đầu khung</label>' +
+            '<input class="inp" id="chatHeadInput" maxlength="60" autocomplete="off" spellcheck="false" placeholder="VD: Wunter (trống = ẩn)" value="' + esc(CHAT.headerTitle) + '"></div>' +
+          '<label class="sw mb"><input type="checkbox" id="chatRightName"' + (CHAT.showRightName ? ' checked' : '') + '><span class="track"></span><span>Tên bên phải</span></label>' +
+          '<div id="chatComposerMount"></div>' +
+        '</div>' +
+        '<div class="cc-right"><span class="lb">Xem trước</span>' +
+          '<div class="cc-preview" id="chatPreviewMount" role="region" aria-label="Xem trước hộp thoại"></div></div>' +
+      '</div>' +
+      '<div class="modal-ft"><span class="xs dim cc-foot-note">' + (editing ? 'Thay khối đang chọn' : 'Chèn ở cuối chương') + '</span>' +
+        '<button class="btn sm" data-act="close-modal">Huỷ</button>' +
+        '<button class="btn pri sm" data-act="chat-save">' + (editing ? 'Lưu thay đổi' : 'Chèn hộp thoại') + '</button>' +
+      '</div></div>';
+    openCustomModal(html, '#chatHeadInput');
+    var hi = D.getElementById('chatHeadInput');
+    if (hi) hi.addEventListener('input', function () { CHAT.headerTitle = hi.value; chatRefreshPreview(); });
+    var rn = D.getElementById('chatRightName');
+    if (rn) rn.addEventListener('change', function () { CHAT.showRightName = !!rn.checked; chatRefreshPreview(); });
+    chatRenderComposer();
+    chatRefreshPreview();
+  }
+  function chatSave() {
+    if (!CHAT) return;
+    var hasText = CHAT.messages.some(function (m) { return String(m.text || '').trim(); });
+    if (!hasText) { say('Chưa có tin nào — thêm ít nhất một dòng có nội dung.', 'warn'); return; }
+    var html = chatBuildHtml(CHAT.messages);
+    if (CHAT.editingEl && CHAT.editingEl.parentNode) {
+      var tmpl = D.createElement('template');
+      tmpl.innerHTML = html.trim();
+      var newBlk = tmpl.content.firstChild;
+      var parent = CHAT.editingEl.parentNode;
+      var next = CHAT.editingEl.nextSibling;
+      parent.replaceChild(newBlk, CHAT.editingEl);
+      tagChatBlock(newBlk);
+      
+      if (!next || next.nodeType !== 1 || next.tagName !== 'P') {
+        var sp = D.createElement('p');
+        sp.innerHTML = '<br>';
+        if (newBlk.nextSibling) parent.insertBefore(sp, newBlk.nextSibling); else parent.appendChild(sp);
+      }
+      placeCaretAfter(newBlk);
+      say('Đã cập nhật hộp thoại · bấm Lưu chương để ghi KV.');
+    } else {
+      var ed = D.getElementById('editor');
+      if (!ed) { say('Không thấy vùng soạn — lưu trước rồi mở lại.', 'bad'); return; }
+      ed.insertAdjacentHTML('beforeend', html + '<p><br></p>');
+      var blocks = ed.querySelectorAll('.sc-chat');
+      var last = blocks.length ? blocks[blocks.length - 1] : null;
+      if (last) { tagChatBlock(last); placeCaretAfter(last); }
+      say('Đã chèn hộp thoại chat · bấm Lưu chương để ghi KV.');
+    }
+    markEditorDirtyAndAutosave();
+    CHAT = null;
+    if (window.closeModal) window.closeModal();
+  }
   function renderPreviewCardHtml(bookSlug, idx, curTitle, curHtml) {
     var b = M.getBook(bookSlug) || {};
     var bookTitle = b.t || titleOf(bookSlug) || 'Truyện';
@@ -3887,6 +4173,8 @@
     },
     'format': function (el) { execEditorFormat(el.dataset.cmd); },
     'insert-separator': realInsertSeparator,
+    'insert-chat': function () { ensureEditingMode(); saveEditorSelection(); chatOpenModal(null); },
+    'chat-save': chatSave,
     'toggle-preview': realTogglePreview,
     'import-confirm': function () { confirmMultiImport(); },
     'sched-plus': function (el) {
@@ -4522,6 +4810,7 @@
         '</div>' +
       '</span>' +
       '<button class="btn sm" type="button" data-act="insert-separator" data-tip="Chèn dấu ngăn cách cảnh (─── ✦ ───)" aria-label="Chèn dấu ngăn cách nội dung">' + window.icon('separator', 's') + 'Ngăn cách</button>' +
+      '<button class="btn sm" type="button" data-act="insert-chat" data-tip="Chèn hộp thoại chat (nhắn tin)" aria-label="Chèn hộp thoại chat">' + window.icon('chat', 's') + 'Hộp thoại</button>' +
       '<span class="grow"></span>' +
       '<button class="btn icon sm" type="button" data-act="find-toggle" data-tip="Tìm / thay thế trong bài" aria-label="Mở ô tìm trong bài">' + window.icon('search', 's') + '</button>' +
       '<span id="findBar" hidden style="display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap">' +
@@ -4683,6 +4972,7 @@
     if (DIRTY_CHAPTER && LAST_RENDER_ROUTE === 'chuong' && S.route !== 'chuong') { try { snapshotLiveEditor(); } catch (e) {} }
     S.kvWrites = WRITES; S.kvReads = READS;
     origRender();
+    try { tagChatBlocksInEditor(); } catch (e) {}
     LAST_RENDER_ROUTE = S.route;
     FORCE_EDITOR_SEED = false;
     try {
@@ -5374,6 +5664,28 @@
     if (isNaN(to) || from === to) return;
     moveChapterTo(from, to);
   });
+  
+  D.addEventListener('click', function (e) {
+    var t = e.target;
+    var blk = t && t.closest ? (t.closest('.sc-chat') || t.closest('.chat-container')) : null;
+    if (!blk) return;
+    var ed = D.getElementById('editor');
+    if (!ed || !ed.contains(blk)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    chatOpenModal(blk);
+  }, true);
+  D.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var t = e.target;
+    if (!t || !t.classList) return;
+    if (!t.classList.contains('sc-chat') && !t.classList.contains('chat-container')) return;
+    var ed = D.getElementById('editor');
+    if (!ed || !ed.contains(t)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    chatOpenModal(t);
+  }, true);
   
   D.addEventListener('click', function (e) {
     var m = D.getElementById('insertMenu');

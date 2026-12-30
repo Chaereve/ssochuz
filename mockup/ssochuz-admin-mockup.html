@@ -510,6 +510,56 @@ td .strong{font-weight:600}
 .meter-bar{height:5px;border-radius:99px;background:var(--surf3);overflow:hidden}
 .meter-bar>i{display:block;height:100%;border-radius:99px;background:var(--acc)}
 .meter-bar>i.ok{background:var(--ok)} .meter-bar>i.warn{background:var(--warn)} .meter-bar>i.bad{background:var(--bad)}
+/* Hộp thoại chat .sc-chat (30/12/2026) — admin không nạp cz-reader.css nên khai báo tại chỗ, khớp src/cz-reader.css. Khối trong #editor/.rtext vùng đệm 0, bấm/focus để sửa bằng composer. */
+.sc-chat{box-sizing:border-box;max-width:440px;margin:1.4em auto;border:1px solid rgba(255,255,255,.095);border-radius:18px;background:rgba(255,255,255,.045);font:.88em/1.48 var(--font);text-align:left;color:rgb(239,234,232);overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.22),0 10px 28px -12px rgba(0,0,0,.45)}
+.sc-chat,.sc-chat *{box-sizing:border-box;text-indent:0!important;text-align:left}
+.sc-chat__head{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.095);background:rgba(255,255,255,.03)}
+.sc-chat__back{font-size:1.25em;line-height:1;color:rgba(239,234,232,.5);margin-top:-2px;user-select:none}
+.sc-chat__title{font-size:.92em;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-chat__body{padding:16px;display:flex;flex-direction:column;gap:14px}
+.sc-group{display:flex;flex-direction:column}
+.sc-group--in{align-items:flex-start}
+.sc-group--out{align-items:flex-end}
+.sc-sender{font-size:.76em;font-weight:600;color:rgba(239,234,232,.78);line-height:1.2;letter-spacing:.01em;margin:0 0 4px 10px}
+.sc-group--out .sc-sender{color:rgba(242,168,189,.88);margin:0 10px 4px 0}
+.sc-bubbles{display:flex;flex-direction:column;gap:3px;max-width:84%}
+.sc-group--in .sc-bubbles{align-items:flex-start}
+.sc-group--out .sc-bubbles{align-items:flex-end}
+.sc-bubble{padding:8px 12px;overflow-wrap:anywhere;white-space:pre-wrap}
+.sc-group--in .sc-bubble{background:rgba(255,255,255,.11);border-radius:5px 15px 15px 5px}
+.sc-group--out .sc-bubble{background:rgba(242,168,189,.18);border:1px solid rgba(242,168,189,.30);color:rgb(253,235,240);border-radius:15px 5px 5px 15px}
+.sc-group--in .sc-bubble:first-child{border-top-left-radius:15px}
+.sc-group--in .sc-bubble:last-child{border-bottom-left-radius:15px}
+.sc-group--in .sc-bubble:only-child{border-radius:15px 15px 15px 5px}
+.sc-group--out .sc-bubble:first-child{border-top-right-radius:15px}
+.sc-group--out .sc-bubble:last-child{border-bottom-right-radius:15px}
+.sc-group--out .sc-bubble:only-child{border-radius:15px 15px 5px 15px}
+@media (max-width:480px){.sc-chat{border-radius:15px}.sc-chat__body{padding:14px 12px;gap:12px}.sc-bubbles{max-width:88%}}
+#editor div.sc-chat{margin:1.4em auto!important;cursor:pointer}
+#editor .sc-chat *{margin-top:0!important;margin-bottom:0!important}
+#editor .sc-chat:hover{border-color:rgba(242,168,189,.45)}
+#editor .sc-chat:focus-visible,#editor .chat-container:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+#editor .chat-container{cursor:pointer}
+/* Composer hộp thoại (admin.html) — lưới 2 cột, xếp dọc khi hẹp */
+.cc-body{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:16px;align-items:start}
+@media (max-width:880px){.cc-body{grid-template-columns:1fr}}
+.cc-right{display:grid;gap:10px;align-content:start}
+.cc-preview{min-height:220px;padding:16px 12px;border:1px dashed var(--bd2);border-radius:var(--r10);background:var(--bg);overflow-y:auto;max-height:52vh}
+.cc-preview .sc-chat{margin:.2em auto}
+.cc-row{display:grid;grid-template-columns:56px 96px minmax(0,1fr) auto;gap:7px;align-items:center;padding:7px;border:1px solid var(--bd);border-radius:var(--r8);background:var(--surf2)}
+@media (max-width:560px){.cc-row{grid-template-columns:52px minmax(0,1fr) auto}.cc-row .cc-text{grid-column:1/-1}}
+.cc-rows{display:flex;flex-direction:column;gap:8px;max-height:296px;overflow-y:auto;padding-right:2px}
+.cc-pill{font-size:11px;font-weight:600;padding:5px 4px;border-radius:var(--r6);text-align:center;border:1px solid var(--bd2);background:var(--bg);color:var(--txt);cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
+.cc-pill:hover{border-color:var(--acc)}
+.cc-pill.is-out{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
+.cc-in{height:30px;font-size:12px;padding:4px 8px}
+.cc-actions{display:inline-flex;align-items:center;gap:2px}
+.cc-quick{width:100%;min-height:190px;resize:vertical;font:12px/1.65 var(--mono);padding:10px 12px;border:1px solid var(--bd2);border-radius:var(--r8);background:var(--bg);color:var(--txt);outline:none}
+.cc-quick:focus{border-color:var(--acc)}
+.cc-hint{margin:8px 0 0;font-size:11px;color:var(--mut);line-height:1.55}
+.cc-hint code{color:var(--acc);background:var(--acc-soft);padding:1px 5px;border-radius:4px}
+.cc-foot-note{max-width:340px}
+
 /* ============================================================
    EDITORIAL OBSIDIAN (tiếp): homepage CMS · studio · hội viên ·
    trạng thái · modal/palette/toast · docs · cổng đăng nhập · chương

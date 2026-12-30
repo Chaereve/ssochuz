@@ -365,11 +365,18 @@ function gzipSize(relPath) {
         sách, kéo-thả đổi thứ tự, dòng chú thích thu gọn. Đã TỐI ƯU trước
         khi nới: rút chú thích + xoá 2 hàm chết (revertChapterBook,
         voteBookLabel). Phần thêm thực tế ~9,7 kB gzip. Trang ĐỌC không đổi.
-        ------------------------------------------------------------------
         11/12/2026 (sửa sau merge PR #166): nút "Ảnh từ máy" lỗi ReferenceError
         ($ chưa định nghĩa trong scope admin-real) ⇒ D.querySelector; tách
-        "Ngăn cách" khỏi menu "Chèn" ra thanh công cụ cho dễ bấm. +0,13 kB. */
-      maxGzipKb: 152,
+        "Ngăn cách" khỏi menu "Chèn" ra thanh công cụ cho dễ bấm. +0,13 kB.
+        ------------------------------------------------------------------
+        30/12/2026 · 152 → 155 kB: nút “Hộp thoại” trên thanh công cụ soạn
+        chương — composer 2 chế độ (Từng dòng / Quick-Paste), xem trước sống,
+        bấm thẳng vào khối .sc-chat hoặc .chat-container cũ trong #editor để
+        sửa, chèn vào cuối chương. Đã TỐI ƯU trước khi nới: gộp CSS .sc-chat
+        một khối (khai báo dùng chung editor + khung xem trước + modal), rút
+        chú thích ở bản build, tái dùng token/.tabs/.sw sẵn có. Trang ĐỌC
+        không đổi (cz-reader.css giữ nguyên). */
+      maxGzipKb: 155,
     },
   };
   const payloadSummary = {};
