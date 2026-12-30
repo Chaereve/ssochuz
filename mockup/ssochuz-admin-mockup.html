@@ -2373,7 +2373,7 @@ function genreCatalogPanel(){
   var used=adminGenreUsed(), cnt={};
   used.forEach(function(g){ cnt[g.k]=g.c; });
   var side='<aside class="genre-side">'+
-    '<div class="card"><div class="card-hd"><h3>'+icon('chart','s')+'Sức khoẻ danh mục</h3><span class="right">sống theo từng keystroke</span></div><div class="card-bd">'+
+    '<div class="card"><div class="card-hd"><h3>'+icon('chart','s')+'Sức khoẻ danh mục</h3><span class="right">cập nhật theo từng thao tác</span></div><div class="card-bd">'+
       '<div class="ginsight-stat">'+
         '<div class="ginsight-cell"><b>'+list.length+'</b><span>trong danh mục</span></div>'+
         '<div class="ginsight-cell"><b>'+used.length+'</b><span>đang dùng</span></div>'+
@@ -2391,6 +2391,7 @@ function genreCatalogPanel(){
     '</div></aside>';
   var presets='<button class="btn sm ghost" data-act="genre-add-preset">'+icon('plus','s')+'Kho Girl Love ('+GL_PRESETS.length+')</button><span class="xs dim">chèn hết rồi bấm Lưu</span>';
   var catalog='<div class="card-hd"><h3>'+icon('tag','s')+'Danh mục dùng chung</h3><span class="right"><b>'+list.length+'</b> tên</span></div><div class="card-bd stack">'+
+    '<p class="xs dim" style="margin:0">Nguồn gợi ý ở Thêm bộ / Sửa bộ — lưu một lần, áp cho cả thư viện.</p>'+
     '<div class="gchips" id="gfChips">'+genresChipsHTML()+'</div>'+
     '<div class="row wrap" style="gap:6px"><button class="btn sm ghost" data-act="genre-sort-catalog" data-v="count" title="Sắp theo số bộ dùng">'+icon('sort','s')+'Nhiều bộ trước</button><button class="btn sm ghost" data-act="genre-sort-catalog" data-v="name" title="Sắp A→Z">'+icon('sort','s')+'Tên A → Z</button></div>'+
     '<div class="gadd"><input class="inp" id="gf-add" type="text" placeholder="Thêm thể loại… (Trinh thám, Đam mỹ…)" aria-label="Thêm thể loại vào danh mục" autocomplete="off" spellcheck="false"><button class="btn pri sm" data-act="genre-add">'+icon('plus','s')+'Thêm</button></div>'+
@@ -2429,9 +2430,10 @@ function genreUsedPanel(){
   '</div>';
   var miss=cov.missing?'<p class="sm mut" style="margin:12px 0 0"> '+cov.missing+' bộ chưa có thể loại — không lên <b>/the-loai/</b>. <button class="genre-booklink" data-act="go" data-id="thu-vien">Mở Thư viện</button></p>':'';
   return '<div class="card-hd"><h3>'+icon('library','s')+'Đang dùng trong thư viện</h3><span class="right" id="gfCount">'+used.length+' thể loại</span></div><div class="card-bd">'+
+    '<p class="xs dim" style="margin:0 0 8px">“+ Danh mục” thêm thẳng thể loại này vào danh mục chung.</p>'+
     stats+
     '<div class="gtable-tools">'+
-      '<input class="inp" id="gf-filter" type="search" data-role="genre-filter" value="'+esc(state.genreFilter||'')+'" placeholder="Tìm thể loại… (không dấu vẫn khớp)" aria-label="Lọc thể loại">'+
+      '<input class="inp" id="gf-filter" type="search" autocomplete="off" data-role="genre-filter" value="'+esc(state.genreFilter||'')+'" placeholder="Tìm thể loại… (không dấu vẫn khớp)" aria-label="Lọc thể loại">'+
       '<select class="inp" id="gf-sort" data-role="genre-sort" aria-label="Sắp xếp thể loại"><option value="count"'+(state.genreSort!=='name'?' selected':'')+'>Nhiều bộ trước</option><option value="name"'+(state.genreSort==='name'?' selected':'')+'>Tên A → Z</option></select>'+
       '<button class="btn sm ghost" id="gfReset" data-act="genre-filter-clear"'+(state.genreFilter?'':' hidden')+'>Xoá lọc</button>'+
     '</div>'+
@@ -2709,6 +2711,7 @@ function homepageHTML(){
   };
   var slidesBody='<div class="card-hd"><h3>'+icon('home','s')+'Hero · slide trang chủ</h3>'+
       '<span class="right"><b>'+SL.length+'</b> / 8 slide</span></div><div class="card-bd">'+
+    '<p class="xs dim" style="margin:0 0 8px">Web hiện tối đa 5 slide đầu danh sách; “Lý do chọn” nằm dưới tên bộ.</p>'+
     (SL.length
       ? '<div class="hp-list">'+SL.map(rowOf).join('')+'</div>'
       : '<div class="hp-empty">'+icon('image')+'<div><b>Chưa chọn slide</b><p>Trang chủ sẽ lấy 5 bộ mới nhất.</p></div></div>')+
@@ -2735,6 +2738,7 @@ function homepageHTML(){
       : '<div class="hp-empty">'+icon('library')+'<div><b>Chưa chọn bộ chuyển thể</b><p>Trang chủ ẩn khối “Chuyển thể Series” tới khi bạn chọn ít nhất một bộ.</p></div></div>';
   var pickedBody='<div class="card-hd"><h3>'+icon('library','s')+'Chuyển thể Series</h3>'+
       '<span class="right">đã chọn <b id="hpPickedCount">'+PK.length+'</b> / '+state.books.length+' bộ</span></div><div class="card-bd">'+
+    '<p class="xs dim" style="margin:0 0 8px">Khối “Chuyển thể Series” của trang chủ — web hiện tối đa 8 bộ đầu.</p>'+
     seriesBody+
     (PK.length>12?'<p class="xs dim mt">… và '+(PK.length-12)+' bộ nữa — xem hết ở trang Chuyển thể Series.</p>':'')+
     '<div class="hp-add hp-add-end"><button class="btn sm" type="button" data-act="series-page">'+icon('plus','s')+'Xem thêm · tất cả '+state.books.length+' bộ</button>'+
@@ -2790,7 +2794,8 @@ function homepageHTML(){
     ? '<p class="hp-warn hp-warn-block">'+icon('alert','xs')+'Bộ này trùng ở '+dup.length+' dòng lịch: '+esc(dup.map(function(id){var b=hpBook(id);return b?b.t:id;}).join(', '))+' — trang chủ hiện lặp.</p>'
     : '';
   var schedBody='<div class="card-hd"><h3>'+icon('clock','s')+'Lịch ra chương</h3>'+
-      '<span class="right"><b>'+SC.length+'</b> dòng · '+HP_DAYS.filter(function(d){return (dayCount[d[0]]||0)>0;}).length+' ngày có truyện</span></div><div class="card-bd">'+dupNote+
+      '<span class="right"><b>'+SC.length+'</b> dòng · '+HP_DAYS.filter(function(d){return (dayCount[d[0]]||0)>0;}).length+' ngày có truyện</span></div><div class="card-bd">'+
+    '<p class="xs dim" style="margin:0 0 8px">Mỗi dòng một bộ và các thứ ra chương; chưa có dòng thì web ẩn khối này.</p>'+dupNote+
     '<div class="hp-dayboard" aria-label="Số bộ ra chương theo từng thứ">'+dayBoard+'</div>'+
     (SC.length?SC.map(rowOf2).join(''):'<div class="hp-empty">'+icon('clock')+'<div><b>Chưa có lịch ra chương</b><p>Trang chủ sẽ ẩn khối này. Thêm dòng để báo lịch cho người đọc.</p></div></div>')+
     '<div class="hp-add hp-add-end"><button class="btn sm" type="button" data-act="sched-add">'+icon('plus','s')+'Thêm dòng lịch</button></div>'+
@@ -2801,6 +2806,7 @@ function homepageHTML(){
   /* ---------- 4 · thông báo ---------- */
   var announceBody='<div class="card-hd"><h3>'+icon('bell','s')+'Thông báo trang chủ</h3>'+
       '<span class="right">banner đầu trang</span></div><div class="card-bd">'+
+    '<p class="xs dim" style="margin:0 0 8px">Chỉ hiện khi bật và có nội dung; để trống link thì banner không bấm được.</p>'+
     '<label class="sw"><input type="checkbox" id="hp-banner" data-model="hp-banner"><span class="track"></span><span>Bật banner</span></label>'+
     '<div class="hp-form">'+
       field('Nội dung thông báo','hp-text',state.models['hp-text']||'',{ph:'Thông báo mẫu'})+

@@ -2016,7 +2016,7 @@
   /* Đổi tên/gộp = ghi lại genre của MỌI bộ đang mang một tên cùng genreKey.
      Dùng chung cho “Đổi tên” (rename) và “Gộp về tên đã chọn” (variants).
      Trả về số bộ bị ghi lại. settings.genres cũng đổi theo. */
-  function rewriteGenreEverywhere(next, fromKey, to) {
+  function rewriteGenreEverywhere(next, fromKey, to, listRef) {
     var touched = 0;
     (next.lib || []).forEach(function (m) {
       if (!m || !m.genre) return;
@@ -2032,11 +2032,17 @@
       if (out.length) m.genre = out; else delete m.genre;
     });
     next.settings = Object.assign({}, next.settings || {});
-    var list = parseGenreList(val('gf-new')).map(function (x) { return genreKey(x) === fromKey ? to : x; });
+    /* Gộp hàng loạt gọi hàm này N lượt nối tiếp nhau, không render() ở giữa nên
+       val('gf-new') vẫn là chữ gốc trên DOM — đọc lại nó mỗi lượt sẽ làm mất
+       phần chuẩn hoá của các lượt trước (bug vòng 21: settings.genres chỉ giữ
+       được lượt gộp cuối). listRef là danh sách cộng dồn xuyên suốt các lượt. */
+    var list = (Array.isArray(listRef) ? listRef.slice() : parseGenreList(val('gf-new')))
+      .map(function (x) { return genreKey(x) === fromKey ? to : x; });
     if (!list.some(function (x) { return genreKey(x) === genreKey(to); })) list.push(to);
     next.settings.genres = parseGenreList(list.join(', '));
     if (!next.settings.genres.length) delete next.settings.genres;
     S.models['gf-new'] = (next.settings.genres || []).join(', ');
+    if (Array.isArray(listRef)) { listRef.length = 0; (next.settings.genres || []).forEach(function (x) { listRef.push(x); }); }
     return touched;
   }
   function applyGenreRewrite(fromKey, to, note) {
@@ -2112,8 +2118,9 @@
     if (!items.length) { say('Chưa chọn nhóm nào.', 'warn'); return; }
     var next = clone(REG);
     var touchedTotal = 0, names = [];
+    var listRef = parseGenreList(val('gf-new'));
     items.forEach(function (it) {
-      touchedTotal += rewriteGenreEverywhere(next, it.key, it.to);
+      touchedTotal += rewriteGenreEverywhere(next, it.key, it.to, listRef);
       names.push(it.to);
     });
     writeRegistry(next).then(function () {

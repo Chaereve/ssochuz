@@ -1860,7 +1860,7 @@
     }).catch(fail);
   }
   
-  function rewriteGenreEverywhere(next, fromKey, to) {
+  function rewriteGenreEverywhere(next, fromKey, to, listRef) {
     var touched = 0;
     (next.lib || []).forEach(function (m) {
       if (!m || !m.genre) return;
@@ -1876,11 +1876,14 @@
       if (out.length) m.genre = out; else delete m.genre;
     });
     next.settings = Object.assign({}, next.settings || {});
-    var list = parseGenreList(val('gf-new')).map(function (x) { return genreKey(x) === fromKey ? to : x; });
+    
+    var list = (Array.isArray(listRef) ? listRef.slice() : parseGenreList(val('gf-new')))
+      .map(function (x) { return genreKey(x) === fromKey ? to : x; });
     if (!list.some(function (x) { return genreKey(x) === genreKey(to); })) list.push(to);
     next.settings.genres = parseGenreList(list.join(', '));
     if (!next.settings.genres.length) delete next.settings.genres;
     S.models['gf-new'] = (next.settings.genres || []).join(', ');
+    if (Array.isArray(listRef)) { listRef.length = 0; (next.settings.genres || []).forEach(function (x) { listRef.push(x); }); }
     return touched;
   }
   function applyGenreRewrite(fromKey, to, note) {
@@ -1949,8 +1952,9 @@
     if (!items.length) { say('Chưa chọn nhóm nào.', 'warn'); return; }
     var next = clone(REG);
     var touchedTotal = 0, names = [];
+    var listRef = parseGenreList(val('gf-new'));
     items.forEach(function (it) {
-      touchedTotal += rewriteGenreEverywhere(next, it.key, it.to);
+      touchedTotal += rewriteGenreEverywhere(next, it.key, it.to, listRef);
       names.push(it.to);
     });
     writeRegistry(next).then(function () {

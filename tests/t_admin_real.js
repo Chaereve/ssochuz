@@ -602,6 +602,8 @@ function confirmStrong(phrase) {
     const bulkFlat = bulkPut ? JSON.stringify(bulkPut.body) : '';
     ok(!!bulkPut && !/"ngôn tình"/.test(bulkFlat) && !/"học đường"/.test(bulkFlat),
       'sau gộp hàng loạt: PUT registry không còn cách viết lệch nào');
+    ok(!!bulkPut && /"Ngôn tình"/.test(bulkFlat) && /"Học đường"/.test(bulkFlat),
+      'sau gộp hàng loạt: settings.genres giữ đủ cả hai tên đại diện (bug vòng 21: lãng quên lượt chuẩn hoá đầu)');
     const spellWrong = (KV.registry.lib || []).filter(b => Array.isArray(b.genre)
       && b.genre.some(g => ['ngôn tình', 'học đường'].indexOf(g) >= 0));
     ok(spellWrong.length === 0, 'sau gộp hàng loạt: không bộ nào còn cách viết lệch trong KV giả');

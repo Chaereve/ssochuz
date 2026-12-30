@@ -147,7 +147,14 @@ for (const f of files) {
    tick hàng loạt “Dọn chữ lệch” + modal xác nhận gộp N nhóm 1 lượt ghi KV,
    bảng “Đang dùng” thêm cột Trong DM + mở từng bộ ở Sửa bộ + strip thống kê
    phủ thể loại. Toàn chữ nghiệp vụ; đã rút mọi câu trang trí trước khi nới. */
-ok(tot <= 46500, 'ngân sách chữ admin: thấy ' + tot + ' ký tự, trần 46500 (…+Tab Thể loại v3 29/12)');
+/* 29/12/2026 (21b): 46500 → 47400. CHỈ dọn bố cục + chú thích hiển thị cho
+   tab Trang chủ và Thể loại (owner chốt: “chỉ muốn bạn sắp xếp lại bố cục
+   và chú thích hợp lý”) — mỗi khối một dòng chú nghiệp vụ (web lấy tối đa 5
+   slide / hiện tối đa 8 bộ / lịch trống thì web ẩn khối / banner chỉ hiện khi
+   bật + có nội dung / nguồn gợi ý của danh mục / thêm thẳng vào danh mục),
+   và một tiêu đề phải đổi từ “sống theo từng keystroke” thành “cập nhật theo
+   từng thao tác”. Không đổi tính năng, không đổi dữ liệu KV. */
+ok(tot <= 47400, 'ngân sách chữ admin: thấy ' + tot + ' ký tự, trần 47400 (…+bố cục & chú thích Trang chủ/Thể loại 29/12)');
 
 /* ---------- 4. bảng thay thế phải là JSON lành lặn ---------- */
 /* (các mục "from" áp TUẦN TỰ lên bản đang sinh, có mục trỏ vào chữ do mục trước
