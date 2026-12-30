@@ -4391,7 +4391,13 @@ document.addEventListener('click',function(e){
     case 'genre-filter-clear':state.genreFilter='';state.genreLimit=12;genresApply();var gf=document.getElementById('gf-filter');if(gf)gf.focus();break;
     case 'genre-more':state.genreLimit=Number(state.genreLimit||12)+12;genresApply();break;
     case 'docs':openDocs();break;
-    case 'close-modal':closeModal();break;
+    /* Bấm NỀN tối thì đóng; bấm vào bên TRONG hộp thoại thì KHÔNG —
+       closest('[data-act]') từ một ô nhập/label/div nằm trong modal đều bò
+       ra tới .modal-scrim (chính scrim này mang data-act="close-modal") nên
+       trước đây gõ vào composer là popup tự đóng. Chỉ đóng khi click trúng
+       chính scrim (e.target === scrim); các nút data-act="close-modal" bên
+       trong vẫn đóng như cũ (closest trả về chính nút, không phải scrim). */
+    case 'close-modal':if(el.classList&&el.classList.contains('modal-scrim')&&e.target!==el){break;}closeModal();break;
     case 'confirm-ok':applyConfirm();break;
     case 'confirm-demo':openStrong('Xác nhận mạnh (minh hoạ)','Ví dụ design system: gõ tên bộ. Thao tác thật gõ cụm hoặc slug.','Truyện mẫu 01',function(){toast('Đã xác nhận mạnh (mô phỏng).');},'Xác nhận');break;
     case 'toast-demo':toast('Toast mẫu: thao tác đã hoàn tất (mô phỏng).','info');break;

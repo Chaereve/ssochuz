@@ -3733,7 +3733,8 @@ document.addEventListener('click',function(e){
     case 'genre-filter-clear':state.genreFilter='';state.genreLimit=12;genresApply();var gf=document.getElementById('gf-filter');if(gf)gf.focus();break;
     case 'genre-more':state.genreLimit=Number(state.genreLimit||12)+12;genresApply();break;
     case 'docs':openDocs();break;
-    case 'close-modal':closeModal();break;
+    
+    case 'close-modal':if(el.classList&&el.classList.contains('modal-scrim')&&e.target!==el){break;}closeModal();break;
     case 'confirm-ok':applyConfirm();break;
     case 'confirm-demo':break;
     case 'toast-demo':break;
@@ -4338,6 +4339,6 @@ window.CZ_MOCKUP = {
 };
 </script>
 <script src="/cz-config.js?v=eb503e50ff"></script>
-<script src="/admin-real.js?v=d788ae6c55"></script>
+<script src="/admin-real.js?v=90c8b1409a"></script>
 </body>
 </html>

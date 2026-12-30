@@ -5097,7 +5097,11 @@
       ['undo', 'undo', 'Hoàn tác (Ctrl+Z)'],
       ['redo', 'redo', 'Làm lại (Ctrl+Y)']
     ];
-    var toolbarHtml = '<div class="ed-toolbar mb" role="toolbar" aria-label="Định dạng nội dung chương">' +
+    /* data-keep-sel: chặn mousedown lấy focus khỏi #editor (mockup cũ đã làm
+       vậy với [data-keep-sel]) — giữ nguyên vùng chọn/caret tiếng Việt (IME)
+       cho các nút định dạng & chèn, nếu không execCommand('insertHTML') rơi
+       vào vùng chọn đã mất ⇒ chèn “Ngăn cách” không ăn hoặc chèn sai chỗ. */
+    var toolbarHtml = '<div class="ed-toolbar mb" data-keep-sel role="toolbar" aria-label="Định dạng nội dung chương">' +
       tools.map(function (t) {
         if (t === '|') return '<span class="ed-sep" aria-hidden="true"></span>';
         return '<button class="btn icon sm" type="button" data-act="format" data-cmd="' + t[1] + '" data-tip="' + esc(t[2]) + '" aria-label="' + esc(t[2]) + '">' + window.icon(t[0], 's') + '</button>';

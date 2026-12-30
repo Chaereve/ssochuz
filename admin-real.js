@@ -4795,7 +4795,8 @@
       ['undo', 'undo', 'Hoàn tác (Ctrl+Z)'],
       ['redo', 'redo', 'Làm lại (Ctrl+Y)']
     ];
-    var toolbarHtml = '<div class="ed-toolbar mb" role="toolbar" aria-label="Định dạng nội dung chương">' +
+    
+    var toolbarHtml = '<div class="ed-toolbar mb" data-keep-sel role="toolbar" aria-label="Định dạng nội dung chương">' +
       tools.map(function (t) {
         if (t === '|') return '<span class="ed-sep" aria-hidden="true"></span>';
         return '<button class="btn icon sm" type="button" data-act="format" data-cmd="' + t[1] + '" data-tip="' + esc(t[2]) + '" aria-label="' + esc(t[2]) + '">' + window.icon(t[0], 's') + '</button>';
