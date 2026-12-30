@@ -3529,6 +3529,16 @@
       return;
     }
     var r = restoreEditorSelection(ed);
+    /* Chèn KHỐI (vd. “Ngăn cách”) không được xoá chữ đang bôi đen:
+       execCommand('insertHTML') thay cả vùng chọn ⇒ bôi đen Ctrl+A rồi bấm
+       Ngăn cách là mất trắng cả chương (chủ trang báo mới 30/12/2026).
+       Rút vùng chọn về điểm cuối rồi mới chèn như bình thường. */
+    if (isBlkSnippet && r && !r.collapsed) {
+      r.collapse(false);
+      var selBlk = window.getSelection && window.getSelection();
+      if (selBlk) { selBlk.removeAllRanges(); selBlk.addRange(r); }
+      LAST_EDITOR_RANGE = r.cloneRange();
+    }
     if (isBlkSnippet && r) {
       var blkAnc = r.startContainer;
       while (blkAnc && blkAnc !== ed && blkAnc.parentNode !== ed) blkAnc = blkAnc.parentNode;

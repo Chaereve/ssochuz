@@ -3264,6 +3264,13 @@
       return;
     }
     var r = restoreEditorSelection(ed);
+    
+    if (isBlkSnippet && r && !r.collapsed) {
+      r.collapse(false);
+      var selBlk = window.getSelection && window.getSelection();
+      if (selBlk) { selBlk.removeAllRanges(); selBlk.addRange(r); }
+      LAST_EDITOR_RANGE = r.cloneRange();
+    }
     if (isBlkSnippet && r) {
       var blkAnc = r.startContainer;
       while (blkAnc && blkAnc !== ed && blkAnc.parentNode !== ed) blkAnc = blkAnc.parentNode;
