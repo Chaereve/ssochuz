@@ -444,7 +444,7 @@ select.inp{appearance:none;padding-right:28px;cursor:pointer}
 .title-case>.inp{flex:1 1 220px;width:auto;min-width:0}
 .title-case>.sel{flex:0 0 168px}
 @media (max-width:600px){.title-case>.inp,.title-case>.sel{flex:1 1 100%}}
-.ch-sep{display:flex;align-items:center;justify-content:center;gap:12px;width:min(55%,200px);margin:1.6em auto;color:var(--acc);font-size:12px;letter-spacing:.3em}
+.ch-sep,#editor .ch-sep,.rtext .ch-sep{display:flex;align-items:center;justify-content:center;gap:12px;width:min(55%,200px);margin:1.6em auto;color:var(--acc);font-size:12px;letter-spacing:.3em}
 .ch-sep::before,.ch-sep::after{content:"";flex:1;height:1px;background:currentColor;opacity:.3}
 .sysrow{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd)}
 .sysrow:last-child{border-bottom:0}
@@ -749,7 +749,7 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
 #editor blockquote{margin:1em 0;padding:6px 14px;border-left:2.5px solid var(--acc);color:var(--mut);font-style:italic;background:var(--surf)}
 #editor img,.reader-body img{max-width:100%;border-radius:8px;margin:12px auto;display:block}
 #editor.inp:empty::before,#editor.inp:has(> p:only-child:empty)::before,#editor.inp:has(> p:only-child>br:only-child)::before{content:attr(data-placeholder);color:var(--dim);pointer-events:none}
-.ch-sep{display:flex;align-items:center;justify-content:center;gap:12px;width:min(55%,200px);margin:1.6em auto;color:var(--acc);font-size:12px}
+.ch-sep,#editor .ch-sep,.rtext .ch-sep{display:flex;align-items:center;justify-content:center;gap:12px;width:min(55%,200px);margin:1.6em auto;color:var(--acc);font-size:12px}
 
 
 .mem-layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:var(--s2);align-items:start}
