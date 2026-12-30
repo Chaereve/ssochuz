@@ -1,5 +1,5 @@
 {
-  "rev": "2026-12-28 18:06",
+  "rev": "2026-12-29 18:08",
   "lib": [
     {
       "title": "HOMETOWN ROMANCE - SPECIAL",
@@ -1875,10 +1875,10 @@
       "author": "Kawee Seerung",
       "couple": "Faye x Atom",
       "year": "2026",
-      "status": "Đang cập nhật",
-      "countLabel": "23/23",
+      "status": "Hoàn thành",
+      "countLabel": "45/45",
       "is18": false,
-      "updated": "2026-12-16",
+      "updated": "2026-12-30",
       "thumb": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/7012e981-48cc-4564-ac82-861be6382e65.webp",
       "slide": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/7012e981-48cc-4564-ac82-861be6382e65.webp",
       "coverAlt": "",
@@ -1892,12 +1892,13 @@
       "pubStatus": "published",
       "visibility": "public",
       "publishedAt": "2026-09-30",
-      "chapters": 23,
+      "chapters": 45,
       "lastChapter": {
-        "t": "Chương 23: Nhiệm Vụ Bí Mật Của Chậu Lan Thơm",
-        "no": 23
+        "t": "Ngoại Truyện: Hơi Ấm Trên Ngọn Núi",
+        "no": 0
       },
-      "updatedAt": "2026-12-15T17:04:18.913Z"
+      "updatedAt": "2026-12-29T17:08:27.353Z",
+      "pending": 0
     },
     {
       "title": "Wathinwanit Memory",
@@ -2205,8 +2206,8 @@
       "author": "Salmonlover",
       "couple": "",
       "year": "2024",
-      "status": "Đang cập nhật",
-      "countLabel": "19/19",
+      "status": "Hoàn thành",
+      "countLabel": "24/24",
       "is18": false,
       "updated": "2026-12-29",
       "thumb": "https://hnyzrkdlmvelbgcowztk.supabase.co/storage/v1/object/public/covers/a4ed1f22-3a0a-4411-91cd-a1a17734b583.webp",
@@ -2216,7 +2217,7 @@
       "pubStatus": "published",
       "visibility": "public",
       "publishedAt": "2026-12-03",
-      "chapters": 19,
+      "chapters": 24,
       "genre": [
         "Lãng mạn",
         "Kịch tính",
@@ -2225,9 +2226,10 @@
       ],
       "updatedAt": "2026-12-28T18:06:19.886Z",
       "lastChapter": {
-        "t": "Chương 18: Lễ Cưới Trong Ngày Tháng Thuộc Về Đôi Ta",
-        "no": 18
-      }
+        "t": "Ngoại Truyện 5: Ployproud, Piangploy, Đủ Đầy",
+        "no": 5
+      },
+      "pending": 0
     },
     {
       "title": "Oxytoxin",
@@ -2573,18 +2575,6 @@
   "schedule": {
     "items": [
       {
-        "days": "Thứ 2, Thứ 3",
-        "detail": "",
-        "slug": "the-first",
-        "title": "THE FIRST"
-      },
-      {
-        "days": "Thứ 3",
-        "slug": "love-in-the-fast-lane",
-        "title": "Love in the Fast Lane",
-        "detail": ""
-      },
-      {
         "days": "Thứ 4",
         "detail": "",
         "slug": "the-second",
@@ -2610,10 +2600,10 @@
       }
     ],
     "note": "Lịch có thể thay đổi nếu có việc đột xuất.",
-    "updated": "2026-12-28"
+    "updated": "2026-12-30"
   },
   "source": {
-    "synced": "2026-12-28T17:38:22.423Z",
+    "synced": "2026-12-29T18:08:32.468Z",
     "note": "ghi registry từ admin ssochuz"
   },
   "editorChoice": [
