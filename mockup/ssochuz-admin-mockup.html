@@ -656,7 +656,7 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
   .hp-row{grid-template-columns:auto minmax(0,1fr);row-gap:8px}
   .hp-row-n{display:none}
   .hp-row-act{grid-column:1/-1;justify-content:flex-end}
-  .hp-sum{position:static}
+  .hp-sum,.g-sum{position:static}
 }
 .hp-series-cv,.hp-pv-thumb,.hp-pv-mini{color:transparent}
 
@@ -1123,6 +1123,8 @@ body.force-drawer .app.collapsed .nav-group+.nav-group{margin-top:0;padding-top:
 .g-pill.warn b{color:var(--warn)}
 .g-dirty{display:inline-flex;align-items:center;gap:5px;height:23px;padding:0 10px;border:1px solid var(--acc-line);border-radius:99px;background:var(--acc-tint);color:var(--acc);font:600 11px/1 var(--font)}
 .genre-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(280px,5fr);gap:var(--s2);align-items:start}
+.genre-cat{min-width:0}
+.genre-side{min-width:0}
 @media (max-width:1060px){.genre-grid{grid-template-columns:minmax(0,1fr)}}
 .ginsight{display:grid;gap:8px}
 .ginsight-stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -1145,6 +1147,39 @@ body.force-drawer .app.collapsed .nav-group+.nav-group{margin-top:0;padding-top:
 .notcat{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:99px;background:var(--warn-bg);color:var(--warn);font:600 10px/1 var(--mono)}
 .genre-booklink{background:none;border:0;padding:0;margin:0;font:inherit;color:var(--acc);cursor:pointer;text-align:left}
 .genre-booklink:hover{text-decoration:underline}
+
+/* ====================================================================
+   VÒNG 21e (30/12/2026) — chỉnh lệch chữ/icon + thở cho bố cục
+   Chỉ CSS, không đụng hành vi/KV. Canh giữa dọc mọi tổ hợp icon+chữ
+   đang dùng display:flex; icon không co; nút hành động pagehead không co.
+   ==================================================================== */
+/* Tiêu đề card có icon: chữ và icon canh giữa trên một trục, không dính */
+.card-hd h3{display:flex;align-items:center;gap:8px;min-width:0}
+.card-hd h3>.ic{flex:none}
+/* Icon trong nút/điều khiển không bị co khi chật bề ngang */
+.btn .ic,.tool .ic,.chip .ic,.pg .ic,.hp-tab .ic{flex:none}
+/* Phần meta bên phải của card-hd: khi xuống dòng thì canh phải, không tràn */
+.card-hd>.right{min-width:0;text-align:right}
+/* Nút phân trang chỉ có icon: canh giữa icon */
+.pg button{display:inline-flex;align-items:center;justify-content:center}
+/* Modal: icon cảnh báo không co, kích thước đồng nhất */
+.modal-hd>.ic{flex:none;width:19px;height:19px;color:var(--dim)}
+/* pagehead: tiêu đề cân dòng, nút hành động không co */
+.pagehead h2{text-wrap:balance}
+.pagehead .actions .btn{flex:none}
+/* Bảng: nhóm nút thao tác không xuống dòng xộc xệch (màn hẹp tự xuống lại) */
+.acts{flex-wrap:nowrap}
+@media (max-width:600px){.acts{flex-wrap:wrap;justify-content:flex-start}}
+/* Thanh tóm tắt dính: nhẹ nhàng nổi trên nội dung khi cuộn */
+.hp-sum,.g-sum{box-shadow:var(--sh-card)}
+/* Số liệu canh phím đều hai bên */
+.metric .n,.todo .n,.ginsight-cell b,.gstat b{font-variant-numeric:tabular-nums lining-nums}
+/* split 1180px: cột phụ hẹp hơn để cột chính không bị bó */
+@media (max-width:1180px){.split{grid-template-columns:minmax(0,1fr) 268px}}
+/* Việc cần làm: màn nhỏ xếp dọc, không ép 3 ô chật */
+@media (max-width:600px){.todo{grid-template-columns:minmax(0,1fr)}}
+/* Focus vẫn rõ trên nền tối khi dùng bàn phím */
+.hp-sum:focus-within,.g-sum:focus-within{border-color:var(--acc-line)}
 </style>
 </head>
 <body>
@@ -1895,7 +1930,7 @@ function editBookHTML(){
       field('Hiển thị','eb-vis',m['eb-vis']||'public',{type:'select',options:visOpts})+
     '</div>'+coupleBlock('eb')+
     '<label class="sw mt"><input type="checkbox" id="eb-18" data-model="eb-18"'+(b.adult?' checked':'')+'><span class="track"></span><span>18+ · chỉ hiện sau xác nhận tuổi</span></label>'+
-    '<div id="slugWarn" class="mt" style="display:flex;gap:10px;padding:12px;border:1px solid var(--bad);border-radius:8px;background:var(--bad-bg);font-size:12px"'+(changed?'':' hidden')+'>'+icon('alert','s')+'<span id="slugWarnText"><b>Cảnh báo đổi slug:</b> '+esc(orig)+' → '+esc(slug)+'. Link cũ sẽ hỏng; lưu sẽ hỏi xác nhận.</span></div>'+
+    '<div id="slugWarn" class="mt" style="display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid var(--bad);border-radius:8px;background:var(--bad-bg);font-size:12px"'+(changed?'':' hidden')+'>'+icon('alert','s')+'<span id="slugWarnText"><b>Cảnh báo đổi slug:</b> '+esc(orig)+' → '+esc(slug)+'. Link cũ sẽ hỏng; lưu sẽ hỏi xác nhận.</span></div>'+
     '<div class="mt">'+field('Giới thiệu','eb-sum',m['eb-sum'],{type:'textarea'})+'</div>'+
     '<div class="row mt" style="align-items:flex-start;gap:14px"><div id="eb-cover-preview">'+cover(b,'lg')+'</div>'+
       '<div class="col" style="flex:1"><span class="lb">Ảnh bìa</span><span class="file"><input type="file" accept="image/*" data-role="cover-upload" data-target="eb-cover-preview" aria-label="Tải ảnh bìa mẫu"></span>'+field('Đường dẫn ảnh bìa (URL)','eb-cover',m['eb-cover']||'',{ph:'https://… (bỏ trống để giữ ảnh hiện tại)',hint:'Dán URL ảnh bìa; tải ảnh lên sẽ ghi đè.',role:'cover-url'})+'</div></div>'+
@@ -2390,7 +2425,10 @@ function genreCatalogPanel(){
         : '')+
     '</div></aside>';
   var presets='<button class="btn sm ghost" data-act="genre-add-preset">'+icon('plus','s')+'Kho Girl Love ('+GL_PRESETS.length+')</button><span class="xs dim">chèn hết rồi bấm Lưu</span>';
-  var catalog='<div class="card-hd"><h3>'+icon('tag','s')+'Danh mục dùng chung</h3><span class="right"><b>'+list.length+'</b> tên</span></div><div class="card-bd stack">'+
+  /* Cột trái là MỘT ô lưới: trước đây card-hd và card-bd là hai ô riêng nên
+     grid tự xếp card-bd vào cột phải, aside rơi xuống hàng sau — thành khoảng
+     trống khổng lồ bên trái và chip tràn ra mép phải màn hình. */
+  var catalog='<div class="genre-cat"><div class="card-hd"><h3>'+icon('tag','s')+'Danh mục dùng chung</h3><span class="right"><b>'+list.length+'</b> tên</span></div><div class="card-bd stack">'+
     '<p class="xs dim" style="margin:0">Nguồn gợi ý ở Thêm bộ / Sửa bộ — lưu một lần, áp cho cả thư viện.</p>'+
     '<div class="gchips" id="gfChips">'+genresChipsHTML()+'</div>'+
     '<div class="row wrap" style="gap:6px"><button class="btn sm ghost" data-act="genre-sort-catalog" data-v="count" title="Sắp theo số bộ dùng">'+icon('sort','s')+'Nhiều bộ trước</button><button class="btn sm ghost" data-act="genre-sort-catalog" data-v="name" title="Sắp A→Z">'+icon('sort','s')+'Tên A → Z</button></div>'+
@@ -2400,7 +2438,7 @@ function genreCatalogPanel(){
     '<details class="graw"><summary>Sửa trực tiếp bằng chữ (phẩy ngăn cách)</summary>'+
       field('Thể loại trong danh mục','gf-new',list.join(', '),{ph:'Ngôn tình, Trinh thám…',hint:'Phẩy ngăn cách; trùng gộp khi lưu.'})+
     '</details>'+
-  '</div>';
+  '</div></div>';
   return '<div class="genre-grid">'+catalog+side+'</div>';
 }
 function genreVariantsPanel(){

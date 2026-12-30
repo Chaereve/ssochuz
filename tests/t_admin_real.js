@@ -341,6 +341,14 @@ function confirmStrong(phrase) {
   {
     nav('the-loai');
     const v = $('#view');
+    /* 30/12/2026 — Lưới tab “Danh mục”: phần catalog (card-hd + card-bd) phải
+       là MỘT ô lưới (.genre-cat) và aside là ô thứ hai. Trước đây hai phần
+       catalog là hai ô riêng nên auto-placement đẩy card-bd vào cột phải và
+       aside xuống hàng sau — màn hình “khoảng trống khổng lồ bên trái, chip
+       tràn ra mép phải” (owner chụp 30/12). */
+    const gridChildren = [...v.querySelectorAll('.genre-grid > *')].map(n => (n.className || '').split(/\s+/)[0]);
+    ok(gridChildren.length === 2 && gridChildren[0] === 'genre-cat' && gridChildren[1] === 'genre-side',
+      'lưới tab Danh mục có đúng 2 ô .genre-cat → .genre-side (thấy ' + JSON.stringify(gridChildren) + ')');
     ok(/Danh mục thể loại/.test(v.textContent), 'tab Thể loại phải có card “Danh mục thể loại”');
     const usedRows = [...v.querySelectorAll('table tbody tr')].map(tr => tr.textContent.replace(/\s+/g, ' ').trim());
     ok(usedRows.some(x => /Ngôn tình/.test(x)) && usedRows.some(x => /Học đường/.test(x)),
