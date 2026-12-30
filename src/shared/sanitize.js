@@ -58,6 +58,10 @@ const SAFE_ATTRS = new Set([
   'colspan', 'rowspan', 'scope', 'headers', 'start', 'reversed', 'value', 'type', 'media',
   'cite', 'datetime', 'controls', 'poster', 'preload', 'loop', 'muted', 'playsinline', 'open',
   'data-original-height', 'data-original-width',
+  /* sc-chat (30/12/2026): tối thiểu đúng 2 attr của component —
+     aria-hidden cho icon `‹`, spellcheck cho trình soạn. KHÔNG mở data-*.
+     `role` đã có sẵn từ trước; contenteditable KHÔNG bao giờ được giữ. */
+  'aria-hidden', 'spellcheck',
 ]);
 
 /* id trùng với id của trang đọc/admin sẽ làm $() bắt nhầm phần tử của web —

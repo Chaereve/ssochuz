@@ -226,6 +226,7 @@ import { rewriteImageSrcs } from './shared/static-images.js';
           if (nv) el.setAttribute('srcset', nv); else el.removeAttribute('srcset');
           return;
         }
+        if (n === 'contenteditable') { el.removeAttribute('contenteditable'); return; }
         if (n === 'style') {
           var st = String(v);
           if (/expression\s*\(|javascript:|vbscript:|-moz-binding|behaviou?r\s*:|@import|@charset/i.test(st)) { el.removeAttribute('style'); return; }
@@ -260,6 +261,7 @@ import { rewriteImageSrcs } from './shared/static-images.js';
         if (!el || el.nodeType !== 1) return false;
         var tag = el.tagName ? el.tagName.toLowerCase() : '';
         if (tag !== 'p' && tag !== 'div') return false;
+        if (el.closest && el.closest('.sc-chat')) return false;
         if (el.classList && (el.classList.contains('ch-sep') || el.classList.contains('chat-container') || el.classList.contains('msg'))) return false;
         if (el.querySelector(MEDIA_SEL)) return false;
         return !String(el.textContent || '').replace(/[\s\u00a0\u200b\ufeff]+/g, '');
@@ -274,8 +276,12 @@ import { rewriteImageSrcs } from './shared/static-images.js';
         var al = srcEl.getAttribute('align');
         if (al && /^(center|right|left|justify)$/i.test(al)) dstEl.setAttribute('align', al.toLowerCase());
       }
+      /* .sc-chat: khối chat do admin dựng (contenteditable=false trong #editor) —
+         KHÔNG chuẩn hoá div→p / tách đôi <br> bên trong; bước lọc thuộc tính ở
+         trên vẫn chạy đủ, nên chặn XSS không hề bị nới. */
+      var inScChat = function (el) { return !!(el && el.closest && el.closest('.sc-chat')); };
       $$('hr', tmp).forEach(function (hr) {
-        if (!hr.parentNode) return;
+        if (!hr.parentNode || inScChat(hr)) return;
         var sp = document.createElement('p');
         sp.className = 'ch-sep';
         sp.textContent = '✦';
@@ -286,7 +292,7 @@ import { rewriteImageSrcs } from './shared/static-images.js';
           .map(function (s) { return '<p>' + s + '</p>'; }).join('');
       }
       $$('p,div', tmp).forEach(function (el) {
-        if (!el.parentNode) return;
+        if (!el.parentNode || inScChat(el)) return;
         if (el.classList && (el.classList.contains('chat-container') || el.classList.contains('msg') || el.classList.contains('ch-sep'))) return;
         if (el.querySelector(BLK_SEL) || el.querySelector('img,video,audio,picture,figure,table')) return;
         if (DBL_BR.test(el.innerHTML)) {
@@ -301,7 +307,7 @@ import { rewriteImageSrcs } from './shared/static-images.js';
         }
       });
       $$('div', tmp).reverse().forEach(function (d) {
-        if (!d.parentNode) return;
+        if (!d.parentNode || inScChat(d)) return;
         if (d.classList && (d.classList.contains('chat-container') || d.classList.contains('msg'))) return;
         if (isSpacer(d)) { d.remove(); return; }
         if (!d.querySelector(BLK_SEL)) {
@@ -337,6 +343,7 @@ import { rewriteImageSrcs } from './shared/static-images.js';
         }
       });
       $$('p,div', tmp).reverse().forEach(function (el) {
+        if (inScChat(el)) return;
         if (isSpacer(el)) el.remove();
       });
       if (!tmp.querySelector(BLK_SEL) && String(tmp.textContent || '').trim()) {
@@ -345,6 +352,7 @@ import { rewriteImageSrcs } from './shared/static-images.js';
       var sepRawRe = /^(?:(?:\*(?:\s*\*){2,})|(?:•(?:\s*•){2,})|(?:·(?:\s*·){2,})|(?:[-–―−─━_~=](?:\s*[-–―−─━_~=]){2,})|(?:[—⸺](?:\s*[—⸺])+)|⸻+|✦)$/u;
       var sepDefRe = /^(?:(?:•(?:\s*•)*)|(?:·(?:\s*·)*)|(?:\*(?:\s*\*){2,})|(?:[-–―−─━_~=](?:\s*[-–―−─━_~=]){2,})|(?:[—⸺](?:\s*[—⸺])+)|⸻+|✦)?$/u;
       $$('p', tmp).forEach(function (p) {
+        if (inScChat(p)) return;
         var stxt = String(p.textContent || '').replace(/[\s\u00a0\u200b\ufeff]+/g, ' ').trim();
         if (p.classList && p.classList.contains('ch-sep')) {
           if (sepDefRe.test(stxt)) p.textContent = '✦';
@@ -1903,18 +1911,21 @@ import { rewriteImageSrcs } from './shared/static-images.js';
     });
     /* cuối chương: đã bỏ dòng Hết chương / Chương kế tiếp theo yêu cầu */
     var last = cur >= CHS.length;
-    /* dấu hết chương bằng CHỮ, không thêm đường kẻ: đã có kẻ ở chuyển chương, thêm
-       nữa thành hai vạch sát nhau. */
     /* 24/12/2026 — LỖI NGƯỜI DÙNG CHỤP MÀN HÌNH: bộ ĐANG CẬP NHẬT mà cuối
        chương mới nhất in chữ to "HẾT TRUYỆN", ngay cạnh câu "Bộ này đang cập
        nhật…" — hai vế đá nhau chan chát, người đọc tưởng truyện đã hết thật.
        "Hết truyện" chỉ dành cho bộ HOÀN THÀNH; bộ còn ra thì là "Còn tiếp". */
+    /* Phương án B (duyệt qua preview): wordmark Literata nghiêng 400 + một hàng
+       ngăn cách duy nhất: hairline — sparkle hồng — hairline. SVG inline để chủ động
+       kiểu dáng — textContent của .endmark vẫn là đúng “Hết truyện”/“Còn tiếp”. */
+    var endrule = '<span class="endrule" aria-hidden="true"><i></i><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 14.9 9.1 21.5 12 14.9 14.9 12 21.5 9.1 14.9 2.5 12 9.1 9.1Z"/></svg><i></i></span>';
     $('#rdEnd').innerHTML = last
-      ? '<div class="endline"><span class="endmark">' + (storyDone() ? 'Hết truyện' : 'Còn tiếp') + '</span><span class="endsub">' +
+      ? '<div class="endline">' + endrule + '<span class="endmark">' + (storyDone() ? 'Hết truyện' : 'Còn tiếp') + '</span>' +
+        '<span class="endsub">' +
         (storyDone() ? 'Bạn đã đọc trọn bộ — ghé trang truyện để đánh giá hoặc tìm bộ mới nhé.'
                      : 'Bộ này đang cập nhật. Lưu vào tủ để quay lại khi có chương mới.') +
-        '</span></div><a class="btn ghost sm mt" href="' + esc(CZ.storyURL(N.slug)) + '" id="endInfo">' + ic('info', 'i-s') + 'Thông tin truyện</a>'
-      : '<div class="endline"><span class="endmark">Hết ' + esc(chapLabel(cur)) + '</span></div>';
+        '</span></div><a class="endlink" href="' + esc(CZ.storyURL(N.slug)) + '" id="endInfo">Thông tin truyện<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>'
+      : '<div class="endline">' + endrule + '<span class="endmark">Hết ' + esc(chapLabel(cur)) + '</span></div>';
     var scrollMax = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     var currentScrollPercent = keepScroll && scrollMax > 0
       ? Math.max(0, Math.min(100, ((window.scrollY || 0) / scrollMax) * 100))
@@ -1932,9 +1943,13 @@ import { rewriteImageSrcs } from './shared/static-images.js';
         }); });
       }
     }
-    $('#rdProgFill').style.transform = 'scaleX(' + (CHS.length ? cur / CHS.length : 0) + ')';
+    /* Đầu mỗi chương: vạch + phần trăm chỉ theo VỊ TRÍ CUỘN TRONG CHƯƠNG (
+       “phần chương đã đọc”), nên mở chương mới phải về 0 — bản cũ ghi cur/N
+       cho vạch và 1/N cho chữ, mở chương cuối thấy “3%” dù chưa cuộn dòng nào.
+       Thanh cuộn dưới (scroll handler) ghi đè ngay khi có sự kiện cuộn. */
+    $('#rdProgFill').style.transform = 'scaleX(0)';
     var pct = $('#rdPct');
-    if (pct) pct.textContent = Math.round((1 / Math.max(1, CHS.length)) * 100) + '%';
+    if (pct) pct.textContent = '0%';
     CZ.setProgress(N, cur, savedPosition, sameSavedChapter ? undefined : false);
     progressSavedCh = cur;
     progressSavedPct = savedPosition;

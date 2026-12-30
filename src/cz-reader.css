@@ -144,10 +144,8 @@ body.spage .wrap { max-width: 1080px; }
 .synwrap.clamp > .synin { max-height: 8.5em;                      /* 5 dòng × line-height 1.7 */
   /* chữ nhạt dần ở cuối phần hé ra: người đọc biết là còn nữa, không phải chữ cụt */
   -webkit-mask-image: linear-gradient(#000 58%, rgba(0, 0, 0, 0));
-          mask-image: linear-gradient(#000 58%, rgba(0, 0, 0, 0));
-  transition: max-height var(--t-close) var(--ease-close); }
-.synwrap.clamp.open > .synin { max-height: none;
-  -webkit-mask-image: none; mask-image: none;
+          mask-image: linear-gradient(#000 58%, rgba(0, 0, 0, 0)); }
+.synwrap.clamp.open > .synin {
   transition: max-height var(--t) var(--ease); }
 .shero .synbtn { margin: 10px 0 0; font-size: 12px; }
 /* ĐÁNH GIÁ: một hàng nhỏ ngay dưới số liệu — nó là thông tin của truyện, không
@@ -227,13 +225,12 @@ body.spage .wrap { max-width: 1080px; }
    đây vẫn bị ép ngang 14px còn cao 13px ⇒ hình méo (đo trong Chromium:
    #chapSort 14×13 thay vì 13×13). Phải đặt cả min-width. */
 .sortbtn .i { width: 13px; height: 13px; min-width: 13px; color: var(--dim); }
-.jumpin { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; height: 38px;
-  padding: 0 5px 0 12px; border: 1px solid var(--bd-ui); border-radius: 9px; background: transparent;
+.jumpin { margin-left: auto; display: inline-flex; align-items: center; height: 38px; border: 1px solid var(--bd-ui); border-radius: 9px; background: transparent;
   font-size: 12px; color: var(--dim);
   transition: border-color var(--t) var(--ease), box-shadow var(--t) var(--ease); }
 .jumpin:focus-within { border-color: var(--ring); box-shadow: 0 0 0 1px var(--ring), 0 0 0 4px var(--ring-halo); }
 .jumpin label { cursor: text; }
-.jumpin input { width: 44px; height: 100%; padding: 0 2px; border: 0; background: transparent; text-align: center;
+.jumpin input { height: 100%; padding: 0 2px; border: 0; background: transparent; text-align: center;
   font-size: 13px; font-variant-numeric: tabular-nums; color: var(--txt);
   border-bottom: 1px solid var(--bd2); }
 .jumpin input:focus { outline: none; border-bottom-color: var(--acc); }
@@ -290,7 +287,7 @@ body.spage .wrap { max-width: 1080px; }
 .cmts { border-top: 1px solid var(--bd); padding-top: 26px; }
 .cmts h3 { font-size: 20px; margin-bottom: 12px; }
 .rdcmts .cmt-thread.is-reply { border-left-color: color-mix(in srgb, var(--rd-acc, var(--acc)) 28%, var(--rd-bd, var(--bd))); }
-.rdcmts .cmt-reply-form { background: var(--rd-surf2, var(--surf2)); border-color: var(--rd-bd, var(--bd)); }
+.rdcmts .cmt-reply-form { border-color: var(--rd-bd, var(--bd)); }
 .rdcmts .cmt-reply-label, .rdcmts .cmt-reply-form .cmt-count { color: var(--rd-mut, var(--mut)); }
 .rdcmts .cmt-reply-label b { color: var(--rd-tx, var(--txt)); }
 .rdcmts .cmt-reply-row textarea { background: var(--rd-surf, var(--surf)); border-color: var(--rd-bd, var(--bd)); color: var(--rd-tx, var(--txt)); }
@@ -298,7 +295,6 @@ body.spage .wrap { max-width: 1080px; }
 .storytabs .ink { position: absolute; left: 0; bottom: -1px; width: 100px; height: 2px; background: var(--acc);
   border-radius: 2px; opacity: 0; transform: translateX(0) scaleX(0); transform-origin: 0 50%;
   transition: transform var(--t-mid) var(--ease), opacity var(--t) linear; }
-.pin { animation: paneIn var(--t-mid) var(--ease-out) both; }
 /* Tab Thông tin — bố cục vòng 78 (A): nhãn in hoa cỡ nhỏ NẰM TRÊN giá trị, lưới
    ba cột, không kẻ ngang giữa các mục. Bảng nhãn-trái/giá-trị-phải cũ đẩy hai
    đầu ra hai mép khung 1032px nên mắt phải nhảy gần 900px mỗi dòng. */
@@ -377,8 +373,7 @@ body.reading { background: var(--rd-bg); color: var(--rd-tx); }
 body.reading .hdr, body.reading .ftr { display: none !important; }
 body.reading #story { display: none; }
 body.reading #rd { display: block; }
-.rdbar { position: sticky; top: 0; z-index: 45; background: var(--rd-bg); border-bottom: 1px solid var(--rd-bd);
-  transition: transform .18s var(--ease); }
+.rdbar { position: sticky; top: 0; z-index: 45; background: var(--rd-bg); border-bottom: 1px solid var(--rd-bd); }
 /* Ẩn/hiện thanh đọc. KHÔNG `will-change: transform` thường trực: thanh này nằm
    trên suốt buổi đọc, giữ một layer GPU toàn thời gian chỉ làm máy yếu thiếu bộ
    nhớ dựng hình — mà transition transform thì trình duyệt tự cấp layer trong lúc
@@ -406,10 +401,10 @@ body.rd-hide .rdbar { transform: translateY(-100%); }
 /* fallback 680px theo đúng --rd-w mặc định của §1.41 (xem src/cz.css) — nếu
    lệch nhau thì trang đọc hiện cột 720 mỗi khi token chưa kịp áp. */
 .rdhead { max-width: var(--rd-w, 680px); margin: 0 auto; padding: 40px 24px 0; }
-.rdhead .rdcrumb { font-size: 12px; color: var(--rd-mut); margin-bottom: 14px; display: flex; gap: 7px; flex-wrap: wrap;
+.rdhead .rdcrumb { color: var(--rd-mut); display: flex; flex-wrap: wrap;
   align-items: center; }
-.rdhead h1 { font-size: clamp(24px, 3.2vw, 36px); line-height: 1.16; margin-bottom: 12px; }
-.rdhead .rdmeta { display: flex; gap: 16px; flex-wrap: wrap; color: var(--rd-mut); font-size: 12px; }
+.rdhead h1 { margin-bottom: 12px; }
+.rdhead .rdmeta { display: flex; flex-wrap: wrap; color: var(--rd-mut); font-size: 12px; }
 .rdhead .rdmeta > span { display: inline-flex; align-items: center; gap: 6px; }
 /* A1: nhãn "đang đọc bản lưu" — chương lấy từ /data/book/<slug>.json vì máy chủ
    lỗi/hết hạn mức đọc. Nằm cùng hàng metadata để không xô lệch bố cục chữ. */
@@ -418,20 +413,38 @@ body.rd-hide .rdbar { transform: translateY(-100%); }
 .rdhead .rdmeta > .rd-snap .btn { padding: 2px 10px; font-size: 12px; }
 .rtext.just p { text-align: justify; text-justify: inter-word; }
 /* cuối chương: một lời dẫn gọn, không lặp nút chuyển chương của thanh dưới */
-.rend { max-width: var(--rd-w, 680px); margin: 30px auto 0; padding: 0 20px; }
-.rend .endline { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
-  color: var(--rd-mut); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; }
-.rend .endmark { font-weight: 700; white-space: nowrap; }
-.rend .endsub { font-size: 13px; letter-spacing: 0; text-transform: none; line-height: 1.5; }
+.rend { max-width: var(--rd-w, 680px); margin: 6px auto 0; padding: 0 20px; text-align: center; }
+/* Cuối chương kiểu colophon (phương án B, duyệt trên preview): hàng ngăn cách
+   TRẮNG (hairline — sparkle — hairline) nằm TRÊN wordmark trắng Literata nghiêng
+   400 nét thật (dấu tiếng Việt vẽ nguyên); dòng phụ dịu; CTA pill outline lặng. */
+.rend .endline { display: flex; flex-direction: column; align-items: center;
+  padding-top: 26px; text-align: center; }
+.rend .endmark { font-family: var(--font-head); font-style: italic; font-weight: 400;
+  font-size: 23px; letter-spacing: .01em; color: var(--rd-hero-tx); margin-top: 14px; }
+/* hàng ngăn cách canh giữa — hairline vút về hai đầu, sparkle hồng làm tâm điểm */
+/* hàng ngăn cách HỒNG nằm TRÊN wordmark trắng — hairline vút về hai đầu + sparkle hồng */
+.rend .endrule { display: flex; align-items: center; gap: 12px; }
+.rend .endrule i { width: clamp(56px, 17vw, 96px); height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rd-acc) 85%, transparent) 78%); }
+.rend .endrule i:last-child { transform: scaleX(-1); }
+.rend .endrule svg { width: 12px; height: 12px; fill: var(--rd-acc); opacity: .95; }
+.rend .endsub { max-width: 42ch; margin-top: 13px; font-size: 13px; line-height: 1.7;
+  color: color-mix(in srgb, var(--rd-tx) 10%, var(--rd-mut)); }
 .rend .endsub b { color: var(--rd-tx); font-weight: 650; }
-.rend .btn { margin-top: 12px; }
+/* pill outline lặng — chữ thường, hồng chỉ xuất hiện khi hover; mũi tên trượt nhẹ */
+.rend .endlink { display: inline-flex; align-items: center; gap: 9px; margin-top: 15px;
+  padding: 9px 19px; border: 1px solid rgba(255, 250, 240, .13); border-radius: 999px;
+  background: transparent; color: color-mix(in srgb, var(--rd-tx) 80%, var(--rd-mut));
+  font-size: 12px; font-weight: 600; letter-spacing: .06em;
+  text-decoration: none; transition: border-color var(--t) var(--ease), color var(--t) var(--ease); }
+.rend .endlink svg { width: 14px; height: 14px; transition: transform var(--t) var(--ease); }
+.rend .endlink:hover { border-color: color-mix(in srgb, var(--rd-acc) 60%, transparent); color: var(--rd-acc); }
+.rend .endlink:hover svg { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) { .rend .endlink:hover svg { transform: none; } }
 /* kiểu phân trang: đã có thanh lật trang thì không cần lời dẫn cuối chương nữa */
-.rnav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-bottom: 4px; max-width: min(680px, var(--rd-w, 680px));
-  margin: 0 auto; padding: 16px 20px 8px; border-top: 1px solid var(--rd-bd); }
-.rnav button { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; min-width: 0;
-  min-height: 54px; padding: 4px 8px; margin: 0 -8px; border: 0; background: transparent; color: var(--rd-tx);
-  border-radius: 10px; text-align: left;
-  transition: background var(--t) var(--ease), color var(--t) var(--ease); }
+.rnav { display: grid; grid-template-columns: 1fr 1fr; padding-bottom: 4px; max-width: min(680px, var(--rd-w, 680px));
+  margin: 0 auto; border-top: 1px solid var(--rd-bd); }
+.rnav button { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; color: var(--rd-tx); text-align: left; }
 .rnav button:hover { background: var(--rd-surf2); }
 .rnav .k { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700;
   letter-spacing: .1em; text-transform: uppercase; color: var(--rd-mut); }
@@ -440,7 +453,7 @@ body.rd-hide .rdbar { transform: translateY(-100%); }
   max-width: 100%; overflow-wrap: anywhere; }
 .rnav .nx { align-items: flex-end; text-align: right; margin: 0 -8px 0 0; }
 .rnav .nx .k { justify-content: flex-end; }
-.rnav button:hover .v { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.rnav button:hover .v { text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .rnav button[disabled] { opacity: .42; pointer-events: none; }
 @media (max-width: 560px) {
 .rnav .v { font-size: 15px; }}
@@ -448,9 +461,9 @@ body.rd-hide .rdbar { transform: translateY(-100%); }
 .racts-nums { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 0 4px;
   font-size: 12px; color: var(--rd-mut); font-variant-numeric: tabular-nums; }
 .racts-nums .dot { opacity: .5; }
-.racts-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
+.racts-row { flex-wrap: wrap; justify-content: center; }
 .racts-row button { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 13px;
-  border: 0; border-radius: 10px; background: transparent; color: var(--rd-mut); font-size: 13px; font-weight: 600;
+  border: 0; border-radius: 10px; background: transparent; color: var(--rd-mut); font-weight: 600;
   transition: color var(--t) var(--ease), background var(--t) var(--ease), transform var(--t-fast) var(--ease); }
 .racts-row button:hover { color: var(--rd-tx); background: var(--rd-surf2); }
 .racts-row button:active { transform: scale(.96); }
@@ -526,16 +539,12 @@ body.reading ::selection { background: color-mix(in srgb, var(--rd-acc) 30%, tra
    1,36:1 — ngang bậc 1,33:1 của khung chờ ngoài trang (công thức tương phản
    WCAG). --rd-surf2 nguyên chất chỉ 1,18:1, chìm quá thì trang vẫn trông trắng. */
 body[data-rd] .rskel { background-color: color-mix(in srgb, var(--rd-tx) 6%, var(--rd-surf2)); }
-.skhero { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 40px; padding: 26px 0 10px; }
+.skhero { padding: 26px 0 10px; }
 .skhero .cv { display: block; aspect-ratio: 2/3; border-radius: var(--r); }
-.skhero .ln { display: block; height: 15px; border-radius: var(--r-sm); margin-bottom: 12px; }
-.skhero .ln.big { height: 34px; width: 58%; }
-.skhero .ln.mid { width: 86%; }
-.skhero .ln.sm { width: 42%; }
-.skhero .bx { display: block; height: 44px; width: 220px; border-radius: var(--r); margin-top: 20px; }
-.skchap { display: block; height: 17px; border-radius: var(--r-sm); margin: 12px 0; }
-@media (max-width: 700px) {
-.skhero { grid-template-columns: 130px minmax(0, 1fr); gap: 22px; }}
+.skhero .ln { margin-bottom: 12px; }
+.skhero .bx { margin-top: 20px; }
+.skchap { margin: 12px 0; }
+@media (max-width: 700px) {}
 /* bảng cài đặt đọc: chia nhóm cho dễ tìm */
 .sgrp { padding: 6px 2px 11px; border-bottom: 1px solid var(--rd-bd, var(--bd)); }
 .sgrp:last-of-type { border-bottom: 0; }
@@ -676,7 +685,6 @@ body.reading #toTop { display: none !important; }
 @media (max-width: 620px) {
 .chapgrid { grid-template-columns: 1fr; }
 /* thanh trên trang đọc: giữ một hàng, bỏ bớt nút phụ (vẫn có ở hàng nút cuối chương) */
-  .rdbar .in { padding: 8px 12px; gap: 8px; }
 .rdbar .ttl b { font-size: 13px; }
 .rdbar .tools { gap: 0; }
 .rdbar .tsep { display: none; }
@@ -727,7 +735,6 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
   .ibo { width: 40px; }}
 @media (pointer: coarse) {
   .racts-row button { min-height: 44px; }}
-.synwrap.clamp.open > .synin { max-height: none; overflow: visible; mask-image: none; -webkit-mask-image: none; }
 .space-dialog .space-dialog-lead { margin: 14px 0 0; font-size: 13px; }
 /* Editable star rating + showValue. Solid icons, no decorative loop/bounce. */
 /* nền đọc chỉ còn TỐI nên cặp luật sáng/tối cũ gộp làm một; màu sao vào token */
@@ -914,16 +921,12 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 .lockgate .lg-go { padding: 0 10px; }
 .lockgate .lg-go .lg-ico { display: none; }}
 /* --- bình luận cuối chương đọc: chữ to hơn, ô nhập đúng nền đọc ------------- */
-.rdcmts .cmt-head2 b { font-family: var(--font-head); font-size: 21px; font-weight: 700; letter-spacing: -.02em; }
 .rdcmts .cmt-head2 .cmt-count { font-size: 12px; color: var(--rd-mut, var(--mut)); }
 .rdcmts .cmt-name { background: transparent; color: var(--rd-tx, var(--txt)); border: 0;
   border-bottom: 1px solid var(--rd-bd, var(--bd)); border-radius: 0; font-size: 14px; padding: 9px 0; }
 .rdcmts .cmt-name:focus { border-color: var(--rd-acc, var(--acc)); }
 .rdcmts .cmt-text { font-size: 15px; line-height: 1.72; color: var(--rd-tx, var(--txt)); }
 .rdcmts .cmt-item { border-top-color: var(--rd-bd, var(--bd)); }
-.rdcmts .cmt-sticker-open { border: 0; background: transparent; color: var(--rd-mut, var(--mut));
-  padding: 0 4px; font-weight: 600; }
-.rdcmts .cmt-sticker-open:hover { background: var(--rd-surf2, var(--surf2)); color: var(--rd-tx, var(--txt)); }
 .rdcmts .cmt-actions .btn { border-radius: 10px; }
 /* --- bình luận trong trang đọc (vòng 90): hàng phẳng, avatar viền mảnh, form thu thành một hàng chữ — không hộp lồng hộp, không viên thuốc ----- */
 .rdcmts { max-width: var(--rd-w, 680px); margin: 0 auto; padding: 34px 20px 56px; }
@@ -932,8 +935,7 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
    nên thanh cuộn không nhảy. */
 .rdcmts .cmt-item, .rdcmts .cmt-thread > .cmt-item { content-visibility: auto; contain-intrinsic-size: auto 132px; }
 .rdcmts .cmt-wrap { margin-top: 0; }
-.rdcmts .cmt-head2 { display: flex; align-items: baseline; gap: 9px; margin: 0 0 4px;
-  padding-bottom: 12px; border-bottom: 1px solid var(--rd-bd, var(--bd)); }
+.rdcmts .cmt-head2 { display: flex; align-items: baseline; gap: 9px; margin: 0 0 4px; }
 .rdcmts .cmt-head2 b { font-family: var(--font-head); font-size: 21px; font-weight: 700;
   letter-spacing: -.02em; color: var(--rd-tx, var(--txt)); }
 .rdcmts .cmt-n { padding: 0; border-radius: 0; background: transparent; font-size: 12px;
@@ -1080,12 +1082,6 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 .rdhead h1 { max-width:28ch; margin:0 0 14px; font-size:clamp(25px,3.4vw,38px);
   line-height:1.18; letter-spacing:-.02em; text-wrap:balance; }
 .rdhead .rdmeta { gap:8px 16px; padding-top:12px; border-top:1px solid var(--rd-bd); }
-.rend { margin-top:48px; }
-.rend .endline { justify-content:center; gap:8px 12px; padding:18px 0 0; border-top:1px solid var(--rd-bd);
-  text-align:center; }
-.rend .endmark { color:var(--rd-mut); }
-.rend .endsub { flex:0 1 100%; max-width:44ch; margin:0 auto; }
-.rend .btn { display:table; margin:14px auto 0; }
 .rnav { gap:12px; margin-top:24px; padding:0 20px 12px; border:0; }
 .rnav button { min-height:72px; justify-content:center; gap:6px; padding:12px 14px; margin:0;
   border:1px solid var(--rd-bd); border-radius:12px; background:var(--rd-surf);
@@ -1100,7 +1096,7 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
   .rdhead { padding-top:24px; }
   .rdhead .rdcrumb { margin-bottom:14px; }
   .rdhead h1 { font-size:clamp(24px,6vw,30px); }
-  .rend { margin-top:34px; }
+  .rend { margin-top:0; }
   .rnav { gap:8px; padding-inline:18px; }
   .rnav button { min-height:64px; padding:10px 9px; }
   .rnav .k { font-size:10px; }
@@ -1110,13 +1106,8 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
   .rnav button:hover:not(:disabled), .rnav button:active:not(:disabled) { transform:none; }
 }
 
-/* Reader end + settings polish: make the chapter finish unmistakable, keep the
-   five actions on one clean row, and give controls clear grouped states. */
-.rend .endline { padding-top:20px; }
-.rend .endmark { display:inline-flex; align-items:center; min-height:32px; padding:4px 13px;
-  border:1px solid color-mix(in srgb,var(--rd-acc) 42%,var(--rd-bd)); border-radius:999px;
-  background:color-mix(in srgb,var(--rd-acc) 10%,var(--rd-bg)); color:var(--rd-acc);
-  font-size:12px; letter-spacing:.13em; }
+/* Reader polish: keep the five actions on one clean row, and give settings
+   controls clear grouped states. */
 .racts-row { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; }
 .racts-row button { justify-content:center; min-width:0; padding-inline:5px; font-size:12px; white-space:nowrap; }
 #setSheet .ph { padding:18px 20px; background:color-mix(in srgb,var(--rd-surf) 72%,var(--rd-bg)); }
@@ -1146,21 +1137,11 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 
 /* Visible, unmistakable reader updates: chapter-end marker, stable action tiles,
    and a live typography preview at the top of settings. */
-.rend .endline { margin-top:12px; padding-top:24px; }
-.rend .endmark { min-height:40px; padding:7px 17px; border-radius:10px;
-  background:color-mix(in srgb,var(--rd-acc) 16%,var(--rd-bg));
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rd-acc) 18%,transparent);
-  color:var(--rd-acc); font-size:14px; font-weight:800; letter-spacing:.12em; }
 #rd #rdActs .racts-row { display:grid !important; grid-template-columns:repeat(5,minmax(0,1fr)) !important;
   width:100%; gap:6px; }
-#rd #rdActs .racts-row button { display:flex; flex-direction:column; align-items:center; justify-content:center;
-  min-width:0; min-height:66px; gap:6px; padding:8px 3px; border:1px solid var(--rd-bd);
-  border-radius:11px; background:var(--rd-surf); font-size:12px; line-height:1.25; white-space:normal; }
-#rd #rdActs .racts-row button:hover { border-color:color-mix(in srgb,var(--rd-acc) 42%,var(--rd-bd));
-  background:var(--rd-surf2); }
-#rd #rdActs .racts-row button.on { border-color:color-mix(in srgb,var(--rd-acc) 55%,var(--rd-bd));
-  background:color-mix(in srgb,var(--rd-acc) 9%,var(--rd-surf)); }
-#rd #rdActs .racts-row .i { width:19px; height:19px; }
+#rd #rdActs .racts-row button { display:flex; align-items:center; justify-content:center;
+  min-width:0; line-height:1.25; }
+#rd #rdActs .racts-row button.on { border-color:color-mix(in srgb,var(--rd-acc) 55%,var(--rd-bd)); }
 .rdset-preview { display:flex; align-items:center; gap:13px; margin:4px 8px 14px; padding:14px;
   border:1px solid var(--rd-bd); border-radius:12px; background:var(--rd-surf); }
 .rdset-preview-mark { display:grid; width:52px; height:52px; flex:none; place-items:center;
@@ -1174,20 +1155,13 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 .rdset-preview-copy p { margin:6px 0 0; color:var(--rd-tx); font-size:16px; line-height:1.45; }
 @media (max-width:560px) {
   #rd #rdActs .racts-row { gap:5px; }
-  #rd #rdActs .racts-row button { min-height:62px; font-size:10px; }
   .rdset-preview { margin-inline:4px; padding:11px; gap:10px; }
   .rdset-preview-mark { width:44px; height:44px; font-size:21px; }
   .rdset-preview-copy span { font-size:10px; }
   .rdset-preview-copy p { font-size:14px; }
 }
 
-/* Final visual pass: keep the end marker editorial, not button-like; make actions
-   a single quiet toolbar instead of five heavy cards. */
-.rend .endline { position:relative; }
-.rend .endline::before, .rend .endline::after { content:""; display:block; width:clamp(28px,8vw,72px);
-  height:1px; background:color-mix(in srgb,var(--rd-acc) 46%,var(--rd-bd)); }
-.rend .endmark { min-height:0; padding:0; border:0; border-radius:0; background:transparent;
-  box-shadow:none; color:var(--rd-acc); font-size:13px; font-weight:750; letter-spacing:.12em; }
+/* Final visual pass: make actions a single quiet toolbar instead of five heavy cards. */
 #rd #rdActs .racts-row button { min-height:54px; flex-direction:row; gap:7px; padding:6px 4px;
   border:0; border-radius:8px; background:transparent; font-size:12px; white-space:nowrap; }
 #rd #rdActs .racts-row button:hover { background:var(--rd-surf2); border-color:transparent; }
@@ -1197,16 +1171,10 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
   border-color:color-mix(in srgb,var(--rd-acc) 62%,var(--rd-bd)); color:var(--rd-acc); }
 #setBody .sgrp h5 { color:var(--rd-acc); }
 @media (max-width:560px) {
-  .rend .endline::before, .rend .endline::after { width:24px; }
   #rd #rdActs .racts-row button { flex-direction:column; min-height:58px; gap:4px;
     padding:8px 2px; font-size:10px; white-space:normal; }
   #rd #rdActs .racts-row .i { width:18px; height:18px; }
 }
-
-/* Chapter ending sits close to the final paragraph and stays centered. */
-#rd .rend { margin-top:24px; }
-#rd .rend .endline { justify-content:center; margin-top:0; padding-top:12px; text-align:center; }
-@media (max-width:560px) { #rd .rend { margin-top:18px; } }
 
 /* ==================== KHOÁ CHƯƠNG HỘI VIÊN (đợt F8, 24/12/2026) ============
    Theo đúng CSS chủ trang đưa: hàng chương khoá chỉ dịu màu chữ + ổ khoá hồng
@@ -1257,3 +1225,53 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 .toc-vip-divider .cz-toc-join { flex: none; margin: 0; padding: 3px 10px; border: 1px solid rgba(224, 133, 155, 0.28); border-radius: 999px; background: transparent; color: var(--vip-acc); font-size: 10.5px; font-weight: 650; white-space: nowrap; cursor: pointer; transition: background 140ms ease, border-color 140ms ease; }
 .toc-vip-divider .cz-toc-join:hover { background: rgba(224, 133, 155, 0.08); border-color: rgba(224, 133, 155, 0.45); }
 @media (max-width: 520px) { .toc-vip-divider { flex-wrap: wrap; font-size: 11px; } }
+
+/* ==================== HỘP THOẠI CHAT TRONG CHƯƠNG (.sc-chat) =================
+   Component <div class="sc-chat"> — đoạn nhắn tin mô phỏng xen giữa văn xuôi.
+   MỘT kiểu editorial duy nhất · dark-only (body[data-rd]) · màu pha rgba nên hoà
+   vào mọi sắc độ đọc. VÒNG 17: tệp này cấm hex — chữ rgb(), phần còn lại rgba().
+   .chat-container/.msg cũ KHÔNG đụng. */
+.sc-chat {
+  box-sizing: border-box; max-width: 440px; margin: 1.75em auto;
+  border: 1px solid rgba(255, 255, 255, 0.095); border-radius: 18px;
+  background: rgba(255, 255, 255, 0.045); font: .88em/1.48 var(--font);
+  text-align: left; color: rgb(239, 234, 232); overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22), 0 10px 28px -12px rgba(0, 0, 0, 0.45); }
+.sc-chat, .sc-chat * {
+  box-sizing: border-box; text-indent: 0 !important; text-align: left; }
+.rtext.just .sc-chat, .rtext.just .sc-chat * { text-align: left; }
+/* thanh tiêu đề mảnh — chỉ render khi soạn có Tên đầu khung */
+.sc-chat__head { display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.095); background: rgba(255, 255, 255, 0.03); }
+.sc-chat__back { font-size: 1.25em; line-height: 1; color: rgba(239, 234, 232, 0.5); margin-top: -2px; user-select: none; }
+.sc-chat__title { font-size: .92em; font-weight: 600; line-height: 1.25;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-chat__body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.sc-group { display: flex; flex-direction: column; }
+.sc-group--in { align-items: flex-start; }
+.sc-group--out { align-items: flex-end; }
+/* tên nhân vật NGOÀI bong bóng, đầu cụm; ẩn/hiện theo soạn */
+.sc-sender { font-size: .76em; font-weight: 600; color: rgba(239, 234, 232, 0.78);
+  line-height: 1.2; letter-spacing: .01em; margin: 0 0 4px 10px; }
+.sc-group--out .sc-sender { color: rgba(242, 168, 189, 0.88); margin: 0 10px 4px 0; }
+.sc-bubbles { display: flex; flex-direction: column; gap: 3px; max-width: 84%; }
+.sc-group--in .sc-bubbles { align-items: flex-start; }
+.sc-group--out .sc-bubbles { align-items: flex-end; }
+.sc-bubble { padding: 8px 12px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.sc-group--in .sc-bubble { background: rgba(255, 255, 255, 0.11);
+  border-radius: 5px 15px 15px 5px; }
+.sc-group--out .sc-bubble { background: rgba(242, 168, 189, 0.18);
+  border: 1px solid rgba(242, 168, 189, 0.30); color: rgb(253, 235, 240);
+  border-radius: 15px 5px 5px 15px; }
+/* bo góc động: đầu/cuối khung của cụm vuốt 15px cùng phía */
+.sc-group--in .sc-bubble:first-child { border-top-left-radius: 15px; }
+.sc-group--in .sc-bubble:last-child { border-bottom-left-radius: 15px; }
+.sc-group--in .sc-bubble:only-child { border-radius: 15px 15px 15px 5px; }
+.sc-group--out .sc-bubble:first-child { border-top-right-radius: 15px; }
+.sc-group--out .sc-bubble:last-child { border-bottom-right-radius: 15px; }
+.sc-group--out .sc-bubble:only-child { border-radius: 15px 15px 5px 15px; }
+@media (max-width: 480px) {
+  .sc-chat { border-radius: 15px; }
+  .sc-chat__body { padding: 14px 12px; gap: 12px; }
+  .sc-bubbles { max-width: 88%; }
+}
