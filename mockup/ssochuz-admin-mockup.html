@@ -520,8 +520,8 @@ td .strong{font-weight:600}
 .sc-group{display:flex;flex-direction:column}
 .sc-group--in{align-items:flex-start}
 .sc-group--out{align-items:flex-end}
-.sc-sender{font-size:.73em;font-weight:600;color:rgba(239,234,232,.62);line-height:1.25;letter-spacing:.025em;margin:0 0 6px 14px}
-.sc-group--out .sc-sender{color:rgba(242,168,189,.85);margin:0 14px 6px 0}
+.sc-sender{font-size:.73em;font-weight:600;color:rgba(239,234,232,.62);line-height:1.25;letter-spacing:.025em;margin:0 0 8px 14px}
+.sc-group--out .sc-sender{color:rgba(242,168,189,.85);margin:0 14px 8px 0}
 .sc-bubbles{display:flex;flex-direction:column;gap:4px;max-width:82%}
 .sc-group--in .sc-bubbles{align-items:flex-start}
 .sc-group--out .sc-bubbles{align-items:flex-end}
@@ -536,7 +536,10 @@ td .strong{font-weight:600}
 .sc-group--out .sc-bubble:only-child{border-radius:16px 16px 6px 16px}
 @media (max-width:480px){.sc-chat{border-radius:16px}.sc-chat__body{padding:14px 12px;gap:13px}.sc-bubbles{max-width:88%}}
 #editor div.sc-chat{margin:1.4em auto!important;cursor:pointer}
-#editor .sc-chat *{margin-top:0!important;margin-bottom:0!important}
+/* Vùng đệm 0 CHỈ cho nội dung dán (p trong bubble/nhóm) — KHÔNG chạm khoảng cách
+   của component (trước đây #editor .sc-chat *{margin:0!important} ép tên nhân vật
+   dính sát bong bóng — chủ trang báo 30/12/2026). */
+#editor .sc-chat p,#editor .sc-chat .sc-bubble *{margin-top:0!important;margin-bottom:0!important}
 #editor .sc-chat:hover{border-color:rgba(242,168,189,.45)}
 #editor .sc-chat:focus-visible,#editor .chat-container:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 #editor .chat-container{cursor:pointer}

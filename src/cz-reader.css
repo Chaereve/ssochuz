@@ -1256,8 +1256,8 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 .sc-group--out { align-items: flex-end; }
 /* tên nhân vật NGOÀI bong bóng — tách rõ 6px khỏi bubble, thụt khớp mép chữ trong bubble */
 .sc-sender { font-size: .73em; font-weight: 600; color: rgba(239, 234, 232, 0.62);
-  line-height: 1.25; letter-spacing: .025em; margin: 0 0 6px 14px; }
-.sc-group--out .sc-sender { color: rgba(242, 168, 189, 0.85); margin: 0 14px 6px 0; }
+  line-height: 1.25; letter-spacing: .025em; margin: 0 0 8px 14px; }
+.sc-group--out .sc-sender { color: rgba(242, 168, 189, 0.85); margin: 0 14px 8px 0; }
 .sc-bubbles { display: flex; flex-direction: column; gap: 4px; max-width: 82%; }
 .sc-group--in .sc-bubbles { align-items: flex-start; }
 .sc-group--out .sc-bubbles { align-items: flex-end; }
