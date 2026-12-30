@@ -38,6 +38,12 @@ const registry = JSON.parse(R('data/registry.json'));
   const n = registry.lib.length;
   registry.lib[n - 1].genre = ['Ngôn tình', 'Học đường'];
   registry.lib[n - 2].genre = 'ngôn tình';
+  /* vòng 21: trồng thêm nhóm lệch “học đường” (thường hết, canonical vẫn là
+     “Học đường”) và một nhóm “Trinh Thám” (canonical “Trinh Thám”) — mỗi nhóm
+     để gộp hàng loạt và gộp lẻ trong 3d+ chạy thật. */
+  registry.lib[n - 3].genre = ['học đường'];
+  registry.lib[n - 4].genre = ['Trinh Thám'];
+  registry.lib[n - 5].genre = ['trinh thám'];
 })();
 const bookSeed = JSON.parse(R('data/book/bake-love-feelings.json'));
 const KV = {
@@ -527,6 +533,122 @@ function confirmStrong(phrase) {
   ok(puts3.some(c => c.p === '/api/book/bo-qa-vong-10/chapter'), 'Lưu chương KHÔNG chọn lại ghi vào bộ MỚI');
   ok(!puts3.some(c => c.p === '/api/book/hometown-romance-special/chapter'), 'KHÔNG ghi nhầm bộ hometown (lib[0])');
 
+  /* ---- 3d · NÂNG CẤP 29/12/2026 · tab Thể loại v2 (chip, lọc, gộp chữ lệch) ----
+     Khoá: chip render từ danh mục; thêm/xoá chip cập nhật #gf-new; ô tìm bảng
+     lọc theo khoá không dấu; nhóm “Dọn chữ viết lệch” gộp thật (PUT registry,
+     ghi lại mọi bộ + danh mục); “Đổi tên” mở modal trong web (không prompt()). */
+  nav('the-loai');
+  {
+    const doc = w.document;
+    const chipTexts = [...doc.querySelectorAll('#gfChips .gchip')].map(c => c.textContent.trim());
+    ok(chipTexts.some(x => /Trinh thám QA/.test(x)) && chipTexts.some(x => /Đam mỹ QA/.test(x)),
+      'chip của tab Thể loại render từ danh mục đã lưu (thấy ' + JSON.stringify(chipTexts) + ')');
+    const rmBtn = doc.querySelector('[data-act="genre-chip-remove"][data-id="Đam mỹ QA"]');
+    ok(!!rmBtn, 'chip “Đam mỹ QA” có nút bỏ riêng');
+    if (rmBtn) rmBtn.click();
+    await tick(4);
+    ok(!/Đam mỹ QA/.test(S().models['gf-new'] || ''), 'xoá chip ⇒ ô thô #gf-new bỏ đúng “Đam mỹ QA” (thấy “' + (S().models['gf-new'] || '') + '”)');
+    ok(!!doc.getElementById('gf-add'), 'ô “Thêm thể loại…” có mặt');
+    const filter = doc.getElementById('gf-filter');
+    if (filter) {
+      filter.value = 'hoc';
+      filter.dispatchEvent(new w.Event('input', { bubbles: true }));
+      await tick(3);
+      const rows = [...doc.querySelectorAll('#gfRows tr')].map(tr => tr.textContent.replace(/\s+/g, ' ').trim());
+      ok(rows.length === 1 && /Học đường/.test(rows[0]), 'lọc “hoc” (không dấu) ⇒ chỉ còn hàng Học đường (thấy ' + JSON.stringify(rows) + ')');
+      const resetBtn = doc.getElementById('gfReset');
+      ok(!!resetBtn && !resetBtn.hidden, 'nút “Xoá lọc” hiện khi có lọc');
+      if (resetBtn) resetBtn.click();
+      await tick(3);
+      ok(doc.querySelectorAll('#gfRows tr').length >= 2, 'xoá lọc ⇒ bảng đủ hàng lại');
+    }
+    /* ---- 3d+ · vòng 21 · TAB THỂ LOẠI v3: tab bar, gộp HÀNG LOẠT 1 lượt PUT ----
+       Tick sẵn 2/3 nhóm (ngôn tình · học đường) rồi bấm “Gộp 2 nhóm” — kỳ vọng:
+       MỘT lượt PUT registry duy nhất, cách viết lệch biến mất khỏi KV giả, nhóm
+       “Trinh Thám” còn nguyên cho khối gộp lẻ bên dưới. */
+    const tabs = [...doc.querySelectorAll('.hp-tabs [role="tab"]')];
+    ok(tabs.length === 3 && tabs.some(t => /Danh mục/.test(t.textContent)) && tabs.some(t => /Dọn chữ lệch/.test(t.textContent)) && tabs.some(t => /Đang dùng/.test(t.textContent)),
+      'tab Thể loại v3 có đúng 3 tab (thấy ' + tabs.map(t => t.textContent.trim()).join(' | ') + ')');
+    const tabVar = tabs.find(t => /Dọn chữ lệch/.test(t.textContent));
+    if (tabVar) { tabVar.click(); await tick(3); }
+    ok(doc.getElementById('genrePanel-var').hidden === false && doc.getElementById('genrePanel-cat').hidden === true && doc.getElementById('genrePanel-used').hidden === true,
+      'bấm tab “Dọn chữ lệch” ⇒ chỉ panel lệch hiện');
+    const allBox = doc.getElementById('gvarAll');
+    ok(!!allBox && doc.querySelectorAll('.gvar-sel-box').length === 3,
+      'tab Dọn chữ lệch có 3 nhóm lệch + ô “Chọn tất cả”');
+    if (allBox) { allBox.click(); await tick(2); }
+    ok([...doc.querySelectorAll('.gvar-sel-box')].every(b => b.checked),
+      'bấm Chọn tất cả ⇒ tick hết các nhóm');
+    if (allBox) { allBox.click(); await tick(2); }
+    ok([...doc.querySelectorAll('.gvar-sel-box')].every(b => !b.checked),
+      'bấm Chọn tất cả lần nữa ⇒ bỏ tick hết');
+    const tickBox = key => { const b = doc.querySelector('.gvar-sel-box[data-key="' + key + '"]'); if (b && !b.checked) b.click(); return !!b; };
+    ok(tickBox('ngon tinh') && tickBox('hoc duong'), 'tick hai nhóm ngôn tình + học đường');
+    await tick(2);
+    const bulkBtn = doc.getElementById('gvarBulkBtn');
+    ok(!!bulkBtn && !bulkBtn.disabled && /2/.test(bulkBtn.textContent),
+      'nút gộp mở khoá với số 2 (thấy “' + (bulkBtn && bulkBtn.textContent.trim()) + '”)');
+    const putsBeforeBulk = calls.filter(c => c.p === '/api/registry' && c.method === 'PUT').length;
+    if (bulkBtn) bulkBtn.click(); await tick(3);
+    const bulkModal = doc.querySelector('.modal');
+    ok(!!bulkModal && /hàng loạt/.test(bulkModal.textContent),
+      'bấm Gộp hàng loạt ⇒ modal xác nhận hiện ra (chưa đụng KV)');
+    const bulkConfirm = bulkModal && bulkModal.querySelector('[data-act="confirm-ok"]');
+    if (bulkConfirm) bulkConfirm.click(); await tick(14);
+    const putsAfterBulk = calls.filter(c => c.p === '/api/registry' && c.method === 'PUT').length;
+    ok(putsAfterBulk - putsBeforeBulk === 1,
+      'gộp hàng loạt = ĐÚNG 1 lượt PUT registry (thấy ' + (putsAfterBulk - putsBeforeBulk) + ')');
+    const bulkPut = calls.filter(c => c.p === '/api/registry' && c.method === 'PUT').pop();
+    const bulkFlat = bulkPut ? JSON.stringify(bulkPut.body) : '';
+    ok(!!bulkPut && !/"ngôn tình"/.test(bulkFlat) && !/"học đường"/.test(bulkFlat),
+      'sau gộp hàng loạt: PUT registry không còn cách viết lệch nào');
+    ok(!!bulkPut && /"Ngôn tình"/.test(bulkFlat) && /"Học đường"/.test(bulkFlat),
+      'sau gộp hàng loạt: settings.genres giữ đủ cả hai tên đại diện (bug vòng 21: lãng quên lượt chuẩn hoá đầu)');
+    const spellWrong = (KV.registry.lib || []).filter(b => Array.isArray(b.genre)
+      && b.genre.some(g => ['ngôn tình', 'học đường'].indexOf(g) >= 0));
+    ok(spellWrong.length === 0, 'sau gộp hàng loạt: không bộ nào còn cách viết lệch trong KV giả');
+    ok(doc.querySelectorAll('.gvar-group').length === 1,
+      'sau gộp hàng loạt còn đúng 1 nhóm (trinh thám) — thấy ' + doc.querySelectorAll('.gvar-group').length);
+    const tabCat = doc.querySelector('.hp-tab[data-tab="cat"]');
+    if (tabCat) { tabCat.click(); await tick(3); }
+    ok(doc.getElementById('genrePanel-cat').hidden === false && doc.getElementById('genrePanel-var').hidden === true,
+      'bấm tab “Danh mục” ⇒ panel danh mục hiện lại');
+
+    /* ---- gộp LẺ từng nhóm vẫn chạy (giữ lưới an toàn cho trường hợp 1 nhóm) ---- */
+    const grp = [...doc.querySelectorAll('.gvar-group')].find(g => /trinh/i.test(g.textContent));
+    ok(!!grp, 'card “Dọn chữ viết lệch” vẫn dựng nhóm thật (thấy ' + doc.querySelectorAll('.gvar-group').length + ' nhóm)');
+    const mergeBtn = grp && grp.querySelector('[data-act="genre-merge"]');
+    if (mergeBtn) {
+      mergeBtn.click(); await tick(3);
+      const modal = doc.querySelector('.modal');
+      ok(!!modal && /Gộp/.test(modal.textContent), 'bấm Gộp ⇒ modal xác nhận hiện ra (chưa đụng KV)');
+      const confirmBtn = modal && modal.querySelector('[data-act="confirm-ok"]');
+      if (confirmBtn) confirmBtn.click(); await tick(12);
+      const put = calls.filter(c => c.p === '/api/registry' && c.method === 'PUT').pop();
+      const flat = put ? JSON.stringify(put.body) : '';
+      ok(!!put && !/"trinh thám"/.test(flat), 'sau gộp lẻ: PUT registry không còn cách viết lệch “trinh thám”');
+      const wrongCase = (KV.registry.lib || []).filter(b => Array.isArray(b.genre) && b.genre.indexOf('trinh thám') >= 0);
+      ok(wrongCase.length === 0, 'sau gộp lẻ: không bộ nào còn cách viết lệch “trinh thám” trong KV giả');
+    }
+    nav('the-loai'); await tick(2);
+    const renBtn = doc.querySelector('[data-act="genre-rename"][data-id="Học đường"]');
+    ok(!!renBtn, 'hàng Học đường có nút Đổi tên');
+    if (renBtn) {
+      renBtn.click(); await tick(3);
+      const input = doc.getElementById('genreRenameInput');
+      ok(!!input, 'bấm Đổi tên ⇒ modal trong web với ô nhập (không còn prompt trình duyệt)');
+      if (input) {
+        input.value = 'Hà Gian QA';
+        input.dispatchEvent(new w.Event('input', { bubbles: true }));
+        const okBtn = doc.querySelector('.modal [data-act="confirm-ok"]');
+        if (okBtn) okBtn.click(); await tick(12);
+        const put = calls.filter(c => c.p === '/api/registry' && c.method === 'PUT').pop();
+        const flat = put ? JSON.stringify(put.body) : '';
+        ok(!!put && flat.indexOf('Hà Gian QA') >= 0, 'đổi tên ⇒ PUT registry mang “Hà Gian QA”');
+      }
+    }
+  }
+
   /* ---- 4 · Sửa bộ / đổi slug ---- */
   nav('sua-bo');
   w.selectBook('bo-qa-vong-10'); w.render();
@@ -640,16 +762,20 @@ function confirmStrong(phrase) {
     ok(/\.nav-item\.on\{[^}]*background:transparent/.test(css)
       && /\.nav-item\.on\{[^}]*color:var\(--acc\)/.test(css),
       'admin.html: hàng đang chọn phải là chữ --acc trên nền trong suốt (phương án C)');
-    ok(/\.nav-item\.on\{[^}]*inset 2px 0 0 var\(--acc\)/.test(css),
-      'admin.html: hàng đang chọn phải có vạch son 2px (box-shadow inset)');
+    /* 29/12/2026 (vòng 19) — owner chốt: sidebar admin = bản sao ngôn ngữ
+       “mnav” trang chủ. Vạch 2px inset (đúng chuần mnav) quay lại, và lý do
+       “dấu ngoặc” 09/12 hoá ra KHÔNG phải do inset mà do border-radius:8px
+       cắt đầu vạch ⇒ .nav-item nay border-radius:0 và rule .on::before bị xoá
+       hẳn. Hợp đồng khoá: chữ son + vạch inset 2px + radius 0 + hover không
+       nền, đúng src/cz.css .mnav a(.on). */
+    ok(/\.nav-item\.on\{[^}]*box-shadow:inset 2px 0 0 var\(--acc\)/.test(css),
+      'admin.html: hàng đang chọn phải có vạch son 2px inset — y hệt mnav trang chủ');
+    ok(/\.nav-item\{[^}]*border-radius:0;/.test(css),
+      'admin.html: hàng nav border-radius:0 (vạch inset thẳng tuyệt đối, không thể cong như “dấu ngoặc”)');
+    ok(!/\.nav-item\.on::before\{/.test(css),
+      'admin.html: luật .nav-item.on::before (pill) đã xoá — vạch chỉ vẽ bằng box-shadow inset như mnav');
     ok(/\.nav-item\.on \.i\{[^}]*color:var\(--acc\)/.test(css),
       'admin.html: icon của hàng đang chọn phải là --acc');
-    /* Đã đảo chiều 09/12/2026: phương án C DÙNG lại vạch 2px (nhưng vẽ bằng
-       box-shadow inset nên nằm TRONG hàng). Lỗi cũ là vạch vẽ bằng ::before nằm
-       ngoài đường bo ⇒ bị khung cuộn cắt. Nay khoá đúng điều đó: có vạch, và
-       không có ::before vẽ vạch. */
-    ok(!/\.nav-item\.on::before/.test(css),
-      'admin.html: vạch 2px phải vẽ bằng box-shadow (không dùng ::before — nằm ngoài đường bo, bị khung cuộn cắt)');
     ok(/--acc-line:#/.test(css), 'admin.html: phải khai token --acc-line (viền hàng đang chọn)');
     /* vòng 3: nhãn nhóm dùng gạch ngắn ::after, KHÔNG vạch kẻ (vạch ở mọi nhóm
        biến panel thành bảng biểu — đúng phản hồi “quá xấu” của chủ trang). */

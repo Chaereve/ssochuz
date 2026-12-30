@@ -170,13 +170,18 @@ ul,ol{margin:0;padding:0;list-style:none}
 .brand .logo i{font:600 10px/1 var(--mono);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-left:2px}
 .brand .collapse-btn{margin-left:auto;flex:none}
 .side-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 12px 12px;scrollbar-width:thin;scrollbar-color:var(--bd2) transparent}
+.side-scroll::-webkit-scrollbar{width:8px;height:8px}
+.side-scroll::-webkit-scrollbar-track{background:transparent}
+.side-scroll::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:99px}
+.side-scroll::-webkit-scrollbar-thumb:hover{background:var(--bd-hover)}
+.side-scroll::-webkit-scrollbar-button{display:none;width:0;height:0}
 .nav-group{display:flex;flex-direction:column;gap:2px;flex:0 0 auto}
 .nav-group+.nav-group{margin-top:0}
 .nav-group>.lb{display:flex;align-items:center;gap:10px;margin:26px 8px 8px;padding:0;font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .nav-group>.lb::after{content:"";flex:1 1 auto;height:1px;background:var(--bd)}
 .nav-group:first-child>.lb{margin-top:10px}
-.nav-item{display:flex;align-items:center;gap:12px;width:100%;min-width:0;min-height:44px;padding:0 8px;border-radius:var(--r8);color:var(--mut);font:500 15px/1 var(--font);text-align:left;position:relative;white-space:nowrap;transition:background-color .12s ease,color .12s ease}
-.nav-item:hover{background:var(--hover);color:var(--txt)}
+.nav-item{display:flex;align-items:center;gap:12px;width:100%;min-width:0;min-height:44px;padding:0 8px;border-radius:0;color:var(--mut);font:500 15px/1 var(--font);text-align:left;position:relative;white-space:nowrap;transition:color .15s ease}
+.nav-item:hover{background:transparent;color:var(--txt)}
 .nav-item .ic{width:17px;height:17px}
 .nav-item.on{background:transparent;color:var(--acc);font-weight:700;box-shadow:inset 2px 0 0 var(--acc)}
 .nav-item.on:hover{background:transparent;color:var(--acc)}
@@ -199,12 +204,12 @@ ul,ol{margin:0;padding:0;list-style:none}
 .side-foot .note .dot{width:7px;height:7px;flex:none;margin-top:4px;border-radius:99px;background:var(--warn)}
 .side-foot button,.side-foot a{font:500 12px/1.4 var(--mono);color:var(--mut);text-align:left;text-decoration:underline;text-underline-offset:3px}
 .side-foot button:hover,.side-foot a:hover{color:var(--acc)}
-.scrim{position:fixed;inset:0;z-index:42;background:var(--scrim);display:none}
-.app.drawer .scrim{display:block}
+.scrim{position:fixed;inset:0;z-index:42;background:var(--scrim);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .24s ease,visibility .24s ease}
 
 /* ---------- Topbar: 1 hàng duy nhất ---------- */
 .topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;height:var(--top);flex:none;padding:0 var(--s3);background:var(--top-bg);border-bottom:1px solid var(--bd)}
 .burger{display:none;width:32px;height:32px;flex:none;align-items:center;justify-content:center;border-radius:var(--r8);color:var(--mut)}
+body.drawer-open{overflow:hidden}
 .burger:hover{background:var(--surf2);color:var(--txt)}
 .crumb{display:flex;align-items:center;gap:7px;font-size:13px;min-width:0}
 .crumb .g{color:var(--dim);white-space:nowrap}
@@ -217,6 +222,8 @@ ul,ol{margin:0;padding:0;list-style:none}
 .tool{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:32px;padding:0 10px;border:1px solid transparent;border-radius:var(--r8);color:var(--mut);font:500 12px/1 var(--font);white-space:nowrap;transition:background-color .12s ease,color .12s ease}
 .tool:hover{background:var(--surf2);color:var(--txt)}
 .tool.icon{width:32px;padding:0;position:relative}
+.tool.drawer-close{display:none;width:32px;height:32px;flex:none;align-items:center;justify-content:center;border-radius:var(--r8);color:var(--mut)}
+.tool.drawer-close:hover{background:var(--surf2);color:var(--txt)}
 .tool .ic{width:17px;height:17px}
 .tool .ndot{position:absolute;top:3px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--bad);color:var(--ink);font:700 10px/16px var(--mono);text-align:center}
 .chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border:1px solid var(--bd2);border-radius:99px;background:var(--surf);font:600 11px/1 var(--mono);white-space:nowrap}
@@ -520,13 +527,30 @@ td .strong{font-weight:600}
 .hp-pill b{color:var(--txt);font-weight:600}
 .hp-dirty{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border:1px solid var(--acc-line);border-radius:5px;background:var(--acc-soft);color:var(--acc);font:600 11px/1 var(--mono);white-space:nowrap}
 .hp-dirty::before{content:"";width:7px;height:7px;border-radius:99px;background:var(--acc);flex:none}
-.hp-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);gap:var(--s2);align-items:start;min-width:0}
-.hp-main{display:grid;gap:var(--s2);min-width:0}
+/* Vòng 20 · tab thay cột; xem trước thành overlay toàn màn hình (owner chốt) */
+.hp-tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--bd)}
+.hp-tabs::-webkit-scrollbar{display:none}
+.hp-tab{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;flex:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent;color:var(--mut);font:600 13px/1 var(--font);cursor:pointer;transition:color .15s ease,border-color .15s ease}
+.hp-tab:hover{color:var(--txt)}
+.hp-tab[aria-selected="true"]{color:var(--acc);border-bottom-color:var(--acc)}
+.hp-tab-n{font:600 11px/1 var(--mono);color:var(--dim)}
+.hp-tab[aria-selected="true"] .hp-tab-n{color:var(--acc)}
+.hp-panel{display:none;min-width:0}
+.hp-panel.on{display:block}
+body.hp-preview-open{overflow:hidden}
+.hp-preview{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;background:var(--bg)}
+.hp-preview[hidden]{display:none!important}
+.hp-preview-hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 22px;background:var(--surf);border-bottom:1px solid var(--bd)}
+.hp-preview-hd h2{display:flex;align-items:center;gap:9px;font:600 17px/1.3 var(--head);color:var(--txt)}
+.hp-preview-hd h2 .ic{color:var(--acc)}
+.hp-preview-body{flex:1 1 auto;overflow:auto;padding:22px;display:flex;justify-content:center;align-content:flex-start}
+.hp-preview-body #hpPvBody{width:100%;max-width:1080px;display:flex;justify-content:center}
+.hp-preview-body .hp-pv{width:100%}
+.hp-preview-body .hp-pv.mob{max-width:290px}
+.hp-preview-ft{display:flex;align-items:center;gap:10px;padding:10px 22px;background:var(--surf);border-top:1px solid var(--bd)}
 .hp-block>.card-hd h3{display:flex;align-items:center;gap:8px}
 .hp-block>.card-hd h3 .ic{width:16px;height:16px;color:var(--dim)}
 .hp-block>.card-hd .right b{color:var(--txt);font-weight:600}
-.hp-hint{margin:0 0 12px;font-size:12px;line-height:1.55;color:var(--dim);max-width:78ch}
-.hp-hint-tight{margin:10px 0 0}
 .hp-list{display:grid;gap:8px}
 .hp-row{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:12px;min-width:0;padding:9px 11px;border:1px solid var(--bd);border-radius:var(--r8);background:var(--surf2)}
 .hp-row:hover{border-color:var(--bd2)}
@@ -577,7 +601,6 @@ td .strong{font-weight:600}
 .hp-dcount.none{opacity:.55}
 .hp-dcount.multi{border-color:var(--warn-bd);background:var(--warn-bg);color:var(--warn)}
 .hp-dcount.multi b{color:var(--warn)}
-.hp-share{margin:8px 0 0;font-size:11px;line-height:1.5;color:var(--warn);display:flex;gap:6px;align-items:flex-start}
 .hp-form{display:grid;gap:12px;margin-top:6px;max-width:560px}
 .hp-ann-pv{padding:8px 11px;border:1px solid var(--bd);border-radius:var(--r6);background:var(--surf2);font-size:12px}
 .hp-ann-on{display:flex;align-items:center;gap:7px;color:var(--ok)}
@@ -588,21 +611,17 @@ td .strong{font-weight:600}
 .hp-trend-b{flex:1 1 0;min-width:4px;border-radius:3px 3px 0 0;background:var(--acc-soft);border:1px solid var(--acc);border-bottom:0}
 .hp-trend-b:hover{background:var(--acc)}
 .hp-trend-x{display:flex;justify-content:space-between;margin-top:6px;font:500 10px/1 var(--mono);color:var(--dim)}
-.hp-side{display:grid;gap:10px;min-width:0;position:sticky;top:calc(var(--top) + 12px);max-height:calc(100vh - var(--top) - 24px);overflow:auto;scrollbar-width:thin}
-.hp-pv-card{display:flex;flex-direction:column;min-width:0}
-.hp-pv-card .card-hd{padding:9px 12px}
-.hp-pv-card .card-hd h3{font-size:13px}
+
 .hp-seg{display:inline-flex;gap:2px;margin-left:auto;padding:2px;border:1px solid var(--bd);border-radius:var(--r8);background:var(--surf2)}
 .hp-seg .btn.icon{width:28px;min-height:28px;border:0;background:transparent;color:var(--mut)}
 .hp-seg .btn.icon.pri{background:var(--acc);color:var(--ink)}
-.hp-pv-bd{padding:0}
-.hp-pv{background:var(--bg-side);border-radius:0 0 var(--r12) var(--r12);overflow:hidden;transition:max-width .15s ease}
+.hp-pv{background:var(--bg-side);border:1px solid var(--bd);border-radius:var(--r12);overflow:hidden;transition:max-width .15s ease}
 .hp-pv.mob{max-width:290px;margin:0 auto}
-.hp-pv-card[data-own-scroll] .hp-pv-scroll{max-height:52vh}
 .hp-pv-bar{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--bd);background:var(--surf2)}
 .hp-pv-url{font:500 10px/1 var(--mono);color:var(--dim);padding:3px 8px;border:1px solid var(--bd);border-radius:99px;background:var(--bg-side)}
 .hp-pv-dot{width:8px;height:8px;border-radius:99px;border:1px solid var(--acc);margin-left:auto}
 .hp-pv-scroll{display:grid;gap:14px;padding:12px;max-height:min(62vh,560px);overflow:auto;scrollbar-width:thin}
+.hp-preview-body .hp-pv-scroll{max-height:none;overflow:visible;padding:16px 20px}
 .hp-pv-ann{display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid var(--bd);border-radius:var(--r6);background:var(--surf2);color:var(--mut);font-size:11px;line-height:1.4}
 .hp-pv-ann .ic{width:13px;height:13px;color:var(--acc);flex:none}
 .hp-pv-hero{display:flex;gap:11px;min-width:0}
@@ -631,12 +650,6 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
 .hp-pv-day{flex:none;min-width:26px;font:600 10px/1 var(--mono);color:var(--acc);text-align:center;padding:4px 0;border:1px solid var(--bd2);border-radius:var(--r6)}
 .hp-pv-none{font-size:10px;color:var(--dim)}
 .hp-pv-empty{padding:14px;border:1px dashed var(--bd2);border-radius:var(--r8);font-size:11px;color:var(--dim);text-align:center}
-.hp-pv-note{margin:0;line-height:1.5}
-@media (max-width:1240px){
-  .hp-cols{grid-template-columns:minmax(0,1fr)}
-  .hp-side{position:static;grid-row:1;max-height:none}
-  .hp-pv-scroll{max-height:none}
-}
 @media (max-width:640px){
   .hp-row-lb,.hp-days-lb{display:none}
   .hp-series{grid-template-columns:minmax(0,1fr)}
@@ -838,10 +851,23 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
 @media (max-width:820px){
   .app{grid-template-columns:minmax(0,1fr)}
   .frame{grid-column:1}
-  .sidebar{position:fixed;left:0;top:0;height:100dvh;width:270px;max-width:88vw;z-index:50;transform:translateX(-110%);transition:transform .2s ease;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .sidebar{position:fixed;left:0;top:0;height:100dvh;width:270px;max-width:88vw;z-index:50;transform:translateX(-110%);transition:transform .26s cubic-bezier(.32,.72,.24,1);padding-bottom:env(safe-area-inset-bottom,0px)}
   .app.drawer .sidebar{transform:none;box-shadow:var(--sh-drawer)}
+  .app.drawer .scrim{opacity:1;visibility:visible;pointer-events:auto}
   .burger{display:inline-flex}
-  .scrim{background:var(--scrim)}
+  .tool.drawer-close{display:inline-flex;margin-left:auto;width:34px;height:34px;border-radius:8px}
+  .tool.drawer-close:active{transform:rotate(90deg) scale(.92);transition-duration:.12s}
+  .collapse-btn{display:none}          /* ngăn kéo chỉ còn nút X để đóng (owner chốt) */
+  .sidebar.drag{transition:none}
+  .sidebar{width:min(288px,86vw)}       /* đúng bề rộng .mnav trang chủ */
+  .side-scroll{scrollbar-width:none;-ms-overflow-style:none}   /* máy owner vẽ thanh cuộn hệ thống đè giao diện */
+  .side-scroll::-webkit-scrollbar{display:none;width:0;height:0}
+  .brand{padding:0 10px 0 12px;gap:10px;border-bottom:0}   /* dải đầu kiểu .mnav-hd: không vạch kẻ */
+  .brand .dot{display:none}
+  .brand .logo .mark{height:15px}             /* ~1em của font-size 15px như .mnav-brand */
+  .side-foot{border-top:0;padding:14px 12px calc(14px + env(safe-area-inset-bottom,0px))}   /* chân kiểu .mnav-ft */
+  .side-foot button,.side-foot a{font:500 13px/1.4 var(--font);color:var(--dim);text-decoration:none;text-underline-offset:0;padding:8px 6px;border-radius:8px;transition:color .15s ease,background-color .15s ease}
+  .side-foot button:hover,.side-foot a:hover{color:var(--txt);background:var(--hover)}
   .crumb{display:none}
   .gate{grid-template-columns:minmax(0,1fr)}
   .gate-brand{display:none}
@@ -907,6 +933,15 @@ body.sim360 #app{width:360px;max-width:100vw;margin:0 auto;border-left:1px solid
 body.sim360 .frame{grid-column:1}
 body.sim360 .sidebar{display:none}
 body.sim360 .app.drawer .sidebar{display:flex;position:fixed;width:360px;max-width:100vw;transform:none;z-index:50}
+body.sim360 .app.drawer .scrim{opacity:1;visibility:visible;pointer-events:auto}
+body.sim360 .drawer-close{display:inline-flex;width:34px;height:34px;border-radius:8px}
+body.sim360 .brand .collapse-btn{display:none}
+body.sim360 .side-scroll{scrollbar-width:none;-ms-overflow-style:none}
+body.sim360 .side-scroll::-webkit-scrollbar{display:none;width:0;height:0}
+body.sim360 .brand{border-bottom:0}
+body.sim360 .brand .logo .mark{height:15px}
+body.sim360 .side-foot{border-top:0}
+body.sim360 .side-foot button,body.sim360 .side-foot a{font:500 13px/1.4 var(--font);text-decoration:none}
 body.sim360 .burger{display:inline-flex}
 body.sim360 .crumb{display:none}
 body.sim360 .topbar{padding:0 12px;gap:8px}
@@ -915,7 +950,7 @@ body.sim360 .cmd-trigger span.txt,body.sim360 .cmd-trigger kbd{display:none}
 body.sim360 .tools .lbl{display:none}
 body.sim360 .view{padding:16px 14px 120px}
 body.sim360 .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
-body.sim360 .grid2,body.sim360 .grid3,body.sim360 .split,body.sim360 .todo,body.sim360 .sk-grid,body.sim360 .dash-cols,body.sim360 .hp-cols,body.sim360 .studio,body.sim360 .mem-layout{grid-template-columns:minmax(0,1fr)}
+body.sim360 .grid2,body.sim360 .grid3,body.sim360 .split,body.sim360 .todo,body.sim360 .sk-grid,body.sim360 .dash-cols,body.sim360 .studio,body.sim360 .mem-layout{grid-template-columns:minmax(0,1fr)}
 body.sim360 .pagehead .actions{width:100%;margin-left:0;justify-content:flex-start}
 body.sim360 .gate{grid-template-columns:minmax(0,1fr)}
 body.sim360 .gate-brand{display:none}
@@ -968,20 +1003,15 @@ body.sim360 .gate-brand{display:none}
   .status i,.sk,.chart,.meter-bar{forced-color-adjust:auto}
 }
 
-/* ---------- Drawer ≤820px & force-drawer: mở lại bố cục đầy đủ ---------- */
+/* ---------- Thu gọn ở ≤820px: rail 60px CHỈ ICON hoạt động như desktop ----------
+   Thu gọn = thứ người dùng bấm để giành lại chiều ngang cho nội dung; ở khổ nhỏ
+   nó càng có ý nghĩa. Nhãn/chấm/logo/chân panel ẩn theo các luật .app.collapsed
+   toàn cục; chỉ cần trả layout về cột rail + gỡ kiểu off-canvas của ngăn kéo. */
 @media (max-width:820px){
-  .app.collapsed{--side:270px}
-  .app.collapsed .brand{justify-content:flex-start;padding:0 8px 0 14px}
-  .app.collapsed .brand .logo{display:inline-flex}
-  .app.collapsed .brand .logo i{display:initial}
-  .app.collapsed .brand .dot{display:block}
-  .app.collapsed .brand .collapse-btn{margin-left:auto}
-  .app.collapsed .nav-group>.lb,.app.collapsed .nav-item>.tx,.app.collapsed .nav-item>.ct{display:initial}
-  .app.collapsed .side-foot{display:grid}
-  .app.collapsed .side-scroll{padding:6px 12px 12px;scrollbar-width:thin}
-  .app.collapsed .side-scroll::-webkit-scrollbar{width:7px;height:7px;display:block}
-  .app.collapsed .nav-item{justify-content:flex-start;padding:0 8px;min-height:44px}
-  .app.collapsed .nav-group+.nav-group{margin-top:0;padding-top:0;border-top:0}
+  .app.collapsed{grid-template-columns:var(--side-col) minmax(0,1fr)}
+  .app.collapsed .frame{grid-column:2;min-width:0}
+  .app.collapsed .sidebar{position:sticky;left:auto;top:0;transform:none;z-index:45;width:var(--side-col);max-width:none;height:100dvh;box-shadow:none;padding-bottom:0}
+  .app.collapsed .burger,.app.collapsed .tool.drawer-close{display:none}
 }
 body.force-drawer .app.collapsed{--side:270px}
 body.force-drawer .app.collapsed .brand{justify-content:flex-start;padding:0 8px 0 14px}
@@ -989,7 +1019,8 @@ body.force-drawer .app.collapsed .brand .dot{display:block}
 body.force-drawer .app.collapsed .brand .collapse-btn{margin-left:auto}
 body.force-drawer .app.collapsed .brand .logo i,body.force-drawer .app.collapsed .nav-group>.lb,body.force-drawer .app.collapsed .nav-item>.tx,body.force-drawer .app.collapsed .nav-item>.ct{display:initial}
 body.force-drawer .app.collapsed .side-foot{display:grid}
-body.force-drawer .app.collapsed .side-scroll{padding:6px 12px 12px;scrollbar-width:thin}
+body.force-drawer .app.collapsed .side-scroll{padding:6px 12px 12px;scrollbar-width:none;-ms-overflow-style:none}
+body.force-drawer .app.collapsed .side-scroll::-webkit-scrollbar{display:none;width:0;height:0}
 body.force-drawer .app.collapsed .nav-item{justify-content:flex-start;padding:0 8px;min-height:44px}
 body.force-drawer .app.collapsed .nav-group+.nav-group{margin-top:0;padding-top:0;border-top:0}
 
@@ -1053,6 +1084,67 @@ body.force-drawer .app.collapsed .nav-group+.nav-group{margin-top:0;padding-top:
   .reader-preview .rtext{font-size:17px}
 }
 
+
+/* ---------- Tab Thể loại: chip editor + dọn chữ lệch ---------- */
+.gchips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 4px}
+.gchip{display:inline-flex;align-items:center;gap:7px;padding:3px 6px 3px 11px;border:1px solid var(--bd2);border-radius:999px;background:var(--surf2);font:500 12px/1.5 var(--font);color:var(--fg)}
+.gchip small{font:600 10px/1 var(--mono);color:var(--mut);background:var(--surf);border-radius:99px;padding:2px 6px}
+.gchip button{border:0;background:transparent;color:var(--mut);cursor:pointer;border-radius:50%;width:17px;height:17px;display:inline-grid;place-items:center;padding:0}
+.gchip button:hover{background:var(--bad-bg);color:var(--bad)}
+.gchip-add{border-style:dashed;color:var(--acc);border-color:var(--acc-line);background:var(--acc-tint)}
+.gchip-add small{color:var(--acc)}
+.gadd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:2px}
+.gadd .inp{flex:1 1 220px}
+.gsuggest{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.gadd-label{font:600 10px/1 var(--mono);letter-spacing:.08em;color:var(--mut);text-transform:uppercase;margin-right:2px}
+.gtable-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.gtable-tools .inp[type=search]{flex:1 1 200px}
+.gtable-tools select.inp{flex:0 0 auto;min-width:160px}
+.gf-more{display:flex;justify-content:center;margin-top:10px}
+.gvar{display:grid;gap:10px}
+.gvar-group{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;background:var(--surf2)}
+.gvar-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.gvar-list{display:grid;gap:2px}
+.gvar-item{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:8px;cursor:pointer}
+.gvar-item:hover{background:var(--surf)}
+.gvar-item input[type=radio]{accent-color:var(--acc);margin:0}
+.gvar-item small{color:var(--mut);font:11px/1.4 var(--mono)}
+.gvar-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;border-top:1px solid var(--bd);padding-top:8px}
+.graw{margin-top:10px}
+.graw>summary{cursor:pointer;color:var(--mut);font-size:12px;user-select:none;list-style:none}
+.graw>summary::before{content:'▸ '}
+.graw[open]>summary::before{content:'▾ '}
+.graw[open]>summary{margin-bottom:10px}
+/* ---------- Tab Thể loại v3 (29/12/2026): dải tóm tắt dính + 3 tab, lưới 2 cột ---------- */
+.g-sum{position:sticky;top:calc(var(--top) + 6px);z-index:20;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;border:1px solid var(--bd2);border-radius:var(--r10);background:var(--surf)}
+.g-sum-txt{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.g-pill{display:inline-flex;align-items:center;gap:4px;height:23px;padding:0 8px;border:1px solid var(--bd);border-radius:5px;background:var(--surf2);color:var(--mut);font:500 11px/1 var(--mono);white-space:nowrap}
+.g-pill b{color:var(--txt);font-weight:600}
+.g-pill.warn b{color:var(--warn)}
+.g-dirty{display:inline-flex;align-items:center;gap:5px;height:23px;padding:0 10px;border:1px solid var(--acc-line);border-radius:99px;background:var(--acc-tint);color:var(--acc);font:600 11px/1 var(--font)}
+.genre-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(280px,5fr);gap:var(--s2);align-items:start}
+@media (max-width:1060px){.genre-grid{grid-template-columns:minmax(0,1fr)}}
+.ginsight{display:grid;gap:8px}
+.ginsight-stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ginsight-cell{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;background:var(--surf2)}
+.ginsight-cell b{display:block;font:700 22px/1.1 var(--head);color:var(--txt)}
+.ginsight-cell span{font:500 10px/1.4 var(--mono);color:var(--mut);letter-spacing:.04em;text-transform:uppercase}
+.gdead-list{display:grid;gap:6px;max-height:220px;overflow:auto;scrollbar-width:thin}
+.gdead{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--bd);border-radius:8px;background:var(--surf2)}
+.gdead .grow{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gstat-strip{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.gstat{flex:1 1 130px;border:1px solid var(--bd);border-radius:10px;padding:9px 12px;background:var(--surf2)}
+.gstat b{display:block;font:700 19px/1.1 var(--head);color:var(--txt)}
+.gstat span{font:500 10px/1.4 var(--mono);color:var(--mut);letter-spacing:.04em;text-transform:uppercase}
+.gstat.ok b{color:var(--ok)}
+.gstat.warn b{color:var(--warn)}
+.gvar-topline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.gvar-group{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start}
+.gvar-group>input[type=checkbox]{margin-top:4px}
+.incat{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:99px;background:var(--ok-bg);color:var(--ok);font:600 10px/1 var(--mono)}
+.notcat{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:99px;background:var(--warn-bg);color:var(--warn);font:600 10px/1 var(--mono)}
+.genre-booklink{background:none;border:0;padding:0;margin:0;font:inherit;color:var(--acc);cursor:pointer;text-align:left}
+.genre-booklink:hover{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -1112,6 +1204,8 @@ const ICONS = {
   refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.6L20 8"/><path d="M20 3v5h-5"/>',
   lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
   unlock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7-2.6"/>',
+  broom:'<path d="M15 3l7 7-4.5 4.5M13 7l-6.8 6.8a4.2 4.2 0 0 0 5.4 5.4L18 13.4M4 20l3-1-1-1-2 2z"/>',
+  sort:'<path d="M7 5v14M4 15l3 4 3-4M13 7h7M13 12h5M13 17h3"/>',
   trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/><path d="M10 11v6M14 11v6"/>',
   download:'<path d="M12 3v12M7 11l5 5 5-5M4 20h16"/>',
   upload:'<path d="M12 20V8M7 12l5-5 5 5M4 4h16"/>',
@@ -1154,24 +1248,24 @@ function nfmt(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
    Chỉ nằm trong các mảng JS dưới đây, không đọc/ghi bộ nhớ trình duyệt.
    ============================================================ */
 const SAMPLE_BOOKS = [
-  {id:'b01',t:'Truyện mẫu 01',a:'Tác giả mẫu A',c:'Couple mẫu A × B',st:'Đang cập nhật',pub:'published',lock:false,adult:true,ch:64,d:'03/11/2026',cv:1},
-  {id:'b02',t:'Truyện mẫu 02',a:'Tác giả mẫu B',c:'Couple mẫu C × D',st:'Hoàn thành',pub:'published',lock:false,adult:false,ch:120,d:'02/11/2026',cv:2},
-  {id:'b03',t:'Truyện mẫu 03',a:'Tác giả mẫu A',c:'Couple mẫu A × C',st:'Đang cập nhật',pub:'scheduled',lock:true,adult:false,ch:18,pending:2,d:'01/11/2026',cv:3},
+  {id:'b01',t:'Truyện mẫu 01',a:'Tác giả mẫu A',c:'Couple mẫu A × B',st:'Đang cập nhật',pub:'published',lock:false,adult:true,ch:64,d:'03/11/2026',cv:1,genre:['Ngôn tình','Học đường']},
+  {id:'b02',t:'Truyện mẫu 02',a:'Tác giả mẫu B',c:'Couple mẫu C × D',st:'Hoàn thành',pub:'published',lock:false,adult:false,ch:120,d:'02/11/2026',cv:2,genre:['ngôn tình','Cổ trang']},
+  {id:'b03',t:'Truyện mẫu 03',a:'Tác giả mẫu A',c:'Couple mẫu A × C',st:'Đang cập nhật',pub:'scheduled',lock:true,adult:false,ch:18,pending:2,d:'01/11/2026',cv:3,genre:['Học đường']},
   {id:'b04',t:'Truyện mẫu 04',a:'Tác giả mẫu C',c:'Couple mẫu B × D',st:'Sắp ra mắt',pub:'draft',lock:false,adult:false,ch:0,d:'31/10/2026',cv:0,miss:true},
-  {id:'b05',t:'Truyện mẫu 05',a:'Tác giả mẫu B',c:'Couple mẫu C × A',st:'Hoàn thành',pub:'published',lock:true,adult:true,ch:88,d:'30/10/2026',cv:4},
-  {id:'b06',t:'Truyện mẫu 06',a:'Tác giả mẫu A',c:'Couple mẫu D × B',st:'Đang cập nhật',pub:'pending_review',lock:false,adult:false,ch:42,d:'29/10/2026',cv:5},
-  {id:'b07',t:'Truyện mẫu 07',a:'Tác giả mẫu D',c:'Couple mẫu A × D',st:'Hoàn thành',pub:'approved',lock:false,adult:false,ch:96,d:'28/10/2026',cv:6},
-  {id:'b08',t:'Truyện mẫu 08',a:'Tác giả mẫu C',c:'Couple mẫu B × C',st:'Đang cập nhật',pub:'published',lock:false,adult:false,ch:57,d:'27/10/2026',cv:1},
+  {id:'b05',t:'Truyện mẫu 05',a:'Tác giả mẫu B',c:'Couple mẫu C × A',st:'Hoàn thành',pub:'published',lock:true,adult:true,ch:88,d:'30/10/2026',cv:4,genre:['NgÔN TÌNH']},
+  {id:'b06',t:'Truyện mẫu 06',a:'Tác giả mẫu A',c:'Couple mẫu D × B',st:'Đang cập nhật',pub:'pending_review',lock:false,adult:false,ch:42,d:'29/10/2026',cv:5,genre:['Trinh thám']},
+  {id:'b07',t:'Truyện mẫu 07',a:'Tác giả mẫu D',c:'Couple mẫu A × D',st:'Hoàn thành',pub:'approved',lock:false,adult:false,ch:96,d:'28/10/2026',cv:6,genre:['Học đường','Ngôn tình']},
+  {id:'b08',t:'Truyện mẫu 08',a:'Tác giả mẫu C',c:'Couple mẫu B × C',st:'Đang cập nhật',pub:'published',lock:false,adult:false,ch:57,d:'27/10/2026',cv:1,genre:['Ngôn tình']},
   {id:'b09',t:'Truyện mẫu 09',a:'Tác giả mẫu B',c:'Couple mẫu C × B',st:'Sắp ra mắt',pub:'rejected',lock:true,adult:false,ch:3,d:'26/10/2026',cv:0,miss:true},
-  {id:'b10',t:'Truyện mẫu 10',a:'Tác giả mẫu A',c:'Couple mẫu A × B',st:'Hoàn thành',pub:'archived',lock:false,adult:false,ch:74,d:'25/10/2026',cv:2},
-  {id:'b11',t:'Truyện mẫu 11',a:'Tác giả mẫu D',c:'Couple mẫu D × C',st:'Đang cập nhật',pub:'published',lock:false,adult:true,ch:31,d:'24/10/2026',cv:3},
-  {id:'b12',t:'Truyện mẫu 12',a:'Tác giả mẫu C',c:'Couple mẫu B × A',st:'Hoàn thành',pub:'published',lock:false,adult:false,ch:140,d:'23/10/2026',cv:4},
+  {id:'b10',t:'Truyện mẫu 10',a:'Tác giả mẫu A',c:'Couple mẫu A × B',st:'Hoàn thành',pub:'archived',lock:false,adult:false,ch:74,d:'25/10/2026',cv:2,genre:['Cổ trang']},
+  {id:'b11',t:'Truyện mẫu 11',a:'Tác giả mẫu D',c:'Couple mẫu D × C',st:'Đang cập nhật',pub:'published',lock:false,adult:true,ch:31,d:'24/10/2026',cv:3,genre:['Ngôn tình','Trinh thám']},
+  {id:'b12',t:'Truyện mẫu 12',a:'Tác giả mẫu C',c:'Couple mẫu B × A',st:'Hoàn thành',pub:'published',lock:false,adult:false,ch:140,d:'23/10/2026',cv:4,genre:['Học đường']},
   {id:'b13',t:'Truyện mẫu 13',a:'Tác giả mẫu B',c:'Couple mẫu C × D',st:'Sắp ra mắt',pub:'draft',lock:true,adult:false,ch:0,d:'22/10/2026',cv:0,miss:true},
-  {id:'b14',t:'Truyện mẫu 14',a:'Tác giả mẫu A',c:'Couple mẫu A × C',st:'Đang cập nhật',pub:'scheduled',lock:false,adult:false,ch:26,pending:1,d:'21/10/2026',cv:5},
-  {id:'b15',t:'Truyện mẫu 15',a:'Tác giả mẫu D',c:'Couple mẫu D × A',st:'Hoàn thành',pub:'published',lock:false,adult:true,ch:102,d:'20/10/2026',cv:6},
-  {id:'b16',t:'Truyện mẫu 16',a:'Tác giả mẫu C',c:'Couple mẫu B × D',st:'Đang cập nhật',pub:'pending_review',lock:false,adult:false,ch:12,d:'19/10/2026',cv:1},
+  {id:'b14',t:'Truyện mẫu 14',a:'Tác giả mẫu A',c:'Couple mẫu A × C',st:'Đang cập nhật',pub:'scheduled',lock:false,adult:false,ch:26,pending:1,d:'21/10/2026',cv:5,genre:['ngôn tình']},
+  {id:'b15',t:'Truyện mẫu 15',a:'Tác giả mẫu D',c:'Couple mẫu D × A',st:'Hoàn thành',pub:'published',lock:false,adult:true,ch:102,d:'20/10/2026',cv:6,genre:['Trinh thám','Bí ẩn']},
+  {id:'b16',t:'Truyện mẫu 16',a:'Tác giả mẫu C',c:'Couple mẫu B × D',st:'Đang cập nhật',pub:'pending_review',lock:false,adult:false,ch:12,d:'19/10/2026',cv:1,genre:['Học đường','Cổ trang']},
   {id:'b17',t:'Truyện mẫu 17',a:'Tác giả mẫu B',c:'Couple mẫu C × A',st:'Sắp ra mắt',pub:'draft',lock:true,adult:false,ch:0,d:'18/10/2026',cv:0,miss:true},
-  {id:'b18',t:'Truyện mẫu 18',a:'Tác giả mẫu A',c:'Couple mẫu A × B',st:'Hoàn thành',pub:'published',lock:false,adult:false,ch:68,d:'17/10/2026',cv:2}
+  {id:'b18',t:'Truyện mẫu 18',a:'Tác giả mẫu A',c:'Couple mẫu A × B',st:'Hoàn thành',pub:'published',lock:false,adult:false,ch:68,d:'17/10/2026',cv:2,genre:['Ngôn tình']},
 ];
 const SAMPLE_METRICS = [
   {n:'248',k:'Bộ truyện',s:'MẪU'},{n:'6.420',k:'Chương đã đăng',s:'MẪU'},
@@ -1321,14 +1415,14 @@ const state = {
   votes:SAMPLE_VOTES.slice(), chapters:SAMPLE_CHAPTERS.slice(), activeChapter:0,
   slides:SAMPLE_SLIDES.slice(), schedule:SAMPLE_SCHEDULE.slice(), picked:['b01','b05','b12'],
   chapterTab:'draft', commentTab:'all', reportTab:'all', editorPreview:false, savedAt:'20:40:12',
-  chapterStatus:'draft', chapterAt:'', chapterBook:null, voteSel:new Set(), hpPreview:'desktop', repBook:'',
+  chapterStatus:'draft', chapterAt:'', chapterBook:null, voteSel:new Set(), hpPreview:'desktop', repBook:'', hpTab:'hero', hpPreviewOpen:false,
   cmtQ:'', cmtBook:'', hpNote:'Lịch có thể thay đổi nếu có việc đột xuất.',
   couples:{nb:[''],eb:['']}, migrateResult:'', mirrorResult:'', overflow:null, authCfg:null, healthAuth:null, uidStatus:null, uidDeps:null, uidResult:'',
-  models:{}, errors:{}, notifOpen:false, accountOpen:false, suggestOpen:false, suggestQuery:'',
+  models:{'gf-new':'Girl Love, Ngôn tình, Học đường, Cổ trang, Trinh thám, Yuri, Bách hợp'}, errors:{}, notifOpen:false, accountOpen:false, suggestOpen:false, suggestQuery:'',
   /* Danh mục thể loại (07b): state.genreList = mảng tên do admin-real.js nạp từ
      registry.settings.genres + bổ sung mọi thể loại đang dùng; genreVariants =
      số cặp cách-viết khác nhau của cùng một thể loại (báo để dọn chính tả). */
-  genreList:[], genreVariants:0,
+  genreList:['Girl Love','Ngôn tình','Học đường','Cổ trang','Trinh thám','Yuri','Bách hợp'], genreVariants:1, genreFilter:'', genreSort:'count', genreLimit:12, genreTab:'cat', genreVarSel:new Set(),
   /* Hội viên (23/12/2026): danh bạ + hồ sơ gói đang mở. memMode = 'add' (cộng
      ngày) | 'fix' (đặt đúng mốc hạn) | 'revoke' (thu hồi 2 bước, memArm = mốc
      ms của cú bấm thứ nhất, quá 4s tự nguội). */
@@ -1511,7 +1605,8 @@ function renderSidebar(){
   }).join('');
   document.getElementById('sidebar').innerHTML =
     '<div class="brand"><span class="dot"></span><span class="logo"><img class="mark" src="/assets/brand/ssochuz-logo.png" width="699" height="98" alt="ssochuz Library Admin" decoding="async"></span>'+
-    '<button class="tool icon collapse-btn" data-act="toggle-collapse" data-tip="Thu gọn / mở rộng sidebar" aria-label="'+(state.collapsed?'Mở rộng sidebar':'Thu gọn sidebar')+'">'+icon('menu','s')+'</button></div>'+
+    '<button class="tool icon collapse-btn" data-act="toggle-collapse" data-tip="Thu gọn / mở rộng sidebar" aria-label="'+(state.collapsed?'Mở rộng sidebar':'Thu gọn sidebar')+'">'+icon('menu','s')+'</button>'+
+    '<button class="tool icon drawer-close" data-act="close-drawer" aria-label="Đóng điều hướng">'+icon('x','s')+'</button></div>'+
     '<div class="side-scroll" role="navigation" aria-label="Điều hướng quản trị">'+nav+'</div>'+
     '<div class="side-foot"><p class="note"><span class="dot" aria-hidden="true"></span><span>Ghi KV cần ADMIN_KEY</span></p>'+
     '<button data-act="go" data-id="dang-nhap">Đăng nhập / nối Worker</button>'+
@@ -1526,7 +1621,7 @@ function renderTopbar(){
     '<button data-act="docs">Tài liệu bàn giao</button></div>':'';
   var pageLabel=(ROUTES[state.route]||{}).label||'Dashboard';
   document.getElementById('topbar').innerHTML =
-    '<button class="burger" data-act="toggle-drawer" aria-label="Mở điều hướng">'+icon('menu','s')+'</button>'+
+    '<button class="burger" data-act="toggle-drawer" aria-expanded="'+(state.drawer?'true':'false')+'" aria-label="'+(state.drawer?'Đóng điều hướng':'Mở điều hướng')+'">'+icon('menu','s')+'</button>'+
     '<nav class="crumb" aria-label="Vị trí trang"><span class="g">ssochuz · admin</span><span class="sep" aria-hidden="true">/</span><b>'+esc(pageLabel)+'</b></nav>'+
     '<button class="cmd-trigger" data-act="open-palette" aria-label="Tìm nhanh (Ctrl+K)">'+icon('search','xs')+'<span class="txt">Tìm nhanh…</span><kbd>Ctrl K</kbd></button>'+
     '<div class="tools">'+
@@ -2013,46 +2108,345 @@ function adminGenreNames(v){
   if(Array.isArray(v)) return v.map(function(x){return String(x==null?'':x);});
   return String(v==null?'':v).split(/[,;]+/);
 }
+/* cùng quy tắc với genreCatalog() trong src/admin/real.js: tên đại diện =
+   cách viết gặp nhiều nhất; hoà thì bản nhiều chữ hoa; vẫn hoà thì bản gặp
+   trước — không để một câu “NgÔN TÌNH” lệch làm màn hình đỏ au. */
 function adminGenreUsed(){
   var map={},out=[];
   (state.books||[]).forEach(function(b){
     adminGenreNames(b.genre).forEach(function(raw){
       var x=raw.replace(/\s+/g,' ').trim(); if(!x) return;
-      var k=adminGenreKey(x); if(!map[k]){map[k]={k:k,name:x,c:0,books:[]};out.push(map[k]);}
-      var g=map[k]; g.c++;
-      if((x.match(/[A-Z]/g)||[]).length>(g.name.match(/[A-Z]/g)||[]).length) g.name=x;
-      if(g.books.indexOf(b.t)<0) g.books.push(b.t);
+      var k=adminGenreKey(x);
+      var g=map[k];
+      if(!g){ g=map[k]={k:k,name:x,c:0,books:[],ids:[],vars:{}}; out.push(g); }
+      g.c++; g.vars[x]=(g.vars[x]||0)+1;
+      if(g.books.indexOf(b.t)<0){ g.books.push(b.t); g.ids.push(b.id); }
     });
+  });
+  out.forEach(function(g){
+    var names=Object.keys(g.vars);
+    names.sort(function(a,b){
+      return (g.vars[b]-g.vars[a])
+        || ((b.match(/[A-Z]/g)||[]).length-(a.match(/[A-Z]/g)||[]).length)
+        || a.localeCompare(b,'vi');
+    });
+    g.name=names[0];
   });
   return out.sort(function(a,b){return (b.c-a.c)||a.name.localeCompare(b.name,'vi');});
 }
-function genresAdminHTML(){
+/* ---------- Tab Thể loại (nâng cấp 29/12/2026): chip editor, lọc/tìm, dọn chữ lệch ---------- */
+/* Kho thể loại sẵn cho web Girl Love (cùng bộ ở GENRE_PRESETS trong src/admin/real.js) */
+var GL_PRESETS=['Girl Love','Yuri','Bách hợp','Đồng tính nữ','Học đường','Đại học','Văn phòng','Đô thị','Cổ trang','Hiện đại','Huyền huyễn','Ma thuật','Tương lai','Mạt thế','Hệ thống','Trùng sinh','Xuyên không','Ngôn tình','Lãng mạn','Kịch tính','Thanh mai trúc mã','Yêu thầm','Cưới trước yêu sau','Giả vờ yêu','Hôn nhân hợp đồng','Age gap','Ngọt sủng','Sủng','Ngược','Healing','Tâm lý','Nữ cường','Tổng tài','HEA','BE','OE','Hài hước','Gia đình','Tình bạn','Showbiz','Thể thao','Ẩm thực','Âm nhạc','Nghệ thuật','Bí ẩn','Trinh thám','Kinh dị','Hành động','Phiêu lưu','Không tưởng'];
+function genreSplit(v){ return String(v==null?'':v).split(/[,;]+/).map(function(x){return x.replace(/\s+/g,' ').trim();}).filter(Boolean); }
+function genresListGet(){ return genreSplit(state.models['gf-new']||''); }
+function genresListSet(list){
+  var clean=[],seen={};
+  list.forEach(function(x){
+    x=String(x==null?'':x).replace(/\s+/g,' ').trim(); if(!x)return;
+    var k=adminGenreKey(x); if(seen[k])return; seen[k]=1; clean.push(x);
+  });
+  state.models['gf-new']=clean.join(', ');
+}
+function genreCoverage(){
+  var total=(state.books||[]).length, used=0;
+  (state.books||[]).forEach(function(b){
+    if(adminGenreNames(b.genre).some(function(x){return String(x).trim();})) used++;
+  });
+  return {total:total,used:used,missing:total-used};
+}
+function genreCatalogKeySet(){
+  var seen={};
+  genresListGet().forEach(function(x){ seen[adminGenreKey(x)]=1; });
+  return seen;
+}
+function genreDeadEntries(){
+  var used={};
+  adminGenreUsed().forEach(function(g){ used[g.k]=g.c; });
+  return genresListGet().filter(function(x){ return !used[adminGenreKey(x)]; });
+}
+function genreDirty(){
+  var saved=(state.genreList||[]).map(function(x){return adminGenreKey(x);}).sort().join('\u0001');
+  var cur=genresListGet().map(function(x){return adminGenreKey(x);}).sort().join('\u0001');
+  return saved!==cur;
+}
+function genresUndo(){
+  state.models['gf-new']=(state.genreList||[]).join(', ');
+  render();
+}
+function doGenreAdd(el){
+  var inp=document.getElementById('gf-add');
+  var raw=(el && el.dataset && el.dataset.name) ? el.dataset.name : (inp ? inp.value : '');
+  var parts=genreSplit(raw);
+  if(!parts.length){ if(inp)inp.focus(); return; }
+  genresListSet(genresListGet().concat(parts));
+  render();
+  var inp2=document.getElementById('gf-add'); if(inp2)inp2.focus();
+}
+function genresChipRemove(name){
+  var k=adminGenreKey(name);
+  genresListSet(genresListGet().filter(function(x){ return adminGenreKey(x)!==k; }));
+  render();
+}
+function genresCatSort(mode){
+  var list=genresListGet();
+  if(mode==='name') list=list.slice().sort(function(a,b){return a.localeCompare(b,'vi');});
+  else{
+    var cnt={}; adminGenreUsed().forEach(function(g){cnt[g.k]=g.c;});
+    list=list.slice().sort(function(a,b){return (cnt[adminGenreKey(b)]||0)-(cnt[adminGenreKey(a)]||0)||a.localeCompare(b,'vi');});
+  }
+  genresListSet(list); render();
+}
+function genresChipsHTML(){
+  var list=genresListGet();
+  if(!list.length) return '<p class="sm mut" style="margin:0">Danh mục trống — thêm tên ở ô bên dưới, hoặc bấm “Từ thư viện” / “Kho gợi ý”.</p>';
+  var used={}; adminGenreUsed().forEach(function(g){ used[g.k]=g.c; });
+  return list.map(function(n){
+    var c=used[adminGenreKey(n)]||0;
+    return '<span class="gchip"><span>'+esc(n)+'</span><small>'+esc(String(c))+' bộ</small>'+
+      '<button type="button" data-act="genre-chip-remove" data-id="'+esc(n)+'" aria-label="Bỏ “'+esc(n)+'” khỏi danh mục" title="Bỏ khỏi danh mục">'+icon('x','s')+'</button></span>';
+  }).join('');
+}
+function genresSuggHTML(){
+  var have=genresListGet().map(adminGenreKey);
+  var add=adminGenreUsed().filter(function(g){ return have.indexOf(g.k)<0; }).slice(0,8);
+  if(!add.length) return '';
+  return '<span class="gadd-label">Từ thư viện</span>'+add.map(function(g){
+    return '<button type="button" class="gchip gchip-add" data-act="genre-add" data-name="'+esc(g.name)+'" title="Thêm vào danh mục"><span>+ '+esc(g.name)+'</span><small>'+esc(String(g.c))+'</small></button>';
+  }).join('');
+}
+/* mọi nhóm thể loại có >1 cách viết trong thư viện (cùng genreKey, khác chuỗi) */
+function adminGenreSpellings(){
+  var map={};
+  (state.books||[]).forEach(function(b){
+    adminGenreNames(b.genre).forEach(function(raw){
+      var x=raw.replace(/\s+/g,' ').trim(); if(!x)return;
+      var k=adminGenreKey(x);
+      var g=map[k]||(map[k]={k:k,total:0,variants:{},books:[]});
+      g.total++; g.variants[x]=(g.variants[x]||0)+1;
+      if(g.books.indexOf(b.t)<0) g.books.push(b.t);
+    });
+  });
+  var out=[];
+  Object.keys(map).forEach(function(k){
+    var g=map[k];
+    g.list=Object.keys(g.variants).sort(function(a,b){
+      return (g.variants[b]-g.variants[a])
+        || ((b.match(/[A-Z]/g)||[]).length-(a.match(/[A-Z]/g)||[]).length)
+        || a.localeCompare(b,'vi');
+    });
+    if(g.list.length>1) out.push(g);
+  });
+  out.sort(function(a,b){ return (b.list.length-a.list.length)||(b.total-a.total); });
+  return out;
+}
+function genresVariantsHTML(){
+  var groups=adminGenreSpellings();
+  if(!groups.length) return '<p class="sm mut" style="margin:0">Không có chữ lệch — mọi tên đã thống nhất. 🎉</p>';
+  var sel=state.genreVarSel||new Set();
+  return groups.map(function(g,gi){
+    var items=g.list.map(function(v,vi){
+      var id='gm-'+gi+'-'+vi;
+      return '<label class="gvar-item" for="'+id+'"><input type="radio" id="'+id+'" name="gm-grp-'+gi+'" data-to="'+esc(v)+'"'+(vi===0?' checked':'')+'><span><b>'+esc(v)+'</b> <small>×'+g.variants[v]+'</small></span></label>';
+    }).join('');
+    var checked=sel.has(g.k)?' checked':'';
+    return '<div class="gvar-group" data-key="'+esc(g.k)+'"><label class="gvar-check" title="Chọn nhóm này để gộp hàng loạt"><input type="checkbox" class="gvar-sel-box" data-act="genre-bulk-toggle" data-key="'+esc(g.k)+'"'+checked+' aria-label="Chọn nhóm “'+esc(g.list[0])+'”"></label>'+
+      '<div><div class="gvar-head"><b>“'+esc(g.list[0])+'”</b><span class="tag">'+g.list.length+' cách viết</span><span class="sm mut">'+g.total+' lượt · '+g.books.length+' bộ</span></div>'+
+      '<div class="gvar-list">'+items+'</div>'+
+      '<div class="gvar-foot"><span class="xs dim">Ghi lại '+g.books.length+' bộ</span>'+
+      '<button class="btn sm" data-act="genre-merge" data-key="'+esc(g.k)+'">'+icon('check','s')+'Gộp về tên đã chọn</button></div></div></div>';
+  }).join('');
+}
+function genreBulkCount(){
+  var groups=adminGenreSpellings(), sel=state.genreVarSel||new Set(), n=0;
+  groups.forEach(function(g){ if(sel.has(g.k)) n++; });
+  return n;
+}
+function genreBulkCollect(){
+  var out=[];
+  adminGenreSpellings().forEach(function(g){
+    if(!(state.genreVarSel||new Set()).has(g.k)) return;
+    var radio=document.querySelector('.gvar-group[data-key="'+cssEscape(g.k)+'"] input[type=radio]:checked');
+    out.push({key:g.k,to:radio?radio.getAttribute('data-to'):g.list[0],variants:g.variants,total:g.total,books:g.books.length,label:g.list[0]});
+  });
+  return out;
+}
+function genreLocalMerge(items){
+  (state.books||[]).forEach(function(b){
+    var arr=adminGenreNames(b.genre).map(function(x){return String(x==null?'':x).replace(/\s+/g,' ').trim();}).filter(Boolean);
+    var out=[];
+    arr.forEach(function(x){
+      var y=x;
+      items.forEach(function(it){ if(adminGenreKey(x)===it.key) y=it.to; });
+      if(!out.some(function(z){return adminGenreKey(z)===adminGenreKey(y);})) out.push(y);
+    });
+    if(out.join('\u0001')!==arr.join('\u0001')) b.genre=out.length?out:undefined;
+  });
+  var list=genresListGet();
+  list=list.map(function(x){ var hit=null; items.forEach(function(it){ if(adminGenreKey(x)===it.key) hit=it.to; }); return hit||x; });
+  items.forEach(function(it){ if(!list.some(function(y){return adminGenreKey(y)===adminGenreKey(it.to);})) list.push(it.to); });
+  genresListSet(list);
+  state.genreList=list.slice();
+}
+function genresBulkUI(){
+  var groups=adminGenreSpellings(), sel=state.genreVarSel||new Set(), n=0;
+  groups.forEach(function(g){ if(sel.has(g.k)) n++; });
+  var btn=document.getElementById('gvarBulkBtn'); if(btn) btn.disabled=!n;
+  var cnt=document.getElementById('gvarBulkN'); if(cnt) cnt.textContent=String(n);
+  var all=document.getElementById('gvarAll'); if(all) all.checked=groups.length>0&&n===groups.length;
+}
+function cssEscape(v){ return String(v).replace(/\\/g,'\\\\').replace(/"/g,'\\"'); }
+function genreResetVarSel(){ state.genreVarSel=new Set(); }
+function genresUsedFiltered(){
   var used=adminGenreUsed();
-  var list=Array.isArray(state.genreList)?state.genreList:[];
-  var usedTotal=state.books.filter(function(b){return adminGenreNames(b.genre).some(function(x){return x.trim();});}).length;
-  var unassigned=state.books.length-usedTotal;
-  var missing=state.books.filter(function(b){return !adminGenreNames(b.genre).some(function(x){return x.trim();});});
-  var stats='<div class="card"><div class="card-hd"><h3>Danh mục thể loại</h3><span class="right">'+esc(String(used.length))+' thể loại · '+esc(String(usedTotal))+'/'+esc(String(state.books.length))+' bộ có thể loại</span></div><div class="card-bd stack">'+
-    '<p class="sm mut" style="margin:0">Thể loại là <b>chữ tự do</b>: ô này và ô Thể loại của từng bộ đều nhận tên MỚI, không giới hạn ở danh sách gợi ý.</p>'+
-    '<div class="row wrap"><span class="tag"><b>Chữ lệch</b> '+esc(String(state.genreVariants||0))+'</span>'+
-    '<span class="tag"><b>Bộ chưa phân loại</b> '+esc(String(unassigned))+'</span>'+
-    '<span class="grow"></span><button class="btn sm" data-act="genre-save">'+icon('check','s')+'Lưu danh mục lên KV</button></div>'+
-    field('Thể loại trong danh mục','gf-new',list.join(', '),{ph:'Ngôn tình, Trinh thám…',hint:'Phẩy ngăn cách. Tên chưa bộ nào dùng vẫn được giữ.'})+
-    '</div></div>';
-  var rows=used.length?used.map(function(g){
+  var f=adminGenreKey(state.genreFilter||'');
+  var list=used.filter(function(g){ return !f || adminGenreKey(g.name).indexOf(f)>=0; });
+  if(state.genreSort==='name') list=list.slice().sort(function(a,b){ return a.name.localeCompare(b.name,'vi'); });
+  return list;
+}
+function genreBookButtons(g){
+  var shown=g.books.slice(0,3).map(function(t,i){
+    return '<button class="genre-booklink" type="button" data-act="genre-edit-book" data-id="'+esc(g.ids[i]||'')+'" title="Mở “'+esc(t)+'” ở Sửa bộ">'+esc(t)+'</button>';
+  });
+  return shown.join(', ')+(g.books.length>3?' <span class="xs dim">+'+(g.books.length-3)+' bộ</span>':'');
+}
+function genresUsedRowsHTML(){
+  var list=genresUsedFiltered();
+  var lim=Number(state.genreLimit||12), shown=list.slice(0,lim);
+  var catSet=genreCatalogKeySet();
+  if(!list.length) return '<tr><td colspan="5" class="sm mut">'+(state.genreFilter?'Không có thể loại nào khớp “'+esc(state.genreFilter)+'”.':'Chưa bộ nào có thể loại.')+'</td></tr>';
+  return shown.map(function(g){
+    var inCat=!!catSet[g.k];
     return '<tr><td><b>'+esc(g.name)+'</b></td>'+
-      '<td style="text-align:right" class="sm">'+esc(String(g.c))+'</td>'+
-      '<td class="sm mut">'+esc(g.books.slice(0,3).join(', '))+(g.books.length>3?' …':'')+'</td>'+
+      '<td style="text-align:right" class="sm"><span class="tag">'+esc(String(g.c))+'</span></td>'+
+      '<td>'+(inCat?'<span class="incat">Danh mục</span>':'<button class="btn sm ghost" data-act="genre-add" data-name="'+esc(g.name)+'" title="Thêm vào danh mục">+ Danh mục</button>')+'</td>'+
+      '<td class="sm mut">'+genreBookButtons(g)+'</td>'+
       '<td style="text-align:right" class="row"><button class="btn sm ghost" data-act="genre-rename" data-id="'+esc(g.name)+'">Đổi tên</button>'+
-      '<button class="btn sm ghost" data-act="genre-drop" data-id="'+esc(g.name)+'">Bỏ</button></td></tr>';
-  }).join(''):'<tr><td colspan="4" class="sm mut">Chưa bộ nào có thể loại.</td></tr>';
-  var table='<div class="card mt"><div class="card-hd"><h3>Đang dùng trong thư viện</h3><span class="right">đếm từ KV</span></div><div class="card-bd">'+
-    '<div class="table-wrap" style="border-radius:8px"><table><thead><tr><th>Thể loại</th><th style="text-align:right">Bộ</th><th>Tên bộ</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-    '</div></div>';
-  /* bộ chưa phân loại: một dòng + lối sang Thư viện, không liệt kê từng bộ
-     (bảng dài làm tab nặng thêm gần 1 kB gzip mà thông tin đã có ở Thư viện) */
-  var miss=missing.length?'<p class="sm mut mt" style="margin:12px 0 0"> '+esc(String(missing.length))+' bộ chưa có thể loại — không lên <b>/the-loai/</b>. <a href="#/thu-vien" data-act="go" data-id="thu-vien">Mở Thư viện</a></p>':'';
-  return stats+table+miss;
+      '<button class="btn sm ghost" data-act="genre-drop" data-id="'+esc(g.name)+'">Bỏ khỏi DM</button></td></tr>';
+  }).join('');
+}
+function genresApply(){
+  var list=genresUsedFiltered(), lim=Number(state.genreLimit||12);
+  var tb=document.getElementById('gfRows'); if(tb) tb.innerHTML=genresUsedRowsHTML();
+  var used=adminGenreUsed();
+  var c=document.getElementById('gfCount'); if(c) c.textContent=(state.genreFilter?(list.length+'/'):'')+used.length+' thể loại';
+  var more=document.getElementById('gfMore');
+  if(more){ more.hidden=list.length<=lim; more.textContent='Hiện thêm '+Math.min(12,list.length-lim)+' thể loại (còn '+(list.length-lim)+')'; }
+  var reset=document.getElementById('gfReset'); if(reset) reset.hidden=!state.genreFilter;
+}
+function genresSummaryHTML(){
+  var used=adminGenreUsed(), cov=genreCoverage(), dirty=genreDirty();
+  var groups=adminGenreSpellings();
+  var dead=genreDeadEntries().length;
+  var catalog=genresListGet().length;
+  return '<div class="g-sum" role="group" aria-label="Tóm tắt danh mục thể loại">'+
+    '<div class="g-sum-txt"><span class="lb">Thể loại</span>'+
+      '<span class="pills">'+
+        '<span class="g-pill"><b id="gsCatalog">'+catalog+'</b> danh mục</span>'+
+        '<span class="g-pill"><b id="gsUsed">'+used.length+'</b> đang dùng</span>'+
+        '<span class="g-pill"><b id="gsMissing">'+cov.missing+'</b> chưa phân loại</span>'+
+        '<span class="g-pill'+(groups.length?' warn':'')+'"><b id="gsVariants">'+groups.length+'</b> chữ lệch</span>'+
+        '<span class="g-pill'+(dead?' warn':'')+'"><b id="gsDead">'+dead+'</b> chết</span>'+
+      '</span></div>'+
+    '<span class="g-dirty" id="gDirty"'+(dirty?'':' hidden')+'>'+icon('info','xs')+' Chưa lưu</span>'+
+    '<span class="grow"></span>'+
+    (dirty?'<button class="btn sm" type="button" id="gReset" data-act="genre-reset">Hoàn tác</button>':'')+
+    '<button class="btn sm pri" type="button" data-act="genre-save">'+icon('check','s')+'Lưu danh mục lên KV</button>'+
+  '</div>';
+}
+function genresTabBar(){
+  var cur=state.genreTab||'cat';
+  var used=adminGenreUsed().length, groups=adminGenreSpellings().length;
+  var TABDEF=[['cat','Danh mục',String(genresListGet().length)],['var','Dọn chữ lệch',String(groups)],['used','Đang dùng',String(used)]];
+  return '<div class="hp-tabs" role="tablist" aria-label="Các mục thể loại">'+TABDEF.map(function(t){
+    var on=t[0]===cur;
+    return '<button class="hp-tab" type="button" role="tab" id="genreTab-'+t[0]+'" aria-selected="'+(on?'true':'false')+'" aria-controls="genrePanel-'+t[0]+'" data-act="genre-tab" data-tab="'+t[0]+'">'+esc(t[1])+'<span class="hp-tab-n">'+esc(t[2])+'</span></button>';
+  }).join('')+'</div>';
+}
+function gPAN(id, inner){
+  var on=(state.genreTab||'cat')===id;
+  return '<section class="card hp-block hp-panel'+(on?' on':'')+'" role="tabpanel" id="genrePanel-'+id+'" aria-labelledby="genreTab-'+id+'"'+(on?'':' hidden')+'>'+inner+'</section>';
+}
+function genreCatalogPanel(){
+  var list=genresListGet();
+  var cov=genreCoverage();
+  var dead=genreDeadEntries();
+  var used=adminGenreUsed(), cnt={};
+  used.forEach(function(g){ cnt[g.k]=g.c; });
+  var side='<aside class="genre-side">'+
+    '<div class="card"><div class="card-hd"><h3>'+icon('chart','s')+'Sức khoẻ danh mục</h3><span class="right">cập nhật theo từng thao tác</span></div><div class="card-bd">'+
+      '<div class="ginsight-stat">'+
+        '<div class="ginsight-cell"><b>'+list.length+'</b><span>trong danh mục</span></div>'+
+        '<div class="ginsight-cell"><b>'+used.length+'</b><span>đang dùng</span></div>'+
+        '<div class="ginsight-cell"><b>'+cov.missing+'</b><span>bộ chưa phân loại</span></div>'+
+        '<div class="ginsight-cell"><b>'+adminGenreSpellings().length+'</b><span>nhóm chữ lệch</span></div>'+
+      '</div></div>'+
+      (dead.length
+        ? '<div class="card-bd" style="border-top:1px solid var(--bd)"><div class="card-hd" style="padding:0 0 8px;border:0;background:transparent"><h4>Thể loại chết ('+dead.length+')</h4></div><p class="xs dim" style="margin:0 0 8px">Có trong danh mục nhưng 0 bộ dùng — bỏ bớt cho gọn.</p><div class="gdead-list">'+dead.map(function(n){
+            return '<div class="gdead"><span class="grow">'+esc(n)+'</span><button class="btn icon sm ghost" type="button" data-act="genre-prune-one" data-id="'+esc(n)+'" aria-label="Bỏ “'+esc(n)+'”" title="Bỏ khỏi danh mục">'+icon('x','s')+'</button></div>';
+          }).join('')+'</div><div class="row" style="margin-top:8px"><button class="btn sm" data-act="genre-prune-all">'+icon('trash','s')+'Bỏ hết '+dead.length+' thể loại chết</button></div></div>'
+        : '<div class="card-bd" style="border-top:1px solid var(--bd)"><p class="sm mut" style="margin:0">Không có thể loại chết — mọi tên trong danh mục đều được thư viện dùng.</p></div>')+
+      (cov.missing
+        ? '<div class="card-bd" style="border-top:1px solid var(--bd)"><p class="sm mut" style="margin:0"><b>'+cov.missing+'/'+cov.total+'</b> bộ chưa có thể loại — không lên <b>/the-loai/</b>. <button class="genre-booklink" data-act="go" data-id="thu-vien">Mở Thư viện</button></p></div>'
+        : '')+
+    '</div></aside>';
+  var presets='<button class="btn sm ghost" data-act="genre-add-preset">'+icon('plus','s')+'Kho Girl Love ('+GL_PRESETS.length+')</button><span class="xs dim">chèn hết rồi bấm Lưu</span>';
+  var catalog='<div class="card-hd"><h3>'+icon('tag','s')+'Danh mục dùng chung</h3><span class="right"><b>'+list.length+'</b> tên</span></div><div class="card-bd stack">'+
+    '<p class="xs dim" style="margin:0">Nguồn gợi ý ở Thêm bộ / Sửa bộ — lưu một lần, áp cho cả thư viện.</p>'+
+    '<div class="gchips" id="gfChips">'+genresChipsHTML()+'</div>'+
+    '<div class="row wrap" style="gap:6px"><button class="btn sm ghost" data-act="genre-sort-catalog" data-v="count" title="Sắp theo số bộ dùng">'+icon('sort','s')+'Nhiều bộ trước</button><button class="btn sm ghost" data-act="genre-sort-catalog" data-v="name" title="Sắp A→Z">'+icon('sort','s')+'Tên A → Z</button></div>'+
+    '<div class="gadd"><input class="inp" id="gf-add" type="text" placeholder="Thêm thể loại… (Trinh thám, Đam mỹ…)" aria-label="Thêm thể loại vào danh mục" autocomplete="off" spellcheck="false"><button class="btn pri sm" data-act="genre-add">'+icon('plus','s')+'Thêm</button></div>'+
+    '<div class="gsuggest" id="gfSugg">'+genresSuggHTML()+'</div>'+
+    '<div class="row wrap" style="gap:8px;align-items:center">'+presets+'</div>'+
+    '<details class="graw"><summary>Sửa trực tiếp bằng chữ (phẩy ngăn cách)</summary>'+
+      field('Thể loại trong danh mục','gf-new',list.join(', '),{ph:'Ngôn tình, Trinh thám…',hint:'Phẩy ngăn cách; trùng gộp khi lưu.'})+
+    '</details>'+
+  '</div>';
+  return '<div class="genre-grid">'+catalog+side+'</div>';
+}
+function genreVariantsPanel(){
+  var groups=adminGenreSpellings();
+  var n=genreBulkCount();
+  var top='<div class="gvar-topline">'+
+    '<label class="sm" style="display:flex;gap:8px;align-items:center;cursor:pointer;user-select:none"><input type="checkbox" id="gvarAll" data-act="genre-bulk-all"'+(groups.length&&n===groups.length?' checked':'')+'>Chọn tất cả ('+groups.length+')</label>'+
+    '<span class="grow"></span>'+
+    '<button class="btn sm pri" id="gvarBulkBtn" type="button" data-act="genre-bulk-merge"'+(n?'':' disabled')+'>'+icon('check','s')+'Gộp <b id="gvarBulkN">'+n+'</b> nhóm về tên đại diện</button>'+
+  '</div>';
+  return '<div class="card-hd"><h3>'+icon('broom','s')+'Dọn chữ viết lệch</h3><span class="right">gộp hoa/thường · dấu/không dấu</span></div><div class="card-bd">'+
+    top+
+    (groups.length
+      ? '<p class="xs dim" style="margin:0 0 10px">Đánh dấu nhóm → Gộp hàng loạt (1 lượt ghi KV), hoặc gộp lẻ từng nhóm.</p><div class="gvar" id="gvarList">'+genresVariantsHTML()+'</div>'
+      : '<div class="hp-pv-empty">Không có chữ lệch — mọi tên đã thống nhất.</div>')+
+  '</div>';
+}
+function genreUsedPanel(){
+  var cov=genreCoverage();
+  var used=adminGenreUsed();
+  var pct=cov.total?Math.round(cov.used*100/cov.total):0;
+  var stats='<div class="gstat-strip">'+
+    '<div class="gstat"><b>'+cov.total+'</b><span>tổng bộ</span></div>'+
+    '<div class="gstat ok"><b>'+cov.used+'</b><span>có thể loại ('+pct+'%)</span></div>'+
+    '<div class="gstat warn"><b>'+cov.missing+'</b><span>chưa phân loại</span></div>'+
+    '<div class="gstat"><b>'+used.length+'</b><span>thể loại dùng</span></div>'+
+  '</div>';
+  var miss=cov.missing?'<p class="sm mut" style="margin:12px 0 0"> '+cov.missing+' bộ chưa có thể loại — không lên <b>/the-loai/</b>. <button class="genre-booklink" data-act="go" data-id="thu-vien">Mở Thư viện</button></p>':'';
+  return '<div class="card-hd"><h3>'+icon('library','s')+'Đang dùng trong thư viện</h3><span class="right" id="gfCount">'+used.length+' thể loại</span></div><div class="card-bd">'+
+    '<p class="xs dim" style="margin:0 0 8px">“+ Danh mục” thêm thẳng thể loại này vào danh mục chung.</p>'+
+    stats+
+    '<div class="gtable-tools">'+
+      '<input class="inp" id="gf-filter" type="search" autocomplete="off" data-role="genre-filter" value="'+esc(state.genreFilter||'')+'" placeholder="Tìm thể loại… (không dấu vẫn khớp)" aria-label="Lọc thể loại">'+
+      '<select class="inp" id="gf-sort" data-role="genre-sort" aria-label="Sắp xếp thể loại"><option value="count"'+(state.genreSort!=='name'?' selected':'')+'>Nhiều bộ trước</option><option value="name"'+(state.genreSort==='name'?' selected':'')+'>Tên A → Z</option></select>'+
+      '<button class="btn sm ghost" id="gfReset" data-act="genre-filter-clear"'+(state.genreFilter?'':' hidden')+'>Xoá lọc</button>'+
+    '</div>'+
+    '<div class="table-wrap" style="border-radius:8px"><table><thead><tr><th>Thể loại</th><th style="text-align:right">Bộ</th><th>Trong DM</th><th>Tên bộ</th><th></th></tr></thead><tbody id="gfRows">'+genresUsedRowsHTML()+'</tbody></table></div>'+
+    '<div class="gf-more"><button class="btn sm ghost" id="gfMore" data-act="genre-more"'+(genresUsedFiltered().length>Number(state.genreLimit||12)?'':' hidden')+'>Hiện thêm</button></div>'+
+    miss+
+  '</div>';
+}
+function genresAdminHTML(){
+  var cat=gPAN('cat', genreCatalogPanel());
+  var vr=gPAN('var', genreVariantsPanel());
+  var used=gPAN('used', genreUsedPanel());
+  return '<div class="genre-wrap">'+genresSummaryHTML()+genresTabBar()+cat+vr+used+'</div>';
 }
 
 /* ---------- 8 · Phiếu bầu ---------- */
@@ -2265,6 +2659,16 @@ function homepageHTML(){
   var bannerOn=!!state.models['hp-banner']&&String(state.models['hp-text']||'').trim()!=='';
   var dirty=hpDirty();
 
+  var cur=state.hpTab||'hero';
+  var TABDEF=[['hero','Hero',String(SL.length)],['series','Chuyển thể',String(PK.length)],['lich','Lịch',String(SC.length)],['notice','Thông báo',bannerOn?'bật':'tắt']];
+  var tabs='<div class="hp-tabs" role="tablist" aria-label="Các mục chỉnh trang chủ">'+TABDEF.map(function(t){
+      var on=t[0]===cur;
+      return '<button class="hp-tab" type="button" role="tab" id="hpTab-'+t[0]+'" aria-selected="'+(on?'true':'false')+'" aria-controls="hpPanel-'+t[0]+'" data-act="hp-tab" data-tab="'+t[0]+'">'+esc(t[1])+'<span class="hp-tab-n">'+esc(t[2])+'</span></button>';
+    }).join('')+'</div>';
+  var PAN=function(id,inner){
+    var on=id===cur;
+    return '<section class="card hp-block hp-panel'+(on?' on':'')+'" role="tabpanel" id="hpPanel-'+id+'" aria-labelledby="hpTab-'+id+'"'+(on?'':' hidden')+'>'+inner+'</section>';
+  };
   /* ---------- thanh tóm tắt (dính) ---------- */
   var sum='<div class="hp-sum" role="group" aria-label="Tóm tắt trang chủ và nút lưu">'+
     '<div class="hp-sum-txt"><span class="lb">Tóm tắt trang chủ</span>'+
@@ -2278,6 +2682,7 @@ function homepageHTML(){
     '<span class="grow"></span>'+
     '<button class="btn sm ghost" type="button" data-act="refresh" title="Bỏ bản nháp và đọc lại dữ liệu mới nhất từ KV">'+icon('refresh','s')+'Đọc lại</button>'+
     (dirty?'<button class="btn sm" type="button" id="hpReset" data-act="hp-reset">Hoàn tác</button>':'')+
+    '<button class="btn sm ghost" type="button" id="hpPreviewOpen" data-act="hp-preview-open" title="Xem trước trang chủ toàn màn hình">'+icon('eye','s')+'Xem thử</button>'+
     '<button class="btn sm pri" type="button" data-act="save-homepage">'+icon('save','s')+'Lưu trang chủ</button>'+
   '</div>';
 
@@ -2304,9 +2709,9 @@ function homepageHTML(){
         '<button class="btn icon ghost sm" type="button" data-act="slide-remove" data-idx="'+i+'" aria-label="Gỡ slide khỏi hero" title="Gỡ khỏi hero">'+icon('x','s')+'</button>'+
       '</div></div>';
   };
-  var slides='<section class="card hp-block"><div class="card-hd"><h3>'+icon('home','s')+'Hero · slide trang chủ</h3>'+
-      '<span class="right"><b>'+SL.length+'</b> / 8 slide · MẪU</span></div><div class="card-bd">'+
-    '<p class="hp-hint">Thứ tự ở đây là thứ tự trên sạp báo: slide đầu “Nổi bật hôm nay”, slide sau “Đề xuất cho bạn”.</p>'+
+  var slidesBody='<div class="card-hd"><h3>'+icon('home','s')+'Hero · slide trang chủ</h3>'+
+      '<span class="right"><b>'+SL.length+'</b> / 8 slide</span></div><div class="card-bd">'+
+    '<p class="xs dim" style="margin:0 0 8px">Web hiện tối đa 5 slide đầu danh sách; “Lý do chọn” nằm dưới tên bộ.</p>'+
     (SL.length
       ? '<div class="hp-list">'+SL.map(rowOf).join('')+'</div>'
       : '<div class="hp-empty">'+icon('image')+'<div><b>Chưa chọn slide</b><p>Trang chủ sẽ lấy 5 bộ mới nhất.</p></div></div>')+
@@ -2318,8 +2723,8 @@ function homepageHTML(){
       '<span class="sel hp-add-sel"><select class="inp" id="addSlideSel" aria-label="Chọn bộ thêm vào hero"'+(SL.length>=8?' disabled':'')+'>'+bookOpts('')+'</select></span>'+
       '<button class="btn sm" type="button" data-act="slide-add"'+(SL.length>=8?' disabled':'')+'>'+icon('plus','s')+'Thêm slide</button>'+
     '</div>'+
-    (SL.length>=8?'<p class="hp-hint hp-hint-tight">'+icon('info','xs')+'Đủ 8 slide — trần của hero. Gỡ một slide để thêm bộ khác.</p>':'')+
-    '</div></section>';
+    '</div>';
+  var slides=PAN('hero',slidesBody);
 
   /* ---------- 2 · Chuyển thể Series ---------- */
   var byId={};state.books.forEach(function(b){byId[b.id]=b;});
@@ -2327,18 +2732,19 @@ function homepageHTML(){
   var seriesBody=!state.books.length
     ? '<div class="hp-empty">'+icon('library')+'<div><b>Chưa có bộ nào trong KV.</b><p>Nối KV ở mục Kết nối rồi Đọc lại để chọn bộ cho khối này.</p></div></div>'
     : shown.length
-      ? '<p class="hp-hint">Bỏ tick để gỡ bộ. Thứ tự theo lúc chọn; trang chủ hiện 8 bộ đầu, “Xem thêm” dẫn tới trang đủ bộ.</p>'+
-        '<div class="hp-series" id="seriesPickedGrid">'+shown.map(function(b){
+      ? '<div class="hp-series" id="seriesPickedGrid">'+shown.map(function(b){
           return '<label class="chk hp-series-row"><input type="checkbox" data-role="picked" data-id="'+esc(b.id)+'" checked aria-label="Chọn '+esc(b.t)+'"><span class="box"></span>'+cover(b,'hp-series-cv')+'<span class="hp-series-t">'+esc(b.t)+'</span></label>';
         }).join('')+'</div>'
       : '<div class="hp-empty">'+icon('library')+'<div><b>Chưa chọn bộ chuyển thể</b><p>Trang chủ ẩn khối “Chuyển thể Series” tới khi bạn chọn ít nhất một bộ.</p></div></div>';
-  var picked='<section class="card hp-block"><div class="card-hd"><h3>'+icon('library','s')+'Chuyển thể Series</h3>'+
+  var pickedBody='<div class="card-hd"><h3>'+icon('library','s')+'Chuyển thể Series</h3>'+
       '<span class="right">đã chọn <b id="hpPickedCount">'+PK.length+'</b> / '+state.books.length+' bộ</span></div><div class="card-bd">'+
+    '<p class="xs dim" style="margin:0 0 8px">Khối “Chuyển thể Series” của trang chủ — web hiện tối đa 8 bộ đầu.</p>'+
     seriesBody+
     (PK.length>12?'<p class="xs dim mt">… và '+(PK.length-12)+' bộ nữa — xem hết ở trang Chuyển thể Series.</p>':'')+
     '<div class="hp-add hp-add-end"><button class="btn sm" type="button" data-act="series-page">'+icon('plus','s')+'Xem thêm · tất cả '+state.books.length+' bộ</button>'+
     '<span class="grow"></span><span class="xs dim">Thêm/bớt ở trang riêng, lưu bằng nút bên dưới.</span></div>'+
-    '</div></section>';
+    '</div>';
+  var picked=PAN('series',pickedBody);
 
   /* ---------- 3 · Lịch ra chương ----------
      Vòng 19 · ĐĂNG NHIỀU BỘ TRONG MỘT NGÀY.
@@ -2362,11 +2768,6 @@ function homepageHTML(){
       return '<button class="hp-day'+(on?' on':'')+'" type="button" data-act="hp-day" data-idx="'+i+'" data-day="'+d[0]+'" aria-pressed="'+(on?'true':'false')+'" aria-label="'+esc(d[1])+(n?' · đang có '+n+' bộ':'')+'" title="'+esc(d[1])+(n?' · đang có '+n+' bộ':'')+'">'+esc(d[0])+
         (n?('<span class="hp-day-n" data-day="'+esc(d[0])+'" data-n="'+n+'">'+n+'</span>'):'')+'</button>';
     }).join('');
-    /* cảnh báo trùng thứ: thứ nào của dòng này cũng có dòng khác chạm vào */
-    var shared=days.filter(function(d){
-      var n=0;SC.forEach(function(y){if(hpDaysOf(y.d).indexOf(d)>=0)n++;});
-      return n>1;
-    });
     return '<div class="hp-sched">'+
       '<div class="hp-sched-top">'+
         (b?cover(b):'<span class="cover cv-miss" aria-hidden="true">?</span>')+
@@ -2378,7 +2779,6 @@ function homepageHTML(){
       '<div class="hp-days" role="group" aria-label="Thứ ra chương của dòng '+(i+1)+'"><span class="hp-days-lb">Ra chương vào</span>'+chips+'</div>'+
       '<input class="inp hp-sched-note" data-role="sched-ch" data-idx="'+i+'" value="'+esc(x.c)+'" placeholder="Ghi chú (tuỳ chọn) — vd: ra chương 19 mẫu" aria-label="Ghi chú lịch dòng '+(i+1)+'" autocomplete="off">'+
       (days.length?'':'<p class="hp-warn">'+icon('alert','xs')+'Chưa chọn thứ — bấm ít nhất một chip.</p>')+
-      (shared.length?'<p class="hp-share">'+icon('info','xs')+'Trùng lịch: '+esc(shared.join(', '))+' đã có dòng khác — ngày đó sẽ ra '+shared.map(function(d){return dayCount[d]+' bộ';}).join(', ')+'.</p>':'')+
     '</div>';
   };
   /* Bảng đếm theo ngày: nhìn một chỗ là biết ngày nào 2 bộ. */
@@ -2393,42 +2793,46 @@ function homepageHTML(){
   var dupNote=dup.length
     ? '<p class="hp-warn hp-warn-block">'+icon('alert','xs')+'Bộ này trùng ở '+dup.length+' dòng lịch: '+esc(dup.map(function(id){var b=hpBook(id);return b?b.t:id;}).join(', '))+' — trang chủ hiện lặp.</p>'
     : '';
-  var multiDays=HP_DAYS.filter(function(d){return (dayCount[d[0]]||0)>1;}).length;
-  var sched='<section class="card hp-block"><div class="card-hd"><h3>'+icon('clock','s')+'Lịch ra chương</h3>'+
-      '<span class="right"><b>'+SC.length+'</b> dòng · '+HP_DAYS.filter(function(d){return (dayCount[d[0]]||0)>0;}).length+' ngày có truyện</span></div><div class="card-bd">'+dupNote+
-    '<p class="hp-hint">Mỗi dòng là một bộ và thứ nó ra chương — bấm chip chọn thứ, khỏi gõ tay. Ghi chú hiện dưới tên bộ ở trang chủ.</p>'+
+  var schedBody='<div class="card-hd"><h3>'+icon('clock','s')+'Lịch ra chương</h3>'+
+      '<span class="right"><b>'+SC.length+'</b> dòng · '+HP_DAYS.filter(function(d){return (dayCount[d[0]]||0)>0;}).length+' ngày có truyện</span></div><div class="card-bd">'+
+    '<p class="xs dim" style="margin:0 0 8px">Mỗi dòng một bộ và các thứ ra chương; chưa có dòng thì web ẩn khối này.</p>'+dupNote+
     '<div class="hp-dayboard" aria-label="Số bộ ra chương theo từng thứ">'+dayBoard+'</div>'+
-    (multiDays?'<p class="hp-hint hp-hint-tight">'+icon('info','xs')+multiDays+' ngày có nhiều hơn 1 bộ — trang chủ gom cùng ngày thành một nhóm, ghi rõ số bộ.</p>':'')+
     (SC.length?SC.map(rowOf2).join(''):'<div class="hp-empty">'+icon('clock')+'<div><b>Chưa có lịch ra chương</b><p>Trang chủ sẽ ẩn khối này. Thêm dòng để báo lịch cho người đọc.</p></div></div>')+
     '<div class="hp-add hp-add-end"><button class="btn sm" type="button" data-act="sched-add">'+icon('plus','s')+'Thêm dòng lịch</button></div>'+
     '<div class="mt">'+field('Ghi chú lịch','hp-note',state.hpNote,{ph:'Ghi chú lịch mẫu'})+'</div>'+
-    '</div></section>';
+    '</div>';
+  var sched=PAN('lich',schedBody);
 
   /* ---------- 4 · thông báo ---------- */
-  var announce='<section class="card hp-block"><div class="card-hd"><h3>'+icon('bell','s')+'Thông báo trang chủ</h3>'+
+  var announceBody='<div class="card-hd"><h3>'+icon('bell','s')+'Thông báo trang chủ</h3>'+
       '<span class="right">banner đầu trang</span></div><div class="card-bd">'+
+    '<p class="xs dim" style="margin:0 0 8px">Chỉ hiện khi bật và có nội dung; để trống link thì banner không bấm được.</p>'+
     '<label class="sw"><input type="checkbox" id="hp-banner" data-model="hp-banner"><span class="track"></span><span>Bật banner</span></label>'+
     '<div class="hp-form">'+
       field('Nội dung thông báo','hp-text',state.models['hp-text']||'',{ph:'Thông báo mẫu'})+
       field('Link (tuỳ chọn)','hp-href',state.models['hp-href']||'',{ph:'https://mau.example'})+
     '</div>'+
     '<div class="hp-ann-pv" id="hpAnnPv" aria-live="polite">'+hpAnnStatus()+'</div>'+
-    '<p class="hp-hint hp-hint-tight">Link chỉ nhận “/…” nội bộ hoặc https://. Thiếu nội dung thì banner không hiện dù công tắc bật.</p>'+
-    '</div></section>';
+    '</div>';
+  var announce=PAN('notice',announceBody);
 
-  /* ---------- cột phải: xem trước ---------- */
-  var side='<aside class="hp-side" aria-label="Xem trước trang chủ">'+
-    '<div class="card hp-pv-card"><div class="card-hd"><h3>Xem trước</h3>'+
+  /* ---------- overlay Xem trước (bấm “Xem thử” mới hiện) ---------- */
+  var mob=state.hpPreview==='mobile';
+  var preview='<div class="hp-preview" id="hpPreview" role="dialog" aria-modal="true" aria-label="Xem trước trang chủ"'+(state.hpPreviewOpen?'':' hidden')+'>'+
+    '<div class="hp-preview-hd"><h2>'+icon('home','s')+'Xem trước trang chủ</h2>'+
+      '<span class="grow"></span>'+
       '<div class="hp-seg" role="group" aria-label="Khung xem trước">'+
-        '<button class="btn icon sm'+(state.hpPreview==='mobile'?'':' pri')+'" type="button" data-act="hp-preview" data-v="desktop" aria-pressed="'+(state.hpPreview!=='mobile')+'" title="Khung máy tính" aria-label="Xem trước khung máy tính">'+icon('grid','s')+'</button>'+
-        '<button class="btn icon sm'+(state.hpPreview==='mobile'?' pri':'')+'" type="button" data-act="hp-preview" data-v="mobile" aria-pressed="'+(state.hpPreview==='mobile')+'" title="Khung điện thoại" aria-label="Xem trước khung điện thoại">'+icon('chapter','s')+'</button>'+
-      '</div></div>'+
-      '<div class="card-bd hp-pv-bd" id="hpPvBody">'+hpPvHTML()+'</div></div>'+
-    '<p class="xs dim hp-pv-note">Sau hero, trang chủ tự dựng “Mới cập nhật”, Bảng xếp hạng, “Đáng xem” và Thư viện từ dữ liệu bộ truyện — không cần chỉnh ở đây.</p>'+
-  '</aside>';
+        '<button class="btn icon sm'+(mob?'':' pri')+'" type="button" data-act="hp-preview" data-v="desktop" aria-pressed="'+(!mob)+'" title="Khung máy tính" aria-label="Xem trước khung máy tính">'+icon('grid','s')+'</button>'+
+        '<button class="btn icon sm'+(mob?' pri':'')+'" type="button" data-act="hp-preview" data-v="mobile" aria-pressed="'+mob+'" title="Khung điện thoại" aria-label="Xem trước khung điện thoại">'+icon('chapter','s')+'</button>'+
+      '</div>'+
+      '<button class="btn icon" type="button" id="hpPreviewClose" data-act="hp-preview-close" aria-label="Đóng xem trước">'+icon('x','s')+'</button>'+
+    '</div>'+
+    '<div class="hp-preview-body"><div id="hpPvBody">'+hpPvHTML()+'</div></div>'+
+    '<div class="hp-preview-ft"><span class="xs dim">Các khối khác tự dựng từ dữ liệu bộ truyện.</span><span class="grow"></span><button class="btn sm" type="button" data-act="hp-preview-close">Đóng</button></div>'+
+  '</div>';
 
-  return '<div class="hp-wrap">'+sum+
-    '<div class="hp-cols"><div class="hp-main">'+slides+picked+sched+announce+'</div>'+side+'</div>'+
+  return '<div class="hp-wrap">'+sum+tabs+
+    slides+picked+sched+announce+preview+
   '</div>';
 }
 
@@ -3364,6 +3768,44 @@ const DOCS_HTML =
 '<li><b>Giữ nguyên:</b> 13 tab / 5 nhóm, 49 biến :root / 0 màu literal / 0 emoji, dữ liệu KV thật, 145 mục thay thế fail-fast, và lịch sử các vòng trong tài liệu này.</li>'+
 '</ul>'+
 '<p><b>Kiểm chứng vòng 16:</b> tests/t_v16.js (cấu trúc + 6 màn jsdom thật: banner, link lạ, lý do slide, ghi chú lịch, 20 thẻ trang riêng vs 8 thẻ trang chủ) · t_pwa · t_html (173 luật _redirects) · toàn bộ npm test · audit trợ năng · E2E Worker KV RAM.</p>'+
+'<h4>VÒNG 18 · NGĂN KÉO ≤820PX: CÒN MỘT NÚT X, HẾT THANH CUỘN KIỂU WINDOWS</h4>'+
+'<p>Owner chụp ngăn kéo và nhận xét “sidebar lỗi giao diện lung tung hết”; yêu cầu rõ: “t chỉ muốn giữ lại X để đóng sidebar”. Soi ảnh đúng 2 chỗ còn sai, cả hai đều trong khổ ≤820px:</p>'+
+'<ul>'+
+'<li><b>Hai nút cùng một đầu:</b> ngăn kéo vừa có nút menu (toggle-collapse, kéo rail 60px — không có nghĩa trong ngăn kéo, vốn là lối vòng cho lỗi “thu gọn trong ngăn kéo”) vừa có nút X. Nay ẩn .collapse-btn ở khổ ≤820px; ngăn kéo do burger trên topbar (mở) và nút X (đóng) điều khiển — đúng như body.sim360 vốn đã làm. Desktop không đổi.</li>'+
+'<li><b>Thanh cuộn Windows dày kèm nút mũi tên ▲▼:</b> luật ::-webkit-scrollbar-button{display:none} không đủ — môi trường của owner vẫn vẽ thanh cuộn hệ thống đè lên thiết kế (dày ~15-17px, có nút mũi tên). Nay ẩn hẳn thanh cuộn trong ngăn kéo theo đúng mẫu rail (.app.collapsed): scrollbar-width:none + -ms-overflow-style:none + ::-webkit-scrollbar{display:none;width:0;height:0}; body.sim360 và body.force-drawer đồng bộ theo. VÒNG 11 từng mở lại thanh cuộn mảnh trong ngăn kéo — vòng 18 lật lại quyết định đó vì môi trường thật của owner không tôn trọng, cuộn vẫn bằng wheel/cảm ứng, desktop >820px giữ thanh mảnh 8px theo spec.</li>'+
+'<li><b>Không đổi:</b> 13 tab / 5 nhóm, pill vạch mục đang chọn (vòng sửa 867d1d5), chân panel, nhãn nhóm Literata, logo thương hiệu PNG theo spec, dữ liệu KV thật. Footer chân panel vẫn mono + gạch chân và nhãn nhóm vẫn Literata — chủ đích editorial, không phải lỗi.</li>'+
+'</ul>'+
+'<p><b>Kiểm chứng vòng 18:</b> t_admin_drawer / t_nav_drawer / t_admin_rail / t_admin_real / t_nav_parity / t_admin_no_demo đều PASS · build lại admin.html · chủ trang tự xác nhận bằng mắt trên preview (sandbox không chạy được Chromium).</p>'+
+'<h4>VÒNG 19 · SIDEBAR ADMIN = BẢN SAO NGÔN NGỮ “MNAV” TRANG CHỦ</h4>'+
+'<p>Owner, sau chuỗi vòng 7–18 (ảnh image-9/10): “sidebar lỗi giao diện lung tung hết” → chốt hướng “làm giống sidebar trang chủ (mnav)”. Mọi chi tiết mượn đúng ngôn ngữ đã duyệt ngoài đời của src/cz.css (.mnav*):</p>'+
+'<ul>'+
+'<li><b>Mục đang chọn:</b> CHỮ SON + VẠCH 2px inset (box-shadow:inset 2px 0 0 var(--acc)) — y hệt .mnav a.on. “Dấu ngoặc” cong 09/12 không phải do inset mà do border-radius:8px cắt đầu vạch; nay .nav-item border-radius:0 nên vạch thẳng tuyệt đối. Pill 3px (867d1d5) và rule .nav-item.on::before bị XOÁ HẲN.</li>'+
+'<li><b>Hàng mục:</b> radius 0, hover chỉ đổi mực (không nền), 15px/500, icon 17px — đúng .mnav a. Bỏ compaction 5902647 (14px/gap 10/icon 16).</li>'+
+'<li><b>Dải đầu ≤820px:</b> bỏ vạch tóc border-bottom (chỉ còn logo + X như .mnav-hd), logo 15px ~1em, ẩn nút ☰ — giữ ĐÚNG MỘT nút X (34×34, xoay 90° khi bấm như .mnav-x), ẩn .dot. Panel rộng min(288px,86vw) đúng mnav.</li>'+
+'<li><b>Chân panel ≤820px:</b> bỏ vạch tóc và phong cách mono + gạch chân; nút thành chữ thường 13px mờ, hover mực + nền hover — như .mnav-ft.</li>'+
+'<li><b>Giữ nguyên:</b> nút X, scrim + tự đóng (8f6db0b, 37b8d34), rail 60px ≤820px (757f9c4), ẩn thanh cuộn ngăn kéo (6984eae), desktop ≥821px (dải đầu vẫn có vạch tóc, thanh cuộn mảnh 8px), 13 tab / 5 nhóm, logo PNG theo spec.</li>'+
+'<li><b>Test:</b> t_admin_real + t_nav_parity khoá hợp đồng mnav (chữ son + vạch 2px inset + radius 0, cấm .on::before); mọi suite khác giữ nguyên và đều PASS.</li>'+
+'</ul>'+
+'<p><b>Kiểm chứng vòng 19:</b> build lại admin.html · t_admin_real / t_nav_parity / t_nav_drawer / t_admin_drawer / t_admin_rail / t_admin_no_demo / t_admin_copy đều PASS · owner tự soi trên preview (sandbox không chạy được Chromium).</p>'+
+'<h4>VÒNG 21 · TAB THỂ LOẠI V3: GIAO DIỆN + TÍNH NĂNG + BỐ CỤC (chủ trang chốt “GIAO DIỆN, TÍNH NĂNG VÀ BỐ CỤC — chi tiết và đầy đủ để sử dụng”)</h4>'+
+'<p><b>Bố cục mới:</b> một dải Tóm tắt dính (danh mục · đang dùng · chưa phân loại · chữ lệch · chết · pill ● Chưa lưu + Hoàn tác + nút Lưu danh mục lên KV) + 3 tab Hero-style (Danh mục · Dọn chữ lệch · Đang dùng) — hết cảnh ba card dọc dài, đếm kèm, Arrow trái/phải điều hướng.</p>'+
+'<ul>'+
+'<li><b>Tab Danh mục:</b> lưới 2 cột — trái: chip editor (mỗi chip kèm số bộ dùng, bỏ x được), nút sắp xếp (Nhiều bộ trước / A→Z), ô Thêm + gợi ý “Từ thư viện” + kho Girl Love + sửa trực tiếp bằng chữ; phải: card “Sức khoẻ danh mục” với 4 ô thống kê + danh sách “Thể loại chết” (0 bộ dùng) có nút bỏ lẻ và nút “Bỏ hết” một lượt (modal xác nhận) + nhắc “bộ chưa phân loại → mở Thư viện”.</li>'+
+'<li><b>Tab Dọn chữ lệch:</b> mỗi nhóm có checkbox tick chọn; ô “Chọn tất cả”; nút “Gộp N nhóm về tên đại diện” mở modal xác nhận rồi ghi lại MỌI bộ + danh mục trong ĐÚNG 1 lượt PUT (real.js __czGenreMergeBulk → rewriteGenreEverywhere một lượt) — trước kia gộp N nhóm phải N PUT.</li>'+
+'<li><b>Tab Đang dùng:</b> strip thống kê phủ thể loại (tổng bộ / có thể loại % / chưa phân loại); bảng thêm cột “Trong DM” (chip Danh mục hoặc nút “+ Danh mục” thêm ngay), cột “Tên bộ” mở từng bộ đúng ở Sửa bộ (act genre-edit-book); lọc/tìm không dấu giữ nguyên.</li>'+
+'<li><b>Trạng thái:</b> danh mục so với bản KV (state.genreList) có ● Chưa lưu + Hoàn tác; lưu KV xong pill tự tắt (hydrate ghi lại mốc sạch).</li>'+
+'<li><b>Prototype:</b> SAMPLE_BOOKS trồng sẵn genre (có nhóm lệch “Ngôn tình/ngôn tình/NgÔN TÌNH”, 4 bộ chưa phân loại) để mở mockup ra thấy tab Thể loại sống ngay; production không mang seed này (clearPrototypeSeed xoá).</li>'+
+'<li><b>Không đổi:</b> hợp đồng KV (registry.settings.genres + genre từng bộ), modal Đổi tên trong web, rewriteGenreEverywhere, gợi ý “Đã dùng trong thư viện / Gợi ý” của các ô Thể loại, sentinel đã khoá.</li>'+
+'</ul>'+
+'<p><b>Kiểm chứng vòng 21:</b> build lại admin.html + admin-real.js · t_admin_real (3e: tab bar, Chọn tất cả, gộp hàng loạt đúng 1 PUT, gộp lẻ) · t_admin_homepage_ux/audit · t_admin_copy (nâng trần chữ 46500) · check_homepage_css · owner soi trên preview.</p>'+
+'<h4>VÒNG 20 · HOMEPAGE CMS: TABS + XEM THỬ TOÀN MÀN HÌNH, HẾT “RỐI”</h4>'+
+'<p>Owner: “bố cục và nhiều thứ đang quá rối và khó sử dụng … mọi thứ”. Chốt 3 hướng: (1) chia 4 tab Hero · Chuyển thể · Lịch · Thông báo (đếm kèm, aria-selected, Arrow trái/phải) thay vì cuộn dài 4 khối nối tiếp; (2) cắt sạch các dòng ghi chú xám giải thích (luồng, “thứ tự là thứ tự trên sạp báo”, trùng-lịch lặp) — chỉ giữ cảnh báo thật (thiếu thứ, bộ trùng dòng, banner thiếu nội dung); (3) cột “Xem trước” dính 400px bị gỡ, thay bằng nút “Xem thử” trong dải Tóm tắt mở overlay toàn màn hình (role=dialog, Esc/X/Đóng, khoá cuộn nền, nút chuyển Máy tính/Điện thoại), khung xem trước dựng từ state đang sửa nên bấm Xem thử là thấy đúng cái sẽ lên KV.</p>'+
+'<ul>'+
+'<li><b>Không đổi:</b> hợp đồng KV (slides/editorChoice/schedule/announcement), hpSnapshot/hpDirty/Hoàn tác, hpSyncLive cập nhật tại chỗ khi gõ, Lưu = ĐÚNG 1 PUT, hydrate/độc quyền state, mọi nút thao tác (slide-add/move/remove, chip thứ, series-page…), 13 tab / 5 nhóm.</li>'+
+'<li><b>Ghi chú:</b> overlay nằm trong #view nên mọi lần render dựng lại từ state mới nhất; hpPvBody luôn có mặt trong DOM (ẩn bằng [hidden]) để lớp kiểm thử đọc được nội dung xem trước như cũ.</li>'+
+'<li><b>Test:</b> t_admin_homepage_ux cập nhật khoá mới (4 panel/4 tab, overlay ẩn mặc định, bấm Xem thử → hiện → Esc → đóng); t_admin_homepage_audit giữ nguyên và đã PASS.</li>'+
+'</ul>'+
+'<p><b>Kiểm chứng vòng 20:</b> build lại admin.html · t_admin_homepage_ux / t_admin_homepage_audit / t_admin_series_page / t_admin_real / t_nav_parity / t_admin_drawer đều PASS · owner tự soi trên preview (sandbox không có Chromium).</p>'+
 '<h4>ĐỀ XUẤT THÊM (không nằm trong mockup)</h4>'+
 '<ul>'+
 '<li>Phỏng vấn chủ site và quan sát 2 ca tự dịch, đăng chương để kiểm chứng 5 giả thuyết.</li>'+
@@ -3403,6 +3845,14 @@ function renderModal(){
       '<span class="hint">Cụm cần gõ: <span class="confirm-phrase">'+esc(c.phrase)+'</span></span></div>'+
       '<p class="xs dim">Mọi thao tác chỉ mô phỏng.</p></div>'+
       '<div class="modal-ft"><button class="btn" data-act="close-modal">Huỷ</button><button class="btn danger pri" id="confirmOk" data-act="confirm-ok"'+(ok?'':' disabled')+'>'+esc(c.confirmLabel||'Xác nhận')+'</button></div></div>';
+  }else if(c.kind==='genre-rename'){
+    inner='<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">'+
+      '<div class="modal-hd">'+icon('edit','s')+'<h3 id="modalTitle">'+esc(c.title)+'</h3><button class="btn icon ghost sm" data-act="close-modal" aria-label="Đóng">'+icon('x','s')+'</button></div>'+
+      '<div class="modal-bd"><p class="sm mut">Đổi <b>“'+esc(c.from)+'”</b> ở <b>'+esc(String(c.affected))+'</b> bộ đang dùng và trong danh mục.</p>'+
+      '<div class="field"><label for="genreRenameInput">Tên mới</label>'+
+      '<input class="inp" id="genreRenameInput" data-role="genre-rename-input" autocomplete="off" spellcheck="false" value="'+esc(c.from)+'">'+
+      '<span class="hint">Enter để xác nhận · Esc để huỷ</span></div></div>'+
+      '<div class="modal-ft"><button class="btn" data-act="close-modal">Huỷ</button><button class="btn pri" data-act="confirm-ok">Đổi tên</button></div></div>';
   }else{
     inner='<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">'+
       '<div class="modal-hd">'+icon('info','s')+'<h3 id="modalTitle">'+esc(c.title)+'</h3></div>'+
@@ -3413,8 +3863,8 @@ function renderModal(){
   hydrateIcons(root);
   if(state.modalJustOpened){
     state.modalJustOpened=false;
-    var f=root.querySelector('#confirmPhrase')||root.querySelector('[data-act="confirm-ok"]')||root.querySelector('[data-act="close-modal"]');
-    if(f) f.focus();
+    var f=root.querySelector('#genreRenameInput')||root.querySelector('#confirmPhrase')||root.querySelector('[data-act="confirm-ok"]')||root.querySelector('[data-act="close-modal"]');
+    if(f){ f.focus(); if(f.id==='genreRenameInput'&&f.select){ try{f.select();}catch(e){} } }
   }
 }
 function openModal(cfg){
@@ -3428,6 +3878,9 @@ function openStrong(title,desc,phrase,onConfirm,label){
 function openSimple(title,desc,onConfirm,label,danger){
   openModal({kind:'simple',title:title,desc:desc,onConfirm:onConfirm,confirmLabel:label||'Tiếp tục',danger:!!danger});
 }
+function openGenreRename(from,affected,onConfirm){
+  openModal({kind:'genre-rename',title:'Đổi tên thể loại',from:String(from||''),affected:Number(affected)||0,onConfirm:onConfirm});
+}
 function closeModal(){
   var f=state.lastFocus;
   state.modal=null;state.confirmValue='';
@@ -3436,6 +3889,17 @@ function closeModal(){
 }
 function applyConfirm(){
   var c=state.modal;if(!c)return;
+  if(c.kind==='genre-rename'){
+    var rin=document.getElementById('genreRenameInput');
+    var to=String(rin?rin.value:'').replace(/\s+/g,' ').trim();
+    if(!to){toast('Tên mới không được để trống.','bad');if(rin)rin.focus();return;}
+    var fromT=String(c.from||'').trim();
+    if(to===fromT){closeModal();return;}
+    var rfn=c.onConfirm;
+    closeModal();
+    if(rfn)rfn(to);
+    return;
+  }
   if(c.kind==='strong'){
     if((state.confirmValue||'').trim()!==c.phrase){
       toast('Cụm xác nhận chưa đúng. Gõ chính xác cụm hiển thị.','bad');
@@ -3515,6 +3979,8 @@ function render(){
   var app=document.getElementById('app');
   app.classList.toggle('collapsed',state.collapsed);
   app.classList.toggle('drawer',state.drawer);
+  document.body.classList.toggle('drawer-open',state.drawer);
+  document.body.classList.toggle('hp-preview-open',!!state.hpPreviewOpen);
   renderSidebar();renderTopbar();renderDemo();
   if(login)document.getElementById('login').innerHTML=loginHTML();
   else renderView();
@@ -3705,11 +4171,12 @@ function resetDemo(){
   state.chapters=SAMPLE_CHAPTERS.slice();state.slides=SAMPLE_SLIDES.slice();state.schedule=SAMPLE_SCHEDULE.slice();state.picked=['b01','b05','b12'];
   state.sel.clear();state.lib={q:'',status:'all',pub:'',vis:'',lock:'',adult:'',sort:'new',page:1};state.bulkAction='';
   state.votePage=1;state.logPage=1;state.chapterTab='draft';state.commentTab='all';state.reportTab='all';state.activeChapter=0;
-  state.voteSel.clear();state.chapterStatus='draft';state.chapterAt='';state.chapterBook=null;state.hpPreview='desktop';
+  state.voteSel.clear();state.chapterStatus='draft';state.chapterAt='';state.chapterBook=null;state.hpPreview='desktop';state.hpTab='hero';state.hpPreviewOpen=false;state.genreTab='cat';state.genreVarSel=new Set();state.genreList=['Girl Love','Ngôn tình','Học đường','Cổ trang','Trinh thám','Yuri','Bách hợp'];state.genreVariants=1;
   hpClear();
   state.cmtQ='';state.cmtBook='';state.couples={nb:[''],eb:['']};state.migrateResult='';
   state.editorPreview=false;state.savedAt='20:40:12';state.editorSeed=sanitizeEditorHtml(state.defaultEditor);
   state.notifOpen=false;state.accountOpen=false;state.suggestOpen=false;state.suggestQuery='';
+  state.models={'gf-new':'Girl Love, Ngôn tình, Học đường, Cổ trang, Trinh thám, Yuri, Bách hợp'};
   if(state.selectedBook)initEditModels(getBook(state.selectedBook));
   toast('Đã đặt lại toàn bộ trạng thái và dữ liệu mẫu.');
   render();
@@ -3795,11 +4262,9 @@ document.addEventListener('click',function(e){
     return;
   }
   var a=el.dataset.act,id=el.dataset.id,idx=Number(el.dataset.idx);
-  if(a==='close-modal'&&e.target.closest('.modal'))return;
-  if(a==='close-drawer'&&e.target.closest('.sidebar'))return;
   switch(a){
     case 'go':navigate(id);break;
-    case 'toggle-collapse':state.collapsed=!state.collapsed;render();break;
+    case 'toggle-collapse':state.collapsed=!state.collapsed;state.drawer=false;render();break;
     case 'toggle-drawer':state.drawer=!state.drawer;render();focusDrawerEntry();break;
     case 'open-palette':openPalette();break;
     case 'close-drawer':state.drawer=false;state.forceDrawer=false;render();focusBurger();break;
@@ -3823,6 +4288,20 @@ document.addEventListener('click',function(e){
     }
     /* Cùng lỗi: nút “Bỏ lọc” của tab Báo lỗi chỉ có case trong listener input. */
     case 'clear-rep-book':state.repBook='';render();break;
+    case 'genre-add':doGenreAdd(el);break;
+    case 'genre-add-preset':genresListSet(genresListGet().concat(GL_PRESETS));render();toast('Đã chèn kho Girl Love — bấm Lưu danh mục lên KV.','ok');break;
+    case 'genre-chip-remove':genresChipRemove(el.dataset.id);break;
+    case 'genre-tab':state.genreTab=el.dataset.tab||'cat';render();var gt=document.getElementById('genreTab-'+state.genreTab);if(gt)gt.focus();break;
+    case 'genre-reset':genresUndo();toast('Đã hoàn tác danh mục về bản KV đang lưu.','info');break;
+    case 'genre-sort-catalog':genresCatSort(el.dataset.v||'count');break;
+    case 'genre-bulk-toggle':{var gk=el.dataset.key;if(el.checked){(state.genreVarSel=state.genreVarSel||new Set()).add(gk);}else{(state.genreVarSel||new Set()).delete(gk);}genresBulkUI();break;}
+    case 'genre-bulk-all':{var groups=adminGenreSpellings(),sel=state.genreVarSel||new Set();if(el.checked){groups.forEach(function(g){sel.add(g.k);});}else{sel.clear();}state.genreVarSel=sel;var boxes=document.querySelectorAll('.gvar-sel-box');[].forEach.call(boxes,function(b){b.checked=!!sel.has(b.getAttribute('data-key'));});genresBulkUI();break;}
+    case 'genre-bulk-merge':{var items=genreBulkCollect();if(!items.length){toast('Chưa chọn nhóm nào — tick ít nhất một nhóm chữ lệch.','bad');break;} var tot=items.reduce(function(a,b){return a+b.books;},0); var desc='Sẽ gộp '+items.length+' nhóm · ghi lại '+tot+' bộ theo tên đại diện: '+items.slice(0,6).map(function(x){return '“'+x.label+'”';}).join(', ')+(items.length>6?' …':'')+'.'; openModal({kind:'simple',title:'Gộp hàng loạt chữ lệch',desc:desc,onConfirm:function(){ state.genreVarSel=new Set(); if(window.__czGenreMergeBulk){ window.__czGenreMergeBulk(items); } else { genreLocalMerge(items); toast('Đã gộp '+items.length+' nhóm (mô phỏng) — bấm Lưu danh mục để ghi KV.','ok'); render(); } },confirmLabel:'Gộp '+items.length+' nhóm',danger:true}); break;}
+    case 'genre-prune-one':{var n1=String(el.dataset.id||'');genresListSet(genresListGet().filter(function(x){return adminGenreKey(x)!==adminGenreKey(n1);}));render();toast('Đã bỏ “'+n1+'” khỏi danh mục (chưa ghi KV).','info');break;}
+    case 'genre-prune-all':{var dead=genreDeadEntries();if(!dead.length)break; openModal({kind:'simple',title:'Bỏ thể loại chết',desc:'Sẽ gỡ khỏi danh mục '+dead.length+' tên (0 bộ dùng): '+dead.slice(0,8).join(', ')+(dead.length>8?' …':'')+'. Bộ truyện không bị đụng tới — chỉ là gợi ý cho form; bấm Lưu mới ghi KV.',onConfirm:function(){var dk={};dead.forEach(function(n){dk[adminGenreKey(n)]=1;});genresListSet(genresListGet().filter(function(x){return !dk[adminGenreKey(x)];}));render();},confirmLabel:'Bỏ '+dead.length+' tên'}); break;}
+    case 'genre-edit-book':{var gid=el.dataset.id,gb=(state.books||[]).filter(function(b){return b.id===gid;})[0];if(gb){state.selectedBook=gid;navigate('sua-bo');}else{toast('Bộ không còn trong thư viện — mở Thư viện để xem.','warn');navigate('thu-vien');}break;}
+    case 'genre-filter-clear':state.genreFilter='';state.genreLimit=12;genresApply();var gf=document.getElementById('gf-filter');if(gf)gf.focus();break;
+    case 'genre-more':state.genreLimit=Number(state.genreLimit||12)+12;genresApply();break;
     case 'docs':openDocs();break;
     case 'close-modal':closeModal();break;
     case 'confirm-ok':applyConfirm();break;
@@ -4019,6 +4498,9 @@ document.addEventListener('click',function(e){
         state.votes=[];state.voteSel.clear();state.votePage=1;toast('Đã reset phiếu mẫu.');render();
       },'Reset phiếu');break;
     case 'hp-preview':state.hpPreview=el.dataset.v;render();break;
+    case 'hp-tab':state.hpTab=el.dataset.tab||'hero';render();var tb=document.querySelector('.hp-tab[data-tab="'+state.hpTab+'"]');if(tb)tb.focus();break;
+    case 'hp-preview-open':state.hpPreviewOpen=true;render();var hpc=document.getElementById('hpPreviewClose');if(hpc)hpc.focus();break;
+    case 'hp-preview-close':state.hpPreviewOpen=false;render();var hpo=document.getElementById('hpPreviewOpen');if(hpo)hpo.focus();break;
     case 'slide-add':{
       var as=document.getElementById('addSlideSel');
       if(!as||!as.value){toast('Chọn một bộ trước khi thêm slide.','warn');break;}
@@ -4099,6 +4581,7 @@ document.addEventListener('change',function(e){
        thật có bắn 'input' cho select nên vẫn chạy, nhưng mọi bài kiểm và môi
        trường không bắn 'input' thì ô lọc im lặng. Đặt ở 'change' cho đúng chuẩn. */
     case 'issue-filter':state.issueLv=el.value;render();break;
+    case 'genre-sort':state.genreSort=el.value;genresApply();break;
     case 'rep-book':state.repBook=el.value;render();break;
     case 'vote-book':state.voteBook=el.value;state.votePage=1;state.voteSel.clear();render();break;
     /* Hội viên: Enter/rời ô tìm = tìm luôn; ô số ngày tự do và ô ngày nhớ vào state
@@ -4303,6 +4786,7 @@ document.addEventListener('input',function(e){
     case 'sched-ch':state.schedule[Number(el.dataset.idx)].c=el.value;hpSyncLive();break;
     case 'hp-slide-q':hpSlideFilter(el.value);break;
     case 'issue-q':state.issueQ=el.value;render();break;
+    case 'genre-filter':state.genreFilter=el.value;state.genreLimit=12;genresApply();break;
   }
 });
 
@@ -4314,6 +4798,8 @@ document.addEventListener('keydown',function(e){
     var er=document.querySelectorAll('[data-role="couple-row"][data-form="'+cf4+'"]');
     if(er.length)er[er.length-1].focus();return;
   }
+  if(e.key==='Enter'&&e.target&&e.target.id==='gf-add'){e.preventDefault();doGenreAdd(null);return;}
+  if(e.key==='Enter'&&e.target&&e.target.dataset&&e.target.dataset.role==='genre-rename-input'){e.preventDefault();applyConfirm();return;}
   if((e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==='k'){
     e.preventDefault();
     if(state.modal)return;
@@ -4338,6 +4824,7 @@ document.addEventListener('keydown',function(e){
   if(e.key==='Escape'){
     if(state.modal){closeModal();return;}
     if(state.paletteOpen){closePalette();return;}
+    if(state.hpPreviewOpen){state.hpPreviewOpen=false;render();var hpx=document.getElementById('hpPreviewOpen');if(hpx)hpx.focus();return;}
     if(state.drawer||state.forceDrawer){state.drawer=false;state.forceDrawer=false;render();focusBurger();return;}
     if(state.notifOpen||state.accountOpen||state.suggestOpen){
       state.notifOpen=false;state.accountOpen=false;state.suggestOpen=false;renderTopbar();return;
@@ -4355,6 +4842,14 @@ document.addEventListener('keydown',function(e){
     if(hit)pickSearch(hit.type,hit.id,'palette');
     return;
   }
+  var hpTab=e.target&&e.target.closest?e.target.closest('.hp-tab'):null;
+  if(hpTab&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){
+    var hpTabs=[].slice.call(document.querySelectorAll('.hp-tab'));
+    var hpI=hpTabs.indexOf(hpTab);if(hpI<0)return;
+    e.preventDefault();
+    hpTabs[(hpI+(e.key==='ArrowRight'?1:-1)+hpTabs.length)%hpTabs.length].click();
+    return;
+  }
   if((state.modal||state.paletteOpen)&&e.key==='Tab'){
     var root=state.modal?document.querySelector('.modal'):document.querySelector('.palette-box');
     if(!root)return;
@@ -4369,6 +4864,42 @@ document.addEventListener('keydown',function(e){
 
 /* ---------- KHỞI ĐỘNG ---------- */
 window.addEventListener('hashchange',function(){syncRoute();render();});
+/* xoay máy/kéo cửa sổ vượt 820px ⇒ ngăn kéo (khổ mobile) không còn ý nghĩa;
+   tự đóng để lớp tối không treo phủ màn hình. */
+try{
+  var mq=window.matchMedia('(max-width:820px)');
+  var dropDrawer=function(){ if(!mq.matches&&state.drawer){ state.drawer=false; render(); } };
+  if(mq.addEventListener)mq.addEventListener('change',dropDrawer);else if(mq.addListener)mq.addListener(dropDrawer);
+}catch(e){}
+/* Vuốt trái để đóng ngăn kéo (chỉ khổ mobile; cùng ngưỡng 60px và tỉ lệ dọc/ngang 1.4 của ngăn kéo trang chủ) */
+(function(){
+  var sb=document.getElementById('sidebar'); if(!sb)return;
+  var x0=null,y0=0,on=false;
+  sb.addEventListener('pointerdown',function(e){
+    if(e.pointerType==='mouse')return;
+    try{ if(window.matchMedia&&!window.matchMedia('(max-width:820px)').matches)return; }catch(err){}
+    x0=e.clientX;y0=e.clientY;on=false;
+  },{passive:true});
+  sb.addEventListener('pointermove',function(e){
+    if(x0===null)return;
+    var dx=e.clientX-x0, dy=e.clientY-y0;
+    if(!on){
+      if(Math.abs(dx)<10||Math.abs(dx)<Math.abs(dy)*1.4)return;
+      if(dx>0)return;
+      on=true; sb.classList.add('drag');
+    }
+    var t=Math.max(dx,-280);
+    sb.style.transform='translate3d('+t+'px,0,0)';
+  },{passive:true});
+  function end(e){
+    if(x0===null)return;
+    var dx=(e&&typeof e.clientX==='number')?e.clientX-x0:0;
+    x0=null; sb.classList.remove('drag'); sb.style.transform='';
+    if(on&&dx<-60){ state.drawer=false; render(); focusBurger(); }
+    on=false;
+  }
+  sb.addEventListener('pointerup',end); sb.addEventListener('pointercancel',end);
+})();
 state.defaultEditor=state.editorSeed;
 syncRoute();
 /* lượt render ĐẦU không cuộn: trình duyệt đã ở đầu trang; chỉ “cuộn về đầu

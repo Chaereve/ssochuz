@@ -34,6 +34,8 @@ const addTokens = v => v.split(/["'+(]/).forEach(t =>
 for (const m of MOCK.matchAll(/class="([^"]*)"/g)) addTokens(m[1]);
 /* lớp truyền qua cover(b, 'hp-pv-thumb') / cover(b,'hp-series-cv') */
 for (const m of MOCK.matchAll(/cover\([^,]+,\s*'([a-z0-9-]+)'/g)) usedClasses.add(m[1]);
+/* lớp bật/tắt qua JS: body.classList.toggle('hp-preview-open', …) / drawer-open */
+for (const m of MOCK.matchAll(/classList\.(?:toggle|add|remove)\('([^']+)'/g)) m[1].split(/\s+/).forEach(c => usedClasses.add(c));
 
 const declared = new Set();
 for (const m of mockCss.matchAll(/\.((?:hp|pv)-[a-z0-9-]+)/g)) declared.add(m[1]);
@@ -69,9 +71,23 @@ for (const w of [/MẪU/, /mẫu/]) {
   if (w.test(hpView)) problems.push(`admin.html: màn trang chủ còn chữ “${w.source}” (prototype lọt ra bản thật)`);
 }
 
-/* ---- 6. bố cục 2 cột có nhánh hẹp, không tràn ngang ---- */
-if (!/@media \(max-width:1240px\)\{[\s\S]{0,160}\.hp-cols\{grid-template-columns:minmax\(0,1fr\)\}/.test(hpCss))
-  problems.push('thiếu nhánh @media ≤1240px đưa .hp-cols về 1 cột (màn 13" sẽ tràn ngang)');
+/* ---- 6. bố cục tabs + overlay xem trước (vòng 20), không tràn ngang ---- */
+if (!/\.hp-tabs\{/.test(hpCss))
+  problems.push('thiếu luật .hp-tabs (dải tab Hero · Series · Lịch · Thông báo)');
+if (!/\.hp-tab\[aria-selected="true"\]/.test(hpCss))
+  problems.push('thiếu trạng thái .hp-tab[aria-selected] (tab đang chọn)');
+if (!/\.hp-panel\{display:none/.test(hpCss) || !/\.hp-panel\.on\{display:block\}/.test(hpCss))
+  problems.push('thiếu luật ẩn/hiện .hp-panel');
+if (!/body\.hp-preview-open\{overflow:hidden\}/.test(hpCss))
+  problems.push('thiếu nhốt cuộn nền khi overlay xem trước mở');
+if (!/\.hp-preview\{position:fixed;inset:0/.test(hpCss))
+  problems.push('thiếu overlay .hp-preview toàn màn hình');
+if (!/\.hp-preview\[hidden\]\{display:none/.test(hpCss))
+  problems.push('thiếu [hidden] ẩn overlay (thuộc tính hidden bị lớp display đè)');
+if (!/\.hp-preview-body \.hp-pv-scroll\{max-height:none/.test(hpCss))
+  problems.push('thiếu gỡ max-height của .hp-pv-scroll bên trong overlay');
+if (/\.hp-cols\{/.test(hpCss))
+  problems.push('còn luật .hp-cols của bố cục 2 cột cũ — tabs thay cột (vòng 20)');
 if (!/\.hp-row\{[^}]*minmax\(0,1fr\)/.test(hpCss))
   problems.push('.hp-row không dùng minmax(0,1fr) ⇒ tên truyện dài làm tràn ô');
 if (!/overflow:hidden/.test(hpCss)) problems.push('thiếu overflow:hidden cho chữ dài ⇒ tràn thẻ');

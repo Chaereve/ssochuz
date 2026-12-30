@@ -100,9 +100,17 @@
      đang gõ dở được giữ nguyên, chỉ thêm/bớt theo khoá genreKey. Bảng đóng khi gõ chữ
      (tránh chồng với datalist), khi rời ô, khi bấm ngoài hoặc Esc. Hàng dài hơn 10 nút
      thu gọn còn “＋N khác”. Bảng mở khi vào ô (focus) hoặc bấm nút “Đề xuất”. */
-  var GENRE_PRESETS = ['Ngôn tình', 'Học đường', 'Thanh xuân', 'Hài hước', 'HEA', 'BE', 'Tổng tài', 'Cổ trang', 'Đô thị', 'Văn phòng',
-    'Showbiz', 'Thể thao', 'Gia đình', 'Tâm lý', 'Bí ẩn', 'Kinh dị', 'Hành động', 'Phiêu lưu', 'Học viện', 'Ma thuật', 'Tương lai',
-    'Không tưởng', 'Nữ cường', 'Sủng', 'Ngược', 'Trùng sinh', 'Xuyên không', 'Mạt thế', 'Hệ thống', 'Truyện tranh'];
+  /* Kho gợi ý cho web Girl Love (29/12/2026) — thay 30 gợi ý chung chung.
+     4 nhóm: Girl Love cốt lõi · bối cảnh/phản diện ma thuật · quan hệ & cảm
+     xúc · kết thúc · chủ đề. Cùng bộ này được nhúng ở nút “Kho Girl Love”
+     trong tab Thể loại của mockup — đổi một bên là phải đổi bên kia. */
+  var GENRE_PRESETS = [
+    'Girl Love', 'Yuri', 'Bách hợp', 'Đồng tính nữ',
+    'Học đường', 'Đại học', 'Văn phòng', 'Đô thị', 'Cổ trang', 'Hiện đại', 'Huyền huyễn', 'Ma thuật', 'Tương lai', 'Mạt thế', 'Hệ thống', 'Trùng sinh', 'Xuyên không',
+    'Ngôn tình', 'Lãng mạn', 'Kịch tính', 'Thanh mai trúc mã', 'Yêu thầm', 'Cưới trước yêu sau', 'Giả vờ yêu', 'Hôn nhân hợp đồng', 'Age gap', 'Ngọt sủng', 'Sủng', 'Ngược', 'Healing', 'Tâm lý', 'Nữ cường', 'Tổng tài',
+    'HEA', 'BE', 'OE',
+    'Hài hước', 'Gia đình', 'Tình bạn', 'Showbiz', 'Thể thao', 'Ẩm thực', 'Âm nhạc', 'Nghệ thuật', 'Bí ẩn', 'Trinh thám', 'Kinh dị', 'Hành động', 'Phiêu lưu', 'Không tưởng'
+  ];
   var SG_CAP = 10;
   function genreFieldOf(el) { return el && el.id && /^(nb|eb)-genre$/.test(el.id) && el.tagName === 'INPUT' ? el : null; }
   function splitGenres(v) {
@@ -364,6 +372,10 @@
     /* Vòng 13: counter KV thật, renderTopbar() đọc để vẽ chip. */
     S.kvWrites = 0; S.kvReads = 0;
     S.couples = { nb: [''], eb: [''] };
+    /* Vòng 21: seed danh mục mẫu (7 tên Girl Love…) chỉ để prototype mockup
+       có nội dung — bản thật boot bằng dữ liệu KV, không mang theo 7 tên giả. */
+    S.genreList = []; S.genreVariants = 0; S.genreVarSel = new Set();
+    delete S.models['gf-new'];
     var zeroRows = [['—', 0], ['—', 0], ['—', 0], ['—', 0], ['—', 0]];
     ['reads', 'likes', 'voters', 'today'].forEach(function (k) {
       replaceArr(M.SAMPLE_STATS[k], zeroRows.map(function (r) { return r.slice(); }));
@@ -2001,6 +2013,45 @@
       say('Đã lưu ' + list.length + ' thể loại trong danh mục lên KV.');
     }).catch(fail);
   }
+  /* Đổi tên/gộp = ghi lại genre của MỌI bộ đang mang một tên cùng genreKey.
+     Dùng chung cho “Đổi tên” (rename) và “Gộp về tên đã chọn” (variants).
+     Trả về số bộ bị ghi lại. settings.genres cũng đổi theo. */
+  function rewriteGenreEverywhere(next, fromKey, to, listRef) {
+    var touched = 0;
+    (next.lib || []).forEach(function (m) {
+      if (!m || !m.genre) return;
+      var arr = (Array.isArray(m.genre) ? m.genre.slice() : String(m.genre).split(/[,;]+/))
+        .map(function (x) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim(); })
+        .filter(Boolean);
+      var out = [];
+      arr.forEach(function (x) {
+        var y = genreKey(x) === fromKey ? to : x;
+        if (!out.some(function (z) { return genreKey(z) === genreKey(y); })) out.push(y);
+      });
+      if (out.join('\u0001') !== arr.join('\u0001')) touched++;
+      if (out.length) m.genre = out; else delete m.genre;
+    });
+    next.settings = Object.assign({}, next.settings || {});
+    /* Gộp hàng loạt gọi hàm này N lượt nối tiếp nhau, không render() ở giữa nên
+       val('gf-new') vẫn là chữ gốc trên DOM — đọc lại nó mỗi lượt sẽ làm mất
+       phần chuẩn hoá của các lượt trước (bug vòng 21: settings.genres chỉ giữ
+       được lượt gộp cuối). listRef là danh sách cộng dồn xuyên suốt các lượt. */
+    var list = (Array.isArray(listRef) ? listRef.slice() : parseGenreList(val('gf-new')))
+      .map(function (x) { return genreKey(x) === fromKey ? to : x; });
+    if (!list.some(function (x) { return genreKey(x) === genreKey(to); })) list.push(to);
+    next.settings.genres = parseGenreList(list.join(', '));
+    if (!next.settings.genres.length) delete next.settings.genres;
+    S.models['gf-new'] = (next.settings.genres || []).join(', ');
+    if (Array.isArray(listRef)) { listRef.length = 0; (next.settings.genres || []).forEach(function (x) { listRef.push(x); }); }
+    return touched;
+  }
+  function applyGenreRewrite(fromKey, to, note) {
+    var next = clone(REG);
+    var touched = rewriteGenreEverywhere(next, fromKey, to);
+    return writeRegistry(next).then(function () {
+      say(note + ' — ' + touched + ' bộ đã được ghi lại theo “' + to + '”.');
+    });
+  }
   function realGenreSave() {
     var list = parseGenreList(val('gf-new'));
     /* ghi luôn vào ô đang gõ để hiện đúng dạng đã chuẩn hoá (bỏ trùng) */
@@ -2022,40 +2073,62 @@
     saveGenreCatalog(list);
   }
   /* Đổi tên = gộp: mọi bộ đang mang tên cũ (cùng genreKey) được ghi thành tên
-     mới, và danh mục thay chỗ. Đúng ca "học đường" ↔ "Học đường". */
+     mới, và danh mục thay chỗ. Đúng ca "học đường" ↔ "Học đường".
+     29/12/2026: thay prompt() của trình duyệt bằng modal trong web (ô nhập
+     sẵn chữ hiện tại, Enter xác nhận, hiện rõ số bộ sẽ bị ghi lại). */
   function realGenreRename(el) {
     if (!ensureOnline()) return;
     var from = String(el.dataset.id || ''), k = genreKey(from);
-    var to = String(window.prompt('Đổi tên thể loại “' + from + '” thành:', from) || '').replace(/\s+/g, ' ').trim();
-    if (!to || to === from) return;
-    if (genreKey(to) === k) { say('Hai tên chỉ khác chữ hoa/thường — bấm Lưu danh mục là đủ.', 'info'); return; }
+    if (!from) return;
     var hit = (S.books || []).filter(function (b) {
       return splitGenres(b.genre).some(function (x) { return genreKey(x) === k; });
+    }).length;
+    M.openGenreRename(from, hit, function (to) {
+      to = String(to || '').replace(/\s+/g, ' ').trim();
+      if (!to || to === from) return;
+      if (genreKey(to) === k) { say('Hai tên chỉ khác chữ hoa/thường — sửa ở ô danh mục là đủ.', 'info'); return; }
+      applyGenreRewrite(k, to, 'Đã đổi “' + from + '” → “' + to + '”').catch(fail);
     });
-    M.openStrong('Đổi tên thể loại', 'Sẽ đổi “' + from + '” thành “' + to + '” ở ' + hit.length + ' bộ và trong danh mục.', 'ĐỔI TÊN', function () {
-      var next = clone(REG);
-      (next.lib || []).forEach(function (m) {
-        if (!m || !m.genre) return;
-        var arr = Array.isArray(m.genre) ? m.genre.slice() : String(m.genre).split(/[,;]+/).map(function (x) { return x.trim(); });
-        var out = [];
-        arr.forEach(function (x) {
-          x = String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
-          if (!x) return;
-          if (genreKey(x) === k) x = to;
-          if (!out.some(function (y) { return genreKey(y) === genreKey(x); })) out.push(x);
-        });
-        if (out.length) m.genre = out; else delete m.genre;
-      });
-      next.settings = Object.assign({}, next.settings || {});
-      var list = parseGenreList(val('gf-new')).map(function (x) { return genreKey(x) === k ? to : x; });
-      if (!list.some(function (x) { return genreKey(x) === genreKey(to); })) list.push(to);
-      next.settings.genres = parseGenreList(list.join(', '));
-      S.models['gf-new'] = next.settings.genres.join(', ');
-      writeRegistry(next).then(function () {
-        say('Đã đổi “' + from + '” → “' + to + '” ở ' + hit.length + ' bộ.');
-      }).catch(fail);
-    }, 'Đổi tên');
   }
+  /* Gộp các cách viết lệch về tên đại diện admin đã chọn trong nhóm
+     (radio data-to). Cùng lõi rewriteGenreEverywhere với Đổi tên. */
+  function realGenreMerge(el) {
+    if (!ensureOnline()) return;
+    var grp = el.closest ? el.closest('.gvar-group') : null;
+    var checked = grp ? grp.querySelector('input[type=radio]:checked') : null;
+    var to = checked ? String(checked.dataset.to || '') : '';
+    var k = String(el.dataset.key || '');
+    if (!k) return;
+    if (!to) { say('Chọn tên đại diện cho nhóm này trước đã.', 'warn'); return; }
+    var hit = (S.books || []).filter(function (b) {
+      return splitGenres(b.genre).some(function (x) { return genreKey(x) === k; });
+    }).length;
+    M.openSimple('Gộp thể loại thành “' + to + '”',
+      'Mọi cách viết lệch của nhóm này trong thư viện (' + hit + ' bộ) và trong danh mục sẽ được ghi lại theo “' + to + '”. Không hoàn tác được.',
+      function () { applyGenreRewrite(k, to, 'Đã gộp thành “' + to + '”').catch(fail); },
+      'Gộp', true);
+  }
+  /* Gộp HÀNG LOẠT chữ lệch (vòng 21 · Tab Thể loại v3): admin tick nhiều nhóm
+     trong tab “Dọn chữ lệch”, mỗi nhóm giữ tên đại diện cạnh radio giống gộp lẻ.
+     Ghi lại MỌI bộ + danh mục trong MỘT lượt writeRegistry (1 PUT), không phải
+     N lượt như gộp lẻ nối tiếp nhau. */
+  function realGenreMergeBulk(items) {
+    if (!ensureOnline()) return;
+    items = (items || []).filter(function (x) { return x && x.key && x.to; });
+    if (!items.length) { say('Chưa chọn nhóm nào.', 'warn'); return; }
+    var next = clone(REG);
+    var touchedTotal = 0, names = [];
+    var listRef = parseGenreList(val('gf-new'));
+    items.forEach(function (it) {
+      touchedTotal += rewriteGenreEverywhere(next, it.key, it.to, listRef);
+      names.push(it.to);
+    });
+    writeRegistry(next).then(function () {
+      say('Đã gộp ' + items.length + ' nhóm (' + names.slice(0, 6).join(', ') + (names.length > 6 ? '…' : '') + ') — ' + touchedTotal + ' bộ đã ghi lại.');
+    }).catch(fail);
+  }
+  window.__czGenreMergeBulk = realGenreMergeBulk;
+
   function realGenreRebuild() {
     /* "Dùng lại danh mục thư viện": lấy mọi thể loại ĐANG DÙNG, thêm vào danh mục
        (giữ tên đang có trong danh mục nếu cùng khoá). Không xoá tên nào. */
@@ -4205,6 +4278,7 @@
     'genre-save': realGenreSave,
     'genre-drop': realGenreDrop,
     'genre-rename': realGenreRename,
+    'genre-merge': realGenreMerge,
     'genre-rebuild': realGenreRebuild,
     'export': function (el) { realExport(el.dataset.type); },
     'refresh': function () {
@@ -4876,24 +4950,6 @@
     return '<p class="sample-note">DỮ LIỆU THẬT · CLOUDFLARE KV · ' + esc(host) + '</p>';
   };
   var origCover = M.cover;
-  /* Vòng 17b: cột “Xem trước” dính theo cuộn, nhưng chỉ dính khi nó THẤP hơn
-     màn hình. Cao hơn thì phải để nó cuộn theo trang, nếu không phần dưới
-     (lịch, chân thẻ) bị cắt và không có cách nào xem — lỗi rất dễ gặp ở màn
-     900px. Đo bằng JS chứ không đoán bằng CSS. */
-  function fitPreviewColumn() {
-    var side = D.querySelector('.hp-side'), card = D.querySelector('.hp-pv-card');
-    if (!side || !card) return;
-    side.style.position = '';
-    var h = card.getBoundingClientRect ? card.getBoundingClientRect().height : 0;
-    var limit = (window.innerHeight || 900) - 90;
-    if (h > limit) {
-      side.style.position = 'static';
-      card.setAttribute('data-own-scroll', '1');
-    } else {
-      card.removeAttribute('data-own-scroll');
-    }
-  }
-
   window.cover = function (b, cls) {
     var u = b && String(b.thumb || '').trim();
     if (u && /^https?:\/\//i.test(u))
@@ -4902,12 +4958,6 @@
         esc(String(b.t || '').slice(0, 3)) + '">';
     return origCover(b, cls);
   };
-  var resizeT = 0;
-  window.addEventListener('resize', function () {
-    clearTimeout(resizeT);
-    resizeT = setTimeout(function () { if (S.route === 'homepage-cms') { try { fitPreviewColumn(); } catch (e) {} } }, 120);
-  });
-
   var st = D.createElement('style');
   st.textContent = 'img.cover{object-fit:cover;display:block;padding:0}';
   D.head.appendChild(st);
@@ -4931,8 +4981,6 @@
     S.kvWrites = WRITES; S.kvReads = READS;
     origRender();
     LAST_RENDER_ROUTE = S.route;
-    /* sau khi vẽ: đo lại cột xem trước — chỉ trang chủ mới có .hp-side */
-    if (S.route === 'homepage-cms') { try { fitPreviewColumn(); } catch (e) {} }
     FORCE_EDITOR_SEED = false;
     try {
       var clock = D.getElementById('czClock');

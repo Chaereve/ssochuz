@@ -91,8 +91,14 @@ if (toggle) {
   const toggle2 = D.querySelector('.brand [data-act="toggle-collapse"]');
   ok(!!toggle2 && toggle2.getAttribute('aria-label') === 'Mở rộng sidebar', 'aria-label đổi sau khi thu gọn');
 }
-const brandIcons = D.querySelectorAll('#sidebar .brand svg.ic');
-ok(brandIcons.length === 1, 'brand khi thu gọn có ĐÚNG 1 icon (cũ: chấm + burger lệch 2 mép), hiện ' + brandIcons.length);
+/* 29/12/2026: brand nay có nút đóng ngăn kéo (.drawer-close) — chỉ hiện ở khổ
+   mobile nên desktop thu gọn vẫn đúng 1 icon HIỂN THỊ. Đếm theo getComputedStyle
+   thay vì đếm DOM (jsdom có áp luật .drawer-close{display:none} toàn cục). */
+const brandIcons = Array.prototype.filter.call(D.querySelectorAll('#sidebar .brand svg.ic'), function (el) {
+  const btn = el.closest('button');
+  return !btn || w.getComputedStyle(btn).display !== 'none';
+});
+ok(brandIcons.length === 1, 'brand khi thu gọn có ĐÚNG 1 icon hiển thị (cũ: chấm + burger lệch 2 mép), hiện ' + brandIcons.length);
 ok(!!D.querySelector('#sidebar .brand .dot'), 'chấm thương hiệu vẫn nằm trong DOM nhưng bị CSS ẩn');
 const items = D.querySelectorAll('#sidebar .nav-item');
 /* 23/12/2026: 15 mục — thêm tab “Hội viên” (bàn quản gói VIP ngay trong admin) */

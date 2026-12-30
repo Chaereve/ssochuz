@@ -33,7 +33,10 @@ const R = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 const bad = [];
 let checks = 0;
-const ok = (c, m) => { checks++; if (!c) bad.push(m); };
+/* In NGAY ra stderr mỗi phép kiểm hỏng: trên CI log thường không đọc được,
+   annotation chỉ lấy vài dòng đầu của stderr — nhờ vậy bài đỏ nói rõ chỗ hỏng
+   thay vì chỉ “✗ LỖI”. Hành vi đếm lỗi giữ nguyên. */
+const ok = (c, m) => { checks++; if (!c) { bad.push(m); try { console.error('✗ ' + m); } catch (e) {} } };
 
 const prod = R('admin.html'), real = R('admin-real.js'), mock = R('mockup/ssochuz-admin-mockup.html');
 const reg = JSON.parse(R('data/registry.json'));
@@ -50,11 +53,11 @@ const CHOICE = reg.editorChoice.slice();            // 40 slug thật (đổi th
    `state.picked.slice(0,12)`), không phải dữ liệu. Số bộ ĐÃ CHỌN thì không trần. */
 const CARD = 12;
 const CARD_SHOWN = Math.min(CARD, CHOICE.length);
-const SCHED = reg.schedule.items.slice();           // 6 dòng
+const SCHED = reg.schedule.items.slice();           /* số dòng lịch do CMS quyết định — owner chỉnh lịch trên web là repo đổi theo (01/2026: 6 → 4 dòng); bài kiểm chỉ cần ≥ 1 dòng để chạy đủ các đường */
 const NOTE = reg.schedule.note;
 
 /* ------------------------------------------------------------ 1 · NGUỒN */
-ok(LIBN >= 60 && CHOICE.length >= CARD && SCHED.length >= 6,
+ok(LIBN >= 60 && CHOICE.length >= CARD && SCHED.length >= 1,
   'registry fixture có ' + LIBN + ' bộ / ' + CHOICE.length + ' editorChoice / ' + SCHED.length + ' dòng lịch');
 ok(/function bookOptions\(sel,useTitle\)/.test(prodUI), 'bản phát hành có bookOptions() duyệt toàn bộ bộ');
 ok(!/state\.books\.slice\(0,[68]\)/.test(prodUI), 'không còn .slice(0,8) / .slice(0,6) cụt danh sách ở bản phát hành');
@@ -153,7 +156,16 @@ function fire(el, type) {
 async function main() {
   /* ------------------------------------------------ ONLINE · 67 bộ KV THẬT */
   const on = build(true);
-  await new Promise(r => setTimeout(r, 2300));
+  /* Chờ chuỗi boot (fetch registry → hydrate → render) hoàn tất: TRƯỚC đây
+     ngủ mù 2300ms, CI đôi khi chậm → assert chạy trước khi trang sang
+     'online' → đỏ hàng loạt chỉ ở môi trường đó. Poll tới online, trần 15s. */
+  const bootAt = Date.now();
+  for (;;) {
+    await new Promise(r => setTimeout(r, 120));
+    const st = on.w && on.w.CZ_MOCKUP && on.w.CZ_MOCKUP.state;
+    if (st && st.conn === 'online') break;
+    if (Date.now() - bootAt > 15000) break;
+  }
   const { w, D, errs, puts } = on;
   const S = w.CZ_MOCKUP && w.CZ_MOCKUP.state;
   ok(!!S, 'ONLINE: lấy được state');
@@ -257,9 +269,9 @@ async function main() {
     ok(b.lib && b.lib.length === LIBN, 'PUT: giữ nguyên ' + LIBN + ' bộ');
     ok(Array.isArray(b.slides) && b.slides.length === 0, 'PUT: slides=[] hợp lệ, không bị ép thêm slide');
     ok(b.schedule && b.schedule.note === NOTE, 'PUT: schedule.note không mất');
-    ok(b.schedule && b.schedule.items.length === SCHED.length, 'PUT: 6 dòng lịch');
+    ok(b.schedule && b.schedule.items.length === SCHED.length, 'PUT: ' + SCHED.length + ' dòng lịch giữ nguyên');
     ok(b.schedule && b.schedule.items.every(function (x, i) { return x.slug === SCHED[i].slug; }),
-      'PUT: 6 slug lịch giữ nguyên');
+      'PUT: slug các dòng lịch giữ nguyên');
     ok(b.schedule && b.schedule.items.every(function (x) { return x.detail === ''; }),
       'PUT: detail (ghi chú) rỗng đúng KV, không bị ghi đè bởi title');
     ok(b.schedule && b.schedule.items.every(function (x, i) { return x.title === SCHED[i].title; }),
