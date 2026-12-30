@@ -153,7 +153,16 @@ function fire(el, type) {
 async function main() {
   /* ------------------------------------------------ ONLINE · 67 bộ KV THẬT */
   const on = build(true);
-  await new Promise(r => setTimeout(r, 2300));
+  /* Chờ chuỗi boot (fetch registry → hydrate → render) hoàn tất: TRƯỚC đây
+     ngủ mù 2300ms, CI đôi khi chậm → assert chạy trước khi trang sang
+     'online' → đỏ hàng loạt chỉ ở môi trường đó. Poll tới online, trần 15s. */
+  const bootAt = Date.now();
+  for (;;) {
+    await new Promise(r => setTimeout(r, 120));
+    const st = on.w && on.w.CZ_MOCKUP && on.w.CZ_MOCKUP.state;
+    if (st && st.conn === 'online') break;
+    if (Date.now() - bootAt > 15000) break;
+  }
   const { w, D, errs, puts } = on;
   const S = w.CZ_MOCKUP && w.CZ_MOCKUP.state;
   ok(!!S, 'ONLINE: lấy được state');
