@@ -3641,7 +3641,7 @@
 
   function kindOf(m) {
     var k = m && m.kind;
-    return (k === 'sticker' || k === 'revoked' || k === 'notice') ? k : 'text';
+    return (k === 'sticker' || k === 'notice') ? k : 'text';
   }
   
   function groupHtml(g) {
@@ -3663,7 +3663,7 @@
         parts.push('    <div class="sc-notice">' + esc(text) + '</div>');
         return;
       }
-      if (kind !== 'revoked' && !text) return;   
+      if (!text) return;
       var side = m.side === 'out' ? 'out' : 'in';
       var sender = String(m.sender || '').trim();
       var item = { kind: kind, text: text, sender: sender };
@@ -3676,8 +3676,7 @@
   
   function chatHasContent(list) {
     return (list || []).some(function (m) {
-      if (!m) return false;
-      return kindOf(m) === 'revoked' || !!String(m.text || '').trim();
+      return !!String((m && m.text) || '').trim();
     });
   }
   function lastBubbleSide(list) {
@@ -3686,23 +3685,24 @@
     }
     return '';
   }
-  function revokedLabel(side, sender) {
-    if (side === 'out') return 'Bạn đã thu hồi một tin nhắn';
-    return sender ? (sender + ' đã thu hồi một tin nhắn') : 'Tin nhắn đã được thu hồi';
+  
+  function recallNoticeText(item) {
+    var s = String((item && item.sender) || '').trim();
+    if (item && item.side === 'out') return 'Bạn đã thu hồi một tin nhắn';
+    return s ? s + ' đã thu hồi một tin nhắn' : 'Tin nhắn đã được thu hồi';
   }
   
-  var MACT_HTML = '\n        <div class="sc-mact" aria-hidden="true"><span class="sc-mact__item">↩ Thu hồi</span></div>';
+  function blockNoticeText() {
+    var t = String((CHAT && CHAT.headerTitle) || '').trim();
+    return t ? '🚫 Bạn đã chặn ' + t : '🚫 Bạn đã chặn';
+  }
   
   var STICKER_EMOJIS = ['😂', '🤣', '😭', '❤️', '👍', '😎', '🥲', '💔', '😡', '😱', '🎉', '👏', '🙏', '😤'];
   function bubbleHtml(g, it) {
-    if (it.kind === 'revoked') {
-      return '        <div class="sc-bubble sc-bubble--revoked">' + esc(revokedLabel(g.side, g.sender)) + '</div>';
-    }
-    var mact = (g.side === 'out' && (!CHAT || CHAT.showRevoke !== false)) ? MACT_HTML : '';
     if (it.kind === 'sticker') {
-      return '        <div class="sc-bubble sc-bubble--sticker">' + esc(it.text) + '</div>' + mact;
+      return '        <div class="sc-bubble sc-bubble--sticker">' + esc(it.text) + '</div>';
     }
-    return '        <div class="sc-bubble">' + esc(it.text) + '</div>' + mact;
+    return '        <div class="sc-bubble">' + esc(it.text) + '</div>';
   }
   function chatHeadHtml(ht) {
     return '  <div class="sc-chat__head">\n' +
@@ -3731,7 +3731,6 @@
       var text = String(m.text || '').trim();
       if (kind === 'notice') { lines.push('= ' + text); return; }
       var pre = m.side === 'out' ? '>' : '<';
-      if (kind === 'revoked') { lines.push(pre + ' !' + (s ? ' ' + s : '')); return; }
       if (kind === 'sticker') { lines.push(pre + ' ~' + (s ? ' ' + s + ': ' : ' ') + m.text); return; }
       lines.push(s ? pre + ' ' + s + ': ' + m.text : pre + ' ' + m.text);
     });
@@ -3755,8 +3754,6 @@
       
       var kind = 'text';
       if (rest.charAt(0) === '~') { kind = 'sticker'; rest = rest.slice(1).trim(); }
-      else if (rest.charAt(0) === '!') { kind = 'revoked'; rest = rest.slice(1).trim(); }
-      if (kind === 'revoked') { result.push({ side: side, sender: rest, text: '', kind: 'revoked' }); return; }
       var ci = rest.indexOf(':');
       if (ci > 0 && ci <= 28) {
         var sender = rest.slice(0, ci).trim(), text = rest.slice(ci + 1).trim();
@@ -3769,11 +3766,10 @@
   }
   
   function chatFromBlock(el) {
-    var out = { editingEl: el || null, mode: 'rows', headerTitle: '', showRightName: true, showSeen: true, showRevoke: true, messages: [], lastSenderIn: '', lastSenderOut: '' };
+    var out = { editingEl: el || null, mode: 'rows', headerTitle: '', showRightName: true, showSeen: true, messages: [], lastSenderIn: '', lastSenderOut: '' };
     if (!el) return out;
     if (el.classList && el.classList.contains('chat-container')) {
       out.showSeen = false;   
-      out.showRevoke = false;
       Array.prototype.forEach.call(el.querySelectorAll('.msg'), function (m) {
         var side = m.classList.contains('right') ? 'out' : 'in';
         var b = m.querySelector('b,strong');
@@ -3788,14 +3784,14 @@
       var tEl = el.querySelector('.sc-chat__title');
       out.headerTitle = tEl ? String(tEl.textContent).trim() : '';
       out.showSeen = !!el.querySelector('.sc-seen');
-      out.showRevoke = !!el.querySelector('.sc-mact');
+      
       
       var bodyEl = el.querySelector('.sc-chat__body');
       var pushBubble = function (side, sender, bub) {
         var kind = bub.classList.contains('sc-bubble--revoked') ? 'revoked'
           : (bub.classList.contains('sc-bubble--sticker') ? 'sticker' : 'text');
         var text = String(bub.textContent || '').trim();
-        if (kind === 'revoked') { out.messages.push({ side: side, sender: sender, text: '', kind: 'revoked' }); return; }
+        if (kind === 'revoked') { out.messages.push({ side: '', sender: '', text: recallNoticeText({ side: side, sender: sender }), kind: 'notice' }); return; }
         if (text) out.messages.push({ side: side, sender: sender, text: text, kind: kind });
       };
       var pushGroup = function (g) {
@@ -3854,6 +3850,7 @@
           ? '<div class="row" style="gap:6px">' +
               '<button type="button" class="btn ghost sm" data-add-side="in">+ Trái</button>' +
               '<button type="button" class="btn ghost sm" data-add-side="out">+ Phải</button>' +
+              '<button type="button" class="btn ghost sm" data-block="1" title="Chèn dòng “🚫 Bạn đã chặn …” vào cuối đoạn chat">🚫 Chặn</button>' +
             '</div>'
           : '') +
       '</div>' +
@@ -3870,38 +3867,78 @@
           CHAT.messages.push({ side: side, sender: sender || '', text: '' });
           chatRenderComposer();
           chatRefreshPreview();
-          var inputs = body.querySelectorAll('.cc-text');
+          
+          var inputs = mount.querySelectorAll('.cc-text');
           if (inputs.length) inputs[inputs.length - 1].focus();
         });
       });
+      var blockBtn = mount.querySelector('[data-block]');
+      if (blockBtn) blockBtn.addEventListener('click', function () {
+        CHAT.messages.push({ side: '', sender: '', text: blockNoticeText(), kind: 'notice' });
+        chatRenderComposer();
+        chatRefreshPreview();
+        var rows = mount.querySelectorAll('.cc-row--notice .cc-text');
+        if (rows.length) rows[rows.length - 1].focus();
+      });
       var list = D.createElement('div');
       list.className = 'cc-rows';
+      
+      var rowActions = function (i, total) {
+        return '<div class="cc-actions">' +
+          '<button type="button" class="btn icon ghost sm" data-mv="-1" title="Đưa lên" aria-label="Đưa tin lên"' + (i === 0 ? ' disabled' : '') + '>' + window.icon('up', 'xs') + '</button>' +
+          '<button type="button" class="btn icon ghost sm" data-mv="1" title="Đưa xuống" aria-label="Đưa tin xuống"' + (i === total - 1 ? ' disabled' : '') + '>' + window.icon('down', 'xs') + '</button>' +
+          '<button type="button" class="btn icon ghost sm" data-del="1" title="Xoá dòng" aria-label="Xoá dòng">' + window.icon('x', 'xs') + '</button>' +
+        '</div>';
+      };
       CHAT.messages.forEach(function (item, idx) {
         var row = D.createElement('div');
-        row.className = 'cc-row';
         var kind = kindOf(item);
+
+        
+        if (kind === 'notice') {
+          row.className = 'cc-row cc-row--notice';
+          row.innerHTML =
+            '<span class="cc-notice-ico" aria-hidden="true" title="Dòng thông báo giữa khung">ⓘ</span>' +
+            '<input type="text" class="inp cc-in cc-text" placeholder="Nội dung thông báo… (vd: 🚫 Bạn đã chặn Wunter)" spellcheck="false" autocomplete="off" aria-label="Nội dung thông báo" value="' + esc(item.text) + '">' +
+            rowActions(idx, CHAT.messages.length);
+          row.querySelector('.cc-text').addEventListener('input', function (e) {
+            item.text = e.target.value;
+            chatRefreshPreview();
+          });
+          Array.prototype.forEach.call(row.querySelectorAll('[data-mv]'), function (mb) {
+            mb.addEventListener('click', function () {
+              var j = idx + Number(mb.getAttribute('data-mv'));
+              if (j < 0 || j >= CHAT.messages.length) return;
+              var tmp = CHAT.messages[idx]; CHAT.messages[idx] = CHAT.messages[j]; CHAT.messages[j] = tmp;
+              chatRenderComposer();
+              chatRefreshPreview();
+            });
+          });
+          row.querySelector('[data-del]').addEventListener('click', function () {
+            CHAT.messages.splice(idx, 1);
+            chatRenderComposer();
+            chatRefreshPreview();
+          });
+          list.appendChild(row);
+          return;
+        }
+
+        
+        row.className = 'cc-row';
         var kindMeta = {
           text:    { icon: 'Aa', title: 'Loại tin: Chữ (bấm để đổi → Sticker)' },
-          sticker: { icon: '☺',  title: 'Loại tin: Sticker (bấm để đổi → Đã thu hồi)' },
-          revoked: { icon: '↩',  title: 'Loại tin: Đã thu hồi (bấm để đổi → Thông báo)' },
-          notice:  { icon: 'ⓘ',  title: 'Loại tin: Thông báo (bấm để đổi → Chữ)' },
+          sticker: { icon: '☺',  title: 'Loại tin: Sticker (bấm để đổi → Chữ)' },
         }[kind];
-        var textPh = kind === 'sticker' ? 'Emoji sticker… (dán: 😂 ❤️ 👍)'
-          : kind === 'revoked' ? 'Tin nhắn đã được thu hồi'
-          : kind === 'notice' ? 'Nội dung thông báo… (vd: 🚫 Bạn đã chặn Wunter)'
-          : 'Nội dung tin nhắn…';
-        var textDis = kind === 'revoked' ? ' disabled' : '';
-        var senderDis = (kind === 'revoked' || kind === 'notice') ? ' disabled' : '';
-        var senderVal = kind === 'notice' ? '' : esc(item.sender);
-        var sideDisabled = kind === 'notice' ? ' disabled' : '';
+        var textPh = kind === 'sticker' ? 'Emoji sticker… (dán: 😂 ❤️ 👍)' : 'Nội dung tin nhắn…';
         row.innerHTML =
-          '<button type="button" class="cc-pill' + (item.side === 'out' ? ' is-out' : '') + '" data-side="1" title="' + (kind === 'notice' ? 'Thông báo không có bên' : 'Bấm để đổi bên') + '" aria-label="Đổi bên Trái hoặc Phải"' + sideDisabled + '>' + (kind === 'notice' ? '—' : (item.side === 'out' ? 'Phải' : 'Trái')) + '</button>' +
-          '<button type="button" class="cc-kind cc-kind--' + kind + '" data-kind="1" title="' + esc(kindMeta.title) + '" aria-label="Đổi loại tin (chữ, sticker, đã thu hồi, thông báo)">' + kindMeta.icon + '</button>' +
-          '<input type="text" class="inp cc-in cc-sender" placeholder="' + (kind === 'notice' ? 'Thông báo — không có tên' : 'Tên (trống = ẩn)') + '" spellcheck="false" autocomplete="off" maxlength="60" aria-label="Tên người gửi"' + senderDis + ' value="' + senderVal + '">' +
-          '<input type="text" class="inp cc-in cc-text" placeholder="' + esc(textPh) + '" spellcheck="false" autocomplete="off" aria-label="Nội dung tin nhắn"' + textDis + ' value="' + esc(item.text) + '">' +
+          '<button type="button" class="cc-pill' + (item.side === 'out' ? ' is-out' : '') + '" data-side="1" title="Bấm để đổi bên" aria-label="Đổi bên Trái hoặc Phải">' + (item.side === 'out' ? 'Phải' : 'Trái') + '</button>' +
+          '<button type="button" class="cc-kind cc-kind--' + kind + '" data-kind="1" title="' + esc(kindMeta.title) + '" aria-label="Đổi loại tin (chữ hoặc sticker)">' + kindMeta.icon + '</button>' +
+          '<input type="text" class="inp cc-in cc-sender" placeholder="Tên (trống = ẩn)" spellcheck="false" autocomplete="off" maxlength="60" aria-label="Tên người gửi" value="' + esc(item.sender) + '">' +
+          '<input type="text" class="inp cc-in cc-text" placeholder="' + esc(textPh) + '" spellcheck="false" autocomplete="off" aria-label="Nội dung tin nhắn" value="' + esc(item.text) + '">' +
           '<div class="cc-actions">' +
             '<button type="button" class="btn icon ghost sm" data-mv="-1" title="Đưa lên" aria-label="Đưa tin lên"' + (idx === 0 ? ' disabled' : '') + '>' + window.icon('up', 'xs') + '</button>' +
             '<button type="button" class="btn icon ghost sm" data-mv="1" title="Đưa xuống" aria-label="Đưa tin xuống"' + (idx === CHAT.messages.length - 1 ? ' disabled' : '') + '>' + window.icon('down', 'xs') + '</button>' +
+            '<button type="button" class="btn icon ghost sm" data-revoke="1" title="Chèn dòng “đã thu hồi” NGAY SAU tin này (tin gốc giữ nguyên)" aria-label="Chèn dòng đã thu hồi sau tin này"><span aria-hidden="true" style="font-size:14px;line-height:1">↩</span></button>' +
             '<button type="button" class="btn icon ghost sm" data-del="1" title="Xoá dòng" aria-label="Xoá dòng">' + window.icon('x', 'xs') + '</button>' +
           '</div>' +
           (kind === 'sticker'
@@ -3916,11 +3953,18 @@
         });
         row.querySelector('[data-kind]').addEventListener('click', function () {
           
-          var k = kindOf(item);
-          item.kind = k === 'text' ? 'sticker' : (k === 'sticker' ? 'revoked' : (k === 'revoked' ? 'notice' : 'text'));
-          if (item.kind === 'revoked') item.text = '';
+          item.kind = kindOf(item) === 'text' ? 'sticker' : 'text';
           chatRenderComposer();
           chatRefreshPreview();
+        });
+        row.querySelector('[data-revoke]').addEventListener('click', function () {
+          CHAT.messages.splice(idx + 1, 0, { side: '', sender: '', text: recallNoticeText(item), kind: 'notice' });
+          chatRenderComposer();
+          chatRefreshPreview();
+          var rows = mount.querySelectorAll('.cc-rows .cc-row');
+          var target = rows[idx + 1];
+          var ti = target && target.querySelector('.cc-text');
+          if (ti) ti.focus();
         });
         Array.prototype.forEach.call(row.querySelectorAll('[data-emoji]'), function (eb) {
           eb.addEventListener('click', function () {
@@ -3957,12 +4001,12 @@
       if (CHAT.messages.length) {
         body.appendChild(list);
       } else {
-        body.innerHTML = '<p class="hint">Chưa có dòng nào — bấm “+ Trái” hoặc “+ Phải” để thêm.</p>';
+        body.innerHTML = '<p class="hint">Chưa có dòng nào — bấm “+ Trái”, “+ Phải” hoặc “🚫 Chặn” để thêm.</p>';
       }
     } else {
       body.innerHTML =
-        '<textarea class="cc-quick" spellcheck="false" aria-label="Dán nhanh nhiều tin" placeholder="@ Wunter&#10;< Wunter: chào bà nha&#10;> ~ Ngovanh: 😂&#10;> !&#10;= 🚫 Bạn đã chặn Wunter">' + esc(chatToQuickText(CHAT.messages)) + '</textarea>' +
-        '<p class="cc-hint">Cú pháp: <code>@ Tên</code> đầu khung · <code>&lt; Tên: chữ</code> trái · <code>&gt; Tên: chữ</code> phải · <code>&gt; ~ 😂</code> = sticker · <code>&gt; !</code> = đã thu hồi · <code>= chữ</code> = thông báo giữa khung</p>';
+        '<textarea class="cc-quick" spellcheck="false" aria-label="Dán nhanh nhiều tin" placeholder="@ Wunter&#10;< Wunter: chào bà nha&#10;> Ngovanh: chào bà&#10;> ~ 😂&#10;= 🚫 Bạn đã chặn Wunter">' + esc(chatToQuickText(CHAT.messages)) + '</textarea>' +
+        '<p class="cc-hint">Cú pháp: <code>@ Tên</code> đầu khung · <code>&lt; Tên: chữ</code> trái · <code>&gt; Tên: chữ</code> phải · <code>&gt; ~ 😂</code> = sticker · <code>= chữ</code> = thông báo giữa khung</p>';
       var ta = body.querySelector('.cc-quick');
       ta.addEventListener('input', function () {
         var parsed = chatParseQuickText(ta.value);
@@ -3988,9 +4032,8 @@
           '<div class="cc-opts">' +
             '<label class="sw"><input type="checkbox" id="chatRightName"' + (CHAT.showRightName ? ' checked' : '') + '><span class="track"></span><span>Tên bên phải</span></label>' +
             '<label class="sw"><input type="checkbox" id="chatSeen"' + (CHAT.showSeen !== false ? ' checked' : '') + '><span class="track"></span><span>“Đã xem” dưới tin cuối</span></label>' +
-            '<label class="sw"><input type="checkbox" id="chatRevoke"' + (CHAT.showRevoke !== false ? ' checked' : '') + '><span class="track"></span><span>Nút “Thu hồi” trên tin phía phải</span></label>' +
           '</div>' +
-          '<p class="xs dim mb" style="margin-top:-2px">Chặn / gọi nhỡ / … tự gõ ở loại tin “ⓘ Thông báo” (vd: “🚫 Bạn đã chặn Wunter”)</p>' +
+          '<p class="xs dim mb" style="margin-top:-2px">“↩” trên từng dòng ⇒ chèn dòng “đã thu hồi” <b>ngay sau tin đó</b> (tin gốc giữ nguyên) · “🚫 Chặn” ⇒ chèn dòng chặn ở cuối đoạn chat</p>' +
           '<div id="chatComposerMount"></div>' +
         '</div>' +
         '<div class="cc-right"><span class="lb">Xem trước</span>' +
@@ -4007,14 +4050,12 @@
     if (rn) rn.addEventListener('change', function () { CHAT.showRightName = !!rn.checked; chatRefreshPreview(); });
     var sn = D.getElementById('chatSeen');
     if (sn) sn.addEventListener('change', function () { CHAT.showSeen = !!sn.checked; chatRefreshPreview(); });
-    var rv = D.getElementById('chatRevoke');
-    if (rv) rv.addEventListener('change', function () { CHAT.showRevoke = !!rv.checked; chatRefreshPreview(); });
     chatRenderComposer();
     chatRefreshPreview();
   }
   function chatSave() {
     if (!CHAT) return;
-    var hasText = CHAT.messages.some(function (m) { return kindOf(m) === 'revoked' || String((m && m.text) || '').trim(); });
+    var hasText = CHAT.messages.some(function (m) { return !!String((m && m.text) || '').trim(); });
     if (!hasText) { say('Chưa có tin nào — thêm ít nhất một dòng có nội dung.', 'warn'); return; }
     var html = chatBuildHtml(CHAT.messages);
     if (CHAT.editingEl && CHAT.editingEl.parentNode) {

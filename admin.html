@@ -550,11 +550,7 @@ td .strong{font-weight:600}
 .sc-seen{align-self:flex-end;margin:-9px 4px 0 0;font-size:.68em;color:rgba(239,234,232,.42)}
 .sc-group--in .sc-bubble.sc-bubble--revoked,.sc-group--out .sc-bubble.sc-bubble--revoked{background:transparent;border:1px dashed rgba(239,234,232,.28);box-shadow:none;color:rgba(239,234,232,.48);font-style:italic;font-size:.85em}
 .sc-group--in .sc-bubble.sc-bubble--sticker,.sc-group--out .sc-bubble.sc-bubble--sticker{background:transparent;border-color:transparent;box-shadow:none;padding:2px 8px;font-size:2.1em;line-height:1.18}
-.sc-mact{display:flex;justify-content:flex-end;max-height:0;overflow:hidden;opacity:0;transition:opacity .16s,max-height .16s}
-.sc-group--out .sc-bubble:hover + .sc-mact,.sc-mact:hover,.sc-group--out .sc-bubble:focus-visible + .sc-mact{max-height:24px;opacity:1}
-.sc-mact__item{font-size:.66em;color:rgba(239,234,232,.5);padding:1px 10px 4px;cursor:default;user-select:none;transition:color .14s}
-.sc-mact__item:hover{color:rgb(242,168,189)}
-@media (hover:none),print{.sc-mact{display:none}}
+.sc-mact{display:none!important}
 @media (max-width:480px){.sc-chat{border-radius:16px}.sc-chat__head{border-radius:15px 15px 0 0}.sc-chat__body{padding:14px 12px;gap:13px}.sc-bubbles{max-width:88%}}
 #editor div.sc-chat{margin:1.4em auto!important;cursor:pointer}
 
@@ -571,16 +567,13 @@ td .strong{font-weight:600}
 .cc-preview{min-height:220px;padding:16px 12px;border:1px dashed var(--bd2);border-radius:var(--r10);background:var(--bg);overflow-y:auto;max-height:52vh}
 .cc-preview .sc-chat{margin:.2em auto}
 .cc-row{display:grid;grid-template-columns:54px 38px 96px minmax(0,1fr) auto;gap:7px;align-items:center;padding:7px;border:1px solid var(--bd);border-radius:var(--r8);background:var(--surf2)}
-@media (max-width:560px){.cc-row{grid-template-columns:48px 34px minmax(0,1fr) auto}.cc-row .cc-text{grid-column:1/-1}}
+@media (max-width:560px){.cc-row{grid-template-columns:48px 34px minmax(0,1fr) auto}.cc-row .cc-text{grid-column:1/-1}.cc-row--notice{grid-template-columns:34px minmax(0,1fr) auto}}
 .cc-rows{display:flex;flex-direction:column;gap:8px;max-height:296px;overflow-y:auto;padding-right:2px}
 .cc-kind{font-size:10px;font-weight:700;padding:5px 4px;border-radius:var(--r6);text-align:center;border:1px solid var(--bd2);background:var(--bg);color:var(--txt);cursor:pointer;letter-spacing:.02em;line-height:1.25;transition:border-color .15s ease,color .15s ease}
 .cc-kind:hover{border-color:var(--acc)}
 .cc-kind--sticker{border-color:rgba(242,168,189,.55);color:rgb(242,168,189)}
-.cc-kind--revoked{border-color:rgba(239,234,232,.32);color:rgba(239,234,232,.55)}
-.cc-kind--notice{border-color:rgba(147,197,253,.4);color:rgb(147,197,253)}
-.cc-pill:disabled{opacity:.5;cursor:not-allowed}
-.cc-sender:disabled{opacity:.5;font-style:italic}
-.cc-text:disabled{opacity:.55;font-style:italic;cursor:not-allowed}
+.cc-row--notice{grid-template-columns:38px minmax(0,1fr) auto}
+.cc-notice-ico{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border:1px dashed rgba(147,197,253,.35);border-radius:var(--r8);color:rgb(147,197,253);font-size:15px}
 .cc-emoji{grid-column:1/-1;display:flex;gap:4px;flex-wrap:wrap;padding:1px 2px 2px}
 .cc-emoji__btn{font-size:16px;line-height:1.2;padding:3px 7px;border-radius:var(--r6);border:1px solid transparent;background:transparent;cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
 .cc-emoji__btn:hover{border-color:var(--bd2);background:var(--bg)}
@@ -4362,6 +4355,6 @@ window.CZ_MOCKUP = {
 };
 </script>
 <script src="/cz-config.js?v=eb503e50ff"></script>
-<script src="/admin-real.js?v=faf97cd5e7"></script>
+<script src="/admin-real.js?v=c4278a7026"></script>
 </body>
 </html>

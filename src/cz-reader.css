@@ -1234,12 +1234,13 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
    30/12/2026: bề ngang = đúng khổ cột chữ đọc (--rd-w mặc định 680px) thay vì
    440px lệch khổ — đồng bộ với bề ngang nội dung; tên nhân vật tách khỏi bong
    bóng 6px và thụt khớp mép chữ trong bubble; bong bóng có viền + bóng nhẹ.
-   Bản 5 (30/12/2026, gọn lại theo yêu cầu chủ trang): bỏ menu “⋯” + 2 mục
-   Cuộc gọi / Thêm vào phòng. Còn “Đã xem” dưới tin cuối phía phải, tin “đã
-   thu hồi” (viền đứt), sticker = emoji bàn phím (bong bóng trong suốt), dòng
-   “thông báo” tự gõ giữa khung (vd “🚫 Bạn đã chặn Wunter”), nút “Thu hồi”
-   trang trí khi rê chuột tin phía phải. Bỏ overflow:hidden, bo góc đầu khung
-   cho .sc-chat__head thay thế. */
+   Bản 6 (30/12/2026, làm lại theo góp ý chủ trang): “↩ Thu hồi” là hành động
+   chèn dòng thông báo ngay sau tin (tin gốc giữ nguyên); “🚫 Chặn” là nút
+   chèn dòng “🚫 Bạn đã chặn …” ở cuối đoạn chat — cả hai là DÒNG THÔNG BÁO
+   giữa khung (.sc-notice), KHÔNG phải bong bóng riêng. Bỏ .sc-mact khỏi bản
+   phát hành (ẩn khối cũ). Còn “Đã xem” dưới tin cuối phía phải, sticker =
+   emoji bàn phím (bong bóng trong suốt). Bỏ overflow:hidden, bo góc đầu
+   khung cho .sc-chat__head thay thế. */
 .sc-chat {
   box-sizing: border-box; width: 100%; max-width: 680px; margin: 1.75em auto;
   border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 20px;
@@ -1297,15 +1298,8 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
 .sc-group--in .sc-bubble.sc-bubble--sticker,
 .sc-group--out .sc-bubble.sc-bubble--sticker { background: transparent; border-color: transparent;
   box-shadow: none; padding: 2px 8px; font-size: 2.1em; line-height: 1.18; }
-/* nút “Thu hồi” trang trí trên tin phía phải — hiện khi rê chuột vào tin */
-.sc-mact { display: flex; justify-content: flex-end; max-height: 0; overflow: hidden; opacity: 0;
-  transition: opacity .16s, max-height .16s; }
-.sc-group--out .sc-bubble:hover + .sc-mact,
-.sc-mact:hover,
-.sc-group--out .sc-bubble:focus-visible + .sc-mact { max-height: 24px; opacity: 1; }
-.sc-mact__item { font-size: .66em; color: rgba(239, 234, 232, 0.5); padding: 1px 10px 4px; cursor: default; user-select: none; transition: color .14s; }
-.sc-mact__item:hover { color: rgb(242, 168, 189); }
-@media (hover: none), print { .sc-mact { display: none; } }
+/* khối cũ (trước bản 6) có nút “Thu hồi” trang trí — ẩn hẳn */
+.sc-mact { display: none !important; }
 @media (max-width: 480px) {
   .sc-chat { border-radius: 16px; }
   .sc-chat__head { border-radius: 15px 15px 0 0; }

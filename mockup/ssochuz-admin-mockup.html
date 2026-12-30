@@ -510,7 +510,7 @@ td .strong{font-weight:600}
 .meter-bar{height:5px;border-radius:99px;background:var(--surf3);overflow:hidden}
 .meter-bar>i{display:block;height:100%;border-radius:99px;background:var(--acc)}
 .meter-bar>i.ok{background:var(--ok)} .meter-bar>i.warn{background:var(--warn)} .meter-bar>i.bad{background:var(--bad)}
-/* Hộp thoại chat .sc-chat (30/12/2026, bản 5 — gọn lại) — admin không nạp cz-reader.css nên khai báo tại chỗ, khớp src/cz-reader.css. Bề ngang = đúng khổ cột chữ (680px), tên nhân vật tách khỏi bong bóng 6px, bong bóng có viền + bóng nhẹ. Bản 5: bỏ menu “⋯” + Cuộc gọi / Thêm vào phòng; còn “Đã xem”, tin “đã thu hồi”, sticker emoji bàn phím, dòng “thông báo” tự gõ giữa khung (vd “🚫 Bạn đã chặn Wunter”), nút Thu hồi trang trí. Khối trong #editor/.rtext vùng đệm 0, bấm/focus để sửa bằng composer. */
+/* Hộp thoại chat .sc-chat (30/12/2026, bản 6 — làm lại theo góp ý chủ trang) — admin không nạp cz-reader.css nên khai báo tại chỗ, khớp src/cz-reader.css. Bề ngang = đúng khổ cột chữ (680px), tên nhân vật tách khỏi bong bóng 6px, bong bóng có viền + bóng nhẹ. Bản 6: “↩ Thu hồi” = hành động chèn dòng thông báo ngay sau tin (tin gốc giữ nguyên); “🚫 Chặn” = nút chèn dòng “🚫 Bạn đã chặn …” cuối đoạn; dòng thông báo giữa khung (.sc-notice) không bên/tên. Còn “Đã xem” dưới tin cuối, sticker emoji bàn phím. Khối trong #editor/.rtext vùng đệm 0, bấm/focus để sửa bằng composer. */
 .sc-chat{box-sizing:border-box;width:100%;max-width:680px;margin:1.75em auto;border:1px solid rgba(255,255,255,.08);border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.032));font:.88em/1.5 var(--font);text-align:left;color:rgb(239,234,232);box-shadow:0 1px 2px rgba(0,0,0,.28),0 18px 44px -18px rgba(0,0,0,.6)}
 .sc-chat,.sc-chat *{box-sizing:border-box;text-indent:0!important;text-align:left}
 .sc-chat__head{display:flex;align-items:center;gap:9px;padding:11px 18px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025);border-radius:19px 19px 0 0}
@@ -538,11 +538,7 @@ td .strong{font-weight:600}
 .sc-seen{align-self:flex-end;margin:-9px 4px 0 0;font-size:.68em;color:rgba(239,234,232,.42)}
 .sc-group--in .sc-bubble.sc-bubble--revoked,.sc-group--out .sc-bubble.sc-bubble--revoked{background:transparent;border:1px dashed rgba(239,234,232,.28);box-shadow:none;color:rgba(239,234,232,.48);font-style:italic;font-size:.85em}
 .sc-group--in .sc-bubble.sc-bubble--sticker,.sc-group--out .sc-bubble.sc-bubble--sticker{background:transparent;border-color:transparent;box-shadow:none;padding:2px 8px;font-size:2.1em;line-height:1.18}
-.sc-mact{display:flex;justify-content:flex-end;max-height:0;overflow:hidden;opacity:0;transition:opacity .16s,max-height .16s}
-.sc-group--out .sc-bubble:hover + .sc-mact,.sc-mact:hover,.sc-group--out .sc-bubble:focus-visible + .sc-mact{max-height:24px;opacity:1}
-.sc-mact__item{font-size:.66em;color:rgba(239,234,232,.5);padding:1px 10px 4px;cursor:default;user-select:none;transition:color .14s}
-.sc-mact__item:hover{color:rgb(242,168,189)}
-@media (hover:none),print{.sc-mact{display:none}}
+.sc-mact{display:none!important}
 @media (max-width:480px){.sc-chat{border-radius:16px}.sc-chat__head{border-radius:15px 15px 0 0}.sc-chat__body{padding:14px 12px;gap:13px}.sc-bubbles{max-width:88%}}
 #editor div.sc-chat{margin:1.4em auto!important;cursor:pointer}
 /* Vùng đệm 0 CHỈ cho nội dung dán (p trong bubble/nhóm) — KHÔNG chạm khoảng cách
@@ -561,16 +557,13 @@ td .strong{font-weight:600}
 .cc-preview{min-height:220px;padding:16px 12px;border:1px dashed var(--bd2);border-radius:var(--r10);background:var(--bg);overflow-y:auto;max-height:52vh}
 .cc-preview .sc-chat{margin:.2em auto}
 .cc-row{display:grid;grid-template-columns:54px 38px 96px minmax(0,1fr) auto;gap:7px;align-items:center;padding:7px;border:1px solid var(--bd);border-radius:var(--r8);background:var(--surf2)}
-@media (max-width:560px){.cc-row{grid-template-columns:48px 34px minmax(0,1fr) auto}.cc-row .cc-text{grid-column:1/-1}}
+@media (max-width:560px){.cc-row{grid-template-columns:48px 34px minmax(0,1fr) auto}.cc-row .cc-text{grid-column:1/-1}.cc-row--notice{grid-template-columns:34px minmax(0,1fr) auto}}
 .cc-rows{display:flex;flex-direction:column;gap:8px;max-height:296px;overflow-y:auto;padding-right:2px}
 .cc-kind{font-size:10px;font-weight:700;padding:5px 4px;border-radius:var(--r6);text-align:center;border:1px solid var(--bd2);background:var(--bg);color:var(--txt);cursor:pointer;letter-spacing:.02em;line-height:1.25;transition:border-color .15s ease,color .15s ease}
 .cc-kind:hover{border-color:var(--acc)}
 .cc-kind--sticker{border-color:rgba(242,168,189,.55);color:rgb(242,168,189)}
-.cc-kind--revoked{border-color:rgba(239,234,232,.32);color:rgba(239,234,232,.55)}
-.cc-kind--notice{border-color:rgba(147,197,253,.4);color:rgb(147,197,253)}
-.cc-pill:disabled{opacity:.5;cursor:not-allowed}
-.cc-sender:disabled{opacity:.5;font-style:italic}
-.cc-text:disabled{opacity:.55;font-style:italic;cursor:not-allowed}
+.cc-row--notice{grid-template-columns:38px minmax(0,1fr) auto}
+.cc-notice-ico{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border:1px dashed rgba(147,197,253,.35);border-radius:var(--r8);color:rgb(147,197,253);font-size:15px}
 .cc-emoji{grid-column:1/-1;display:flex;gap:4px;flex-wrap:wrap;padding:1px 2px 2px}
 .cc-emoji__btn{font-size:16px;line-height:1.2;padding:3px 7px;border-radius:var(--r6);border:1px solid transparent;background:transparent;cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
 .cc-emoji__btn:hover{border-color:var(--bd2);background:var(--bg)}

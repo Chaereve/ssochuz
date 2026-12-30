@@ -145,8 +145,9 @@ ck('srcset lọc mục độc, giữ mục tốt',
    sanitizeChapterHtml('<img srcset="https://a.test/x.jpg 1x, javascript:alert(1) 2x">'),
    '<img srcset="https://a.test/x.jpg 1x">');
 
-/* ---- 5b. sc-chat bản 5 (30/12/2026): dòng “thông báo” giữa khung, loại tin
-   sticker / đã thu hồi + “Đã xem” giữ nguyên; contenteditable bị gỡ ---- */
+/* ---- 5b. sc-chat bản 6 (30/12/2026): dòng “thông báo” giữa khung, sticker,
+   “Đã xem”; khối CŨ có nút “Thu hồi” trang trí (.sc-mact) vẫn được sanitizer
+   cho qua (ẩn bằng CSS ở lớp đọc); contenteditable bị gỡ ---- */
 const chatV5 = '<div class="sc-chat" contenteditable="false" spellcheck="false">\n' +
   '  <div class="sc-chat__head">\n' +
   '    <span class="sc-chat__back" aria-hidden="true">‹</span>\n' +
