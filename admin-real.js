@@ -3985,9 +3985,11 @@
           '<div class="field mb"><label for="chatHeadInput">Tên ở đầu khung</label>' +
             '<input class="inp" id="chatHeadInput" maxlength="60" autocomplete="off" spellcheck="false" placeholder="VD: Wunter (trống = ẩn)" value="' + esc(CHAT.headerTitle) + '"></div>' +
           '<div class="lb" style="margin:2px 0 8px">Tuỳ chọn hiển thị</div>' +
-          '<label class="sw mb"><input type="checkbox" id="chatRightName"' + (CHAT.showRightName ? ' checked' : '') + '><span class="track"></span><span>Tên bên phải</span></label>' +
-          '<label class="sw mb"><input type="checkbox" id="chatSeen"' + (CHAT.showSeen !== false ? ' checked' : '') + '><span class="track"></span><span>“Đã xem” dưới tin cuối</span></label>' +
-          '<label class="sw mb"><input type="checkbox" id="chatRevoke"' + (CHAT.showRevoke !== false ? ' checked' : '') + '><span class="track"></span><span>Nút “Thu hồi” trên tin phía phải</span></label>' +
+          '<div class="cc-opts">' +
+            '<label class="sw"><input type="checkbox" id="chatRightName"' + (CHAT.showRightName ? ' checked' : '') + '><span class="track"></span><span>Tên bên phải</span></label>' +
+            '<label class="sw"><input type="checkbox" id="chatSeen"' + (CHAT.showSeen !== false ? ' checked' : '') + '><span class="track"></span><span>“Đã xem” dưới tin cuối</span></label>' +
+            '<label class="sw"><input type="checkbox" id="chatRevoke"' + (CHAT.showRevoke !== false ? ' checked' : '') + '><span class="track"></span><span>Nút “Thu hồi” trên tin phía phải</span></label>' +
+          '</div>' +
           '<p class="xs dim mb" style="margin-top:-2px">Chặn / gọi nhỡ / … tự gõ ở loại tin “ⓘ Thông báo” (vd: “🚫 Bạn đã chặn Wunter”)</p>' +
           '<div id="chatComposerMount"></div>' +
         '</div>' +
