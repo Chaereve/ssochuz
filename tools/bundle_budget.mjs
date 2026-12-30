@@ -81,7 +81,14 @@ export const BUNDLE_BUDGETS = {
      ⇒ nới trần 195 → 196,5. Trang ĐỌC giữ ngân sách riêng
      (audit_a11y: readerInitial 132,6/160 kB gzip — không đổi). */
   'cz.css':          { warnKb: 178, maxKb: 196.5 },
-  'cz-reader.css':   { warnKb: 45,  maxKb: 55 },
+  /* 30/12/2026 (bản 3 Hộp thoại chat): khung .sc-chat thêm menu “⋯” kiểu app
+     (details/summary thuần HTML — không JS, sanitizer giữ nguyên details/
+     summary/open), dòng “Đã xem” dưới tin cuối, loại tin “đã thu hồi” (bong
+     bóng viền đứt), sticker = emoji bàn phím (bong bóng trong suốt), nút
+     “Thu hồi” trang trí khi rê chuột tin phía phải. Đã rút gọn (gộp media,
+     bỏ overflow:hidden bù bằng border-radius cho .sc-chat__head); phần thêm
+     thật ~2,4 kB (53,9 → 56,5 kB) ⇒ nới trần 55 → 58, warn 45 → 47. */
+  'cz-reader.css':   { warnKb: 47,  maxKb: 58 },
   /* §1.41 — chỉ chứa các @font-face bóc từ src/cz.css cho /admin (admin không nạp
      cz.css). Trần 8 kB: 14 mặt chữ khai ra ~4 kB sau rút gọn, muốn vượt trần thì
      phải nhét LUẬT vào đây chứ không còn là tệp khai font nữa. */
