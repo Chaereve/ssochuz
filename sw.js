@@ -1,7 +1,10 @@
+/* 30/12/2026 (đợt 4): cz.css đổi (thêm `body { overflow-x: clip }` — lưới an toàn
+   chống thanh cuộn ngang toàn trang; clip không phá sticky); xoay ?v= cz.css +
+   cz-reader.css 20261230t6→20261230t7 trên mọi trang; CZ_SW_VER a121→a122. */
 /* 30/12/2026 (đợt 3): cz.css đổi (kẹp animation-delay của .rankbox .rank về
    ≤160ms / .bar ≤200ms — --d = i*55ms không còn làm dòng hạng dưới vào trễ cả
    giây; gỡ @keyframes paneIn chết); xoay ?v= cz.css + cz-reader.css
-   20261230t5→20261230t6 trên mọi trang; cz-app.js 20261229v3→20261230v4
+   20261230t5→20261230t7 trên mọi trang; cz-app.js 20261229v3→20261230v4
    (3 <img> avatar Google + mã QR MoMo thêm decoding="async"); CZ_SW_VER a120→a121. */
 /* 30/12/2026 (đợt 2): cz.css đổi (--rd-line 1.8 -> 1.85 cho khớp RD_DEF,
    nhịp dàn trang nhỏ ở lần vẽ đầu mỗi trang đọc); xoay ?v= cz.css + cz-reader.css
@@ -244,7 +247,7 @@
    lớp ghi đè chồng nhau trên .rend/.endline/.endmark/.endsub. Vạch tiến độ đầu
    chương về 0 đúng nghĩa “phần chương đã đọc” (hết hiện 1/N khi chưa cuộn).
    cz-story.js s1→s2, cz.css/cz-reader.css t1→t2. a117→a118. */
-var CZ_SW_VER = '20261230a121';
+var CZ_SW_VER = '20261230a122';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -272,10 +275,10 @@ var PRECACHE = [
   '/profile',
   '/cz-space.js?v=20261229vip5',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261230t6',
+  '/cz.css?v=20261230t7',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261230t6',
+  '/cz-reader.css?v=20261230t7',
   '/cz-app.js?v=20261230v4',
   '/cz-home.js?v=20261219h1',
   '/cz-sched.js?v=20261206s1',
