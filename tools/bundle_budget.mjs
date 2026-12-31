@@ -29,8 +29,11 @@ export const BUNDLE_BUDGETS = {
   'cz-app.js':       { warnKb: 110, maxKb: 130.5 },
   'cz-auth.js':      { warnKb: 28,  maxKb: 35 },
   /* cz-home.js stayed at 35.8 kB (ranking/hero features predate Membership); a
-     minimal +0.9 kB ceiling avoids a fragile 0.2 kB margin. */
-  'cz-home.js':      { warnKb: 28,  maxKb: 35.9 },
+     minimal +0.9 kB ceiling avoids a fragile 0.2 kB margin.
+     31/12/2026: trang chủ tự vẽ lại khi quay lại tab / khôi phục từ bfcache
+     (trước đây giữ registry cũ trong bộ nhớ tới khi tải lại trang).
+     Đo thật 36,0 kB; nới trần 35,9 → 36,5 đúng tinh thần biên tối thiểu. */
+  'cz-home.js':      { warnKb: 28,  maxKb: 36.5 },
   /* 06/12/2026: khối Lịch ra chương tách sang src/cz-sched.js khi cz-home.js
      chạm 99% trần. cz-sched.js chỉ trang chủ nạp; trần đặt theo mức hiện tại
      (~11 kB) + chỗ thở, KHÔNG phải chỗ để nhét thêm khối khác. Tổng trang

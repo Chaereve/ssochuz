@@ -827,7 +827,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     /* registry đôi khi treo số cao hơn chương thật (bệnh “hiện 30 mà chỉ có 29”):
        lấy max với số thật đã đối chiếu để huy hiệu không báo số ảo */
     if (o && o.slug) {
-      var real = realCount(o.slug);
+      var real = realCount(o.slug, o);
       if (real != null && real > c) c = real;
     }
     return c;
@@ -1136,7 +1136,6 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
      hoặc quay lại tab, giới hạn 1 request/60 giây, không polling nền. */
   var notifDemoSeen = Object.create(null);
   var notifState = w.CZ_NOTIF_DEMO ? 'ready' : 'idle', notifLastCheck = 0, notifPending = null;
-  var NOTIF_INTERVAL = 60000;
   /* Bản chụp mốc “đã xem” — dùng cho nút Hoàn tác trên toast sau khi
      “Đánh dấu đã xem” (một truyện hay tất cả). Chế độ tài khoản đọc/ghi lại
      đúng row follows qua dịch vụ tài khoản; bản khách localStorage; bản demo
@@ -1175,10 +1174,11 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     jsonSet(LS.follow, out);
     paintNotif();
   }
-  function refreshNotifications() {
+  function refreshNotifications(force) {
     if (w.CZ_NOTIF_DEMO) { notifState = 'ready'; paintNotif(); return Promise.resolve(); }
     if (notifPending) return notifPending;
-    if (notifLastCheck && Date.now() - notifLastCheck < NOTIF_INTERVAL) return Promise.resolve();
+    /* force: người đọc vừa chủ ý quay lại trang (Back/bfcache) — bỏ qua ngưỡng 60 giây */
+    if (!force && notifLastCheck && Date.now() - notifLastCheck < 60000) return Promise.resolve();
     notifLastCheck = Date.now();
     notifState = 'loading'; paintNotif();
     var ctl = w.AbortController ? new w.AbortController() : null;
@@ -1196,6 +1196,11 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
       setReg(reg, API ? 'kv' : 'static');
       lsSet('ssochuz-reg', { t: Date.now(), v: reg });
       notifState = 'ready';
+      /* registry vừa mới ⇒ các trang đang mở vẽ lại phần ăn theo registry
+         (trang chủ đăng ký nghe `cz:registry`). Trước đây setReg() chỉ đổi
+         bộ nhớ: chuông hiện số mới nhưng thẻ truyện trên trang vẫn cũ tới
+         khi tải lại — đúng phàn nàn “quay lại tab vẫn số cũ”. */
+      try { w.dispatchEvent(new Event('cz:registry')); } catch (e) {}
       // If already looking at a story, its update has been seen (not read).
       var match = location.pathname.match(/^\/truyen\/([^/]+)\/?$/);
       if (match) markFollowSeen(match[1]);
@@ -1870,16 +1875,49 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     /* ---- SỐ CHƯƠNG THẬT (đối chiếu từ kho chương) ---------------------------
      Registry là bản chép tay nên dễ lệch số: Worker tự đếm lại mỗi lần ghi một
      bộ (kèm /api/recount cho admin); web mở bộ nào thì đối chiếu bộ đó và nhớ
-     trong máy (`ssochuz-realcounts`); norm() luôn lấy số đã đối chiếu. */
+     trong máy (`ssochuz-realcounts`).
+     ⚠ Số đã nhớ PHẢI kèm mốc thời gian đối chiếu ({n, t}) và chỉ thắng registry
+     khi mốc đó MUỘN HƠN mốc lên sóng của bộ (upMs = updatedAt/updated do Worker
+     ghi lúc có chương mới). Bản cũ lưu số TRƠN không mốc và norm() lấy nó đè
+     registry mãi mãi ⇒ máy từng vào truyện lúc 41 chương thì trang chủ hiện
+     41 kể cả khi Worker đã lên 42 cả tuần trước; phải bấm vào truyện cho nó
+     đối chiếu lại rồi quay ra mới thấy đúng — đúng lỗi chủ trang báo 31/12.
+     Bản trơn cũ coi như hết hạn ngay (không biết đối chiếu lúc nào) nên máy
+     đang dính tự khỏi khi bản sửa này lên, không cần xoá dữ liệu trong máy. */
   var LS_REAL = 'ssochuz-realcounts';
-  var realMap = null;
+  var realMap = null, realRaw = null;   /* realRaw: chuỗi thô lần đọc trước — tab/trang
+                           khác vừa ghi (vd trang truyện đối chiếu xong) thì đọc lại
+                           ngay, khỏi phải tải lại trang — kể cả quay lại bằng Back
+                           bằng bfcache (giữ nguyên bộ nhớ cũ của trang chủ) */
   function realCounts() {
-    if (realMap == null) { var m = jsonGet(LS_REAL, {}); realMap = (m && typeof m === 'object') ? m : {}; }
+    var raw = safeGet(LS_REAL);
+    if (realMap == null || raw !== realRaw) {
+      var m = jsonGet(LS_REAL, {});
+      realMap = (m && typeof m === 'object') ? m : {};
+      realRaw = raw;
+    }
     return realMap;
   }
-  function realCount(slug) {
-    var m = realCounts(), v = m[slug];
-    return v == null ? null : (parseInt(v, 10) || 0);
+  /* 1 dòng đã nhớ: {n, t} — bản cũ là số trơn ⇒ null (không mốc giờ ⇒ không tin) */
+  function realEntry(slug) {
+    var v = realCounts()[slug];
+    if (!v || typeof v !== 'object') return null;
+    var t = parseInt(v.t, 10) || 0;
+    return t > 0 ? { n: parseInt(v.n, 10) || 0, t: t } : null;
+  }
+  /* Số thật để hiển thị cho 1 bộ, hoặc null nếu bản nhớ không còn tin được:
+     đối chiếu TRƯỚC mốc bộ lên chương mới nhất (upMs) ⇒ chương mới đã làm số
+     nhớ cũ, registry — Worker tự đếm lại mỗi lần ghi bộ — phải thắng. `row`
+     là dòng registry đang chuẩn hoá; thiếu thì tìm trong memo.reg. */
+  function realCount(slug, row) {
+    var e = realEntry(slug);
+    if (!e) return null;
+    var r = row;
+    if (!r && memo.reg && Array.isArray(memo.reg.lib)) {
+      r = memo.reg.lib.find(function (x) { return x && x.slug === slug; }) || null;
+    }
+    if (r && e.t < upMs(r)) return null;
+    return e.n;
   }
   /* gọi sau khi tải xong 1 bộ: real = số chương thật trong kho */
   function reconcileCount(n, real) {
@@ -1887,9 +1925,10 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     real = parseInt(real, 10);
     if (!slug || !(real >= 0)) return false;
     var m = realCounts();
-    var changed = Number(m[slug]) !== real;
-    m[slug] = real;
-    if (changed) jsonSet(LS_REAL, m);
+    var before = m[slug];
+    var wasN = (before && typeof before === 'object') ? (parseInt(before.n, 10) || 0)
+      : (before == null ? null : (parseInt(before, 10) || 0));
+    var changed = wasN !== real;
     /* sửa luôn bản registry đang nằm trong bộ nhớ để mọi khối vẽ lại cho đúng */
     var reg = memo.reg;
     if (reg && reg.lib) {
@@ -1922,6 +1961,12 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         }
       });
     }
+    /* nhớ số thật KÈM mốc giờ — ghi SAU khi sửa dòng registry ở trên để mốc
+       không đứng TRƯỚC updatedAt vừa bị đẩy lên trong cùng lượt đối chiếu
+       (rơi vào cổng hết hạn ở realCount() là số vừa nhớ bị bỏ ngay). Ghi cả
+       khi số không đổi: đối chiếu lại hôm nay là bằng chứng mới cho hôm nay. */
+    m[slug] = { n: real, t: Date.now() };
+    jsonSet(LS_REAL, m);   /* realRaw lệch chuỗi thô ngay ⇒ lần đọc sau tự nạp lại */
     libCache = null;
     if (changed) {
       try { w.dispatchEvent(new CustomEvent('cz:count', { detail: { slug: slug, chapters: real } })); } catch (e) {}
@@ -1984,8 +2029,11 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     /* số chương ÂM (import hỏng, sửa tay sai) từng lọt nguyên vào nhãn
        "-3/-3" và lên thẻ truyện; mọi con số hiển thị phải >= 0. */
     o.chapters = Math.max(0, parseInt(o.chapters, 10) || 0);
-    /* số chương đã đối chiếu từ kho chương thật luôn thắng nhãn cũ trong registry */
-    var rc = realCount(o.slug);
+    /* số chương đã đối chiếu từ kho chương thật thắng nhãn cũ trong registry —
+       CHỈ khi lần đối chiếu đó muộn hơn mốc bộ lên chương mới nhất (xem
+       realCount): đối chiếu cũ hơn chương mới thì registry mới thắng, không
+       để số của tuần trước đè số hôm nay. */
+    var rc = realCount(o.slug, o);
     if (rc != null && rc !== o.chapters) { o.chapters = rc; o.countFixed = true; }
     o.is18 = !!o.is18;
     /* cờ khóa mật mã (bản 1.10.0): registry chỉ mang CỜ `lock:1` — mật mã/băm
@@ -4213,7 +4261,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
 
   w.CZ = {
     API: API, COMMUNITY_API: normalizeApi(w.CZ_COMMUNITY_API) || API, normalizeApi: normalizeApi,
-    registry: registry, purgeRegistry: purgeRegistry, book: book, forgetBook: forgetBook, toc: toc, forgetToc: forgetToc, chapter: chapter, forgetChapter: forgetChapter, stats: stats, refreshStats: refreshStats, schedule: schedule,
+    registry: registry, purgeRegistry: purgeRegistry, refreshNotifications: refreshNotifications, book: book, forgetBook: forgetBook, toc: toc, forgetToc: forgetToc, chapter: chapter, forgetChapter: forgetChapter, stats: stats, refreshStats: refreshStats, schedule: schedule,
     lockToken: lockToken, setLockToken: setLockToken, clearLockToken: clearLockToken,
     vid: vid, reportView: reportView, sendReport: sendReport, uploadReportImage: uploadReportImage, vote: vote, rate: rate, myRating: function (slug) { return jpost('/api/rate/me', { slug: slug, vid: vid() }, authToken()); },
     lib: libList, slides: slides, editorChoice: editorChoice, donationCfg: donationCfg, reportCfg: reportCfg, findLib: findLib, statsOf: statsOf, onStats: onStats,

@@ -326,6 +326,89 @@ const text = (doc, sel) => { const e = doc.querySelector(sel); return e ? e.text
     p.win.close();
   }
 
+  /* ---------- 7. SỐ ĐÃ NHỚ TRONG MÁY KHÔNG ĐƯỢC ĐÈ SỐ MỚI CỦA WORKER ----------
+     Lỗi chủ trang báo 31/12: “truyện update xong hết mà trang chủ vẫn hiện số
+     cũ mấy tuần trước, phải bấm vào truyện cho load xong quay lại mới đúng”.
+     Nguyên nhân: norm() lấy `ssochuz-realcounts` (số thật đối chiếu lần cuối
+     mở truyện, lưu TRƠN không mốc giờ) đè registry mãi mãi — mở truyện lúc 41
+     chương thì trang chủ kẹt 41 kể cả khi Worker đã lên 42. Nay mỗi dòng nhớ
+     là {n, t} và chỉ thắng khi t muộn hơn mốc bộ lên chương mới nhất (upMs);
+     bản trơn cũ hết hạn ngay. Kèm: trang chủ quay lại bằng Back (pageshow
+     persisted) tự hỏi lại registry thay vì giữ bản cũ trong bộ nhớ. */
+  {
+    const now7 = Date.now();
+    const iso7 = (ms) => new Date(ms).toISOString();
+    const cases7 = [
+      { nhan: 'bản trơn cũ (số 41 tuần trước)', seed: { 'third-person': 41 }, want: 42 },
+      { nhan: 'đối chiếu TRƯỚC mốc lên chương mới', seed: { 'third-person': { n: 41, t: now7 - 7 * 86400e3 } }, want: 42 },
+      { nhan: 'đối chiếu SAU mốc lên sóng (registry ảo 42, thật 41)', seed: { 'third-person': { n: 41, t: now7 } }, want: 41 },
+      { nhan: 'chưa từng đối chiếu', seed: {}, want: 42 },
+    ];
+    out.nhoSoCu = [];
+    for (const c7 of cases7) {
+      const reg7 = registryWith(vnToday(), 42);
+      reg7.lib.find((x) => x.slug === 'third-person').updatedAt = iso7(now7 - 3600e3);
+      const p7 = page('index.html', {
+        config: { CZ_API: 'https://cms.test' },
+        fetch: dataFetch({ apiBase: 'https://cms.test', api: apiFor(reg7) }),
+        setup(win) { win.localStorage.setItem('ssochuz-realcounts', JSON.stringify(c7.seed)); },
+      });
+      await wait(1400);
+      const got7 = (p7.win.CZ.findLib('third-person') || {}).chapters;
+      out.nhoSoCu.push({ nhan: c7.nhan, got: got7, want: c7.want });
+      ok(got7 === c7.want, 'số nhớ trong máy [' + c7.nhan + '] ⇒ trang chủ hiện ' + c7.want + ' (đang hiện ' + got7 + ')', got7);
+      ok(p7.errors.length === 0, 'số nhớ trong máy [' + c7.nhan + ']: trang chạy không lỗi JS', p7.errors.slice(0, 2));
+      p7.win.close();
+    }
+
+    /* reconcileCount ghi dạng {n,t}; nơi khác vừa ghi cùng kho thì trang này
+       đọc lại ngay, không kẹt bản đã nhớ trong bộ nhớ (ca Back/bfcache). */
+    const reg7b = registryWith(vnToday(), 42);
+    reg7b.lib.find((x) => x.slug === 'third-person').updatedAt = iso7(now7 - 3600e3);
+    const p7b = page('index.html', { config: { CZ_API: 'https://cms.test' }, fetch: dataFetch({ apiBase: 'https://cms.test', api: apiFor(reg7b) }) });
+    await wait(1400);
+    const CZ7 = p7b.win.CZ;
+    CZ7.reconcileCount('third-person', 43);
+    const stored7 = JSON.parse(p7b.win.localStorage.getItem('ssochuz-realcounts') || '{}');
+    const entry7 = stored7['third-person'] || {};
+    ok(entry7.n === 43 && entry7.t > 0, 'reconcile: số nhớ mới phải là {n,t} kèm mốc giờ đối chiếu', p7b.win.localStorage.getItem('ssochuz-realcounts'));
+    ok((CZ7.findLib('third-person') || {}).chapters === 43, 'reconcile: số vừa đối chiếu phải hiện ngay 43', (CZ7.findLib('third-person') || {}).chapters);
+    p7b.win.localStorage.setItem('ssochuz-realcounts', JSON.stringify({ 'third-person': { n: 44, t: Date.now() } }));
+    CZ7._setLib();
+    ok((CZ7.findLib('third-person') || {}).chapters === 44, 'realcounts: nơi khác vừa ghi thì đọc lại, không kẹt số cũ trong bộ nhớ', (CZ7.findLib('third-person') || {}).chapters);
+    out.errors7 = p7b.errors.slice(0, 5);
+    ok(p7b.errors.length === 0, 'reconcile/đọc lại realcounts: trang chạy không lỗi JS', p7b.errors.slice(0, 2));
+    p7b.win.close();
+
+    /* quay lại trang chủ bằng Back (pageshow persisted) ⇒ tự hỏi lại registry */
+    const reg7c = registryWith(vnToday(), 42);
+    reg7c.lib.find((x) => x.slug === 'third-person').updatedAt = iso7(now7 - 3600e3);
+    let regCalls7 = 0;
+    const api7 = (m) => {
+      if (m.startsWith('/api/registry')) {
+        regCalls7++;
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(reg7c), text: () => Promise.resolve('x') });
+      }
+      return undefined;
+    };
+    const p7c = page('index.html', { config: { CZ_API: 'https://cms.test' }, fetch: dataFetch({ apiBase: 'https://cms.test', api: api7 }) });
+    await wait(1400);
+    const before7 = regCalls7;
+    const n7c = reg7c.lib.find((x) => x.slug === 'third-person');
+    n7c.chapters = 45;
+    n7c.updatedAt = iso7(Date.now());
+    const ev7 = new p7c.win.Event('pageshow');
+    ev7.persisted = true;
+    p7c.win.dispatchEvent(ev7);
+    await wait(1500);
+    const got7c = (p7c.win.CZ.findLib('third-person') || {}).chapters;
+    out.quayLaiTrangChu = { regCallsTruoc: before7, regCallsSau: regCalls7, chuongHien: got7c };
+    ok(regCalls7 > before7, 'quay lại trang chủ (Back): phải hỏi lại registry thay vì giữ bản cũ trong bộ nhớ', regCalls7 + '/' + before7);
+    ok(got7c === 45, 'quay lại trang chủ (Back): số chương mới trên Worker phải hiện ngay (45)', got7c);
+    ok(p7c.errors.length === 0, 'quay lại trang chủ: trang chạy không lỗi JS', p7c.errors.slice(0, 2));
+    p7c.win.close();
+  }
+
   out.errors2 = bad;
   console.log(JSON.stringify(out, null, 1));
   process.exit(bad.length ? 1 : 0);
