@@ -541,7 +541,30 @@
       }).join('') + '</div>'
       : '';
 
-    card.innerHTML = leaderHtml + restHtml;
+    /* CHỐT TOP 3 (chủ trang chốt 01/01/2027): đợt đã kết thúc ⇒ 3 bộ nhiều phiếu
+       nhất được chốt lên kệ. Tính từ votes tại thời điểm kết thúc (server đã
+       đóng bầu), hoà phiếu thì giữ thứ tự trong đợt. Chỉ hiện khi đã chốt —
+       lúc đang mở top 3 có thể đổi, hiện bảng hạng thường là đủ. */
+    var chotHtml = '';
+    if (state.ended && sorted.length) {
+      var top3 = sorted.slice(0, Math.min(3, sorted.length));
+      chotHtml = '<div class="chot-block">' +
+        '<div class="chot-head"><h3 class="chot-title poll-serif">Top 3 chốt lên kệ</h3>' +
+        '<p class="chot-desc">3 bộ được chốt từ đợt này — admin sẽ lên kệ lần lượt theo thứ tự phiếu bầu.</p></div>' +
+        '<div class="chot-grid">' + top3.map(function (item, idx) {
+          var rankNum = idx + 1;
+          var pct2 = Math.round(((item.votes || 0) / safeTotal) * 100);
+          return '<div class="chot-card" data-open-detail="' + esc(item.id) + '" role="button" tabindex="0" aria-label="Chốt hạng ' + rankNum + ': ' + esc(item.title) + '">' +
+            '<div class="cover-box w-thumb">' + renderCover(item, 'list') + '</div>' +
+            '<div class="chot-meta">' +
+            '<span class="' + getRankClass(rankNum) + '" aria-label="Chốt hạng ' + rankNum + '">' + rankNum + '</span>' +
+            '<p class="chot-name line-clamp-2" title="' + esc(item.title) + '">' + esc(item.title) + '</p>' +
+            '<p class="chot-votes"><b class="rank-cnt" data-target="' + (item.votes || 0) + '" data-suffix=" phiếu">0 phiếu</b> · <span class="rank-pct" data-target="' + pct2 + '">0%</span></p>' +
+            '<span class="chot-badge">Được chốt</span>' +
+            '</div></div>';
+        }).join('') + '</div></div>';
+    }
+    card.innerHTML = chotHtml + leaderHtml + restHtml;
     requestAnimationFrame(function () {
       card.querySelectorAll('.rank-bar').forEach(function (bar) {
         bar.style.transform = 'scaleX(' + bar.dataset.scale + ')';

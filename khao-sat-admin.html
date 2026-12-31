@@ -7,7 +7,7 @@
 <title>Quản trị bình chọn · ssochuz library</title>
 <link rel="icon" href="/ssochuz.png">
 <link rel="stylesheet" href="/admin-fonts.css">
-<link rel="stylesheet" href="/cz-poll.css?v=20261231p2">
+<link rel="stylesheet" href="/cz-poll.css?v=20261231p3">
 </head>
 <body class="poll-page">
 
@@ -42,7 +42,7 @@
       <input type="hidden" id="paCampaignId">
       <div class="pa-grid">
         <div class="pa-field"><label for="paLabel">Tên đợt</label><input id="paLabel" type="text" class="poll-input" maxlength="80" placeholder="Đợt 01/2027"></div>
-        <div class="pa-field"><label for="paEndsAt">Kết thúc lúc (để trống = không giới hạn)</label><input id="paEndsAt" type="datetime-local" class="poll-input"></div>
+        <div class="pa-field"><label for="paEndsAt">Kết thúc lúc (mặc định 2 tuần; để trống = không giới hạn)</label><input id="paEndsAt" type="datetime-local" class="poll-input"></div>
         <div class="pa-field"><label for="paMaxVotes">Số phiếu mỗi người</label><input id="paMaxVotes" type="number" class="poll-input" min="1" max="10"></div>
         <div class="pa-field"><label for="paShowMode">Hiện kết quả khi nào</label>
           <select id="paShowMode" class="poll-input">

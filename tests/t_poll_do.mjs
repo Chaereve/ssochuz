@@ -157,11 +157,22 @@ ck('bầu đợt hết hạn 409 ended', r.status === 409 && r.data.code === 'en
 r = await call('/current?voter=v-chua-bau');
 ck('after_end + hết hạn ⇒ kết quả mở', r.data.campaign?.id === 'c2' && r.data.showResults === true && r.data.nominees[0]?.votes === 0, r.data);
 
+/* ---- hạn mặc định 2 tuần: tạo đợt KHÔNG đặt endsAt ⇒ tự +14 ngày ---- */
+await sleep(5);
+{
+  const before = Date.now();
+  r = await call('/admin/campaign', 'POST', { campaign: { label: 'Đợt hạn mặc định', status: 'closed' } });
+  const endTs = Date.parse(r.data.campaign?.endsAt || '');
+  ck('tạo đợt không endsAt ⇒ hạn mặc định ~2 tuần',
+    r.data.ok === true && Number.isFinite(endTs)
+      && endTs > before + 13 * 86400000 && endTs < before + 15 * 86400000, r.data);
+}
+
 /* ---- tổng kết ---- */
 console.log(JSON.stringify({
   errors: fail,
   checks: [
-    'norm-title', 'empty-current', 'admin-campaign+nominee-add+dup',
+    'norm-title', 'empty-current', 'admin-campaign+nominee-add+dup', 'hạn mặc định 2 tuần',
     'after_vote ẩn phiếu trước khi bầu', 'bầu dồn 2+1 + mở kết quả',
     'chống bầu trùng 409 / tổng vượt trần / phiếu 0 / ứng viên lạ',
     'đề xuất lên đầu + needsEnrich + trùng không dấu + link/author + spam 3/giờ theo voter&IP',

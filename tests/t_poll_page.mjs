@@ -41,12 +41,21 @@ const NOMINEES = [
 const LIB = [{ title: 'Busaba Lạc Lối', status: 'Hoàn thành', url: '/truyen/busaba-lac-loi' }];
 
 let voteBody = null;
-function makeFetch(withCampaign) {
+function makeFetch(withCampaign, ended) {
   return (url, opt = {}) => {
     const u = String(url);
     if (u.includes('/api/poll/current')) {
       if (!withCampaign) {
         return ret({ ok: true, campaign: null, nominees: [], voterCount: 0, totalVotes: 0, showResults: false, myBallot: null, existingLibraryTitles: LIB });
+      }
+      if (ended) {
+        const votes = { n1: 1, n2: 9, n3: 5 };
+        return ret({
+          ok: true,
+          campaign: { ...CAMPAIGN, ended: true, endsAt: new Date(Date.now() - 86400000).toISOString() },
+          nominees: NOMINEES.map((n) => ({ ...n, votes: votes[n.id] || 0 })),
+          voterCount: 15, totalVotes: 15, showResults: true, myBallot: null, existingLibraryTitles: LIB,
+        });
       }
       return ret({
         ok: true, campaign: CAMPAIGN, nominees: NOMINEES, voterCount: 12, totalVotes: 0,
@@ -73,10 +82,10 @@ function makeFetch(withCampaign) {
   };
 }
 
-function loadPage(withCampaign) {
+function loadPage(withCampaign, ended) {
   return page('khao-sat.html', {
     url: 'https://ssochuz.pages.dev/khao-sat',
-    fetch: makeFetch(withCampaign),
+    fetch: makeFetch(withCampaign, ended),
   });
 }
 
@@ -176,6 +185,19 @@ function loadPage(withCampaign) {
   check('7. đợt trống hiện khối chưa-mở-đợt', okEmpty);
   check('7. danh sách bị ẩn', doc.getElementById('danh-sach').hidden === true);
   check('7. không lỗi JS ở ca trống', errors.length === 0);
+  doc.defaultView.close();
+}
+
+/* ---------- ca 3: đợt đã kết thúc → chốt Top 3 ---------- */
+{
+  const { doc, errors } = loadPage(true, true);
+  const okChot = await until(() => doc.querySelectorAll('#rankingCard .chot-card').length === 3);
+  check('8. đợt kết thúc hiện khối chốt đúng 3 thẻ', okChot);
+  check('8. tiêu đề chốt Top 3', /Top 3 chốt lên kệ/.test(doc.querySelector('#rankingCard .chot-title')?.textContent || ''));
+  check('8. chốt hạng 1 là bộ nhiều phiếu nhất (Whale 9 phiếu)',
+    (doc.querySelector('#rankingCard .chot-card:first-child .chot-name')?.textContent || '').includes('Whale Store xoxo'));
+  check('8. đồng hồ báo đã hết thời gian', doc.getElementById('countdownText').textContent === 'Đã hết thời gian');
+  check('8. không lỗi JS ở ca chốt', errors.length === 0);
   doc.defaultView.close();
 }
 

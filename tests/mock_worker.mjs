@@ -206,7 +206,7 @@ async function seedPollDemo() {
     const camp = await api('/api/poll/admin/campaign', {
       campaign: {
         label: 'Đợt xem thử (chỉ ở máy này)',
-        endsAt: new Date(Date.now() + 7 * 86400000).toISOString(),
+        endsAt: new Date(Date.now() + 14 * 86400000).toISOString(), /* hạn 2 tuần như đợt thật */
         maxVotesPerUser: 3, showResultsMode: 'after_vote', autoPublishNomination: true, status: 'active',
       },
     }, true);

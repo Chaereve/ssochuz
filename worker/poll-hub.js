@@ -469,13 +469,17 @@ export class PollHub {
           ...sets.map((k) => fields[k]), id);
       }
     } else {
+      /* 01/01/2027: đợt MỚI không đặt hạn kết thúc ⇒ mặc định 2 tuần (chủ trang
+         chốt: hạn 2 tuần, hết hạn tự chốt top 3). Muốn không hạn phải sửa đợt
+         sau khi tạo (cập nhật endsAt rỗng) — tạo mới không bao giờ vô hạn nhầm. */
+      const endsAtDefault = new Date(Date.now() + 14 * 86400000).toISOString();
       this.sql.exec(
         `INSERT INTO campaign (id, label, max_votes, ends_at, show_mode, auto_publish, status, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         id,
         fields.label || label || 'Đợt bình chọn',
         fields.max_votes != null ? fields.max_votes : 3,
-        fields.ends_at || '',
+        fields.ends_at || endsAtDefault,
         fields.show_mode || 'after_vote',
         fields.auto_publish != null ? fields.auto_publish : 1,
         fields.status || 'active',

@@ -588,6 +588,24 @@ a.link-blush { text-decoration: none; }
 .strip-bar i.f2 { width: 60%; background: rgba(255, 255, 255, 0.13); }
 .strip-bar i.f3 { width: 40%; background: rgba(255, 255, 255, 0.09); }
 
+/* chốt top 3 khi đợt kết thúc: 3 thẻ bộ được chốt lên kệ (badge hạng dùng chung
+   .rank-1/2/3, số phiếu ăn theo animation đếm .rank-cnt/.rank-pct có sẵn) */
+.chot-block { margin-top: 18px; }
+.chot-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 12px; }
+.chot-title { margin: 0; font-size: 20px; font-weight: 700; color: var(--poll-ink); }
+.chot-desc { margin: 0; font-size: 13px; color: var(--poll-ink-3); }
+.chot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.chot-card { display: flex; gap: 12px; align-items: flex-start; padding: 14px; min-width: 0;
+  border: 1px solid rgba(242, 168, 189, 0.28); border-radius: 12px; background: #1B1518;
+  cursor: pointer; transition: border-color 180ms ease; }
+.chot-card:hover { border-color: rgba(242, 168, 189, 0.55); }
+.chot-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.chot-name { margin: 0; font-size: 14.5px; font-weight: 700; line-height: 1.35; color: var(--poll-ink); }
+.chot-votes { margin: 0; font-size: 12.5px; color: var(--poll-ink-2); font-variant-numeric: tabular-nums; }
+.chot-badge { font-size: 11px; font-weight: 700; letter-spacing: .04em; color: #141012;
+  background: linear-gradient(135deg, #F8C1D1 0%, #E48CA7 100%); border-radius: 999px; padding: 3px 9px; }
+@media (max-width: 900px) { .chot-grid { grid-template-columns: 1fr; } }
+
 /* bảng xếp hạng */
 .leader-card {
   margin-top: 16px; position: relative; overflow: hidden; cursor: pointer;
