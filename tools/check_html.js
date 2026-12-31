@@ -18,7 +18,7 @@ function srcFile(name) {
   const a = path.join(ROOT, 'src', name);
   return fs.existsSync(a) ? a : path.join(ROOT, name);
 }const PAGES = ['index.html', 'truyen.html', 'admin.html',
-  'my-space.html', 'profile.html'];
+  'my-space.html', 'profile.html', 'khao-sat.html', 'khao-sat-admin.html']; /* khao-sat + bàn quản trị bình chọn (31/12/2026, 1.30.0) */
 
 /* --- bỏ phần trong dấu nháy để không soi nhầm thẻ nằm trong data-URI --- */
 function stripValues(html) {

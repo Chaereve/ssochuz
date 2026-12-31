@@ -13,6 +13,25 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const worker = (await import(pathToFileURL(path.join(ROOT, 'worker', 'cms.js')).href)).default;
+/* 31/12/2026: PollHub THẬT cho bản xem thử (binding POLL_DO giả trên node:sqlite
+   trong bộ nhớ — cùng cách t_poll_api.mjs; trước đây mock thiếu POLL_DO nên
+   /api/poll/* luôn 503/trống và không thử được trang bình chọn). */
+const { PollHub } = await import(pathToFileURL(path.join(ROOT, 'worker', 'poll-hub.js')).href);
+const { makeSql } = await import(pathToFileURL(path.join(ROOT, 'tests', 'fake_stats_do.mjs')).href);
+function makePollBinding() {
+  const sql = makeSql();
+  const state = {
+    storage: {
+      sql,
+      transactionSync(fn) {
+        sql.raw.exec('BEGIN');
+        try { fn(); sql.raw.exec('COMMIT'); } catch (e) { sql.raw.exec('ROLLBACK'); throw e; }
+      },
+    },
+  };
+  const hub = new PollHub(state, {});
+  return { idFromName: (n) => n, get: () => ({ fetch: (req) => hub.fetch(req) }) };
+}
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp',
@@ -32,6 +51,8 @@ function serveStatic(req, res) {
   else if (/^\/reader(\/[^/]*)?\/?$/.test(rel)) rel = '/truyen.html';
   else if (rel === '/admin' || rel === '/admin/' || rel === '/admin-v2' || rel === '/admin-v2/'
     || rel === '/admin-legacy' || rel === '/admin-legacy/') rel = '/admin.html';
+  else if (rel === '/khao-sat' || rel === '/khao-sat/') rel = '/khao-sat.html';
+  else if (rel === '/khao-sat-admin' || rel === '/khao-sat-admin/') rel = '/khao-sat-admin.html';
   else if (rel.endsWith('/')) rel += 'index.html';
   const file = path.join(ROOT, path.normalize(rel).replace(/^(\.\.[\\/])+/, ''));
   if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
@@ -94,6 +115,7 @@ const PORT = Number(process.argv[2] || process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
 const env = {
   ADMIN_KEY: process.env.ADMIN_KEY || 'MOCK',
+  POLL_DO: makePollBinding(),
   CZ_KV: new MemKV(),
   BLOG: process.env.BLOG || 'https://chuseoz.blogspot.com',
   ALLOW_ORIGIN: '*',
@@ -165,6 +187,45 @@ async function seedDemoReports() {
   await env.CZ_KV.put('report', JSON.stringify(items));
 }
 
+/* Một đợt bình chọn xem thử (5 bộ đầu của registry thật + 2 phiếu mẫu) để mở
+   /khao-sat là bấm thử được ngay — dữ liệu chỉ nằm trong PollHub RAM của tiến
+   trình này, tắt máy là hết; production không seed gì (POLL.md). */
+async function seedPollDemo() {
+  if (process.env.NO_SEED) return;
+  const api = async (pathname, body, withKey) => {
+    const headers = { 'content-type': 'application/json' };
+    if (withKey) headers['x-admin-key'] = env.ADMIN_KEY;
+    const r = await worker.fetch(new Request('http://127.0.0.1:' + PORT + pathname, {
+      method: 'POST', headers, body: JSON.stringify(body),
+    }), env, { waitUntil: () => {} });
+    return r.json().catch(() => null);
+  };
+  try {
+    const reg = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'registry.json'), 'utf8'));
+    const picks = (reg.lib || []).filter((b) => b && b.slug && b.title).slice(0, 5);
+    const camp = await api('/api/poll/admin/campaign', {
+      campaign: {
+        label: 'Đợt xem thử (chỉ ở máy này)',
+        endsAt: new Date(Date.now() + 7 * 86400000).toISOString(),
+        maxVotesPerUser: 3, showResultsMode: 'after_vote', autoPublishNomination: true, status: 'active',
+      },
+    }, true);
+    const cid = camp && camp.ok && camp.campaign && camp.campaign.id;
+    if (!cid) return;
+    const ids = [];
+    for (const b of picks) {
+      const added = await api('/api/poll/admin/nominee-add', {
+        nominee: { campaignId: cid, storyId: b.slug, title: b.title, source: 'library' },
+      }, true);
+      if (added && added.ok && added.nominee) ids.push(added.nominee.id);
+    }
+    if (ids[0] && ids[1]) {
+      await api('/api/poll/vote', { campaignId: cid, allocations: { [ids[0]]: 2, [ids[1]]: 1 }, voterToken: 'may-demo-1' }, false);
+      await api('/api/poll/vote', { campaignId: cid, allocations: { [ids[1]]: 2 }, voterToken: 'may-demo-2' }, false);
+    }
+  } catch (e) { /* đợt xem thử là tuỳ chọn — hỏng cũng không chặn mock */ }
+}
+
 async function seedDemoComments() {
   if (process.env.NO_SEED) return;
   const now = Date.now();
@@ -204,6 +265,7 @@ http.createServer(async (req, res) => {
 }).listen(PORT, HOST, async () => {
   const seeded = await seedFromRepo();
   await seedDemoVotes();
+  await seedPollDemo();
   await seedDemoReports();
   await seedDemoComments();
   console.log('Worker giả lập (code thật, KV trong RAM): http://' + HOST + ':' + PORT);

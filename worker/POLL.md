@@ -1,0 +1,60 @@
+# Bình chọn truyện lên kệ — `/khao-sat` (bản 1.30.0, 31/12/2026)
+
+Trang công khai **`/khao-sat`** (`khao-sat.html` + `src/cz-poll.js` + `src/cz-poll.css`):
+độc giả có 3 phiếu (dồn được), đề xuất truyện mới (2 ô: tên + tác giả/link), xem văn án
+kèm chuyển bộ trước/sau, và bảng kết quả mở sau khi gửi phiếu (tuỳ cấu hình đợt).
+Bàn quản trị tối thiểu ở **`/khao-sat-admin`** (`khao-sat-admin.html` + `src/cz-poll-admin.js`)
+— trang quản trị chính (Preact/TipTap) không nhúng tính năng này.
+
+Toàn bộ dữ liệu nằm trong Durable Object `PollHub` (SQLite, `worker/poll-hub.js`),
+giống mẫu stats-hub/membership-ledger. Worker `cms.js` là lớp mặt tiền:
+hash định danh người bầu (`SHA-256(IP|User-Agent|voterToken)`), nối bìa/văn án thật
+từ registry KV theo `storyId`, và chặn trùng với thư viện ở cả hai đầu.
+
+## API
+
+| Đường | Quyền | Mô tả |
+|---|---|---|
+| `GET /api/poll/current?token=…` | công khai | Đợt hiện tại + ứng viên (đã nối bìa thật), `voterCount`, `myBallot` của máy này, `existingLibraryTitles` để báo trùng tức thì. Phiếu bị ẩn (`votes: null`) đến khi kết quả được mở. |
+| `POST /api/poll/vote` | công khai | `{campaignId, allocations:{nomineeId:sốPhiếu}, note?, voterToken}` — tổng 1..3 phiếu (theo `maxVotesPerUser` của đợt), một máy một phiếu/đợt (409 `already-voted`). |
+| `POST /api/poll/nominate` | công khai | `{campaignId, title, authorOrLink?, voterToken}` — giới hạn 3 đề xuất/giờ (theo voter lẫn IP); trùng tên (không dấu) với ứng viên hoặc thư viện → 409 kèm bộ đã có; lên thẳng danh sách với `needsEnrich` nếu đợt bật `autoPublishNomination`. |
+| `GET /api/poll/admin/campaigns` | `X-Admin-Key` | Danh sách đợt. |
+| `POST /api/poll/admin/campaign` | `X-Admin-Key` | Tạo/sửa đợt (tên, hạn chót, số phiếu/người, chế độ hiện kết quả `always`/`after_vote`/`after_end`, tự đăng đề xuất, mở/đóng). Thiếu `id` → tự sinh `poll-YYYYMM-xxxx`. |
+| `GET /api/poll/admin/results?campaignId=` | `X-Admin-Key` | Toàn bộ ứng viên (kể cả ẩn/đã gộp) + phiếu + lời nhắn. |
+| `POST /api/poll/admin/nominee-add` | `X-Admin-Key` | Thêm ứng viên (thường gắn `storyId` để tự khớp bìa/văn án). |
+| `POST /api/poll/admin/nominee-update` | `X-Admin-Key` | Sửa/tiện ứng viên; bổ sung `coverUrl` hoặc `synopsis` sẽ tự tắt cờ `needsEnrich`. |
+| `POST /api/poll/admin/merge` | `X-Admin-Key` | `{fromId, toId}` — dồn phiếu (kể cả trong phiếu đã gửi) sang bộ đích, bộ nguồn thành `merged`. |
+
+Thiếu binding `POLL_DO`: vote/nominate/admin trả 503 `poll-not-configured`,
+`current` trả đợt trống (trang hiện trạng thái "chưa mở đợt") — trang không vỡ.
+
+## Triển khai
+
+1. Deploy Worker (bắt buộc — migration `poll-hub-v1` phải áp dụng **sau** hai migration cũ, không sửa ngược):
+
+   ```bash
+   cd worker && npx wrangler deploy
+   ```
+
+   `wrangler.toml` đã có binding `POLL_DO` + migration `poll-hub-v1`
+   (`new_sqlite_classes = ["PollHub"]`). Nhớ giữ nguyên hai migration stats/membership trước nó.
+
+2. Deploy Pages như thường lệ (`npm run build`, push lên `main`) — trang `/khao-sat` là
+   HTML tĩnh dùng chung `cz-poll.js/css` (đã có trong service worker precache).
+
+3. Mở **`/khao-sat-admin`**, dán `X-Admin-Key`, tạo đợt đầu tiên (đặt hạn chót + chế độ hiện kết quả),
+   thêm ứng viên từ thư viện. Khi chưa có đợt nào, `/khao-sat` hiện khối "Đợt bình chọn tiếp theo sắp mở" — không có dữ liệu mẫu.
+
+## Việc của admin khi có đề xuất mới
+
+Ứng viên từ độc giả có cờ **Cần bổ sung** trên bàn quản trị: mở `/khao-sat-admin` →
+mục ứng viên → điền ảnh bìa URL / văn án (hoặc gắn thẳng `Story slug` nếu truyện đã lên kệ) → **Lưu bộ này**.
+Lưu bìa/văn án sẽ tự tắt cờ. Hai đề xuất cùng một bộ mà khác tên: dùng mục **Gộp trùng**.
+
+## Kiểm thử
+
+```bash
+cd tests && node t_poll_do.mjs    # logic Durable Object (SQLite giả lập)
+node t_poll_api.mjs              # toàn bộ API qua cms.js thật (registry giả + PollHub thật)
+node t_poll_page.mjs             # trang /khao-sat trong jsdom (bầu → kết quả, chặn trùng, đề xuất)
+```

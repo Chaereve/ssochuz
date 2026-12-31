@@ -43,11 +43,15 @@ const JS = ['cz-app.js', 'cz-auth.js', 'cz-stickers.js', 'cz-personal.js', 'cz-h
      trần 35 kB). Chỉ trang chủ nạp — xem src/cz-sched.js. */
   'cz-sched.js', 'cz-story.js', 'cz-people.js', 'cz-space.js',
   'cz-hero.js', 'cz-series.js', /* §42: chỉ /the-loai/ nạp */
-  'cz-genres.js'];
+  'cz-genres.js',
+  /* 31/12/2026 (1.30.0): trang Bình chọn truyện lên kệ (/khao-sat) + bàn quản
+     trị tối thiểu (/khao-sat-admin) — xem src/cz-poll.js, worker/poll-hub.js. */
+  'cz-poll.js', 'cz-poll-admin.js'];
 /* cz-reader.css (2026-11-26): phần CSS chỉ phục vụ /truyen và /truyen/<slug>/,
    tách khỏi cz.css để tệp dùng chung khỏi chạm trần 215 kB. Chỉ trang truyện
    nạp nó — xem ghi chú đầu src/cz-reader.css. */
-const CSS = ['cz.css', 'cz-reader.css', 'cz-space.css'];
+/* cz-poll.css nạp ở hai trang bình chọn (không nạp cz.css — xem đầu src/cz-poll.css). */
+const CSS = ['cz.css', 'cz-reader.css', 'cz-space.css', 'cz-poll.css'];
 
 const kb = (n) => (n / 1024).toFixed(1) + ' kB';
 const rows = [];

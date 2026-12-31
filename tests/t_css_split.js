@@ -81,9 +81,10 @@ ok(sw.includes("'/cz-reader.css?v=" + verShell + "'"),
   'PRECACHE của sw.js thiếu /cz-reader.css?v=' + verShell + ' (trang /truyen/ nằm trong shell nên đọc offline sẽ mất kiểu)');
 ok(/\/cz-reader\.css\n\s+Cache-Control: no-cache/.test(read('_headers')),
   '_headers thiếu khối Cache-Control cho /cz-reader.css');
-ok(/const CSS = \['cz\.css', 'cz-reader\.css', 'cz-space\.css'\]/.test(read('tools/build_site.mjs')),
+/* 31/12/2026: cho phép phần tử sau 'cz-space.css' (cz-poll.css của /khao-sat) — ý đồ khoá là "build CÓ cz-reader.css", không phải "mảng khép ngay đó". */
+ok(/const CSS = \['cz\.css', 'cz-reader\.css', 'cz-space\.css'(?:\]|,)/.test(read('tools/build_site.mjs')),
   'tools/build_site.mjs chưa build cz-reader.css — npm run build sẽ không sinh tệp này');
-ok(/const CSS = \['cz\.css', 'cz-reader\.css', 'cz-space\.css'\]/.test(read('tools/check_src.js')),
+ok(/const CSS = \['cz\.css', 'cz-reader\.css', 'cz-space\.css'(?:\]|,)/.test(read('tools/check_src.js')),
   'tools/check_src.js chưa đối chiếu src/cz-reader.css với bản build');
 ok(read('tools/audit_a11y.mjs').includes("'cz-reader.css'"),
   'audit_a11y.mjs chưa tính cz-reader.css vào payload readerInitial');

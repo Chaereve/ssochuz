@@ -13,6 +13,11 @@ export { PrivateBooks } from './private-books.js';
    thiếu binding thì mọi đường đi tự quay về KV (xem soLieuHub ở dưới). */
 export { StatsHub } from './stats-hub.js';
 export { MembershipLedger } from './membership.js';
+/* Bình chọn truyện lên kệ — Durable Object SQLite `PollHub` (worker/poll-hub.js).
+   Binding `POLL_DO`; thiếu binding thì /api/poll/* trả 503 (không đường lùi KV
+   vì phiếu bầu phải nguyên tử — xem đầu worker/poll-hub.js). */
+export { PollHub } from './poll-hub.js';
+import { pollNormTitle } from './poll-hub.js';
 import { dropOverflow, overflowStatusResolved, missingOverflowVars, persistBook, persistCover, persistChapterImage, persistImage, readBook, readBookChecked, readImage, materializeBookChecked, migrateOverflow, mirrorImages, sbPinUrl, sbPinReset as sbPinResetCache } from './overflow.js';
 import { parseChapterTitle, nextMainChapterNo, chapterTextOf, chapterHasMedia } from '../src/shared/chapters.js';
 import { isChapterPending, countVisibleChapters, countPendingChapters, nextScheduleMs, atMs, chapterAtMs, scheduleLabelOf } from '../src/shared/schedule.js';
@@ -72,6 +77,16 @@ import { sanitizeChapterHtml } from '../src/shared/sanitize.js';
                                            · không gửi ch = phiếu cho cả bộ
                                            · ch = 12      = phiếu riêng chương 12
                                            trả về { votes, total, chapVotes, votesDay/Week/Month }
+
+     GET    /api/poll/current          → đợt bình chọn hiện tại + ứng viên + phiếu của tôi (mở)
+     POST   /api/poll/vote             → gửi phiếu { campaignId, allocations, note?, voterToken } (mở)
+     POST   /api/poll/nominate         → đề xuất truyện mới lên thẳng danh sách
+                                         { campaignId, title, authorOrLink?, voterToken } (mở)
+     GET    /api/poll/admin/campaigns  → danh sách đợt bình chọn            (cần X-Admin-Key)
+     POST   /api/poll/admin/campaign   → tạo/cập nhật đợt                  (cần X-Admin-Key)
+     GET    /api/poll/admin/results    → kết quả đầy đủ + lời nhắn         (cần X-Admin-Key)
+     POST   /api/poll/admin/nominee-add|nominee-update|merge → quản lý ứng viên (cần X-Admin-Key)
+                                           · chi tiết: worker/poll-hub.js + worker/POLL.md
 
      PUT    /api/registry               → ghi dữ liệu thư viện      (cần X-Admin-Key)
      PUT    /api/book/<slug>            → ghi 1 bộ + chương, TỰ đếm lại số chương
@@ -420,6 +435,10 @@ const handler = {
         const rr = await postRate(req, env, cors);
         if (rr.ok) await edgePurge(org + '/api/stats');
         return rr;
+      }
+      /* ---------- bình chọn truyện lên kệ (PollHub DO SQLite) ---------- */
+      if (p === '/api/poll/current' || p === '/api/poll/vote' || p === '/api/poll/nominate' || p.startsWith('/api/poll/admin/')) {
+        return await pollRoute(req, env, cors, p, url);
       }
       /* báo lỗi chữ trong chương: người đọc bấm 1 nút là nội dung đi thẳng tới
          hộp thư ban biên tập — tự lưu vào KV, không cần copy/mở Gmail nữa */
@@ -5223,6 +5242,197 @@ async function postVote(req, env, cors) {
     chapVotes: pub0.chapVotes,
     when: rec.t,
   }, { cors, headers: { 'cache-control': 'no-store' } });
+}
+
+/* ============================================================================
+   BÌNH CHỌN TRUYỆN LÊN KỆ — cổng vào Durable Object `PollHub`
+   (worker/poll-hub.js). Worker lo: xác thực quản trị (X-Admin-Key), băm người
+   bầu = SHA-256(IP | User-Agent | voterToken máy), join bìa/thông tin thật
+   từ registry cho ứng viên có storyId, chống trùng với kho truyện trước khi
+   đề xuất đi vào DO. Mọi luật phiếu (tổng ≤ maxVotes, một người một phiếu,
+   hết hạn) DO kiểm lại —
+   ========================================================================== */
+const POLL_OBJECT = 'poll';
+function pollStub(env) {
+  const ns = env && env.POLL_DO;
+  if (!ns || typeof ns.idFromName !== 'function') return null;
+  try { return ns.get(ns.idFromName(POLL_OBJECT)); } catch (e) { return null; }
+}
+async function pollCall(stub, path, opt) {
+  if (!stub) return null;
+  try {
+    const init = { method: (opt && opt.method) || 'GET', headers: { 'content-type': 'application/json' } };
+    if (init.method === 'POST') init.body = JSON.stringify((opt && opt.body) || {});
+    const res = await stub.fetch(new Request('https://poll.internal' + path, init));
+    const data = await res.json().catch(() => null);
+    if (!data || typeof data !== 'object') return null;
+    if (res.status >= 500) return null;   /* DO hỏng thật ⇒ 503 ở lớp trên, không nuốt thành dữ liệu trống */
+    return { data, status: res.status };
+  } catch (e) { return null; }
+}
+async function pollVoterHash(req, token) {
+  const raw = [
+    clientIp(req),
+    String(req.headers.get('user-agent') || '').slice(0, 200),
+    String(token || '').slice(0, 200),
+  ].join('|');
+  try {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  } catch (e) { return 'h' + hash(raw); }
+}
+let _pollLib = { at: 0, lib: null };
+async function pollRegistryLib(env) {
+  if (!env || !env.CZ_KV) return [];
+  if (_pollLib.lib && (Date.now() - _pollLib.at) < 60000) return _pollLib.lib;
+  try {
+    const reg = await env.CZ_KV.get('registry', { type: 'json' });
+    _pollLib = { at: Date.now(), lib: (reg && Array.isArray(reg.lib)) ? reg.lib : [] };
+  } catch (e) { return _pollLib.lib || []; }
+  return _pollLib.lib;
+}
+function pollSlugMap(lib) {
+  const bySlug = {};
+  (lib || []).forEach((r) => { if (r && r.slug) bySlug[r.slug] = r; });
+  return bySlug;
+}
+/* Ứng viên gắn với bộ truyện thật: registry là nguồn đúng cho bìa (thumb),
+   tác giả, năm, thể loại, cờ 18+ (is18), văn án (syn/synFull) — bản sao lưu
+   trong DO chỉ là dự phòng khi bộ bị gỡ khỏi thư viện. */
+function pollJoinNominee(n, bySlug) {
+  if (!n || !n.storyId) return n;
+  const row = bySlug[n.storyId];
+  if (!row) return { ...n, url: '/truyen/' + n.storyId };
+  return {
+    ...n,
+    title: row.title || n.title,
+    author: row.author || n.author,
+    coverUrl: row.thumb || n.coverUrl || '',
+    year: (row.year == null ? n.year : row.year),
+    tags: Array.isArray(row.genre) ? row.genre
+      : (row.genre ? String(row.genre).split(',').map((s) => s.trim()).filter(Boolean) : n.tags),
+    isAdult: !!row.is18,
+    hook: row.syn || n.hook,
+    synopsis: row.synFull || row.syn || n.synopsis,
+    url: '/truyen/' + (row.slug || n.storyId),
+  };
+}
+async function pollRoute(req, env, cors, p, url) {
+  const stub = pollStub(env);
+  const pub = { 'cache-control': 'private, no-store' };
+  const noStub = () => json({
+    ok: false, code: 'poll-not-configured',
+    error: 'Kho bình chọn chưa được bật trên Worker (thiếu binding POLL_DO) — xem worker/POLL.md.',
+  }, { status: 503, cors });
+  const badStub = () => json({
+    ok: false, code: 'poll-unavailable',
+    error: 'Kho bình chọn đang bận, vui lòng thử lại sau giây lát.',
+  }, { status: 503, cors });
+
+  if (p === '/api/poll/current' && req.method === 'GET') {
+    const lib = await pollRegistryLib(env);
+    const bySlug = pollSlugMap(lib);
+    const titles = lib
+      .filter((r) => r && r.slug && isPubliclyListed(r))
+      .map((r) => ({ title: r.title || '', status: r.status || '', url: '/truyen/' + r.slug }));
+    if (!stub) {
+      return json({
+        ok: true, campaign: null, nominees: [], voterCount: 0, totalVotes: 0,
+        myBallot: null, showResults: false, existingLibraryTitles: titles,
+      }, { cors, headers: pub });
+    }
+    const voter = await pollVoterHash(req, url.searchParams.get('token') || '');
+    const out = await pollCall(stub, '/current?voter=' + encodeURIComponent(voter));
+    if (!out) return badStub();
+    out.data.nominees = (out.data.nominees || []).map((n) => pollJoinNominee(n, bySlug));
+    out.data.existingLibraryTitles = titles;
+    return json(out.data, { status: out.status, cors, headers: pub });
+  }
+
+  if (p === '/api/poll/vote' && req.method === 'POST') {
+    if (!stub) return noStub();
+    const b = await req.json().catch(() => null);
+    if (!b || typeof b !== 'object') {
+      return json({ ok: false, error: 'Dữ liệu phiếu gửi lên không hợp lệ.' }, { status: 400, cors });
+    }
+    const voter = await pollVoterHash(req, b.voterToken || '');
+    const out = await pollCall(stub, '/vote', {
+      method: 'POST',
+      body: { campaignId: b.campaignId, voter, allocations: b.allocations, note: b.note },
+    });
+    if (!out) return badStub();
+    if (Array.isArray(out.data.nominees)) {
+      const bySlug = pollSlugMap(await pollRegistryLib(env));
+      out.data.nominees = out.data.nominees.map((n) => pollJoinNominee(n, bySlug));
+    }
+    return json(out.data, { status: out.status, cors, headers: pub });
+  }
+
+  if (p === '/api/poll/nominate' && req.method === 'POST') {
+    if (!stub) return noStub();
+    const b = await req.json().catch(() => null);
+    if (!b || typeof b !== 'object') {
+      return json({ ok: false, error: 'Dữ liệu đề xuất gửi lên không hợp lệ.' }, { status: 400, cors });
+    }
+    const title = String(b.title || '').trim();
+    const norm = pollNormTitle(title);
+    if (norm) {
+      const lib = await pollRegistryLib(env);
+      const hit = lib.find((r) => r && r.title && pollNormTitle(r.title) === norm);
+      if (hit) {
+        return json({
+          ok: false, code: 'dup-library',
+          error: 'Bộ truyện này đã có sẵn trên thư viện.',
+          existing: { title: hit.title, status: hit.status || '', url: '/truyen/' + hit.slug },
+        }, { status: 409, cors });
+      }
+    }
+    const voter = await pollVoterHash(req, b.voterToken || '');
+    const out = await pollCall(stub, '/nominate', {
+      method: 'POST',
+      body: {
+        campaignId: b.campaignId, voter,
+        ip: hash(clientIp(req) || 'x'),
+        title, authorOrLink: b.authorOrLink,
+      },
+    });
+    if (!out) return badStub();
+    return json(out.data, { status: out.status, cors, headers: pub });
+  }
+
+  /* quản trị: cùng một cửa X-Admin-Key như mọi đường /api/admin/* */
+  if (p.startsWith('/api/poll/admin/')) {
+    if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
+    if (!stub) return noStub();
+    if (p === '/api/poll/admin/campaigns' && req.method === 'GET') {
+      const out = await pollCall(stub, '/admin/campaigns');
+      if (!out) return badStub();
+      return json(out.data, { status: out.status, cors, headers: pub });
+    }
+    if (p === '/api/poll/admin/results' && req.method === 'GET') {
+      const cid = url.searchParams.get('campaignId') || '';
+      const out = await pollCall(stub, '/admin/results?campaignId=' + encodeURIComponent(cid));
+      if (!out) return badStub();
+      return json(out.data, { status: out.status, cors, headers: pub });
+    }
+    if (req.method === 'POST') {
+      const map = {
+        '/api/poll/admin/campaign': '/admin/campaign',
+        '/api/poll/admin/nominee-add': '/admin/nominee-add',
+        '/api/poll/admin/nominee-update': '/admin/nominee-update',
+        '/api/poll/admin/merge': '/admin/merge',
+      };
+      const inner = map[p];
+      if (!inner) return json({ ok: false, error: 'đường quản trị bình chọn không tồn tại: ' + p }, { status: 404, cors });
+      const b = await req.json().catch(() => ({}));
+      const out = await pollCall(stub, inner, { method: 'POST', body: b || {} });
+      if (!out) return badStub();
+      return json(out.data, { status: out.status, cors, headers: pub });
+    }
+    return json({ ok: false, error: 'phương thức không hỗ trợ' }, { status: 405, cors });
+  }
+
+  return json({ ok: false, error: 'đường bình chọn không tồn tại: ' + p }, { status: 404, cors });
 }
 
 /* ---- ĐÁNH GIÁ SAO (N11) -------------------------------------------------

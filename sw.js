@@ -1,3 +1,6 @@
+/* 31/12/2026 (a126, bản 1.30.0): THÊM trang Bình chọn (/khao-sat) — precache
+   cz-poll.js + cz-poll.css (?v=20261231p1), tăng CZ_SW_VER để bỏ shell cũ.
+   Bàn quản trị (/khao-sat-admin, cz-poll-admin.js) cố ý nằm ngoài PRECACHE như admin.html. */
 /* 31/12/2026 (a125): trang chủ hiện số chương CŨ cả tuần — số thật đã đối chiếu
    lưu trong máy (`ssochuz-realcounts`, bản cũ là số trơn không mốc giờ) đè
    registry mới mãi mãi; phải bấm vào truyện đối chiếu lại mới đúng. Nay lưu
@@ -269,7 +272,7 @@
    ngày); VAN-AN-22-BO.md bị chặn khỏi Pages; t_updated chốt regex mới.
    KHÔNG đổi tệp cz-*, không đổi ?v=, admin.html vẫn ngoài PRECACHE.
    a123→a124. */
-var CZ_SW_VER = '20261231a125';
+var CZ_SW_VER = '20261231a126';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -307,6 +310,9 @@ var PRECACHE = [
   '/cz-story.js?v=20261230s2',
   '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
+  /* 31/12/2026 (1.30.0): trang Bình chọn (/khao-sat) + CSS của nó. Script quản trị cố ý KHÔNG precache như admin.html. */
+  '/cz-poll.js?v=20261231p1',
+  '/cz-poll.css?v=20261231p1',
   '/cz-config.js?v=20261228self1',
   /* 03/12/2026: trang chủ rơi về bản TĨNH khi Worker lỗi (/api/registry hỏng,
      Worker chạm trần 100k request/ngày rồi trả 1027, hoặc Supabase trả 402 từ

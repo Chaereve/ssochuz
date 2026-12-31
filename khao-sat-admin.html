@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Quản trị bình chọn · ssochuz library</title>
+<link rel="icon" href="/ssochuz.png">
+<link rel="stylesheet" href="/admin-fonts.css">
+<link rel="stylesheet" href="/cz-poll.css?v=20261231p1">
+</head>
+<body class="poll-page">
+
+<header class="poll-topbar">
+  <div class="poll-topbar-in">
+    <a class="poll-logo" href="/">
+      <span class="poll-logo-word">ssochuz library</span><span class="poll-logo-star" aria-hidden="true">✦</span>
+    </a>
+    <a class="btn-p" href="/khao-sat" style="height:32px">Trang bình chọn</a>
+  </div>
+</header>
+
+<main class="pa-wrap">
+  <h1 class="pa-h poll-serif">Quản trị bình chọn truyện lên kệ</h1>
+  <p class="pa-sub">Tạo đợt bình chọn, thêm ứng viên từ thư viện, bổ sung bìa + văn án cho truyện độc giả đề xuất, gộp trùng và xuất kết quả. Mọi thao tác đi qua API quản trị với X-Admin-Key (<span class="tabular">/api/poll/admin/*</span>).</p>
+  <p id="paMsgTop" class="pa-msg" role="status"></p>
+
+  <section class="pa-card">
+    <h3>Khoá quản trị</h3>
+    <div class="pa-keyrow">
+      <div class="pa-field">
+        <label for="paKey">X-Admin-Key</label>
+        <input id="paKey" type="password" class="poll-input" autocomplete="current-password" placeholder="Dán khoá quản trị…">
+      </div>
+      <button id="paConnect" type="button" class="btn-p btn-primary">Kết nối</button>
+    </div>
+    <p class="pa-desc" style="margin-top:8px">Khoá chỉ lưu trong sessionStorage của tab này (đóng tab là mất), giống cách trang quản trị chính làm việc.</p>
+  </section>
+
+  <section class="pa-card" id="paCampaignCard" hidden>
+    <h3>Đợt bình chọn</h3>
+    <div id="paCampaignList" class="pa-row"></div>
+    <form id="paCampaignForm" class="form-stack">
+      <input type="hidden" id="paCampaignId">
+      <div class="pa-grid">
+        <div class="pa-field"><label for="paLabel">Tên đợt</label><input id="paLabel" type="text" class="poll-input" maxlength="80" placeholder="Đợt 01/2027"></div>
+        <div class="pa-field"><label for="paEndsAt">Kết thúc lúc (để trống = không giới hạn)</label><input id="paEndsAt" type="datetime-local" class="poll-input"></div>
+        <div class="pa-field"><label for="paMaxVotes">Số phiếu mỗi người</label><input id="paMaxVotes" type="number" class="poll-input" min="1" max="10"></div>
+        <div class="pa-field"><label for="paShowMode">Hiện kết quả khi nào</label>
+          <select id="paShowMode" class="poll-input">
+            <option value="after_vote">Sau khi người đó gửi phiếu</option>
+            <option value="after_end">Chỉ khi đợt kết thúc</option>
+            <option value="always">Hiện luôn</option>
+          </select>
+        </div>
+        <div class="pa-field"><label for="paStatus">Trạng thái</label>
+          <select id="paStatus" class="poll-input">
+            <option value="active">Đang mở</option>
+            <option value="closed">Đã đóng</option>
+          </select>
+        </div>
+        <label class="pa-check"><input id="paAutoPublish" type="checkbox" checked> Đề xuất của độc giả lên thẳng danh sách</label>
+      </div>
+      <div class="pa-row">
+        <button type="submit" class="btn-p btn-primary">Lưu đợt</button>
+        <button type="button" id="paNewCampaign" class="btn-p">Mẫu đợt mới</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="pa-card" id="paWorkspace" hidden>
+    <h3>Kết quả đợt <span id="paCurrentLabel"></span></h3>
+    <div id="paStats" class="pa-stat"></div>
+    <div class="pa-row mt">
+      <button id="paExportCsv" type="button" class="btn-p">Xuất CSV kết quả + lời nhắn</button>
+      <button id="paReload" type="button" class="btn-p">Tải lại dữ liệu</button>
+    </div>
+    <p id="paMsg" class="pa-msg" role="status"></p>
+  </section>
+
+  <section class="pa-card" id="paAddCard" hidden>
+    <h3>Thêm ứng viên</h3>
+    <p class="pa-desc">Chọn truyện có sẵn trên thư viện (bìa + thông tin tự khớp theo slug khi độc giả mở trang) hoặc nhập tay tên truyện. Thêm xong ứng viên nằm cuối danh sách của đợt.</p>
+    <form id="paAddForm">
+      <div class="pa-grid">
+        <div class="pa-field"><label for="paStory">Truyện trên thư viện (không bắt buộc)</label><select id="paStory" class="poll-input"><option value="">— Nhập tay —</option></select></div>
+        <div class="pa-field"><label for="paAddTitle">Tên truyện *</label><input id="paAddTitle" type="text" class="poll-input" maxlength="200" required></div>
+        <div class="pa-field"><label for="paAddAuthor">Tác giả</label><input id="paAddAuthor" type="text" class="poll-input" maxlength="200"></div>
+        <div class="pa-field"><label for="paAddYear">Năm</label><input id="paAddYear" type="number" class="poll-input" min="1900" max="2100"></div>
+        <div class="pa-field"><label for="paAddCover">Ảnh bìa (URL)</label><input id="paAddCover" type="text" class="poll-input" maxlength="1000"></div>
+        <div class="pa-field"><label for="paAddTags">Thể loại (phẩy ngăn cách)</label><input id="paAddTags" type="text" class="poll-input" maxlength="300"></div>
+        <div class="pa-field"><label for="paAddHook">Câu hook ngắn</label><input id="paAddHook" type="text" class="poll-input" maxlength="500"></div>
+        <label class="pa-check"><input id="paAddAdult" type="checkbox"> Đánh dấu 18+</label>
+      </div>
+      <div class="pa-field" style="margin-top:12px"><label for="paAddSyn">Văn án</label><textarea id="paAddSyn" class="poll-input" rows="4" maxlength="5000"></textarea></div>
+      <div class="pa-row mt"><button type="submit" class="btn-p btn-primary">Thêm vào đợt</button></div>
+    </form>
+  </section>
+
+  <section class="pa-card" id="paNomineesCard" hidden>
+    <h3>Ứng viên &amp; bổ sung thông tin</h3>
+    <p class="pa-desc">Sửa từng bộ rồi bấm “Lưu bộ này”. Bộ có nhãn “Cần bổ sung” là truyện độc giả vừa đề xuất — bổ sung bìa/văn án rồi lưu sẽ tự hết cờ. Đổi “Story slug” sang slug bộ thật trên thư viện thì bìa + văn án thật sẽ tự khớp khi hiển thị.</p>
+    <div id="paNominees"></div>
+  </section>
+
+  <section class="pa-card" id="paMergeCard" hidden>
+    <h3>Gộp trùng</h3>
+    <p class="pa-desc">Hai độc giả đề xuất cùng một bộ với tên khác nhau: chọn bộ biến mất + bộ giữ lại, toàn bộ phiếu của bộ biến mất (kể cả trong phiếu đã gửi) sẽ dồn sang bộ giữ lại.</p>
+    <div class="pa-grid">
+      <div class="pa-field"><label for="paMergeFrom">Bộ bị gộp (sẽ biến mất)</label><select id="paMergeFrom" class="poll-input"></select></div>
+      <div class="pa-field"><label for="paMergeTo">Bộ đích (giữ lại)</label><select id="paMergeTo" class="poll-input"></select></div>
+    </div>
+    <div class="pa-row mt"><button id="paMergeBtn" type="button" class="btn-p">Gộp ngay</button></div>
+  </section>
+
+  <section class="pa-card" id="paBallotsCard" hidden>
+    <h3>Lời nhắn của độc giả</h3>
+    <div id="paBallots"></div>
+  </section>
+</main>
+
+<footer class="poll-footer">
+  <div class="poll-footer-in">
+    <div class="footer-brand">
+      <span class="poll-logo-word">ssochuz library</span><span style="color:var(--poll-blush)" aria-hidden="true">✦</span><span class="footer-year">· © 2026</span>
+    </div>
+    <nav class="footer-links" aria-label="Liên kết thư viện">
+      <a href="/">Về thư viện</a>
+      <a href="/khao-sat">Trang bình chọn</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="/cz-config.js?v=20261228self1"></script>
+<script src="/cz-poll-admin.js?v=20261231p1"></script>
+</body>
+</html>

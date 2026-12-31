@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Bình chọn truyện lên kệ tiếp theo trên ssochuz library — mỗi bạn đọc có 3 phiếu, được chia đều hoặc dồn cho bộ mong chờ nhất.">
+<meta property="og:title" content="Truyện nào lên kệ tiếp theo? · ssochuz library">
+<meta property="og:description" content="3 phiếu cho mỗi bạn đọc — chia đều hoặc dồn nhiều phiếu cho bộ bạn mong chờ nhất.">
+<meta property="og:type" content="website">
+<title>Bình chọn truyện lên kệ · ssochuz library</title>
+<link rel="icon" href="/ssochuz.png">
+<link rel="stylesheet" href="/admin-fonts.css">
+<link rel="stylesheet" href="/cz-poll.css?v=20261231p1">
+</head>
+<body class="poll-page">
+
+<!-- ==================== TOPBAR 56px ==================== -->
+<header class="poll-topbar">
+  <div class="poll-topbar-in">
+    <a class="poll-logo" href="/">
+      <span class="poll-logo-word">ssochuz library</span><span class="poll-logo-star" aria-hidden="true">✦</span>
+    </a>
+    <a class="btn-p" href="/" style="height:32px">Về thư viện</a>
+  </div>
+</header>
+
+<!-- ==================== HERO GỌN ==================== -->
+<section id="heroSection" class="hero-stage">
+  <div class="hero-wash" aria-hidden="true">
+    <div class="hero-glow-main"></div>
+    <div class="hero-fade"></div>
+  </div>
+  <div class="poll-hero-in">
+    <p class="hero-status hero-anim">
+      <span class="hero-label"><span class="live-dot" aria-hidden="true"></span><span id="campaignLabelText">Đợt bình chọn</span></span>
+      <span id="countdownWrap"><span class="hero-sep" aria-hidden="true">·</span> <span id="countdownText" class="hero-count tabular"></span></span>
+      <span class="hero-sep" aria-hidden="true">·</span>
+      <span><strong id="voterCountText" class="tabular">0</strong> người đã chọn</span>
+    </p>
+    <h1 class="poll-h1 poll-serif hero-anim hero-delay-1">Truyện nào lên kệ <em>tiếp theo?</em></h1>
+    <p class="hero-sub hero-anim hero-delay-2">Bạn có <strong id="heroMaxVotes">3 phiếu</strong> — chia đều hoặc dồn nhiều phiếu cho bộ bạn mong chờ nhất.</p>
+  </div>
+</section>
+
+<main class="poll-main">
+  <div id="pollLoading" class="poll-loading">Đang tải đợt bình chọn…</div>
+
+  <!-- Chưa mở đợt nào -->
+  <div id="noCampaign" class="poll-empty" hidden>
+    <h2 id="noCampaignTitle" class="poll-serif">Đợt bình chọn tiếp theo sắp mở</h2>
+    <p id="noCampaignDesc">Trang sẽ hiện danh sách truyện ứng viên ngay khi đợt bình chọn mới bắt đầu. Quay lại thư viện để đọc truyện trong lúc chờ nhé.</p>
+    <p style="margin-top:18px"><a class="btn-p btn-primary" href="/">Về thư viện</a></p>
+  </div>
+
+  <!-- ==================== DANH SÁCH ỨNG VIÊN ==================== -->
+  <section id="danh-sach" hidden>
+    <div class="poll-toolbar">
+      <div id="filterBar" class="poll-filterbar no-scrollbar" role="tablist" aria-label="Lọc danh sách đề cử"></div>
+      <div class="poll-tools">
+        <div class="search-wrap">
+          <svg class="search-ico" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path stroke-linecap="round" d="m20 20-3.5-3.5" /></svg>
+          <input id="searchInput" class="poll-input search-input" type="text" placeholder="Tìm truyện, tác giả..." aria-label="Tìm truyện, tác giả">
+          <button id="clearSearchBtn" type="button" aria-label="Xóa từ khóa" class="search-clear" hidden>
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+        <div class="layout-switch" role="group" aria-label="Đổi kiểu hiển thị">
+          <button type="button" data-layout="grid" class="layout-btn is-on" title="Dạng lưới bìa gọn" aria-label="Dạng lưới bìa gọn" aria-pressed="true">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
+          </button>
+          <button type="button" data-layout="list" class="layout-btn" title="Dạng danh sách ngang" aria-label="Dạng danh sách ngang" aria-pressed="false">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
+          </button>
+        </div>
+        <button id="openNominateBtn" type="button" class="btn-p btn-nominate"><span>+ Đề xuất</span></button>
+      </div>
+    </div>
+
+    <div id="bookGrid" class="book-grid"></div>
+
+    <div id="emptyState" class="empty-state" hidden>
+      <p>Không tìm thấy truyện nào khớp với từ khóa này.</p>
+      <div class="row">
+        <button id="resetFilterBtn" type="button" class="btn-p">Xem tất cả</button>
+        <button id="emptyNominateBtn" type="button" class="btn-p btn-primary">Đề xuất truyện này</button>
+      </div>
+    </div>
+
+    <div class="nom-prompt">
+      <span>Chưa thấy bộ bạn thích?</span>
+      <button id="bottomNominateLink" type="button" class="link-blush">Đề xuất thêm truyện ›</button>
+    </div>
+  </section>
+
+  <!-- ==================== KẾT QUẢ BÌNH CHỌN ==================== -->
+  <section id="ket-qua" hidden>
+    <div class="results-head">
+      <div>
+        <h2 class="results-title poll-serif">Kết quả bình chọn</h2>
+        <p id="resultsMetaText" class="results-meta"></p>
+      </div>
+    </div>
+    <div id="voteReceipt" hidden></div>
+    <div id="rankingCard"></div>
+  </section>
+</main>
+
+<!-- ==================== FOOTER ==================== -->
+<footer class="poll-footer">
+  <div class="poll-footer-in">
+    <div class="footer-brand">
+      <span class="poll-logo-word">ssochuz library</span><span style="color:var(--poll-blush)" aria-hidden="true">✦</span><span class="footer-year">· © 2026</span>
+    </div>
+    <nav class="footer-links" aria-label="Liên kết thư viện">
+      <a href="/">Facebook</a>
+      <a href="/">Góp ý</a>
+      <a href="/">Ủng hộ</a>
+    </nav>
+  </div>
+</footer>
+
+<!-- ==================== KHAY ĐÁY NỔI ==================== -->
+<div id="voteTray" class="vote-dock">
+  <div class="dock-shell">
+    <div class="tray-main">
+      <div class="tray-left">
+        <div id="traySlots" class="tray-slots"></div>
+        <div class="tray-text">
+          <div class="tray-counter-line">
+            <p id="trayCounter" class="tray-counter">Đã dùng 0 / 3 phiếu</p>
+            <div id="trayPips" class="tray-pips" aria-hidden="true"></div>
+          </div>
+          <p id="trayHint" class="tray-hint">Có thể dồn nhiều phiếu cho 1 bộ</p>
+        </div>
+      </div>
+      <div class="tray-actions">
+        <button id="toggleNoteBtn" type="button" class="btn-p">Lời nhắn</button>
+        <button id="submitVoteBtn" type="button" class="btn-sheen btn-p btn-primary" style="padding:0 20px">Gửi bình chọn</button>
+      </div>
+    </div>
+    <div id="trayNoteWrap" class="tray-note-wrap" hidden>
+      <input id="trayNoteInput" type="text" maxlength="200" placeholder="Nhắn gửi đôi lời cho nhà dịch (không bắt buộc)..." class="poll-input" aria-label="Lời nhắn gửi ban biên tập">
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL XEM VĂN ÁN ==================== -->
+<div id="synopsisModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="synopsisTitle">
+  <div class="modal-panel panel-lg">
+    <button id="closeSynopsisBtn" type="button" aria-label="Đóng" class="modal-close">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+    </button>
+    <div id="synopsisBody"></div>
+  </div>
+</div>
+
+<!-- ==================== MODAL ĐỀ XUẤT TRUYỆN ==================== -->
+<div id="nominateModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="nominateHeading">
+  <div class="modal-panel panel-md">
+    <button id="closeNominateBtn" type="button" aria-label="Đóng" class="modal-close">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+    </button>
+    <h3 id="nominateHeading" class="modal-title poll-serif">Đề xuất truyện lên kệ</h3>
+    <p class="modal-desc">Nhập tên truyện để đưa thẳng vào danh sách bình chọn. Admin sẽ tự bổ sung ảnh bìa và văn án sau.</p>
+    <form id="nominateForm" class="form-stack" novalidate>
+      <div>
+        <label for="nomTitleInput" class="field-label">Tên truyện <span class="req-star">*</span></label>
+        <input id="nomTitleInput" type="text" maxlength="120" autocomplete="off" placeholder="VD: Reverse With Me, Whale Store xoxo..." class="poll-input input-lg field-gap">
+        <div id="duplicateHint" class="dup-hint" hidden></div>
+      </div>
+      <div>
+        <div class="field-head">
+          <label for="nomAuthorInput" class="field-label">Tác giả hoặc Link</label>
+          <span class="field-optional">Không bắt buộc</span>
+        </div>
+        <input id="nomAuthorInput" type="text" maxlength="200" autocomplete="off" placeholder="Có thể bỏ trống..." class="poll-input input-lg field-gap">
+      </div>
+      <div class="form-actions">
+        <button type="button" id="cancelNominateBtn" class="btn-p">Hủy</button>
+        <button type="submit" id="submitNominateBtn" class="btn-p btn-primary" style="padding:0 20px">Thêm vào danh sách</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+<script src="/cz-config.js?v=20261228self1"></script>
+<script src="/cz-poll.js?v=20261231p1"></script>
+</body>
+</html>

@@ -20,6 +20,16 @@
 /cz-hero.js
   Cache-Control: no-cache
 
+# 31/12/2026 (1.30.0) — trang Bình chọn truyện lên kệ + bàn quản trị của nó.
+/cz-poll.js
+  Cache-Control: no-cache
+
+/cz-poll-admin.js
+  Cache-Control: no-cache
+
+/cz-poll.css
+  Cache-Control: no-cache
+
 /cz-story.js
   Cache-Control: no-cache
 

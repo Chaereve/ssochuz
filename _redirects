@@ -98,6 +98,8 @@
 /couple        /couple/      301
 /my-space/    /my-space    200
 /profile/     /profile     200
+/khao-sat/    /khao-sat    200
+/khao-sat-admin/    /khao-sat-admin    200
 # /admin = admin.html (giao diện thiết kế MỚI + admin-real.js ghi KV thật).
 # KHÔNG có rewrite 200 ở đây: Cloudflare Pages tự phục vụ /admin từ admin.html,
 # còn /admin.html và /admin/ tự 308 về /admin. Viết rewrite về tệp .html sẽ tạo

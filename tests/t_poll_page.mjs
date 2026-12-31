@@ -1,0 +1,169 @@
+/* ============================================================================
+   t_poll_page.mjs · TRANG BÌNH CHỌN THẬT /khao-sat (cz-poll.js đã build)
+   ----------------------------------------------------------------------------
+   Bài API (t_poll_api.mjs) kiểm Worker; bài này kiểm CÁI TRANG nhìn thấy gì
+   khi nối API đó, với fetch giả đúng hình dạng trả về của poll-hub/cms:
+     1. nạp đợt đang mở → hiện đúng 3 thẻ ứng viên, bộ đếm tab 3/1, đồng hồ chạy
+     2. bấm + dồn phiếu (2 cho bộ A, 1 cho bộ B) → stepper/khay đáy đúng số,
+        mốc hết 3 phiếu khiến nút bộ còn lại báo "Đã hết 3 phiếu"; bấm − lui lại
+     3. gửi phiếu → thẻ xác nhận + bảng xếp hạng mở (trước đó là thẻ niêm phong)
+     4. ô đề xuất: gõ tên TRÙNG ứng viên (không hoa/thường) → gợi ý "Xem ngay" và
+        khoá nút gửi; gõ tên đã có trên thư viện (không dấu) → "Đọc ngay"
+     5. gửi đề xuất mới → bộ mới lên đầu danh sách, modal đóng
+     6. tìm kiếm không dấu lọc đúng 1 bộ
+     7. đợt trống (campaign null) → hiện trạng thái "chưa mở đợt", ẩn danh sách
+   Chạy:  cd tests && node t_poll_page.mjs
+   ========================================================================== */
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { page } = require('./mk.js');
+
+const fails = [];
+const check = (name, cond) => { if (!cond) fails.push(name); };
+const tick = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+async function until(fn, tries = 80) {
+  for (let i = 0; i < tries; i++) { if (fn()) return true; await tick(25); }
+  return !!fn();
+}
+const ret = (body, ok = true, status = 200) => Promise.resolve({
+  ok, status, json: () => Promise.resolve(body), text: () => Promise.resolve(JSON.stringify(body)),
+});
+
+const CAMPAIGN = {
+  id: 'poll-2027-01', label: 'Đợt 01/2027', maxVotesPerUser: 3,
+  endsAt: new Date(Date.now() + 3 * 86400000).toISOString(), ended: false, status: 'active',
+};
+const NOMINEES = [
+  { id: 'n1', title: 'Reverse With Me', author: 'Tác giả A', coverUrl: '', source: 'library', needsEnrich: false, votes: null, hook: 'Hook A', synopsis: 'Văn án A', tags: ['Bách hợp'], year: 2024, isAdult: false, referenceUrl: '' },
+  { id: 'n2', title: 'Whale Store xoxo', author: 'Tác giả B', coverUrl: 'https://img.test/w.jpg', source: 'library', needsEnrich: false, votes: null, hook: 'Hook B', synopsis: 'Văn án B', tags: [], year: 2025, isAdult: false, referenceUrl: '' },
+  { id: 'n3', title: 'Truyện Cộng Đồng Mới', author: '', coverUrl: '', source: 'community', needsEnrich: true, votes: null, hook: '', synopsis: '', tags: [], year: null, isAdult: false, referenceUrl: '' },
+];
+const LIB = [{ title: 'Busaba Lạc Lối', status: 'Hoàn thành', url: '/truyen/busaba-lac-loi' }];
+
+let voteBody = null;
+function makeFetch(withCampaign) {
+  return (url, opt = {}) => {
+    const u = String(url);
+    if (u.includes('/api/poll/current')) {
+      if (!withCampaign) {
+        return ret({ ok: true, campaign: null, nominees: [], voterCount: 0, totalVotes: 0, showResults: false, myBallot: null, existingLibraryTitles: LIB });
+      }
+      return ret({
+        ok: true, campaign: CAMPAIGN, nominees: NOMINEES, voterCount: 12, totalVotes: 0,
+        showResults: false, myBallot: null, existingLibraryTitles: LIB,
+      });
+    }
+    if (u.includes('/api/poll/vote')) {
+      voteBody = JSON.parse(opt.body || '{}');
+      const votes = { n1: 5, n2: 3, n3: 1 };
+      return ret({
+        ok: true, campaign: CAMPAIGN,
+        nominees: NOMINEES.map((n) => ({ ...n, votes: votes[n.id] || 0 })),
+        voterCount: 13, totalVotes: 9, showResults: true,
+      });
+    }
+    if (u.includes('/api/poll/nominate')) {
+      const b = JSON.parse(opt.body || '{}');
+      return ret({
+        ok: true,
+        nominee: { id: 'n9', title: b.title, author: '', coverUrl: '', source: 'community', needsEnrich: true, votes: 0, hook: '', synopsis: '', tags: [], year: null, isAdult: false, referenceUrl: '' },
+      });
+    }
+    return ret({ ok: false, error: 'không có đường này trong test' }, false, 404);
+  };
+}
+
+function loadPage(withCampaign) {
+  return page('khao-sat.html', {
+    url: 'https://ssochuz.pages.dev/khao-sat',
+    fetch: makeFetch(withCampaign),
+  });
+}
+
+/* ---------- ca 1: đợt đang mở ---------- */
+{
+  const { doc, errors } = loadPage(true);
+  const okLoad = await until(() => doc.querySelectorAll('#bookGrid [data-card-id]').length === 3);
+  check('1. hiện 3 thẻ ứng viên', okLoad);
+  check('1. danh sách không bị ẩn', doc.getElementById('danh-sach').hidden === false);
+  check('1. khối chưa-mở-đợt bị ẩn', doc.getElementById('noCampaign').hidden === true);
+  check('1. thẻ niêm phong kết quả trước khi bầu', !!doc.querySelector('#rankingCard .sealed-card'));
+  const counts = [...doc.querySelectorAll('[data-filter-count]')].map((e) => e.textContent);
+  check('1. đếm tab 3/1 (' + counts.join('/') + ')', counts[0] === '3' && counts[1] === '1');
+  check('1. đồng hồ đếm ngược chạy', /Còn \d+ ngày/.test(doc.getElementById('countdownText').textContent));
+
+  const click = (sel) => { const el = doc.querySelector(sel); if (el) el.click(); return !!el; };
+  /* dồn 2 phiếu cho n1 */
+  click('#card-n1 [data-vote-inc="n1"]');
+  click('#card-n1 [data-vote-inc="n1"]');
+  await tick(40);
+  check('1. stepper n1 hiện 2 phiếu', /2/.test(doc.querySelector('#card-n1 [data-vote-wrap]')?.textContent || ''));
+  check('1. khay đáy hiện với 2 slot', doc.getElementById('voteTray').classList.contains('visible')
+    && doc.querySelectorAll('#traySlots .tray-slot').length === 1);
+  check('1. khay đếm 2/3', /Đã dùng 2 \/ 3 phiếu/.test(doc.getElementById('trayCounter').textContent));
+  /* +1 cho n2 → đủ 3 */
+  click('#card-n2 [data-vote-inc="n2"]');
+  await tick(40);
+  check('1. khay đếm 3/3', /Đã dùng 3 \/ 3 phiếu/.test(doc.getElementById('trayCounter').textContent));
+  check('1. nút n3 báo hết phiếu', /Đã hết 3 phiếu/.test(doc.querySelector('#card-n3 [data-vote-wrap]')?.textContent || ''));
+  /* bấm − lùi 1 phiếu ở n1 */
+  click('#card-n1 [data-vote-dec="n1"]');
+  await tick(40);
+  check('1. lùi − về 2/3', /Đã dùng 2 \/ 3 phiếu/.test(doc.getElementById('trayCounter').textContent));
+
+  /* gửi phiếu */
+  click('#submitVoteBtn');
+  const okVote = await until(() => !!doc.querySelector('#rankingCard .leader-card'));
+  check('2. gửi phiếu xong bảng xếp hạng mở', okVote);
+  check('2. thân POST đúng allocations', !!voteBody && voteBody.allocations && voteBody.allocations.n1 === 1 && voteBody.allocations.n2 === 1);
+  check('2. thẻ xác nhận hiện', doc.getElementById('voteReceipt').hidden === false
+    && /Đã gửi 2 phiếu/.test(doc.getElementById('voteReceipt').textContent));
+  check('2. hạng 1 là Reverse With Me', (doc.querySelector('#rankingCard .leader-title')?.textContent || '').includes('Reverse With Me'));
+
+  /* ô đề xuất: trùng ứng viên (khác hoa thường) */
+  click('#openNominateBtn');
+  const titleEl = doc.getElementById('nomTitleInput');
+  const setTitle = (v) => { titleEl.value = v; titleEl.dispatchEvent(new doc.defaultView.Event('input', { bubbles: true })); };
+  setTitle('reverse with me');
+  await tick(30);
+  const hint = doc.getElementById('duplicateHint');
+  check('3. trùng ứng viên → gợi ý Xem ngay + khoá nút', hint.hidden === false
+    && /Xem ngay/.test(hint.textContent) && doc.getElementById('submitNominateBtn').disabled === true);
+  /* trùng thư viện, gõ không dấu */
+  setTitle('Busaba lac loi');
+  await tick(30);
+  check('3. trùng thư viện (không dấu) → Đọc ngay', hint.hidden === false && /Đọc ngay/.test(hint.textContent));
+  /* tên mới → gửi được */
+  setTitle('Truyện Mới Tinh');
+  await tick(30);
+  check('3. tên mới → không còn gợi ý trùng', hint.hidden === true && doc.getElementById('submitNominateBtn').disabled === false);
+  doc.getElementById('nominateForm').dispatchEvent(new doc.defaultView.Event('submit', { bubbles: true, cancelable: true }));
+  const okNom = await until(() => !!doc.getElementById('card-n9'));
+  check('4. đề xuất mới lên danh sách', okNom);
+  check('4. modal đề xuất đóng sau khi gửi', !doc.getElementById('nominateModal').classList.contains('open'));
+
+  /* tìm kiếm không dấu */
+  const searchEl = doc.getElementById('searchInput');
+  searchEl.value = 'whale';
+  searchEl.dispatchEvent(new doc.defaultView.Event('input', { bubbles: true }));
+  await tick(250);
+  const left = doc.querySelectorAll('#bookGrid [data-card-id]').length;
+  check('5. tìm "whale" còn 1 bộ (được ' + left + ')', left === 1);
+
+  check('6. không lỗi JS trên trang', errors.length === 0);
+  if (errors.length) console.error(errors.join('\n'));
+  doc.defaultView.close();
+}
+
+/* ---------- ca 2: chưa mở đợt ---------- */
+{
+  const { doc, errors } = loadPage(false);
+  const okEmpty = await until(() => doc.getElementById('noCampaign').hidden === false);
+  check('7. đợt trống hiện khối chưa-mở-đợt', okEmpty);
+  check('7. danh sách bị ẩn', doc.getElementById('danh-sach').hidden === true);
+  check('7. không lỗi JS ở ca trống', errors.length === 0);
+  doc.defaultView.close();
+}
+
+console.log(JSON.stringify({ errors: fails }));
+process.exit(fails.length ? 1 : 0);
