@@ -1305,7 +1305,7 @@
     var planned = plannedRaw.trim() === '—' ? 0 : (parseInt(plannedRaw, 10) || 0);
     var label = live ? (live + '/' + Math.max(planned, live)) : (planned > 0 ? '0/' + planned : '0/—');
     if (String(m.countLabel || '') !== label) { m.countLabel = label; changed = true; }
-    if (!m.updated) { m.updated = today(); changed = true; }
+    
     return changed;
   }
 
@@ -1743,7 +1743,8 @@
     out.countLabel = m.countLabel || out.countLabel || '0/—';
     out.is18 = !!m.is18;
     
-    out.updated = m.updated || out.updated || today();
+    out.updated = m.updated || out.updated || ((base && base.slug) ? '' : today());
+    if (!out.updated) delete out.updated;
     out.thumb = m.thumb === undefined ? (out.thumb || '') : m.thumb;
     out.slide = out.thumb;
     out.synFull = m.synopsis || '';

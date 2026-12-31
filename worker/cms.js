@@ -3258,8 +3258,16 @@ async function healStaleUpdated(env, opts) {
     const updDay = String(n.updated || '').slice(0, 10);
     const updMs = updDay ? Date.parse(updDay + 'T00:00:00+07:00') : NaN;
     if (!Number.isFinite(updMs)) {
-      /* chưa có ngày: lấy ngày bản lưu, nhưng chỉ khi bản lưu đủ cũ để chắc
-         đây là “lần cập nhật thật” chứ không phải vừa sửa nhầm */
+      /* chưa có ngày: CHỈ backfill khi bản lưu sách đã đủ cũ (quá minLagMs).
+         `metadata.saved` không phân biệt được “chương mới lên sóng” với cú
+         LƯU chỉ để sửa lỗi chính tả một chương cũ — bản lưu mới gần như chắc
+         là cú lưu, không phải tín hiệu cập nhật. Bỏ qua lượt này; ngày sẽ
+         được Worker ghi đúng lúc chương mới lên sóng (putChapter), hoặc ở
+         lượt heal sau khi bản lưu đã đủ cũ. */
+      if (Date.now() - savedMs < HEAL.minLagMs) {
+        checked.push({ slug: n.slug, lag: 'mới-lưu' });
+        continue;
+      }
       n.updated = vnDay(savedMs);
       fixed.push({ slug: n.slug, was: '', now: n.updated, why: 'thieu-ngay' });
       checked.push({ slug: n.slug, lag: 'n/a' });
@@ -3544,8 +3552,14 @@ async function applyRealCounts(env, reg) {
     const labelNow = countLabelOf(n, real, schedMeta.pending);
     const wasPending = Number(n.pending) || 0, wasNext = String(n.schedNext || '');
     const pendingChanged = wasPending !== schedMeta.pending || wasNext !== String(schedMeta.schedNext || '');
-    /* số chương thật TĂNG so với registry ⇒ có chương mới mà chưa ghi ngày */
-    const dated = real > was ? bumpUpdated(n) : false;
+    /* số chương thật TĂNG so với registry KHÔNG phải bằng chứng “chương mới
+       lên sóng hôm nay”: registry là bản chép tay nên dễ LỆCH (khôi phục dữ
+       liệu, đối chiếu sổ…), và đây chỉ là lần chép sổ — không phải cú đăng
+       chương. Ghi ngày ở đây là bộ nhảy oan lên đầu “Mới cập nhật” mỗi lần
+       bấm “Đếm lại số chương”. Ngày cập nhật chỉ được ghi từ đường publish
+       thật: putChapter/putBook (syncCountToRegistry), cron chương hẹn giờ
+       (publishDueChapters), nhập từ Blogger. */
+    const dated = false;
     /* chương đang hiện mới nhất — để “Mới cập nhật” gọi đúng chương vừa lên
        sóng (xem lastVisibleChapterOf). /api/recount là đường lấp lại cho dữ
        liệu cũ nên cũng phải ghi. */
