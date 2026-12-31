@@ -1,6 +1,7 @@
 # VĂN ÁN ĐẦY ĐỦ CHO 22 BỘ — HƯỚNG DẪN DÁN QUA /admin
 
-> File này CHƯA commit vào repo — chỉ để copy văn án. Mỗi bộ một khối, giữa hai dòng `════`.
+> File hướng dẫn dán tay 22 bộ lên KV. Mỗi bộ một khối, giữa hai dòng `════`.
+> Xem bản này trên GitHub: https://github.com/Chaereve/ssochuz/blob/main/VAN-AN-22-BO.md
 
 ## Cách làm (làm theo đúng thứ tự, không cần gõ lệnh gì)
 
@@ -9,7 +10,7 @@
 3. Vào tab **Thư viện**. Tìm đúng bộ cần sửa (dùng ô tìm kiếm, gõ tên truyện).
 4. Bấm **Sửa** (hoặc nút mở bộ đó) để mở trình sửa bộ.
 5. Tìm ô **Mô tả / Tóm tắt / Văn án** (ô chứa đoạn văn đang bị cắt cụt giữa chừng).
-6. **Xóa hết chữ cũ trong ô đó**, rồi **copy đoạn văn án đầy đủ** ở mục tương ứng bên dưới, dán vào.
+6. **Xóa hết chữ cũ trong ô đó**, rồi **copy đoạn văn án đầy đủ** ở mục tương ứng bên dưới (kể cả các dòng trống), dán vào.
 7. Bấm **Lưu**. Lặp lại cho đủ **22 bộ** (danh sách ở dưới).
 8. Xong hết: mở trang đọc truyện (hoặc `/admin`), bấm **Ctrl+Shift+R** (giữ Ctrl + Shift rồi nhấn R) để tải lại trang, đọc thử đoạn giới thiệu.
 
@@ -18,6 +19,9 @@
 - Trang truyện hiển thị **đoạn văn án đầy đủ** (ô Mô tả). Sau khi Lưu, hệ thống tự tạo một đoạn ngắn hiển thị ở các thẻ — đoạn đó trông “cụt” là bình thường, đừng lo, kệ nó.
 - **5 bộ KHÔNG có trong file này** (my-sugar-lady, beyond-you, i-grant-my-wish, be-my-baby, more-and-more) — em cố tình để trống theo yêu cầu của anh (vì không có văn án nào để dán).
 - Bộ **THE SECOND** dùng văn án **mới nhất** (Phanchiwa… Phimpila). Nếu ô đang có chữ khác — chữ cũ — cứ thay bằng văn án ở đây.
+- **Dòng trống giữa các đoạn cứ để nguyên khi dán** — trang truyện tự tách đoạn theo dòng xuống, không cần làm gì thêm (kể cả khi dán có 2 dòng trống).
+- **3 bộ THE SHELTER / THE FIRST / THE THIRD**: bản gốc chỉ có một đoạn dài — em tách thành 2–3 đoạn cho dễ đọc, **không đổi một chữ nào**.
+- Trên GitHub: mỗi đoạn văn được xuống dòng rõ ràng (mỗi đoạn cách nhau 1 dòng trống) — nhìn thấy 1 dòng dài cho 1 đoạn là đúng chuẩn, không phải lỗi copy.
 - Nếu không tìm thấy ô Mô tả/Tóm tắt, hoặc Lưu báo lỗi, hoặc bộ nào đó không nằm trong Thư viện: **chụp màn hình gửi em**.
 
 ## Danh sách 22 bộ
@@ -27,10 +31,15 @@
 (lưu ý slug để nhận đúng bộ: co-vo-ho-danh-da-cua-toi)
 
 "Dẫu có xinh đẹp nhưng lại tàn nhẫn, dẫu có chết... tôi cũng không thèm mê đắm một kẻ xảo quyệt như cô đâu."
+
 Công xinh đẹp nhưng tàn nhẫn (cờ dưa hấu) đối đầu cùng Thụ xinh đẹp bướng bỉnh nhưng lại có tài nấu nướng đỉnh cao đến khó tin.
+
 Câu chuyện về Charinchita, một nàng tiểu thư xinh đẹp nổi tiếng, du học sinh và cũng là người thừa kế của Chaichana Foods. Đây vốn là một tập đoàn kinh doanh chuỗi nhà hàng thương hiệu danh tiếng, nhưng cô nàng lại chỉ biết rong chơi qua ngày mà chẳng hề đoái hoài gì đến sản nghiệp của gia đình.
+
 Cho đến một đêm nọ tại một hộp đêm sang trọng ở London, cô đã gặp gỡ Chermawee. Chermawee là một nữ CEO xinh đẹp đầy sức hút, người đã thách thức cô chơi một trò chơi phân định thắng thua, nếu ai thua thì phải làm theo một yêu cầu của người thắng. Cuối cùng, Charinchita thua thảm hại. Thế nhưng có ai mà ngờ được yêu cầu đó lại chính là tình một đêm.
+
 Mọi chuyện bắt đầu trở nên rắc rối khi Charinchita bất ngờ nhận được tin bố mình sắp kết hôn lần nữa vì mục đích lợi ích kinh doanh. Điều đó khiến cô phải vội vàng bay về Thái Lan với hy vọng sẽ phá nát đám cưới này. Tuy nhiên, sự thật lại còn gây sốc hơn... khi cô dâu đó lại chính là Chermawee, và bất ngờ tột đỉnh nhất là người phải bước vào lễ đường lại chính là bản thân cô.
+
 Sự hỗn loạn lên đến đỉnh điểm khi hai con người phải về sống chung dưới một mái nhà theo luật lệ của chủ nợ mang tên Chermawee. Lối thoát duy nhất của Charinchita là phải cố gắng vực dậy công việc kinh doanh để kiếm đủ năm trăm triệu trả nợ và ly hôn cho bằng được với con người tàn nhẫn kia.
 
 ════════════════════════════════════════════════════════════
@@ -68,10 +77,15 @@ Nhưng cô ấy lại sợ vì không biết ai đang bám theo dò xét, nhìn 
 (lưu ý slug để nhận đúng bộ: pls-love)
 
 Khi át chủ bài của quán lounge, cô gái với danh xưng 'Thiên thần', phải làm một công việc quan trọng cho nữ doanh nhân luôn coi thường và căm ghét cô đến tột cùng, thế nhưng lại có cớ sự khiến cả hai kết thúc trên giường cùng nhau.
+
 Mối quan hệ ngày càng lún sâu, sau cùng sẽ kết thúc ra sao?
+
 Yêu Em được không?
+
 Dù nghe thế nào cũng là cùng một câu hỏi, thế nhưng người cất lời lại dùng trong hai ngữ cảnh hoàn toàn khác nhau.
+
 Phakinee hỏi vì không chắc liệu một người phụ nữ như Panapsorn có chịu dừng chân bên mình hay không.
+
 Trong khi đó, Panapsorn hỏi vì chẳng biết một kẻ thấp hèn như cô có quyền yêu đối phương hay không.
 
 ════════════════════════════════════════════════════════════
@@ -79,8 +93,11 @@ Trong khi đó, Panapsorn hỏi vì chẳng biết một kẻ thấp hèn như c
 (lưu ý slug để nhận đúng bộ: juliet-n-juliet)
 
 Blue ước mơ được theo học ngành hội họa tại trường đại học nghệ thuật danh tiếng nhất Thái Lan và trở thành một họa sĩ được cả thế giới biết đến.
+
 Giấc mơ ấy đưa lối cho cô gặp gỡ Tokyo, con gái của một trong những người đàn ông có thế lực nhất tỉnh, một cô gái luôn thu mình vào thế giới cổ tích êm đềm để trốn chạy hiện thực đầy bạo lực.
+
 Tình yêu bí mật giữa họ dần đơm hoa kết trái, ngọt ngào tựa trái cấm. Như hai chú chim nhỏ, họ khao khát dang rộng đôi cánh để thoát khỏi chiếc lồng son đang giam cầm mình.
+
 Nhưng nếu cái giá của tình yêu và tự do là cái chết, có lẽ chỉ vầng trăng và Thượng đế mới thấu tỏ. Liệu hai nàng Juliet này có phải chịu chung số phận với Romeo và Juliet, đôi tình nhân mà họ từng đem ra chế giễu?
 
 ════════════════════════════════════════════════════════════
@@ -88,11 +105,17 @@ Nhưng nếu cái giá của tình yêu và tự do là cái chết, có lẽ ch
 (lưu ý slug để nhận đúng bộ: nguoi-chong-lanh-lung-cua-co-vo-beo)
 
 "Phraphai" chỉ là người vợ có nhiệm vụ sinh người nối dõi cho gia tộc Butsaya mà thôi... Người chồng như "Phima" chưa từng nghĩ sẽ yêu cô. Đứa con trai vừa chào đời cũng vậy, đối phương thậm chí chưa từng chạm vào con dù chỉ một lần.
+
 ‘Cô không muốn kết hôn đúng không?’ Phraphai chậm rãi gật đầu.
+
 ‘Tôi cũng vậy.’ Đôi mày nhíu lại khi nhìn người vừa nói. Đã không muốn kết hôn, vậy Phima còn đeo bám cô làm gì chứ?
+
 ‘Nhưng ông ngoại muốn có cháu nối dõi.’ Nghe vậy, Phraphai chỉ biết chớp mắt. Có nghĩa là…
+
 ‘Cô sinh con cho tôi đi.’
+
 ‘Dạ?!’ Đòi có con dễ dàng như thế này luôn sao? Phraphai rơi vào trạng thái sững sờ, đầu óc trống rỗng trong thoáng chốc.
+
 ‘Sinh con cho tôi, sinh chắt cho ông ngoại, rồi tôi sẽ cho cô thứ cô muốn.’
 
 ════════════════════════════════════════════════════════════
@@ -100,15 +123,25 @@ Nhưng nếu cái giá của tình yêu và tự do là cái chết, có lẽ ch
 (lưu ý slug để nhận đúng bộ: nakira-la-mot-ke-nhan-tam)
 
 Nuchnarat lỡ mang thai. Khi cô ướm hỏi Nakira rằng nếu mình có thai thì tính sao, đối phương cạn tình đáp lại rằng: "Ở Thái Lan phá thai được công nhận hợp pháp rồi." Và đó chính là lý do cô quyết định mang bụng bầu biến mất khỏi cuộc đời kẻ tàn nhẫn ấy.
+
 .
+
 .
+
 .
+
 "Cô định chia rẽ tôi với con như thế sao?"
+
 "Không phải chia rẽ đâu ạ. Nhưng Nuch chỉ không giao con cho Khun Kira thôi. Bé Nid phải ở với Nuch."
+
 "Không được!" Bản thân Nakira cũng ngang bướng chẳng kém, cô không đời nào chịu nhượng bộ. Thế nhưng chỉ vài giây sau, ánh mắt đang bừng bừng lửa giận bỗng dịu đi, rồi chuyển thành vẻ giảo hoạt mà Nuchnarat từng cảm nhận trong quá khứ. Sự im lặng đè nặng lên trái tim trong thoáng chốc, nhưng lại khiến Nuchnarat nghẹt thở. Gương mặt sắc sảo xinh đẹp của Nakira điểm một nụ cười, đáng sợ đến mức khiến người ta phải sởn gai ốc.
+
 "Nếu vậy thì cô cũng về ở cùng tôi luôn đi."
+
 "Dạ?!"
+
 "Con thì tôi phải lấy!" Đầu ngón tay ấm áp khẽ chạm lên cổ tay nhỏ nhắn. Nuchnarat rùng mình, giật tay né tránh.
+
 "Còn cô, tôi cũng phải có được!"
 
 ════════════════════════════════════════════════════════════
@@ -136,11 +169,17 @@ Hãy cùng trở lại với gia đình Wathinwanit qua tuyển tập dịu dàn
 Có người từng nói: “Người yêu cũ là để quên, không phải để yêu.” Nhưng với một người yêu cũ nào đó, trái tim lại không thể quên được. Hơn nữa, nó vẫn cứ giữ lấy tình yêu ấy. Phải làm sao đây?
 
 Jaokha không muốn có “người yêu cũ yêu thích nhất”, trong khi Papie lại khắc khoải muốn quay về làm “người yêu mới”.
+
 .
+
 .
+
 “Chị lùi ra xa được không?”
+
 “Xa đến mức nào?”
+
 “Xa hơn thế này.”
+
 “Nhưng chị đang cố làm hòa với em mà. Nếu ở xa hơn nữa thì làm sao chị làm hòa được?”
 
 ════════════════════════════════════════════════════════════
@@ -171,20 +210,25 @@ Dù sao đi nữa, không biết cô ấy lớn lên kiểu gì, xuất thân t�
 ## 13. THE SHELTER
 (lưu ý slug để nhận đúng bộ: the-shelter)
 
-Khi Theerin, người thừa kế một công ty xây dựng và bất động sản lớn tại Thái Lan, có lý do phải dính líu đến Zhang Meilin, người thừa kế bí ẩn của một đại gia người Trung Quốc vốn nổi tiếng về thế lực và được ví như một gia tộc mafia trong giới kinh doanh bất động sản, việc tự đưa mình vào đùa với lửa lần này sẽ mang lại kết quả như mong đợi, hay rốt cuộc là một cú lừa lớn trong đời?
+Khi Theerin, người thừa kế một công ty xây dựng và bất động sản lớn tại Thái Lan, có lý do phải dính líu đến Zhang Meilin, người thừa kế bí ẩn của một đại gia người Trung Quốc vốn nổi tiếng về thế lực và được ví như một gia tộc mafia trong giới kinh doanh bất động sản.
+
+Việc tự đưa mình vào đùa với lửa lần này sẽ mang lại kết quả như mong đợi, hay rốt cuộc là một cú lừa lớn trong đời?
 
 ════════════════════════════════════════════════════════════
 ## 14. THE SECOND
 (lưu ý slug để nhận đúng bộ: the-second)
 
 Pancheewa, nhà điều hành tài giỏi có thể nói là hoàn hảo về mọi mặt, cả chuyện công việc lẫn chuyện tình cảm với người bạn trai đang hẹn hò.
+
 Nhưng tình yêu lần này dường như bắt đầu lung lay khi có cơn bão như Pimpila, chị họ của bạn trai, bước vào tạo nên sức ảnh hưởng và khiến cô hiểu tình yêu đích thực trông như thế nào.
 
 ════════════════════════════════════════════════════════════
 ## 15. THE FIRST
 (lưu ý slug để nhận đúng bộ: the-first)
 
-Ploycheewan quyết định quay về bắt đầu cuộc sống mới tại Thái Lan một lần nữa cùng cô con gái nhỏ sau khi chồng qua đời vì tai nạn, từ đó có cơ hội gặp lại Nuengruthai, người chị rất tốt bụng năm xưa, người vẫn còn đọng lại trong ký ức và dường như sẽ giúp cuộc sống của cô có thể bước tiếp về phía trước một lần nữa, mạnh mẽ và vững vàng hơn.
+Ploycheewan quyết định quay về bắt đầu cuộc sống mới tại Thái Lan một lần nữa cùng cô con gái nhỏ sau khi chồng qua đời vì tai nạn.
+
+Từ đó có cơ hội gặp lại Nuengruthai, người chị rất tốt bụng năm xưa, người vẫn còn đọng lại trong ký ức và dường như sẽ giúp cuộc sống của cô có thể bước tiếp về phía trước một lần nữa, mạnh mẽ và vững vàng hơn.
 
 ════════════════════════════════════════════════════════════
 ## 16. Oxytoxin
@@ -276,7 +320,11 @@ Xem ra con đường đến với ước mơ lần này sẽ khó khăn hơn tư
 ## 22. THE THIRD
 (lưu ý slug để nhận đúng bộ: the-third)
 
-Phachiwin, nhiếp ảnh gia tài năng mang nỗi ám ảnh vì từng bị người yêu cũ lợi dụng, đã gặp gỡ Ornnicha, cô gái bán hoa có thể làm mọi thứ vì tiền. Từ cuộc gặp gỡ đầu tiên chẳng mấy tốt đẹp, lại nảy sinh chuyện khiến Phachiwin cứ phải dây dưa với đối phương không dứt. Hay toàn bộ câu chuyện này chỉ là một sự hiểu lầm?
+Phachiwin, nhiếp ảnh gia tài năng mang nỗi ám ảnh vì từng bị người yêu cũ lợi dụng, đã gặp gỡ Ornnicha, cô gái bán hoa có thể làm mọi thứ vì tiền.
+
+Từ cuộc gặp gỡ đầu tiên chẳng mấy tốt đẹp, lại nảy sinh chuyện khiến Phachiwin cứ phải dây dưa với đối phương không dứt.
+
+Hay toàn bộ câu chuyện này chỉ là một sự hiểu lầm?
 
 ════════════════════════════════════════════════════════════
 Hết 22 bộ. Nếu thấy đủ và xong, báo em — hoặc nếu có bộ nào không tìm thấy/lỗi khi Lưu, chụp màn hình gửi em.
