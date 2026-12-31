@@ -292,7 +292,7 @@ section[id], [id^="pane-"] { scroll-margin-top: 16px; }
      ngoài dải 60–75 của Material 3 / Butterick. 680 − 48 = 632px → ~73.
      Giữ nguyên --rd-size 18px: đổi cỡ chữ để cứu độ dài dòng sẽ kéo theo
      cả thang 4 mức người đọc đang dùng. */
-  --rd-size: 18px; --rd-line: 1.8; --rd-w: 680px; --rd-para: 1.05em; --rd-font: var(--font-head); }
+  --rd-size: 18px; --rd-line: 1.85; --rd-w: 680px; --rd-para: 1.05em; --rd-font: var(--font-head); }
 /* scroll-padding-bottom 64px: #toTop là nút position:fixed góc dưới-phải (40px
    + 18px lề), cũng là "lớp che do tác giả tạo" theo 2.4.11 — phần tử được cuộn
    vào view phải dừng trên nó một nấc thay vì nằm đúng chỗ nút đè lên. */
@@ -2102,7 +2102,7 @@ mark.hit { background: var(--acc-soft); color: var(--acc); padding: 0 2px; borde
 #story { display: block; }
 #rd { display: none; }
 .rtext { max-width: var(--rd-w, 680px); margin: 0 auto; padding: 26px 24px 20px; font-family: var(--rd-font, var(--font-head));
-  font-size: var(--rd-size, 18px); line-height: var(--rd-line, 1.8); overflow-wrap: break-word; }
+  font-size: var(--rd-size, 18px); line-height: var(--rd-line, 1.85); overflow-wrap: break-word; }
 .rtext > *:first-child { margin-top: 0; }
 .rtext p { margin: 0 0 var(--rd-para, 1.05em); }
 .rtext h2, .rtext h3 { margin: 1.6em 0 .6em; line-height: 1.3; }
