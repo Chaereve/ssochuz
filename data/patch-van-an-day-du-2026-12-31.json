@@ -6,7 +6,8 @@
     "syn là bản rút gọn cho thẻ/meta (syn_teaser 200 ký tự), synFull là bản đầy đủ giữ ranh giới đoạn (cz-story.js tách theo \\n\\n).",
     "Đã loại trừ 22 bộ trong data/patch-syn-fe22-2026-12-31.json (đã áp lên KV). Không đụng slug ngoài registry live.",
     "CHỈ syn/synFull của đúng các slug trong \"updates\" — mọi trường khác giữ nguyên (tools/merge_syn_patch.py).",
-    "8 bộ bị loại khỏi patch (xem báo cáo): be-my-sugar-special, my-sugar-lady, beyond-you, i-grant-my-wish, be-my-baby, more-and-more, sweet-bond, tiger-heart"
+    "7 bộ không tìm thấy trang giới thiệu trên blog (chủ quyết giữ nguyên): my-sugar-lady, beyond-you, i-grant-my-wish, be-my-baby, more-and-more, sweet-bond, tiger-heart",
+    "Bộ be-my-sugar-special (không qua trích tự động vì lệch prefix) được thêm TAY theo văn án chủ trang chép từ https://chuseoz.blogspot.com/p/be-my-sugar-special.html — nguyên văn 2 câu, tách 2 đoạn."
   ],
   "rev_of_backup": "2026-12-30 16:52",
   "updates": [
@@ -299,6 +300,11 @@
       "slug": "beside-dragon",
       "syn": "Khi Fah-anan, \"chị đại\" màn ảnh bất cần truyền thông với biệt danh \"nữ hoàng thị phi\", tình cờ gặp gỡ Nuengtara, người thừa kế út của tỷ phú Charoenkiat.",
       "synFull": "Khi Fah-anan, \"chị đại\" màn ảnh bất cần truyền thông với biệt danh \"nữ hoàng thị phi\", tình cờ gặp gỡ Nuengtara, người thừa kế út của tỷ phú Charoenkiat. Trớ trêu thay, một sự cố đã đẩy nàng minh tinh nóng nảy này trở thành một phần của \"Darakorn\".\n\nLiệu màn hợp tác dưới vỏ bọc bạn đời giả tạo này sẽ dẫn lối đến thành công, hay sẽ kéo theo muôn vàn rắc rối bủa vây, trở thành một bài kiểm tra thực sự cho cuộc sống hôn nhân của cả hai?"
+    },
+    {
+      "slug": "be-my-sugar-special",
+      "syn": "Tình yêu rồi sẽ luôn tìm thấy lối đi. Bớt đi chút đắng cay, thêm đong đầy mật ngọt.",
+      "synFull": "Tình yêu rồi sẽ luôn tìm thấy lối đi.\n\nBớt đi chút đắng cay, thêm đong đầy mật ngọt."
     }
   ]
 }
