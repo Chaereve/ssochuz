@@ -9,7 +9,8 @@
     "vào Thư viện → Sửa bộ → ô “Mô tả/Tóm tắt” dán synFull (ô tự sinh syn), hoặc dán trực tiếp cả 2 ô nếu admin hỗ trợ.",
     "CẢNH BÁO: KHÔNG push nguyên data/registry.json lên KV bằng tools/push_to_kv.py — live KV (rev 2026-12-30 16:52)",
     "MỚI HƠN bản backup này (rev 2026-12-29 18:08); push nguyên file sẽ ghi đè mất thay đổi mới trên KV.",
-    "Chỉ vá đúng các trường syn/synFull của 22 bộ dưới đây."
+    "Chỉ vá đúng các trường syn/synFull của 22 bộ dưới đây.",
+    "31/12 tối: the-shelter / the-first / the-third được tách đoạn (bản gốc chỉ 1 đoạn dài); VAN-AN-22-BO.md viết lại kèm dòng trống giữa các đoạn để GitHub hiển thị đúng — không đổi chữ nào khác."
   ],
   "rev_of_backup": "2026-12-29 18:08",
   "updates": [
@@ -89,7 +90,7 @@
       "slug": "the-shelter",
       "title": "THE SHELTER",
       "syn": "Khi Theerin, người thừa kế một công ty xây dựng và bất động sản lớn tại Thái Lan, có lý do phải dính líu đến Zhang Meilin, người thừa kế bí ẩn của một đại gia người Trung Quốc vốn nổi tiếng về thế lực và được ví như…",
-      "synFull": "Khi Theerin, người thừa kế một công ty xây dựng và bất động sản lớn tại Thái Lan, có lý do phải dính líu đến Zhang Meilin, người thừa kế bí ẩn của một đại gia người Trung Quốc vốn nổi tiếng về thế lực và được ví như một gia tộc mafia trong giới kinh doanh bất động sản, việc tự đưa mình vào đùa với lửa lần này sẽ mang lại kết quả như mong đợi, hay rốt cuộc là một cú lừa lớn trong đời?"
+      "synFull": "Khi Theerin, người thừa kế một công ty xây dựng và bất động sản lớn tại Thái Lan, có lý do phải dính líu đến Zhang Meilin, người thừa kế bí ẩn của một đại gia người Trung Quốc vốn nổi tiếng về thế lực và được ví như một gia tộc mafia trong giới kinh doanh bất động sản.\nViệc tự đưa mình vào đùa với lửa lần này sẽ mang lại kết quả như mong đợi, hay rốt cuộc là một cú lừa lớn trong đời?"
     },
     {
       "slug": "the-second",
@@ -101,7 +102,7 @@
       "slug": "the-first",
       "title": "THE FIRST",
       "syn": "Ploycheewan quyết định quay về bắt đầu cuộc sống mới tại Thái Lan một lần nữa cùng cô con gái nhỏ sau khi chồng qua đời vì tai nạn, từ đó có cơ hội gặp lại Nuengruthai, người chị rất tốt bụng năm xưa, người vẫn còn…",
-      "synFull": "Ploycheewan quyết định quay về bắt đầu cuộc sống mới tại Thái Lan một lần nữa cùng cô con gái nhỏ sau khi chồng qua đời vì tai nạn, từ đó có cơ hội gặp lại Nuengruthai, người chị rất tốt bụng năm xưa, người vẫn còn đọng lại trong ký ức và dường như sẽ giúp cuộc sống của cô có thể bước tiếp về phía trước một lần nữa, mạnh mẽ và vững vàng hơn."
+      "synFull": "Ploycheewan quyết định quay về bắt đầu cuộc sống mới tại Thái Lan một lần nữa cùng cô con gái nhỏ sau khi chồng qua đời vì tai nạn.\nTừ đó có cơ hội gặp lại Nuengruthai, người chị rất tốt bụng năm xưa, người vẫn còn đọng lại trong ký ức và dường như sẽ giúp cuộc sống của cô có thể bước tiếp về phía trước một lần nữa, mạnh mẽ và vững vàng hơn."
     },
     {
       "slug": "oxytoxin",
@@ -143,7 +144,7 @@
       "slug": "the-third",
       "title": "THE THIRD",
       "syn": "Phachiwin, nhiếp ảnh gia tài năng mang nỗi ám ảnh vì từng bị người yêu cũ lợi dụng, đã gặp gỡ Ornnicha, cô gái bán hoa có thể làm mọi thứ vì tiền. Từ cuộc gặp gỡ đầu tiên chẳng mấy tốt đẹp, lại nảy sinh chuyện khiến…",
-      "synFull": "Phachiwin, nhiếp ảnh gia tài năng mang nỗi ám ảnh vì từng bị người yêu cũ lợi dụng, đã gặp gỡ Ornnicha, cô gái bán hoa có thể làm mọi thứ vì tiền. Từ cuộc gặp gỡ đầu tiên chẳng mấy tốt đẹp, lại nảy sinh chuyện khiến Phachiwin cứ phải dây dưa với đối phương không dứt. Hay toàn bộ câu chuyện này chỉ là một sự hiểu lầm?"
+      "synFull": "Phachiwin, nhiếp ảnh gia tài năng mang nỗi ám ảnh vì từng bị người yêu cũ lợi dụng, đã gặp gỡ Ornnicha, cô gái bán hoa có thể làm mọi thứ vì tiền.\nTừ cuộc gặp gỡ đầu tiên chẳng mấy tốt đẹp, lại nảy sinh chuyện khiến Phachiwin cứ phải dây dưa với đối phương không dứt.\nHay toàn bộ câu chuyện này chỉ là một sự hiểu lầm?"
     }
   ]
 }
