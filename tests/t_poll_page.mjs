@@ -91,6 +91,20 @@ function loadPage(withCampaign) {
   const counts = [...doc.querySelectorAll('[data-filter-count]')].map((e) => e.textContent);
   check('1. đếm tab 3/1 (' + counts.join('/') + ')', counts[0] === '3' && counts[1] === '1');
   check('1. đồng hồ đếm ngược chạy', /Còn \d+ ngày/.test(doc.getElementById('countdownText').textContent));
+  /* 31/12/2026: logo + footer CHUẨN SITE (ảnh khoá chữ assets/brand + chân trang
+     .ftr của mountFooter) — khoá lại để không trượt về wordmark chữ tự chế. */
+  const topLogo = doc.querySelector('.poll-topbar .logo .mark');
+  check('1. logo topbar là ảnh chuẩn site', !!topLogo && topLogo.getAttribute('src') === '/assets/brand/ssochuz-logo.png'
+    && topLogo.getAttribute('alt') === 'ssochuz library');
+  const ftr = doc.querySelector('footer.ftr');
+  check('1. footer chuẩn .ftr + câu cảm ơn + bản quyền', !!ftr
+    && /Cảm ơn bạn đã ủng hộ/.test(ftr.querySelector('.ft-note')?.textContent || '')
+    && /© \d{4} ssochuz library/.test(ftr.querySelector('.ft-copy')?.textContent || ''));
+  const ftrHrefs = [...ftr.querySelectorAll('.ft-links a')].map((a) => a.getAttribute('href') || '');
+  check('1. footer đủ 3 liên kết thật (FB/khảo sát/MoMo)', ftrHrefs.length === 3
+    && ftrHrefs[0].includes('facebook.com/profile.php?id=61592803761987')
+    && ftrHrefs[1].includes('forms.gle/')
+    && ftrHrefs[2].includes('me.momo.vn/'));
 
   const click = (sel) => { const el = doc.querySelector(sel); if (el) el.click(); return !!el; };
   /* dồn 2 phiếu cho n1 */
