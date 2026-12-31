@@ -1,0 +1,71 @@
+# Áp văn án ĐẦY ĐỦ (khôi phục từ Blog) lên KV — NÚT BẤM cho chủ trang.
+#
+# TIỀN ĐIỀU KIỆN: file data/patch-van-an-day-du-*.json phải có trong repo
+# (tạo bởi workflow "Khôi phục văn án từ Blog (chỉ đọc)", được người duyệt,
+# rồi commit vào repo — xem tools/lay_van_an_tu_blog.py).
+#
+# DÙNG: tab Actions → "Áp văn án đầy đủ lên KV" → Run workflow.
+#   · "kiem-tra" (mặc định): CHỈ ĐỌC + in diff từng bộ, không ghi.
+#   · "ap-len": đọc live → backup → PUT 1 lần → GET lại verify. Idempotent.
+#
+# Secret dùng chung với workflow "Áp văn án 22 bộ lên KV": WORKER_ADMIN_KEY
+# (= ADMIN_KEY của Worker, chuỗi đăng nhập /admin).
+name: Áp văn án đầy đủ lên KV
+
+on:
+  workflow_dispatch:
+    inputs:
+      che_do:
+        description: 'kiem-tra = chỉ đọc + in diff · ap-len = ghi thật vào KV'
+        required: true
+        default: 'kiem-tra'
+        type: choice
+        options: [kiem-tra, ap-len]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ap-van-an-day-du-kv
+  cancel-in-progress: false
+
+jobs:
+  ap-van-an:
+    name: ${{ inputs.che_do == 'ap-len' && 'Ghi văn án đầy đủ lên KV' || 'Kiểm tra (chỉ đọc)' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Kiểm secret WORKER_ADMIN_KEY
+        env:
+          KEY: ${{ secrets.WORKER_ADMIN_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo '::error::Chưa đặt secret WORKER_ADMIN_KEY.'
+            exit 1
+          fi
+          echo 'Secret có mặt — tiếp tục.'
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Tìm patch văn án đầy đủ trong repo
+        id: patch
+        run: |
+          P=$(ls data/patch-van-an-day-du-*.json 2>/dev/null | sort | tail -1 || true)
+          if [ -z "$P" ]; then
+            echo '::error::Repo chưa có data/patch-van-an-day-du-*.json — chạy workflow "Khôi phục văn án từ Blog (chỉ đọc)", duyệt báo cáo rồi commit patch trước đã.'
+            exit 1
+          fi
+          echo "dùng patch: $P"
+          echo "path=$P" >> "$GITHUB_OUTPUT"
+
+      # Luôn chạy dry-run trước: log nào cũng có bảng diff để đối chiếu.
+      - name: Bước 1 — xem diff (chỉ đọc, không ghi)
+        env:
+          ADMIN_KEY: ${{ secrets.WORKER_ADMIN_KEY }}
+        run: python3 tools/merge_syn_patch.py --patch "${{ steps.patch.outputs.path }}"
+
+      - name: Bước 2 — áp lên KV (chỉ chế độ ap-len)
+        if: ${{ inputs.che_do == 'ap-len' }}
+        env:
+          ADMIN_KEY: ${{ secrets.WORKER_ADMIN_KEY }}
+        run: python3 tools/merge_syn_patch.py --patch "${{ steps.patch.outputs.path }}" --apply
