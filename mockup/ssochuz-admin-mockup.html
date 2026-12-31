@@ -1516,7 +1516,7 @@ const QUOTA = {
 const state = {
   route:'dashboard', modes:{}, conn:'online', quota:'ok',
   collapsed:false, drawer:false, forceDrawer:false, sim360:false,
-  selectedBook:null, sel:new Set(), lib:{q:'',status:'all',pub:'',vis:'',lock:'',adult:'',sort:'new',page:1}, bulkAction:'',
+  selectedBook:null, sel:new Set(), lib:{q:'',status:'all',pub:'',vis:'',lock:'',adult:'',sort:'new',missing:'',page:1}, bulkAction:'',
   books:SAMPLE_BOOKS.slice(), comments:SAMPLE_COMMENTS.slice(), reports:SAMPLE_REPORTS.slice(),
   votes:SAMPLE_VOTES.slice(), chapters:SAMPLE_CHAPTERS.slice(), activeChapter:0,
   slides:SAMPLE_SLIDES.slice(), schedule:SAMPLE_SCHEDULE.slice(), picked:['b01','b05','b12'],
@@ -1835,9 +1835,10 @@ function dashboardHTML(){
       '<button data-act="go" data-id="binh-luan"><span class="n">2</span><span class="k">Bình luận nghi spam</span></button>'+
       '<button data-act="go" data-id="thu-vien"><span class="n">5</span><span class="k">Bộ đang khóa mật mã</span></button>'+
     '</div><hr class="hr"><div class="section-title">Việc nên xem lại</div><div class="list">'+
-      '<div class="list-item">'+badge('4','tone-acc')+'<div class="t"><b>Đang ẩn khỏi trang chủ</b><span>Nháp, chờ duyệt, lưu trữ hoặc riêng tư · MẪU</span></div><button class="btn sm" data-act="go" data-id="thu-vien">Xem danh sách</button></div>'+
-      '<div class="list-item">'+badge('3','tone-warn')+'<div class="t"><b>Thiếu ảnh bìa</b><span>Truyện mẫu 04, 13, 17 · MẪU</span></div><button class="btn sm" data-act="go" data-id="thu-vien">Xem danh sách</button></div>'+
-      '<div class="list-item">'+badge('2','tone-info')+'<div class="t"><b>Thiếu mô tả</b><span>Trang truyện và thẻ ở thư viện trống giới thiệu · MẪU</span></div><button class="btn sm" data-act="go" data-id="thu-vien">Xem danh sách</button></div>'+
+      '<div class="list-item">'+badge('4','tone-acc')+'<div class="t"><b>Đang ẩn khỏi trang chủ</b><span>Nháp, chờ duyệt, lưu trữ hoặc riêng tư · MẪU</span></div><button class="btn sm" data-act="go-lib-missing" data-miss="hidden">Xem danh sách</button></div>'+
+      '<div class="list-item">'+badge('3','tone-warn')+'<div class="t"><b>Thiếu ảnh bìa</b><span>Chưa có ảnh bìa</span></div><button class="btn sm" data-act="go-lib-missing" data-miss="thumb">Xem danh sách</button></div>'+
+      '<div class="list-item">'+badge('2','tone-info')+'<div class="t"><b>Thiếu mô tả</b><span>Trang truyện và thẻ ở thư viện trống giới thiệu · MẪU</span></div><button class="btn sm" data-act="go-lib-missing" data-miss="syn">Xem danh sách</button></div>'+
+      '<div class="list-item">'+badge('1','tone-warn')+'<div class="t"><b>Thiếu thể loại</b><span>Chưa có thể loại</span></div><button class="btn sm" data-act="go-lib-missing" data-miss="genre">Xem danh sách</button></div>'+
     '</div></div></div>';
   var sys='<div class="card"><div class="card-hd"><h3>Tình trạng hệ thống</h3><span class="right">đăng nhập · chương · Worker · quota</span></div><div class="card-bd">'+
     '<div class="sysrow"><span class="dot"></span><div><b>Đăng nhập người đọc: Supabase (cz-config.js)</b><span>Quyền quản trị vẫn do Worker xác nhận. · MẪU</span></div></div>'+
@@ -1867,9 +1868,21 @@ function dashboardHTML(){
 }
 
 /* ---------- 2 · Thư viện ---------- */
+function hasGenre(b){
+  var g=b&&b.genre;
+  if(Array.isArray(g)) return g.some(function(x){return String(x||'').trim();});
+  if(g==null) return false;
+  return !!String(g).trim();
+}
+window.hasGenre=hasGenre;
 function filteredBooks(){
-  var q=state.lib.q.trim().toLowerCase(),st=state.lib.status;
+  var q=state.lib.q.trim().toLowerCase(),st=state.lib.status,miss=state.lib.missing||'';
   var arr=state.books.filter(function(b){
+    if(miss==='hidden'&&(b.pub==='published'&&(b.vis||'public')==='public'))return false;
+    if(miss==='thumb'&&!!b.thumb)return false;
+    if(miss==='syn'&&String(b.syn||'').trim())return false;
+    if(miss==='genre'&&hasGenre(b))return false;
+    if(miss==='need'&&b.thumb&&String(b.syn||'').trim())return false;
     var okq=!q||(b.t+' '+b.a+' '+b.c+' '+slugOf(b)).toLowerCase().indexOf(q)>=0;
     var oks=st==='all'||st==='18+'&&b.adult||st==='locked'&&b.lock||b.st===st;
     if(state.lib.pub&&b.pub!==state.lib.pub)return false;
@@ -1906,6 +1919,7 @@ function libraryHTML(){
     '<span class="sel"><select class="inp" data-role="lib-adult" aria-label="Lọc độ tuổi">'+opts([['','Mọi độ tuổi'],['0','Mọi lứa tuổi'],['1','18+']],state.lib.adult)+'</select></span>'+
     '<span class="sel"><select class="inp" data-role="lib-lock" aria-label="Lọc truyện đang khóa">'+opts([['','Khóa: tất cả'],['1','Đã khóa'],['0','Không khóa']],state.lib.lock)+'</select></span>'+
     '<span class="sel"><select class="inp" data-role="lib-sort" aria-label="Sắp xếp">'+opts([['new','Mới cập nhật'],['az','Tên A–Z'],['ch-desc','Nhiều chương nhất'],['ch-asc','Ít chương nhất']],state.lib.sort)+'</select></span>'+
+    '<span class="sel"><select class="inp" data-role="lib-miss" aria-label="Lọc thiếu dữ liệu">'+opts([['','Mọi dữ liệu'],['need','Thiếu thông tin'],['thumb','Thiếu ảnh bìa'],['syn','Thiếu mô tả'],['genre','Thiếu thể loại'],['hidden','Ẩn khỏi trang chủ']],state.lib.missing||'')+'</select></span>'+
     '<button class="btn ghost sm" data-act="reset-lib">'+icon('x','s')+'Xoá lọc</button></div>';
   var bulk=state.sel.size?'<div class="bulkbar"><span class="n">'+state.sel.size+' bộ đã chọn · MẪU</span>'+
     '<span class="sel"><select class="inp" data-role="bulk-action" aria-label="Thao tác hàng loạt">'+opts([['','Thao tác hàng loạt…'],['st:Hoàn thành','Đặt Hoàn thành'],['st:Đang cập nhật','Đặt Đang cập nhật'],['pub:published','Xuất bản'],['pub:archived','Lưu trữ'],['18:1','Bật 18+'],['18:0','Tắt 18+']],state.bulkAction)+'</select></span>'+
@@ -4278,7 +4292,7 @@ function resetDemo(){
   state.conn='online';state.quota='ok';state.modes={};state.collapsed=false;state.drawer=false;state.forceDrawer=false;state.sim360=false;
   state.books=SAMPLE_BOOKS.slice();state.comments=SAMPLE_COMMENTS.slice();state.reports=SAMPLE_REPORTS.slice();state.votes=SAMPLE_VOTES.slice();
   state.chapters=SAMPLE_CHAPTERS.slice();state.slides=SAMPLE_SLIDES.slice();state.schedule=SAMPLE_SCHEDULE.slice();state.picked=['b01','b05','b12'];
-  state.sel.clear();state.lib={q:'',status:'all',pub:'',vis:'',lock:'',adult:'',sort:'new',page:1};state.bulkAction='';
+  state.sel.clear();state.lib={q:'',status:'all',pub:'',vis:'',lock:'',adult:'',sort:'new',missing:'',page:1};state.bulkAction='';
   state.votePage=1;state.logPage=1;state.chapterTab='draft';state.commentTab='all';state.reportTab='all';state.activeChapter=0;
   state.voteSel.clear();state.chapterStatus='draft';state.chapterAt='';state.chapterBook=null;state.hpPreview='desktop';state.hpTab='hero';state.hpPreviewOpen=false;state.genreTab='cat';state.genreVarSel=new Set();state.genreList=['Girl Love','Ngôn tình','Học đường','Cổ trang','Trinh thám','Yuri','Bách hợp'];state.genreVariants=1;
   hpClear();
@@ -4373,6 +4387,7 @@ document.addEventListener('click',function(e){
   var a=el.dataset.act,id=el.dataset.id,idx=Number(el.dataset.idx);
   switch(a){
     case 'go':navigate(id);break;
+    case 'go-lib-missing':state.lib={q:'',status:'all',pub:'',vis:'',lock:'',adult:'',sort:'new',missing:el.dataset.miss||'',page:1};navigate('thu-vien');break;
     case 'toggle-collapse':state.collapsed=!state.collapsed;state.drawer=false;render();break;
     case 'toggle-drawer':state.drawer=!state.drawer;render();focusDrawerEntry();break;
     case 'open-palette':openPalette();break;
@@ -4482,7 +4497,7 @@ document.addEventListener('click',function(e){
       if(rm){rm.until=Date.now();rm.vip=false;state.memDetail.until=0;}
       state.memArm=0;state.memMsg='Đã thu hồi gói (mô phỏng).';state.memMsgTone='';render();break;
     }
-    case 'reset-lib':state.lib={q:'',status:'all',pub:'',vis:'',lock:'',adult:'',sort:'new',page:1};render();break;
+    case 'reset-lib':state.lib={q:'',status:'all',pub:'',vis:'',lock:'',adult:'',sort:'new',missing:'',page:1};render();break;
     case 'clear-sel':state.sel.clear();render();break;
     case 'bulk-apply':
       var act=state.bulkAction;
@@ -4865,6 +4880,7 @@ document.addEventListener('input',function(e){
       state.lib.q=el.value;state.lib.page=1;
       scheduleSearchRender('lib-q',el.value.length);
       break;
+    case 'lib-miss':state.lib.missing=el.value;state.lib.page=1;render();break;
     case 'suggest-input':
       state.suggestQuery=el.value;state.suggestOpen=true;
       var wrap=el.closest('.search'),old=wrap?wrap.querySelector('.suggest'):null;

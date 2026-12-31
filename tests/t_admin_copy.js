@@ -154,7 +154,11 @@ for (const f of files) {
    bật + có nội dung / nguồn gợi ý của danh mục / thêm thẳng vào danh mục),
    và một tiêu đề phải đổi từ “sống theo từng keystroke” thành “cập nhật theo
    từng thao tác”. Không đổi tính năng, không đổi dữ liệu KV. */
-ok(tot <= 47400, 'ngân sách chữ admin: thấy ' + tot + ' ký tự, trần 47400 (…+bố cục & chú thích Trang chủ/Thể loại 29/12)');
+/* 30/12/2026: 47400 → 47800. DEEP-LINK “Việc nên xem lại” → Thư viện: card có
+   dòng “Thiếu thể loại” mới + ô chọn “Lọc thiếu dữ liệu” trong toolbar (bìa/mô
+   tả/thể loại/ẩn trang chủ) và bốn nút “Xem danh sách” mang data-miss thay vì
+   nhảy mơ hồ. Toàn chữ nghiệp vụ (nhãn lọc, nút); phần tăng thực ~350 ký tự. */
+ok(tot <= 47800, 'ngân sách chữ admin: thấy ' + tot + ' ký tự, trần 47800 (…+deep-link Thiếu thể loại & bộ lọc thiếu dữ liệu 30/12)');
 
 /* ---------- 4. bảng thay thế phải là JSON lành lặn ---------- */
 /* (các mục "from" áp TUẦN TỰ lên bản đang sinh, có mục trỏ vào chữ do mục trước
