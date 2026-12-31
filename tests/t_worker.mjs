@@ -1598,11 +1598,14 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
         eq('kéo lùi/ Lưu bộ KHÔNG kéo số chương về 6', after.chapters, 7);
         eq('kéo lùi/ Lưu bộ KHÔNG kéo ngày về 15/11', after.updated, vnToday());
         eq('kéo lùi/ nhãn chương vẫn 7/7', String(after.countLabel), '7/7');
-        /* nhưng client gửi ngày MỚI HƠN thì vẫn ghi được (không chặn nhầm) */
+        /* nhưng client gửi ngày MỚI HƠN thì vẫn ghi được (không chặn nhầm).
+           Ngày "mới hơn" tính ĐỘNG từ hôm nay (VN) — mốc cứng kiểu '2026-12-31'
+           tự thành quá khứ khi đồng hồ qua ngày đó (đã dính 01/01/2027). */
+        const newerDay = new Date(Date.parse(vnToday() + 'T00:00:00Z') + 30 * 86400000).toISOString().slice(0, 10);
         const newer = JSON.parse(JSON.stringify(await kv.get('registry', { type: 'json' })));
-        newer.lib[0].updated = '2026-12-31';
+        newer.lib[0].updated = newerDay;
         await call('PUT', '/api/registry', { headers: ADMH, body: newer });
-        eq('kéo lùi/ client gửi ngày mới hơn thì vẫn nhận', ((await kv.get('registry', { type: 'json' })).lib[0] || {}).updated, '2026-12-31');
+        eq('kéo lùi/ client gửi ngày mới hơn thì vẫn nhận', ((await kv.get('registry', { type: 'json' })).lib[0] || {}).updated, newerDay);
       }
     }
 
