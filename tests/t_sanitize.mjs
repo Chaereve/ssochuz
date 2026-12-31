@@ -145,6 +145,28 @@ ck('srcset lọc mục độc, giữ mục tốt',
    sanitizeChapterHtml('<img srcset="https://a.test/x.jpg 1x, javascript:alert(1) 2x">'),
    '<img srcset="https://a.test/x.jpg 1x">');
 
+/* ---- 5b. sc-chat bản 6 (30/12/2026): dòng “thông báo” giữa khung, sticker,
+   “Đã xem”; khối CŨ có nút “Thu hồi” trang trí (.sc-mact) vẫn được sanitizer
+   cho qua (ẩn bằng CSS ở lớp đọc); contenteditable bị gỡ ---- */
+const chatV5 = '<div class="sc-chat" contenteditable="false" spellcheck="false">\n' +
+  '  <div class="sc-chat__head">\n' +
+  '    <span class="sc-chat__back" aria-hidden="true">‹</span>\n' +
+  '    <span class="sc-chat__title">Wunter</span>\n' +
+  '  </div>\n' +
+  '  <div class="sc-chat__body">\n' +
+  '    <div class="sc-group sc-group--out"><div class="sc-bubbles"><div class="sc-bubble sc-bubble--sticker">😂</div>\n' +
+  '        <div class="sc-mact" aria-hidden="true"><span class="sc-mact__item">↩ Thu hồi</span></div></div></div>\n' +
+  '    <div class="sc-notice">🚫 Bạn đã chặn Wunter</div>\n' +
+  '    <div class="sc-group sc-group--out"><div class="sc-bubbles"><div class="sc-bubble sc-bubble--revoked">Bạn đã thu hồi một tin nhắn</div></div></div>\n' +
+  '    <div class="sc-seen">Đã xem</div>\n  </div>\n</div>';
+const chatOut = sanitizeChapterHtml(chatV5);
+ck('dòng “thông báo” .sc-notice được giữ', chatOut.includes('sc-notice') && chatOut.includes('🚫 Bạn đã chặn Wunter'), chatOut, 'còn thông báo');
+ck('sc-seen / sc-bubble--sticker / sc-bubble--revoked được giữ', chatOut.includes('sc-seen') && chatOut.includes('sc-bubble--sticker') && chatOut.includes('sc-bubble--revoked'), chatOut, 'còn đủ loại tin');
+ck('sc-mact (aria-hidden) được giữ', chatOut.includes('sc-mact') && chatOut.includes('aria-hidden="true"'), chatOut, 'còn nút Thu hồi trang trí');
+ck('contenteditable bị gỡ khỏi khối chat', !chatOut.includes('contenteditable'), chatOut, 'không contenteditable');
+ck('spellcheck trên khối chat được giữ', chatOut.includes('spellcheck="false"'), chatOut, 'còn spellcheck');
+ck('head + title được giữ', chatOut.includes('sc-chat__head') && chatOut.includes('Wunter'), chatOut, 'còn đầu khung');
+
 /* ---- 5. kiểm bằng DOM THẬT: đầu ra không được dựng phần tử hay thuộc tính
    nguy hiểm nào (đây là lớp kiểm đúng thứ trình duyệt nhìn thấy) ---- */
 import { createRequire } from 'module';

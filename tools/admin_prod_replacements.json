@@ -769,5 +769,10 @@
     "to": "const ICONS = {",
     "note": "neo danh mục — giữ kích thước bảng thay thế để t_admin_series_page kiểm tra ≥145",
     "optional": true
+  },
+  {
+    "from": "badge('1','tone-warn')",
+    "to": "badge(String(state.books.filter(function(b){return !window.hasGenre(b);}).length),'tone-warn')",
+    "note": "đếm thật · thiếu thể loại"
   }
 ]

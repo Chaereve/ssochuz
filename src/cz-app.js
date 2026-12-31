@@ -2766,7 +2766,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         btn.classList.add('hasuser');
         if (ic0) {
           ic0.innerHTML = u.picture
-            ? '<img src="' + esc(u.picture) + '" alt="" referrerpolicy="no-referrer">'
+            ? '<img src="' + esc(u.picture) + '" alt="" decoding="async" referrerpolicy="no-referrer">'
             : '<span class="ava">' + esc(String(u.name || u.email || 'B')[0].toUpperCase()) + '</span>';
         }
         if (txt) txt.textContent = short;
@@ -2774,7 +2774,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         if (menu) {
           menu.innerHTML =
             '<div class="amtop">' +
-              (u.picture ? '<img src="' + esc(u.picture) + '" alt="" referrerpolicy="no-referrer">'
+              (u.picture ? '<img src="' + esc(u.picture) + '" alt="" decoding="async" referrerpolicy="no-referrer">'
                          : '<span class="ava">' + esc(String(u.name || u.email || 'B')[0].toUpperCase()) + '</span>') +
               '<span><b>' + esc(u.name || 'Bạn đọc') + '</b><span>' + esc(u.email || '') + '</span>' +
               (ad ? '<em class="role">' + icon('shield', 'i-s') + 'quản trị</em>' : '') + '</span>' +
@@ -2799,7 +2799,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         if (mid) {
           mid.innerHTML = '<span class="mnav-id">' +
             (u.picture
-              ? '<img src="' + esc(u.picture) + '" alt="" referrerpolicy="no-referrer">'
+              ? '<img src="' + esc(u.picture) + '" alt="" decoding="async" referrerpolicy="no-referrer">'
               : '<span class="ava">' + esc(String(u.name || u.email || 'B')[0].toUpperCase()) + '</span>') +
             '<span class="mnav-idtx"><b>' + esc(u.name || 'Bạn đọc') + '</b>' +
             (u.email ? '<span>' + esc(u.email) + '</span>' : '') +
@@ -3184,7 +3184,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         '<button type="button" class="dn-x" aria-label="Đóng">×</button>' +
         '<h3>Ủng hộ</h3>' +
         '<p class="dn-sub">' + esc(msg) + '</p>' +
-        (qr && /^https?:\/\/|^\//i.test(qr) ? '<div class="dn-qr"><img src="' + esc(qr) + '" alt="Mã QR MoMo" width="188" height="188"></div>' : '') +
+        (qr && /^https?:\/\/|^\//i.test(qr) ? '<div class="dn-qr"><img src="' + esc(qr) + '" alt="Mã QR MoMo" width="188" height="188" decoding="async"></div>' : '') +
         (accName ? '<p class="dn-owner">' + esc(accName) + '</p>' : '') +
         '<a class="dn-btn' + (rawMomo ? '' : ' is-off') + '" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' +
           '<img class="dn-momo" src="/assets/brand/momo-logo.webp" alt="" width="20" height="20">' +

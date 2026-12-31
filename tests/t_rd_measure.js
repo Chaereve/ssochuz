@@ -16,6 +16,10 @@
         build (token, fallback var(), RD_DEF, ba nhánh mặc định trong cz-story,
         khung xem trước của admin). Lệch nhau một chỗ là trang hiện cột rộng cũ
         trong lúc JS tưởng đang đặt cột mới — lỗi kiểu này không ai nhìn thấy.
+        §1b khoá y như vậy cho BA ĐẠI LƯỢNG KHÁC CỦA TRANG ĐỌC: --rd-size /
+        --rd-line / --rd-para (ca gốc: token khai --rd-line 1.8 trong khi mọi
+        mặc định của JS là 1.85 — một nhịp dàn trang nhỏ ở lần vẽ đầu MỌI trang
+        đọc; token nay đã đổi thành 1.85);
      2. DẢI 60–75 KÝ TỰ/DÒNG: tính lại từ --rd-size, lề .rtext và advance trung
         bình ĐÃ ĐO của Literata, cho cả ba mức Hẹp/Vừa/Rộng. Ai nới cột hoặc tăng
         cỡ chữ mà không tính lại là đỏ ngay, kèm con số để biết đang ở đâu.
@@ -118,6 +122,60 @@ ok(WIDTHS[1] === rdw,
   'mức "Vừa" (' + WIDTHS[1] + 'px) phải trùng mặc định --rd-w (' + rdw +
   'px): lệch nhau thì mở trang đọc ra không nút nào đang sáng, người đọc tưởng mình đã chỉnh');
 
+/* ------------ 1b. BA ĐẠI LƯỢNG KHÁC CŨNG PHẢI LÀ MỘT CON SỐ Ở MỌI NƠI ------------
+   Cùng họ lỗi với cột đọc, đúng ca mà mục 11 của báo cáo WCAG §4 nêu: --rd-line
+   khai 1.8 trong token (token sống trước khi JS chạy — một nhịp dàn trang nhỏ ở
+   lần vẽ đầu của MỌI trang đọc) trong lúc RD_DEF và mọi mặc định của cz-story đều
+   1.85. Nay token đã đổi thành 1.85; bài này khoá cả ba đại lượng (--rd-size /
+   --rd-line / --rd-para) về ĐÚNG một con số ở mọi nơi như --rd-w — để lần sau ai
+   sửa một chỗ mà quên chỗ khác thì đỏ ngay, kèm tên chỗ lệch.
+   CHỈ MỘT LẦN NÀY chấp nhận — không xin phép ai trước khi đổi giá trị hiển thị. */
+const themMot = (bucket, hits, ten, min) => {
+  ok(hits.length >= min, 'chỉ thấy ' + hits.length + '/' + min + ' chỗ khai ở ' + ten
+    + ' — biểu thức chính quy của t_rd_measure.js đã lệch khỏi mã nguồn, nhánh đó đang không được ai giữ');
+  hits.forEach((v) => bucket.push({ v, ten }));
+};
+const gomMot = (nhan, refValue, nguon) => {
+  const bucket = [];
+  nguon.forEach(([re, text, ten, min]) => themMot(bucket, all(re, text), ten, min));
+  const lech = bucket.filter((x) => x.v !== refValue);
+  ok(lech.length === 0,
+    nhan + ' LỆCH NHAU: mặc định là ' + refValue + ' nhưng ' +
+    lech.map((x) => x.ten + ' = ' + x.v).join('; ') +
+    ' — trang sẽ hiện một giá trị trong lúc JS tin giá trị khác');
+  return bucket.length;
+};
+const lineTok = num(/--rd-line:\s*([\d.]+)/, CSS_SRC, '--rd-line trong src/cz.css');
+const paraTok = num(/--rd-para:\s*([\d.]+)em/, CSS_SRC, '--rd-para trong src/cz.css');
+const MOCK = strip(read('mockup/ssochuz-admin-mockup.html'));
+const nSize = gomMot('--rd-size', size, [
+  [/--rd-size:\s*(\d+)px/, CSS_SRC, 'token src/cz.css', 1],
+  [/var\(--rd-size,\s*(\d+)px\)/g, CSS_SRC, 'fallback var() trong src/cz.css', 1],
+  [/size:\s*(\d+)/g, rdDef, 'RD_DEF.size trong src/cz-app.js', 1],
+  [/s\.size\|\|(\d+)/g, STORY_SRC, '(s.size||…) đặt --rd-size', 1],
+  [/key==='size'\?(\d+)/g, STORY_SRC, 'mặc định khi thiếu khoá size', 1],
+  [/CZ\.rdSet\(\{[^}]*size:\s*(\d+)/g, STORY_SRC, 'nút "Về mặc định" size', 1],
+]);
+const nLine = gomMot('--rd-line', lineTok, [
+  [/--rd-line:\s*([\d.]+)/, CSS_SRC, 'token src/cz.css', 1],
+  [/var\(--rd-line,\s*([\d.]+)\)/g, CSS_SRC, 'fallback var() trong src/cz.css', 1],
+  [/line:\s*([\d.]+)/g, rdDef, 'RD_DEF.line trong src/cz-app.js', 1],
+  [/s\.line\s*\|\|\s*([\d.]+)/g, STORY_SRC, '(s.line||…) đặt --rd-line', 1],
+  [/key==='line'\?([\d.]+)/g, STORY_SRC, 'mặc định khi thiếu khoá line', 1],
+  [/pref\.line\)\s*\|\|\s*([\d.]+)/g, STORY_SRC, 'khung xem trước (sample.lineHeight)', 2],
+  [/CZ\.rdSet\(\{[^}]*line:\s*([\d.]+)/g, STORY_SRC, 'nút "Về mặc định" line', 1],
+  [/\.reader-preview \.rtext\{[^}]*line-height:([\d.]+)/, MOCK, 'khung xem trước admin (mockup)', 1],
+]);
+const nPara = gomMot('--rd-para', paraTok, [
+  [/--rd-para:\s*([\d.]+)em/, CSS_SRC, 'token src/cz.css', 1],
+  [/var\(--rd-para,\s*([\d.]+)em\)/g, CSS_SRC, 'fallback var() trong src/cz.css', 2],
+  [/para:\s*([\d.]+)/g, rdDef, 'RD_DEF.para trong src/cz-app.js', 1],
+  [/s\.para\|\|([\d.]+)/g, STORY_SRC, '(s.para||…) đặt --rd-para', 1],
+  [/key==='para'\?([\d.]+)/g, STORY_SRC, 'mặc định khi thiếu khoá para', 1],
+  [/CZ\.rdSet\(\{[^}]*para:\s*([\d.]+)/g, STORY_SRC, 'nút "Về mặc định" para', 1],
+]);
+ok(nSize + nLine + nPara >= 20, 'tổng số chỗ bị khoá cho ba đại lượng chỉ còn ' + (nSize + nLine + nPara) + ' — quá ít, chắc có nguồn bị lệch dạng');
+
 /* --------------------------------------------------- 2. DẢI 60–75 KÝ TỰ/DÒNG */
 const cplVua = cpl(WIDTHS[1]);
 ok(cpl(WIDTHS[0]) >= BAND[0] - 8 && cpl(WIDTHS[0]) <= BAND[1],
@@ -200,6 +258,13 @@ co(STORY_B, '?1.05:' + rdw, 'cz-story.js (mặc định khi thiếu khoá width)
 co(STORY_B, 'width:' + rdw + ',justify:0', 'cz-story.js (nút Về mặc định)');
 co(ACSS_B, '.v2reader-preview .reading{max-width:' + rdw + 'px', 'admin.css');
 khong(ACSS_B, '.v2reader-preview .reading{max-width:720px', 'admin.css');
+co(CSS_B, '--rd-line: 1.85', 'cz.css');
+khong(CSS_B, '--rd-line: 1.8;', 'cz.css');
+khong(CSS_B, '--rd-line, 1.8)', 'cz.css');
+co(CSS_B, '--rd-size: 18px', 'cz.css');
+co(CSS_B, '--rd-para: 1.05em', 'cz.css');
+co(STORY_B, 'line:1.85', 'cz-story.js');
+co(APP_B, 'line:1.85', 'cz-app.js');
 
 console.log(JSON.stringify({
   errors0,

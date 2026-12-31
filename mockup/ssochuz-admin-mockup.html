@@ -450,7 +450,7 @@ select.inp{appearance:none;padding-right:28px;cursor:pointer}
 .title-case>.inp{flex:1 1 220px;width:auto;min-width:0}
 .title-case>.sel{flex:0 0 168px}
 @media (max-width:600px){.title-case>.inp,.title-case>.sel{flex:1 1 100%}}
-.ch-sep{display:flex;align-items:center;justify-content:center;gap:12px;width:min(55%,200px);margin:1.6em auto;color:var(--acc);font-size:12px;letter-spacing:.3em}
+.ch-sep,#editor .ch-sep,.rtext .ch-sep{display:flex;align-items:center;justify-content:center;gap:12px;width:min(55%,200px);margin:1.6em auto;color:var(--acc);font-size:12px;letter-spacing:.3em}
 .ch-sep::before,.ch-sep::after{content:"";flex:1;height:1px;background:currentColor;opacity:.3}
 .sysrow{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd)}
 .sysrow:last-child{border-bottom:0}
@@ -510,6 +510,74 @@ td .strong{font-weight:600}
 .meter-bar{height:5px;border-radius:99px;background:var(--surf3);overflow:hidden}
 .meter-bar>i{display:block;height:100%;border-radius:99px;background:var(--acc)}
 .meter-bar>i.ok{background:var(--ok)} .meter-bar>i.warn{background:var(--warn)} .meter-bar>i.bad{background:var(--bad)}
+/* Hộp thoại chat .sc-chat (30/12/2026, bản 6 — làm lại theo góp ý chủ trang) — admin không nạp cz-reader.css nên khai báo tại chỗ, khớp src/cz-reader.css. Bề ngang = đúng khổ cột chữ (680px), tên nhân vật tách khỏi bong bóng 6px, bong bóng có viền + bóng nhẹ. Bản 6: “↩ Thu hồi” = hành động chèn dòng thông báo ngay sau tin (tin gốc giữ nguyên); “🚫 Chặn” = nút chèn dòng “🚫 Bạn đã chặn …” cuối đoạn; dòng thông báo giữa khung (.sc-notice) không bên/tên. Còn “Đã xem” dưới tin cuối, sticker emoji bàn phím. Khối trong #editor/.rtext vùng đệm 0, bấm/focus để sửa bằng composer. */
+.sc-chat{box-sizing:border-box;width:100%;max-width:680px;margin:1.75em auto;border:1px solid rgba(255,255,255,.08);border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.032));font:.88em/1.5 var(--font);text-align:left;color:rgb(239,234,232);box-shadow:0 1px 2px rgba(0,0,0,.28),0 18px 44px -18px rgba(0,0,0,.6)}
+.sc-chat,.sc-chat *{box-sizing:border-box;text-indent:0!important;text-align:left}
+.sc-chat__head{display:flex;align-items:center;gap:9px;padding:11px 18px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025);border-radius:19px 19px 0 0}
+.sc-chat__back{font-size:1.25em;line-height:1;color:rgba(239,234,232,.5);margin-top:-2px;user-select:none}
+.sc-chat__title{font-size:.9em;font-weight:600;line-height:1.3;letter-spacing:.015em;color:rgba(239,234,232,.92);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-chat__body{padding:18px;display:flex;flex-direction:column;gap:16px}
+.sc-group{display:flex;flex-direction:column}
+.sc-group--in{align-items:flex-start}
+.sc-group--out{align-items:flex-end}
+.sc-sender{font-size:.73em;font-weight:600;color:rgba(239,234,232,.62);line-height:1.25;letter-spacing:.025em;margin:0 0 8px 14px}
+.sc-group--out .sc-sender{color:rgba(242,168,189,.85);margin:0 14px 8px 0}
+.sc-bubbles{display:flex;flex-direction:column;gap:4px;max-width:82%}
+.sc-group--in .sc-bubbles{align-items:flex-start}
+.sc-group--out .sc-bubbles{align-items:flex-end}
+.sc-bubble{padding:10px 14px;overflow-wrap:anywhere;white-space:pre-wrap}
+.sc-group--in .sc-bubble{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.055);border-radius:6px 16px 16px 6px;box-shadow:0 1px 1px rgba(0,0,0,.14)}
+.sc-group--out .sc-bubble{background:linear-gradient(165deg,rgba(242,168,189,.28),rgba(242,168,189,.13));border:1px solid rgba(242,168,189,.32);color:rgb(253,238,242);border-radius:16px 6px 6px 16px;box-shadow:0 1px 1px rgba(0,0,0,.16)}
+.sc-group--in .sc-bubble:first-child{border-top-left-radius:16px}
+.sc-group--in .sc-bubble:last-child{border-bottom-left-radius:16px}
+.sc-group--in .sc-bubble:only-child{border-radius:16px 16px 16px 6px}
+.sc-group--out .sc-bubble:first-child{border-top-right-radius:16px}
+.sc-group--out .sc-bubble:last-child{border-bottom-right-radius:16px}
+.sc-group--out .sc-bubble:only-child{border-radius:16px 16px 6px 16px}
+.sc-notice{align-self:center;text-align:center;max-width:88%;font-size:.72em;line-height:1.45;color:rgba(239,234,232,.5);padding:1px 10px}
+.sc-seen{align-self:flex-end;margin:-9px 4px 0 0;font-size:.68em;color:rgba(239,234,232,.42)}
+.sc-group--in .sc-bubble.sc-bubble--revoked,.sc-group--out .sc-bubble.sc-bubble--revoked{background:transparent;border:1px dashed rgba(239,234,232,.28);box-shadow:none;color:rgba(239,234,232,.48);font-style:italic;font-size:.85em}
+.sc-group--in .sc-bubble.sc-bubble--sticker,.sc-group--out .sc-bubble.sc-bubble--sticker{background:transparent;border-color:transparent;box-shadow:none;padding:2px 8px;font-size:2.1em;line-height:1.18}
+.sc-mact{display:none!important}
+@media (max-width:480px){.sc-chat{border-radius:16px}.sc-chat__head{border-radius:15px 15px 0 0}.sc-chat__body{padding:14px 12px;gap:13px}.sc-bubbles{max-width:88%}}
+#editor div.sc-chat{margin:1.4em auto!important;cursor:pointer}
+/* Vùng đệm 0 CHỈ cho nội dung dán (p trong bubble/nhóm) — KHÔNG chạm khoảng cách
+   của component (trước đây #editor .sc-chat *{margin:0!important} ép tên nhân vật
+   dính sát bong bóng — chủ trang báo 30/12/2026). */
+#editor .sc-chat p,#editor .sc-chat .sc-bubble *{margin-top:0!important;margin-bottom:0!important}
+#editor .sc-chat:hover{border-color:rgba(242,168,189,.45)}
+#editor .sc-chat:focus-visible,#editor .chat-container:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+#editor .chat-container{cursor:pointer}
+/* Composer hộp thoại (admin.html) — lưới 2 cột, xếp dọc khi hẹp */
+.cc-body{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:16px;align-items:start}
+@media (max-width:880px){.cc-body{grid-template-columns:1fr}}
+/* hàng công tắc trong composer — xếp dọc, mỗi dòng một công tắc (inline-flex của .sw trên một dòng bị dính chùm) */
+.cc-opts{display:flex;flex-direction:column;gap:10px;align-items:flex-start;margin-bottom:6px}
+.cc-right{display:grid;gap:10px;align-content:start}
+.cc-preview{min-height:220px;padding:16px 12px;border:1px dashed var(--bd2);border-radius:var(--r10);background:var(--bg);overflow-y:auto;max-height:52vh}
+.cc-preview .sc-chat{margin:.2em auto}
+.cc-row{display:grid;grid-template-columns:54px 38px 96px minmax(0,1fr) auto;gap:7px;align-items:center;padding:7px;border:1px solid var(--bd);border-radius:var(--r8);background:var(--surf2)}
+@media (max-width:560px){.cc-row{grid-template-columns:48px 34px minmax(0,1fr) auto}.cc-row .cc-text{grid-column:1/-1}.cc-row--notice{grid-template-columns:34px minmax(0,1fr) auto}}
+.cc-rows{display:flex;flex-direction:column;gap:8px;max-height:296px;overflow-y:auto;padding-right:2px}
+.cc-kind{font-size:10px;font-weight:700;padding:5px 4px;border-radius:var(--r6);text-align:center;border:1px solid var(--bd2);background:var(--bg);color:var(--txt);cursor:pointer;letter-spacing:.02em;line-height:1.25;transition:border-color .15s ease,color .15s ease}
+.cc-kind:hover{border-color:var(--acc)}
+.cc-kind--sticker{border-color:rgba(242,168,189,.55);color:rgb(242,168,189)}
+.cc-row--notice{grid-template-columns:38px minmax(0,1fr) auto}
+.cc-notice-ico{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border:1px dashed rgba(147,197,253,.35);border-radius:var(--r8);color:rgb(147,197,253);font-size:15px}
+.cc-emoji{grid-column:1/-1;display:flex;gap:4px;flex-wrap:wrap;padding:1px 2px 2px}
+.cc-emoji__btn{font-size:16px;line-height:1.2;padding:3px 7px;border-radius:var(--r6);border:1px solid transparent;background:transparent;cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
+.cc-emoji__btn:hover{border-color:var(--bd2);background:var(--bg)}
+.cc-pill{font-size:11px;font-weight:600;padding:5px 4px;border-radius:var(--r6);text-align:center;border:1px solid var(--bd2);background:var(--bg);color:var(--txt);cursor:pointer;transition:border-color .15s ease,background-color .15s ease}
+.cc-pill:hover{border-color:var(--acc)}
+.cc-pill.is-out{background:var(--acc-soft);border-color:var(--acc);color:var(--acc)}
+.cc-in{height:30px;font-size:12px;padding:4px 8px}
+.cc-actions{display:inline-flex;align-items:center;gap:2px}
+.cc-quick{width:100%;min-height:190px;resize:vertical;font:12px/1.65 var(--mono);padding:10px 12px;border:1px solid var(--bd2);border-radius:var(--r8);background:var(--bg);color:var(--txt);outline:none}
+.cc-quick:focus{border-color:var(--acc)}
+.cc-hint{margin:8px 0 0;font-size:11px;color:var(--mut);line-height:1.55}
+.cc-hint code{color:var(--acc);background:var(--acc-soft);padding:1px 5px;border-radius:4px}
+.cc-foot-note{max-width:340px}
+
 /* ============================================================
    EDITORIAL OBSIDIAN (tiếp): homepage CMS · studio · hội viên ·
    trạng thái · modal/palette/toast · docs · cổng đăng nhập · chương
@@ -692,7 +760,7 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
 #editor blockquote{margin:1em 0;padding:6px 14px;border-left:2.5px solid var(--acc);color:var(--mut);font-style:italic;background:var(--surf)}
 #editor img,.reader-body img{max-width:100%;border-radius:8px;margin:12px auto;display:block}
 #editor.inp:empty::before,#editor.inp:has(> p:only-child:empty)::before,#editor.inp:has(> p:only-child>br:only-child)::before{content:attr(data-placeholder);color:var(--dim);pointer-events:none}
-.ch-sep{display:flex;align-items:center;justify-content:center;gap:12px;width:min(55%,200px);margin:1.6em auto;color:var(--acc);font-size:12px}
+.ch-sep,#editor .ch-sep,.rtext .ch-sep{display:flex;align-items:center;justify-content:center;gap:12px;width:min(55%,200px);margin:1.6em auto;color:var(--acc);font-size:12px}
 
 /* ---------- Hội viên / quản trị VIP ---------- */
 .mem-layout{display:grid;grid-template-columns:320px minmax(0,1fr);gap:var(--s2);align-items:start}
@@ -733,12 +801,12 @@ img.hp-pv-big,img.hp-pv-thumb,img.hp-pv-mini,img.hp-series-cv{object-fit:cover;d
 
 /* ---------- Modal / palette / toast ---------- */
 .modal-scrim{position:fixed;inset:0;z-index:110;display:grid;place-items:center;padding:16px;background:var(--scrim)}
-.modal{width:min(480px,100%);max-height:86vh;overflow:auto;border:1px solid var(--bd2);border-radius:var(--r12);background:var(--surf);box-shadow:var(--sh-pop);animation:popIn .12s ease-out}
+.modal{width:min(480px,100%);max-height:86vh;overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--bd2);border-radius:var(--r12);background:var(--surf);box-shadow:var(--sh-pop);animation:popIn .12s ease-out}
 .modal.wide{width:min(860px,100%)}
-.modal-hd{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--bd)}
+.modal-hd{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--bd);flex:none}
 .modal-hd h3{font:600 15px/1.3 var(--font);flex:1 1 auto}
-.modal-bd{padding:18px;display:grid;gap:12px}
-.modal-ft{display:flex;align-items:center;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--bd);flex-wrap:wrap}
+.modal-bd{padding:18px;display:grid;gap:12px;overflow:auto;min-height:0}
+.modal-ft{display:flex;align-items:center;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--bd);flex-wrap:wrap;flex:none}
 .modal .warnbox{background:var(--bad-bg)}
 .confirm-phrase{font:700 12px/1.5 var(--mono);color:var(--bad);background:var(--surf2);padding:5px 9px;border-radius:var(--r6);display:inline-block;word-break:break-all}
 #toasts{position:fixed;left:16px;bottom:16px;z-index:140;display:grid;gap:8px;max-width:min(360px,calc(100vw - 32px))}
@@ -1039,6 +1107,9 @@ body.force-drawer .app.collapsed .nav-group+.nav-group{margin-top:0;padding-top:
 #editor.inp[hidden]{display:none}
 #editor:empty::before{content:attr(data-placeholder);color:var(--dim);pointer-events:none}
 #editor>*:first-child,.rtext>*:first-child{margin-top:0}
+/* khối chat ĐẦU chương vẫn cần hơi thở (khớp src/cz-reader.css) —
+   .rtext>*:first-child gỡ margin-top khiến hộp dính sát dòng “meta” */
+.reader-preview .rtext>.sc-chat:first-child{margin-top:.75em}
 #editor p,#editor div:not(.chat-container):not(.msg),.rtext p{margin:0 0 1.05em}
 #editor p:empty,.rtext p:empty{margin:0}
 #editor p:last-child,#editor div:last-child,.rtext p:last-child{margin-bottom:0}
@@ -1445,7 +1516,7 @@ const QUOTA = {
 const state = {
   route:'dashboard', modes:{}, conn:'online', quota:'ok',
   collapsed:false, drawer:false, forceDrawer:false, sim360:false,
-  selectedBook:null, sel:new Set(), lib:{q:'',status:'all',pub:'',vis:'',lock:'',adult:'',sort:'new',page:1}, bulkAction:'',
+  selectedBook:null, sel:new Set(), lib:{q:'',status:'all',pub:'',vis:'',lock:'',adult:'',sort:'new',missing:'',page:1}, bulkAction:'',
   books:SAMPLE_BOOKS.slice(), comments:SAMPLE_COMMENTS.slice(), reports:SAMPLE_REPORTS.slice(),
   votes:SAMPLE_VOTES.slice(), chapters:SAMPLE_CHAPTERS.slice(), activeChapter:0,
   slides:SAMPLE_SLIDES.slice(), schedule:SAMPLE_SCHEDULE.slice(), picked:['b01','b05','b12'],
@@ -1764,9 +1835,10 @@ function dashboardHTML(){
       '<button data-act="go" data-id="binh-luan"><span class="n">2</span><span class="k">Bình luận nghi spam</span></button>'+
       '<button data-act="go" data-id="thu-vien"><span class="n">5</span><span class="k">Bộ đang khóa mật mã</span></button>'+
     '</div><hr class="hr"><div class="section-title">Việc nên xem lại</div><div class="list">'+
-      '<div class="list-item">'+badge('4','tone-acc')+'<div class="t"><b>Đang ẩn khỏi trang chủ</b><span>Nháp, chờ duyệt, lưu trữ hoặc riêng tư · MẪU</span></div><button class="btn sm" data-act="go" data-id="thu-vien">Xem danh sách</button></div>'+
-      '<div class="list-item">'+badge('3','tone-warn')+'<div class="t"><b>Thiếu ảnh bìa</b><span>Truyện mẫu 04, 13, 17 · MẪU</span></div><button class="btn sm" data-act="go" data-id="thu-vien">Xem danh sách</button></div>'+
-      '<div class="list-item">'+badge('2','tone-info')+'<div class="t"><b>Thiếu mô tả</b><span>Trang truyện và thẻ ở thư viện trống giới thiệu · MẪU</span></div><button class="btn sm" data-act="go" data-id="thu-vien">Xem danh sách</button></div>'+
+      '<div class="list-item">'+badge('4','tone-acc')+'<div class="t"><b>Đang ẩn khỏi trang chủ</b><span>Nháp, chờ duyệt, lưu trữ hoặc riêng tư · MẪU</span></div><button class="btn sm" data-act="go-lib-missing" data-miss="hidden">Xem danh sách</button></div>'+
+      '<div class="list-item">'+badge('3','tone-warn')+'<div class="t"><b>Thiếu ảnh bìa</b><span>Chưa có ảnh bìa</span></div><button class="btn sm" data-act="go-lib-missing" data-miss="thumb">Xem danh sách</button></div>'+
+      '<div class="list-item">'+badge('2','tone-info')+'<div class="t"><b>Thiếu mô tả</b><span>Trang truyện và thẻ ở thư viện trống giới thiệu · MẪU</span></div><button class="btn sm" data-act="go-lib-missing" data-miss="syn">Xem danh sách</button></div>'+
+      '<div class="list-item">'+badge('1','tone-warn')+'<div class="t"><b>Thiếu thể loại</b><span>Chưa có thể loại</span></div><button class="btn sm" data-act="go-lib-missing" data-miss="genre">Xem danh sách</button></div>'+
     '</div></div></div>';
   var sys='<div class="card"><div class="card-hd"><h3>Tình trạng hệ thống</h3><span class="right">đăng nhập · chương · Worker · quota</span></div><div class="card-bd">'+
     '<div class="sysrow"><span class="dot"></span><div><b>Đăng nhập người đọc: Supabase (cz-config.js)</b><span>Quyền quản trị vẫn do Worker xác nhận. · MẪU</span></div></div>'+
@@ -1796,9 +1868,21 @@ function dashboardHTML(){
 }
 
 /* ---------- 2 · Thư viện ---------- */
+function hasGenre(b){
+  var g=b&&b.genre;
+  if(Array.isArray(g)) return g.some(function(x){return String(x||'').trim();});
+  if(g==null) return false;
+  return !!String(g).trim();
+}
+window.hasGenre=hasGenre;
 function filteredBooks(){
-  var q=state.lib.q.trim().toLowerCase(),st=state.lib.status;
+  var q=state.lib.q.trim().toLowerCase(),st=state.lib.status,miss=state.lib.missing||'';
   var arr=state.books.filter(function(b){
+    if(miss==='hidden'&&(b.pub==='published'&&(b.vis||'public')==='public'))return false;
+    if(miss==='thumb'&&!!b.thumb)return false;
+    if(miss==='syn'&&String(b.syn||'').trim())return false;
+    if(miss==='genre'&&hasGenre(b))return false;
+    if(miss==='need'&&b.thumb&&String(b.syn||'').trim())return false;
     var okq=!q||(b.t+' '+b.a+' '+b.c+' '+slugOf(b)).toLowerCase().indexOf(q)>=0;
     var oks=st==='all'||st==='18+'&&b.adult||st==='locked'&&b.lock||b.st===st;
     if(state.lib.pub&&b.pub!==state.lib.pub)return false;
@@ -1835,6 +1919,7 @@ function libraryHTML(){
     '<span class="sel"><select class="inp" data-role="lib-adult" aria-label="Lọc độ tuổi">'+opts([['','Mọi độ tuổi'],['0','Mọi lứa tuổi'],['1','18+']],state.lib.adult)+'</select></span>'+
     '<span class="sel"><select class="inp" data-role="lib-lock" aria-label="Lọc truyện đang khóa">'+opts([['','Khóa: tất cả'],['1','Đã khóa'],['0','Không khóa']],state.lib.lock)+'</select></span>'+
     '<span class="sel"><select class="inp" data-role="lib-sort" aria-label="Sắp xếp">'+opts([['new','Mới cập nhật'],['az','Tên A–Z'],['ch-desc','Nhiều chương nhất'],['ch-asc','Ít chương nhất']],state.lib.sort)+'</select></span>'+
+    '<span class="sel"><select class="inp" data-role="lib-miss" aria-label="Lọc thiếu dữ liệu">'+opts([['','Mọi dữ liệu'],['need','Thiếu thông tin'],['thumb','Thiếu ảnh bìa'],['syn','Thiếu mô tả'],['genre','Thiếu thể loại'],['hidden','Ẩn khỏi trang chủ']],state.lib.missing||'')+'</select></span>'+
     '<button class="btn ghost sm" data-act="reset-lib">'+icon('x','s')+'Xoá lọc</button></div>';
   var bulk=state.sel.size?'<div class="bulkbar"><span class="n">'+state.sel.size+' bộ đã chọn · MẪU</span>'+
     '<span class="sel"><select class="inp" data-role="bulk-action" aria-label="Thao tác hàng loạt">'+opts([['','Thao tác hàng loạt…'],['st:Hoàn thành','Đặt Hoàn thành'],['st:Đang cập nhật','Đặt Đang cập nhật'],['pub:published','Xuất bản'],['pub:archived','Lưu trữ'],['18:1','Bật 18+'],['18:0','Tắt 18+']],state.bulkAction)+'</select></span>'+
@@ -4207,7 +4292,7 @@ function resetDemo(){
   state.conn='online';state.quota='ok';state.modes={};state.collapsed=false;state.drawer=false;state.forceDrawer=false;state.sim360=false;
   state.books=SAMPLE_BOOKS.slice();state.comments=SAMPLE_COMMENTS.slice();state.reports=SAMPLE_REPORTS.slice();state.votes=SAMPLE_VOTES.slice();
   state.chapters=SAMPLE_CHAPTERS.slice();state.slides=SAMPLE_SLIDES.slice();state.schedule=SAMPLE_SCHEDULE.slice();state.picked=['b01','b05','b12'];
-  state.sel.clear();state.lib={q:'',status:'all',pub:'',vis:'',lock:'',adult:'',sort:'new',page:1};state.bulkAction='';
+  state.sel.clear();state.lib={q:'',status:'all',pub:'',vis:'',lock:'',adult:'',sort:'new',missing:'',page:1};state.bulkAction='';
   state.votePage=1;state.logPage=1;state.chapterTab='draft';state.commentTab='all';state.reportTab='all';state.activeChapter=0;
   state.voteSel.clear();state.chapterStatus='draft';state.chapterAt='';state.chapterBook=null;state.hpPreview='desktop';state.hpTab='hero';state.hpPreviewOpen=false;state.genreTab='cat';state.genreVarSel=new Set();state.genreList=['Girl Love','Ngôn tình','Học đường','Cổ trang','Trinh thám','Yuri','Bách hợp'];state.genreVariants=1;
   hpClear();
@@ -4302,6 +4387,7 @@ document.addEventListener('click',function(e){
   var a=el.dataset.act,id=el.dataset.id,idx=Number(el.dataset.idx);
   switch(a){
     case 'go':navigate(id);break;
+    case 'go-lib-missing':state.lib={q:'',status:'all',pub:'',vis:'',lock:'',adult:'',sort:'new',missing:el.dataset.miss||'',page:1};navigate('thu-vien');break;
     case 'toggle-collapse':state.collapsed=!state.collapsed;state.drawer=false;render();break;
     case 'toggle-drawer':state.drawer=!state.drawer;render();focusDrawerEntry();break;
     case 'open-palette':openPalette();break;
@@ -4341,7 +4427,13 @@ document.addEventListener('click',function(e){
     case 'genre-filter-clear':state.genreFilter='';state.genreLimit=12;genresApply();var gf=document.getElementById('gf-filter');if(gf)gf.focus();break;
     case 'genre-more':state.genreLimit=Number(state.genreLimit||12)+12;genresApply();break;
     case 'docs':openDocs();break;
-    case 'close-modal':closeModal();break;
+    /* Bấm NỀN tối thì đóng; bấm vào bên TRONG hộp thoại thì KHÔNG —
+       closest('[data-act]') từ một ô nhập/label/div nằm trong modal đều bò
+       ra tới .modal-scrim (chính scrim này mang data-act="close-modal") nên
+       trước đây gõ vào composer là popup tự đóng. Chỉ đóng khi click trúng
+       chính scrim (e.target === scrim); các nút data-act="close-modal" bên
+       trong vẫn đóng như cũ (closest trả về chính nút, không phải scrim). */
+    case 'close-modal':if(el.classList&&el.classList.contains('modal-scrim')&&e.target!==el){break;}closeModal();break;
     case 'confirm-ok':applyConfirm();break;
     case 'confirm-demo':openStrong('Xác nhận mạnh (minh hoạ)','Ví dụ design system: gõ tên bộ. Thao tác thật gõ cụm hoặc slug.','Truyện mẫu 01',function(){toast('Đã xác nhận mạnh (mô phỏng).');},'Xác nhận');break;
     case 'toast-demo':toast('Toast mẫu: thao tác đã hoàn tất (mô phỏng).','info');break;
@@ -4405,7 +4497,7 @@ document.addEventListener('click',function(e){
       if(rm){rm.until=Date.now();rm.vip=false;state.memDetail.until=0;}
       state.memArm=0;state.memMsg='Đã thu hồi gói (mô phỏng).';state.memMsgTone='';render();break;
     }
-    case 'reset-lib':state.lib={q:'',status:'all',pub:'',vis:'',lock:'',adult:'',sort:'new',page:1};render();break;
+    case 'reset-lib':state.lib={q:'',status:'all',pub:'',vis:'',lock:'',adult:'',sort:'new',missing:'',page:1};render();break;
     case 'clear-sel':state.sel.clear();render();break;
     case 'bulk-apply':
       var act=state.bulkAction;
@@ -4788,6 +4880,7 @@ document.addEventListener('input',function(e){
       state.lib.q=el.value;state.lib.page=1;
       scheduleSearchRender('lib-q',el.value.length);
       break;
+    case 'lib-miss':state.lib.missing=el.value;state.lib.page=1;render();break;
     case 'suggest-input':
       state.suggestQuery=el.value;state.suggestOpen=true;
       var wrap=el.closest('.search'),old=wrap?wrap.querySelector('.suggest'):null;
