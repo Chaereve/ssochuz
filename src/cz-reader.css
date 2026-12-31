@@ -30,7 +30,7 @@
    xuất hiện trong bất kỳ trang HTML hay script công khai nào ngoài truyen.html ·
    src/cz-story.js · truyen/<slug>/index.html (đã bóc chú thích để không tính nhầm
    tên lớp chỉ được nhắc trong lời bình). Không biến --* nào định nghĩa riêng
-   ở đây mà cz.css còn tham chiếu; mọi @keyframes (chapIn, scan, paneIn,
+   ở đây mà cz.css còn tham chiếu; mọi @keyframes (chapIn, scan,
    quiet-reveal…) vẫn nằm trong cz.css — trang truyện nạp cả hai tệp.
 
    Thứ tự tầng: tệp này nạp SAU cz.css nên luật ở đây thắng luật cùng

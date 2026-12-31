@@ -2077,7 +2077,6 @@ mark.hit { background: var(--acc-soft); color: var(--acc); padding: 0 2px; borde
 .stab .ct { padding: 1px 7px; border-radius: 99px; background: var(--surf2); color: var(--mut);
   font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .stab.on .ct { background: color-mix(in srgb, var(--acc) 15%, transparent); color: var(--acc); }
-@keyframes paneIn{ from { opacity: 0; transform: translateY(10px); } }
 /* tab Giới thiệu: mô tả đầy đủ, mỗi đoạn một thẻ <p> (src/cz-story.js renderInfo) */
 #synFull { font-size: 15px; line-height: 1.78; color: var(--mut); }
 #synFull p { margin: 0 0 12px; }
@@ -3176,7 +3175,8 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 
 /* ---- Ranking: bảng có nhịp đọc, không còn là một cột chữ phẳng ------------- */
 .rankbox .rank { animation: rankingRowIn .52s var(--ease-out) both !important;
-  animation-delay: var(--d, 0ms) !important;
+  /* --d do JS đặt i*55ms — kẹp về 160ms như .grid .card / .fade.in, nếu không dòng hạng 15+ vào trễ cả giây */
+  animation-delay: min(var(--d, 0ms), 160ms) !important;
   background: transparent;
   transition: background-color var(--t-fast) var(--ease), transform var(--t) var(--ease),
     border-color var(--t-fast) var(--ease), box-shadow var(--t) var(--ease); }
@@ -3194,7 +3194,7 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .rankbox .wrank .v { color: #f2d9a6; }
 .rankbox .wrank .n.top { color: var(--acc); }
 .rankbox .rank .bar { animation: rankingBarIn .65s var(--ease-out) both !important;
-  animation-delay: var(--d, 40ms) !important;
+  animation-delay: min(var(--d, 40ms), 200ms) !important;
   height: 3px;
   left: 10px;
   right: 10px;
