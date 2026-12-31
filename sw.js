@@ -1,3 +1,10 @@
+/* 31/12/2026 (a125): trang chủ hiện số chương CŨ cả tuần — số thật đã đối chiếu
+   lưu trong máy (`ssochuz-realcounts`, bản cũ là số trơn không mốc giờ) đè
+   registry mới mãi mãi; phải bấm vào truyện đối chiếu lại mới đúng. Nay lưu
+   {n,t} và chỉ thắng khi đối chiếu muộn hơn mốc lên chương mới nhất; bản trơn
+   cũ hết hạn ngay. Trang chủ cũng tự hỏi lại registry khi quay lại tab/Back
+   (bfcache) thay vì giữ bản cũ trong bộ nhớ. ?v: cz-app 20261230v4->20261231v1 ·
+   cz-home 20261219h1->20261231h1. a124->a125. */
 /* 31/12/2026 (a124): VÁ LỖI SW — chú thích phát hành a123 chứa cụm ký tự
    đóng khối chú thích ngay giữa tên tệp (kiểu “cz-…-đóng”) ⇒ sw.js lỗi cú
    pháp, service worker mới không cài được trên máy người đọc. Cùng đợt
@@ -262,7 +269,7 @@
    ngày); VAN-AN-22-BO.md bị chặn khỏi Pages; t_updated chốt regex mới.
    KHÔNG đổi tệp cz-*, không đổi ?v=, admin.html vẫn ngoài PRECACHE.
    a123→a124. */
-var CZ_SW_VER = '20261231a124';
+var CZ_SW_VER = '20261231a125';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -294,8 +301,8 @@ var PRECACHE = [
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
   '/cz-reader.css?v=20261230t7',
-  '/cz-app.js?v=20261230v4',
-  '/cz-home.js?v=20261219h1',
+  '/cz-app.js?v=20261231v1',
+  '/cz-home.js?v=20261231h1',
   '/cz-sched.js?v=20261206s1',
   '/cz-story.js?v=20261230s2',
   '/cz-people.js?v=20261219crumb',

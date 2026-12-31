@@ -475,7 +475,7 @@
       var updates = follows.map(function (row) {
         var story = known[row.storyId], toc = bySlug[row.storyId] || {};
         var count = Number(toc.chapterCount);
-        if (!Number.isFinite(count) || count < 0) count = CZ.realCount(story.slug);
+        if (!Number.isFinite(count) || count < 0) count = CZ.realCount(story.slug, story);
         if (!Number.isFinite(count) || count < 0) count = story.chapters;
         var unseen = service.newChapters(story.slug, count);
         return { story: story, toc: toc, count: count, unseen: unseen };
@@ -1274,6 +1274,28 @@
     el.hidden = false;
   }
 
+  /* ---- TỰ LÀM MỚI KHI QUAY LẠI TRANG --------------------------------------
+     Trang chủ mở treo cả ngày (PWA trên điện thoại hay để tab mở): registry
+     trong bộ nhớ là bản lúc mở trang. Trước đây quay lại tab / bấm Back
+     (bfcache khôi phục nguyên trạng cũ) chỉ dựng lại hero từ bản cũ ⇒ truyện
+     vừa lên chương ở nơi khác vẫn hiện số cũ tới khi tải lại trang. Nay:
+     lõi dùng chung (cz-app.js) vốn đã tự hỏi lại registry mỗi lần tab hiện
+     lại (refreshNotifications — chuông đầu trang, throttle 60 giây) và phát
+     sự kiện `cz:registry` khi có bản mới; trang chủ nghe sự kiện đó và vẽ
+     lại các khối ăn theo registry — MỘT lượt tải duy nhất cho cả hai, không
+     bắn thêm request nào. Khôi phục từ bfcache (pageshow persisted) thì ở
+     dưới gọi thẳng CZ.refreshNotifications(). */
+  function renderHomeFromReg(reg) {
+    CZ._setLib();
+    renderAnnouncement(reg);
+    mountHero(CZ.slides(reg).slice(0, 8));
+    renderNew(); renderPersonalBlocks(); renderRank(); render();
+    CZ.schedule().then(function (sch) { CZ.renderSched(sch); CZ.refreshScheduleCounts(sch); }).catch(function () { CZ.renderSched(null); });
+  }
+  window.addEventListener('cz:registry', function () {
+    if (CZ._memo.reg) renderHomeFromReg(CZ._memo.reg);
+  });
+
   function boot(reg) {
     try {
       CZ._setLib();
@@ -1308,11 +1330,7 @@
       CZ.onDataChanged(function () {
         try {
           CZ.purgeRegistry().then(function () { return CZ.registry(true); }).then(function (r) {
-            if (!r || !r.reg) return;
-            CZ._setLib();
-            renderAnnouncement(r.reg);
-            renderNew(); renderPersonalBlocks(); renderRank(); render();
-            CZ.schedule().then(function (sch) { CZ.renderSched(sch); CZ.refreshScheduleCounts(sch); }).catch(function () { CZ.renderSched(null); });
+            if (r && r.reg) renderHomeFromReg(r.reg);
           }).catch(function () {});
         } catch (e) {}
       });
@@ -1320,7 +1338,15 @@
   }
   /* quay lại tab (hoặc bấm Back) → dựng lại bàn đọc cho khớp dữ liệu trong máy */
   /* quay lại tab/Back: dựng lại hero để nhãn “Đã lưu” khớp tủ trong máy */
-  window.addEventListener('pageshow', function () { if (CZ._memo.reg) mountHero(CZ.slides().slice(0, 8)); });
+  /* bfcache khôi phục (bấm Back sau khi vào truyện): số chương có thể vừa đổi
+     trong máy (trang truyện đối chiếu) hoặc trên Worker ⇒ dựng lại hero từ
+     dữ liệu hiện có, rồi nhờ lõi hỏi lại registry (khi sự kiện cz:registry
+     về, khối trên tự vẽ lại). pageshow lần đầu không có persisted nên không
+     bắn thêm request nào. */
+  window.addEventListener('pageshow', function (e) {
+    if (CZ._memo.reg) mountHero(CZ.slides().slice(0, 8));
+    if (e && e.persisted && CZ.refreshNotifications) CZ.refreshNotifications(true);
+  });
   skeleton(12);
   CZ.registry().then(function (r) { boot(r.reg); })
     .catch(function (e) { fail('lỗi tải registry', e); });
