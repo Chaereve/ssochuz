@@ -1,0 +1,73 @@
+# Áp 22 văn án đầy đủ lên KV — NÚT BẤM cho chủ trang không dùng terminal.
+#
+# VÌ SAO CẦN: 22 bộ đang bị cắt giữa chừng trong `syn` (và `synFull` bị mất
+# đoạn). Văn án đầy đủ đã khôi phục nằm trong data/patch-syn-fe22-2026-12-31.json.
+# Dán tay qua /admin là 22 lần — workflow này gọi tools/merge_syn_patch.py để
+# vá đúng 2 trường (syn, synFull) của đúng 22 bộ: mọi thứ khác trên KV live
+# (rev 2026-12-30 16:52) giữ nguyên. KHÔNG đụng 5 bộ trống văn án.
+#
+# DÙNG: tab Actions → "Áp văn án 22 bộ lên KV" → Run workflow.
+#   · chế độ "kiem-tra" (mặc định): CHỈ ĐỌC + in diff (trước → sau), không ghi.
+#     Chạy bao nhiêu lần cũng được.
+#   · chế độ "ap-len": đọc live → backup ra file → PUT 1 lần → GET lại verify.
+#     Idempotent: đã khớp patch thì báo "Không có gì để đổi".
+#
+# CẦN 1 SECRET (đặt 1 lần, dùng chung với workflow "Hồi hương sách về KV"):
+#   Settings → Secrets and variables → Actions → New repository secret →
+#   tên WORKER_ADMIN_KEY, giá trị = ADMIN_KEY của Worker (đúng chuỗi dùng để
+#   đăng nhập /admin). Chưa đặt thì workflow dừng sớm và in hướng dẫn.
+#
+# AN TOÀN: không upload artifact, log chỉ in slug + độ dài chuỗi, không in
+# nội dung văn án đầy đủ ra output (bản live backup nằm trong runner, hết run
+# là xoá).
+name: Áp văn án 22 bộ lên KV
+
+on:
+  workflow_dispatch:
+    inputs:
+      che_do:
+        description: 'kiem-tra = chỉ đọc + in diff · ap-len = ghi thật vào KV'
+        required: true
+        default: 'kiem-tra'
+        type: choice
+        options: [kiem-tra, ap-len]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ap-van-an-kv
+  cancel-in-progress: false
+
+jobs:
+  ap-van-an:
+    name: ${{ inputs.che_do == 'ap-len' && 'Ghi 22 văn án lên KV' || 'Kiểm tra (chỉ đọc)' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Kiểm secret WORKER_ADMIN_KEY
+        env:
+          KEY: ${{ secrets.WORKER_ADMIN_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo '::error::Chưa đặt secret WORKER_ADMIN_KEY. Vào Settings → Secrets and variables → Actions → New repository secret, tên WORKER_ADMIN_KEY, giá trị = ADMIN_KEY của Worker (chuỗi đăng nhập /admin). Đặt xong bấm Run workflow lại.'
+            exit 1
+          fi
+          echo 'Secret có mặt — tiếp tục.'
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Luôn chạy dry-run trước: log nào cũng có bảng diff để đối chiếu
+      # (kể cả run chế độ ap-len).
+      - name: Bước 1 — xem diff (chỉ đọc, không ghi)
+        env:
+          ADMIN_KEY: ${{ secrets.WORKER_ADMIN_KEY }}
+        run: python3 tools/merge_syn_patch.py
+
+      - name: Bước 2 — áp lên KV (chỉ chế độ ap-len)
+        if: ${{ inputs.che_do == 'ap-len' }}
+        env:
+          ADMIN_KEY: ${{ secrets.WORKER_ADMIN_KEY }}
+        run: python3 tools/merge_syn_patch.py --apply
+        # Script tự: backup bản live → PUT 1 lần → GET lại verify từng bộ.
+        # Thấy dòng "VERIFY OK: 22 bộ đã khớp patch trên KV live" là xong.
