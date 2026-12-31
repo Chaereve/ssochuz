@@ -122,6 +122,7 @@ const ACTION_OK = [
   ['actions/setup-node', '8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce', 'v7.2.0', 'node24'],
   ['actions/setup-python', '6d4fd22b20465ccc0f7354476588e8df7c9ca0e0', 'v7.1.0', 'node24'],
   ['actions/cache', '55cc8345863c7cc4c66a329aec7e433d2d1c52a9', 'v6.1.0', 'node24'],
+  ['actions/upload-artifact', 'cf430e030ddbb5b0abf93d22962f4752f3646cd9', 'v7.0.2', 'node24'],
 ];
 /* v5.6.0 và các bản setup-python cũ: khai `using: node20` ⇒ cảnh báo deprecated.
    Ghi đích danh để thông điệp đỏ nói được VIỆC CẦN LÀM, không chỉ "sai SHA". */

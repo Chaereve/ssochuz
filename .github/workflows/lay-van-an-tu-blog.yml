@@ -1,0 +1,55 @@
+# Khôi phục văn án ĐẦY ĐỦ từ Blog — NÚT BẤM chỉ đọc, không đụng KV.
+#
+# VÌ SAO: hàng loạt bộ bị cắt văn án khi dựng web (lấy nhầm bản teaser làm
+# "văn án đầy đủ"). Văn án gốc còn nguyên trên chuseoz.blogspot.com. Workflow
+# này chạy tools/lay_van_an_tu_blog.py: tải feed trang tĩnh của blog → trích
+# văn án bằng syn_full_from_page (tools/sync_blogger.py) → ghép 2 chiều
+# (slug URL ↔ slug registry, norm_key tiêu đề ↔ norm_key tiêu đề) → đối chiếu
+# phần đầu với bản cắt trong registry. Bộ nào ghép lệch/xung đột thì BỎ,
+# KHÔNG đưa vào patch.
+#
+# KHÔNG cần secret nào (blog công khai). KHÔNG ghi KV, KHÔNG push gì.
+# Kết quả = artifact (patch JSON + báo cáo). Chỉ sau khi con người duyệt
+# báo cáo mới áp lên KV bằng nút "Áp văn án đầy đủ (blog) lên KV".
+#
+# DÙNG: tab Actions → "Khôi phục văn án từ Blog (chỉ đọc)" → Run workflow.
+name: Khôi phục văn án từ Blog (chỉ đọc)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lay-van-an-tu-blog
+  cancel-in-progress: false
+
+jobs:
+  trich-van-an:
+    name: Tải blog + trích văn án (chỉ đọc)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Trích văn án + đối chiếu 2 bên
+        run: |
+          python3 tools/lay_van_an_tu_blog.py \
+            --out /tmp/patch-van-an-blog.json \
+            --report /tmp/bao-cao-van-an.md
+          cp /tmp/patch-van-an-blog.json "patch-van-an-blog-${{ github.run_id }}.json"
+          cp /tmp/bao-cao-van-an.md "bao-cao-van-an-${{ github.run_id }}.md"
+
+      - name: In báo cáo ra log
+        run: cat "bao-cao-van-an-${{ github.run_id }}.md"
+
+      - name: Upload kết quả (patch + báo cáo)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: van-an-blog-${{ github.run_id }}
+          path: |
+            patch-van-an-blog-${{ github.run_id }}.json
+            bao-cao-van-an-${{ github.run_id }}.md
+          retention-days: 14
+          if-no-files-found: error
