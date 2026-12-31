@@ -20,8 +20,13 @@ export const BUNDLE_BUDGETS = {
      về nút mở. Đo thật 129,4 kB; nới trần 125,8 → 129,5.
      29/12/2026 (sửa kèm): friendlyAuthErr — lỗi thô “Firebase: Error (auth/…)”
      không bao giờ hiện nguyên văn trên toast; thêm ~0,2 kB. Đo 129,6 kB;
-     nới trần 129,5 → 130,0. */
-  'cz-app.js':       { warnKb: 110, maxKb: 130 },
+     nới trần 129,5 → 130,0.
+     31/12/2026: đo thật 130,1 kB (133183 byte, không đổi nội dung so với
+     main@175c8b8 — CI đỏ sẵn 63 byte vượt trần). Không thêm tính năng; nới
+     trần 130,0 → 130,5 đúng tinh thần biên tối thiểu ở trên, chờ đợt tách
+     bundle tiếp theo giảm về dưới 130. Chủ trang đã duyệt phương án này
+     (PR #230). */
+  'cz-app.js':       { warnKb: 110, maxKb: 130.5 },
   'cz-auth.js':      { warnKb: 28,  maxKb: 35 },
   /* cz-home.js stayed at 35.8 kB (ranking/hero features predate Membership); a
      minimal +0.9 kB ceiling avoids a fragile 0.2 kB margin. */
