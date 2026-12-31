@@ -1239,7 +1239,8 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
        · số chương ĐANG HIỆN tăng ⇒ `updated` = HÔM NAY (giờ Việt Nam, UTC+7)
        · sửa chữ chương cũ / lưu nháp / đổi thứ tự ⇒ KHÔNG đụng ngày
        · chỉ tiến, không lùi (ngày tương lai do nhập tay thì giữ nguyên)
-       · cron (chương hẹn giờ tới mốc) và /api/recount cũng ghi ngày          */
+       · cron (chương hẹn giờ tới mốc) cũng ghi ngày; /api/recount là chép sổ
+         (registry lệch) — sửa số chương/nhãn nhưng KHÔNG ghi ngày             */
   {
     /* hôm nay theo giờ Việt Nam — đúng thứ người dùng thấy trên lịch */
     const vnToday = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
@@ -1332,18 +1333,23 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
     regN = (await kv.get('registry', { type: 'json' })).lib[0];
     eq('ngày/ cron: chương hẹn giờ lên sóng → ngày hôm nay', regN.updated, vnToday());
 
-    /* (f) /api/recount: số chương thật TĂNG so với registry → ghi ngày */
+    /* (f) /api/recount: registry LỆCH → sửa số chương/nhãn, KHÔNG đụng ngày
+       (ngày chỉ đến từ chương mới lên sóng thật). Trước đây thấy `real > was`
+       là ghi ngày = hôm nay ⇒ bộ nhảy oan lên đầu “Mới cập nhật” sau mỗi lần
+       chép sổ / khôi phục dữ liệu. */
     await kv.put('book:ngay-cap-nhat', JSON.stringify(mkBook([
       { t: 'Chương 1', html: '<p>một</p>' }, { t: 'Chương 2', html: '<p>hai</p>' },
       { t: 'Chương 3', html: '<p>ba</p>' }, { t: 'Chương 4', html: '<p>bốn</p>' },
     ])));
     const regF = await kv.get('registry', { type: 'json' });
     regF.lib[0].updated = OLD; regF.lib[0].chapters = 2; regF.lib[0].countLabel = '2/4';
-    delete regF.lib[0].pending; delete regF.lib[0].schedNext;
+    delete regF.lib[0].pending; delete regF.lib[0].schedNext; delete regF.lib[0].updatedAt;
     await kv.put('registry', JSON.stringify(regF));
     await call('POST', '/api/recount', { headers: ADMH });
     regN = (await kv.get('registry', { type: 'json' })).lib[0];
-    eq('ngày/ đếm lại số chương (tăng) → ghi ngày hôm nay', regN.updated, vnToday());
+    eq('ngày/ đếm lại số chương (tăng) → KHÔNG đụng ngày cập nhật', regN.updated, OLD);
+    eq('ngày/ đếm lại số chương (tăng) → số chương được sửa đúng', regN.chapters, 4);
+    ck('ngày/ đếm lại số chương KHÔNG bịa updatedAt', !regN.updatedAt, regN.updatedAt);
 
     /* (g) chỉ TIẾN, không lùi: bản ghi có ngày tương lai (nhập tay) thì giữ */
     const FUT = '2099-12-31';

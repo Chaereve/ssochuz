@@ -186,7 +186,10 @@ const text = (doc, sel) => { const e = doc.querySelector(sel); return e ? e.text
     ok(/liveBefore/.test(cms), 'worker: syncCountToRegistry phải nhận số chương TRƯỚC khi lưu để biết “vừa có chương mới”');
     ok(/Date\.now\(\) \+ 7 \* 3600000/.test(real), 'admin-real.js: today() phải theo giờ Việt Nam');
     ok(/Date\.now\(\) \+ 7 \* 3600000/.test(bk), 'src/admin/utils/books.js: today() phải theo giờ Việt Nam');
-    ok(/out\.updated = m\.updated \|\| out\.updated \|\| today\(\)/.test(real),
+    /* source đã đổi (PR #230): bộ MỚI (base rỗng) mới ghi ngày hôm nay — bộ cũ
+       thiếu ngày giữ thiếu để không “bịa vừa cập nhật”; vẫn giữ nguyên ngày cũ
+       cho bộ đã có ngày. */
+    ok(/out\.updated = m\.updated \|\| out\.updated \|\| \(\(base && base\.slug\) \? '' : today\(\)\)/.test(real),
       'admin: sửa mô tả/ảnh bìa KHÔNG được gán lại ngày cập nhật hôm nay');
     out.nguon = { worker: /vnDay/.test(cms), admin: /Date\.now\(\) \+ 7 \* 3600000/.test(real) };
   }

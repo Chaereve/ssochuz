@@ -1390,8 +1390,9 @@
     return live;
   }
   /* vá meta của MỘT bộ trong bản registry sắp ghi: số chương lấy từ bản lưu,
-     nhãn tính lại, và chỉ đặt ngày khi bộ CHƯA có ngày (không đè ngày mới hơn
-     mà Worker vừa ghi). */
+     nhãn tính lại. KHÔNG đặt ngày cập nhật ở đây: sửa bộ (mô tả, bìa, tình
+     trạng…) không phải “chương mới lên sóng” — gán ngày hôm nay cho bộ thiếu
+     ngày là bịa “vừa cập nhật” (Worker ghi ngày đúng lúc chương mới lên sóng). */
   function syncMetaCounts(reg, slug, live) {
     if (!reg || !Array.isArray(reg.lib) || !slug || !(live >= 0)) return false;
     var m = null;
@@ -1404,7 +1405,9 @@
     var planned = plannedRaw.trim() === '—' ? 0 : (parseInt(plannedRaw, 10) || 0);
     var label = live ? (live + '/' + Math.max(planned, live)) : (planned > 0 ? '0/' + planned : '0/—');
     if (String(m.countLabel || '') !== label) { m.countLabel = label; changed = true; }
-    if (!m.updated) { m.updated = today(); changed = true; }
+    /* bộ thiếu ngày giữ nguyên thiếu — web xếp xuống cuối, không lên đầu
+       mục “Mới cập nhật” chỉ vì ai đó vừa sửa metadata. Ngày sẽ được Worker
+       ghi khi chương mới lên sóng (putChapter); sau đó applySyncMeta chép lên. */
     return changed;
   }
 
@@ -1867,8 +1870,10 @@
     /* `updated` = NGÀY CÓ CHƯƠNG MỚI (worker tự ghi khi số chương đọc được
        tăng). Sửa mô tả / ảnh bìa / tình trạng mà gán lại hôm nay là bịa “vừa
        cập nhật”: trang chủ nhảy ngày dù độc giả chẳng có chương nào mới. Chỉ
-       dùng ngày hôm nay cho BỘ MỚI (chưa có ngày). */
-    out.updated = m.updated || out.updated || today();
+       BỘ MỚI (base rỗng) mới ghi ngày hôm nay; bộ cũ thiếu ngày thì để thiếu —
+       web xếp xuống cuối, ngày được Worker ghi khi chương mới lên sóng. */
+    out.updated = m.updated || out.updated || ((base && base.slug) ? '' : today());
+    if (!out.updated) delete out.updated;
     out.thumb = m.thumb === undefined ? (out.thumb || '') : m.thumb;
     out.slide = out.thumb;
     out.synFull = m.synopsis || '';

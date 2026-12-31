@@ -1,3 +1,10 @@
+/* 31/12/2026 (a124): VÁ LỖI SW — chú thích phát hành a123 chứa cụm ký tự
+   đóng khối chú thích ngay giữa tên tệp (kiểu “cz-…-đóng”) ⇒ sw.js lỗi cú
+   pháp, service worker mới không cài được trên máy người đọc. Cùng đợt
+   (PR #230): ngày cập nhật chỉ còn được ghi khi có chương mới lên sóng
+   (recount/heal/“Sửa bộ” không bịa ngày); VAN-AN-22-BO.md bị chặn khỏi
+   Pages bằng luật _redirects; t_updated chốt đúng source mới. KHÔNG đổi
+   tệp cz- nào, không đổi ?v=, admin.html vẫn ngoài PRECACHE. a123→a124. */
 /* 30/12/2026 (đợt 4): cz.css đổi (thêm `body { overflow-x: clip }` — lưới an toàn
    chống thanh cuộn ngang toàn trang; clip không phá sticky); xoay ?v= cz.css +
    cz-reader.css 20261230t6→20261230t7 trên mọi trang; CZ_SW_VER a121→a122. */
@@ -247,14 +254,15 @@
    lớp ghi đè chồng nhau trên .rend/.endline/.endmark/.endsub. Vạch tiến độ đầu
    chương về 0 đúng nghĩa “phần chương đã đọc” (hết hiện 1/N khi chưa cuộn).
    cz-story.js s1→s2, cz.css/cz-reader.css t1→t2. a117→a118. */
-/* 31/12/2026 (a123): phát hành PR #228 — admin “Việc nên xem lại” nhảy thẳng
-   vào Thư viện kèm lọc “thiếu dữ liệu” (handler inline trong admin.html,
-   hash CSP đã xoay theo); vá `syn` của 22 bộ bị cắt giữa chừng trong
-   data/registry.json (backup repo); tools/merge_syn_patch.py cho chủ áp KV
-   live. KHÔNG đổi cz-*/cz.css/admin-real.js (pin giữ nguyên), admin.html
-   không nằm trong PRECACHE — bump này đóng dấu phiên bản phát hành và
-   buộc mọi SW cũ mở kho shell mới. a122→a123. */
-var CZ_SW_VER = '20261231a123';
+/* 31/12/2026 (a124): vá sw.js lỗi cú pháp do chú thích a123 (cụm ký tự
+   đóng khối chú thích nằm ngay giữa một tên tệp) — service worker mới
+   không cài được. Cùng đợt (PR #230): ngày cập nhật chỉ ghi khi có chương
+   mới lên sóng (/api/recount chỉ chép số chương; heal “thieu-ngay” chỉ
+   backfill khi bản lưu đủ cũ; “Sửa bộ” không gán ngày cho bộ cũ thiếu
+   ngày); VAN-AN-22-BO.md bị chặn khỏi Pages; t_updated chốt regex mới.
+   KHÔNG đổi tệp cz-*, không đổi ?v=, admin.html vẫn ngoài PRECACHE.
+   a123→a124. */
+var CZ_SW_VER = '20261231a124';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
