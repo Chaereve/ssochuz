@@ -45,7 +45,7 @@ jobs:
         run: cat "bao-cao-van-an-${{ github.run_id }}.md"
 
       - name: Upload kết quả (patch + báo cáo)
-        uses: actions/upload-artifact@ea165f8d65b6e75b449e3d53c2e7f4eb8cc9798a # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: van-an-blog-${{ github.run_id }}
           path: |
