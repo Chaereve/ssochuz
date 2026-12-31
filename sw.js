@@ -247,7 +247,14 @@
    lớp ghi đè chồng nhau trên .rend/.endline/.endmark/.endsub. Vạch tiến độ đầu
    chương về 0 đúng nghĩa “phần chương đã đọc” (hết hiện 1/N khi chưa cuộn).
    cz-story.js s1→s2, cz.css/cz-reader.css t1→t2. a117→a118. */
-var CZ_SW_VER = '20261230a122';
+/* 31/12/2026 (a123): phát hành PR #228 — admin “Việc nên xem lại” nhảy thẳng
+   vào Thư viện kèm lọc “thiếu dữ liệu” (handler inline trong admin.html,
+   hash CSP đã xoay theo); vá `syn` của 22 bộ bị cắt giữa chừng trong
+   data/registry.json (backup repo); tools/merge_syn_patch.py cho chủ áp KV
+   live. KHÔNG đổi cz-*/cz.css/admin-real.js (pin giữ nguyên), admin.html
+   không nằm trong PRECACHE — bump này đóng dấu phiên bản phát hành và
+   buộc mọi SW cũ mở kho shell mới. a122→a123. */
+var CZ_SW_VER = '20261231a123';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
