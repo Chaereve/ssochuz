@@ -312,6 +312,7 @@ export class PollHub {
     }
     /* Chặn spam theo voter + IP đã nằm ở Worker; ở đây là hàng rào cuối:
        một người một phiếu/đợt, kiểm và ghi trong cùng một nhịp nguyên tử. */
+    /** @type {{ dup?: any, mine?: any } | null} */
     let outcome = null;
     this.transact(() => {
       const mine = this.myBallotOf(c.id, voter);
@@ -323,7 +324,7 @@ export class PollHub {
       }
       this.sql.exec(
         `INSERT INTO ballot (id, campaign_id, voter, allocations, total, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        'bal-' + (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()),
+        'bal-' + ((typeof crypto.randomUUID === 'function') ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)),
         c.id, voter, JSON.stringify(allocObj), total, note, this.nowIso());
       outcome = { mine: { allocations: allocObj, total, note, createdAt: this.nowIso() } };
     });
