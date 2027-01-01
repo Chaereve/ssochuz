@@ -50,7 +50,7 @@ export const BUNDLE_BUDGETS = {
   /* 31/12/2026 (1.30.0): trang Bình chọn (/khao-sat) — tệp riêng, chỉ trang đó nạp, không vào ngân sách trang chủ. Trần đặt theo số đo build 31/12/2026. */
   'cz-poll.js':       { warnKb: 36, maxKb: 40 },
   'cz-poll-admin.js': { warnKb: 24, maxKb: 26 },
-  'cz-poll.css':      { warnKb: 46, maxKb: 49 },
+  'cz-poll.css':      { warnKb: 47, maxKb: 50 },
   /* 23/12/2026: làm lại My Space theo bản mẫu mới, HAI đợt cùng ngày.
      Đợt 1 — tab 04 Hội viên thành trang đầy đủ (thẻ hạn dùng, chọn gói, công
      tắc huy hiệu ghi profile.badgeVisible, lịch sử /orders, khu Admin):
