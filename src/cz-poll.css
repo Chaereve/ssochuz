@@ -595,63 +595,27 @@ a.link-blush { text-decoration: none; }
 .chot-read { font-size: 12px; font-weight: 600; color: var(--poll-blush); text-decoration: none; }
 .chot-read:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-/* công bố kết quả khi đợt kết thúc */
-#announceWrap { margin-top: 10px; }
-.announce-card {
-  position: relative; overflow: hidden; margin-bottom: 22px;
-  border-radius: 20px; padding: 34px 28px;
-  border: 1px solid rgba(242, 168, 189, 0.35);
-  background:
-    radial-gradient(ellipse 55% 80% at 88% 0%, rgba(242, 168, 189, 0.13) 0%, transparent 60%),
-    #171315;
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
-  animation: fadeSlideIn 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+/* đầu mục công bố + thẻ quán quân Top 5 */
+.results-eyebrow {
+  margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.22em;
+  text-transform: uppercase; color: var(--poll-blush);
 }
-.announce-eyebrow {
-  display: flex; align-items: center; justify-content: center; gap: 14px;
-  margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase; color: var(--poll-blush);
-}
-.announce-eyebrow::before, .announce-eyebrow::after { content: ''; height: 1px; width: min(90px, 18%); }
-.announce-eyebrow::before { background: linear-gradient(90deg, transparent, rgba(242, 168, 189, 0.55)); }
-.announce-eyebrow::after { background: linear-gradient(90deg, rgba(242, 168, 189, 0.55), transparent); }
-.announce-main { display: flex; flex-direction: column; align-items: center; gap: 22px; margin-top: 26px; text-align: center; }
-@media (min-width: 700px) { .announce-main { flex-direction: row; align-items: center; text-align: left; gap: 30px; } }
-.announce-coverwrap { position: relative; flex-shrink: 0; }
-.announce-cover {
-  position: relative; width: 168px; aspect-ratio: 2 / 3; overflow: hidden;
-  border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.12);
-  background: var(--poll-bg); cursor: pointer;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease;
-}
-.announce-cover:hover { transform: translateY(-4px); box-shadow: 0 26px 48px rgba(0, 0, 0, 0.6); }
-@media (min-width: 700px) { .announce-cover { width: 196px; } }
-.announce-medal {
-  position: absolute; top: -14px; right: -14px; z-index: 12;
+.leader-card.top1 .leader-cover { width: 92px; }
+@media (min-width: 640px) { .leader-card.top1 .leader-cover { width: 112px; } }
+.top1-medal {
+  position: absolute; top: 6px; left: 6px; z-index: 12;
   display: flex; align-items: center; justify-content: center;
-  width: 44px; height: 44px; border-radius: 50%;
-  font: 700 17px/1 'Literata', serif; color: #141012;
+  width: 30px; height: 30px; border-radius: 50%;
+  font: 700 14px/1 'Literata', serif; color: #141012;
   background: linear-gradient(135deg, #F8C1D1 0%, #E48CA7 100%);
-  border: 2px solid #171315;
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.5);
+  border: 2px solid rgba(20, 16, 18, 0.85);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
 }
-.announce-info { min-width: 0; }
-.announce-kicker { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--poll-ink-3); }
-.announce-title { margin: 8px 0 0; font-size: clamp(28px, 4.6vw, 40px); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
-.announce-title em { color: var(--poll-blush); }
-.announce-card.is-compact { text-align: center; padding: 32px 24px; }
-.announce-card.is-compact .announce-title { margin-top: 12px; font-size: clamp(24px, 4.5vw, 34px); }
-.announce-sub { margin: 10px 0 0; font-size: 13.5px; line-height: 1.65; color: var(--poll-ink-2); }
-.announce-meta { margin: 14px 0 0; font-size: 13px; color: var(--poll-ink-2); font-variant-numeric: tabular-nums; }
-.announce-meta b { color: var(--poll-ink); }
-.announce-runners { margin: 8px 0 0; font-size: 12.5px; color: var(--poll-ink-3); }
-.announce-runners b { color: var(--poll-ink-2); font-weight: 600; }
-.announce-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-@media (max-width: 699px) {
-  .announce-actions { justify-content: center; }
-  .announce-sub { margin-left: auto; margin-right: auto; max-width: 46ch; }
-}
-.announce-actions .btn-p { height: 42px; padding: 0 22px; font-size: 12.5px; }
+.top1-title { font-size: 21px; }
+@media (min-width: 640px) { .top1-title { font-size: 26px; } }
+.top1-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.top1-actions .btn-p { height: 34px; padding: 0 16px; }
+
 .rank-empty {
   margin-top: 16px; padding: 22px 18px; text-align: center;
   font-size: 13px; color: var(--poll-ink-2);

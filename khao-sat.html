@@ -10,7 +10,7 @@
 <title>Bình chọn truyện lên kệ · ssochuz library</title>
 <link rel="icon" href="/ssochuz.png">
 <link rel="stylesheet" href="/admin-fonts.css">
-<link rel="stylesheet" href="/cz-poll.css?v=20261231p12">
+<link rel="stylesheet" href="/cz-poll.css?v=20261231p13">
 </head>
 <body class="poll-page">
 
@@ -57,8 +57,6 @@
     <p style="margin-top:18px"><a class="btn-p btn-primary" href="/">Về thư viện</a></p>
   </div>
 
-  <section id="announceWrap" hidden aria-live="polite"></section>
-
   <section id="danh-sach" hidden>
     <div class="poll-toolbar">
       <div id="filterBar" class="poll-filterbar no-scrollbar" role="tablist" aria-label="Lọc danh sách đề cử"></div>
@@ -101,7 +99,8 @@
   <section id="ket-qua" hidden>
     <div class="results-head">
       <div>
-        <h2 class="results-title poll-serif">Kết quả bình chọn</h2>
+        <p id="resultsEyebrow" class="results-eyebrow" hidden>★ Công bố kết quả</p>
+        <h2 id="resultsTitleText" class="results-title poll-serif">Kết quả bình chọn</h2>
         <p id="resultsMetaText" class="results-meta"></p>
       </div>
       <button id="sharePollBtn" type="button" class="btn-p">Chia sẻ đợt này</button>
@@ -210,6 +209,6 @@
 <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
 <script src="/cz-config.js?v=20261228self1"></script>
-<script src="/cz-poll.js?v=20261231p11"></script>
+<script src="/cz-poll.js?v=20261231p12"></script>
 </body>
 </html>

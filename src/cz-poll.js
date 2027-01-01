@@ -424,59 +424,6 @@
     if (isHttpUrl(item.referenceUrl)) return { href: item.referenceUrl, external: true };
     return null;
   }
-  function renderAnnounce() {
-    var wrap = $('announceWrap');
-    if (!wrap) return;
-    if (!state.campaign || !state.ended) { wrap.hidden = true; wrap.innerHTML = ''; return; }
-    var sorted = state.nominees.slice().sort(function (a, b) { return (b.votes || 0) - (a.votes || 0); });
-    var total = sorted.reduce(function (s, n) { return s + (n.votes || 0); }, 0);
-    var winner = sorted[0] && (sorted[0].votes || 0) > 0 ? sorted[0] : null;
-    var dateStr = '';
-    if (state.campaign.endsAt && Number.isFinite(Date.parse(state.campaign.endsAt))) {
-      dateStr = ' · ' + new Date(state.campaign.endsAt).toLocaleDateString('vi-VN');
-    }
-    if (!state.showResults || !winner) {
-      wrap.innerHTML = '<div class="announce-card is-compact">' +
-        '<p class="announce-eyebrow">★ ' + (state.showResults ? 'Công bố kết quả' : 'Thông báo') + dateStr + '</p>' +
-        '<h2 class="announce-title poll-serif">' + (state.showResults ? 'Đợt bình chọn đã khép lại' : 'Đợt bình chọn đã kết thúc') + '</h2>' +
-        '<p class="announce-sub">' + (state.showResults
-          ? 'Cảm ơn bạn đã ghé qua — đợt bình chọn kết thúc mà chưa có phiếu hợp lệ nào. Hẹn gặp lại ở đợt bình chọn tiếp theo!'
-          : 'Cảm ơn bạn đã tham gia! Kết quả đợt bình chọn sẽ sớm được công bố trên thư viện.') + '</p></div>';
-      wrap.hidden = false;
-      return;
-    }
-    var pct = total > 0 ? Math.round((winner.votes / total) * 100) : 0;
-    var runners = sorted.slice(1, 3).filter(function (n) { return (n.votes || 0) > 0; }).map(function (n, i) {
-      return 'Hạng ' + (i + 2) + ': <b>' + esc(n.title) + '</b> (' + n.votes + ' phiếu)';
-    }).join(' · ');
-    var rl = readLinkFor(winner);
-    var readBtn = rl ? '<a class="btn-p btn-primary" href="' + esc(rl.href) + '"' + (rl.external ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + (rl.external ? 'Xem trang truyện ›' : 'Đọc ngay trên thư viện ›') + '</a>' : '';
-    wrap.innerHTML =
-      '<div class="announce-card">' +
-      '<p class="announce-eyebrow">★ Công bố kết quả' + dateStr + '</p>' +
-      '<div class="announce-main">' +
-      '<div class="announce-coverwrap">' +
-      '<div class="announce-cover" data-open-detail="' + esc(winner.id) + '" role="button" tabindex="0" aria-label="Xem văn án: ' + esc(winner.title) + '">' +
-      renderCover(winner, 'grid') + (winner.isAdult ? '<span class="badge-18">18+</span>' : '') + '</div>' +
-      '<span class="announce-medal" aria-hidden="true">1</span>' +
-      '</div>' +
-      '<div class="announce-info">' +
-      '<p class="announce-kicker">Chúc mừng · Lên kệ đợt này</p>' +
-      '<h2 class="announce-title poll-serif"><em>' + esc(winner.title) + '</em></h2>' +
-      '<p class="announce-sub">Bộ truyện được bạn đọc bình chọn nhiều nhất đợt “' + esc(state.campaign.label || 'bình chọn') + '” — chính thức gia nhập thư viện.</p>' +
-      '<p class="announce-meta"><b>' + winner.votes + ' phiếu</b> · ' + pct + '% tổng số phiếu · ' + state.voterCount + ' bạn đọc tham gia</p>' +
-      (runners ? '<p class="announce-runners">' + runners + '</p>' : '') +
-      '<div class="announce-actions">' + readBtn +
-      '<button type="button" id="shareResultBtn" class="btn-sheen btn-p btn-ghost-blush">Copy công bố</button>' +
-      '<a class="btn-p" href="#ket-qua">Bảng xếp hạng ↓</a>' +
-      '</div></div></div></div>';
-    wrap.hidden = false;
-    var shareBtn = $('shareResultBtn');
-    if (shareBtn) shareBtn.addEventListener('click', function () {
-      var link = rl ? (rl.external ? rl.href : location.origin + rl.href) : location.href.split('#')[0];
-      copyText('🏆 Đợt bình chọn truyện lên kệ đã kết thúc! “' + winner.title + '” chính thức lên kệ với ' + winner.votes + ' phiếu trên ssochuz library: ' + link, 'Đã copy lời công bố!');
-    });
-  }
   function animateRankBars(card) {
     requestAnimationFrame(function () {
       card.querySelectorAll('.rank-bar').forEach(function (bar) {
@@ -501,17 +448,21 @@
     var myOf = function (n) { return state.votedMap[n.id] || 0; };
     var w = top[0];
     var rl = readLinkFor(w);
-    var html = '<div data-open-detail="' + esc(w.id) + '" role="button" tabindex="0" style="--i:0" class="leader-card rank-row-in" aria-label="Hạng 1: ' + esc(w.title) + '">' +
+    var html = '<div data-open-detail="' + esc(w.id) + '" role="button" tabindex="0" style="--i:0" class="leader-card top1 rank-row-in" aria-label="Hạng 1: ' + esc(w.title) + '">' +
       '<div class="leader-in">' +
       '<span class="' + getRankClass(1) + '" aria-label="Hạng 1">1</span>' +
-      '<div class="leader-cover">' + renderCover(w, 'list') + '</div>' +
+      '<div class="leader-cover">' + renderCover(w, 'list') + '<span class="top1-medal" aria-hidden="true">1</span></div>' +
       '<div class="leader-meta">' +
       '<div class="leader-badges"><span class="chot-badge">Lên kệ đầu tiên</span>' +
+      (w.isAdult ? '<span class="mini-badge">18+</span>' : '') +
       (myOf(w) > 0 ? '<span class="you-badge">Bạn chọn' + (myOf(w) > 1 ? ' · ' + myOf(w) + ' phiếu' : '') + '</span>' : '') +
-      (rl ? '<a class="chot-read" href="' + esc(rl.href) + '"' + (rl.external ? ' target="_blank" rel="noopener noreferrer"' : '') + '>Đọc ngay ›</a>' : '') +
       '</div>' +
-      '<h3 class="leader-title">' + esc(w.title) + '</h3>' +
+      '<h3 class="leader-title top1-title poll-serif">' + esc(w.title) + '</h3>' +
       '<p class="leader-author">' + esc(w.needsEnrich ? 'Độc giả đề cử' : (w.author || '')) + (w.year ? ' · ' + esc(w.year) : '') + '</p>' +
+      '<div class="top1-actions">' +
+      (rl ? '<a class="btn-p btn-primary" href="' + esc(rl.href) + '"' + (rl.external ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + (rl.external ? 'Xem trang truyện ›' : 'Đọc ngay trên thư viện ›') + '</a>' : '') +
+      '<button type="button" id="shareResultBtn" class="btn-sheen btn-p btn-ghost-blush">Copy công bố</button>' +
+      '</div>' +
       '<div class="rank-track leader"><div data-scale="1" style="--i:0;transform:scaleX(0)" class="rank-bar hot"></div></div>' +
       '</div>' +
       '<div class="rank-side">' +
@@ -653,6 +604,14 @@
     if (state.ended) {
       card.innerHTML = endedTop5Html(sorted, safeTotal, maxVotes);
       animateRankBars(card);
+      var srb = $('shareResultBtn');
+      if (srb) srb.addEventListener('click', function () {
+        var tw = sorted.filter(function (n) { return (n.votes || 0) > 0; })[0];
+        if (!tw) return;
+        var trl = readLinkFor(tw);
+        var link = trl ? (trl.external ? trl.href : location.origin + trl.href) : location.href.split('#')[0];
+        copyText('🏆 Đợt bình chọn truyện lên kệ đã kết thúc! “' + tw.title + '” chính thức lên kệ với ' + tw.votes + ' phiếu trên ssochuz library: ' + link, 'Đã copy lời công bố!');
+      });
       return;
     }
     var leaderHtml = leader ?
@@ -1132,12 +1091,22 @@
     if (state.ended) {
       var ht = $('heroTitleText');
       if (ht) ht.textContent = 'Kết quả đợt bình chọn';
+      var eb = $('resultsEyebrow');
+      if (eb) {
+        var ds = '';
+        if (state.campaign.endsAt && Number.isFinite(Date.parse(state.campaign.endsAt))) {
+          ds = ' · ' + new Date(state.campaign.endsAt).toLocaleDateString('vi-VN');
+        }
+        eb.textContent = '★ Công bố kết quả' + ds;
+        eb.hidden = false;
+        var rt = $('resultsTitleText');
+        if (rt) rt.textContent = 'Top 5 của đợt';
+      }
       var heroSub = $('heroSubText');
       if (heroSub) {
-        var top = null;
-        state.nominees.forEach(function (n) { if (!top || (n.votes || 0) > (top.votes || 0)) top = n; });
-        heroSub.textContent = top && (top.votes || 0) > 0
-          ? 'Đợt bình chọn đã kết thúc — “' + top.title + '” chính thức lên kệ. Cảm ơn ' + state.voterCount + ' bạn đọc đã tham gia!'
+        var tot = state.nominees.reduce(function (s, n) { return s + (n.votes || 0); }, 0);
+        heroSub.textContent = tot > 0
+          ? tot + ' phiếu từ ' + state.voterCount + ' bạn đọc — Top 3 nhiều phiếu nhất sẽ lên kệ theo thứ tự phiếu bầu.'
           : 'Đợt bình chọn đã kết thúc. Cảm ơn bạn đã đồng hành cùng đợt bình chọn này!';
       }
       ['openNominateBtn', 'bottomNominateLink', 'emptyNominateBtn'].forEach(function (id) { var b = $(id); if (b) b.hidden = true; });
@@ -1159,8 +1128,6 @@
       if (resultsSection) resultsSection.hidden = true;
       renderTray();
       startCountdown();
-      var aw = $('announceWrap');
-      if (aw) { aw.hidden = true; aw.innerHTML = ''; }
       return;
     }
     if (noCampaign) noCampaign.hidden = true;
@@ -1171,7 +1138,6 @@
     renderGrid(false);
     renderResults();
     renderTray();
-    renderAnnounce();
   }
   function showLoadError() {
     var loadingEl = $('pollLoading');
@@ -1294,6 +1260,16 @@
     var shareBtn = $('sharePollBtn');
     if (shareBtn) shareBtn.addEventListener('click', function () {
       var label = state.campaign ? (state.campaign.label || 'đợt bình chọn') : 'đợt bình chọn';
+      if (state.ended) {
+        var tw2 = null;
+        state.nominees.forEach(function (n) { if (!tw2 || (n.votes || 0) > (tw2.votes || 0)) tw2 = n; });
+        if (tw2 && (tw2.votes || 0) > 0) {
+          var trl2 = readLinkFor(tw2);
+          var lk = trl2 ? (trl2.external ? trl2.href : location.origin + trl2.href) : location.href.split('#')[0];
+          copyText('🏆 Đợt bình chọn truyện lên kệ đã kết thúc! “' + tw2.title + '” chính thức lên kệ với ' + tw2.votes + ' phiếu trên ssochuz library: ' + lk, 'Đã copy lời công bố!');
+          return;
+        }
+      }
       copyText('Đợt bình chọn truyện lên kệ “' + label + '” đang mở trên ssochuz library — chọn ngay nhé: ' + location.href.split('#')[0], 'Đã copy link chia sẻ!');
     });
     var noteInput = $('trayNoteInput');

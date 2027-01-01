@@ -100,7 +100,7 @@ function loadPage(withCampaign, ended) {
   const counts = [...doc.querySelectorAll('[data-filter-count]')].map((e) => e.textContent);
   check('1. đếm tab 3/1 (' + counts.join('/') + ')', counts[0] === '3' && counts[1] === '1');
   check('1. đồng hồ đếm ngược chạy', /Còn \d+ ngày/.test(doc.getElementById('countdownText').textContent));
-  check('1. khối công bố ẩn khi đợt chưa kết thúc', doc.getElementById('announceWrap').hidden === true);
+  check('1. nhãn công bố ẩn khi đợt chưa kết thúc', doc.getElementById('resultsEyebrow').hidden === true);
   /* 31/12/2026: logo + footer CHUẨN SITE (ảnh khoá chữ assets/brand + chân trang
      .ftr của mountFooter) — khoá lại để không trượt về wordmark chữ tự chế. */
   const topLogo = doc.querySelector('.poll-topbar .logo .mark');
@@ -204,12 +204,12 @@ function loadPage(withCampaign, ended) {
   check('8. danh sách bình chọn bị ẩn khi đợt kết thúc', doc.getElementById('danh-sach').hidden === true);
   check('8. đồng hồ báo đã kết thúc', doc.getElementById('countdownText').textContent === 'Đã kết thúc');
   check('8. hero đổi thành Kết quả đợt bình chọn', /Kết quả đợt bình chọn/.test(doc.getElementById('heroTitleText')?.textContent || ''));
-  check('8. khối công bố hiện khi kết thúc + đúng hạng 1', doc.getElementById('announceWrap').hidden === false
-    && /Công bố kết quả/.test(doc.getElementById('announceWrap').textContent)
-    && (doc.querySelector('#announceWrap .announce-title')?.textContent || '').includes('Whale Store xoxo')
-    && !!doc.querySelector('#announceWrap .announce-medal'));
+  check('8. nhãn công bố hiện + thẻ quán quân đúng truyện', doc.getElementById('resultsEyebrow').hidden === false
+    && /Công bố kết quả/.test(doc.getElementById('resultsEyebrow').textContent)
+    && !!doc.querySelector('#rankingCard .top1-medal')
+    && !!doc.querySelector('#rankingCard #shareResultBtn'));
   check('8. nút đề xuất bị ẩn khi đợt kết thúc', doc.getElementById('openNominateBtn').hidden === true);
-  check('8. hero phụ đổi sang lời công bố', /chính thức lên kệ/.test(doc.getElementById('heroSubText')?.textContent || ''));
+  check('8. hero phụ hiện thống kê chốt đợt', /phiếu từ/.test(doc.getElementById('heroSubText')?.textContent || ''));
   check('8. không lỗi JS ở ca chốt', errors.length === 0);
   doc.defaultView.close();
 }
