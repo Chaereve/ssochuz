@@ -10,7 +10,7 @@
 <title>Bình chọn truyện lên kệ · ssochuz library</title>
 <link rel="icon" href="/ssochuz.png">
 <link rel="stylesheet" href="/admin-fonts.css">
-<link rel="stylesheet" href="/cz-poll.css?v=20261231p9">
+<link rel="stylesheet" href="/cz-poll.css?v=20261231p10">
 </head>
 <body class="poll-page">
 
@@ -34,7 +34,7 @@
       <span><strong id="voterCountText" class="tabular">0</strong> người đã chọn</span>
     </p>
     <h1 class="poll-h1 poll-serif hero-anim hero-delay-1">Truyện nào lên kệ <em>tiếp theo?</em></h1>
-    <p class="hero-sub hero-anim hero-delay-2">Bạn có <strong id="heroMaxVotes">3 phiếu</strong> — chia đều hoặc dồn nhiều phiếu cho bộ bạn mong chờ nhất.</p>
+    <p id="heroSubText" class="hero-sub hero-anim hero-delay-2">Bạn có <strong id="heroMaxVotes">3 phiếu</strong> — chia đều hoặc dồn nhiều phiếu cho bộ bạn mong chờ nhất.</p>
   </div>
 </section>
 
@@ -56,6 +56,8 @@
     <p id="noCampaignDesc">Trang sẽ hiện danh sách truyện ứng viên ngay khi đợt bình chọn mới bắt đầu. Quay lại thư viện để đọc truyện trong lúc chờ nhé.</p>
     <p style="margin-top:18px"><a class="btn-p btn-primary" href="/">Về thư viện</a></p>
   </div>
+
+  <section id="announceWrap" hidden aria-live="polite"></section>
 
   <section id="danh-sach" hidden>
     <div class="poll-toolbar">
@@ -208,6 +210,6 @@
 <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
 <script src="/cz-config.js?v=20261228self1"></script>
-<script src="/cz-poll.js?v=20261231p8"></script>
+<script src="/cz-poll.js?v=20261231p9"></script>
 </body>
 </html>

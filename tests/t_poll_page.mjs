@@ -100,6 +100,7 @@ function loadPage(withCampaign, ended) {
   const counts = [...doc.querySelectorAll('[data-filter-count]')].map((e) => e.textContent);
   check('1. đếm tab 3/1 (' + counts.join('/') + ')', counts[0] === '3' && counts[1] === '1');
   check('1. đồng hồ đếm ngược chạy', /Còn \d+ ngày/.test(doc.getElementById('countdownText').textContent));
+  check('1. khối công bố ẩn khi đợt chưa kết thúc', doc.getElementById('announceWrap').hidden === true);
   /* 31/12/2026: logo + footer CHUẨN SITE (ảnh khoá chữ assets/brand + chân trang
      .ftr của mountFooter) — khoá lại để không trượt về wordmark chữ tự chế. */
   const topLogo = doc.querySelector('.poll-topbar .logo .mark');
@@ -200,6 +201,11 @@ function loadPage(withCampaign, ended) {
   check('8. chốt hạng 1 là bộ nhiều phiếu nhất (Whale 9 phiếu)',
     (doc.querySelector('#rankingCard .chot-card:first-child .chot-name')?.textContent || '').includes('Whale Store xoxo'));
   check('8. đồng hồ báo đã hết thời gian', doc.getElementById('countdownText').textContent === 'Đã hết thời gian');
+  check('8. khối công bố hiện khi kết thúc + đúng hạng 1', doc.getElementById('announceWrap').hidden === false
+    && /Công bố kết quả/.test(doc.getElementById('announceWrap').textContent)
+    && (doc.querySelector('#announceWrap .announce-title')?.textContent || '').includes('Whale Store xoxo'));
+  check('8. nút đề xuất bị ẩn khi đợt kết thúc', doc.getElementById('openNominateBtn').hidden === true);
+  check('8. hero phụ đổi sang lời công bố', /chính thức lên kệ/.test(doc.getElementById('heroSubText')?.textContent || ''));
   check('8. không lỗi JS ở ca chốt', errors.length === 0);
   doc.defaultView.close();
 }
