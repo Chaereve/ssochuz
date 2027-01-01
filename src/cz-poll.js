@@ -1,16 +1,6 @@
-/* ============================================================================
-   cz-poll.js · trang Bình chọn truyện lên kệ (/khao-sat)
-   ----------------------------------------------------------------------------
-   Port từ mockup `binh-chon-truyen-len-ke-ssochuz-library.html` (31/12/2026),
-   nối API thật của Worker (worker/poll-hub.js):
-     GET  /api/poll/current?token=…   đợt hiện tại + ứng viên + myBallot
-     POST /api/poll/vote              { campaignId, allocations, note, voterToken }
-     POST /api/poll/nominate          { campaignId, title, authorOrLink, voterToken }
-   Khác bản mẫu: không còn dữ liệu giả/nút demo; phiếu của máy này do server
-   nhớ qua voterToken (localStorage `ssochuz-poll-token`) cộng IP/User-Agent
-   phía Worker. Chưa có đợt ⇒ trang hiện trạng thái "chưa mở đợt" gọn gàng.
-   Sửa ở src/ rồi chạy `npm run build` — tệp ở gốc là bản rút gọn.
-   ========================================================================== */
+/* cz-poll.js · trang Bình chọn truyện lên kệ (/khao-sat) — API: worker/poll-hub.js
+   (GET /api/poll/current · POST /api/poll/vote · POST /api/poll/nominate).
+   Sửa ở src/ rồi `npm run build`. */
 (function () {
   'use strict';
 
@@ -76,8 +66,7 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
-  /* Chuẩn hoá KHỚP THUẬT TOÁN phía server (worker/poll-hub.js pollNormTitle)
-     để báo trùng theo thời gian thực — nhưng đây không phải hàng rào. */
+  /* Khớp thuật toán pollNormTitle phía server — báo trùng tức thì, không phải hàng rào. */
   function norm(s) {
     return String(s || '')
       .replace(/đ/g, 'd').replace(/Đ/g, 'D')
@@ -409,7 +398,6 @@
         : 'Tạm ẩn tỷ lệ · ' + voters + ' người đã tham gia';
     }
 
-    /* thẻ xác nhận sau khi gửi phiếu */
     var receipt = $('voteReceipt');
     var votedEntries = Object.entries(state.votedMap).filter(function (pair) { return pair[1] > 0; });
     if (receipt && state.hasVoted && votedEntries.length > 0) {
@@ -541,10 +529,7 @@
       }).join('') + '</div>'
       : '';
 
-    /* CHỐT TOP 3 (chủ trang chốt 01/01/2027): đợt đã kết thúc ⇒ 3 bộ nhiều phiếu
-       nhất được chốt lên kệ. Tính từ votes tại thời điểm kết thúc (server đã
-       đóng bầu), hoà phiếu thì giữ thứ tự trong đợt. Chỉ hiện khi đã chốt —
-       lúc đang mở top 3 có thể đổi, hiện bảng hạng thường là đủ. */
+    /* Đợt đã kết thúc ⇒ chốt top 3 nhiều phiếu nhất lên kệ (hoà phiếu giữ thứ tự trong đợt). */
     var chotHtml = '';
     if (state.ended && sorted.length) {
       var top3 = sorted.slice(0, Math.min(3, sorted.length));
@@ -721,7 +706,6 @@
     var nextTotal = getTotalPicked();
     var crossedLimit = (prevTotal >= MAX_VOTES) !== (nextTotal >= MAX_VOTES);
     syncVoteUI(id, crossedLimit, delta > 0);
-    /* stepper trong modal văn án (nếu đang mở đúng bộ này) */
     var modalVote = document.querySelector('#synopsisModal [data-vote-wrap]');
     if (state.activeModalId === id && modalVote) {
       var item = state.nominees.find(function (n) { return n.id === id; });
@@ -1087,8 +1071,7 @@
     var nomForm = $('nominateForm');
     if (nomForm) nomForm.addEventListener('submit', submitNominate);
 
-    /* Ảnh bìa lỗi (host ngoài chết) ⇒ ẩn ảnh, bảng màu fallback hiện lên sau.
-       Bắt ở capture vì 'error' không nổi bọt từ <img>. */
+    /* Ảnh bìa lỗi tải ⇒ ẩn <img> (nghe ở capture vì 'error' không nổi bọt), nền fallback hiện lên. */
     document.addEventListener('error', function (e) {
       var t = e.target;
       if (t && t.tagName === 'IMG' && t.hasAttribute('data-cover-img')) {

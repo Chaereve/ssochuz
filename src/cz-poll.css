@@ -1,21 +1,7 @@
-/* ============================================================================
-   cz-poll.css · trang Bình chọn truyện lên kệ (/khao-sat) + bàn quản trị đợt
-   bình chọn (/khao-sat-admin)
-   ----------------------------------------------------------------------------
-   Nguồn mẫu: mockup `binh-chon-truyen-len-ke-ssochuz-library.html` (31/12/2026)
-   + tài liệu triển khai kèm theo. Hai điểm khác bản mẫu vì ràng buộc của site:
-     · KHÔNG dùng Tailwind CDN (CSP `script-src 'self'` chặn mọi CDN) — toàn bộ
-       utility được dịch sang CSS thường trong tệp này.
-     · Chữ serif dùng Literata (font sẵn của site, có @font-face tại
-       /admin-fonts.css) thay Playfair Display (Google Fonts cũng bị CSP
-       `font-src 'self'` chặn) — đúng vai trò "chữ tiêu đề trang" trong hệ
-       thống chữ chung.
-   Ngân sách hiệu năng (khoá ở tests/t_poll.js): không blur/backdrop-filter,
-   không animate box-shadow, không will-change trên thẻ lặp, không listener
-   scroll, mọi chuyển động nằm dưới prefers-reduced-motion.
-
-   Sửa ở src/ rồi chạy `npm run build` — tệp ở gốc là bản rút gọn.
-   ========================================================================== */
+/* cz-poll.css · /khao-sat + /khao-sat-admin. Không Tailwind/Google Fonts (CSP
+   chặn CDN) — serif dùng Literata tự host thay Playfair. Không blur/backdrop-
+   filter/animate shadow/lắng nghe scroll; tôn trọng prefers-reduced-motion.
+   Sửa ở src/ rồi `npm run build`. */
 
 :root {
   --poll-bg: #0E0D0E;
@@ -123,7 +109,7 @@ body.poll-page :focus-visible {
 .poll-input.input-lg { height: 40px; padding: 0 14px; font-size: 13px; }
 textarea.poll-input { height: auto; padding: 10px 12px; resize: vertical; line-height: 1.55; }
 
-/* ---------- topbar 56px (không thanh tiến trình cuộn, không backdrop-blur) ---------- */
+/* topbar */
 .poll-topbar {
   position: sticky; top: 0; z-index: 40; height: 56px; width: 100%;
   background: rgba(14, 13, 14, 0.94);
@@ -135,10 +121,7 @@ textarea.poll-input { height: auto; padding: 10px 12px; resize: vertical; line-h
   padding: 0 16px;
 }
 @media (min-width: 640px) { .poll-topbar-in { padding: 0 24px; } }
-/* Logo CHUẨN SITE (31/12/2026): khoá chữ ảnh ssochuz-logo.png 699×98 — port từ
-   .logo/.mark trong cz.css (header trang chủ qua mountHeader trong cz-app.js).
-   Ảnh cao 1em nên cỡ chữ trên .logo quyết định chiều cao logo; width/height
-   khai trong HTML giúp trình duyệt chừa chỗ trước khi ảnh tải xong (không CLS). */
+/* Logo chuẩn site: ảnh khoá chữ 699×98, port .logo/.mark của cz.css. */
 .logo { display: inline-flex; align-items: center; font-size: 22px; line-height: 1;
   color: var(--poll-ink); text-decoration: none; }
 .logo .mark { display: block; flex: 0 0 auto; height: 1em; width: auto;
@@ -588,8 +571,7 @@ a.link-blush { text-decoration: none; }
 .strip-bar i.f2 { width: 60%; background: rgba(255, 255, 255, 0.13); }
 .strip-bar i.f3 { width: 40%; background: rgba(255, 255, 255, 0.09); }
 
-/* chốt top 3 khi đợt kết thúc: 3 thẻ bộ được chốt lên kệ (badge hạng dùng chung
-   .rank-1/2/3, số phiếu ăn theo animation đếm .rank-cnt/.rank-pct có sẵn) */
+/* Chốt top 3 khi đợt kết thúc. */
 .chot-block { margin-top: 18px; }
 .chot-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 12px; }
 .chot-title { margin: 0; font-size: 20px; font-weight: 700; color: var(--poll-ink); }
@@ -878,11 +860,7 @@ a.link-blush { text-decoration: none; }
 .toast.show { opacity: 1; transform: translateX(0); }
 .toast.blush { border-color: rgba(242, 168, 189, 0.45); background: #23191D; }
 
-/* ---------- footer CHUẨN SITE (31/12/2026) ----------
-   Port nguyên cấu trúc/màu/chữ của .ftr trong cz.css (mountFooter ở cz-app.js):
-   hai tầng ngăn bằng đường kẻ tóc — trên: logo ảnh + câu cảm ơn; dưới: bản
-   quyền trái + liên kết ngoài phải. Chỉ bề ngang theo lưới 1120px của trang
-   khảo sát (thay --maxw 1180px của trang chủ) để mép chữ khớp topbar/thân trang. */
+/* Footer chuẩn site (.ftr của mountFooter); bề ngang theo lưới 1120px của trang. */
 .ftr { background: #171310; border-top: 1px solid rgba(255, 240, 220, .13); margin-top: 72px; }
 .ftr .in { max-width: 1120px; margin: 0 auto; padding: 40px 24px 24px; }
 .ft-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; }

@@ -1,55 +1,13 @@
-/* ============================================================================
-   worker/poll-hub.js · Durable Object SQLite “Bình chọn truyện lên kệ” (PollHub)
-   ----------------------------------------------------------------------------
-   TRẠNG THÁI: **đã nối** (bản 1.30.0). Có binding `POLL_DO` trong
-   worker/wrangler.toml + migration `poll-hub-v1`; `worker/cms.js` import lớp
-   này và đi qua cửa `pollStub(env)`. Thiếu binding (máy dev, bài kiểm, bản
-   deploy chưa bật) thì `/api/poll/*` trả 503 — KHÔNG có đường lùi KV, vì
-   bầu phiếu là thứ phải nguyên tử (một người một phiếu, cộng phiếu không
-   đua ghi); đánh đổi này cố ý và có ghi trong worker/POLL.md.
+/* poll-hub.js · Durable Object SQLite "Bình chọn truyện lên kệ" (PollHub).
+   Binding POLL_DO (migration poll-hub-v1); cms.js gọi qua fetch nội bộ, trình
+   duyệt không gọi thẳng. Thiếu binding ⇒ /api/poll/* 503. Hợp đồng chi tiết:
+   worker/POLL.md.
+   Ba điều bắt buộc khi sửa:
+     1. Không alarm — xong trong request rồi ngủ (0 GB-s).
+     2. Không đệm phiếu trong RAM — mọi thay đổi là SQL trong transaction.
+     3. Một object duy nhất idFromName('poll') để cộng phiếu tuần tự hoá. */
 
-   Vì sao cần DO SQLite (chốt 31/12/2026): phiếu bầu phải "đọc–kiểm–ghi"
-   trong một nhịp duy nhất. KV eventual + ghi cả khối JSON sẽ làm mất phiếu
-   khi đông người bầu cùng lúc và không chống bầu trùng được chắc chắn.
-   DO SQLite cho 100.000 dòng ghi/ngày ở gói Free — vẫn $0, và repo đã dùng
-   sẵn ba DO SQLite (`PrivateBooks`, `MemberSpaces`, `StatsHub`).
-
-   BA ĐIỀU BẮT BUỘC, đọc trước khi sửa:
-     1. **KHÔNG giữ DO thức 24/7, KHÔNG đặt alarm.** Object này không hẹn giờ
-        nào: mọi việc xong ngay trong request rồi object ngủ (ngủ = 0 GB-s).
-     2. **KHÔNG đệm số phiếu trong RAM giữa các request** — RAM mất khi ngủ.
-        Mỗi phiếu là vài dòng SQL trong cùng một transaction.
-     3. **Một object duy nhất** (`idFromName('poll')`, xem `pollStub` ở cms.js)
-        để việc cộng phiếu tuần tự hoá. Quy mô web hiện tại thoải mái; vượt
-        ~100k request/ngày mới phải đo lại rồi chia theo đợt.
-
-   Giao thức nội bộ (JSON qua `fetch`, do `worker/cms.js` gọi — trình duyệt
-   KHÔNG bao giờ gọi thẳng vào đây):
-     GET  /health                            → { ok, schema, campaigns, nominees, ballots }
-     GET  /current?voter=<hash>              → đợt hiện tại + ứng viên + myBallot + cờ showResults
-                                               (votes bị gỡ khi chưa được xem kết quả)
-     POST /vote      { campaignId, voter, allocations, note? }
-                                             → ghi 1 phiếu (409 nếu đã bầu / đợt kết thúc)
-     POST /nominate  { campaignId, voter, ip, title, authorOrLink? }
-                                             → đề xuất lên thẳng danh sách (409 trùng, 429 spam)
-     POST /rl        { key, limit, ttl }     → bộ đếm chặn spam dùng chung mẫu StatsHub
-     GET  /admin/campaigns                   → mọi đợt + số ứng viên/phiếu
-     POST /admin/campaign { campaign }       → tạo/cập nhật đợt (upsert theo id)
-     POST /admin/nominee-add { nominee }     → thêm ứng viên từ thư viện/bìa tự do
-     POST /admin/nominee-update { id, patch }→ bổ sung thông tin / ẩn / hiện
-     POST /admin/merge { fromId, toId }      → gộp trùng: phiếu dồn sang bộ đích
-     GET  /admin/results?campaignId=         → toàn bộ ứng viên + lời nhắn (xuất CSV ở client)
-
-   Phân vai kiểm tra: lớp Worker (cms.js) lo xác thực quản trị, băm người bầu
-   (IP + User-Agent + token máy), join bìa/thông tin thật từ registry và
-   chống trùng với kho truyện; lớp này lo phần còn lại — mọi luật phiếu đều
-   kiểm lại ở đây nên gọi thẳng DO cũng không qua mặt được.
-   ========================================================================== */
-
-/* Chuẩn hoá tên truyện để chống trùng: bỏ dấu tiếng Việt (gồm cả đ/Đ —
-   NFD không tách được đ), bỏ dấu câu, gộp khoảng trắng. Client dùng ĐÚNG
-   thuật toán này (src/cz-poll.js) để báo trùng theo thời gian thực; server
-   vẫn kiểm lại vì client không phải hàng rào. */
+/* Bỏ dấu (gồm đ/Đ — NFD không tách được) + dấu câu, gộp khoảng trắng. Bản sao ở src/cz-poll.js. */
 export function pollNormTitle(s) {
   return String(s || '')
     .replace(/\u0111/g, 'd').replace(/\u0110/g, 'D')
@@ -310,8 +268,7 @@ export class PollHub {
         return this.json({ ok: false, code: 'bad-nominee', error: 'Có bộ truyện không còn trong danh sách bình chọn.' }, 400);
       }
     }
-    /* Chặn spam theo voter + IP đã nằm ở Worker; ở đây là hàng rào cuối:
-       một người một phiếu/đợt, kiểm và ghi trong cùng một nhịp nguyên tử. */
+    /* Hàng rào cuối: kiểm + ghi trong cùng transaction. */
     /** @type {{ dup?: any, mine?: any } | null} */
     let outcome = null;
     this.transact(() => {
@@ -469,9 +426,7 @@ export class PollHub {
           ...sets.map((k) => fields[k]), id);
       }
     } else {
-      /* 01/01/2027: đợt MỚI không đặt hạn kết thúc ⇒ mặc định 2 tuần (chủ trang
-         chốt: hạn 2 tuần, hết hạn tự chốt top 3). Muốn không hạn phải sửa đợt
-         sau khi tạo (cập nhật endsAt rỗng) — tạo mới không bao giờ vô hạn nhầm. */
+      /* Đợt mới không đặt hạn ⇒ mặc định 2 tuần. */
       const endsAtDefault = new Date(Date.now() + 14 * 86400000).toISOString();
       this.sql.exec(
         `INSERT INTO campaign (id, label, max_votes, ends_at, show_mode, auto_publish, status, created_at)

@@ -13,9 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const worker = (await import(pathToFileURL(path.join(ROOT, 'worker', 'cms.js')).href)).default;
-/* 31/12/2026: PollHub THẬT cho bản xem thử (binding POLL_DO giả trên node:sqlite
-   trong bộ nhớ — cùng cách t_poll_api.mjs; trước đây mock thiếu POLL_DO nên
-   /api/poll/* luôn 503/trống và không thử được trang bình chọn). */
+/* PollHub thật cho bản xem thử (POLL_DO giả trên node:sqlite, như t_poll_api). */
 const { PollHub } = await import(pathToFileURL(path.join(ROOT, 'worker', 'poll-hub.js')).href);
 const { makeSql } = await import(pathToFileURL(path.join(ROOT, 'tests', 'fake_stats_do.mjs')).href);
 function makePollBinding() {
@@ -187,9 +185,7 @@ async function seedDemoReports() {
   await env.CZ_KV.put('report', JSON.stringify(items));
 }
 
-/* Một đợt bình chọn xem thử (5 bộ đầu của registry thật + 2 phiếu mẫu) để mở
-   /khao-sat là bấm thử được ngay — dữ liệu chỉ nằm trong PollHub RAM của tiến
-   trình này, tắt máy là hết; production không seed gì (POLL.md). */
+/* Đợt bình chọn xem thử trong RAM (5 bộ đầu registry + 2 phiếu mẫu); production không seed. */
 async function seedPollDemo() {
   if (process.env.NO_SEED) return;
   const api = async (pathname, body, withKey) => {

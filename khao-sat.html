@@ -10,11 +10,10 @@
 <title>Bình chọn truyện lên kệ · ssochuz library</title>
 <link rel="icon" href="/ssochuz.png">
 <link rel="stylesheet" href="/admin-fonts.css">
-<link rel="stylesheet" href="/cz-poll.css?v=20261231p3">
+<link rel="stylesheet" href="/cz-poll.css?v=20261231p4">
 </head>
 <body class="poll-page">
 
-<!-- ==================== TOPBAR 56px ==================== -->
 <header class="poll-topbar">
   <div class="poll-topbar-in">
     <a class="logo" href="/" title="ssochuz library"><img class="mark" src="/assets/brand/ssochuz-logo.png" width="699" height="98" alt="ssochuz library" decoding="async"></a>
@@ -22,7 +21,6 @@
   </div>
 </header>
 
-<!-- ==================== HERO GỌN ==================== -->
 <section id="heroSection" class="hero-stage">
   <div class="hero-wash" aria-hidden="true">
     <div class="hero-glow-main"></div>
@@ -43,14 +41,12 @@
 <main class="poll-main">
   <div id="pollLoading" class="poll-loading">Đang tải đợt bình chọn…</div>
 
-  <!-- Chưa mở đợt nào -->
   <div id="noCampaign" class="poll-empty" hidden>
     <h2 id="noCampaignTitle" class="poll-serif">Đợt bình chọn tiếp theo sắp mở</h2>
     <p id="noCampaignDesc">Trang sẽ hiện danh sách truyện ứng viên ngay khi đợt bình chọn mới bắt đầu. Quay lại thư viện để đọc truyện trong lúc chờ nhé.</p>
     <p style="margin-top:18px"><a class="btn-p btn-primary" href="/">Về thư viện</a></p>
   </div>
 
-  <!-- ==================== DANH SÁCH ỨNG VIÊN ==================== -->
   <section id="danh-sach" hidden>
     <div class="poll-toolbar">
       <div id="filterBar" class="poll-filterbar no-scrollbar" role="tablist" aria-label="Lọc danh sách đề cử"></div>
@@ -90,7 +86,6 @@
     </div>
   </section>
 
-  <!-- ==================== KẾT QUẢ BÌNH CHỌN ==================== -->
   <section id="ket-qua" hidden>
     <div class="results-head">
       <div>
@@ -103,12 +98,7 @@
   </section>
 </main>
 
-<!-- ==================== FOOTER CHUẨN SITE ====================
-     Render tĩnh đúng đầu ra của mountFooter() trong cz-app.js (trang khảo sát
-     không nạp cz-app nên phải dựng sẵn): logo ảnh + câu cảm ơn ở trên, bản
-     quyền + Facebook/Khảo sát/Ủng hộ ở dưới. Nút Ủng hộ trỏ thẳng link MoMo
-     mặc định (DEFAULT_MOMO_URL trong cz-app.js) vì trang này không có modal QR;
-     link khảo sát lấy theo settings.report.form trong registry (đã đối chiếu). -->
+<!-- Footer chuẩn site: render tĩnh của mountFooter() (cz-app.js); Ủng hộ trỏ thẳng MoMo vì trang không nạp cz-app. -->
 <footer class="ftr">
   <div class="in">
     <div class="ft-brand">
@@ -126,7 +116,6 @@
   </div>
 </footer>
 
-<!-- ==================== KHAY ĐÁY NỔI ==================== -->
 <div id="voteTray" class="vote-dock">
   <div class="dock-shell">
     <div class="tray-main">
@@ -151,7 +140,6 @@
   </div>
 </div>
 
-<!-- ==================== MODAL XEM VĂN ÁN ==================== -->
 <div id="synopsisModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="synopsisTitle">
   <div class="modal-panel panel-lg">
     <button id="closeSynopsisBtn" type="button" aria-label="Đóng" class="modal-close">
@@ -161,7 +149,6 @@
   </div>
 </div>
 
-<!-- ==================== MODAL ĐỀ XUẤT TRUYỆN ==================== -->
 <div id="nominateModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="nominateHeading">
   <div class="modal-panel panel-md">
     <button id="closeNominateBtn" type="button" aria-label="Đóng" class="modal-close">
@@ -193,6 +180,6 @@
 <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
 <script src="/cz-config.js?v=20261228self1"></script>
-<script src="/cz-poll.js?v=20261231p3"></script>
+<script src="/cz-poll.js?v=20261231p4"></script>
 </body>
 </html>

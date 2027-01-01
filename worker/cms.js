@@ -13,9 +13,7 @@ export { PrivateBooks } from './private-books.js';
    thiếu binding thì mọi đường đi tự quay về KV (xem soLieuHub ở dưới). */
 export { StatsHub } from './stats-hub.js';
 export { MembershipLedger } from './membership.js';
-/* Bình chọn truyện lên kệ — Durable Object SQLite `PollHub` (worker/poll-hub.js).
-   Binding `POLL_DO`; thiếu binding thì /api/poll/* trả 503 (không đường lùi KV
-   vì phiếu bầu phải nguyên tử — xem đầu worker/poll-hub.js). */
+/* Bình chọn truyện lên kệ — PollHub DO, xem worker/poll-hub.js + worker/POLL.md. */
 export { PollHub } from './poll-hub.js';
 import { pollNormTitle } from './poll-hub.js';
 import { dropOverflow, overflowStatusResolved, missingOverflowVars, persistBook, persistCover, persistChapterImage, persistImage, readBook, readBookChecked, readImage, materializeBookChecked, migrateOverflow, mirrorImages, sbPinUrl, sbPinReset as sbPinResetCache } from './overflow.js';
@@ -5244,14 +5242,8 @@ async function postVote(req, env, cors) {
   }, { cors, headers: { 'cache-control': 'no-store' } });
 }
 
-/* ============================================================================
-   BÌNH CHỌN TRUYỆN LÊN KỆ — cổng vào Durable Object `PollHub`
-   (worker/poll-hub.js). Worker lo: xác thực quản trị (X-Admin-Key), băm người
-   bầu = SHA-256(IP | User-Agent | voterToken máy), join bìa/thông tin thật
-   từ registry cho ứng viên có storyId, chống trùng với kho truyện trước khi
-   đề xuất đi vào DO. Mọi luật phiếu (tổng ≤ maxVotes, một người một phiếu,
-   hết hạn) DO kiểm lại —
-   ========================================================================== */
+/* BÌNH CHỌN TRUYỆN LÊN KỆ — cổng vào PollHub DO (worker/poll-hub.js).
+   Worker lo: khoá quản trị, băm người bầu, join bìa thật từ registry, chống trùng kho truyện. */
 const POLL_OBJECT = 'poll';
 function pollStub(env) {
   const ns = env && env.POLL_DO;

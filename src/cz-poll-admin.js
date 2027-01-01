@@ -1,13 +1,5 @@
-/* ============================================================================
-   cz-poll-admin.js · bàn quản trị tối thiểu cho đợt bình chọn (/khao-sat-admin)
-   ----------------------------------------------------------------------------
-   Vì sao không nhét vào trang quản trị chính: admin.html/admin.js là bundle
-   Preact/TipTap rất lớn; đợt bình chọn chỉ cần vài thao tác (tạo đợt, thêm
-   ứng viên từ thư viện, bổ sung bìa/văn án cho đề cử mới, gộp trùng, xem +
-   xuất kết quả) nên trang riêng gọn nhẹ dùng chung X-Admin-Key với các đường
-   /api/poll/admin/* là đủ và an toàn. Khoá chỉ lưu trong sessionStorage.
-   Sửa ở src/ rồi chạy `npm run build` — tệp ở gốc là bản rút gọn.
-   ========================================================================== */
+/* cz-poll-admin.js · quản trị bình chọn (/khao-sat-admin) qua /api/poll/admin/*.
+   Khoá ADMIN_KEY dùng chung với trang quản trị chính. Sửa ở src/ rồi `npm run build`. */
 (function () {
   'use strict';
 
@@ -19,6 +11,7 @@
     return /^https?:\/\//i.test(u) ? u : 'https://' + u;
   })();
 
+  var KEY_STORAGE = 'cz_kv_key'; /* cùng khoá lưu trữ với trang quản trị chính (src/admin/api.js) */
   var state = {
     key: '',
     campaigns: [],
@@ -201,7 +194,7 @@
       box.innerHTML = '<p class="pa-empty">Đợt này chưa có ứng viên nào.</p>';
       return;
     }
-    /* Ứng viên đang sống lên trước (đúng thứ tự hiện trên trang), bộ đã gộp xuống cuối dạng ghi chú. */
+    /* Bộ còn sống trước; đã gộp xuống cuối. */
     var ordered = alive.concat(merged);
     box.innerHTML = ordered.map(function (n) {
       var isMerged = n.status === 'merged';
@@ -288,7 +281,7 @@
         }).join('');
         if (keep) sel.value = keep;
       })
-      .catch(function () { /* thư viện tải lỗi: vẫn nhập tay được */ });
+      .catch(function () { /* thư viện tải lỗi vẫn nhập tay được */ });
   }
   function onStoryPick() {
     var slug = $('paStory').value;
@@ -433,7 +426,7 @@
   function connect() {
     var keyEl = $('paKey');
     state.key = keyEl ? keyEl.value.trim() : '';
-    try { sessionStorage.setItem('cz_poll_admin_key', state.key); } catch (e) { /* ẩn danh cũng chạy được */ }
+    try { sessionStorage.setItem(KEY_STORAGE, state.key); sessionStorage.removeItem('cz_poll_admin_key'); } catch (e) {}
     if (!state.key) { msg('Dán X-Admin-Key rồi bấm Kết nối nhé.', true, true); return; }
     msg('Đang kết nối…', false, true);
     loadLibrary();
@@ -450,7 +443,7 @@
     if (keyEl) {
       keyEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); connect(); } });
       try {
-        var saved = sessionStorage.getItem('cz_poll_admin_key');
+        var saved = sessionStorage.getItem(KEY_STORAGE) || sessionStorage.getItem('cz_poll_admin_key');
         if (saved) { keyEl.value = saved; state.key = saved; }
       } catch (e) { /* bỏ qua */ }
     }

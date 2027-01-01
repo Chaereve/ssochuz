@@ -7,7 +7,7 @@
 <title>Quản trị bình chọn · ssochuz library</title>
 <link rel="icon" href="/ssochuz.png">
 <link rel="stylesheet" href="/admin-fonts.css">
-<link rel="stylesheet" href="/cz-poll.css?v=20261231p3">
+<link rel="stylesheet" href="/cz-poll.css?v=20261231p4">
 </head>
 <body class="poll-page">
 
@@ -20,7 +20,7 @@
 
 <main class="pa-wrap">
   <h1 class="pa-h poll-serif">Quản trị bình chọn truyện lên kệ</h1>
-  <p class="pa-sub">Tạo đợt bình chọn, thêm ứng viên từ thư viện, bổ sung bìa + văn án cho truyện độc giả đề xuất, gộp trùng và xuất kết quả. Mọi thao tác đi qua API quản trị với X-Admin-Key (<span class="tabular">/api/poll/admin/*</span>).</p>
+  <p class="pa-sub">Tạo đợt, thêm ứng viên, bổ sung bìa/văn án, gộp trùng và xuất kết quả bình chọn.</p>
   <p id="paMsgTop" class="pa-msg" role="status"></p>
 
   <section class="pa-card">
@@ -32,7 +32,7 @@
       </div>
       <button id="paConnect" type="button" class="btn-p btn-primary">Kết nối</button>
     </div>
-    <p class="pa-desc" style="margin-top:8px">Khoá chỉ lưu trong sessionStorage của tab này (đóng tab là mất), giống cách trang quản trị chính làm việc.</p>
+    <p class="pa-desc" style="margin-top:8px">Dùng chung khoá với trang quản trị chính: đã nhập khoá ở đó trong cùng phiên trình duyệt thì trang này vào thẳng.</p>
   </section>
 
   <section class="pa-card" id="paCampaignCard" hidden>
@@ -78,7 +78,7 @@
 
   <section class="pa-card" id="paAddCard" hidden>
     <h3>Thêm ứng viên</h3>
-    <p class="pa-desc">Chọn truyện có sẵn trên thư viện (bìa + thông tin tự khớp theo slug khi độc giả mở trang) hoặc nhập tay tên truyện. Thêm xong ứng viên nằm cuối danh sách của đợt.</p>
+    <p class="pa-desc">Chọn truyện trên thư viện để bìa/văn án tự khớp theo slug, hoặc nhập tay tên truyện.</p>
     <form id="paAddForm">
       <div class="pa-grid">
         <div class="pa-field"><label for="paStory">Truyện trên thư viện (không bắt buộc)</label><select id="paStory" class="poll-input"><option value="">— Nhập tay —</option></select></div>
@@ -97,13 +97,13 @@
 
   <section class="pa-card" id="paNomineesCard" hidden>
     <h3>Ứng viên &amp; bổ sung thông tin</h3>
-    <p class="pa-desc">Sửa từng bộ rồi bấm “Lưu bộ này”. Bộ có nhãn “Cần bổ sung” là truyện độc giả vừa đề xuất — bổ sung bìa/văn án rồi lưu sẽ tự hết cờ. Đổi “Story slug” sang slug bộ thật trên thư viện thì bìa + văn án thật sẽ tự khớp khi hiển thị.</p>
+    <p class="pa-desc">Điền bìa/văn án cho bộ “Cần bổ sung” rồi bấm Lưu — cờ tự tắt. Đổi Story slug sang slug thật thì thông tin thật tự khớp.</p>
     <div id="paNominees"></div>
   </section>
 
   <section class="pa-card" id="paMergeCard" hidden>
     <h3>Gộp trùng</h3>
-    <p class="pa-desc">Hai độc giả đề xuất cùng một bộ với tên khác nhau: chọn bộ biến mất + bộ giữ lại, toàn bộ phiếu của bộ biến mất (kể cả trong phiếu đã gửi) sẽ dồn sang bộ giữ lại.</p>
+    <p class="pa-desc">Phiếu của bộ bị gộp (kể cả trong phiếu đã gửi) dồn sang bộ giữ lại.</p>
     <div class="pa-grid">
       <div class="pa-field"><label for="paMergeFrom">Bộ bị gộp (sẽ biến mất)</label><select id="paMergeFrom" class="poll-input"></select></div>
       <div class="pa-field"><label for="paMergeTo">Bộ đích (giữ lại)</label><select id="paMergeTo" class="poll-input"></select></div>
@@ -117,7 +117,6 @@
   </section>
 </main>
 
-<!-- Chân trang CHUẨN SITE: cùng bản render tĩnh của mountFooter() như /khao-sat (xem chú thích ở đó). -->
 <footer class="ftr">
   <div class="in">
     <div class="ft-brand">
@@ -136,6 +135,6 @@
 </footer>
 
 <script src="/cz-config.js?v=20261228self1"></script>
-<script src="/cz-poll-admin.js?v=20261231p1"></script>
+<script src="/cz-poll-admin.js?v=20261231p4"></script>
 </body>
 </html>

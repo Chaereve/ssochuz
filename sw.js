@@ -1,12 +1,7 @@
-/* 01/01/2027 (a128): đợt bình chọn mặc định hạn 2 tuần (DO tự đặt khi tạo
-   đợt mới không có endsAt) + khối 'Top 3 chốt lên kệ' khi đợt kết thúc;
-   cz-poll.js/css lên tem 20261231p3. */
-/* 31/12/2026 (a127): chuẩn hoá logo + footer trang Bình chọn (/khao-sat và
-   /khao-sat-admin) theo chuẩn site — logo ảnh assets/brand + footer .ftr
-   của mountFooter(); cz-poll.css lên tem 20261231p2. */
-/* 31/12/2026 (a126, bản 1.30.0): THÊM trang Bình chọn (/khao-sat) — precache
-   cz-poll.js + cz-poll.css (?v=20261231p1), tăng CZ_SW_VER để bỏ shell cũ.
-   Bàn quản trị (/khao-sat-admin, cz-poll-admin.js) cố ý nằm ngoài PRECACHE như admin.html. */
+/* 01/01/2027 (a129): tinh gọn ghi chú file bình chọn + dùng chung khoá ADMIN_KEY với admin chính; tem p4. */
+/* 01/01/2027 (a128): hạn đợt mặc định 2 tuần + chốt Top 3; cz-poll.js/css 20261231p3. */
+/* 31/12/2026 (a127): logo + footer trang Bình chọn theo chuẩn site; cz-poll.css 20261231p2. */
+/* 31/12/2026 (a126, 1.30.0): thêm trang Bình chọn (/khao-sat) vào PRECACHE. */
 /* 31/12/2026 (a125): trang chủ hiện số chương CŨ cả tuần — số thật đã đối chiếu
    lưu trong máy (`ssochuz-realcounts`, bản cũ là số trơn không mốc giờ) đè
    registry mới mãi mãi; phải bấm vào truyện đối chiếu lại mới đúng. Nay lưu
@@ -278,7 +273,7 @@
    ngày); VAN-AN-22-BO.md bị chặn khỏi Pages; t_updated chốt regex mới.
    KHÔNG đổi tệp cz-*, không đổi ?v=, admin.html vẫn ngoài PRECACHE.
    a123→a124. */
-var CZ_SW_VER = '20261231a128';
+var CZ_SW_VER = '20261231a129';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -317,8 +312,8 @@ var PRECACHE = [
   '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
   /* 31/12/2026 (1.30.0): trang Bình chọn (/khao-sat) + CSS của nó. Script quản trị cố ý KHÔNG precache như admin.html. */
-  '/cz-poll.js?v=20261231p3', /* 01/01/2027 (a128): hạn đợt mặc định 2 tuần + khối chốt Top 3 khi kết thúc */
-  '/cz-poll.css?v=20261231p3',
+  '/cz-poll.js?v=20261231p4',
+  '/cz-poll.css?v=20261231p4',
   '/cz-config.js?v=20261228self1',
   /* 03/12/2026: trang chủ rơi về bản TĨNH khi Worker lỗi (/api/registry hỏng,
      Worker chạm trần 100k request/ngày rồi trả 1027, hoặc Supabase trả 402 từ

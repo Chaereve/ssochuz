@@ -201,5 +201,29 @@ function loadPage(withCampaign, ended) {
   doc.defaultView.close();
 }
 
+/* ---------- ca 4: admin khảo sát dùng chung khoá với admin chính ---------- */
+{
+  let adminKeySeen = null;
+  const adminFetch = (url, opt = {}) => {
+    const u = String(url);
+    if (u.includes('/api/poll/admin/campaigns')) {
+      adminKeySeen = (opt.headers || {})['x-admin-key'] || null;
+      return ret({ ok: true, campaigns: [] });
+    }
+    if (u.includes('/api/registry')) return ret({ lib: [] });
+    return ret({ ok: false }, false, 404);
+  };
+  const { doc, errors } = page('khao-sat-admin.html', {
+    url: 'https://ssochuz.pages.dev/khao-sat-admin',
+    fetch: adminFetch,
+    setup(w) { w.sessionStorage.setItem('cz_kv_key', 'khoa-chung-admin-chinh'); },
+  });
+  const okKey = await until(() => adminKeySeen !== null);
+  check('9. admin khảo sát tự dùng khoá cz_kv_key của admin chính, không bắt nhập lại',
+    okKey && adminKeySeen === 'khoa-chung-admin-chinh');
+  check('9. không lỗi JS ở trang quản trị', errors.length === 0);
+  doc.defaultView.close();
+}
+
 console.log(JSON.stringify({ errors: fails }));
 process.exit(fails.length ? 1 : 0);
