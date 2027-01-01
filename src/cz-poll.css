@@ -547,6 +547,7 @@ a.link-blush { text-decoration: none; }
   padding: 2px 6px; font-size: 10px; font-weight: 600;
   color: var(--poll-blush); font-variant-numeric: tabular-nums;
 }
+.chip-n:empty { display: none; }
 .receipt-note { margin: 8px 0 0; font-size: 12px; font-style: italic; color: var(--poll-ink-2); }
 
 /* trạng thái niêm phong (chưa xem được kết quả) */

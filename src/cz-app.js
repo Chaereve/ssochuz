@@ -3200,7 +3200,6 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         '<nav class="ft-links" aria-label="Kênh liên lạc">' +
           '<a href="' + esc(fb) + '" target="_blank" rel="noopener">Facebook</a>' +
           '<a href="/khao-sat">Bình chọn lên kệ</a>' +
-          '<a href="https://www.mebmarket.com" target="_blank" rel="noopener">MebMarket</a>' +
           '<a href="#donate" id="czDonateBtn" title="Ủng hộ ssochuz library qua MoMo">' + icon('donate', 'i-s') + 'Ủng hộ</a>' +
         '</nav>' +
       '</div>' +

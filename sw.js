@@ -1,3 +1,4 @@
+/* 01/01/2027 (a133): sửa chip đếm trống hiện ô rỗng ở tab admin; MebMarket (Girl Love/Yuri) chỉ còn ở trang bình chọn, bỏ khỏi footer toàn site + trang quản trị; cz-poll.css tem p8. */
 /* 01/01/2027 (a132): cải tiến khảo sát — hộp xác nhận gửi phiếu, lưu nháp + nhớ layout, khung xương tải, nút chia sẻ; footer toàn site trỏ /khao-sat + MebMarket; tem p7. */
 /* 01/01/2027 (a131): rà soát giao diện bình chọn — modal/dock visibility, bìa lỗi tải vẫn hiện tên, chip admin mobile, dock chừa chỗ footer; tem p6. */
 /* 01/01/2027 (a130): làm lại giao diện quản trị khảo sát (tab + hàng ứng viên thu gọn + wizard tạo đợt); cz-poll.css/js-quản-trị tem p5. */
@@ -276,7 +277,7 @@
    ngày); VAN-AN-22-BO.md bị chặn khỏi Pages; t_updated chốt regex mới.
    KHÔNG đổi tệp cz-*, không đổi ?v=, admin.html vẫn ngoài PRECACHE.
    a123→a124. */
-var CZ_SW_VER = '20261231a132';
+var CZ_SW_VER = '20261231a133';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -316,7 +317,7 @@ var PRECACHE = [
   '/cz-genres.js?v=20261215g1',
   /* 31/12/2026 (1.30.0): trang Bình chọn (/khao-sat) + CSS của nó. Script quản trị cố ý KHÔNG precache như admin.html. */
   '/cz-poll.js?v=20261231p7',
-  '/cz-poll.css?v=20261231p7',
+  '/cz-poll.css?v=20261231p8',
   '/cz-config.js?v=20261228self1',
   /* 03/12/2026: trang chủ rơi về bản TĨNH khi Worker lỗi (/api/registry hỏng,
      Worker chạm trần 100k request/ngày rồi trả 1027, hoặc Supabase trả 402 từ
