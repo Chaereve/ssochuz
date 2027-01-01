@@ -61,6 +61,30 @@
   function getPickedEntries() {
     return Object.entries(state.votesMap).filter(function (pair) { return pair[1] > 0; });
   }
+  var DRAFT_KEY = 'ssochuz-poll-draft';
+  function saveDraft() {
+    try {
+      if (!state.campaign || state.hasVoted || state.ended || getTotalPicked() === 0) { localStorage.removeItem(DRAFT_KEY); return; }
+      var noteEl = $('trayNoteInput');
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ cid: state.campaign.id, votes: state.votesMap, note: noteEl ? noteEl.value : '' }));
+    } catch (e) {}
+  }
+  function loadDraft() {
+    try {
+      var d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+      if (!d || !state.campaign || d.cid !== state.campaign.id || state.hasVoted || state.ended) return;
+      var valid = {}, total = 0;
+      Object.keys(d.votes || {}).forEach(function (id) {
+        var n = parseInt(d.votes[id], 10) || 0;
+        if (n > 0 && state.nominees.some(function (x) { return x.id === id; })) { valid[id] = n; total += n; }
+      });
+      if (total > MAX_VOTES) return;
+      state.votesMap = valid;
+      var noteEl = $('trayNoteInput');
+      if (noteEl && typeof d.note === 'string') noteEl.value = d.note.slice(0, 200);
+    } catch (e) {}
+  }
+  function saveLayout() { try { localStorage.setItem('ssochuz-poll-layout', state.layout); } catch (e) {} }
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -693,11 +717,40 @@
     document.body.style.overflow = 'hidden';
     setTimeout(function () { var i = $('nomTitleInput'); if (i) i.focus(); }, 80);
   }
+  function openConfirm() {
+    var entries = getPickedEntries();
+    if (!entries.length || state.hasVoted || state.ended) return;
+    var listEl = $('confirmList');
+    if (listEl) {
+      listEl.innerHTML = entries.map(function (pair) {
+        var item = state.nominees.find(function (n) { return n.id === pair[0]; });
+        return item ? '<div class="cf-item"><span class="cf-title">' + esc(item.title) + '</span><span class="chip-n">' + pair[1] + ' phiếu</span></div>' : '';
+      }).join('') + '<div class="cf-total">Tổng: ' + getTotalPicked() + ' / ' + MAX_VOTES + ' phiếu</div>';
+    }
+    var noteEl = $('trayNoteInput');
+    var cn = $('confirmNote');
+    if (cn) {
+      var note = noteEl ? noteEl.value.trim() : '';
+      cn.hidden = !note;
+      cn.textContent = note ? '“' + note + '”' : '';
+    }
+    var m = $('confirmModal');
+    if (m) m.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    setTimeout(function () { var b = $('cancelConfirmBtn'); if (b) b.focus(); }, 60);
+  }
+  function closeConfirm() {
+    var m = $('confirmModal');
+    if (m) m.classList.remove('open');
+    if (!document.querySelector('.modal-backdrop.open')) document.body.style.overflow = '';
+  }
   function closeModals() {
     var sm = $('synopsisModal');
     var nm = $('nominateModal');
+    var cf = $('confirmModal');
     if (sm) sm.classList.remove('open');
     if (nm) nm.classList.remove('open');
+    if (cf) cf.classList.remove('open');
     state.activeModalId = null;
     document.body.style.overflow = '';
     if (lastFocusEl && lastFocusEl.focus && document.contains(lastFocusEl)) {
@@ -734,6 +787,7 @@
       }
     }
     renderTray();
+    saveDraft();
   }
 
   var voting = false;
@@ -769,6 +823,7 @@
         if (data.totalVotes != null) state.totalVotes = data.totalVotes;
         state.showResults = !!data.showResults;
         state.hasVoted = true;
+        saveDraft(); /* đã bầu -> saveDraft tự xoá nháp */
         state.votedMap = Object.assign({}, state.votesMap);
         state.votedNote = note;
         syncVoteUI(null, true, false);
@@ -924,6 +979,7 @@
     var diff = end - Date.now();
     if (diff <= 0) {
       el.textContent = 'Đã hết thời gian';
+      el.classList.remove('soon');
       if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
       return;
     }
@@ -933,6 +989,7 @@
     var m = Math.floor(diff / 60000) % 60;
     var s = Math.floor(diff / 1000) % 60;
     el.textContent = 'Còn ' + d + ' ngày ' + p2(h) + ':' + p2(m) + ':' + p2(s);
+    el.classList.toggle('soon', diff < 86400000);
   }
   function startCountdown() {
     if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
@@ -962,6 +1019,7 @@
       state.votedNote = data.myBallot.note || '';
       state.votesMap = {};
     }
+    if (!state.hasVoted) loadDraft();
 
     var labelEl = $('campaignLabelText');
     if (labelEl) labelEl.textContent = state.campaign ? (state.campaign.label || 'Đợt bình chọn') : 'Đợt bình chọn tiếp theo';
@@ -1084,7 +1142,22 @@
       });
     }
     var submitBtn = $('submitVoteBtn');
-    if (submitBtn) submitBtn.addEventListener('click', submitVote);
+    if (submitBtn) submitBtn.addEventListener('click', openConfirm);
+    var doSubmitBtn = $('doSubmitVoteBtn');
+    if (doSubmitBtn) doSubmitBtn.addEventListener('click', function () { closeConfirm(); submitVote(); });
+    ['closeConfirmBtn', 'cancelConfirmBtn'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.addEventListener('click', function () { closeConfirm(); var sb = $('submitVoteBtn'); if (sb) sb.focus(); });
+    });
+    var cfModal = $('confirmModal');
+    if (cfModal) cfModal.addEventListener('click', function (e) { if (e.target.id === 'confirmModal') closeConfirm(); });
+    var shareBtn = $('sharePollBtn');
+    if (shareBtn) shareBtn.addEventListener('click', function () {
+      var label = state.campaign ? (state.campaign.label || 'đợt bình chọn') : 'đợt bình chọn';
+      copyText('Đợt bình chọn truyện lên kệ “' + label + '” đang mở trên ssochuz library — chọn ngay nhé: ' + location.href.split('#')[0], 'Đã copy link chia sẻ!');
+    });
+    var noteInput = $('trayNoteInput');
+    if (noteInput) noteInput.addEventListener('input', saveDraft);
     var nomTitle = $('nomTitleInput');
     if (nomTitle) nomTitle.addEventListener('input', checkDuplicate);
     var nomForm = $('nominateForm');
@@ -1111,6 +1184,7 @@
         var nextLayout = lay.dataset.layout;
         if (nextLayout !== state.layout) {
           state.layout = nextLayout;
+          saveLayout();
           syncLayoutButtons();
           renderGrid(true);
         }
@@ -1143,7 +1217,8 @@
     document.addEventListener('keydown', function (e) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         var nomM = $('nominateModal');
-        if (state.activeModalId || (nomM && nomM.classList.contains('open'))) return;
+        var cfM = $('confirmModal');
+        if (state.activeModalId || (nomM && nomM.classList.contains('open')) || (cfM && cfM.classList.contains('open'))) return;
         e.preventDefault();
         var si = $('searchInput');
         if (si) si.focus();
@@ -1194,6 +1269,7 @@
     }
   }
 
+  try { var savedLayout = localStorage.getItem('ssochuz-poll-layout'); if (savedLayout === 'list' || savedLayout === 'grid') state.layout = savedLayout; } catch (e) {}
   bindEvents();
   syncLayoutButtons();
   initObservers();

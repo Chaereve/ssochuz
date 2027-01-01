@@ -110,10 +110,11 @@ function loadPage(withCampaign, ended) {
     && /Cảm ơn bạn đã ủng hộ/.test(ftr.querySelector('.ft-note')?.textContent || '')
     && /© \d{4} ssochuz library/.test(ftr.querySelector('.ft-copy')?.textContent || ''));
   const ftrHrefs = [...ftr.querySelectorAll('.ft-links a')].map((a) => a.getAttribute('href') || '');
-  check('1. footer đủ 3 liên kết thật (FB/khảo sát/MoMo)', ftrHrefs.length === 3
+  check('1. footer đủ 4 liên kết thật (FB/bình chọn/MebMarket/MoMo)', ftrHrefs.length === 4
     && ftrHrefs[0].includes('facebook.com/profile.php?id=61592803761987')
-    && ftrHrefs[1].includes('forms.gle/')
-    && ftrHrefs[2].includes('me.momo.vn/'));
+    && ftrHrefs[1].includes('/khao-sat')
+    && ftrHrefs[2].includes('mebmarket.com')
+    && ftrHrefs[3].includes('me.momo.vn/'));
 
   const click = (sel) => { const el = doc.querySelector(sel); if (el) el.click(); return !!el; };
   /* dồn 2 phiếu cho n1 */
@@ -134,8 +135,10 @@ function loadPage(withCampaign, ended) {
   await tick(40);
   check('1. lùi − về 2/3', /Đã dùng 2 \/ 3 phiếu/.test(doc.getElementById('trayCounter').textContent));
 
-  /* gửi phiếu */
+  /* gửi phiếu: qua hộp xác nhận */
   click('#submitVoteBtn');
+  check('2. hộp xác nhận hiện trước khi gửi', doc.getElementById('confirmModal').classList.contains('open'));
+  click('#doSubmitVoteBtn');
   const okVote = await until(() => !!doc.querySelector('#rankingCard .leader-card'));
   check('2. gửi phiếu xong bảng xếp hạng mở', okVote);
   check('2. thân POST đúng allocations', !!voteBody && voteBody.allocations && voteBody.allocations.n1 === 1 && voteBody.allocations.n2 === 1);

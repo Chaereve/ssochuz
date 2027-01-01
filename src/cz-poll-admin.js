@@ -60,6 +60,13 @@
       });
     });
   }
+  function copyText(text, okText) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { msg(okText, false); }, function () { msg('Link trang bình chọn: /khao-sat', false); });
+      return;
+    }
+    msg('Link trang bình chọn: /khao-sat', false);
+  }
   function apiErrText(out, fallback) {
     if (out.data && out.data.error) return out.data.error;
     if (out.res.status === 401) return 'Sai X-Admin-Key — kiểm tra lại khoá rồi Kết nối lại.';
@@ -152,11 +159,14 @@
         '<span>Kết thúc: ' + (c.endsAt ? esc(fmtDT(c.endsAt)) : 'không giới hạn') + '</span>' +
         '<span>' + (c.maxVotesPerUser || 3) + ' phiếu/người</span>' +
         '<span>Kết quả: ' + esc(SHOW_LABELS[c.showResultsMode] || c.showResultsMode || '') + '</span>' +
+        '<span><a class="link-blush" href="/khao-sat" target="_blank" rel="noopener">Trang công khai ↗</a></span>' +
+        '<button type="button" class="btn-p" style="height:28px" data-pa-copy-link>Copy link</button>' +
         '</div>' +
         '<div class="pa-stat">' +
         '<span class="pa-chip hot">' + visible + ' bộ đang hiện</span>' +
         '<span class="pa-chip">' + needing + ' bộ cần bổ sung</span>' +
         '<span class="pa-chip">' + (data.voterCount || 0) + ' người đã bầu</span>' +
+        (data.voterCount ? '<span class="pa-chip">' + ((data.totalVotes || 0) / data.voterCount).toFixed(1).replace('.', ',') + ' phiếu/người</span>' : '') +
         '<span class="pa-chip">' + (data.totalVotes || 0) + ' phiếu</span>' +
         '</div>';
     }
@@ -640,6 +650,10 @@
         if (saved) { keyEl.value = saved; state.key = saved; }
       } catch (e) {}
     }
+    var sumBox = $('paCampaignSummary');
+    if (sumBox) sumBox.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('[data-pa-copy-link]')) copyText(location.origin + '/khao-sat', 'Đã copy link trang bình chọn.');
+    });
     var list = $('paCampaignList');
     if (list) {
       list.addEventListener('click', function (e) {

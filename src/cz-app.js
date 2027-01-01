@@ -3189,9 +3189,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
   function mountFooter(host) {
     if (!host) return;
     host.className = 'ftr';
-    var cfg = reportCfg();
     var fb = 'https://www.facebook.com/profile.php?id=61592803761987';
-    var survey = cfg.form || 'https://forms.gle/YW3PvtrNVQ7xt8nCA';
     host.innerHTML = '<div class="in">' +
       '<div class="ft-brand">' +
         '<a class="logo ft-logo" href="/" title="ssochuz library — về trang chủ">' + MARK() + '</a>' +
@@ -3201,7 +3199,8 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         '<span class="ft-copy">© ' + new Date().getFullYear() + ' ssochuz library</span>' +
         '<nav class="ft-links" aria-label="Kênh liên lạc">' +
           '<a href="' + esc(fb) + '" target="_blank" rel="noopener">Facebook</a>' +
-          '<a href="' + esc(survey) + '" target="_blank" rel="noopener">Khảo sát truyện</a>' +
+          '<a href="/khao-sat">Bình chọn lên kệ</a>' +
+          '<a href="https://www.mebmarket.com" target="_blank" rel="noopener">MebMarket</a>' +
           '<a href="#donate" id="czDonateBtn" title="Ủng hộ ssochuz library qua MoMo">' + icon('donate', 'i-s') + 'Ủng hộ</a>' +
         '</nav>' +
       '</div>' +
@@ -4200,7 +4199,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     var d = (reg.settings && reg.settings.donation) || {};
     return d;
   }
-  /* Cấu hình công khai chỉ còn link khảo sát. Email nhận báo lỗi nằm trong Secret
+  /* Footer đã trỏ trang bình chọn nội bộ /khao-sat; reportCfg giữ lại cho tương thích. Email nhận báo lỗi nằm trong Secret
      MAIL_TO/ADMIN_EMAILS của Worker và tuyệt đối không đi vào registry/frontend. */
   function reportCfg(reg) {
     reg = reg || memo.reg || {};

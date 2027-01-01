@@ -167,6 +167,7 @@ textarea.poll-input { height: auto; padding: 10px 12px; resize: vertical; line-h
 .hero-sep { color: rgba(255, 255, 255, 0.2); }
 .hero-count { color: var(--poll-ink); }
 .hero-count strong { font-weight: 600; }
+.hero-count.soon { color: var(--poll-blush); font-weight: 700; }
 .poll-h1 {
   margin: 14px 0 0; font-size: 32px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em;
   color: var(--poll-ink);
@@ -473,6 +474,21 @@ textarea.poll-input { height: auto; padding: 10px 12px; resize: vertical; line-h
 .poll-empty h2 { margin: 0 0 8px; font-size: 21px; font-weight: 600; }
 .poll-empty p { margin: 0 auto; max-width: 440px; font-size: 13px; line-height: 1.65; color: var(--poll-ink-2); }
 .poll-loading { margin-top: 24px; padding: 36px 0; text-align: center; font-size: 13px; color: var(--poll-ink-3); }
+
+/* khung xương khi tải */
+.sk-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px 14px; text-align: left; }
+@media (min-width: 640px) { .sk-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 768px) { .sk-grid { grid-template-columns: repeat(4, 1fr); gap: 24px 20px; } }
+@media (min-width: 1024px) { .sk-grid { grid-template-columns: repeat(5, 1fr); } }
+.sk-cover { aspect-ratio: 2 / 3; border-radius: 12px; }
+.sk-line { height: 12px; border-radius: 6px; margin-top: 10px; }
+.sk-w70 { width: 70%; } .sk-w40 { width: 40%; }
+.sk-cover, .sk-line {
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0.04) 40%, rgba(255, 255, 255, 0.09) 50%, rgba(255, 255, 255, 0.04) 60%);
+  background-size: 200% 100%; animation: skShimmer 1.5s ease-in-out infinite;
+}
+@keyframes skShimmer { from { background-position: 120% 0; } to { background-position: -80% 0; } }
+.poll-loading p { margin: 16px 0 0; }
 
 .nom-prompt {
   margin-top: 28px; display: flex; align-items: center; justify-content: center;
@@ -843,6 +859,14 @@ body.dock-open { padding-bottom: 132px; }
 }
 .dup-act:hover { text-decoration: underline; }
 .form-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+
+/* hộp xác nhận gửi phiếu */
+.cf-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.cf-item { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  border: 1px solid var(--poll-line); border-radius: 8px; padding: 8px 12px; background: rgba(255, 255, 255, 0.02); }
+.cf-title { font-size: 13px; font-weight: 600; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cf-total { font-size: 12.5px; color: var(--poll-ink-2); text-align: right; font-variant-numeric: tabular-nums; }
+.cf-note { margin: 12px 0 0; font-size: 12.5px; font-style: italic; color: var(--poll-ink-2); }
 .modal-desc { margin: 4px 0 0; font-size: 12px; line-height: 1.65; color: var(--poll-ink-2); }
 .modal-title { margin: 0; font-size: 20px; font-weight: 600; }
 
