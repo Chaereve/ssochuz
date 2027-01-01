@@ -185,6 +185,8 @@
     if (item.coverUrl && String(item.coverUrl).trim() !== '') {
       return '<div class="cover-fb ' + sz + '" style="background:' + pal[0] + '">' +
         '<div class="cover-spine"></div>' +
+        '<div class="cover-vignette"></div>' +
+        '<div class="cover-fb-center"><p class="cover-fb-title poll-serif">' + esc(item.shortTitle || item.title || '') + '</p></div>' +
         '<img class="cover-art" data-cover-img src="' + esc(item.coverUrl) + '" alt="Bìa ' + esc(item.title) + '" loading="lazy" decoding="async">' +
         '</div>';
     }
@@ -309,7 +311,15 @@
     var totalPicked = getTotalPicked();
     if (list.length === 0) {
       grid.innerHTML = '';
-      if (empty) empty.hidden = false;
+      if (empty) {
+        empty.hidden = false;
+        var et = $('emptyStateText');
+        if (et) et.textContent = state.search.trim()
+          ? 'Không tìm thấy truyện nào khớp với từ khóa này.'
+          : (state.filter === 'community'
+            ? 'Đợt này chưa có ứng viên nào do độc giả đề cử.'
+            : 'Đợt này chưa có ứng viên nào.');
+      }
       return;
     }
     if (empty) empty.hidden = true;
@@ -480,6 +490,13 @@
     var leaderMyVotes = leader ? (state.votedMap[leader.id] || 0) : 0;
     var gap = leader && runnerUp ? (leader.votes || 0) - (runnerUp.votes || 0) : 0;
     var gapText = !runnerUp ? '' : (gap > 0 ? 'Hơn hạng 2 · ' + gap + ' phiếu' : 'Đang đồng hạng 1');
+    if (!sorted.length) {
+      card.innerHTML = '<div class="sealed-card"><div class="sealed-in"><div class="sealed-main">' +
+        '<div><p class="sealed-title">Chưa có phiếu nào</p>' +
+        '<p class="sealed-desc">Bảng xếp hạng sẽ xuất hiện khi đợt này nhận được phiếu bầu đầu tiên.</p></div>' +
+        '</div></div></div>';
+      return;
+    }
 
     var leaderHtml = leader ?
       '<div data-open-detail="' + esc(leader.id) + '" role="button" tabindex="0" style="--i:0" class="leader-card rank-row-in" aria-label="Hạng 1: ' + esc(leader.title) + '">' +
@@ -588,6 +605,7 @@
     }
     if (total > 0 && !state.hasVoted && !state.ended) {
       tray.classList.add('visible');
+      document.body.classList.add('dock-open');
       var coverSlots = entries.map(function (pair) {
         var item = state.nominees.find(function (c) { return c.id === pair[0]; });
         if (!item) return '';
@@ -604,6 +622,7 @@
       if (slotsEl) slotsEl.innerHTML = coverSlots + emptySlots;
     } else {
       tray.classList.remove('visible');
+      document.body.classList.remove('dock-open');
     }
   }
 
@@ -647,10 +666,10 @@
           '<p class="syn-text">' + esc(item.synopsis || item.hook || '') + '</p>') +
       '</div></div>' +
       '<div class="syn-foot">' +
-      '<div class="syn-nav">' +
+      (navList.length > 1 ? '<div class="syn-nav">' +
       '<button type="button" data-open-detail="' + esc(prevItem.id) + '" data-dir="prev" class="btn-p">← Trước</button>' +
       '<button type="button" data-open-detail="' + esc(nextItem.id) + '" data-dir="next" class="btn-p">Sau →</button>' +
-      '</div>' +
+      '</div>' : '') +
       '<div class="syn-vote" data-vote-wrap>' + renderVoteControlHtml(item, count, totalPicked) + '</div>' +
       '</div></div>';
     var modal = $('synopsisModal');
@@ -1123,6 +1142,8 @@
 
     document.addEventListener('keydown', function (e) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        var nomM = $('nominateModal');
+        if (state.activeModalId || (nomM && nomM.classList.contains('open'))) return;
         e.preventDefault();
         var si = $('searchInput');
         if (si) si.focus();

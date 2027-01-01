@@ -697,10 +697,12 @@ a.link-blush { text-decoration: none; }
 .vote-dock {
   position: fixed; bottom: 12px; left: 0; right: 0; z-index: 30;
   margin: 0 auto; max-width: 660px; padding: 0 12px;
-  transform: translate3d(0, 130%, 0); opacity: 0; pointer-events: none;
-  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+  transform: translate3d(0, 130%, 0); opacity: 0; pointer-events: none; visibility: hidden;
+  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, visibility 0s linear 250ms;
 }
-.vote-dock.visible { transform: translate3d(0, 0, 0); opacity: 1; pointer-events: auto; }
+.vote-dock.visible { transform: translate3d(0, 0, 0); opacity: 1; pointer-events: auto; visibility: visible;
+  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, visibility 0s; }
+body.dock-open { padding-bottom: 132px; }
 @media (min-width: 640px) { .vote-dock { bottom: 20px; padding: 0 16px; } }
 .dock-shell {
   background-color: rgba(22, 20, 21, 0.98);
@@ -758,9 +760,10 @@ a.link-blush { text-decoration: none; }
   position: fixed; inset: 0; z-index: 50;
   display: flex; align-items: center; justify-content: center;
   background: rgba(0, 0, 0, 0.8); padding: 16px;
-  opacity: 0; pointer-events: none; transition: opacity 170ms ease;
+  opacity: 0; pointer-events: none; visibility: hidden;
+  transition: opacity 170ms ease, visibility 0s linear 170ms;
 }
-.modal-backdrop.open { opacity: 1; pointer-events: auto; }
+.modal-backdrop.open { opacity: 1; pointer-events: auto; visibility: visible; transition: opacity 170ms ease, visibility 0s; }
 .modal-panel {
   position: relative; max-height: 88vh; width: 100%; overflow-y: auto;
   border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.1);
@@ -839,7 +842,7 @@ a.link-blush { text-decoration: none; }
   font: inherit; font-weight: 600; color: var(--poll-blush); text-decoration: none;
 }
 .dup-act:hover { text-decoration: underline; }
-.form-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+.form-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 4px; }
 .modal-desc { margin: 4px 0 0; font-size: 12px; line-height: 1.65; color: var(--poll-ink-2); }
 .modal-title { margin: 0; font-size: 20px; font-weight: 600; }
 
@@ -919,6 +922,7 @@ a.link-blush { text-decoration: none; }
 .pa-check input { width: 16px; height: 16px; accent-color: var(--poll-blush); }
 .pa-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pa-row.mt { margin-top: 14px; }
+#paCampaignList .btn-p { height: auto; min-height: 36px; max-width: 100%; white-space: normal; }
 .pa-msg { min-height: 18px; margin-top: 10px; font-size: 12.5px; line-height: 1.55; color: var(--poll-blush); }
 .pa-msg.err { color: #F28B9B; }
 .pa-chip {
@@ -965,7 +969,8 @@ a.link-blush { text-decoration: none; }
 .pa-nom-edit { padding: 2px 4px 16px 60px; }
 @media (max-width: 640px) {
   .pa-nom-edit { padding-left: 4px; }
-  .pa-nom-chips { display: none; }
+  .pa-nom-headbtn { flex-wrap: wrap; }
+  .pa-nom-chips { order: 5; flex-basis: 100%; justify-content: flex-start; }
 }
 .pa-merged { margin-top: 14px; font-size: 12.5px; color: var(--poll-ink-3); }
 .pa-merged summary { cursor: pointer; }
@@ -985,7 +990,7 @@ a.link-blush { text-decoration: none; }
 .pa-wlib-item input { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--poll-blush); flex: 0 0 auto; }
 .pa-wlib-title { font-size: 13.5px; font-weight: 600; color: var(--poll-ink); }
 .pa-wlib-meta { font-size: 12px; color: var(--poll-ink-3); }
-.pa-wiz-actions { display: flex; align-items: center; gap: 8px; margin-top: 18px; }
+.pa-wiz-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
 .pa-review { font-size: 13px; line-height: 1.7; color: var(--poll-ink-2); }
 .pa-review b { color: var(--poll-ink); }
 .pa-review p { margin: 0 0 8px; }

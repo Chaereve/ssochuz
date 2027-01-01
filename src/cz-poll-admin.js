@@ -582,9 +582,11 @@
     lines.push(['Ket qua binh chon', data.campaign.label || data.campaign.id].map(csvCell).join(','));
     lines.push(['Hang', 'Tieu de', 'Tac gia', 'Nguon', 'Can bo sung', '18+', 'So phieu', 'Trang thai', 'StoryId', 'Anh bia', 'Van an'].map(csvCell).join(','));
     var sorted = (data.nominees || []).slice().sort(function (a, b) { return (b.votes || 0) - (a.votes || 0); });
-    sorted.forEach(function (n, i) {
+    var rankNo = 0;
+    sorted.forEach(function (n) {
+      if (n.status !== 'merged') rankNo += 1;
       lines.push([
-        n.status === 'merged' ? 'da gop' : String(i + 1),
+        n.status === 'merged' ? 'da gop' : String(rankNo),
         n.title, n.author,
         n.source === 'community' ? 'doc gia de cu' : 'thu vien',
         n.needsEnrich ? 'co' : 'khong',
