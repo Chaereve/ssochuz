@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Quản trị bình chọn · ssochuz library</title>
+<link rel="icon" href="/ssochuz.png">
+<link rel="stylesheet" href="/admin-fonts.css">
+<link rel="stylesheet" href="/cz-poll.css?v=20261231p9">
+</head>
+<body class="poll-page">
+
+<header class="poll-topbar">
+  <div class="poll-topbar-in">
+    <a class="logo" href="/" title="ssochuz library"><img class="mark" src="/assets/brand/ssochuz-logo.png" width="699" height="98" alt="ssochuz library" decoding="async"></a>
+    <a class="btn-p" href="/khao-sat" style="height:32px">Trang bình chọn</a>
+  </div>
+</header>
+
+<main class="pa-wrap">
+  <div class="pa-head">
+    <div>
+      <h1 class="pa-h poll-serif">Quản trị bình chọn</h1>
+      <p class="pa-sub">Đợt bình chọn truyện lên kệ.</p>
+    </div>
+    <div class="pa-keyrow">
+      <div class="pa-field">
+        <label for="paKey">X-Admin-Key</label>
+        <input id="paKey" type="password" class="poll-input" autocomplete="current-password" placeholder="Khoá quản trị…">
+      </div>
+      <button id="paConnect" type="button" class="btn-p btn-primary">Kết nối</button>
+    </div>
+  </div>
+  <p id="paMsgTop" class="pa-msg" role="status"></p>
+
+  <div id="paApp" hidden>
+    <section class="pa-card">
+      <div class="pa-card-head">
+        <h3>Đợt bình chọn</h3>
+        <button id="paCreateBtn" type="button" class="btn-p btn-primary" style="height:32px">+ Tạo đợt mới</button>
+      </div>
+      <div id="paCampaignList" class="pa-row"></div>
+      <div id="paCampaignSummary" class="pa-summary"></div>
+      <div class="pa-row mt">
+        <button id="paEditCampaign" type="button" class="btn-p">Sửa thông tin đợt</button>
+        <button id="paExportCsv" type="button" class="btn-p">Xuất CSV kết quả</button>
+        <button id="paReload" type="button" class="btn-p">Tải lại</button>
+      </div>
+      <p id="paMsg" class="pa-msg" role="status"></p>
+    </section>
+
+    <div class="pa-tabs" role="tablist" aria-label="Mục quản trị bình chọn">
+      <button type="button" role="tab" data-pa-tab="nominees" class="pa-tab is-on" aria-selected="true">Ứng viên <span id="paNomCount" class="chip-n"></span></button>
+      <button type="button" role="tab" data-pa-tab="merge" class="pa-tab" aria-selected="false">Gộp trùng</button>
+      <button type="button" role="tab" data-pa-tab="ballots" class="pa-tab" aria-selected="false">Lời nhắn <span id="paBallotCount" class="chip-n"></span></button>
+    </div>
+
+    <section class="pa-card" id="paTabNominees">
+      <div class="pa-toolbar">
+        <div class="search-wrap">
+          <svg class="search-ico" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path stroke-linecap="round" d="m20 20-3.5-3.5" /></svg>
+          <input id="paNomSearch" class="poll-input search-input" type="text" placeholder="Tìm ứng viên…" aria-label="Tìm ứng viên">
+        </div>
+        <select id="paNomFilter" class="poll-input pa-filter-sel" aria-label="Lọc ứng viên">
+          <option value="all">Tất cả</option>
+          <option value="published">Đang hiện</option>
+          <option value="hidden">Đang ẩn</option>
+          <option value="enrich">Cần bổ sung</option>
+        </select>
+        <button id="paAddToggle" type="button" class="btn-p btn-primary" style="height:36px">+ Thêm ứng viên</button>
+      </div>
+
+      <form id="paAddForm" class="pa-addform" hidden>
+        <div class="pa-grid">
+          <div class="pa-field"><label for="paStory">Truyện trên thư viện (không bắt buộc)</label><select id="paStory" class="poll-input"><option value="">— Nhập tay —</option></select></div>
+          <div class="pa-field"><label for="paAddTitle">Tên truyện *</label><input id="paAddTitle" type="text" class="poll-input" maxlength="200" required></div>
+          <div class="pa-field"><label for="paAddAuthor">Tác giả</label><input id="paAddAuthor" type="text" class="poll-input" maxlength="200"></div>
+          <div class="pa-field"><label for="paAddYear">Năm</label><input id="paAddYear" type="number" class="poll-input" min="1900" max="2100"></div>
+          <div class="pa-field"><label for="paAddCover">Ảnh bìa (URL)</label><input id="paAddCover" type="text" class="poll-input" maxlength="1000"></div>
+          <div class="pa-field"><label for="paAddTags">Thể loại (phẩy ngăn cách)</label><input id="paAddTags" type="text" class="poll-input" maxlength="300"></div>
+          <div class="pa-field"><label for="paAddHook">Câu hook ngắn</label><input id="paAddHook" type="text" class="poll-input" maxlength="500"></div>
+          <label class="pa-check"><input id="paAddAdult" type="checkbox"> Đánh dấu 18+</label>
+        </div>
+        <div class="pa-field" style="margin-top:12px"><label for="paAddSyn">Văn án</label><textarea id="paAddSyn" class="poll-input" rows="4" maxlength="5000"></textarea></div>
+        <div class="pa-row mt"><button type="submit" class="btn-p btn-primary">Thêm vào đợt</button></div>
+      </form>
+
+      <div id="paNominees"></div>
+    </section>
+
+    <section class="pa-card" id="paTabMerge" hidden>
+      <h3>Gộp trùng</h3>
+      <p class="pa-desc">Phiếu của bộ bị gộp (kể cả trong phiếu đã gửi) dồn sang bộ giữ lại.</p>
+      <div class="pa-grid">
+        <div class="pa-field"><label for="paMergeFrom">Bộ bị gộp (sẽ biến mất)</label><select id="paMergeFrom" class="poll-input"></select></div>
+        <div class="pa-field"><label for="paMergeTo">Bộ đích (giữ lại)</label><select id="paMergeTo" class="poll-input"></select></div>
+      </div>
+      <div class="pa-row mt"><button id="paMergeBtn" type="button" class="btn-p">Gộp ngay</button></div>
+    </section>
+
+    <section class="pa-card" id="paTabBallots" hidden>
+      <h3>Lời nhắn của độc giả</h3>
+      <div id="paBallots"></div>
+    </section>
+  </div>
+
+  <div id="paWizard" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="paWizTitle">
+    <div class="modal-panel panel-lg">
+      <button id="paWizClose" type="button" aria-label="Đóng" class="modal-close">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+      </button>
+      <h3 id="paWizTitle" class="modal-title poll-serif">Tạo đợt bình chọn</h3>
+      <ol id="paWizSteps" class="pa-wsteps">
+        <li data-wstep="1" class="is-on">1 · Thông tin đợt</li>
+        <li data-wstep="2">2 · Ứng viên</li>
+        <li data-wstep="3">3 · Xem lại</li>
+      </ol>
+
+      <div id="paWizStep1">
+        <div class="pa-grid">
+          <div class="pa-field"><label for="paWizLabel">Tên đợt</label><input id="paWizLabel" type="text" class="poll-input" maxlength="80" placeholder="Đợt 01/2027"></div>
+          <div class="pa-field"><label for="paWizEndsAt">Kết thúc lúc (mặc định 2 tuần)</label><input id="paWizEndsAt" type="datetime-local" class="poll-input"></div>
+          <div class="pa-field"><label for="paWizMaxVotes">Số phiếu mỗi người</label><input id="paWizMaxVotes" type="number" class="poll-input" min="1" max="10"></div>
+          <div class="pa-field"><label for="paWizShowMode">Hiện kết quả khi nào</label>
+            <select id="paWizShowMode" class="poll-input">
+              <option value="after_vote">Sau khi người đó gửi phiếu</option>
+              <option value="after_end">Chỉ khi đợt kết thúc</option>
+              <option value="always">Hiện luôn</option>
+            </select>
+          </div>
+          <div class="pa-field" id="paWizStatusField" hidden><label for="paWizStatus">Trạng thái</label>
+            <select id="paWizStatus" class="poll-input">
+              <option value="active">Đang mở</option>
+              <option value="closed">Đã đóng</option>
+            </select>
+          </div>
+          <label class="pa-check"><input id="paWizAutoPublish" type="checkbox" checked> Đề xuất của độc giả lên thẳng danh sách</label>
+        </div>
+      </div>
+
+      <div id="paWizStep2" hidden>
+        <div class="search-wrap" style="margin-bottom:12px">
+          <svg class="search-ico" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path stroke-linecap="round" d="m20 20-3.5-3.5" /></svg>
+          <input id="paWizSearch" class="poll-input search-input" type="text" placeholder="Tìm trong thư viện…" aria-label="Tìm trong thư viện">
+        </div>
+        <div id="paWizLibList" class="pa-wlib"></div>
+        <div class="pa-field"><label for="paWizManual">Hoặc nhập tay — mỗi dòng một tên truyện</label><textarea id="paWizManual" class="poll-input" rows="3" placeholder="VD: Truyện chưa lên kệ…"></textarea></div>
+      </div>
+
+      <div id="paWizStep3" hidden>
+        <div id="paWizReview" class="pa-review"></div>
+      </div>
+
+      <p id="paWizMsg" class="pa-msg" role="status"></p>
+      <div class="pa-wiz-actions">
+        <button id="paWizBack" type="button" class="btn-p" hidden>← Quay lại</button>
+        <span style="flex:1"></span>
+        <button id="paWizCancel" type="button" class="btn-p">Huỷ</button>
+        <button id="paWizNext" type="button" class="btn-p btn-primary">Tiếp tục →</button>
+        <button id="paWizSubmit" type="button" class="btn-p btn-primary" hidden>Tạo đợt</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="ftr">
+  <div class="in">
+    <div class="ft-brand">
+      <a class="logo ft-logo" href="/" title="ssochuz library — về trang chủ"><img class="mark" src="/assets/brand/ssochuz-logo.png" width="699" height="98" alt="ssochuz library" decoding="async"></a>
+      <p class="ft-note">Cảm ơn bạn đã ủng hộ và đồng hành cùng ssochuz library.</p>
+    </div>
+    <div class="ft-base">
+      <span class="ft-copy">© 2026 ssochuz library</span>
+      <nav class="ft-links" aria-label="Kênh liên lạc">
+        <a href="https://www.facebook.com/profile.php?id=61592803761987" target="_blank" rel="noopener">Facebook</a>
+        <a href="/khao-sat">Bình chọn lên kệ</a>
+        <a href="https://me.momo.vn/WEI5TAs5fJUnfasNfEugF2" target="_blank" rel="noopener" title="Ủng hộ ssochuz library qua MoMo"><svg class="i i-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke-width="1.601" transform="translate(-0.704 -1.764) scale(1.0592)"><path d="M13 19l-1 1l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 0 1 8.785 4.444" /> <path d="M21 15h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h2.5" /> <path d="M19 21v1m0 -8v1" /></g></svg>Ủng hộ</a>
+      </nav>
+    </div>
+  </div>
+</footer>
+
+<script src="/cz-config.js?v=20261228self1"></script>
+<script src="/cz-poll-admin.js?v=20261231p8"></script>
+</body>
+</html>

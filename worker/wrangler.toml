@@ -137,3 +137,15 @@ new_sqlite_classes = ["StatsHub"]
 [[migrations]]
 tag = "membership-ledger-v1"
 new_sqlite_classes = ["MembershipLedger"]
+
+# ===== BÌNH CHỌN TRUYỆN LÊN KỆ — Durable Object SQLite (1.30.0) ===============
+# Phiếu bầu/đề xuất nằm trong DO để việc cộng phiếu nguyên tử (một người một
+# phiếu/đợt, không đua ghi) — xem worker/poll-hub.js + worker/POLL.md.
+# Deploy bằng `npx wrangler deploy` trong thư mục worker/ (migration tự áp).
+[[durable_objects.bindings]]
+name = "POLL_DO"
+class_name = "PollHub"
+
+[[migrations]]
+tag = "poll-hub-v1"
+new_sqlite_classes = ["PollHub"]
