@@ -219,6 +219,10 @@ async function seedPollDemo() {
       await api('/api/poll/vote', { campaignId: cid, allocations: { [ids[0]]: 2, [ids[1]]: 1 }, voterToken: 'may-demo-1' }, false);
       await api('/api/poll/vote', { campaignId: cid, allocations: { [ids[1]]: 2 }, voterToken: 'may-demo-2' }, false);
     }
+    if (process.env.MOCK_POLL_ENDED === '1') {
+      /* xem thử giao diện công bố: chốt đợt ở quá khứ sau khi đã có phiếu mẫu */
+      await api('/api/poll/admin/campaign', { campaign: { id: cid, endsAt: new Date(Date.now() - 86400000).toISOString() } }, true);
+    }
   } catch (e) { /* đợt xem thử là tuỳ chọn — hỏng cũng không chặn mock */ }
 }
 
