@@ -66,7 +66,7 @@ function serveStatic(req, res) {
     res.writeHead(200, { 'content-type': MIME['.js'], 'cache-control': 'no-store' });
     return res.end(js);
   }
-  if (rel === '/admin.html') {
+  if (rel === '/admin.html' || rel === '/khao-sat-admin.html') {
     let html = fs.readFileSync(file, 'utf8');
     const inject = '<script>window.CZ_API=' + sameOrigin + ';'
       + 'try{var o=window.CZ_API;sessionStorage.setItem("cz_kv_key","MOCK");if(o)localStorage.setItem("cz_kv_api",o);}catch(e){}</script>';
