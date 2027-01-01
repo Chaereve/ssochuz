@@ -447,26 +447,31 @@
     }
     var pct = total > 0 ? Math.round((winner.votes / total) * 100) : 0;
     var runners = sorted.slice(1, 3).filter(function (n) { return (n.votes || 0) > 0; }).map(function (n, i) {
-      return '<span>Hạng ' + (i + 2) + ' · ' + esc(n.title) + ' <span class="chip-n">' + n.votes + ' phiếu</span></span>';
+      return '<span class="announce-runner"><b>Hạng ' + (i + 2) + '</b>' + esc(n.title) + '<span class="chip-n">' + n.votes + ' phiếu</span></span>';
     }).join('');
     var rl = readLinkFor(winner);
-    var readBtn = rl ? '<a class="btn-p btn-primary" href="' + esc(rl.href) + '"' + (rl.external ? ' target="_blank" rel="noopener noreferrer"' : '') + '>Đọc ngay ›</a>' : '';
+    var readBtn = rl ? '<a class="btn-p btn-primary" href="' + esc(rl.href) + '"' + (rl.external ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + (rl.external ? 'Xem trang truyện ›' : 'Đọc ngay trên thư viện ›') + '</a>' : '';
     wrap.innerHTML =
       '<div class="announce-card">' +
-      '<div class="announce-glow" aria-hidden="true"><span class="ann-g1"></span><span class="ann-g2"></span><span class="ann-g3"></span></div>' +
       '<p class="announce-eyebrow">★ Công bố kết quả' + dateStr + '</p>' +
-      '<div class="announce-main">' +
+      '<div class="announce-spot">' +
       '<div class="announce-cover" data-open-detail="' + esc(winner.id) + '" role="button" tabindex="0" aria-label="Xem văn án: ' + esc(winner.title) + '">' +
       renderCover(winner, 'grid') + (winner.isAdult ? '<span class="badge-18">18+</span>' : '') + '</div>' +
-      '<div class="announce-info">' +
-      '<h2 class="announce-title poll-serif">Chúc mừng <em>' + esc(winner.title) + '</em></h2>' +
+      '<span class="announce-ribbon">★ Hạng 1 · Lên kệ</span>' +
+      '</div>' +
+      '<p class="announce-kicker">Chúc mừng</p>' +
+      '<h2 class="announce-title poll-serif"><em>' + esc(winner.title) + '</em></h2>' +
       '<p class="announce-sub">Chính thức lên kệ — bộ truyện được độc giả bình chọn nhiều nhất đợt “' + esc(state.campaign.label || 'bình chọn') + '”.</p>' +
-      '<p class="announce-meta-line"><b>' + winner.votes + ' phiếu</b> · ' + pct + '% tổng số phiếu' + (winner.author && !winner.needsEnrich ? ' · ' + esc(winner.author) : '') + '</p>' +
+      '<div class="announce-stats">' +
+      '<span class="announce-stat"><b>' + winner.votes + '</b><i>phiếu</i></span>' +
+      '<span class="announce-stat"><b>' + pct + '%</b><i>tổng số phiếu</i></span>' +
+      '<span class="announce-stat"><b>' + state.voterCount + '</b><i>bạn đọc tham gia</i></span>' +
+      '</div>' +
       (runners ? '<p class="announce-runners">' + runners + '</p>' : '') +
       '<div class="announce-actions">' + readBtn +
       '<button type="button" id="shareResultBtn" class="btn-sheen btn-p btn-ghost-blush">Copy công bố</button>' +
       '<a class="btn-p" href="#ket-qua">Bảng xếp hạng ↓</a>' +
-      '</div></div></div></div>';
+      '</div></div>';
     wrap.hidden = false;
     var shareBtn = $('shareResultBtn');
     if (shareBtn) shareBtn.addEventListener('click', function () {

@@ -203,7 +203,8 @@ function loadPage(withCampaign, ended) {
   check('8. đồng hồ báo đã hết thời gian', doc.getElementById('countdownText').textContent === 'Đã hết thời gian');
   check('8. khối công bố hiện khi kết thúc + đúng hạng 1', doc.getElementById('announceWrap').hidden === false
     && /Công bố kết quả/.test(doc.getElementById('announceWrap').textContent)
-    && (doc.querySelector('#announceWrap .announce-title')?.textContent || '').includes('Whale Store xoxo'));
+    && (doc.querySelector('#announceWrap .announce-title')?.textContent || '').includes('Whale Store xoxo')
+    && !!doc.querySelector('#announceWrap .announce-ribbon'));
   check('8. nút đề xuất bị ẩn khi đợt kết thúc', doc.getElementById('openNominateBtn').hidden === true);
   check('8. hero phụ đổi sang lời công bố', /chính thức lên kệ/.test(doc.getElementById('heroSubText')?.textContent || ''));
   check('8. không lỗi JS ở ca chốt', errors.length === 0);
