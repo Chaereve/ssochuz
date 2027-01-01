@@ -195,16 +195,19 @@ function loadPage(withCampaign, ended) {
 /* ---------- ca 3: đợt đã kết thúc → chốt Top 3 ---------- */
 {
   const { doc, errors } = loadPage(true, true);
-  const okChot = await until(() => doc.querySelectorAll('#rankingCard .chot-card').length === 3);
-  check('8. đợt kết thúc hiện khối chốt đúng 3 thẻ', okChot);
-  check('8. tiêu đề chốt Top 3', /Top 3 chốt lên kệ/.test(doc.querySelector('#rankingCard .chot-title')?.textContent || ''));
-  check('8. chốt hạng 1 là bộ nhiều phiếu nhất (Whale 9 phiếu)',
-    (doc.querySelector('#rankingCard .chot-card:first-child .chot-name')?.textContent || '').includes('Whale Store xoxo'));
-  check('8. đồng hồ báo đã hết thời gian', doc.getElementById('countdownText').textContent === 'Đã hết thời gian');
+  const okTop = await until(() => !!doc.querySelector('#rankingCard .leader-card'));
+  check('8. đợt kết thúc chỉ hiện tối đa Top 5', okTop
+    && doc.querySelectorAll('#rankingCard .leader-card').length === 1
+    && doc.querySelectorAll('#rankingCard .rank-row').length <= 4);
+  check('8. hạng 1 là bộ nhiều phiếu nhất (Whale 9 phiếu)',
+    (doc.querySelector('#rankingCard .leader-title')?.textContent || '').includes('Whale Store xoxo'));
+  check('8. danh sách bình chọn bị ẩn khi đợt kết thúc', doc.getElementById('danh-sach').hidden === true);
+  check('8. đồng hồ báo đã kết thúc', doc.getElementById('countdownText').textContent === 'Đã kết thúc');
+  check('8. hero đổi thành Kết quả đợt bình chọn', /Kết quả đợt bình chọn/.test(doc.getElementById('heroTitleText')?.textContent || ''));
   check('8. khối công bố hiện khi kết thúc + đúng hạng 1', doc.getElementById('announceWrap').hidden === false
     && /Công bố kết quả/.test(doc.getElementById('announceWrap').textContent)
     && (doc.querySelector('#announceWrap .announce-title')?.textContent || '').includes('Whale Store xoxo')
-    && !!doc.querySelector('#announceWrap .announce-ribbon'));
+    && !!doc.querySelector('#announceWrap .announce-medal'));
   check('8. nút đề xuất bị ẩn khi đợt kết thúc', doc.getElementById('openNominateBtn').hidden === true);
   check('8. hero phụ đổi sang lời công bố', /chính thức lên kệ/.test(doc.getElementById('heroSubText')?.textContent || ''));
   check('8. không lỗi JS ở ca chốt', errors.length === 0);
