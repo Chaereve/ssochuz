@@ -211,7 +211,13 @@ function loadPage(withCampaign, ended) {
     const u = String(url);
     if (u.includes('/api/poll/admin/campaigns')) {
       adminKeySeen = (opt.headers || {})['x-admin-key'] || null;
-      return ret({ ok: true, campaigns: [] });
+      return ret({ ok: true, campaigns: [{ id: 'c1', label: 'Đợt test', status: 'active', ended: false, nomineeCount: 1, voterCount: 0 }] });
+    }
+    if (u.includes('/api/poll/admin/results')) {
+      return ret({ ok: true,
+        campaign: { id: 'c1', label: 'Đợt test', status: 'active', ended: false, endsAt: '', maxVotesPerUser: 3, showResultsMode: 'after_vote', autoPublishNomination: true },
+        nominees: [{ id: 'm1', title: 'Truyện Mẫu', author: 'Tác Giả', status: 'published', votes: 2, source: 'library', needsEnrich: false, isAdult: false, tags: [], year: 2026, hook: '', synopsis: '', coverUrl: '', storyId: '', referenceUrl: '' }],
+        ballots: [], voterCount: 0, totalVotes: 2 });
     }
     if (u.includes('/api/registry')) return ret({ lib: [] });
     return ret({ ok: false }, false, 404);
@@ -235,6 +241,22 @@ function loadPage(withCampaign, ended) {
   const wizClose = doc.getElementById('paWizClose');
   if (wizClose) wizClose.click();
   check('9. đóng wizard', !doc.getElementById('paWizard').classList.contains('open'));
+  /* sửa dở một ứng viên rồi gõ tìm kiếm (kích hoạt vẽ lại) -> giá trị không bị mất */
+  const okRow = await until(() => !!doc.querySelector('[data-pa-toggle]'));
+  const togBtn2 = doc.querySelector('[data-pa-toggle]');
+  if (okRow && togBtn2) {
+    togBtn2.click();
+    const titleInput = doc.querySelector('[data-f="title"]');
+    if (titleInput) titleInput.value = 'Tên Đã Sửa Dở';
+    const nomSearchEl = doc.getElementById('paNomSearch');
+    nomSearchEl.value = '';
+    nomSearchEl.dispatchEvent(new doc.defaultView.Event('input', { bubbles: true }));
+    await tick(300); /* chờ debounce tìm kiếm 150ms + vẽ lại */
+    const kept = doc.querySelector('[data-f="title"]');
+    check('9. sửa dở ứng viên không bị mất khi vẽ lại danh sách', !!kept && kept.value === 'Tên Đã Sửa Dở');
+  } else {
+    check('9. sửa dở ứng viên không bị mất khi vẽ lại danh sách', false);
+  }
   check('9. không lỗi JS ở trang quản trị', errors.length === 0);
   doc.defaultView.close();
 }

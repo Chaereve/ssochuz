@@ -239,9 +239,62 @@
       '<button type="button" class="btn-p btn-primary" style="height:32px" data-pa-save="' + esc(n.id) + '">Lưu bộ này</button>' +
       '</div></div></div>';
   }
+  function harvestNomEdits(box) {
+    if (!state.nomEdits) state.nomEdits = {};
+    box.querySelectorAll('[data-nom-row]').forEach(function (row) {
+      var id = row.dataset.nomRow;
+      row.querySelectorAll('[data-f]').forEach(function (el) {
+        if (!state.nomEdits[id]) state.nomEdits[id] = {};
+        state.nomEdits[id][el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value;
+      });
+    });
+  }
+  function applyNomEdits(box) {
+    if (!state.nomEdits) return;
+    Object.keys(state.nomEdits).forEach(function (id) {
+      var row = box.querySelector('[data-nom-row="' + String(id).replace(/["\\]/g, '') + '"]');
+      if (!row) return;
+      Object.keys(state.nomEdits[id]).forEach(function (k) {
+        var el = row.querySelector('[data-f="' + k + '"]');
+        if (!el) return;
+        if (el.type === 'checkbox') el.checked = !!state.nomEdits[id][k];
+        else el.value = state.nomEdits[id][k];
+      });
+    });
+  }
+  function nomineeEditsDirty() {
+    var box = $('paNominees');
+    if (!box) return false;
+    var byId = {};
+    ((state.results && state.results.nominees) || []).forEach(function (n) { byId[n.id] = n; });
+    var dirty = false;
+    box.querySelectorAll('[data-nom-edit]:not([hidden]) [data-f]').forEach(function (el) {
+      var row = el.closest('[data-nom-row]');
+      var n = row && byId[row.dataset.nomRow];
+      if (!n) return;
+      var k = el.dataset.f;
+      var exp;
+      if (el.type === 'checkbox') exp = !!n[k];
+      else if (k === 'tags') exp = (n.tags || []).join(', ');
+      else if (k === 'year') exp = n.year == null ? '' : String(n.year);
+      else exp = String(n[k] == null ? '' : n[k]);
+      var got = el.type === 'checkbox' ? el.checked : el.value;
+      if (got !== exp) dirty = true;
+    });
+    return dirty;
+  }
+  function guardUnsaved() {
+    if (!nomineeEditsDirty()) return true;
+    return confirm('Có thay đổi ứng viên chưa lưu sẽ bị mất. Tiếp tục?');
+  }
+  function clearNomEdits() {
+    if (!state.nomEdits || !state.results) return;
+    (state.results.nominees || []).forEach(function (n) { delete state.nomEdits[n.id]; });
+  }
   function renderNominees(list) {
     var box = $('paNominees');
     if (!box) return;
+    harvestNomEdits(box);
     var alive = list.filter(function (n) { return n.status !== 'merged'; });
     var merged = list.filter(function (n) { return n.status === 'merged'; });
     var countEl = $('paNomCount');
@@ -260,9 +313,11 @@
     });
     if (!vis.length) {
       box.innerHTML = '<p class="pa-empty">' + (alive.length ? 'Không có ứng viên nào khớp bộ lọc.' : 'Đợt này chưa có ứng viên — bấm “+ Thêm ứng viên”.') + '</p>' + mergedHtml;
+      applyNomEdits(box);
       return;
     }
     box.innerHTML = vis.map(nomRowHtml).join('') + mergedHtml;
+    applyNomEdits(box);
   }
   function toggleNominee(id) {
     state.expanded[id] = !state.expanded[id];
@@ -658,7 +713,7 @@
     if (list) {
       list.addEventListener('click', function (e) {
         var btn = e.target.closest('[data-pa-campaign]');
-        if (btn) selectCampaign(btn.dataset.paCampaign);
+        if (btn && guardUnsaved()) { clearNomEdits(); selectCampaign(btn.dataset.paCampaign); }
       });
     }
     var createBtn = $('paCreateBtn');
@@ -669,7 +724,7 @@
       openWizard('edit');
     });
     var reloadBtn = $('paReload');
-    if (reloadBtn) reloadBtn.addEventListener('click', function () { if (state.currentId) selectCampaign(state.currentId); });
+    if (reloadBtn) reloadBtn.addEventListener('click', function () { if (state.currentId && guardUnsaved()) { clearNomEdits(); selectCampaign(state.currentId); } });
     var exportBtn = $('paExportCsv');
     if (exportBtn) exportBtn.addEventListener('click', exportCsv);
 
@@ -678,9 +733,13 @@
     });
 
     var nomSearch = $('paNomSearch');
+    var nomSearchTimer = 0;
     if (nomSearch) nomSearch.addEventListener('input', function (e) {
       state.nomSearch = e.target.value;
-      renderNominees((state.results && state.results.nominees) || []);
+      clearTimeout(nomSearchTimer);
+      nomSearchTimer = setTimeout(function () {
+        renderNominees((state.results && state.results.nominees) || []);
+      }, 150);
     });
     var nomFilter = $('paNomFilter');
     if (nomFilter) nomFilter.addEventListener('change', function (e) {

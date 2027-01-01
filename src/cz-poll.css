@@ -65,7 +65,7 @@ body.poll-page :focus-visible {
   border: 1px solid rgba(255, 255, 255, 0.11); background: var(--poll-surface);
   color: var(--poll-ink); font: 500 12px/1 'Be Vietnam Pro', system-ui, sans-serif;
   cursor: pointer; text-decoration: none;
-  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 120ms ease;
 }
 .btn-p:hover { border-color: rgba(255, 255, 255, 0.25); background: var(--poll-surface-hover); }
 .btn-p:active { transform: scale(0.98); }
@@ -446,9 +446,10 @@ textarea.poll-input { height: auto; padding: 10px 12px; resize: vertical; line-h
   border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.11); background: var(--poll-surface);
   color: var(--poll-ink); font: 500 11.5px/1 'Be Vietnam Pro', system-ui, sans-serif;
   cursor: pointer; padding: 0;
-  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 120ms ease;
 }
 .vote-btn:hover { border-color: rgba(242, 168, 189, 0.6); background: rgba(242, 168, 189, 0.09); color: var(--poll-blush); }
+.vote-btn:active { transform: scale(0.98); }
 .vote-btn.is-maxed { border-color: rgba(255, 255, 255, 0.07); background: rgba(22, 20, 21, 0.55); color: var(--poll-ink-3); }
 .vote-btn.is-maxed:hover { border-color: rgba(255, 255, 255, 0.15); background: rgba(22, 20, 21, 0.55); color: var(--poll-ink-2); }
 .sent-chip {
@@ -484,10 +485,10 @@ textarea.poll-input { height: auto; padding: 10px 12px; resize: vertical; line-h
 .sk-line { height: 12px; border-radius: 6px; margin-top: 10px; }
 .sk-w70 { width: 70%; } .sk-w40 { width: 40%; }
 .sk-cover, .sk-line {
-  background: linear-gradient(100deg, rgba(255, 255, 255, 0.04) 40%, rgba(255, 255, 255, 0.09) 50%, rgba(255, 255, 255, 0.04) 60%);
-  background-size: 200% 100%; animation: skShimmer 1.5s ease-in-out infinite;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0.05) 40%, rgba(255, 255, 255, 0.1) 50%, rgba(255, 255, 255, 0.05) 60%);
+  animation: skPulse 1.6s ease-in-out infinite;
 }
-@keyframes skShimmer { from { background-position: 120% 0; } to { background-position: -80% 0; } }
+@keyframes skPulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
 .poll-loading p { margin: 16px 0 0; }
 
 .nom-prompt {
@@ -1019,6 +1020,14 @@ body.dock-open { padding-bottom: 132px; }
 .pa-review { font-size: 13px; line-height: 1.7; color: var(--poll-ink-2); }
 .pa-review b { color: var(--poll-ink); }
 .pa-review p { margin: 0 0 8px; }
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.pa-nom-edit:not([hidden]) { animation: fadeSlideIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.tray-note-wrap:not([hidden]) { animation: fadeSlideIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.pa-card:not([hidden]) { animation: fadeSlideIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 
 /* ---------- tôn trọng giảm chuyển động (khoá cứng của trang) ---------- */
 @media (prefers-reduced-motion: reduce) {

@@ -80,6 +80,7 @@
       });
       if (total > MAX_VOTES) return;
       state.votesMap = valid;
+      if (total > 0) showToast('Đã khôi phục ' + total + ' phiếu bạn chọn dở từ lần trước.', true);
       var noteEl = $('trayNoteInput');
       if (noteEl && typeof d.note === 'string') noteEl.value = d.note.slice(0, 200);
     } catch (e) {}
@@ -743,6 +744,8 @@
     var m = $('confirmModal');
     if (m) m.classList.remove('open');
     if (!document.querySelector('.modal-backdrop.open')) document.body.style.overflow = '';
+    var sb = $('submitVoteBtn');
+    if (sb && m && m.contains(document.activeElement)) sb.focus();
   }
   function closeModals() {
     var sm = $('synopsisModal');
@@ -1079,9 +1082,16 @@
 
   /* ---------- sự kiện ---------- */
   function bindEvents() {
-    ['openNominateBtn', 'emptyNominateBtn', 'bottomNominateLink'].forEach(function (id) {
+    ['openNominateBtn', 'bottomNominateLink'].forEach(function (id) {
       var el = $(id);
       if (el) el.addEventListener('click', openNominate);
+    });
+    var emptyNomBtn = $('emptyNominateBtn');
+    if (emptyNomBtn) emptyNomBtn.addEventListener('click', function () {
+      openNominate();
+      var ti = $('nomTitleInput');
+      var q = state.search.trim();
+      if (ti && q) { ti.value = q; checkDuplicate(); }
     });
     var closeSyn = $('closeSynopsisBtn');
     if (closeSyn) closeSyn.addEventListener('click', closeModals);
@@ -1097,12 +1107,22 @@
     var searchTimer = 0;
     var searchEl = $('searchInput');
     if (searchEl) {
+      searchEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && searchEl.value) {
+          e.stopPropagation();
+          state.search = '';
+          searchEl.value = '';
+          var cb2 = $('clearSearchBtn');
+          if (cb2) cb2.hidden = true;
+          renderGrid(false);
+        }
+      });
       searchEl.addEventListener('input', function (e) {
         state.search = e.target.value;
         var clearBtn = $('clearSearchBtn');
         if (clearBtn) clearBtn.hidden = state.search.trim().length === 0;
         clearTimeout(searchTimer);
-        searchTimer = setTimeout(function () { renderGrid(true); }, 120);
+        searchTimer = setTimeout(function () { renderGrid(false); }, 120);
       });
     }
     var clearBtn = $('clearSearchBtn');
