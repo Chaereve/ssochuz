@@ -221,6 +221,17 @@ function loadPage(withCampaign, ended) {
   const okKey = await until(() => adminKeySeen !== null);
   check('9. admin khảo sát tự dùng khoá cz_kv_key của admin chính, không bắt nhập lại',
     okKey && adminKeySeen === 'khoa-chung-admin-chinh');
+  /* bố cục mới: wizard tạo đợt mở được và chuyển bước */
+  const createBtn = doc.getElementById('paCreateBtn');
+  check('9. có nút Tạo đợt mới + thanh tab', !!createBtn && !!doc.querySelector('[data-pa-tab="nominees"]'));
+  if (createBtn) createBtn.click();
+  check('9. bấm Tạo đợt mở wizard', doc.getElementById('paWizard').classList.contains('open'));
+  const wizNext = doc.getElementById('paWizNext');
+  if (wizNext) wizNext.click();
+  check('9. wizard sang bước 2 (ứng viên)', doc.getElementById('paWizStep2').hidden === false);
+  const wizClose = doc.getElementById('paWizClose');
+  if (wizClose) wizClose.click();
+  check('9. đóng wizard', !doc.getElementById('paWizard').classList.contains('open'));
   check('9. không lỗi JS ở trang quản trị', errors.length === 0);
   doc.defaultView.close();
 }

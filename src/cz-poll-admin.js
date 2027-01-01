@@ -4,29 +4,44 @@
   'use strict';
 
   var $ = function (id) { return document.getElementById(id); };
-  /* CZ_API có thể đã kèm https:// (cz-config.js chuẩn hoá) hoặc trơn — xử lý cả hai. */
   var API_BASE = (function () {
     var u = String(window.CZ_API || '').trim().replace(/\/+$/, '');
     if (!u) return '';
     return /^https?:\/\//i.test(u) ? u : 'https://' + u;
   })();
-
   var KEY_STORAGE = 'cz_kv_key'; /* cùng khoá lưu trữ với trang quản trị chính (src/admin/api.js) */
+  var SHOW_LABELS = { after_vote: 'Sau khi gửi phiếu', after_end: 'Khi đợt kết thúc', always: 'Hiện luôn' };
+
   var state = {
     key: '',
     campaigns: [],
     currentId: '',
     results: null,
     library: [],
+    tab: 'nominees',
+    expanded: {},
+    nomFilter: 'all',
+    nomSearch: '',
   };
+  var wiz = { mode: 'create', step: 1, picked: {} };
+  var wizBusy = false;
 
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
+  function normLoose(s) {
+    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  }
   function msg(text, isErr, top) {
     var el = $(top ? 'paMsgTop' : 'paMsg');
+    if (!el) return;
+    el.textContent = text || '';
+    el.classList.toggle('err', !!isErr);
+  }
+  function wizMsg(text, isErr) {
+    var el = $('paWizMsg');
     if (!el) return;
     el.textContent = text || '';
     el.classList.toggle('err', !!isErr);
@@ -58,19 +73,19 @@
     var local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
     return local.toISOString().slice(0, 16);
   }
+  function fmtDT(iso) {
+    var d = new Date(iso || '');
+    return Number.isFinite(d.getTime()) ? d.toLocaleString('vi-VN') : '';
+  }
   function csvCell(v) {
     var s = String(v == null ? '' : v);
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
 
-  /* ---------- đợt bình chọn ---------- */
+  /* ---------- đợt: danh sách + tóm tắt ---------- */
   function renderCampaignList() {
     var box = $('paCampaignList');
     if (!box) return;
-    if (!state.campaigns.length) {
-      box.innerHTML = '<span class="pa-empty">Chưa có đợt nào — tạo đợt đầu tiên bên dưới.</span>';
-      return;
-    }
     box.innerHTML = state.campaigns.map(function (c) {
       var on = c.id === state.currentId;
       return '<button type="button" class="btn-p' + (on ? ' is-on' : '') + '" data-pa-campaign="' + esc(c.id) + '">' +
@@ -80,15 +95,6 @@
         '</button>';
     }).join('');
   }
-  function fillCampaignForm(c) {
-    $('paCampaignId').value = c ? c.id : '';
-    $('paLabel').value = c ? (c.label || '') : '';
-    $('paEndsAt').value = c ? toLocalInputValue(c.endsAt) : toLocalInputValue(new Date(Date.now() + 14 * 86400000).toISOString());
-    $('paMaxVotes').value = c ? (c.maxVotesPerUser || 3) : 3;
-    $('paShowMode').value = c ? (c.showResultsMode || 'after_vote') : 'after_vote';
-    $('paStatus').value = c && c.status === 'closed' ? 'closed' : 'active';
-    $('paAutoPublish').checked = c ? !!c.autoPublishNomination : true;
-  }
   function loadCampaigns(selectId) {
     return api('/api/poll/admin/campaigns').then(function (out) {
       if (!out.res.ok || !out.data || !out.data.ok) {
@@ -96,8 +102,8 @@
         return false;
       }
       state.campaigns = out.data.campaigns || [];
-      var card = $('paCampaignCard');
-      if (card) card.hidden = false;
+      var app = $('paApp');
+      if (app) app.hidden = false;
       var want = selectId || state.currentId;
       if (!state.campaigns.some(function (c) { return c.id === want; })) {
         want = state.campaigns.length ? state.campaigns[0].id : '';
@@ -105,7 +111,9 @@
       state.currentId = want;
       renderCampaignList();
       if (want) return selectCampaign(want);
-      fillCampaignForm(null);
+      var sum = $('paCampaignSummary');
+      if (sum) sum.innerHTML = '<p class="pa-empty">Chưa có đợt nào — bấm “Tạo đợt mới” để bắt đầu.</p>';
+      renderNominees([]);
       return true;
     }).catch(function () {
       msg('Mạng có vấn đề — chưa tải được danh sách đợt.', true, true);
@@ -121,7 +129,6 @@
         return false;
       }
       state.results = out.data;
-      fillCampaignForm(out.data.campaign);
       renderWorkspace(out.data);
       return true;
     }).catch(function () {
@@ -129,117 +136,143 @@
       return false;
     });
   }
-  function saveCampaign(e) {
-    e.preventDefault();
-    var endsVal = $('paEndsAt').value;
-    var campaign = {
-      id: $('paCampaignId').value.trim(),
-      label: $('paLabel').value.trim(),
-      endsAt: endsVal ? new Date(endsVal).toISOString() : '',
-      maxVotesPerUser: parseInt($('paMaxVotes').value, 10) || 3,
-      showResultsMode: $('paShowMode').value,
-      autoPublishNomination: $('paAutoPublish').checked,
-      status: $('paStatus').value,
-    };
-    api('/api/poll/admin/campaign', { method: 'POST', body: { campaign: campaign } }).then(function (out) {
-      if (!out.res.ok || !out.data || !out.data.ok) {
-        msg(apiErrText(out, 'Chưa lưu được đợt.'), true);
-        return;
-      }
-      msg('Đã lưu đợt “' + (out.data.campaign.label || out.data.campaign.id) + '”.', false);
-      return loadCampaigns(out.data.campaign.id);
-    }).then(function () {
-      if (state.results) msg('Đã lưu đợt.', false);
-    }).catch(function () { msg('Mạng có vấn đề — chưa lưu được đợt.', true); });
-  }
-
-  /* ---------- không gian làm việc của một đợt ---------- */
-  function showWorkspaceCards(show) {
-    ['paWorkspace', 'paAddCard', 'paNomineesCard', 'paMergeCard', 'paBallotsCard'].forEach(function (id) {
-      var el = $(id);
-      if (el) el.hidden = !show;
-    });
-  }
   function renderWorkspace(data) {
-    showWorkspaceCards(true);
+    var app = $('paApp');
+    if (app) app.hidden = false;
     var c = data.campaign || {};
-    var labelEl = $('paCurrentLabel');
-    if (labelEl) labelEl.textContent = '“' + (c.label || c.id || '') + '”';
-    var stats = $('paStats');
-    if (stats) {
-      var visible = (data.nominees || []).filter(function (n) { return n.status === 'published'; }).length;
-      var needing = (data.nominees || []).filter(function (n) { return n.needsEnrich && n.status !== 'merged'; }).length;
-      stats.innerHTML =
+    var nominees = data.nominees || [];
+    var visible = nominees.filter(function (n) { return n.status === 'published'; }).length;
+    var needing = nominees.filter(function (n) { return n.needsEnrich && n.status !== 'merged'; }).length;
+    var sum = $('paCampaignSummary');
+    if (sum) {
+      sum.innerHTML =
+        '<div class="pa-sum-meta">' +
+        '<b style="color:var(--poll-ink)">' + esc(c.label || c.id || '') + '</b>' +
+        '<span>' + (c.ended ? 'Đã kết thúc' : (c.status === 'closed' ? 'Đã đóng' : 'Đang mở')) + '</span>' +
+        '<span>Kết thúc: ' + (c.endsAt ? esc(fmtDT(c.endsAt)) : 'không giới hạn') + '</span>' +
+        '<span>' + (c.maxVotesPerUser || 3) + ' phiếu/người</span>' +
+        '<span>Kết quả: ' + esc(SHOW_LABELS[c.showResultsMode] || c.showResultsMode || '') + '</span>' +
+        '</div>' +
+        '<div class="pa-stat">' +
         '<span class="pa-chip hot">' + visible + ' bộ đang hiện</span>' +
         '<span class="pa-chip">' + needing + ' bộ cần bổ sung</span>' +
         '<span class="pa-chip">' + (data.voterCount || 0) + ' người đã bầu</span>' +
         '<span class="pa-chip">' + (data.totalVotes || 0) + ' phiếu</span>' +
-        (c.ended ? '<span class="pa-chip hot">Đã kết thúc</span>' : '');
+        '</div>';
     }
-    renderNominees(data.nominees || []);
+    renderNominees(nominees);
     renderBallots(data.ballots || []);
-    fillMergeSelects(data.nominees || []);
+    fillMergeSelects(nominees);
   }
 
+  /* ---------- tab ---------- */
+  function setTab(name) {
+    state.tab = name;
+    document.querySelectorAll('[data-pa-tab]').forEach(function (btn) {
+      var on = btn.dataset.paTab === name;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    var map = { nominees: 'paTabNominees', merge: 'paTabMerge', ballots: 'paTabBallots' };
+    Object.keys(map).forEach(function (k) {
+      var el = $(map[k]);
+      if (el) el.hidden = k !== name;
+    });
+  }
+
+  /* ---------- ứng viên: hàng thu gọn, bấm để mở biên tập ---------- */
   function field(labelText, inner) {
     return '<div class="pa-field"><label>' + labelText + '</label>' + inner + '</div>';
   }
-  function inputCls() { return 'class="poll-input"'; }
+  function nomChips(n) {
+    return '<span class="pa-chip">' + (n.source === 'community' ? 'Độc giả đề cử' : 'Thư viện') + '</span>' +
+      (n.needsEnrich ? '<span class="pa-chip hot">Cần bổ sung</span>' : '') +
+      (n.status === 'hidden' ? '<span class="pa-chip hot">Đang ẩn</span>' : '') +
+      (n.isAdult ? '<span class="pa-chip">18+</span>' : '');
+  }
+  function nomRowHtml(n) {
+    var open = !!state.expanded[n.id];
+    var authorLabel = n.needsEnrich ? 'Độc giả đề cử' : (n.author || '—');
+    var sub = [authorLabel, n.year].filter(Boolean).join(' · ');
+    var letter = String(n.title || '?').trim().charAt(0).toUpperCase() || '?';
+    var f = function (key) { return 'data-f="' + key + '" data-id="' + esc(n.id) + '"'; };
+    var input = 'class="poll-input"';
+    return '<div class="pa-nom-row' + (open ? ' is-open' : '') + '" data-nom-row="' + esc(n.id) + '">' +
+      '<button type="button" class="pa-nom-headbtn" data-pa-toggle="' + esc(n.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+      '<span class="pa-nom-thumb" aria-hidden="true">' + esc(letter) +
+      (n.coverUrl ? '<img class="pa-nom-img" src="' + esc(n.coverUrl) + '" alt="" loading="lazy" decoding="async">' : '') + '</span>' +
+      '<span class="pa-nom-main"><span class="pa-nom-title">' + esc(n.title) + '</span>' +
+      '<span class="pa-nom-sub">' + esc(sub) + '</span></span>' +
+      '<span class="pa-nom-chips">' + nomChips(n) + '</span>' +
+      '<span class="pa-nom-votes">' + (n.votes || 0) + ' phiếu</span>' +
+      '<span class="pa-chev" aria-hidden="true">▾</span></button>' +
+      '<div class="pa-nom-edit" data-nom-edit="' + esc(n.id) + '"' + (open ? '' : ' hidden') + '>' +
+      '<div class="pa-grid pa-grid-3">' +
+      field('Tên truyện', '<input ' + input + ' maxlength="200" value="' + esc(n.title) + '" ' + f('title') + '>') +
+      field('Tác giả', '<input ' + input + ' maxlength="200" value="' + esc(n.author) + '" ' + f('author') + '>') +
+      field('Story slug', '<input ' + input + ' maxlength="80" value="' + esc(n.storyId || '') + '" ' + f('storyId') + '>') +
+      field('Ảnh bìa URL', '<input ' + input + ' maxlength="1000" value="' + esc(n.coverUrl || '') + '" ' + f('coverUrl') + '>') +
+      field('Link tham khảo', '<input ' + input + ' maxlength="500" value="' + esc(n.referenceUrl || '') + '" ' + f('referenceUrl') + '>') +
+      field('Thể loại (phẩy ngăn cách)', '<input ' + input + ' maxlength="300" value="' + esc((n.tags || []).join(', ')) + '" ' + f('tags') + '>') +
+      field('Năm', '<input ' + input + ' type="number" min="1900" max="2100" value="' + esc(n.year == null ? '' : n.year) + '" ' + f('year') + '>') +
+      field('Câu hook ngắn', '<input ' + input + ' maxlength="500" value="' + esc(n.hook || '') + '" ' + f('hook') + '>') +
+      field('Trạng thái trên trang', '<select ' + input + ' ' + f('status') + '>' +
+        '<option value="published"' + (n.status === 'published' ? ' selected' : '') + '>Đang hiện</option>' +
+        '<option value="hidden"' + (n.status === 'hidden' ? ' selected' : '') + '>Đang ẩn</option></select>') +
+      '<label class="pa-check"><input type="checkbox" ' + f('isAdult') + (n.isAdult ? ' checked' : '') + '> Đánh dấu 18+</label>' +
+      '<label class="pa-check"><input type="checkbox" ' + f('needsEnrich') + (n.needsEnrich ? ' checked' : '') + '> Còn cần bổ sung</label>' +
+      '</div>' +
+      '<div class="pa-field" style="margin-top:12px"><label>Văn án</label>' +
+      '<textarea ' + input + ' rows="4" maxlength="5000" ' + f('synopsis') + '>' + esc(n.synopsis || '') + '</textarea></div>' +
+      '<div class="pa-row mt">' +
+      '<button type="button" class="btn-p" style="height:32px" data-pa-hide="' + esc(n.id) + '">' + (n.status === 'hidden' ? 'Hiện lại' : 'Ẩn khỏi trang') + '</button>' +
+      '<button type="button" class="btn-p btn-primary" style="height:32px" data-pa-save="' + esc(n.id) + '">Lưu bộ này</button>' +
+      '</div></div></div>';
+  }
   function renderNominees(list) {
     var box = $('paNominees');
     if (!box) return;
     var alive = list.filter(function (n) { return n.status !== 'merged'; });
     var merged = list.filter(function (n) { return n.status === 'merged'; });
-    if (!alive.length && !merged.length) {
-      box.innerHTML = '<p class="pa-empty">Đợt này chưa có ứng viên nào.</p>';
+    var countEl = $('paNomCount');
+    if (countEl) countEl.textContent = alive.length ? String(alive.length) : '';
+    var mergedHtml = merged.length ?
+      '<details class="pa-merged"><summary>Đã gộp (' + merged.length + ' bộ)</summary>' +
+      merged.map(function (n) { return '<div class="pa-merged-line">' + esc(n.title) + '</div>'; }).join('') +
+      '</details>' : '';
+    var q = normLoose(state.nomSearch);
+    var vis = alive.filter(function (n) {
+      if (state.nomFilter === 'published' && n.status !== 'published') return false;
+      if (state.nomFilter === 'hidden' && n.status !== 'hidden') return false;
+      if (state.nomFilter === 'enrich' && !n.needsEnrich) return false;
+      if (q && !(normLoose(n.title).includes(q) || normLoose(n.author).includes(q))) return false;
+      return true;
+    });
+    if (!vis.length) {
+      box.innerHTML = '<p class="pa-empty">' + (alive.length ? 'Không có ứng viên nào khớp bộ lọc.' : 'Đợt này chưa có ứng viên — bấm “+ Thêm ứng viên”.') + '</p>' + mergedHtml;
       return;
     }
-    /* Bộ còn sống trước; đã gộp xuống cuối. */
-    var ordered = alive.concat(merged);
-    box.innerHTML = ordered.map(function (n) {
-      var isMerged = n.status === 'merged';
-      var chips =
-        '<span class="pa-chip">' + (n.source === 'community' ? 'Độc giả đề cử' : 'Thư viện') + '</span>' +
-        '<span class="pa-chip hot">' + (n.votes || 0) + ' phiếu</span>' +
-        (n.needsEnrich && !isMerged ? '<span class="pa-chip hot">Cần bổ sung</span>' : '') +
-        (n.status === 'hidden' ? '<span class="pa-chip hot">Đang ẩn</span>' : '') +
-        (isMerged ? '<span class="pa-chip">Đã gộp vào bộ khác</span>' : '');
-      var head = '<div class="pa-nom-head"><div><span class="pa-nom-title">' + esc(n.title) + '</span>' + chips + '</div>' +
-        (isMerged ? '' :
-          '<div class="pa-row">' +
-          '<button type="button" class="btn-p" style="height:32px" data-pa-hide="' + esc(n.id) + '">' + (n.status === 'hidden' ? 'Hiện lại' : 'Ẩn khỏi trang') + '</button>' +
-          '<button type="button" class="btn-p btn-primary" style="height:32px" data-pa-save="' + esc(n.id) + '">Lưu bộ này</button>' +
-          '</div>') +
-        '</div>';
-      if (isMerged) return '<div class="pa-nom">' + head + '</div>';
-      var f = function (key) { return 'data-f="' + key + '" data-id="' + esc(n.id) + '"'; };
-      return '<div class="pa-nom" data-nom-card="' + esc(n.id) + '">' + head +
-        '<div class="pa-grid pa-grid-3">' +
-        field('Tên truyện', '<input ' + inputCls() + ' maxlength="200" value="' + esc(n.title) + '" ' + f('title') + '>') +
-        field('Tác giả', '<input ' + inputCls() + ' maxlength="200" value="' + esc(n.author) + '" ' + f('author') + '>') +
-        field('Story slug (trống nếu không gắn bộ thật)', '<input ' + inputCls() + ' maxlength="80" value="' + esc(n.storyId || '') + '" ' + f('storyId') + '>') +
-        field('Ảnh bìa URL', '<input ' + inputCls() + ' maxlength="1000" value="' + esc(n.coverUrl || '') + '" ' + f('coverUrl') + '>') +
-        field('Link tham khảo', '<input ' + inputCls() + ' maxlength="500" value="' + esc(n.referenceUrl || '') + '" ' + f('referenceUrl') + '>') +
-        field('Thể loại (phẩy ngăn cách)', '<input ' + inputCls() + ' maxlength="300" value="' + esc((n.tags || []).join(', ')) + '" ' + f('tags') + '>') +
-        field('Năm', '<input ' + inputCls() + ' type="number" min="1900" max="2100" value="' + esc(n.year == null ? '' : n.year) + '" ' + f('year') + '>') +
-        field('Câu hook ngắn', '<input ' + inputCls() + ' maxlength="500" value="' + esc(n.hook || '') + '" ' + f('hook') + '>') +
-        field('Trạng thái trên trang', '<select ' + inputCls() + ' ' + f('status') + '>' +
-          '<option value="published"' + (n.status === 'published' ? ' selected' : '') + '>Đang hiện</option>' +
-          '<option value="hidden"' + (n.status === 'hidden' ? ' selected' : '') + '>Đang ẩn</option></select>') +
-        '<label class="pa-check"><input type="checkbox" ' + f('isAdult') + (n.isAdult ? ' checked' : '') + '> Đánh dấu 18+</label>' +
-        '<label class="pa-check"><input type="checkbox" ' + f('needsEnrich') + (n.needsEnrich ? ' checked' : '') + '> Còn cần bổ sung thông tin</label>' +
-        '</div>' +
-        '<div class="pa-field" style="margin-top:12px"><label>Văn án</label>' +
-        '<textarea ' + inputCls() + ' rows="4" maxlength="5000" ' + f('synopsis') + '>' + esc(n.synopsis || '') + '</textarea></div>' +
-        '</div>';
-    }).join('');
+    box.innerHTML = vis.map(nomRowHtml).join('') + mergedHtml;
   }
+  function toggleNominee(id) {
+    state.expanded[id] = !state.expanded[id];
+    var row = document.querySelector('[data-nom-row="' + String(id).replace(/["\\]/g, '') + '"]');
+    if (!row) return;
+    var edit = row.querySelector('[data-nom-edit]');
+    var btn = row.querySelector('[data-pa-toggle]');
+    if (edit) edit.hidden = !state.expanded[id];
+    row.classList.toggle('is-open', !!state.expanded[id]);
+    if (btn) btn.setAttribute('aria-expanded', state.expanded[id] ? 'true' : 'false');
+  }
+
   function renderBallots(ballots) {
     var box = $('paBallots');
+    var countEl = $('paBallotCount');
     if (!box) return;
     var byId = {};
     ((state.results && state.results.nominees) || []).forEach(function (n) { byId[n.id] = n; });
     var withNote = ballots.filter(function (b) { return (b.note || '').trim(); });
+    if (countEl) countEl.textContent = withNote.length ? String(withNote.length) : '';
     if (!withNote.length) {
       box.innerHTML = '<p class="pa-empty">Chưa có lời nhắn nào.</p>';
       return;
@@ -267,19 +300,21 @@
     });
   }
 
-  /* ---------- thêm ứng viên ---------- */
+  /* ---------- thư viện + thêm ứng viên lẻ ---------- */
   function loadLibrary() {
     return fetch(API_BASE + '/api/registry', { headers: { accept: 'application/json' } })
       .then(function (res) { return res.json().catch(function () { return null; }); })
       .then(function (reg) {
         state.library = reg && Array.isArray(reg.lib) ? reg.lib : [];
         var sel = $('paStory');
-        if (!sel) return;
-        var keep = sel.value;
-        sel.innerHTML = '<option value="">— Nhập tay (không gắn bộ thật) —</option>' + state.library.map(function (b) {
-          return '<option value="' + esc(b.slug) + '">' + esc(b.title) + ' — ' + esc(b.author || '') + '</option>';
-        }).join('');
-        if (keep) sel.value = keep;
+        if (sel) {
+          var keep = sel.value;
+          sel.innerHTML = '<option value="">— Nhập tay —</option>' + state.library.map(function (b) {
+            return '<option value="' + esc(b.slug) + '">' + esc(b.title) + ' — ' + esc(b.author || '') + '</option>';
+          }).join('');
+          if (keep) sel.value = keep;
+        }
+        renderWizLib();
       })
       .catch(function () { /* thư viện tải lỗi vẫn nhập tay được */ });
   }
@@ -321,7 +356,7 @@
       }
       msg('Đã thêm “' + out.data.nominee.title + '” vào đợt.', false);
       var form = $('paAddForm');
-      if (form) form.reset();
+      if (form) { form.reset(); form.hidden = true; }
       return selectCampaign(state.currentId);
     }).catch(function () { msg('Mạng có vấn đề — chưa thêm được.', true); });
   }
@@ -341,11 +376,11 @@
     });
   }
   function saveNominee(id) {
-    var card = document.querySelector('[data-nom-card="' + String(id).replace(/["\\]/g, '') + '"]');
-    if (!card) return;
-    var get = function (k) { var el = card.querySelector('[data-f="' + k + '"]'); return el ? el.value : ''; };
-    var getChecked = function (k) { var el = card.querySelector('[data-f="' + k + '"]'); return !!(el && el.checked); };
-    var patch = {
+    var row = document.querySelector('[data-nom-row="' + String(id).replace(/["\\]/g, '') + '"]');
+    if (!row) return;
+    var get = function (k) { var el = row.querySelector('[data-f="' + k + '"]'); return el ? el.value : ''; };
+    var getChecked = function (k) { var el = row.querySelector('[data-f="' + k + '"]'); return !!(el && el.checked); };
+    patchNominee(id, {
       title: get('title').trim(),
       author: get('author').trim(),
       storyId: get('storyId').trim(),
@@ -357,9 +392,8 @@
       status: get('status'),
       isAdult: getChecked('isAdult'),
       needsEnrich: getChecked('needsEnrich'),
-      synopsis: card.querySelector('[data-f="synopsis"]') ? card.querySelector('[data-f="synopsis"]').value : '',
-    };
-    patchNominee(id, patch, 'Đã lưu ứng viên.');
+      synopsis: get('synopsis'),
+    }, 'Đã lưu ứng viên.');
   }
 
   /* ---------- gộp trùng (bấm hai lần để xác nhận) ---------- */
@@ -380,6 +414,164 @@
       msg('Đã gộp phiếu vào “' + out.data.nominee.title + '”.', false);
       return selectCampaign(state.currentId);
     }).catch(function () { msg('Mạng có vấn đề — chưa gộp được.', true); });
+  }
+
+  /* ---------- wizard tạo / sửa đợt ---------- */
+  function wizPickedBooks() {
+    return Object.keys(wiz.picked).filter(function (s) { return wiz.picked[s]; })
+      .map(function (slug) { return state.library.find(function (b) { return b.slug === slug; }); })
+      .filter(Boolean);
+  }
+  function wizManualTitles() {
+    var el = $('paWizManual');
+    if (!el) return [];
+    return el.value.split('\n').map(function (t) { return t.trim(); }).filter(Boolean);
+  }
+  function renderWizLib() {
+    var box = $('paWizLibList');
+    if (!box) return;
+    var q = normLoose(($('paWizSearch') || {}).value || '');
+    var list = state.library.filter(function (b) {
+      return !q || normLoose(b.title).includes(q) || normLoose(b.author).includes(q);
+    });
+    if (!state.library.length) {
+      box.innerHTML = '<p class="pa-empty" style="padding:12px">Thư viện chưa tải được — hãy nhập tên truyện ở ô dưới.</p>';
+      return;
+    }
+    if (!list.length) {
+      box.innerHTML = '<p class="pa-empty" style="padding:12px">Không có bộ nào khớp tìm kiếm.</p>';
+      return;
+    }
+    box.innerHTML = list.map(function (b) {
+      var meta = [b.author, b.year, Array.isArray(b.genre) ? b.genre.join(', ') : ''].filter(Boolean).join(' · ');
+      return '<label class="pa-wlib-item"><input type="checkbox" data-wiz-slug="' + esc(b.slug) + '"' + (wiz.picked[b.slug] ? ' checked' : '') + '>' +
+        '<span style="min-width:0"><span class="pa-wlib-title">' + esc(b.title) + '</span>' +
+        (meta ? '<br><span class="pa-wlib-meta">' + esc(meta) + '</span>' : '') + '</span></label>';
+    }).join('');
+  }
+  function renderWizReview() {
+    var names = wizPickedBooks().map(function (b) { return b.title; }).concat(wizManualTitles());
+    var ends = $('paWizEndsAt').value;
+    var extra = names.length > 12 ? '<li>…và ' + (names.length - 12) + ' bộ nữa</li>' : '';
+    $('paWizReview').innerHTML =
+      '<p><b>' + esc($('paWizLabel').value.trim() || 'Đợt bình chọn') + '</b></p>' +
+      '<p>Kết thúc: ' + (ends ? esc(fmtDT(new Date(ends).toISOString())) : 'mặc định 2 tuần từ lúc tạo') +
+      ' · ' + esc($('paWizMaxVotes').value || 3) + ' phiếu/người · Kết quả ' + esc(SHOW_LABELS[$('paWizShowMode').value] || '') + '</p>' +
+      '<p>Ứng viên: <b>' + names.length + ' bộ</b></p>' +
+      (names.length ? '<ul class="pa-notes">' + names.slice(0, 12).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + extra + '</ul>'
+        : '<p class="pa-empty">Chưa chọn bộ nào — quay lại bước 2, hoặc thêm sau ở tab Ứng viên.</p>');
+  }
+  function gotoStep(n) {
+    wiz.step = n;
+    [1, 2, 3].forEach(function (i) { var el = $('paWizStep' + i); if (el) el.hidden = i !== n; });
+    document.querySelectorAll('#paWizSteps li').forEach(function (li) {
+      var s = Number(li.dataset.wstep);
+      li.classList.toggle('is-on', s === n);
+      li.classList.toggle('is-done', s < n);
+    });
+    var back = $('paWizBack'), next = $('paWizNext'), submit = $('paWizSubmit');
+    if (back) back.hidden = n === 1;
+    var isCreate = wiz.mode === 'create';
+    if (next) next.hidden = !isCreate || n === 3;
+    if (submit) submit.hidden = isCreate ? n !== 3 : false;
+    if (n === 3 && isCreate) renderWizReview();
+  }
+  function openWizard(mode) {
+    wiz.mode = mode;
+    wiz.step = 1;
+    wiz.picked = {};
+    var isCreate = mode === 'create';
+    var c = (!isCreate && state.results && state.results.campaign) || {};
+    $('paWizTitle').textContent = isCreate ? 'Tạo đợt bình chọn' : 'Sửa thông tin đợt';
+    var stepsEl = $('paWizSteps');
+    if (stepsEl) stepsEl.style.display = isCreate ? '' : 'none';
+    var statusField = $('paWizStatusField');
+    if (statusField) statusField.hidden = isCreate;
+    var submit = $('paWizSubmit');
+    if (submit) submit.textContent = isCreate ? 'Tạo đợt' : 'Lưu thay đổi';
+    $('paWizLabel').value = isCreate ? '' : (c.label || '');
+    $('paWizEndsAt').value = isCreate
+      ? toLocalInputValue(new Date(Date.now() + 14 * 86400000).toISOString())
+      : toLocalInputValue(c.endsAt);
+    $('paWizMaxVotes').value = isCreate ? 3 : (c.maxVotesPerUser || 3);
+    $('paWizShowMode').value = isCreate ? 'after_vote' : (c.showResultsMode || 'after_vote');
+    $('paWizAutoPublish').checked = isCreate ? true : !!c.autoPublishNomination;
+    var statusSel = $('paWizStatus');
+    if (statusSel) statusSel.value = c.status === 'closed' ? 'closed' : 'active';
+    var manual = $('paWizManual'); if (manual) manual.value = '';
+    var search = $('paWizSearch'); if (search) search.value = '';
+    wizMsg('', false);
+    renderWizLib();
+    gotoStep(1);
+    var m = $('paWizard');
+    if (m) m.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    setTimeout(function () { var i = $('paWizLabel'); if (i) i.focus(); }, 60);
+  }
+  function closeWizard() {
+    var m = $('paWizard');
+    if (m) m.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  function submitWizard() {
+    if (wizBusy) return;
+    var endsVal = $('paWizEndsAt').value;
+    var isCreate = wiz.mode === 'create';
+    var campaign = {
+      label: $('paWizLabel').value.trim(),
+      endsAt: endsVal ? new Date(endsVal).toISOString() : '',
+      maxVotesPerUser: parseInt($('paWizMaxVotes').value, 10) || 3,
+      showResultsMode: $('paWizShowMode').value,
+      autoPublishNomination: $('paWizAutoPublish').checked,
+      status: isCreate ? 'active' : $('paWizStatus').value,
+    };
+    if (!isCreate) campaign.id = state.currentId;
+    wizBusy = true;
+    var btn = $('paWizSubmit');
+    var oldText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Đang lưu…';
+    wizMsg('Đang lưu…', false);
+    api('/api/poll/admin/campaign', { method: 'POST', body: { campaign: campaign } }).then(function (out) {
+      if (!out.res.ok || !out.data || !out.data.ok) {
+        wizMsg(apiErrText(out, 'Chưa lưu được đợt.'), true);
+        return null;
+      }
+      if (!isCreate) {
+        closeWizard();
+        msg('Đã lưu đợt.', false);
+        return loadCampaigns(campaign.id);
+      }
+      var cid = out.data.campaign.id;
+      var libLabel = out.data.campaign.label || cid;
+      var jobs = wizPickedBooks().map(function (b) { return { storyId: b.slug, title: b.title }; })
+        .concat(wizManualTitles().map(function (t) { return { storyId: '', title: t }; }));
+      var chain = Promise.resolve(0);
+      jobs.forEach(function (j) {
+        chain = chain.then(function (n) {
+          return api('/api/poll/admin/nominee-add', {
+            method: 'POST',
+            body: { nominee: { campaignId: cid, storyId: j.storyId, title: j.title, source: 'library' } },
+          }).then(function (o) { return n + ((o.res.ok && o.data && o.data.ok) ? 1 : 0); })
+          .catch(function () { return n; });
+        });
+      });
+      return chain.then(function (okCount) {
+        closeWizard();
+        return loadCampaigns(cid).then(function () {
+          msg(jobs.length
+            ? 'Đã tạo đợt “' + libLabel + '” — thêm được ' + okCount + '/' + jobs.length + ' ứng viên.'
+            : 'Đã tạo đợt “' + libLabel + '” — thêm ứng viên ở tab Ứng viên.',
+            okCount < jobs.length);
+        });
+      });
+    }).catch(function () {
+      wizMsg('Mạng có vấn đề — chưa lưu được đợt.', true);
+    }).then(function () {
+      wizBusy = false;
+      btn.disabled = false;
+      btn.textContent = oldText;
+    });
   }
 
   /* ---------- xuất CSV ---------- */
@@ -422,7 +614,7 @@
     msg('Đã tải file ket-qua-binh-chon.csv.', false);
   }
 
-  /* ---------- gắn sự kiện ---------- */
+  /* ---------- kết nối + gắn sự kiện ---------- */
   function connect() {
     var keyEl = $('paKey');
     state.key = keyEl ? keyEl.value.trim() : '';
@@ -432,8 +624,7 @@
     loadLibrary();
     loadCampaigns('').then(function (ok) {
       if (ok === false) return;
-      msg(state.campaigns.length ? 'Đã kết nối — chọn đợt ở dưới để quản lý.' : 'Đã kết nối — tạo đợt đầu tiên bên dưới.', false, true);
-      if (!state.campaigns.length) fillCampaignForm(null);
+      msg(state.campaigns.length ? 'Đã kết nối.' : 'Đã kết nối — bấm “Tạo đợt mới” để bắt đầu.', false, true);
     });
   }
   function bind() {
@@ -445,7 +636,7 @@
       try {
         var saved = sessionStorage.getItem(KEY_STORAGE) || sessionStorage.getItem('cz_poll_admin_key');
         if (saved) { keyEl.value = saved; state.key = saved; }
-      } catch (e) { /* bỏ qua */ }
+      } catch (e) {}
     }
     var list = $('paCampaignList');
     if (list) {
@@ -454,23 +645,42 @@
         if (btn) selectCampaign(btn.dataset.paCampaign);
       });
     }
-    var campaignForm = $('paCampaignForm');
-    if (campaignForm) campaignForm.addEventListener('submit', saveCampaign);
-    var newBtn = $('paNewCampaign');
-    if (newBtn) newBtn.addEventListener('click', function () {
-      state.currentId = '';
-      renderCampaignList();
-      fillCampaignForm(null);
-      msg('Đang ở mẫu đợt mới — điền rồi bấm “Lưu đợt”.', false);
+    var createBtn = $('paCreateBtn');
+    if (createBtn) createBtn.addEventListener('click', function () { openWizard('create'); });
+    var editBtn = $('paEditCampaign');
+    if (editBtn) editBtn.addEventListener('click', function () {
+      if (!state.currentId) { msg('Chọn một đợt trước đã.', true); return; }
+      openWizard('edit');
+    });
+    var reloadBtn = $('paReload');
+    if (reloadBtn) reloadBtn.addEventListener('click', function () { if (state.currentId) selectCampaign(state.currentId); });
+    var exportBtn = $('paExportCsv');
+    if (exportBtn) exportBtn.addEventListener('click', exportCsv);
+
+    document.querySelectorAll('[data-pa-tab]').forEach(function (btn) {
+      btn.addEventListener('click', function () { setTab(btn.dataset.paTab); });
+    });
+
+    var nomSearch = $('paNomSearch');
+    if (nomSearch) nomSearch.addEventListener('input', function (e) {
+      state.nomSearch = e.target.value;
+      renderNominees((state.results && state.results.nominees) || []);
+    });
+    var nomFilter = $('paNomFilter');
+    if (nomFilter) nomFilter.addEventListener('change', function (e) {
+      state.nomFilter = e.target.value;
+      renderNominees((state.results && state.results.nominees) || []);
+    });
+    var addToggle = $('paAddToggle');
+    if (addToggle) addToggle.addEventListener('click', function () {
+      var form = $('paAddForm');
+      if (form) form.hidden = !form.hidden;
     });
     var storySel = $('paStory');
     if (storySel) storySel.addEventListener('change', onStoryPick);
     var addForm = $('paAddForm');
     if (addForm) addForm.addEventListener('submit', addNominee);
-    var reloadBtn = $('paReload');
-    if (reloadBtn) reloadBtn.addEventListener('click', function () { if (state.currentId) selectCampaign(state.currentId); });
-    var exportBtn = $('paExportCsv');
-    if (exportBtn) exportBtn.addEventListener('click', exportCsv);
+
     var nomBox = $('paNominees');
     if (nomBox) {
       nomBox.addEventListener('click', function (e) {
@@ -482,9 +692,18 @@
           var item = state.results && (state.results.nominees || []).find(function (n) { return n.id === id; });
           patchNominee(id, { status: item && item.status === 'hidden' ? 'published' : 'hidden' },
             item && item.status === 'hidden' ? 'Đã hiện lại bộ truyện.' : 'Đã ẩn bộ truyện khỏi trang bình chọn.');
+          return;
         }
+        var tog = e.target.closest('[data-pa-toggle]');
+        if (tog) toggleNominee(tog.dataset.paToggle);
       });
     }
+    /* Ảnh bìa ứng viên hỏng tải ⇒ ẩn, chữ cái nền hiện lên. */
+    document.addEventListener('error', function (e) {
+      var t = e.target;
+      if (t && t.classList && t.classList.contains('pa-nom-img')) t.style.display = 'none';
+    }, true);
+
     var mergeBtn = $('paMergeBtn');
     if (mergeBtn) {
       mergeBtn.addEventListener('click', function () {
@@ -503,6 +722,32 @@
         doMerge();
       });
     }
+
+    /* Wizard */
+    var wizClose = $('paWizClose');
+    if (wizClose) wizClose.addEventListener('click', closeWizard);
+    var wizCancel = $('paWizCancel');
+    if (wizCancel) wizCancel.addEventListener('click', closeWizard);
+    var wizModal = $('paWizard');
+    if (wizModal) wizModal.addEventListener('click', function (e) { if (e.target.id === 'paWizard') closeWizard(); });
+    var wizBack = $('paWizBack');
+    if (wizBack) wizBack.addEventListener('click', function () { gotoStep(Math.max(1, wiz.step - 1)); });
+    var wizNext = $('paWizNext');
+    if (wizNext) wizNext.addEventListener('click', function () { gotoStep(Math.min(3, wiz.step + 1)); });
+    var wizSubmit = $('paWizSubmit');
+    if (wizSubmit) wizSubmit.addEventListener('click', submitWizard);
+    var wizSearch = $('paWizSearch');
+    if (wizSearch) wizSearch.addEventListener('input', renderWizLib);
+    var wizList = $('paWizLibList');
+    if (wizList) wizList.addEventListener('change', function (e) {
+      var cb = e.target.closest && e.target.closest('input[data-wiz-slug]');
+      if (cb) wiz.picked[cb.dataset.wizSlug] = cb.checked;
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && $('paWizard') && $('paWizard').classList.contains('open')) closeWizard();
+    });
+
+    setTab(state.tab);
     if (state.key) connect();
   }
 

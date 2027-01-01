@@ -1,3 +1,4 @@
+/* 01/01/2027 (a130): làm lại giao diện quản trị khảo sát (tab + hàng ứng viên thu gọn + wizard tạo đợt); cz-poll.css/js-quản-trị tem p5. */
 /* 01/01/2027 (a129): tinh gọn ghi chú file bình chọn + dùng chung khoá ADMIN_KEY với admin chính; tem p4. */
 /* 01/01/2027 (a128): hạn đợt mặc định 2 tuần + chốt Top 3; cz-poll.js/css 20261231p3. */
 /* 31/12/2026 (a127): logo + footer trang Bình chọn theo chuẩn site; cz-poll.css 20261231p2. */
@@ -273,7 +274,7 @@
    ngày); VAN-AN-22-BO.md bị chặn khỏi Pages; t_updated chốt regex mới.
    KHÔNG đổi tệp cz-*, không đổi ?v=, admin.html vẫn ngoài PRECACHE.
    a123→a124. */
-var CZ_SW_VER = '20261231a129';
+var CZ_SW_VER = '20261231a130';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -313,7 +314,7 @@ var PRECACHE = [
   '/cz-genres.js?v=20261215g1',
   /* 31/12/2026 (1.30.0): trang Bình chọn (/khao-sat) + CSS của nó. Script quản trị cố ý KHÔNG precache như admin.html. */
   '/cz-poll.js?v=20261231p4',
-  '/cz-poll.css?v=20261231p4',
+  '/cz-poll.css?v=20261231p5',
   '/cz-config.js?v=20261228self1',
   /* 03/12/2026: trang chủ rơi về bản TĨNH khi Worker lỗi (/api/registry hỏng,
      Worker chạm trần 100k request/ngày rồi trả 1027, hoặc Supabase trả 402 từ
