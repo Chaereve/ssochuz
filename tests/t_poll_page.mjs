@@ -131,6 +131,9 @@ function loadPage(withCampaign, ended, noArchive) {
     && ftrHrefs[2].includes('me.momo.vn/')
     && !ftrHrefs.some((x) => x.includes('mebmarket.com'))
     && /Khảo sát truyện/.test(ftr.querySelector('.ft-links')?.textContent || ''));
+  const mebLink = doc.querySelector('.meb-banner a[href*="mebmarket.com"]');
+  check('1. link Đề xuất truyện (MebMarket) nằm trong nội dung trang khảo sát', !!mebLink
+    && /đề xuất truyện/i.test(mebLink.textContent || ''));
 
   const click = (sel) => { const el = doc.querySelector(sel); if (el) el.click(); return !!el; };
   /* dồn 2 phiếu cho n1 */

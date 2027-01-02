@@ -501,6 +501,15 @@ textarea.poll-input { height: auto; padding: 10px 12px; resize: vertical; line-h
   font: inherit; font-weight: 500; color: var(--poll-blush);
 }
 .link-blush:hover { text-decoration: underline; text-underline-offset: 4px; }
+.meb-banner {
+  margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 14px 20px; padding: 18px 20px; border: 1px solid var(--poll-line); border-radius: 12px;
+  background: var(--poll-surface);
+}
+.meb-banner-text { min-width: 220px; flex: 1 1 260px; }
+.meb-banner-title { margin: 0; font-size: 15px; font-weight: 600; color: var(--poll-ink); }
+.meb-banner-sub { margin: 4px 0 0; font-size: 12px; line-height: 1.6; color: var(--poll-ink-3); }
+.meb-banner-btn { flex: 0 0 auto; height: 36px; padding: 0 16px; white-space: nowrap; }
 a.link-blush { text-decoration: none; }
 
 /* ---------- kết quả bình chọn ---------- */

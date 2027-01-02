@@ -1,3 +1,7 @@
+/* 01/01/2027 (a148): chot banner MebMarket duoi luoi truyen trang khao sat; doi "Xem van an" thanh "Xem tom tat" dong bo (nhan bia, aria, modal). Tem js p18->p19. */
+/* 01/01/2027 (a147): thu nghiem 3 vi tri link MebMarket — banner .meb-banner duoi luoi truyen (thay dong rieng o a146); tem css p20->p21. Chua chot. */
+/* 01/01/2027 (a146): thu nghiem 2 vi tri link MebMarket — tach thanh dong rieng .meb-suggest-line duoi nom-prompt (dong tren nguyen ban); tem css p19->p20. Chua chot, cho duyet vi tri. */
+/* 01/01/2027 (a145): gan thu link "De xuat truyen tren MebMarket" trong khoi nom-prompt cua trang khao sat (thay cho footer da go o a144); tem css p18->p19. */
 /* 01/01/2027 (a144): dong bo cau chu trang khao sat theo ten "Khao sat truyen" (title/meta/footer ca cz-app lan trang tinh), bo MebMarket khoi footer khao sat (vi tri link moi cho y sau), placeholder tim kiem chuan site chinh, Gui han->Gui phieu, Admin->ssochuz trong mo ta de xuat. Tem js p17->p18, cz-app v1->v2. */
 /* 01/01/2027 (a143): idle co luu tru hien giong trang chot (hero ket qua + Top 5 tu dot gan nhat), bo ke luu tru; wishlist xuong duoi ket qua; chua co luu tru van dung san khau cho. Tem p17/p18. */
 /* 01/01/2027 (a142): idle tach khoi main thanh section hero-stage rieng (glow + vien duoi), luu tru o idle-archivewrap rieng, padding chuan mockup; tem p16/p17. */
@@ -288,7 +292,7 @@
    ngày); VAN-AN-22-BO.md bị chặn khỏi Pages; t_updated chốt regex mới.
    KHÔNG đổi tệp cz-*, không đổi ?v=, admin.html vẫn ngoài PRECACHE.
    a123→a124. */
-var CZ_SW_VER = '20261231a144';
+var CZ_SW_VER = '20261231a148';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -327,8 +331,8 @@ var PRECACHE = [
   '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
   /* 31/12/2026 (1.30.0): trang Bình chọn (/khao-sat) + CSS của nó. Script quản trị cố ý KHÔNG precache như admin.html. */
-  '/cz-poll.js?v=20261231p18',
-  '/cz-poll.css?v=20261231p18',
+  '/cz-poll.js?v=20261231p19',
+  '/cz-poll.css?v=20261231p21',
   '/cz-config.js?v=20261228self1',
   /* 03/12/2026: trang chủ rơi về bản TĨNH khi Worker lỗi (/api/registry hỏng,
      Worker chạm trần 100k request/ngày rồi trả 1027, hoặc Supabase trả 402 từ

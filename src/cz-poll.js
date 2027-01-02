@@ -367,12 +367,12 @@
       var authorLabel = item.needsEnrich ? 'Độc giả đề cử' : (item.author || '');
       var styleI = ' style="--i:' + Math.min(idx, 10) + '"';
       var enterCls = animate ? ' item-enter' : '';
-      var cover = '<div data-open-detail="' + safeId + '" role="button" tabindex="0" aria-label="Xem văn án: ' + esc(item.title) + '"' +
+      var cover = '<div data-open-detail="' + safeId + '" role="button" tabindex="0" aria-label="Xem tóm tắt: ' + esc(item.title) + '"' +
         ' class="cover-box' + (isList ? ' w-thumb' : '') + (isPicked ? ' is-picked' : '') + (isFlashed ? ' ring-flash' : '') + '">' +
         renderCover(item, isList ? 'list' : 'grid') +
         '<span data-badge-slot>' + leftBadgeHtml(item, count, false, isList) + '</span>' +
         (item.isAdult ? '<span class="badge-18">18+</span>' : '') +
-        (isList ? '' : '<div class="cover-peek"><span>Xem văn án ›</span></div>') +
+        (isList ? '' : '<div class="cover-peek"><span>Xem tóm tắt ›</span></div>') +
         '</div>';
       var control = '<div data-vote-wrap class="vote-zone">' + renderVoteControlHtml(item, count, totalPicked) + '</div>';
       if (isList) {
@@ -382,7 +382,7 @@
           '<div class="book-meta"><div>' +
           '<h3 class="book-title line-clamp-1" data-open-detail="' + safeId + '" title="' + esc(item.title) + '">' + esc(item.title) + '</h3>' +
           '<p class="book-author">' + esc(authorLabel) + '</p>' +
-          '<p class="book-hook line-clamp-2">' + esc(item.hook || 'Truyện do độc giả đề cử — ssochuz sẽ bổ sung ảnh bìa và văn án sau.') + '</p>' +
+          '<p class="book-hook line-clamp-2">' + esc(item.hook || 'Truyện do độc giả đề cử — ssochuz sẽ bổ sung ảnh bìa và tóm tắt sau.') + '</p>' +
           '</div>' + control + '</div></article>';
       }
       return '<article id="card-' + safeId + '" data-card-id="' + safeId + '"' + styleI +
@@ -803,7 +803,7 @@
     }
   }
 
-  /* ---------- modal xem văn án ---------- */
+  /* ---------- modal xem tóm tắt ---------- */
   var lastFocusEl = null;
   function focusModalClose(modalId) {
     var btn = document.querySelector('#' + modalId + ' .modal-close');
@@ -836,7 +836,7 @@
       '<h3 id="synopsisTitle" class="syn-title poll-serif">' + esc(item.title) + '</h3>' +
       '<p class="syn-byline">' + esc(item.needsEnrich ? 'Độc giả đề cử' : (item.author || 'Đang cập nhật')) + (item.year ? ' · ' + esc(item.year) : '') + '</p>' +
       (item.needsEnrich
-        ? '<div class="syn-pending">Truyện do độc giả đề xuất, ssochuz sẽ sớm bổ sung ảnh bìa và văn án. Bạn vẫn có thể bình chọn ngay!' + refLink + '</div>'
+        ? '<div class="syn-pending">Truyện do độc giả đề xuất, ssochuz sẽ sớm bổ sung ảnh bìa và tóm tắt. Bạn vẫn có thể bình chọn ngay!' + refLink + '</div>'
         : (item.tags && item.tags.length
           ? '<div class="syn-tags">' + item.tags.map(function (t) { return '<span class="tag-chip">' + esc(t) + '</span>'; }).join('') + '</div>'
           : '') +
@@ -865,7 +865,7 @@
     var desc = $('nominateDesc');
     if (desc) desc.textContent = isIdle
       ? 'Gửi tên bộ truyện bạn muốn thấy ở đợt khảo sát tiếp theo. ssochuz sẽ tổng hợp khi mở đợt mới.'
-      : 'Nhập tên truyện để đưa thẳng vào danh sách khảo sát. ssochuz sẽ tự bổ sung ảnh bìa và văn án sau.';
+      : 'Nhập tên truyện để đưa thẳng vào danh sách khảo sát. ssochuz sẽ tự bổ sung ảnh bìa và tóm tắt sau.';
     var sb0 = $('submitNominateBtn');
     if (sb0) sb0.textContent = isIdle ? 'Gửi gợi ý' : 'Thêm vào danh sách';
     var hint = $('duplicateHint');
