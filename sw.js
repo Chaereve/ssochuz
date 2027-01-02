@@ -1,3 +1,4 @@
+/* 01/01/2027 (a142): idle tach khoi main thanh section hero-stage rieng (glow + vien duoi), luu tru o idle-archivewrap rieng, padding chuan mockup; tem p16/p17. */
 /* 01/01/2027 (a141): chot + idle theo mockup (2) — hero chot nut Copy, badge sc-badge/rank 28px, spotlight/2 the/Top 4-5 phang gon, idle ke 3 bia truc tiep; tem p15/p16. */
 /* 01/01/2027 (a140): trang chốt theo mockup — hero da chot, spotlight hang 1 + the 2-3 + hang 4-5, thanh phieu cua ban, copy ket qua; trang chua co dot: san khau idle + goi y wishlist + khung luu tru archived; tem p14/p15. */
 /* 01/01/2027 (a139): hết hạn làm lại Top 5 một danh sách duy nhất — bỏ huy chương trùng số 1, bỏ nút to trong thẻ quán quân, số hạng serif trần, hạng 1 nổi bật bằng bìa lớn + nền hồng rất nhạt; tem p13/p14. */
@@ -285,7 +286,7 @@
    ngày); VAN-AN-22-BO.md bị chặn khỏi Pages; t_updated chốt regex mới.
    KHÔNG đổi tệp cz-*, không đổi ?v=, admin.html vẫn ngoài PRECACHE.
    a123→a124. */
-var CZ_SW_VER = '20261231a141';
+var CZ_SW_VER = '20261231a142';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -324,8 +325,8 @@ var PRECACHE = [
   '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
   /* 31/12/2026 (1.30.0): trang Bình chọn (/khao-sat) + CSS của nó. Script quản trị cố ý KHÔNG precache như admin.html. */
-  '/cz-poll.js?v=20261231p15',
-  '/cz-poll.css?v=20261231p16',
+  '/cz-poll.js?v=20261231p16',
+  '/cz-poll.css?v=20261231p17',
   '/cz-config.js?v=20261228self1',
   /* 03/12/2026: trang chủ rơi về bản TĨNH khi Worker lỗi (/api/registry hỏng,
      Worker chạm trần 100k request/ngày rồi trả 1027, hoặc Supabase trả 402 từ

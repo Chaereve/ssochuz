@@ -699,9 +699,9 @@ a.link-blush { text-decoration: none; }
 }
 
 /* ---------- trạng thái chưa có đợt (idle) ---------- */
-.idle-stage { margin-top: 8px; }
-.idle-in { margin: 0 auto; max-width: 660px; padding: 40px 0 4px; text-align: center; }
-@media (min-width: 640px) { .idle-in { padding-top: 56px; } }
+.idle-hero { border-bottom: 1px solid var(--poll-line); }
+.idle-in { margin: 0 auto; max-width: 660px; padding: 56px 16px 48px; text-align: center; }
+@media (min-width: 640px) { .idle-in { padding: 80px 24px 64px; } }
 .idle-eyebrow { margin: 0; font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(242, 168, 189, 0.9); }
 .idle-desc { margin: 12px auto 0; max-width: 448px; font-size: 13.5px; line-height: 1.65; color: var(--poll-ink-2); }
 .idle-actions { margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
@@ -710,7 +710,8 @@ a.link-blush { text-decoration: none; }
   margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
   gap: 8px; font-size: 12px; color: var(--poll-ink-3);
 }
-.idle-archive { margin-top: 40px; }
+.idle-archivewrap { margin: 0 auto; max-width: 1120px; padding: 40px 16px 96px; }
+@media (min-width: 640px) { .idle-archivewrap { padding-left: 24px; padding-right: 24px; } }
 .archive-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
 .archive-head-left { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .archive-title { margin: 0; font-size: 20px; font-weight: 600; color: var(--poll-ink); }

@@ -10,7 +10,7 @@
 <title>Bình chọn truyện lên kệ · ssochuz library</title>
 <link rel="icon" href="/ssochuz.png">
 <link rel="stylesheet" href="/admin-fonts.css">
-<link rel="stylesheet" href="/cz-poll.css?v=20261231p16">
+<link rel="stylesheet" href="/cz-poll.css?v=20261231p17">
 </head>
 <body class="poll-page">
 
@@ -52,6 +52,28 @@
   </div>
 </section>
 
+<section id="noCampaign" hidden>
+  <div class="hero-stage idle-hero">
+    <div class="hero-wash" aria-hidden="true">
+      <div class="hero-glow-main"></div>
+      <div class="hero-fade"></div>
+    </div>
+    <div class="idle-in">
+      <p class="idle-eyebrow hero-anim">Khảo sát truyện</p>
+      <h1 id="noCampaignTitle" class="poll-h1 poll-serif hero-anim hero-delay-1">Hẹn bạn ở đợt <em>bình chọn tiếp theo</em></h1>
+      <p id="noCampaignDesc" class="idle-desc hero-anim hero-delay-2">Hiện chưa có đợt mới. Bạn có thể ghé thư viện đọc truyện hoặc gửi trước tên bộ bạn muốn đọc.</p>
+      <div class="idle-actions hero-anim hero-delay-2">
+        <a class="btn-p btn-primary idle-btn" href="/">Về thư viện</a>
+        <button type="button" id="idleSuggestBtn" class="btn-p idle-btn">Gợi ý truyện đợt tới</button>
+      </div>
+      <div id="wishlistStrip" hidden></div>
+    </div>
+  </div>
+  <div class="idle-archivewrap">
+    <div id="idleArchive"></div>
+  </div>
+</section>
+
 <main class="poll-main">
   <div id="pollLoading" class="poll-loading">
     <div class="sk-grid" aria-hidden="true">
@@ -63,20 +85,6 @@
       <div class="sk-card"><div class="sk-cover"></div><div class="sk-line sk-w70"></div><div class="sk-line sk-w40"></div></div>
     </div>
     <p>Đang tải đợt bình chọn…</p>
-  </div>
-
-  <div id="noCampaign" class="idle-stage" hidden>
-    <div class="idle-in">
-      <p class="idle-eyebrow hero-anim">Khảo sát truyện</p>
-      <h1 id="noCampaignTitle" class="poll-h1 poll-serif hero-anim hero-delay-1">Hẹn bạn ở đợt <em>bình chọn tiếp theo</em></h1>
-      <p id="noCampaignDesc" class="idle-desc hero-anim hero-delay-2">Hiện chưa có đợt mới. Bạn có thể ghé thư viện đọc truyện hoặc gửi trước tên bộ bạn muốn đọc.</p>
-      <div class="idle-actions hero-anim hero-delay-2">
-        <a class="btn-p btn-primary idle-btn" href="/">Về thư viện</a>
-        <button type="button" id="idleSuggestBtn" class="btn-p idle-btn">Gợi ý truyện đợt tới</button>
-      </div>
-      <div id="wishlistStrip" hidden></div>
-    </div>
-    <div id="idleArchive"></div>
   </div>
 
   <section id="danh-sach" hidden>
@@ -235,6 +243,6 @@
 <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
 <script src="/cz-config.js?v=20261228self1"></script>
-<script src="/cz-poll.js?v=20261231p15"></script>
+<script src="/cz-poll.js?v=20261231p16"></script>
 </body>
 </html>
