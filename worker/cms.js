@@ -5330,7 +5330,7 @@ async function pollRoute(req, env, cors, p, url) {
       .map((r) => ({ title: r.title || '', status: r.status || '', url: '/truyen/' + r.slug }));
     if (!stub) {
       return json({
-        ok: true, campaign: null, nominees: [], voterCount: 0, totalVotes: 0,
+        ok: true, mode: 'idle', campaign: null, nominees: [], voterCount: 0, totalVotes: 0,
         myBallot: null, showResults: false, lastClosedArchive: null, existingLibraryTitles: titles,
       }, { cors, headers: pub });
     }
