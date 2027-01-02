@@ -317,12 +317,9 @@
       var srtR = poolR.slice().sort(function (x, y) { return (y.votes || 0) - (x.votes || 0); });
       var rIdx = -1;
       srtR.forEach(function (n, i) { if (n.id === item.id) rIdx = i; });
-      var myC = state.votedMap[item.id] || 0;
-      var rLabel = rIdx < 0
-        ? 'Đợt đã kết thúc'
-        : 'Hạng ' + (rIdx + 1) + ' · ' + (rIdx < 3 ? 'Chính thức lên kệ' : (item.votes || 0) + ' phiếu');
-      if (rIdx >= 0 && myC > 0) rLabel += ' · Bạn chọn';
-      return '<div class="sent-chip">' + esc(rLabel) + '</div>';
+      if (rIdx < 0) return '<div class="sent-chip">Đợt đã kết thúc</div>';
+      var rCls = rIdx < 3 ? 'sc-badge sc-badge-blush' : 'sc-badge sc-badge-outline';
+      return '<div style="text-align:right"><span class="' + rCls + '">Hạng ' + (rIdx + 1) + ' · ' + (item.votes || 0) + ' phiếu</span></div>';
     }
     if (state.hasVoted) {
       var sentCount = state.votedMap[item.id] || 0;
@@ -453,7 +450,7 @@
   }
   function fillClosedHero(label, totalVotes, voterCount) {
     var lab = $('closedCampaignLabel');
-    if (lab) lab.textContent = (label || 'Đợt bình chọn') + ' · Đã chốt sổ';
+    if (lab) lab.textContent = label || 'Đợt bình chọn';
     var tv = $('closedTotalVotesHero');
     if (tv) tv.textContent = String(totalVotes || 0);
     var vc = $('closedVotersHero');
@@ -491,7 +488,6 @@
     if (!container) return;
     var list = (opts.nominees || state.nominees).slice();
     var label = opts.label || (state.campaign ? (state.campaign.label || '') : '');
-    var myMap = opts.votedMap || state.votedMap;
     var sortedAll = list.slice().sort(function (x, y) { return (y.votes || 0) - (x.votes || 0); });
     var sumVotes = sortedAll.reduce(function (acc, n) { return acc + (n.votes || 0); }, 0);
     var totalVotes = opts.totalVotes != null && opts.totalVotes > 0 ? opts.totalVotes : sumVotes;
@@ -499,8 +495,9 @@
     var voterCount = opts.voterCount != null ? opts.voterCount : state.voterCount;
     fillClosedHero(label, totalVotes, voterCount);
     var top = sortedAll.filter(function (n) { return (n.votes || 0) > 0; }).slice(0, 5);
+    var backHtml = opts.fromArchive ? '<p class="closed-back"><button type="button" id="backToIdleBtn" class="link-blush" style="margin-left:0">← Quay lại trang chờ đợt mới</button></p>' : '';
     if (!top.length) {
-      container.innerHTML = '<div class="closed-wrap">' + (opts.fromArchive ? '<p class="closed-back"><button type="button" id="backToIdleBtn" class="link-blush" style="margin-left:0">← Quay lại trang chờ đợt mới</button></p>' : '') +
+      container.innerHTML = '<div class="closed-wrap">' + backHtml +
         '<div class="rank-empty">Đợt bình chọn đã kết thúc mà chưa ghi nhận phiếu hợp lệ nào — cảm ơn bạn đã ghé qua!</div></div>';
       var bb0 = $('backToIdleBtn');
       if (bb0) bb0.addEventListener('click', showIdleView);
@@ -511,63 +508,48 @@
     var coWinners = winners.slice(1);
     var runnersUp = top.slice(3);
     var maxVotes = Math.max(1, champion ? (champion.votes || 0) : 1);
+    var leadDiff = coWinners.length ? (champion.votes || 0) - (coWinners[0].votes || 0) : 0;
     var pctOf = function (n) { return Math.round(((n.votes || 0) / safeTotal) * 100); };
-    var myOf = function (n) { return myMap[n.id] || 0; };
     var bylineOf = function (item, withTags) {
       var parts = [];
       var by = item.needsEnrich ? 'Độc giả đề cử' : (item.author || '');
       if (by) parts.push(esc(by));
       if (withTags && item.tags && item.tags.length) parts.push(esc(item.tags.slice(0, 2).join(', ')));
-      if (item.year) parts.push(esc(String(item.year)));
       return parts.join(' · ');
     };
-    var votedEntries = Object.entries(myMap).filter(function (pair) { return pair[1] > 0; });
-    var mineHtml = '';
-    if (votedEntries.length) {
-      var chips = votedEntries.map(function (pair) {
-        var it = null;
-        list.forEach(function (n) { if (n.id === pair[0]) it = n; });
-        if (!it) return '';
-        var inTop3 = winners.some(function (w) { return w.id === it.id; });
-        return '<button type="button" data-open-detail="' + esc(it.id) + '" class="closed-mine-chip"><span class="t">' + esc(it.title) + '</span><span class="n">' + pair[1] + ' phiếu</span>' + (inTop3 ? '<span class="lead">· Lên kệ</span>' : '') + '</button>';
-      }).join('');
-      if (chips) mineHtml = '<div class="closed-mine"><span class="closed-mine-label">Phiếu của bạn đợt này:</span><div class="closed-mine-chips">' + chips + '</div></div>';
-    }
-    var champGap = coWinners.length ? (champion.votes || 0) - (coWinners[0].votes || 0) : 0;
     var champByline = bylineOf(champion, true);
     var championHtml = '<article data-open-detail="' + esc(champion.id) + '" role="button" tabindex="0" style="--i:0" class="win-spot rank-row-in" aria-label="Hạng 1: ' + esc(champion.title) + '">' +
       '<div class="win-spot-in">' +
-      '<div class="win-spot-cover">' + renderCover(champion, 'grid') + (champion.isAdult ? '<span class="badge-18">18+</span>' : '') + '</div>' +
+      '<div class="win-spot-cover">' + renderCover(champion, 'grid') + (champion.isAdult ? '<span class="cover-badge-18">18+</span>' : '') + '</div>' +
       '<div class="win-info">' +
-      '<div class="win-top"><div class="win-top-left">' +
+      '<div class="win-top-left">' +
       '<span class="' + getRankClass(1) + '" aria-label="Hạng 1">1</span>' +
-      '<span class="win-pill">Dẫn đầu · Lên kệ đợt tới</span>' +
-      (myOf(champion) > 0 ? '<span class="you-badge">Bạn chọn</span>' : '') +
-      '</div>' + (champGap > 0 ? '<span class="win-gap">Hơn hạng 2 · ' + champGap + ' phiếu</span>' : '') + '</div>' +
+      '<span class="sc-badge sc-badge-blush">Lên kệ đợt tới</span>' +
+      (leadDiff > 0 ? '<span class="sc-badge sc-badge-outline">+' + leadDiff + ' so với hạng 2</span>' : '') +
+      '</div>' +
       '<h3 class="win-title poll-serif">' + esc(champion.title) + '</h3>' +
       (champByline ? '<p class="win-byline">' + champByline + '</p>' : '') +
-      (champion.hook ? '<p class="win-hook">“' + esc(champion.hook) + '”</p>' : '') +
+      (champion.hook ? '<p class="win-hook poll-serif">“' + esc(champion.hook) + '”</p>' : '') +
       '<div class="win-stats">' +
-      '<div class="win-stats-row"><div class="win-stats-left">' +
+      '<div class="win-stats-left">' +
       '<p class="rank-pct" data-target="' + pctOf(champion) + '">0%</p>' +
       '<p class="rank-cnt" data-target="' + (champion.votes || 0) + '" data-suffix=" phiếu">0 phiếu</p>' +
-      '</div><span class="win-more">Xem văn án ›</span></div>' +
+      '</div>' +
       '<div class="win-track"><div data-scale="1" style="--i:0;transform:scaleX(0)" class="rank-bar hot"></div></div>' +
       '</div></div></div></article>';
     var coHtml = '';
     if (coWinners.length) {
       coHtml = '<div class="win-grid">' + coWinners.map(function (item, idx) {
         var rankNum = idx + 2;
-        var rel = Math.max(0.08, (item.votes || 0) / maxVotes);
+        var rel = Math.max(0.06, (item.votes || 0) / maxVotes);
         var by2 = bylineOf(item, false);
-        return '<article data-open-detail="' + esc(item.id) + '" role="button" tabindex="0" style="--i:' + (idx + 1) + '" class="win-card' + (rankNum === 3 ? ' bronze' : '') + ' rank-row-in" aria-label="Hạng ' + rankNum + ': ' + esc(item.title) + '">' +
-          '<div class="win-card-cover">' + renderCover(item, 'grid') + (item.isAdult ? '<span class="badge-18">18+</span>' : '') + '</div>' +
+        return '<article data-open-detail="' + esc(item.id) + '" role="button" tabindex="0" style="--i:' + (idx + 1) + '" class="win-card rank-row-in" aria-label="Hạng ' + rankNum + ': ' + esc(item.title) + '">' +
+          '<div class="win-card-cover">' + renderCover(item, 'grid') + (item.isAdult ? '<span class="cover-badge-18">18+</span>' : '') + '</div>' +
           '<div class="win-card-main">' +
           '<div>' +
           '<div class="win-card-top">' +
           '<span class="' + getRankClass(rankNum) + '" aria-label="Hạng ' + rankNum + '">' + rankNum + '</span>' +
-          '<span class="win-card-pill">Lên kệ đợt tới</span>' +
-          (myOf(item) > 0 ? '<span class="win-you">Bạn chọn</span>' : '') +
+          '<span class="sc-badge sc-badge-muted">Lên kệ đợt tới</span>' +
           '</div>' +
           '<h3 class="win-title" title="' + esc(item.title) + '">' + esc(item.title) + '</h3>' +
           (by2 ? '<p class="win-card-byline">' + by2 + '</p>' : '') +
@@ -584,18 +566,16 @@
     var runnersHtml = '';
     if (runnersUp.length) {
       runnersHtml = '<div class="closed-runners">' +
-        '<div class="closed-runners-head"><h3>Hạng 4 &amp; 5 trong Top 5</h3>' +
-        '<span>Công bố Top ' + top.length + ' / ' + sortedAll.length + ' bộ</span></div>' +
+        '<div class="closed-runners-head"><h2 class="poll-serif">Top 4 – 5</h2></div>' +
         '<div class="rank-list">' + runnersUp.map(function (item, idx) {
           var rankNum = 4 + idx;
-          var rel = Math.max(0.05, (item.votes || 0) / maxVotes);
+          var rel = Math.max(0.04, (item.votes || 0) / maxVotes);
           var by3 = bylineOf(item, false);
           return '<div data-open-detail="' + esc(item.id) + '" role="button" tabindex="0" style="--i:' + (rankNum - 1) + '" class="rank-row rank-row-in" aria-label="Hạng ' + rankNum + ': ' + esc(item.title) + '">' +
             '<span class="' + getRankClass(rankNum) + '" aria-label="Hạng ' + rankNum + '">' + rankNum + '</span>' +
             '<div class="rank-thumb">' + renderCover(item, 'mini') + '</div>' +
             '<div class="rank-meta">' +
-            '<div class="rank-name-line"><span class="rank-name">' + esc(item.title) + '</span>' +
-            (myOf(item) > 0 ? '<span class="you-badge">Bạn chọn</span>' : '') + '</div>' +
+            '<span class="rank-name">' + esc(item.title) + '</span>' +
             (by3 ? '<p class="leader-author">' + by3 + '</p>' : '') +
             '<div class="rank-track"><div data-scale="' + rel.toFixed(3) + '" style="--i:' + (rankNum - 1) + ';transform:scaleX(0)" class="rank-bar dim"></div></div>' +
             '</div>' +
@@ -603,30 +583,13 @@
             '<p class="rank-pct dim" data-target="' + pctOf(item) + '">0%</p>' +
             '<p class="rank-cnt" data-target="' + (item.votes || 0) + '" data-suffix=" phiếu">0 phiếu</p>' +
             '</div>' +
-            '<span class="rank-chev" aria-hidden="true">›</span>' +
             '</div>';
         }).join('') + '</div></div>';
     }
-    var backHtml = opts.fromArchive ? '<p class="closed-back"><button type="button" id="backToIdleBtn" class="link-blush" style="margin-left:0">← Quay lại trang chờ đợt mới</button></p>' : '';
-    container.innerHTML = '<div class="closed-wrap">' + backHtml + mineHtml +
-      '<div class="closed-head"><h2>' + winners.length + ' bộ chính thức được chọn</h2><span>Bấm vào từng bộ để xem văn án</span></div>' +
+    container.innerHTML = '<div class="closed-wrap">' + backHtml +
+      '<div class="closed-head"><h2 class="poll-serif">' + winners.length + ' bộ lên kệ đợt tới</h2></div>' +
       championHtml + coHtml + runnersHtml +
-      '<div class="closed-actions">' +
-      '<p>Lịch ra chương của các bộ được chọn sẽ được cập nhật sớm trên trang chủ và fanpage.</p>' +
-      '<div class="closed-actions-btns">' +
-      '<button type="button" id="copyClosedResultBtn" class="btn-p btn-ghost-blush">Copy kết quả</button>' +
-      '<a class="btn-sheen btn-p btn-primary" href="/">Về thư viện</a>' +
-      '</div></div></div>';
-    var copyBtn = $('copyClosedResultBtn');
-    if (copyBtn) copyBtn.addEventListener('click', function () {
-      var txt = 'Kết quả bình chọn ' + (label || 'đợt bình chọn') + ' — ssochuz library ✦\n' +
-        winners.length + ' bộ chính thức lên kệ:\n' +
-        winners.map(function (w, i) { return (i + 1) + '. ' + w.title + ' (' + (w.votes || 0) + ' phiếu)'; }).join('\n');
-      copyText(txt, 'Đã copy kết quả Top 3 để chia sẻ!');
-      var old = copyBtn.textContent;
-      copyBtn.textContent = '✓ Đã copy';
-      setTimeout(function () { if (copyBtn.textContent === '✓ Đã copy') copyBtn.textContent = old; }, 1800);
-    });
+      '</div>';
     var backBtn = $('backToIdleBtn');
     if (backBtn) backBtn.addEventListener('click', showIdleView);
     animateRankBars(container);
@@ -640,23 +603,25 @@
     var winners = sorted.filter(function (n) { return (n.votes || 0) > 0; }).slice(0, 3);
     if (!winners.length) { box.innerHTML = ''; return; }
     var lab = arc.campaign ? (arc.campaign.label || '') : '';
-    var eyebrow = 'Đợt gần nhất' + (lab ? ' · ' + lab.replace(/^Đợt\s+/i, '') : '');
-    box.innerHTML = '<div class="archive-card">' +
-      '<div class="archive-head"><div>' +
-      '<p class="archive-eyebrow">' + esc(eyebrow) + '</p>' +
-      '<h2 class="archive-title poll-serif">' + winners.length + ' bộ vừa được chọn lên kệ</h2>' +
+    var labShort = lab.replace(/^Đợt\s+/i, '');
+    box.innerHTML = '<div class="idle-archive">' +
+      '<div class="archive-head">' +
+      '<div class="archive-head-left">' +
+      '<h2 class="archive-title poll-serif">Đợt gần nhất' + (labShort ? ' · ' + esc(labShort) : '') + '</h2>' +
+      '<span class="sc-badge sc-badge-muted">Top 3 lên kệ</span>' +
       '</div>' +
-      '<button type="button" id="viewLastClosedBtn" class="btn-p">Xem kết quả Top 5 ›</button>' +
+      '<button type="button" id="viewLastClosedBtn" class="archive-view-btn">Xem kết quả Top 5 ›</button>' +
       '</div>' +
       '<div class="archive-grid">' + winners.map(function (item, idx) {
         var by = item.needsEnrich ? 'Độc giả đề cử' : (item.author || '');
         return '<article data-open-detail="' + esc(item.id) + '" role="button" tabindex="0" class="archive-item" aria-label="Hạng ' + (idx + 1) + ': ' + esc(item.title) + '">' +
           '<div class="archive-cover">' + renderCover(item, 'grid') +
-          '<span class="archive-rank' + (idx === 0 ? ' r1' : '') + '">' + (idx + 1) + '</span></div>' +
-          '<div class="archive-meta">' +
+          '<span class="' + getRankClass(idx + 1) + ' archive-rank">' + (idx + 1) + '</span>' +
+          (item.isAdult ? '<span class="cover-badge-18">18+</span>' : '') +
+          '</div>' +
           '<h3 class="archive-name" title="' + esc(item.title) + '">' + esc(item.title) + '</h3>' +
           (by ? '<p class="archive-author">' + esc(by) + '</p>' : '') +
-          '</div></article>';
+          '</article>';
       }).join('') + '</div></div>';
     var vb = $('viewLastClosedBtn');
     if (vb) vb.addEventListener('click', showArchiveClosedView);
@@ -666,9 +631,9 @@
     if (!strip) return;
     if (!state.wishlistItems.length) { strip.hidden = true; strip.innerHTML = ''; return; }
     strip.hidden = false;
-    strip.innerHTML = '<div class="wish-strip"><p>Đã ghi nhận gợi ý của bạn cho đợt tới:</p><div class="wish-chips">' +
-      state.wishlistItems.map(function (w) { return '<span class="wish-chip">' + esc(w.title || w) + '</span>'; }).join('') +
-      '</div></div>';
+    strip.innerHTML = '<div class="wish-strip"><span>Đã gửi:</span>' +
+      state.wishlistItems.map(function (w) { return '<span class="sc-badge sc-badge-blush">' + esc(w.title || w) + '</span>'; }).join('') +
+      '</div>';
   }
   function renderResults() {
     var voters = state.voterCount;
@@ -1472,6 +1437,23 @@
     });
     var cfModal = $('confirmModal');
     if (cfModal) cfModal.addEventListener('click', function (e) { if (e.target.id === 'confirmModal') closeConfirm(); });
+    var copyClosedBtn = $('copyClosedBtn');
+    if (copyClosedBtn) copyClosedBtn.addEventListener('click', function () {
+      var fromArc = !state.campaign;
+      var srcList = fromArc ? state.archiveNominees : state.nominees;
+      var lab2 = fromArc
+        ? (state.lastArchive && state.lastArchive.campaign ? (state.lastArchive.campaign.label || '') : '')
+        : (state.campaign ? (state.campaign.label || '') : '');
+      var wins = srcList.slice().sort(function (x, y) { return (y.votes || 0) - (x.votes || 0); })
+        .filter(function (n) { return (n.votes || 0) > 0; }).slice(0, 3);
+      if (!wins.length) return;
+      var txt = 'Kết quả ' + (lab2 || 'đợt bình chọn') + ' — ssochuz library ✦\n' +
+        wins.map(function (w, i) { return (i + 1) + '. ' + w.title + ' (' + (w.votes || 0) + ' phiếu)'; }).join('\n');
+      copyText(txt, 'Đã copy kết quả Top 3!');
+      var old = copyClosedBtn.textContent;
+      copyClosedBtn.textContent = '✓ Đã copy';
+      setTimeout(function () { if (copyClosedBtn.textContent === '✓ Đã copy') copyClosedBtn.textContent = old; }, 1600);
+    });
     var shareBtn = $('sharePollBtn');
     if (shareBtn) shareBtn.addEventListener('click', function () {
       var label = state.campaign ? (state.campaign.label || 'đợt bình chọn') : 'đợt bình chọn';

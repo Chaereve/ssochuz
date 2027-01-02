@@ -203,7 +203,8 @@ function loadPage(withCampaign, ended) {
   check('7. đợt trống hiện sân khấu chưa-mở-đợt', okEmpty);
   check('7. danh sách bị ẩn', doc.getElementById('danh-sach').hidden === true);
   check('7. hero đợt bị ẩn ở idle', doc.getElementById('heroSection').hidden === true);
-  check('7. khung lưu trữ hiện 3 bìa đợt gần nhất', doc.querySelectorAll('#idleArchive .archive-item').length === 3);
+  check('7. khung lưu trữ hiện 3 bìa đợt gần nhất', doc.querySelectorAll('#idleArchive .archive-item').length === 3
+    && /Đợt gần nhất/.test(doc.querySelector('#idleArchive .archive-title')?.textContent || ''));
   /* mở lại màn chốt của đợt lưu trữ rồi quay về */
   const viewBtn = doc.getElementById('viewLastClosedBtn');
   if (viewBtn) viewBtn.click();
@@ -247,11 +248,13 @@ function loadPage(withCampaign, ended) {
     && doc.getElementById('ket-qua').hidden === true);
   check('8. hero chốt sổ hiện, hero vote ẩn', doc.getElementById('heroClosedContent').hidden === false
     && doc.getElementById('heroActiveContent').hidden === true
-    && /Đã chốt sổ/.test(doc.getElementById('closedCampaignLabel')?.textContent || ''));
+    && /Đã chốt sổ/.test(doc.getElementById('heroClosedContent')?.textContent || '')
+    && /Đợt 01\/2027/.test(doc.getElementById('closedCampaignLabel')?.textContent || ''));
   check('8. hero chốt hiện tổng phiếu + độc giả', doc.getElementById('closedTotalVotesHero').textContent === '15'
     && doc.getElementById('closedVotersHero').textContent === '15');
   check('8. đồng hồ báo đã kết thúc', doc.getElementById('countdownText').textContent === 'Đã kết thúc');
-  check('8. có nút Copy kết quả', !!doc.querySelector('#closedViewBody #copyClosedResultBtn'));
+  check('8. có nút Copy kết quả ở hero chốt', !!doc.querySelector('#copyClosedBtn'));
+  check('8. tiêu đề mục "3 bộ lên kệ đợt tới"', /3 bộ lên kệ đợt tới/.test(doc.querySelector('#closedViewBody .closed-head')?.textContent || ''));
   check('8. không lỗi JS ở ca chốt', errors.length === 0);
   doc.defaultView.close();
 }

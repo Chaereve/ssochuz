@@ -10,7 +10,7 @@
 <title>Bình chọn truyện lên kệ · ssochuz library</title>
 <link rel="icon" href="/ssochuz.png">
 <link rel="stylesheet" href="/admin-fonts.css">
-<link rel="stylesheet" href="/cz-poll.css?v=20261231p15">
+<link rel="stylesheet" href="/cz-poll.css?v=20261231p16">
 </head>
 <body class="poll-page">
 
@@ -37,16 +37,18 @@
     <p id="heroSubText" class="hero-sub hero-anim hero-delay-2">Bạn có <strong id="heroMaxVotes">3 phiếu</strong> — chia đều hoặc dồn nhiều phiếu cho bộ bạn mong chờ nhất.</p>
   </div>
   <div class="poll-hero-in" id="heroClosedContent" hidden>
-    <div class="ornament-rule hero-anim" aria-hidden="true">✦</div>
     <p class="hero-status hero-anim">
-      <span id="closedCampaignLabel" class="hero-label">Đợt bình chọn · Đã chốt sổ</span>
-      <span class="hero-sep" aria-hidden="true">·</span>
-      <span><strong id="closedTotalVotesHero" class="tabular">0</strong> phiếu</span>
-      <span class="hero-sep" aria-hidden="true">·</span>
-      <span><strong id="closedVotersHero" class="tabular">0</strong> độc giả</span>
+      <span id="closedCampaignLabel" class="hero-label">Đợt bình chọn</span>
+      <span class="hero-sep" aria-hidden="true">/</span>
+      <span>Đã chốt sổ</span>
+      <span class="hero-sep" aria-hidden="true">/</span>
+      <span><strong id="closedTotalVotesHero" class="tabular">0</strong> phiếu · <strong id="closedVotersHero" class="tabular">0</strong> độc giả</span>
     </p>
-    <h1 class="poll-h1 poll-serif hero-anim hero-delay-1">3 bộ truyện lên kệ <em>tiếp theo</em></h1>
-    <p class="hero-sub hero-anim hero-delay-2" style="max-width:490px;margin-left:auto;margin-right:auto">Cảm ơn bạn đã bình chọn cùng ssochuz library. Đây là <strong>3 bộ dẫn đầu</strong> cùng Top 5 đợt này.</p>
+    <h1 class="poll-h1 poll-serif hero-anim hero-delay-1">Kết quả bình chọn <em>lên kệ đợt tới</em></h1>
+    <div class="idle-actions hero-anim hero-delay-2">
+      <button type="button" id="copyClosedBtn" class="btn-sheen btn-p btn-primary" style="height:36px;padding:0 16px">Copy kết quả</button>
+      <a class="btn-p" href="/" style="height:36px;padding:0 16px">Về thư viện</a>
+    </div>
   </div>
 </section>
 
@@ -65,13 +67,12 @@
 
   <div id="noCampaign" class="idle-stage" hidden>
     <div class="idle-in">
-      <div class="ornament-rule hero-anim" aria-hidden="true">✦</div>
-      <p class="idle-eyebrow hero-anim">Tạm nghỉ giữa hai đợt bình chọn</p>
-      <h1 id="noCampaignTitle" class="poll-h1 poll-serif hero-anim hero-delay-1">Hẹn bạn ở đợt bình chọn <em>tiếp theo</em></h1>
-      <p id="noCampaignDesc" class="idle-desc hero-anim hero-delay-2">ssochuz library đang hoàn thiện các bộ hiện tại và chọn lọc danh sách mới. Trong lúc chờ mở phiếu, bạn có thể ghé thư viện đọc truyện hoặc gửi trước tên bộ bạn mong chờ.</p>
+      <p class="idle-eyebrow hero-anim">Khảo sát truyện</p>
+      <h1 id="noCampaignTitle" class="poll-h1 poll-serif hero-anim hero-delay-1">Hẹn bạn ở đợt <em>bình chọn tiếp theo</em></h1>
+      <p id="noCampaignDesc" class="idle-desc hero-anim hero-delay-2">Hiện chưa có đợt mới. Bạn có thể ghé thư viện đọc truyện hoặc gửi trước tên bộ bạn muốn đọc.</p>
       <div class="idle-actions hero-anim hero-delay-2">
-        <a class="btn-p btn-primary idle-btn" href="/">Về thư viện đọc truyện</a>
-        <button type="button" id="idleSuggestBtn" class="btn-p idle-btn">Gợi ý truyện cho đợt tới</button>
+        <a class="btn-p btn-primary idle-btn" href="/">Về thư viện</a>
+        <button type="button" id="idleSuggestBtn" class="btn-p idle-btn">Gợi ý truyện đợt tới</button>
       </div>
       <div id="wishlistStrip" hidden></div>
     </div>
@@ -234,6 +235,6 @@
 <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
 <script src="/cz-config.js?v=20261228self1"></script>
-<script src="/cz-poll.js?v=20261231p14"></script>
+<script src="/cz-poll.js?v=20261231p15"></script>
 </body>
 </html>
