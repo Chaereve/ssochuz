@@ -23,6 +23,10 @@
 <link rel="icon" type="image/png" href="/ssochuz.png?v=1">
 <link rel="apple-touch-icon" href="/ssochuz.png?v=1">
   <!-- N13: bỏ preconnect Firestore — không còn đọc thẳng Firestore từ máy khách -->
+<link rel="preload" href="/assets/fonts/be-vietnam-pro-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/be-vietnam-pro-vietnamese-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/be-vietnam-pro-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/be-vietnam-pro-vietnamese-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/cz.css?v=20261231t8">
 <!-- CSS riêng của trang truyện/trang đọc (tách khỏi cz.css ngày 2026-11-26):
      trang khác không nạp tệp này. Thứ tự quan trọng — phải đứng SAU cz.css. -->
@@ -36,7 +40,7 @@
 <!-- ==================== TRANG TRUYỆN ==================== -->
 <main id="story" class="wrap" aria-live="polite">
   <nav class="crumb" id="crumb"><a href="/">Trang chủ</a></nav>
-  <section class="shero" id="shero"></section>
+  <section class="shero" id="shero"><div class="skhero" aria-hidden="true"><span class="cv rskel"></span><div><span class="ln big rskel"></span><span class="ln mid rskel"></span><span class="ln sm rskel"></span><span class="ln mid rskel"></span><span class="bx rskel"></span></div></div></section>
 
   <!-- hai khối nội dung, chuyển bằng thanh tab có gạch chân trượt -->
   <div class="storytabs" id="storyTabs" role="tablist" aria-label="Nội dung truyện">
@@ -57,7 +61,7 @@
         <button class="goic" id="chapGo" type="button" title="Tới chương vừa nhập" aria-label="Tới chương vừa nhập"><span data-ic="right"></span></button>
       </span>
     </div>
-    <div class="chapgrid" id="chapGrid"></div>
+    <div class="chapgrid" id="chapGrid"><span class="skchap rskel" aria-hidden="true"></span><span class="skchap rskel" aria-hidden="true"></span><span class="skchap rskel" aria-hidden="true"></span><span class="skchap rskel" aria-hidden="true"></span><span class="skchap rskel" aria-hidden="true"></span><span class="skchap rskel" aria-hidden="true"></span><span class="skchap rskel" aria-hidden="true"></span><span class="skchap rskel" aria-hidden="true"></span></div>
   </section>
 
   <!-- Không đặt lại tiêu đề “Thông tin truyện” ở đây: thanh tab ngay trên đã là

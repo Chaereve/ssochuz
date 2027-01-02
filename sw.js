@@ -1,3 +1,4 @@
+/* 31/12/2026 (a158): khung chờ tĩnh trong HTML mọi trang công khai + preload font Be Vietnam Pro 400/600; trang thể loại mở lớp sớm khi có slug. Tem cz-genres.js g1->g2. */
 /* 31/12/2026 (a157): khao sat — phieu chi cho tai khoan da dang nhap (Worker chan 401 login-required, dinh danh theo uid); topbar co nut Dang nhap, trang nap cz-auth. Tem poll js p22->p23. */
 /* 31/12/2026 (a156): khao sat — phieu daily theo gio VN: moi ngay gui 1 lan toi da so phieu/ngay (mac dinh 3), 0h VN co phieu moi; voterCount dem nguoi duy nhat. Tem poll js p21->p22, css p26->p27. */
 /* 31/12/2026 (a155): audit bao mat — SW khong luu cache phan hoi private/no-store o nhanh netFirst (registry), va request mang x-admin-key di thang mang nhu request co Authorization. */
@@ -299,7 +300,7 @@
    ngày); VAN-AN-22-BO.md bị chặn khỏi Pages; t_updated chốt regex mới.
    KHÔNG đổi tệp cz-*, không đổi ?v=, admin.html vẫn ngoài PRECACHE.
    a123→a124. */
-var CZ_SW_VER = '20261231a157';
+var CZ_SW_VER = '20261231a158';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -336,7 +337,7 @@ var PRECACHE = [
   '/cz-sched.js?v=20261206s2',
   '/cz-story.js?v=20261230s3',
   '/cz-people.js?v=20261219crumb',
-  '/cz-genres.js?v=20261215g1',
+  '/cz-genres.js?v=20261231g2',
   /* 31/12/2026 (1.30.0): trang Bình chọn (/khao-sat) + CSS của nó. Script quản trị cố ý KHÔNG precache như admin.html. */
   '/cz-poll.js?v=20261231p23',
   '/cz-poll.css?v=20261231p27',

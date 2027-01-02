@@ -305,7 +305,7 @@ function buildGenres() {
       .replace('<h1 id="gTitle">Thể loại</h1>', '<h1 id="gTitle">' + esc(title) + '</h1>')
       .replace('<b id="gCrumb">Thể loại</b>', '<b id="gCrumb">' + esc(title) + '</b>')
       .replace('id="gSub" aria-live="polite" aria-atomic="true">Đang tải thư viện…', 'id="gSub" aria-live="polite" aria-atomic="true">' + G.c + ' bộ truyện')
-      .replace(/(<div class="grid gbg" id="ppGrid"><\/div>)/, (m) => listHTML.replace('class="gstat"', 'class="gstat" aria-label="Danh sách truyện in sẵn"') + m)
+      .replace(/(<div class="grid gbg" id="ppGrid">(?:<!--SKEL:START-->[\s\S]*?<!--SKEL:END-->)?<\/div>)/, (m) => listHTML.replace('class="gstat"', 'class="gstat" aria-label="Danh sách truyện in sẵn"') + m)
       /* JSON-LD nằm trong <script>: thoát < để tên truyện có "</script>" không phá trang */
       .replace('</head>', '<script type="application/ld+json">' + JSON.stringify(ld).replace(/</g, '\\u003c') + '</' + 'script>\n</head>');
     const dir = path.join(dirG, G.slug);

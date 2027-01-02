@@ -445,6 +445,15 @@
     var slug = readSlug();
     if (!d.getElementById('ppGrid')) return;
     CZ.mountShell({ active: 'genres' });
+    /* KHUNG CHỜ HIỆN NGAY (§1.43): trang một thể loại thì mở lớp #gOneWrap và
+       vẽ khung chờ lưới truyện TRƯỚC khi registry về — trước đây phải chờ dữ
+       liệu xong mới thoát khỏi khung mục lục bị ẩn. Vỏ HTML đã có sẵn 12 thẻ
+       chờ tĩnh; JS chỉ lo phần mở lớp + dự phòng khi vỏ bị sửa mất khung. */
+    if (slug) {
+      show('one');
+      var pg0 = d.getElementById('ppGrid');
+      if (pg0 && !pg0.childElementCount && typeof CZ.skel === 'function') pg0.innerHTML = CZ.skel(12);
+    }
     /* registry (KV → cache → file tĩnh) về mới có số liệu đúng; lỗi mạng thì giữ
        nguyên danh sách in sẵn (mục lục) hoặc lưới trống kèm lời nhắn (trang thể
        loại) — không bao giờ để khung trắng im lặng. */
