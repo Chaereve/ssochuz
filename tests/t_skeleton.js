@@ -239,6 +239,42 @@ ok(/@media \(prefers-reduced-motion: reduce\) \{\s*\.skel::before, \.skcard \.sk
     ok(p.errors.length === 0, file + ' không được ném lỗi JS — thấy: ' + p.errors.slice(0, 2).join(' | '));
   }
 
+  /* ---------- 7. KHUNG CHỜ TĨNH TRONG HTML (§1.43) ---------- */
+  /* Trước đây khung chờ chỉ xuất hiện SAU khi JS của trang tải xong và chạy tới
+     chỗ vẽ — mạng chậm thì trang trơ trắng đúng khoảng người ta nhìn lâu nhất.
+     Nay HTML mang sẵn khung chờ giống hệt bản JS (cùng class, cùng số lượng),
+     hiện ngay ở lần vẽ đầu; JS của từng trang đều đã chắn `!childElementCount`
+     nên không vẽ chồng, dữ liệu về thì thay thế nguyên khối. Trang thể loại
+     một-mục thì JS còn mở lớp #gOneWrap ngay khi có slug. */
+  const GENRES = strip(read('src/cz-genres.js'));
+  const homeHTML = read('index.html');
+  ok(/id="hero"[^>]*><div class="hsk-hero"/.test(homeHTML), 'index.html: #hero phải mang sẵn khung chờ hsk-hero');
+  ok((homeHTML.match(/class="hr hr-skel"/g) || []).length === 10, 'index.html: #newRail phải có sẵn 10 thẻ chờ .hr-skel');
+  ok(/id="grid"[^>]*>(?:<div class="skcard")/.test(homeHTML), 'index.html: #grid phải mang sẵn thẻ chờ .skcard');
+  ok(/id="sched"[^>]*><div class="schedule-sk-grid"/.test(homeHTML), 'index.html: #sched phải mang sẵn khung chờ lịch');
+  ok(/id="shero"[^>]*><div class="skhero"/.test(read('truyen.html')), 'truyen.html: #shero phải mang sẵn .skhero chờ');
+  ok(/id="chapGrid"[^>]*><span class="skchap rskel"/.test(read('truyen.html')), 'truyen.html: #chapGrid phải mang sẵn ô chương chờ');
+  for (const f of ['tac-gia/index.html', 'couple/index.html']) {
+    ok(/id="ppGrid"[^>]*>(?:<div class="skcard psk")/.test(read(f)), f + ': #ppGrid phải mang sẵn 12 thẻ chờ .psk');
+  }
+  ok(/id="seriesGrid"[^>]*>(?:<div class="skcard")/.test(read('chuyen-the.html')), 'chuyen-the.html: #seriesGrid phải mang sẵn thẻ chờ');
+  ok(/id="ppGrid"><!--SKEL:START-->(?:<div class="skcard")/.test(read('tools/the-loai-shell.html')),
+    'vỏ thể loại: #ppGrid phải mang sẵn khung chờ giữa mốc SKEL (build_og vẫn chèn được danh sách tĩnh trước lưới)');
+  ok(/if \(slug\) \{\s*show\('one'\)/.test(GENRES), 'cz-genres.js: trang một thể loại phải mở lớp #gOneWrap ngay khi có slug, không chờ registry');
+  for (const f of ['my-space.html', 'profile.html']) {
+    ok(/id="spaceStatus"[^>]*><span class="space-session-body"><span class="spin"/.test(read(f)),
+      f + ': #spaceStatus phải mang sẵn spinner chờ (statusBlock sẽ thay khi JS chạy)');
+  }
+  /* preload font: chữ Be Vietnam Pro hiện sớm thay vì chờ cz.css tải xong mới
+     biết phải lấy các tệp subset nào. Chỉ 400/600 — hai nét dùng ở trên màn hình
+     đầu; 500/700 để CSS tự kéo khi cần. */
+  for (const f of LIVE.concat(['khao-sat.html'])) {
+    const h = read(f);
+    ok(h.includes('<link rel="preload" href="/assets/fonts/be-vietnam-pro-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>') &&
+       h.includes('<link rel="preload" href="/assets/fonts/be-vietnam-pro-vietnamese-600-normal.woff2" as="font" type="font/woff2" crossorigin>'),
+      f + ' phải preload font Be Vietnam Pro 400/600 (hai subset)');
+  }
+
   console.log(JSON.stringify({
     errors: loi,
     checked: 'CZ.skel() dùng chung (3 trang gọi, không dán chuỗi); 0 cỡ chữ lửng trong cz.css/cz-reader.css/9 trang công khai (chỉ giữ --fs-kick 10.5px); khung chờ lưới người khớp 44/66×66px qua data-kind; statusBlock(load) chạy trước await CZ.registry(); nền khung chờ --surf3 + pha token đọc; 8 trang công khai chạy 0 lỗi JS khi fetch chậm'

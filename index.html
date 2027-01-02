@@ -14,6 +14,10 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://ssochuz.pages.dev/ssochuz.png">
   <!-- N13: bỏ preconnect Firestore — không còn đọc thẳng Firestore từ máy khách -->
+<link rel="preload" href="/assets/fonts/be-vietnam-pro-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/be-vietnam-pro-vietnamese-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/be-vietnam-pro-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/be-vietnam-pro-vietnamese-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/cz.css?v=20261231t8">
 </head>
 <body class="hpage">
@@ -30,7 +34,7 @@
        `CZ.heroBanner` (src/cz-hero.js) — 5 bìa xoè thành quạt có tâm, bấm bìa để
        đổi truyện, chữ đọc ở cột trái. Khối rỗng trong HTML là CỐ Ý: component tự
        dựng quạt + điều khiển nên không có markup trùng lặp ở hai nơi. -->
-  <section class="hero" id="hero" aria-label="Truyện nổi bật"></section>
+  <section class="hero" id="hero" aria-label="Truyện nổi bật"><div class="hsk-hero" aria-hidden="true"><div class="hsk-hcol"><span class="skel hsk-htag"></span><span class="skel hsk-htitle"></span><span class="hsk-htags"><i class="skel"></i><i class="skel"></i></span><span class="skel hsk-hmeta"></span><span class="hsk-hspec"><i class="skel"></i><i class="skel"></i></span><span class="hsk-hexcerpt"><i class="skel"></i><i class="skel"></i></span><span class="hsk-hctas"><span class="skel hsk-hbtn"></span><span class="skel hsk-hbtn rnd"></span></span></div><div class="hsk-hfan"><span class="skel hsk-hcover"></span><span class="skel hsk-hcover"></span><span class="skel hsk-hcover"></span></div></div></section>
 
   <div class="wrap">
     <!-- ============== TỔNG QUAN · các dải phẳng (30/10/2026) ==============
@@ -77,7 +81,7 @@
           </span>
         </div>
         <div class="hpanel" id="hp-new" role="tabpanel" aria-labelledby="tab-new">
-          <div class="rail-stage"><div id="newRail" class="hrail"></div></div>
+          <div class="rail-stage"><div id="newRail" class="hrail"><span class="hr hr-skel"><span class="ncv rskel"></span><span class="rskel hrail-title"></span><span class="rskel hrail-meta"></span></span><span class="hr hr-skel"><span class="ncv rskel"></span><span class="rskel hrail-title"></span><span class="rskel hrail-meta"></span></span><span class="hr hr-skel"><span class="ncv rskel"></span><span class="rskel hrail-title"></span><span class="rskel hrail-meta"></span></span><span class="hr hr-skel"><span class="ncv rskel"></span><span class="rskel hrail-title"></span><span class="rskel hrail-meta"></span></span><span class="hr hr-skel"><span class="ncv rskel"></span><span class="rskel hrail-title"></span><span class="rskel hrail-meta"></span></span><span class="hr hr-skel"><span class="ncv rskel"></span><span class="rskel hrail-title"></span><span class="rskel hrail-meta"></span></span><span class="hr hr-skel"><span class="ncv rskel"></span><span class="rskel hrail-title"></span><span class="rskel hrail-meta"></span></span><span class="hr hr-skel"><span class="ncv rskel"></span><span class="rskel hrail-title"></span><span class="rskel hrail-meta"></span></span><span class="hr hr-skel"><span class="ncv rskel"></span><span class="rskel hrail-title"></span><span class="rskel hrail-meta"></span></span><span class="hr hr-skel"><span class="ncv rskel"></span><span class="rskel hrail-title"></span><span class="rskel hrail-meta"></span></span></div></div>
         </div>
         <div class="hpanel" id="hp-rank" role="tabpanel" aria-labelledby="tab-views" hidden>
           <div class="rankbox" id="bxh" aria-label="Xếp hạng">
@@ -86,7 +90,7 @@
             <div class="rbody">
               <!-- #rank KHÔNG aria-live/aria-atomic: đổi mốc thời gian không được
                    đọc lại toàn bộ danh sách (ARIA APG). -->
-              <div class="rail-stage"><div id="rank" class="rkRail"></div></div>
+              <div class="rail-stage"><div id="rank" class="rkRail"><span class="hr-skel rank-skel"><span class="ncv rskel"><i class="rank-no rskel"></i></span><span class="rskel hrail-title"></span><span class="rskel hrail-meta"></span></span><span class="hr-skel rank-skel"><span class="ncv rskel"><i class="rank-no rskel"></i></span><span class="rskel hrail-title"></span><span class="rskel hrail-meta"></span></span><span class="hr-skel rank-skel"><span class="ncv rskel"><i class="rank-no rskel"></i></span><span class="rskel hrail-title"></span><span class="rskel hrail-meta"></span></span><span class="hr-skel rank-skel"><span class="ncv rskel"><i class="rank-no rskel"></i></span><span class="rskel hrail-title"></span><span class="rskel hrail-meta"></span></span><span class="hr-skel rank-skel"><span class="ncv rskel"><i class="rank-no rskel"></i></span><span class="rskel hrail-title"></span><span class="rskel hrail-meta"></span></span></div></div>
             </div>
           </div>
         </div>
@@ -104,7 +108,7 @@
           <h2 id="worthTitle">Đáng xem</h2>
           <a class="btm" href="#thu-vien">Xem thêm ›</a>
         </div>
-        <div id="worthRail" class="rbody"></div>
+        <div id="worthRail" class="rbody"><span class="rank-skel-row"><i class="rank-index rskel"></i><i class="rank-cover rskel"></i><span class="rank-copy"><i class="rskel rank-title"></i><i class="rskel rank-sub"></i></span><i class="rank-score rskel"></i></span><span class="rank-skel-row"><i class="rank-index rskel"></i><i class="rank-cover rskel"></i><span class="rank-copy"><i class="rskel rank-title"></i><i class="rskel rank-sub"></i></span><i class="rank-score rskel"></i></span><span class="rank-skel-row"><i class="rank-index rskel"></i><i class="rank-cover rskel"></i><span class="rank-copy"><i class="rskel rank-title"></i><i class="rskel rank-sub"></i></span><i class="rank-score rskel"></i></span></div>
       </div>
       </div><!-- /.rankpair -->
 
@@ -128,7 +132,7 @@
         <h2 id="lichTitle">Lịch ra chương</h2>
       </div>
       <p class="schnote" id="lichNote" hidden></p>
-      <div id="sched"></div>
+      <div id="sched"><div class="schedule-sk-grid" aria-hidden="true"><div class="schedule-sk-feature"><i class="schedule-sk-poster rskel"></i><span class="schedule-sk-copy"><i class="rskel"></i><i class="rskel"></i><i class="rskel"></i><i class="rskel"></i></span></div><div class="schedule-sk-list"><span class="schedule-sk-row"><i class="schedule-sk-cover rskel"></i><span class="schedule-sk-copy"><i class="rskel"></i><i class="rskel"></i><i class="rskel"></i></span></span><span class="schedule-sk-row"><i class="schedule-sk-cover rskel"></i><span class="schedule-sk-copy"><i class="rskel"></i><i class="rskel"></i><i class="rskel"></i></span></span><span class="schedule-sk-row"><i class="schedule-sk-cover rskel"></i><span class="schedule-sk-copy"><i class="rskel"></i><i class="rskel"></i><i class="rskel"></i></span></span></div></div></div>
     </section>
 
     <!-- ================= THƯ VIỆN ================= -->
@@ -211,7 +215,7 @@
           </div>
         </div>
         <div class="fpick" id="fpick" aria-live="polite"></div>
-        <div class="grid" id="grid"></div>
+        <div class="grid" id="grid"><div class="skcard" aria-hidden="true"><span class="skth"><i class="skcover-mark"></i><i class="skcover-foot"></i></span><div class="skcopy"><span class="skl sktitle"></span><span class="skl skbyline short"></span><span class="skmeta"><i class="skl skyear"></i><i class="skl skgenre"></i></span><span class="skprog"><i></i></span><span class="skactions"><i class="skbutton"></i><i class="skicon"></i></span></div></div><div class="skcard" aria-hidden="true"><span class="skth"><i class="skcover-mark"></i><i class="skcover-foot"></i></span><div class="skcopy"><span class="skl sktitle"></span><span class="skl skbyline short"></span><span class="skmeta"><i class="skl skyear"></i><i class="skl skgenre"></i></span><span class="skprog"><i></i></span><span class="skactions"><i class="skbutton"></i><i class="skicon"></i></span></div></div><div class="skcard" aria-hidden="true"><span class="skth"><i class="skcover-mark"></i><i class="skcover-foot"></i></span><div class="skcopy"><span class="skl sktitle"></span><span class="skl skbyline short"></span><span class="skmeta"><i class="skl skyear"></i><i class="skl skgenre"></i></span><span class="skprog"><i></i></span><span class="skactions"><i class="skbutton"></i><i class="skicon"></i></span></div></div><div class="skcard" aria-hidden="true"><span class="skth"><i class="skcover-mark"></i><i class="skcover-foot"></i></span><div class="skcopy"><span class="skl sktitle"></span><span class="skl skbyline short"></span><span class="skmeta"><i class="skl skyear"></i><i class="skl skgenre"></i></span><span class="skprog"><i></i></span><span class="skactions"><i class="skbutton"></i><i class="skicon"></i></span></div></div><div class="skcard" aria-hidden="true"><span class="skth"><i class="skcover-mark"></i><i class="skcover-foot"></i></span><div class="skcopy"><span class="skl sktitle"></span><span class="skl skbyline short"></span><span class="skmeta"><i class="skl skyear"></i><i class="skl skgenre"></i></span><span class="skprog"><i></i></span><span class="skactions"><i class="skbutton"></i><i class="skicon"></i></span></div></div><div class="skcard" aria-hidden="true"><span class="skth"><i class="skcover-mark"></i><i class="skcover-foot"></i></span><div class="skcopy"><span class="skl sktitle"></span><span class="skl skbyline short"></span><span class="skmeta"><i class="skl skyear"></i><i class="skl skgenre"></i></span><span class="skprog"><i></i></span><span class="skactions"><i class="skbutton"></i><i class="skicon"></i></span></div></div><div class="skcard" aria-hidden="true"><span class="skth"><i class="skcover-mark"></i><i class="skcover-foot"></i></span><div class="skcopy"><span class="skl sktitle"></span><span class="skl skbyline short"></span><span class="skmeta"><i class="skl skyear"></i><i class="skl skgenre"></i></span><span class="skprog"><i></i></span><span class="skactions"><i class="skbutton"></i><i class="skicon"></i></span></div></div><div class="skcard" aria-hidden="true"><span class="skth"><i class="skcover-mark"></i><i class="skcover-foot"></i></span><div class="skcopy"><span class="skl sktitle"></span><span class="skl skbyline short"></span><span class="skmeta"><i class="skl skyear"></i><i class="skl skgenre"></i></span><span class="skprog"><i></i></span><span class="skactions"><i class="skbutton"></i><i class="skicon"></i></span></div></div><div class="skcard" aria-hidden="true"><span class="skth"><i class="skcover-mark"></i><i class="skcover-foot"></i></span><div class="skcopy"><span class="skl sktitle"></span><span class="skl skbyline short"></span><span class="skmeta"><i class="skl skyear"></i><i class="skl skgenre"></i></span><span class="skprog"><i></i></span><span class="skactions"><i class="skbutton"></i><i class="skicon"></i></span></div></div><div class="skcard" aria-hidden="true"><span class="skth"><i class="skcover-mark"></i><i class="skcover-foot"></i></span><div class="skcopy"><span class="skl sktitle"></span><span class="skl skbyline short"></span><span class="skmeta"><i class="skl skyear"></i><i class="skl skgenre"></i></span><span class="skprog"><i></i></span><span class="skactions"><i class="skbutton"></i><i class="skicon"></i></span></div></div><div class="skcard" aria-hidden="true"><span class="skth"><i class="skcover-mark"></i><i class="skcover-foot"></i></span><div class="skcopy"><span class="skl sktitle"></span><span class="skl skbyline short"></span><span class="skmeta"><i class="skl skyear"></i><i class="skl skgenre"></i></span><span class="skprog"><i></i></span><span class="skactions"><i class="skbutton"></i><i class="skicon"></i></span></div></div><div class="skcard" aria-hidden="true"><span class="skth"><i class="skcover-mark"></i><i class="skcover-foot"></i></span><div class="skcopy"><span class="skl sktitle"></span><span class="skl skbyline short"></span><span class="skmeta"><i class="skl skyear"></i><i class="skl skgenre"></i></span><span class="skprog"><i></i></span><span class="skactions"><i class="skbutton"></i><i class="skicon"></i></span></div></div></div>
         <div class="pager" id="pager"></div>
       </div>
     </section>
