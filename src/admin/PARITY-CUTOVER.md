@@ -52,8 +52,8 @@ lỗi giao diện/chức năng còn sót của v2, thêm chi tiết xem `BAO-CAO
 | Thêm bộ | `NewBook` | Đủ dùng | Tạo metadata, chương đầu, upload bìa qua `/api/img`. |
 | Sửa metadata | `BookEditor` | Đủ dùng | Sửa title/slug/author/couple/status/count/date/thumb/synopsis, đổi slug có chuyển book KV. |
 | Sửa chương | `ChapterEditor` | Đủ dùng | TipTap, toolbar, import txt/html, autosave local draft, preview, add/delete/move/save, upload ảnh. |
-| Khóa mật mã | `BookEditor` lock panel | Đủ dùng | `POST /api/lock/set`, lock/unlock có xác nhận; lock hash không vào registry. |
-| Nhân bản bộ | `duplicateBook` | Đủ dùng | Clone metadata + chapters, không clone lock/hash. |
+| Khóa mật mã | — (đã gỡ) | Đã gỡ | Tính năng khóa bằng mật mã bỏ hẳn 31/12/2026 (VIP thay thế); endpoint, panel đặt mật mã và badge đều xoá. |
+| Nhân bản bộ | `duplicateBook` | Đủ dùng | Clone metadata + chapters. |
 | Doctor dữ liệu | `DoctorPanel` | Cơ bản đủ dùng | Audit KV, scan book, phát hiện lệch số chương/chương rỗng/thiếu book; recount có confirm. |
 | Bình luận | `CommentsPanel` | Đủ dùng | Đọc `/api/admin/comments`, fallback gom từng `/api/comments/:slug`, xoá có double-confirm. |
 | Báo lỗi | `ReportsPanel` | Đọc được | Worker hiện chưa có report `id/status/PATCH`, nên v2 chưa đánh dấu đã xử lý. |

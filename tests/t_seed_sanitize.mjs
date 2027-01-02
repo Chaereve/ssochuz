@@ -74,7 +74,7 @@ const evil = '<p>noi dung hop le</p>'
   const status = got.body && got.body.chapters && got.body.chapters[0] && got.body.chapters[0].status;
   ck(status === 'published', 'seed: status rác phải chuẩn hoá về published, đang là: ' + status);
 }
-/* khóa mật mã của bộ cũ vẫn không bị seed ghi đè mất */
+/* đọc lại bộ vừa seed: sanity (bản cũ từng kiểm khóa mật mã ở đây) */
 {
   const got = await call('GET', '/api/book/seed-xss');
   ck(got.status === 200, 'sanity: bộ seed-xss đọc lại được');

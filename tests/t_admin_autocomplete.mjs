@@ -44,11 +44,8 @@ assert.ok(errs.length === 0, 'admin.html phải chạy không lỗi script: ' + 
 assert.equal(typeof w.field, 'function', 'phải tìm thấy field() trong admin.html');
 
 const cases = [
-  ['Mật mã (tối thiểu 8 ký tự)', 'eb-pass', '', { type: 'password', ph: '••••••••' }],
-  ['Nhập lại mật mã', 'eb-pass2', '', { type: 'password', ph: '••••••••' }],
   ['Tên bộ *', 'eb-t', '', {}],
   ['Giới thiệu', 'eb-sum', '', { type: 'textarea' }],
-  ['Gợi ý khi quên mật mã', 'eb-hint', '', {}],
   ['Tác giả gốc *', 'eb-a', '', {}],
 ];
 const box = w.document.createElement('div');

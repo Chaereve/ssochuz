@@ -168,6 +168,38 @@ await sleep(5);
       && endTs > before + 13 * 86400000 && endTs < before + 15 * 86400000, r.data);
 }
 
+/* ---- wishlist khi chưa có đợt + archived chuyển trang sang idle ---- */
+r = await call('/wishlist', 'POST', { voter: 'w1', ip: 'ip9', title: 'Gợi Ý Mới', authorOrLink: 'Tác Giả Gợi' });
+ck('wishlist tạo mới 201 count=1', r.status === 201 && r.data.ok && r.data.wishlist.requestCount === 1, r.data);
+r = await call('/wishlist', 'POST', { voter: 'w2', ip: 'ip10', title: 'goi y moi' });
+ck('wishlist trùng không dấu ⇒ gộp count=2', r.data.ok && r.data.merged === true && r.data.wishlist.requestCount === 2, r.data);
+r = await call('/admin/wishlist');
+ck('admin wishlist 1 dòng count=2', r.data.ok && r.data.wishlist.length === 1 && r.data.wishlist[0].requestCount === 2, r.data);
+await sleep(5);
+r = await call('/admin/campaign', 'POST', { campaign: { id: 'c3', label: 'Đợt lưu trữ', maxVotesPerUser: 3, endsAt: new Date(Date.now() + 86400000).toISOString(), showResultsMode: 'after_end', autoPublishNomination: true, status: 'active' } });
+ck('tạo đợt c3 để lưu trữ', r.data.ok === true, r.data);
+r = await call('/admin/nominee-add', 'POST', { nominee: { campaignId: 'c3', title: 'Truyện Lưu Trữ A' } });
+const archA = r.data.nominee.id;
+r = await call('/admin/nominee-add', 'POST', { nominee: { campaignId: 'c3', title: 'Truyện Lưu Trữ B' } });
+const archB = r.data.nominee.id;
+r = await call('/vote', 'POST', { campaignId: 'c3', voter: 'va', allocations: { [archA]: 2 } });
+ck('bầu c3 A=2', r.data.ok === true, r.data);
+r = await call('/vote', 'POST', { campaignId: 'c3', voter: 'vb', allocations: { [archB]: 1 } });
+ck('bầu c3 B=1', r.data.ok === true, r.data);
+r = await call('/admin/campaign', 'POST', { campaign: { id: 'c3', status: 'archived' } });
+ck('đưa c3 vào lưu trữ', r.data.ok && r.data.campaign.status === 'archived', r.data);
+{
+  const camps = (await call('/admin/campaigns', 'GET')).data.campaigns || [];
+  for (const c of camps) {
+    if (c.id !== 'c3') await call('/admin/campaign', 'POST', { campaign: { id: c.id, status: 'archived' } });
+  }
+}
+r = await call('/current?voter=va');
+ck('hết đợt hiện tại ⇒ mode idle + lưu trữ c3 đúng Top', r.data.mode === 'idle' && r.data.campaign === null
+  && r.data.lastClosedArchive?.campaign?.id === 'c3'
+  && r.data.lastClosedArchive.nominees[0]?.title === 'Truyện Lưu Trữ A'
+  && r.data.lastClosedArchive.nominees[0]?.votes === 2, r.data.lastClosedArchive);
+
 /* ---- tổng kết ---- */
 console.log(JSON.stringify({
   errors: fail,
@@ -178,6 +210,7 @@ console.log(JSON.stringify({
     'đề xuất lên đầu + needsEnrich + trùng không dấu + link/author + spam 3/giờ theo voter&IP',
     'enrich hết cờ', 'merge dồn phiếu + allocations', 'ẩn ứng viên',
     'đợt hết hạn 409 + after_end tự mở kết quả',
+    'wishlist gộp trùng + archived ⇒ idle kèm lastClosedArchive',
   ],
 }));
 sql.close();

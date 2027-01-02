@@ -157,7 +157,7 @@
         '<b style="color:var(--poll-ink)">' + esc(c.label || c.id || '') + '</b>' +
         '<span>' + (c.ended ? 'Đã kết thúc' : (c.status === 'closed' ? 'Đã đóng' : 'Đang mở')) + '</span>' +
         '<span>Kết thúc: ' + (c.endsAt ? esc(fmtDT(c.endsAt)) : 'không giới hạn') + '</span>' +
-        '<span>' + (c.maxVotesPerUser || 3) + ' phiếu/người</span>' +
+        '<span>' + (c.maxVotesPerUser || 3) + ' phiếu/người/ngày</span>' +
         '<span>Kết quả: ' + esc(SHOW_LABELS[c.showResultsMode] || c.showResultsMode || '') + '</span>' +
         '<span><a class="link-blush" href="/khao-sat" target="_blank" rel="noopener">Trang công khai ↗</a></span>' +
         '<button type="button" class="btn-p" style="height:28px" data-pa-copy-link>Copy link</button>' +
@@ -166,7 +166,7 @@
         '<span class="pa-chip hot">' + visible + ' bộ đang hiện</span>' +
         '<span class="pa-chip">' + needing + ' bộ cần bổ sung</span>' +
         '<span class="pa-chip">' + (data.voterCount || 0) + ' người đã bầu</span>' +
-        (data.voterCount ? '<span class="pa-chip">' + ((data.totalVotes || 0) / data.voterCount).toFixed(1).replace('.', ',') + ' phiếu/người</span>' : '') +
+        (data.voterCount ? '<span class="pa-chip">' + ((data.totalVotes || 0) / data.voterCount).toFixed(1).replace('.', ',') + ' phiếu/người cả đợt</span>' : '') +
         '<span class="pa-chip">' + (data.totalVotes || 0) + ' phiếu</span>' +
         '</div>';
     }
@@ -268,7 +268,8 @@
     var byId = {};
     ((state.results && state.results.nominees) || []).forEach(function (n) { byId[n.id] = n; });
     var dirty = false;
-    box.querySelectorAll('[data-nom-edit]:not([hidden]) [data-f]').forEach(function (el) {
+    /* soi cả hàng đã thu gọn: sửa xong thu gọn mà chưa lưu vẫn phải báo mất thay đổi */
+    box.querySelectorAll('[data-nom-edit] [data-f]').forEach(function (el) {
       var row = el.closest('[data-nom-row]');
       var n = row && byId[row.dataset.nomRow];
       if (!n) return;
@@ -521,7 +522,7 @@
     $('paWizReview').innerHTML =
       '<p><b>' + esc($('paWizLabel').value.trim() || 'Đợt bình chọn') + '</b></p>' +
       '<p>Kết thúc: ' + (ends ? esc(fmtDT(new Date(ends).toISOString())) : 'mặc định 2 tuần từ lúc tạo') +
-      ' · ' + esc($('paWizMaxVotes').value || 3) + ' phiếu/người · Kết quả ' + esc(SHOW_LABELS[$('paWizShowMode').value] || '') + '</p>' +
+      ' · ' + esc($('paWizMaxVotes').value || 3) + ' phiếu/người/ngày · Kết quả ' + esc(SHOW_LABELS[$('paWizShowMode').value] || '') + '</p>' +
       '<p>Ứng viên: <b>' + names.length + ' bộ</b></p>' +
       (names.length ? '<ul class="pa-notes">' + names.slice(0, 12).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + extra + '</ul>'
         : '<p class="pa-empty">Chưa chọn bộ nào — quay lại bước 2, hoặc thêm sau ở tab Ứng viên.</p>');
@@ -562,7 +563,7 @@
     $('paWizShowMode').value = isCreate ? 'after_vote' : (c.showResultsMode || 'after_vote');
     $('paWizAutoPublish').checked = isCreate ? true : !!c.autoPublishNomination;
     var statusSel = $('paWizStatus');
-    if (statusSel) statusSel.value = c.status === 'closed' ? 'closed' : 'active';
+    if (statusSel) statusSel.value = (c.status === 'closed' || c.status === 'archived') ? c.status : 'active';
     var manual = $('paWizManual'); if (manual) manual.value = '';
     var search = $('paWizSearch'); if (search) search.value = '';
     wizMsg('', false);

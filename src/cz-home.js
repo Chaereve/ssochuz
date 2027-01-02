@@ -111,7 +111,6 @@
        component tự lấy gradient từ chính bìa dọc (canvas) — xem cz-hero.js */
     var wide = (n.slide && n.slide !== n.thumb) ? (CZ.coverSrc(n, n.slide) || '') : '';
     var badges = [{ label: CZ.statusLabel(n.statusCls || n.status), tone: n.statusCls || 'run', dot: true }];
-    if (n.locked) badges.push({ label: 'Có mật mã', tone: 'lock', icon: 'lock' });
     if (n.is18) badges.push({ label: '18+', tone: 'bad' });
     if (n.fresh) badges.push({ label: 'MỚI', tone: 'acc' });
     /* Vòng 16: Homepage CMS có ô "Lý do giới thiệu" cho từng slide, ghi vào
@@ -136,16 +135,8 @@
     if (n.updated) facts.push({ label: 'Cập nhật', value: CZ.timeAgo(n.updated), num: true, slot: 'up' });
 
     var primary = n.canRead
-      ? (n.locked
-        /* truyện khoá mật mã: dẫn về trang truyện (có chốt nhập mật mã),
-           không dẫn thẳng vào chương — mở chương là lộ nội dung */
-        /* nhãn ngắn "Mở khóa": mật mã là chuyện của trang truyện, nhồi cả câu
-           giải thích vào nút chỉ làm nút dài và nặng hơn hành động. Lời giải
-           thích đầy đủ nằm ở title (rê chuột) chứ không chiếm mặt nút. */
-        ? { label: 'Mở khóa', href: CZ.storyURL(n.slug), icon: 'lock',
-            title: 'Truyện có mật mã — mở trang truyện để nhập mật mã' }
-        : { label: pg ? 'Đọc tiếp' : 'Đọc từ đầu', href: CZ.readURL(n.slug, pg || 1), icon: 'play',
-            title: pg ? 'Mở đúng chỗ bạn đang đọc dở' : 'Bắt đầu từ chương đầu' })
+      ? { label: pg ? 'Đọc tiếp' : 'Đọc từ đầu', href: CZ.readURL(n.slug, pg || 1), icon: 'play',
+          title: pg ? 'Mở đúng chỗ bạn đang đọc dở' : 'Bắt đầu từ chương đầu' }
       : { label: 'Sắp ra mắt', icon: 'clock', disabled: true };
     return {
       id: n.slug,
@@ -450,12 +441,12 @@
         var rawTitle = last && String(last.title || '').trim();
         /* nhãn chương mới nhất: ngoại truyện in “Ngoại truyện 2”, không in “Chương 2” */
         var chapLabel = rawTitle && CZ.chapLabel ? CZ.chapLabel(rawTitle) : (rawTitle || ('Chương ' + index));
-        var url = item.story.locked ? CZ.storyURL(item.story.slug) : CZ.readURL(item.story.slug, index);
+        var url = CZ.readURL(item.story.slug, index);
         var badge = chapLabel + ' · ' + item.unseen + ' chương mới';
         cards.push(personalCard(item.story, chapLabel, url, null, badge, {
           unseen: item.unseen,
-          cta: item.story.locked ? 'Mở khóa' : 'Đọc mới',
-          ctaLabel: (item.story.locked ? 'Mở khóa ' : 'Đọc chương mới · ') + item.story.title,
+          cta: 'Đọc mới',
+          ctaLabel: 'Đọc chương mới · ' + item.story.title,
           badgeTitle: rawTitle ? ('Chương mới nhất: ' + rawTitle) : ''
         }));
       });

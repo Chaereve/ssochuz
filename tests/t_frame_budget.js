@@ -23,11 +23,6 @@
         thừa. `resize` gọi thẳng `paintInk` là lỗi thật đã có: paintInk ĐỌC
         offsetLeft/offsetWidth rồi VIẾT transform, kéo cửa sổ một lượt là dàn trang
         lại hàng chục lần.
-     4. ỔN ĐỊNH: mọi lệnh `fetch` do người dùng bấm mà có tắt nút chờ thì phải có
-        MỐC THỜI GIAN. Cổng mật mã từng đặt `disabled = true` rồi chờ fetch không
-        mốc — yêu cầu treo là nút chết vĩnh viễn, người đọc chỉ còn cách tải lại
-        trang. Nay có AbortController 15 giây, và dùng aria-disabled thay disabled
-        thật để nút không bị đẩy khỏi thứ tự Tab.
    Chạy: node tests/t_frame_budget.js
    ========================================================================== */
 const { read } = require('./mk');
@@ -92,39 +87,18 @@ if (rzAt >= 0) {
   ok(/if \(inkTick\) return/.test(rz), 'listener resize phải có cờ tick để bỏ qua các lần bắn thừa trong cùng khung hình');
 }
 
-/* ---------- 4. fetch do người bấm phải có mốc thời gian ---------- */
-ok(/AbortController/.test(STORY),
-  'cổng mật mã phải có AbortController: không có mốc thời gian thì một yêu cầu treo để nút ở trạng thái chờ mãi mãi, người đọc chỉ còn cách tải lại trang');
-const abAt = STORY.indexOf('AbortController');
-if (abAt >= 0) {
-  const zone = STORY.slice(Math.max(0, abAt - 400), abAt + 1200);
-  /* chuỗi phải đúng thứ tự: setTimeout → gọi .abort() → mốc 5–15 giây. Không dùng
-     [^)]* vì setTimeout(function () {…}, 15000) có dấu ) ở giữa. */
-  const mo = zone.match(/setTimeout\([\s\S]{0,120}?\.abort\(\)[\s\S]{0,60}?\b(1[0-9]{4}|[5-9]000)\b/);
-  ok(!!mo, 'AbortController phải đi kèm một mốc thời gian thật (5–15 giây) và mốc đó phải dẫn tới lệnh abort(); thấy: '
-    + (zone.match(/setTimeout\([\s\S]{0,80}/) || ['<không có setTimeout>'])[0].replace(/\s+/g, ' '));
-  ok(/signal:/.test(zone), 'phải truyền signal vào fetch, nếu không AbortController chỉ là vật trang trí');
-  ok(/\.abort\(\)/.test(zone), 'phải thật sự gọi abort() khi hết giờ');
-}
-ok(/setAttribute\('aria-disabled'/.test(STORY) && !/go\.disabled = true/.test(STORY),
-  'nút chờ phải dùng aria-disabled, không dùng disabled thật — disabled đẩy nút ra khỏi thứ tự Tab nên người dùng bàn phím mất luôn chỗ bấm');
-ok(/if \(busy\) return/.test(STORY), 'phải có cờ busy chặn bấm đúp, vì aria-disabled không tự chặn như disabled');
-
 /* ---------- bản build ở thư mục gốc ---------- */
 const bApp = read('cz-app.js');
 const bStory = read('cz-story.js');
 ok(/passive:!0/.test(bApp) || /passive:true/.test(bApp), 'bản build cz-app.js rơi mất passive của listener cuộn');
 ok(/passive:!0/.test(bStory) || /passive:true/.test(bStory), 'bản build cz-story.js rơi mất passive của listener cuộn');
-ok(/AbortController/.test(bStory), 'bản build cz-story.js rơi mất mốc thời gian của cổng mật mã');
 
 const out = {
   errors0,
   checked: 'độ mượt & ổn định: cả hai handler cuộn ĐỌC trước VIẾT sau (so vị trí lệnh trong nguồn),'
     + ' cả hai { passive: true } và dồn về một lần mỗi khung hình,'
     + ' resize gộp qua requestAnimationFrame + cờ tick chứ không gọi thẳng paintInk,'
-    + ' fetch cổng mật mã có AbortController + signal + mốc thời gian,'
-    + ' aria-disabled thay disabled thật và có cờ busy chặn bấm đúp,'
-    + ' bản build còn đủ passive/AbortController',
+    + ' bản build còn đủ passive',
 };
 console.log(JSON.stringify(out, null, 1));
 if (errors0.length) { errors0.forEach((e) => console.error('✗ ' + e)); process.exit(1); }

@@ -941,16 +941,12 @@ function confirmStrong(phrase) {
   const adultCount = S().books.filter(b => b.adult).length;
   ok(S().lib.adult === '1' && w.document.querySelectorAll('#view tbody tr').length === Math.min(20, adultCount),
     'lọc Thư viện 18+ hoạt động với dữ liệu khớp');
-  changeRole('lib-lock', '1');
-  const lockedCount = S().books.filter(b => b.lock).length;
-  ok(S().lib.lock === '1' && w.document.querySelectorAll('#view tbody tr').length === Math.min(20, lockedCount),
-    'lọc Thư viện bộ khóa hoạt động với dữ liệu khớp');
   changeRole('lib-vis', 'public');
-  const publicCount = S().books.filter(b => (b.vis || 'public') === 'public' && b.adult && b.lock).length;
+  const publicCount = S().books.filter(b => (b.vis || 'public') === 'public' && b.adult).length;
   ok(S().lib.vis === 'public' && w.document.querySelectorAll('#view tbody tr').length === Math.min(20, publicCount),
     'lọc Thư viện hiển thị hoạt động kết hợp các lọc đang chọn');
   changeRole('lib-sort', 'az');
-  const sortedTitle = S().books.filter(b => (b.vis || 'public') === 'public' && b.adult && b.lock)
+  const sortedTitle = S().books.filter(b => (b.vis || 'public') === 'public' && b.adult)
     .sort((a, b) => a.t.localeCompare(b.t, 'vi'))[0].t;
   ok(S().lib.sort === 'az' && $('#view tbody tr .strong').textContent === sortedTitle,
     'sắp xếp Thư viện A–Z thay đổi thứ tự đúng');

@@ -50,8 +50,6 @@ const MOI = [
   'lý do truyện “tạo rồi mà không thấy”', 'có xác nhận mạnh, tính quota từng lượt ghi',
   'không secret trong bundle', 'Ước lượng bộ đếm trong RAM Worker',
   'Tình trạng hoàn thành khác trạng thái xuất bản (nháp',
-  'Bộ đang khóa. Nhập mật mã mới để đổi hoặc bỏ khóa.',
-  'chương chỉ mở khi đúng mật mã', 'Nối Worker bằng ADMIN_KEY để đặt mật mã.',
   'Hết quota KV hôm nay', 'Muốn ghi KV, nối thêm Worker bằng ADMIN_KEY.',
   'nội dung chương chưa đổi. Bấm “Thử lại”.',
   'tự nén về ~1000px. Ảnh trùng nội dung được dùng lại',

@@ -78,8 +78,8 @@ function supabaseStub(w) {
   ok(doc.querySelector('#resumeRail .personal-progress'), 'Đọc tiếp hiển thị % tiến độ scroll');
   ok(cards[0] && cards[0].querySelector('.personal-new') && /chương mới/i.test(cards[0].textContent),
     'truyện vừa đang đọc vừa có chương mới phải gắn nhãn mới ngay trên thẻ Đọc tiếp');
-  ok(cards[1] && cards[1].querySelector('.personal-new') && /chương mới/i.test(cards[1].textContent) && /Đọc mới|Mở khóa/.test((cards[1].querySelector('.btn.primary') || {}).textContent || ''),
-    'truyện chỉ theo dõi có chương mới phải gộp vào cùng dải Đọc tiếp với nhãn mới và nút Đọc mới');
+  ok(cards[1] && cards[1].querySelector('.personal-new') && /chương mới/i.test(cards[1].textContent) && /Đọc mới|Đọc chương mới/.test((cards[1].querySelector('.btn.primary') || {}).textContent || ''),
+    'truyện chỉ theo dõi có chương mới phải gộp vào cùng dải Đọc tiếp với nhãn mới và nút đọc chương mới');
   const tocRequests = log.filter(row => row.route === '/api/community/tocs');
   ok(tocRequests.length <= 1 && tocRequests.every(row => JSON.parse(row.options.body).storyIds.length <= 20),
     'homepage gọi TOC theo batch, không phát sinh N+1 request');

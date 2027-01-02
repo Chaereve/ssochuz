@@ -231,25 +231,6 @@ for (const t of ['--bd-ui', '--bd-ui-hi', '--on-acc', '--acc-deep', '--bad-deep'
   ok(built.includes(t + ':'), 'bản build cz.css rơi mất token ' + t + ' — chạy lại npm run build');
 }
 
-/* ---------- 9. cặp màu THẬT dựng bằng color-mix (không chỉ token trần) ----------
-   .pill.lock (huy hiệu truyện khoá / chốt mật mã) không dùng thẳng --gold mà trộn
-   color-mix: chữ = 75% --gold + 25% --txt, nền = 16% --gold + 84% --surf2, viền
-   = 35% --gold trong suốt. Đo token trần sẽ ra 7,78:1 và bỏ lọt cặp thật 6,01:1. */
-const LOCK_TXT = 'color-mix(in srgb, var(--gold) 75%, var(--txt))';
-const LOCK_BG = 'color-mix(in srgb, var(--gold) 16%, var(--surf2))';
-const LOCK_BD = 'color-mix(in srgb, var(--gold) 35%, transparent)';
-const cLockTxt = contrast(LOCK_TXT, LOCK_BG, T_ROOT);
-const cLockBd = contrast(LOCK_BD, LOCK_BG, T_ROOT);
-measured['.pill.lock chữ / nền'] = r2(cLockTxt);
-measured['.pill.lock viền / nền'] = r2(cLockBd);
-ok(cLockTxt !== null && cLockTxt >= 4.5,
-  'chữ .pill.lock trên nền của chính nó chỉ ' + r2(cLockTxt) + ':1, cần ≥ 4.5:1');
-/* Viền của .pill.lock chỉ 1,84:1 và ĐƯỢC PHÉP như vậy: SC 1.4.11 chỉ đòi 3:1 cho
-   "thông tin thị giác cần để NHẬN DIỆN điều khiển/trạng thái", còn huy hiệu này
-   là nhãn tĩnh, đọc được nhờ chữ 6,01:1 trên nền tint — đường viền 1px là kẻ tóc
-   trang trí, đúng nguyên tắc đã chốt ở mục 1.2 của báo cáo (--bd/--bd-soft không
-   cần 3:1, chỉ --bd-ui mới cần). Vì thế chỉ ĐO và in ra, không bắt ngưỡng. */
-ok(cLockBd !== null, 'không đo được viền color-mix của .pill.lock');
 for (const src of [css, read('src/cz-reader.css')]) {
   ok(!/var\(\s*--gold\s*\)/.test(src.replace(/\/\*[\s\S]*?\*\//g, ' ')) || /--gold:/.test(src) || /--gold:/.test(css),
     'có chỗ gọi var(--gold) mà token không được khai báo ở đâu cả');
@@ -260,7 +241,7 @@ const out = {
   checked: 'token trợ năng WCAG 2.2 trong src/cz.css: ' + REQUIRED.length + ' token bắt buộc có mặt,'
     + ' 3 token ma không quay lại, ' + (TEXT_PAIRS.length + ON_SOLID.length) + ' cặp chữ ≥ 4.5:1,'
     + ' ' + WHITE_ON_DEEP.length + ' cặp chữ trắng trên nền đậm ≥ 4.5:1, ' + UI_PAIRS.length + ' cặp mép/vòng focus ≥ 3:1,'
-    + ' ' + RD_PAIRS.length + ' cặp token trang đọc ≥ 4.5:1, chữ .pill.lock (color-mix thật) ≥ 4.5:1,'
+    + ' ' + RD_PAIRS.length + ' cặp token trang đọc ≥ 4.5:1,'
     + ' prefers-contrast: more nâng thật,'
     + ' --fs-min ≥ 10px, bản build còn đủ token',
   tuongPhan: measured,

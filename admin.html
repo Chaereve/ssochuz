@@ -1387,7 +1387,7 @@ const QUOTA = {ok:{tone:'t-ok'},warn:{tone:'t-warn'},bad:{tone:'t-bad'},blocked:
 const state = {
   route:'dashboard', modes:{}, conn:'checking', quota:'ok',
   collapsed:false, drawer:false, forceDrawer:false, sim360:false,
-  selectedBook:null, sel:new Set(), lib:{q:'',status:'all',pub:'',vis:'',lock:'',adult:'',sort:'new',missing:'',page:1}, bulkAction:'',
+  selectedBook:null, sel:new Set(), lib:{q:'',status:'all',pub:'',vis:'',adult:'',sort:'new',missing:'',page:1}, bulkAction:'',
   books:SAMPLE_BOOKS.slice(), comments:SAMPLE_COMMENTS.slice(), reports:SAMPLE_REPORTS.slice(),
   votes:SAMPLE_VOTES.slice(), chapters:SAMPLE_CHAPTERS.slice(), activeChapter:0,
   slides:SAMPLE_SLIDES.slice(), schedule:SAMPLE_SCHEDULE.slice(), picked:[],
@@ -1417,7 +1417,6 @@ function bookBadges(b){
   
   var out = badge(b.st, COMPLETION[b.st]||'tone-neutral');
   out += badge(PUB[b.pub][0], PUB[b.pub][1]);
-  if(b.lock) out += badge('Đã khóa','tone-warn','lock');
   if(b.adult) out += badge('18+','tone-bad');
   return '<span class="badges">'+out+'</span>';
 }
@@ -1726,11 +1725,9 @@ function filteredBooks(){
     if(miss==='genre'&&hasGenre(b))return false;
     if(miss==='need'&&b.thumb&&String(b.syn||'').trim())return false;
     var okq=!q||(b.t+' '+b.a+' '+b.c+' '+slugOf(b)).toLowerCase().indexOf(q)>=0;
-    var oks=st==='all'||st==='18+'&&b.adult||st==='locked'&&b.lock||b.st===st;
+    var oks=st==='all'||st==='18+'&&b.adult||b.st===st;
     if(state.lib.pub&&b.pub!==state.lib.pub)return false;
     if(state.lib.vis&&(b.vis||'public')!==state.lib.vis)return false;
-    if(state.lib.lock==='1'&&!b.lock)return false;
-    if(state.lib.lock==='0'&&b.lock)return false;
     if(state.lib.adult==='1'&&!b.adult)return false;
     if(state.lib.adult==='0'&&b.adult)return false;
     return okq&&oks;
@@ -1758,7 +1755,6 @@ function libraryHTML(){
     '<span class="sel"><select class="inp" data-role="lib-pub" aria-label="Lọc trạng thái xuất bản">'+opts([['','Mọi xuất bản'],['draft','Nháp'],['pending_review','Chờ duyệt'],['scheduled','Hẹn giờ'],['published','Xuất bản'],['archived','Lưu trữ']],state.lib.pub)+'</select></span>'+
     '<span class="sel"><select class="inp" data-role="lib-vis" aria-label="Lọc chế độ hiển thị">'+opts([['','Mọi hiển thị'],['public','Công khai'],['unlisted','Không liệt kê'],['private','Riêng tư']],state.lib.vis)+'</select></span>'+
     '<span class="sel"><select class="inp" data-role="lib-adult" aria-label="Lọc độ tuổi">'+opts([['','Mọi độ tuổi'],['0','Mọi lứa tuổi'],['1','18+']],state.lib.adult)+'</select></span>'+
-    '<span class="sel"><select class="inp" data-role="lib-lock" aria-label="Lọc truyện đang khóa">'+opts([['','Khóa: tất cả'],['1','Đã khóa'],['0','Không khóa']],state.lib.lock)+'</select></span>'+
     '<span class="sel"><select class="inp" data-role="lib-sort" aria-label="Sắp xếp">'+opts([['new','Mới cập nhật'],['az','Tên A–Z'],['ch-desc','Nhiều chương nhất'],['ch-asc','Ít chương nhất']],state.lib.sort)+'</select></span>'+
     '<span class="sel"><select class="inp" data-role="lib-miss" aria-label="Lọc thiếu dữ liệu">'+opts([['','Mọi dữ liệu'],['need','Thiếu thông tin'],['thumb','Thiếu ảnh bìa'],['syn','Thiếu mô tả'],['genre','Thiếu thể loại'],['hidden','Ẩn khỏi trang chủ']],state.lib.missing||'')+'</select></span>'+
     '<button class="btn ghost sm" data-act="reset-lib">'+icon('x','s')+'Xoá lọc</button></div>';
@@ -1828,7 +1824,7 @@ function initEditModels(b){
   state.models['eb-t']=b.t;state.models['eb-slug']=slugOf(b);state.models['eb-a']=b.a;state.models['eb-c']=b.c;
   state.models['eb-st']=b.st;state.models['eb-pub']=b.pub;state.models['eb-year']='2026';state.models['eb-genre']=b.genre||'';
   state.models['eb-vis']=b.vis||'public';state.models['eb-18']=!!b.adult;
-  state.models['eb-sum']='Mô tả cho '+b.t+'.';state.models['eb-pass']='';state.models['eb-pass2']='';state.models['eb-hint']=b.hint||'';
+  state.models['eb-sum']='Mô tả cho '+b.t+'.';
   state.couples.eb=b.c?String(b.c).split(/,\s*/).filter(Boolean):[''];
 }
 function editBookHTML(){
@@ -1860,16 +1856,6 @@ function editBookHTML(){
       '<div class="col" style="flex:1"><span class="lb">Ảnh bìa</span><span class="file"><input type="file" accept="image/*" data-role="cover-upload" data-target="eb-cover-preview" aria-label="Tải ảnh bìa"></span>'+field('Đường dẫn ảnh bìa (URL)','eb-cover',m['eb-cover']||'',{ph:'https://… (bỏ trống để giữ ảnh hiện tại)',hint:'Dán URL ảnh bìa; tải ảnh lên sẽ ghi đè.',role:'cover-url'})+'</div></div>'+
     '</div></div>';
   var side='<div class="stack">'+
-    '<div class="card"><div class="card-hd"><h3>Khóa mật mã</h3><span class="right">'+(b.lock?'đang khóa':'không khóa')+'</span></div><div class="card-bd">'+
-      '<label class="sw"><input type="checkbox" data-role="lock-switch"'+(b.lock?' checked':'')+'><span class="track"></span><span>Đang khóa bộ này</span></label>'+
-      field('Mật mã (tối thiểu 8 ký tự)','eb-pass',m['eb-pass'],{type:'password',ph:'•••••••• (nhập ADMIN_KEY của Worker)'})+
-      field('Nhập lại mật mã','eb-pass2',m['eb-pass2'],{type:'password',ph:'••••••••'})+
-      field('Gợi ý khi quên mật mã (tuỳ chọn)','eb-hint',m['eb-hint']||'',{ph:'VD: tên nhân vật chính',maxlength:120,hint:'Độc giả thấy gợi ý này sau lần nhập sai đầu tiên. Tối đa 120 ký tự; để trống là không gợi ý.'})+
-      '<div class="row mt"><button class="btn sm" data-act="set-lock" data-value="1">'+icon('lock','s')+'Đặt / đổi mật mã</button>'+
-      '<button class="btn danger sm" data-act="set-lock" data-value="0">'+icon('unlock','s')+'Bỏ khóa</button></div>'+
-      (b.lock?'<div class="row mt"><button class="btn sm" data-act="save-lock-hint">'+icon('save','s')+'Lưu gợi ý</button>'+
-      '<button class="btn sm ghost" data-act="lock-fail">'+icon('shield','s')+'Lượt nhập sai 15 phút qua</button></div>':'')+
-      '<p class="xs dim mt">Bỏ khóa gõ đúng slug.</p></div></div>'+
     '<div class="card"><div class="card-hd"><h3>Nhân bản bộ</h3></div><div class="card-bd">'+
       '<button class="btn sm" data-act="clone-book">'+icon('copy','s')+'Nhân bản bộ</button></div></div>'+
     '<div class="card"><div class="card-hd"><h3>Trạng thái hiện tại</h3></div><div class="card-bd"><div class="badges">'+bookBadges(b)+'</div></div></div>'+
@@ -3324,7 +3310,7 @@ function loginHTML(){
     '<button class="btn" data-act="static-mode">'+icon('database','s')+'Chế độ chỉ đọc</button>'+
     '<div class="sep">hoặc ADMIN_KEY</div>'+
     field('URL Worker *','gate-api',m['gate-api']||'',{ph:'https://your-worker.workers.dev'})+
-    field('ADMIN_KEY *','gate-key',m['gate-key']||'',{type:'password',ph:'•••••••• (không nhập key thật)'})+
+    field('ADMIN_KEY *','gate-key',m['gate-key']||'',{type:'password',ph:'•••••••• (nhập ADMIN_KEY của Worker)'})+
     '<label class="sw"><input type="checkbox" data-role="gate-static"'+(m['gate-static']?' checked':'')+'><span class="track"></span><span>Chỉ đọc</span></label>'+
     '<button class="btn pri" data-act="connect">'+icon('key','s')+'Kết nối và đọc KV</button>'+
     '<div class="row"><span class="grow"></span><button class="btn ghost sm" data-act="go" data-id="dashboard">Vào Dashboard</button></div>'+
@@ -3538,20 +3524,6 @@ function currentPageBooks(){
   var arr=filteredBooks(),per=20,page=Math.min(state.lib.page,Math.max(1,Math.ceil(arr.length/per)));
   return arr.slice((page-1)*per,page*per);
 }
-function setLock(v){
-  var b=getBook(state.selectedBook);
-  if(v===1) openStrong('Đặt khóa mật mã','Khóa "'+b.t+'" với độc giả.','ĐẶT KHÓA',function(){b.lock=true;toast('Đã đặt khóa.');render();},'Đặt khóa');
-  else openStrong('Bỏ khóa mật mã','Gỡ khóa "'+b.t+'". Gõ slug để xác nhận.',slugOf(b),function(){b.lock=false;toast('Đã bỏ khóa.');render();},'Bỏ khóa');
-}
-function saveLockHint(){
-  var b=getBook(state.selectedBook);
-  if(!b.lock){toast('Bộ này chưa khóa — đặt mật mã trước, gợi ý lưu kèm lần đó.','bad');return;}
-  b.hint=String(state.models['eb-hint']||'').trim();
-  toast(b.hint?'Đã lưu gợi ý mật mã.':'Đã xoá gợi ý mật mã.');render();
-}
-function lockFail(){
-  toast('0/40 lần nhập sai trong 15 phút qua.','info');
-}
 function commitEdit(){
   var b=getBook(state.selectedBook),m=state.models;
   b.t=m['eb-t'];b.slug=m['eb-slug'];b.a=m['eb-a'];b.c=m['eb-c'];b.st=m['eb-st'];b.pub=m['eb-pub'];
@@ -3581,7 +3553,7 @@ function submitNew(){
   if(ids.some(function(i){return state.errors[i];})){focusFirst(ids);toast('Form còn lỗi, kiểm tra các ô được đánh dấu.','bad');return;}
   var id='b'+(state.books.length+1);
   var b={id:id,t:val('nb-t'),slug:sl,a:val('nb-a'),c:val('nb-c'),st:state.models['nb-st']||'Đang cập nhật',
-    pub:state.models['nb-pub']||'draft',lock:false,adult:!!state.models['nb-18'],
+    pub:state.models['nb-pub']||'draft',adult:!!state.models['nb-18'],
     year:val('nb-year')||'2026',genre:val('nb-genre')||'',vis:state.models['nb-vis']||'public',
     ch:val('nb-chapter')?1:0,d:'03/11/2026',cv:(state.books.length%6)+1,miss:false};
   state.books.unshift(b);
@@ -3637,7 +3609,7 @@ function resetViewState(){
   state.conn='online';state.quota='ok';state.modes={};state.collapsed=false;state.drawer=false;state.forceDrawer=false;state.sim360=false;
   state.books=SAMPLE_BOOKS.slice();state.comments=SAMPLE_COMMENTS.slice();state.reports=SAMPLE_REPORTS.slice();state.votes=SAMPLE_VOTES.slice();
   state.chapters=SAMPLE_CHAPTERS.slice();state.slides=SAMPLE_SLIDES.slice();state.schedule=SAMPLE_SCHEDULE.slice();state.picked=['b01','b05','b12'];
-  state.sel.clear();state.lib={q:'',status:'all',pub:'',vis:'',lock:'',adult:'',sort:'new',missing:'',page:1};state.bulkAction='';
+  state.sel.clear();state.lib={q:'',status:'all',pub:'',vis:'',adult:'',sort:'new',missing:'',page:1};state.bulkAction='';
   state.votePage=1;state.logPage=1;state.chapterTab='draft';state.commentTab='all';state.reportTab='all';state.activeChapter=0;
   state.voteSel.clear();state.chapterStatus='draft';state.chapterAt='';state.chapterBook=null;state.hpPreview='desktop';state.hpTab='hero';state.hpPreviewOpen=false;state.genreTab='cat';state.genreVarSel=new Set();state.genreList=['Girl Love','Ngôn tình','Học đường','Cổ trang','Trinh thám','Yuri','Bách hợp'];state.genreVariants=1;
   hpClear();
@@ -3730,7 +3702,7 @@ document.addEventListener('click',function(e){
   switch(a){
     case 'series-page':openSeriesPage();break;
     case 'go':navigate(id);break;
-    case 'go-lib-missing':state.lib={q:'',status:'all',pub:'',vis:'',lock:'',adult:'',sort:'new',missing:el.dataset.miss||'',page:1};navigate('thu-vien');break;
+    case 'go-lib-missing':state.lib={q:'',status:'all',pub:'',vis:'',adult:'',sort:'new',missing:el.dataset.miss||'',page:1};navigate('thu-vien');break;
     case 'toggle-collapse':state.collapsed=!state.collapsed;state.drawer=false;render();break;
     case 'toggle-drawer':state.drawer=!state.drawer;render();focusDrawerEntry();break;
     case 'open-palette':openPalette();break;
@@ -3831,7 +3803,7 @@ document.addEventListener('click',function(e){
       if(rm){rm.until=Date.now();rm.vip=false;state.memDetail.until=0;}
       state.memArm=0;state.memMsg='Đã thu hồi gói.';state.memMsgTone='';render();break;
     }
-    case 'reset-lib':state.lib={q:'',status:'all',pub:'',vis:'',lock:'',adult:'',sort:'new',missing:'',page:1};render();break;
+    case 'reset-lib':state.lib={q:'',status:'all',pub:'',vis:'',adult:'',sort:'new',missing:'',page:1};render();break;
     case 'clear-sel':state.sel.clear();render();break;
     case 'bulk-apply':
       var act=state.bulkAction;
@@ -3856,9 +3828,6 @@ document.addEventListener('click',function(e){
       Object.keys(state.models).forEach(function(k){if(k.indexOf('nb-')===0)delete state.models[k];});
       clearErrors(['nb-t','nb-slug','nb-a']);render();break;
     case 'save-edit':saveEdit();break;
-    case 'set-lock':setLock(Number(el.dataset.value));break;
-    case 'save-lock-hint':saveLockHint();break;
-    case 'lock-fail':lockFail();break;
     case 'clone-book':
       var src=getBook(state.selectedBook);
       openStrong('Nhân bản bộ','Tạo bản sao của "'+src.t+'".','NHÂN BẢN',function(){
@@ -4058,7 +4027,6 @@ document.addEventListener('change',function(e){
     case 'lib-pub':state.lib.pub=el.value;state.lib.page=1;render();break;
     case 'lib-vis':state.lib.vis=el.value;state.lib.page=1;render();break;
     case 'lib-adult':state.lib.adult=el.value;state.lib.page=1;render();break;
-    case 'lib-lock':state.lib.lock=el.value;state.lib.page=1;render();break;
     case 'lib-sort':state.lib.sort=el.value;state.lib.page=1;render();break;
     case 'cmt-book':state.cmtBook=el.value;render();break;
     case 'vote-sel':
@@ -4075,7 +4043,6 @@ document.addEventListener('change',function(e){
       if(el.checked)state.sel.add(el.dataset.id);else state.sel.delete(el.dataset.id);
       render();break;
     case 'switch-book':selectBook(el.value);render();break;
-    case 'lock-switch':setLock(el.checked?1:0);break;
     case 'picked':
       var pid=el.dataset.id,at=state.picked.indexOf(pid);
       if(el.checked&&at<0)state.picked.push(pid);
@@ -4373,6 +4340,6 @@ window.CZ_MOCKUP = {
 };
 </script>
 <script src="/cz-config.js?v=eb503e50ff"></script>
-<script src="/admin-real.js?v=9548465a61"></script>
+<script src="/admin-real.js?v=aee480c83a"></script>
 </body>
 </html>

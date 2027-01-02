@@ -235,38 +235,6 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     }
     return run;
   }
-  /* -- token mở truyện khóa mật mã (bản 1.10.0; 1.23.0 thêm "ghi nhớ thiết bị") --
-     Worker trả token 6 giờ khi nhập đúng mật mã (POST /api/lock). Cất vào
-     sessionStorage (không phải localStorage): đóng tab là mất — khóa truyện
-     vẫn là khóa, không để mật mã "ở lại máy" qua nhiều phiên như đăng nhập.
-     1.23.0: độc giả TỰ tick "Ghi nhớ trên thiết bị này" thì Worker cấp token
-     30 ngày, lưu thêm ở localStorage (khoá cùng tên) — lần sau mở tab mới không
-     phải nhập lại. Token phiên luôn được ưu tiên (mới hơn); không tick thì
-     bản ghi nhớ cũ trên máy bị xoá (lựa chọn sau cùng thắng). */
-  var LOCK_PFX = 'ssochuz-lock-';
-  function readLockStore(store, slug) {
-    try {
-      var v = JSON.parse(store.getItem(LOCK_PFX + slug) || 'null');
-      if (v && v.token && v.exp * 1000 > Date.now()) return v;
-    } catch (e) {}
-    return null;
-  }
-  function lockToken(slug) {
-    var v = readLockStore(sessionStorage, slug) || readLockStore(localStorage, slug);
-    return v ? v.token : '';
-  }
-  function setLockToken(slug, token, exp, remember) {
-    var v = JSON.stringify({ token: String(token || ''), exp: Number(exp) || 0 });
-    try { sessionStorage.setItem(LOCK_PFX + slug, v); } catch (e) {}
-    try {
-      if (remember) localStorage.setItem(LOCK_PFX + slug, v);
-      else localStorage.removeItem(LOCK_PFX + slug);
-    } catch (e) {}
-  }
-  function clearLockToken(slug) {
-    try { sessionStorage.removeItem(LOCK_PFX + slug); } catch (e) {}
-    try { localStorage.removeItem(LOCK_PFX + slug); } catch (e) {}
-  }
   /* bỏ nhớ bộ đang mở — dùng sau khi mở khóa thành công để tải lại từ API */
   function forgetBook(slug) {
     try { delete memo.books[slug]; } catch (e) {}
@@ -277,21 +245,9 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     if (!slug) return Promise.resolve(null);
     if (slug.indexOf('private-') === 0) return Promise.resolve({ locked: true });
     if (memo.books[slug]) return memo.books[slug];
-    var entry = findLib(slug);
-    var tok = lockToken(slug);
-    /* Bộ khóa mật mã mà chưa mở khóa: KHÔNG gọi API, KHÔNG rớt về file tĩnh
-       (data/book/*.json có đủ chương — rớt là lộ nội dung). Trả về vỏ để
-       trang truyện vẽ chốt nhập mật mã. */
-    if (entry && entry.locked && !tok) {
-      memo.books[slug] = Promise.resolve({ locked: true, chapters: [] });
-      return memo.books[slug];
-    }
-    var url = API + '/api/book/' + encodeURIComponent(slug) + (tok ? '?token=' + encodeURIComponent(tok) : '');
+    var url = API + '/api/book/' + encodeURIComponent(slug);
     var p = (useApi() ? jgetApi(url, 15000) : Promise.resolve(null))
       .then(function (b) {
-        /* Worker trả vỏ {locked:true, chapters:[]} = token hết hạn/sai —
-           KHÔNG được rớt về file tĩnh, phải về chốt nhập mật mã */
-        if (b && b.locked) { clearFallback(); return b; }
         /* Worker có book hợp lệ (mảng chapters, KỂ CẢ 0 chương — bộ tác giả mới
            tạo chưa đăng chương) thì dùng luôn: đừng rớt về file tĩnh, vì file
            tĩnh /data/book/<slug>.json không tồn tại cho bộ mới → trang truyện
@@ -337,8 +293,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
      lần hỏi sau sẽ đi đúng đường (có/không Bearer) theo phiên mới */
   try { w.addEventListener('cz:auth', function () { lightChaps = {}; }); } catch (e) {}
   function lightURL(slug, tail) {
-    var tok = lockToken(slug);
-    return API + '/api/book/' + encodeURIComponent(slug) + tail + (tok ? (tail.indexOf('?') >= 0 ? '&' : '?') + 'token=' + encodeURIComponent(tok) : '');
+    return API + '/api/book/' + encodeURIComponent(slug) + tail;
   }
   function toc(slug) {
     slug = String(slug || '');
@@ -2036,9 +1991,6 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
     var rc = realCount(o.slug, o);
     if (rc != null && rc !== o.chapters) { o.chapters = rc; o.countFixed = true; }
     o.is18 = !!o.is18;
-    /* cờ khóa mật mã (bản 1.10.0): registry chỉ mang CỜ `lock:1` — mật mã/băm
-       nằm riêng trong bản ghi book trên KV, web không bao giờ thấy. */
-    o.locked = o.lock === 1 || o.lock === true;
     o.statusCls = statusCls(o.status);
     o.status = statusLabel(o.status);
     /* nhãn: nếu chưa có hoặc là dạng "0 chương" thì tạo lại cho đúng (0/— hoặc 29/29) */
@@ -2306,7 +2258,6 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
          ở chân bìa (cùng cao, cùng bo, cùng nền tối mờ). */
       '<span class="spill t-' + stCls + '" title="' + esc(stLab) + '" aria-label="Tình trạng: ' + esc(stLab) + '" role="img"><i class="d"></i>' + esc(stLab) + '</span>' +
       (n.fresh ? '<span class="nw-bookmark"><span>MỚI</span></span>' : '') +
-      (n.locked ? '<span class="lock-bookmark" title="Truyện có mật mã — bấm vào để nhập mật mã và đọc" aria-label="Truyện có mật mã">' + icon('lock', 'i-s') + '</span>' : '') +
       followBadge(n) +
       /* chưa có chương thì KHÔNG in “0/—” nữa — tình trạng “Sắp ra mắt” đã nói đủ */
       '<span class="foot">' + (parseInt(n.chapters, 10) ? '<span class="ch">' + esc(countText(n)) + '</span>' : '') +
@@ -3199,7 +3150,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         '<span class="ft-copy">© ' + new Date().getFullYear() + ' ssochuz library</span>' +
         '<nav class="ft-links" aria-label="Kênh liên lạc">' +
           '<a href="' + esc(fb) + '" target="_blank" rel="noopener">Facebook</a>' +
-          '<a href="/khao-sat">Bình chọn lên kệ</a>' +
+          '<a href="/khao-sat">Khảo sát truyện</a>' +
           '<a href="#donate" id="czDonateBtn" title="Ủng hộ ssochuz library qua MoMo">' + icon('donate', 'i-s') + 'Ủng hộ</a>' +
         '</nav>' +
       '</div>' +
@@ -4071,11 +4022,6 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
            lọc ở client để tab “Tất cả” có đủ byChapter. */
         var q = '?limit=200';
         if (chap === 0 && opt.chapterFilter === false) q += '&ch=0';
-        /* truyện khóa mật mã: đính kèm token để GET comments qua được chốt
-           F-003 (Worker trả 403 khi thiếu token); không có token thì bỏ qua
-           — UI vẽ rỗng, đúng nghĩa "chưa mở khóa". */
-        var lkTok = (w.CZ && w.CZ.lockToken && w.CZ.lockToken(slug)) || '';
-        if (lkTok) q += '&token=' + encodeURIComponent(lkTok);
         return fetch(base() + '/api/comments/' + encodeURIComponent(slug) + q)
           .then(function (r) { return r.json().catch(function () { return {}; }); })
           .then(function (j) {
@@ -4260,7 +4206,6 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
   w.CZ = {
     API: API, COMMUNITY_API: normalizeApi(w.CZ_COMMUNITY_API) || API, normalizeApi: normalizeApi,
     registry: registry, purgeRegistry: purgeRegistry, refreshNotifications: refreshNotifications, book: book, forgetBook: forgetBook, toc: toc, forgetToc: forgetToc, chapter: chapter, forgetChapter: forgetChapter, stats: stats, refreshStats: refreshStats, schedule: schedule,
-    lockToken: lockToken, setLockToken: setLockToken, clearLockToken: clearLockToken,
     vid: vid, reportView: reportView, sendReport: sendReport, uploadReportImage: uploadReportImage, vote: vote, rate: rate, myRating: function (slug) { return jpost('/api/rate/me', { slug: slug, vid: vid() }, authToken()); },
     lib: libList, slides: slides, editorChoice: editorChoice, donationCfg: donationCfg, reportCfg: reportCfg, findLib: findLib, statsOf: statsOf, onStats: onStats,
     progress: progress, setProgress: setProgress, lastReadAt: lastReadAt,

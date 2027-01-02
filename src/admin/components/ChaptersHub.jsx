@@ -1,7 +1,7 @@
 import { h } from 'preact';
 import { useState } from 'preact/hooks';
 import { BookCover } from './BookCover.jsx';
-import { LockedBadge, PublishStatusBadge } from './Badges.jsx';
+import { PublishStatusBadge } from './Badges.jsx';
 import { chapterAtMs, hoursUntil } from '../../shared/schedule.js';
 
 function fmtNext(iso) {
@@ -29,7 +29,7 @@ export function ChaptersHub({ registry, apiBase, onEdit }) {
         <span class="grow">
           <b title={b.title}>{b.title}</b>
           <span class="sm muted">{b.updated || '—'} · {b.chapters || 0} chương</span>
-          <span class="v2badges compact"><PublishStatusBadge book={b} /><LockedBadge book={b} /></span>
+          <span class="v2badges compact"><PublishStatusBadge book={b} /></span>
         </span>
         <button class="btn sm" type="button" onClick={() => onEdit(b.slug)}>{action || 'Sửa'}</button>
       </li>

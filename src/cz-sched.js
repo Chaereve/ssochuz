@@ -64,7 +64,7 @@
     var id = ++scheduleCountRefresh, slugs = [];
     sch.items.forEach(function (it) {
       var n = schedFind(it), slug = n && n.slug;
-      if (!slug || n.locked || slugs.indexOf(slug) >= 0) return;
+      if (!slug || slugs.indexOf(slug) >= 0) return;
       slugs.push(slug);
     });
     /* Chỉ hỏi các bộ thực sự có trong lịch; chạy theo lô để không bắn hàng chục

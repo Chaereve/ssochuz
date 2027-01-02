@@ -445,6 +445,12 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
       eq('supabase/thiếu role → 401', noRole.status, 401);
       const noSub = await call('POST', '/api/auth/supabase', { e: envSB, body: { accessToken: sbTok({ sub: undefined }) } });
       eq('supabase/thiếu sub → 401', noSub.status, 401);
+      const noExp = await call('POST', '/api/auth/supabase', { e: envSB, body: { accessToken: sbTok({ exp: undefined }) } });
+      eq('supabase/thiếu exp → 401', noExp.status, 401);
+      const expired = await call('POST', '/api/auth/supabase', { e: envSB, body: { accessToken: sbTok({ exp: Math.floor(Date.now() / 1000) - 10 }) } });
+      eq('supabase/hết hạn → 401', expired.status, 401);
+      const badExp = await call('POST', '/api/auth/supabase', { e: envSB, body: { accessToken: sbTok({ exp: 'khong-phai-so' }) } });
+      eq('supabase/exp không phải số → 401', badExp.status, 401);
     }
     /* token rác → 401 kèm lý do (không được trả lỗi chung chung) */
     {
@@ -924,7 +930,7 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
       ['GET', '/api/admin/reports', 0], ['GET', '/api/admin/reports', 1], ['GET', '/api/admin/comments', 1],
       ['GET', '/api/admin/log', 1], ['GET', '/api/admin/stats', 1], ['GET', '/api/admin/kv', 1],
       ['GET', '/api/admin/voters?slug=lunar-secret', 1], ['GET', '/api/chua-co-endpoint-dau', 0],
-      ['POST', '/api/report', 0], ['POST', '/api/lock', 0], ['POST', '/api/vote', 0], ['PUT', '/api/registry', 0],
+      ['POST', '/api/report', 0], ['POST', '/api/vote', 0], ['PUT', '/api/registry', 0],
     ];
     for (const [meth, ep, needKey] of CORS_SWEEP) {
       const rr = await call(meth, ep, { headers: needKey ? ADMH : {}, body: meth === 'GET' ? undefined : {} });
@@ -1178,19 +1184,12 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
       /* bộ KHÔNG còn chương hẹn giờ → hạn dài (1.800 giây) cho mục lục */
       const t3 = await call('GET', '/api/book/cache-truyen/toc');
       eq('toc/bộ không hẹn giờ → x-cz-ttl=1800', t3.headers.get('x-cz-ttl'), '1800');
-      /* bộ khoá mật mã: chưa có token → 403 vỏ, có token → trả nội dung (BYPASS) */
-      await call('PUT', '/api/book/lite-khoa', { headers: ADMH, body: { title: 'Lite Khoá', slug: 'lite-khoa', chapters: [{ t: 'Chương 1', html: '<p>Bí mật.</p>' }] } });
-      await call('POST', '/api/lock/set', { headers: ADMH, body: { slug: 'lite-khoa', password: 'mat-ma-du-dai-123' } });
+      /* bộ từng khoá mật mã giờ đọc mở thẳng (tính năng khoá bằng mật mã đã gỡ hẳn) */
+      await call('PUT', '/api/book/lite-khoa', { headers: ADMH, body: { title: 'Lite Khoá', slug: 'lite-khoa', chapters: [{ t: 'Chương 1', html: '<p>Mở thẳng.</p>' }] } });
       const lk = await call('GET', '/api/book/lite-khoa/chapter/1');
-      eq('chapter/bộ khoá, chưa mở → 403 không kèm nội dung', [lk.status, lk.body && lk.body.locked, JSON.stringify(lk.body || {}).includes('Bí mật')], [403, true, false]);
+      eq('chapter/bộ (từng khoá) đọc mở → 200 kèm nội dung', [lk.status, lk.body && lk.body.chapter && lk.body.chapter.html], [200, '<p>Mở thẳng.</p>']);
       const lktoc = await call('GET', '/api/book/lite-khoa/toc');
-      eq('toc/bộ khoá, chưa mở → 403', lktoc.status, 403);
-      const unlock = await call('POST', '/api/lock', { body: { slug: 'lite-khoa', password: 'mat-ma-du-dai-123' } });
-      const tok = (unlock.body || {}).token || '';
-      ck('lock/mở được khoá để thử tiếp', !!tok, unlock.body, 'có token');
-      const lk2 = await call('GET', '/api/book/lite-khoa/chapter/1?token=' + encodeURIComponent(tok));
-      eq('chapter/bộ khoá + token → trả nội dung, không cache', [lk2.status, lk2.headers.get('x-cz-cache'), lk2.body.chapter.html], [200, 'BYPASS', '<p>Bí mật.</p>']);
-      ck('chapter/bộ khoá + token KHÔNG lưu vào cache chung', ![...fake.store.keys()].some((u) => u.includes('token=')), [...fake.store.keys()].slice(0, 5), 'không key nào chứa token');
+      eq('toc/bộ (từng khoá) đọc mở → 200', lktoc.status, 200);
     } finally {
       globalThis.caches = realCaches;
     }
@@ -2127,9 +2126,10 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
     const putCh = await call('PUT', '/api/book/ovl-dead/chapter', { e: envDead, headers: ADMH, body: { index: 0, title: 'Chương 1', html: '<p>ghi đè</p>' } });
     eq('mất biến/lưu chương khi không đọc được → 502', putCh.status, 502);
     eq('mất biến/KV vẫn nguyên stub (không mất 2 chương)', (kv.m.get('book:ovl-dead') || {}).value, stubBefore);
+    /* tuyến khoá mật mã đã gỡ hẳn: còn gọi cũng chỉ 404, KV nguyên vẹn */
     const lockSet = await call('POST', '/api/lock/set', { e: envDead, headers: ADMH, body: { slug: 'ovl-dead', password: 'mat-ma-dai-8-ky-tu' } });
-    eq('mất biến/khoá bộ khi không đọc được → 502', lockSet.status, 502);
-    eq('mất biến/khoá hụt cũng không đụng KV', (kv.m.get('book:ovl-dead') || {}).value, stubBefore);
+    eq('mất biến/tuyến khoá đã gỡ → 404', lockSet.status, 404);
+    eq('mất biến/gọi tuyến cũ cũng không đụng KV', (kv.m.get('book:ovl-dead') || {}).value, stubBefore);
     routes = () => null;
   }
 

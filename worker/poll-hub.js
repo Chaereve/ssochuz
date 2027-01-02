@@ -57,17 +57,34 @@ const SCHEMA = [
    )`,
   `CREATE INDEX IF NOT EXISTS nominee_camp ON nominee (campaign_id, sort_order, created_at)`,
   `CREATE INDEX IF NOT EXISTS nominee_norm ON nominee (campaign_id, norm_title)`,
-  /* 1 người 1 phiếu/đợt: UNIQUE(campaign_id, voter) là hàng rào cuối cùng,
-     kể cả khi hai request bầu cùng lúc lọt qua vòng kiểm tra ở trên. */
+  /* Bình chọn theo NGÀY (bổ sung 31/12/2026): mỗi người mỗi ngày một
+     phiếu (tối đa max_votes phiếu trong phiếu đó) — UNIQUE(campaign_id,
+     voter, vote_day) là hàng rào cuối cùng, kể cả khi hai request bầu cùng
+     lúc lọt qua vòng kiểm tra ở trên. vote_day = ngày VN (Asia/Ho_Chi_Minh,
+     UTC+7 cố định) dạng YYYY-MM-DD. */
   `CREATE TABLE IF NOT EXISTS ballot (
      id TEXT PRIMARY KEY,
      campaign_id TEXT NOT NULL,
      voter TEXT NOT NULL,
+     vote_day TEXT NOT NULL DEFAULT '',
      allocations TEXT NOT NULL DEFAULT '{}',
      total INTEGER NOT NULL DEFAULT 0,
      note TEXT NOT NULL DEFAULT '',
      created_at TEXT NOT NULL DEFAULT '',
-     UNIQUE (campaign_id, voter)
+     UNIQUE (campaign_id, voter, vote_day)
+   )`,
+  /* Gợi ý truyện cho đợt tới khi trang ở trạng thái idle: trùng tên
+     (không dấu) thì tăng request_count thay vì tạo mới. */
+  `CREATE TABLE IF NOT EXISTS wishlist (
+     id TEXT PRIMARY KEY,
+     norm_title TEXT NOT NULL DEFAULT '',
+     title TEXT NOT NULL DEFAULT '',
+     author TEXT NOT NULL DEFAULT '',
+     ref_url TEXT NOT NULL DEFAULT '',
+     request_count INTEGER NOT NULL DEFAULT 1,
+     created_at TEXT NOT NULL DEFAULT '',
+     updated_at TEXT NOT NULL DEFAULT '',
+     UNIQUE (norm_title)
    )`,
   `CREATE TABLE IF NOT EXISTS rl (
      key TEXT PRIMARY KEY,
@@ -100,6 +117,45 @@ export class PollHub {
     this.env = env;
     this.sql = state.storage.sql;
     for (const q of SCHEMA) this.sql.exec(q);
+    this.migrateBallotDaily();
+  }
+  /* Migration một lần: bảng ballot cũ (UNIQUE campaign+voter, bầu 1 lần cả đợt)
+     → thêm vote_day theo ngày VN của created_at. Bảng mới đã tạo ở trên bằng
+     CREATE IF NOT EXISTS nên không đụng gì khi đã có vote_day — chỉ khi
+     sqlite_master còn schema cũ mới phải dựng lại bảng và chép dữ liệu. */
+  migrateBallotDaily() {
+    try {
+      const row = this.one(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'ballot'`);
+      if (!row || !row.sql || /vote_day/.test(row.sql)) return;
+      const createStmt = SCHEMA.find((q) => /CREATE TABLE IF NOT EXISTS ballot/.test(q));
+      if (!createStmt) return;
+      const oldRows = this.all(`SELECT * FROM ballot`);
+      this.transact(() => {
+        this.sql.exec(`ALTER TABLE ballot RENAME TO ballot_pre_daily`);
+        this.sql.exec(createStmt);
+        for (const b of oldRows) {
+          this.sql.exec(
+            `INSERT INTO ballot (id, campaign_id, voter, vote_day, allocations, total, note, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            b.id, b.campaign_id, b.voter, this.voteDayOf(b.created_at),
+            b.allocations || '{}', Number(b.total) || 0, b.note || '', b.created_at || '');
+        }
+        this.sql.exec(`DROP TABLE ballot_pre_daily`);
+      });
+    } catch (e) { /* giữ nguyên trạng — phiếu cũ vẫn đọc được qua created_at */ }
+  }
+  /* Ngày VN (UTC+7, không DST) của một mốc thời gian → 'YYYY-MM-DD' | '' */
+  voteDayOf(input) {
+    const t = input instanceof Date ? input.getTime() : Date.parse(input || '');
+    if (!Number.isFinite(t)) return '';
+    return new Date(t + 7 * 3600000).toISOString().slice(0, 10);
+  }
+  todayVoteDay() { return this.voteDayOf(new Date()); }
+  /* Mốc 0h VN tiếp theo (ISO UTC) — UI báo "mai quay lại" cho đúng giờ. */
+  nextVoteResetIso() {
+    const shifted = Date.now() + 7 * 3600000;
+    const nextShifted = (Math.floor(shifted / 86400000) + 1) * 86400000;
+    return new Date(nextShifted - 7 * 3600000).toISOString();
   }
 
   /* ---------- tiện ích ---------- */
@@ -135,7 +191,7 @@ export class PollHub {
   }
   isEnded(c) {
     if (!c) return true;
-    if (c.status === 'closed') return true;
+    if (c.status === 'closed' || c.status === 'archived') return true;
     if (c.ends_at) {
       const t = Date.parse(c.ends_at);
       if (Number.isFinite(t) && Date.now() >= t) return true;
@@ -155,6 +211,8 @@ export class PollHub {
     return {
       id: c.id, label: c.label || '',
       maxVotesPerUser: Number(c.max_votes) || 3,
+      votesPerDay: Number(c.max_votes) || 3,
+      dailyVoting: true,
       endsAt: c.ends_at || '', showResultsMode: c.show_mode || 'after_vote',
       autoPublishNomination: !!c.auto_publish,
       status: c.status || 'active', ended: this.isEnded(c),
@@ -181,27 +239,68 @@ export class PollHub {
     };
   }
   currentCampaign() {
-    /* Ưu tiên đợt đang active mới nhất; không có thì đợt gần nhất (đã đóng
-       vẫn hiện kết quả cuối); chưa có đợt nào ⇒ trang hiện trạng thái trống. */
+    /* Ưu tiên đợt đang active mới nhất; không có thì đợt gần nhất chưa lưu
+       trữ (đã đóng vẫn hiện màn công bố); đợt archived nhường sân khấu cho
+       trạng thái chưa-mở-đợt kèm khung lưu trữ. */
     return this.one(`SELECT * FROM campaign WHERE status = 'active' ORDER BY created_at DESC LIMIT 1`)
-      || this.one(`SELECT * FROM campaign ORDER BY created_at DESC LIMIT 1`);
+      || this.one(`SELECT * FROM campaign WHERE status != 'archived' ORDER BY created_at DESC LIMIT 1`);
   }
-  myBallotOf(campaignId, voter) {
-    if (!campaignId || !voter) return null;
-    const b = this.one(`SELECT * FROM ballot WHERE campaign_id = ? AND voter = ?`, campaignId, voter);
+  ballotJson(b) {
     if (!b) return null;
     let allocations = {};
     try { allocations = JSON.parse(b.allocations || '{}'); } catch (e) { allocations = {}; }
     return {
       allocations, total: Number(b.total) || 0,
       note: b.note || '', createdAt: b.created_at || '',
+      voteDay: b.vote_day || this.voteDayOf(b.created_at),
+    };
+  }
+  /* Không day ⇒ phiếu mới nhất của người này trong đợt (để mở kết quả after_vote).
+     Có day ⇒ phiếu CỦA NGÀY ĐÓ (mặc định hôm nay VN) — frontend khoá gửi phiếu
+     theo phiếu hôm nay, không phải phiếu đã bầu từ hôm trước. */
+  myBallotOf(campaignId, voter, day) {
+    if (!campaignId || !voter) return null;
+    if (day) {
+      const hit = this.one(
+        `SELECT * FROM ballot WHERE campaign_id = ? AND voter = ? AND vote_day = ?`,
+        campaignId, voter, day);
+      if (hit) return this.ballotJson(hit);
+      const rows = this.all(
+        `SELECT * FROM ballot WHERE campaign_id = ? AND voter = ?`, campaignId, voter);
+      /* Hàng cũ sót vote_day rỗng (trước migration) mới suy ngày từ created_at;
+         phiếu đã có vote_day thì đó là nguồn đúng — không được suy lại. */
+      const byCreated = rows.find((r) => !r.vote_day && this.voteDayOf(r.created_at) === day);
+      return byCreated ? this.ballotJson(byCreated) : null;
+    }
+    const b = this.one(
+      `SELECT * FROM ballot WHERE campaign_id = ? AND voter = ? ORDER BY created_at DESC LIMIT 1`,
+      campaignId, voter);
+    return b ? this.ballotJson(b) : null;
+  }
+  lastClosedArchive() {
+    const c = this.one(`SELECT * FROM campaign WHERE status = 'archived' ORDER BY created_at DESC LIMIT 1`);
+    if (!c) return null;
+    const rows = this.all(
+      `SELECT * FROM nominee WHERE campaign_id = ? AND status = 'published' AND votes > 0
+       ORDER BY votes DESC, sort_order ASC, created_at ASC LIMIT 5`, c.id);
+    const cnt = this.one(`SELECT COUNT(*) AS n FROM nominee WHERE campaign_id = ? AND status = 'published'`, c.id);
+    const tal = this.tallies(c.id);
+    return {
+      campaign: this.campaignJson(c),
+      nominees: rows.map((r) => this.nomineeJson(r, true)),
+      voterCount: tal.voterCount, totalVotes: tal.totalVotes,
+      totalCandidatesCount: cnt ? Number(cnt.n) || 0 : 0,
     };
   }
   tallies(campaignId) {
-    const v = this.one(`SELECT COUNT(*) AS n FROM ballot WHERE campaign_id = ?`, campaignId);
+    /* voterCount = người duy nhất từng bầu trong đợt (bầu nhiều ngày vẫn là
+       1 người); ballotCount = tổng số phiếu theo ngày. */
+    const v = this.one(`SELECT COUNT(DISTINCT voter) AS n FROM ballot WHERE campaign_id = ?`, campaignId);
+    const bc = this.one(`SELECT COUNT(*) AS n FROM ballot WHERE campaign_id = ?`, campaignId);
     const t = this.one(`SELECT COALESCE(SUM(votes), 0) AS s FROM nominee WHERE campaign_id = ? AND status != 'merged'`, campaignId);
     return {
       voterCount: v ? Number(v.n) || 0 : 0,
+      ballotCount: bc ? Number(bc.n) || 0 : 0,
       totalVotes: t ? Number(t.s) || 0 : 0,
     };
   }
@@ -212,22 +311,31 @@ export class PollHub {
     const c = this.currentCampaign();
     if (!c) {
       return this.json({
-        ok: true, campaign: null, nominees: [],
+        ok: true, mode: 'idle', campaign: null, nominees: [],
         voterCount: 0, totalVotes: 0, myBallot: null, showResults: false,
+        lastClosedArchive: this.lastClosedArchive(),
+        myBallotToday: null, hasVotedBefore: false, hasVotedToday: false,
+        voteDay: this.todayVoteDay(), nextVoteAt: this.nextVoteResetIso(), votesUsedToday: 0,
       });
     }
-    const mine = this.myBallotOf(c.id, voter);
-    const show = this.showResults(c, mine);
+    const day = this.todayVoteDay();
+    const mineToday = voter ? this.myBallotOf(c.id, voter, day) : null;
+    const mineEver = voter ? this.myBallotOf(c.id, voter) : null;
+    const show = this.showResults(c, mineEver);
     const rows = this.all(
       `SELECT * FROM nominee WHERE campaign_id = ? AND status = 'published' ORDER BY sort_order ASC, created_at ASC`, c.id);
     const tal = this.tallies(c.id);
     return this.json({
-      ok: true,
+      ok: true, mode: this.isEnded(c) ? 'closed' : 'active',
       campaign: this.campaignJson(c),
       nominees: rows.map((r) => this.nomineeJson(r, show)),
       voterCount: tal.voterCount,
       totalVotes: show ? tal.totalVotes : 0,
-      myBallot: mine,
+      myBallot: mineToday,
+      myBallotToday: mineToday,
+      hasVotedBefore: !!mineEver, hasVotedToday: !!mineToday,
+      voteDay: day, nextVoteAt: this.nextVoteResetIso(),
+      votesUsedToday: mineToday ? mineToday.total : 0,
       showResults: show,
     });
   }
@@ -236,6 +344,7 @@ export class PollHub {
   handleVote(body) {
     const campaignId = str(body.campaignId, 80);
     const voter = str(body.voter, 200);
+    const ipKey = str(body.ip, 80) || 'x';
     const note = str(body.note, 200).trim();
     const allocations = (body.allocations && typeof body.allocations === 'object') ? body.allocations : {};
     const c = campaignId ? this.one(`SELECT * FROM campaign WHERE id = ?`, campaignId) : null;
@@ -260,7 +369,7 @@ export class PollHub {
       clean.push([str(nomId, 120), n]);
     }
     if (total < 1 || total > maxVotes) {
-      return this.json({ ok: false, code: 'bad-total', error: `Tổng phiếu phải từ 1 đến ${maxVotes}.` }, 400);
+      return this.json({ ok: false, code: 'bad-total', error: `Tổng phiếu mỗi ngày phải từ 1 đến ${maxVotes}.` }, 400);
     }
     for (const [nomId] of clean) {
       const r = this.one(`SELECT id, status FROM nominee WHERE id = ? AND campaign_id = ?`, nomId, c.id);
@@ -268,32 +377,43 @@ export class PollHub {
         return this.json({ ok: false, code: 'bad-nominee', error: 'Có bộ truyện không còn trong danh sách bình chọn.' }, 400);
       }
     }
-    /* Hàng rào cuối: kiểm + ghi trong cùng transaction. */
+    /* Chống xoay voterToken: định danh người bầu gồm token máy tự sinh nên
+       kẻ xấu có thể đổi token liên tục để bầu lại. Trần theo IP + đợt vẫn hào
+       phóng cho NAT dùng chung (30 lần/giờ), nhưng chặn bơm phiếu bằng script. */
+    if (!this.rlHit('vote:ip:' + c.id + ':' + ipKey, 30, 3600)) {
+      return this.json({ ok: false, code: 'rate-limited', error: 'Mạng này vừa gửi quá nhiều phiếu — thử lại sau ít phút nhé.' }, 429);
+    }
+    /* Hàng rào cuối: kiểm + ghi trong cùng transaction. Mỗi ngày (VN) một
+       phiếu — hôm nay đã gửi rồi thì chờ 0h ngày mai, không cộng dồn trong ngày. */
+    const day = this.todayVoteDay();
     /** @type {{ dup?: any, mine?: any } | null} */
     let outcome = null;
     this.transact(() => {
-      const mine = this.myBallotOf(c.id, voter);
-      if (mine) { outcome = { dup: mine }; return; }
+      const mineToday = this.myBallotOf(c.id, voter, day);
+      if (mineToday) { outcome = { dup: mineToday }; return; }
       const allocObj = {};
       for (const [nomId, n] of clean) {
         allocObj[nomId] = n;
         this.sql.exec(`UPDATE nominee SET votes = votes + ? WHERE id = ?`, n, nomId);
       }
       this.sql.exec(
-        `INSERT INTO ballot (id, campaign_id, voter, allocations, total, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO ballot (id, campaign_id, voter, vote_day, allocations, total, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         'bal-' + ((typeof crypto.randomUUID === 'function') ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)),
-        c.id, voter, JSON.stringify(allocObj), total, note, this.nowIso());
-      outcome = { mine: { allocations: allocObj, total, note, createdAt: this.nowIso() } };
+        c.id, voter, day, JSON.stringify(allocObj), total, note, this.nowIso());
+      outcome = { mine: { allocations: allocObj, total, note, createdAt: this.nowIso(), voteDay: day } };
     });
     if (outcome && outcome.dup) {
       return this.json({
         ok: false, code: 'already-voted',
-        error: 'Bạn đã gửi phiếu cho đợt này rồi.',
-        myBallot: outcome.dup,
+        error: 'Bạn đã gửi phiếu hôm nay rồi — 0h ngày mai quay lại sẽ có phiếu mới nhé.',
+        myBallot: outcome.dup, myBallotToday: outcome.dup,
+        hasVotedBefore: true, hasVotedToday: true,
+        voteDay: day, nextVoteAt: this.nextVoteResetIso(), votesUsedToday: outcome.dup.total,
       }, 409);
     }
-    const mine = this.myBallotOf(c.id, voter);
-    const show = this.showResults(c, mine);
+    const mineToday = this.myBallotOf(c.id, voter, day);
+    const mineEver = this.myBallotOf(c.id, voter);
+    const show = this.showResults(c, mineEver);
     const rows = this.all(
       `SELECT * FROM nominee WHERE campaign_id = ? AND status = 'published' ORDER BY sort_order ASC, created_at ASC`, c.id);
     const tal = this.tallies(c.id);
@@ -301,7 +421,11 @@ export class PollHub {
       ok: true, campaign: this.campaignJson(c),
       nominees: rows.map((r) => this.nomineeJson(r, show)),
       voterCount: tal.voterCount, totalVotes: show ? tal.totalVotes : 0,
-      myBallot: mine, showResults: show,
+      myBallot: mineToday, myBallotToday: mineToday,
+      hasVotedBefore: !!mineEver, hasVotedToday: !!mineToday,
+      voteDay: day, nextVoteAt: this.nextVoteResetIso(),
+      votesUsedToday: mineToday ? mineToday.total : 0,
+      showResults: show,
     });
   }
 
@@ -381,6 +505,57 @@ export class PollHub {
     }, 201);
   }
 
+  /* ---------- POST /wishlist (gợi ý khi chưa có đợt) ---------- */
+  handleWishlist(body) {
+    const voter = str(body.voter, 200);
+    const ipKey = str(body.ip, 80) || 'x';
+    const title = str(body.title, 300).trim();
+    const meta = str(body.authorOrLink, 200).trim();
+    if (title.length < 2 || title.length > 120) {
+      return this.json({ ok: false, code: 'bad-title', error: 'Tên truyện cần từ 2 đến 120 ký tự.' }, 400);
+    }
+    const norm = pollNormTitle(title);
+    if (!norm) return this.json({ ok: false, code: 'bad-title', error: 'Tên truyện không hợp lệ.' }, 400);
+    if (voter && !this.rlHit('wish:voter:' + voter, 3, 3600)) {
+      return this.json({ ok: false, code: 'rate-limited', error: 'Bạn đã gửi khá nhiều gợi ý — thử lại sau ít phút nhé.' }, 429);
+    }
+    if (!this.rlHit('wish:ip:' + ipKey, 3, 3600)) {
+      return this.json({ ok: false, code: 'rate-limited', error: 'Gợi ý đang quá đông từ mạng này — thử lại sau ít phút nhé.' }, 429);
+    }
+    const isUrl = /^https?:\/\/\S+$/i.test(meta);
+    let refUrl = '';
+    let author = '';
+    if (isUrl) {
+      try {
+        const u = new URL(meta);
+        if (!u.username && !u.password) refUrl = u.href.slice(0, 500);
+      } catch (e) { /* giữ rỗng */ }
+      if (!refUrl) author = meta;
+    } else {
+      author = meta;
+    }
+    const now = this.nowIso();
+    const ex = this.one(`SELECT * FROM wishlist WHERE norm_title = ?`, norm);
+    if (ex) {
+      this.sql.exec(`UPDATE wishlist SET request_count = request_count + 1, updated_at = ? WHERE id = ?`, now, ex.id);
+      const row = this.one(`SELECT * FROM wishlist WHERE id = ?`, ex.id);
+      return this.json({ ok: true, merged: true, wishlist: {
+        id: row.id, title: row.title, author: row.author, referenceUrl: row.ref_url,
+        requestCount: Number(row.request_count) || 1,
+      } });
+    }
+    let id = 'wish-' + slugOf(norm);
+    let k = 2;
+    while (this.one(`SELECT id FROM wishlist WHERE id = ?`, id)) { id = 'wish-' + slugOf(norm) + '-' + k; k++; if (k > 99) break; }
+    this.sql.exec(
+      `INSERT INTO wishlist (id, norm_title, title, author, ref_url, request_count, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 1, ?, ?)`,
+      id, norm, title, author.slice(0, 200), refUrl, now, now);
+    return this.json({ ok: true, merged: false, wishlist: {
+      id, title, author: author.slice(0, 200), referenceUrl: refUrl, requestCount: 1,
+    } }, 201);
+  }
+
   /* ---------- quản trị ---------- */
   handleAdminCampaigns() {
     const rows = this.all(`SELECT * FROM campaign ORDER BY created_at DESC`);
@@ -394,6 +569,14 @@ export class PollHub {
       };
     });
     return this.json({ ok: true, campaigns: list });
+  }
+  handleAdminWishlist() {
+    const rows = this.all(`SELECT * FROM wishlist ORDER BY request_count DESC, updated_at DESC`);
+    return this.json({ ok: true, wishlist: rows.map((r) => ({
+      id: r.id, title: r.title, author: r.author, referenceUrl: r.ref_url,
+      requestCount: Number(r.request_count) || 0,
+      createdAt: r.created_at || '', updatedAt: r.updated_at || '',
+    })) });
   }
   handleAdminCampaign(body) {
     const src = (body.campaign && typeof body.campaign === 'object') ? body.campaign : body;
@@ -414,7 +597,7 @@ export class PollHub {
       fields.show_mode = SHOW_MODES.includes(m) ? m : 'after_vote';
     }
     if ('autoPublishNomination' in src) fields.auto_publish = src.autoPublishNomination ? 1 : 0;
-    if ('status' in src) fields.status = src.status === 'closed' ? 'closed' : 'active';
+    if ('status' in src) fields.status = (src.status === 'closed' || src.status === 'archived') ? src.status : 'active';
     if (fields.ends_at && !Number.isFinite(Date.parse(fields.ends_at))) {
       return this.json({ ok: false, code: 'bad-endsat', error: 'Mốc kết thúc (endsAt) không hợp lệ.' }, 400);
     }
@@ -579,11 +762,14 @@ export class PollHub {
     const rows = this.all(
       `SELECT * FROM nominee WHERE campaign_id = ? ORDER BY sort_order ASC, created_at ASC`, c.id);
     const ballots = this.all(
-      `SELECT allocations, total, note, created_at FROM ballot WHERE campaign_id = ? ORDER BY created_at ASC`, c.id)
+      `SELECT allocations, total, note, created_at, vote_day FROM ballot WHERE campaign_id = ? ORDER BY created_at ASC`, c.id)
       .map((b) => {
         let allocations = {};
         try { allocations = JSON.parse(b.allocations || '{}'); } catch (e) { allocations = {}; }
-        return { allocations, total: Number(b.total) || 0, note: b.note || '', createdAt: b.created_at || '' };
+        return {
+          allocations, total: Number(b.total) || 0, note: b.note || '', createdAt: b.created_at || '',
+          voteDay: b.vote_day || this.voteDayOf(b.created_at),
+        };
       });
     const tal = this.tallies(c.id);
     return this.json({
@@ -591,7 +777,7 @@ export class PollHub {
       campaign: this.campaignJson(c),
       /* Trang quản trị luôn thấy số phiếu thật — kể cả ứng viên đã ẩn/đã gộp. */
       nominees: rows.map((r) => ({ ...this.nomineeJson(r, true), mergedInto: r.merged_into || '' })),
-      ballots,
+      ballots, ballotCount: tal.ballotCount,
       voterCount: tal.voterCount, totalVotes: tal.totalVotes,
     });
   }
@@ -620,11 +806,13 @@ export class PollHub {
       }
       if (p === '/current' && req.method === 'GET') return this.handleCurrent(url);
       if (p === '/admin/campaigns' && req.method === 'GET') return this.handleAdminCampaigns();
+      if (p === '/admin/wishlist' && req.method === 'GET') return this.handleAdminWishlist();
       if (p === '/admin/results' && req.method === 'GET') return this.handleAdminResults(url);
       if (req.method === 'POST') {
         const body = await req.json().catch(() => ({}));
         if (p === '/vote') return this.handleVote(body || {});
         if (p === '/nominate') return this.handleNominate(body || {});
+        if (p === '/wishlist') return this.handleWishlist(body || {});
         if (p === '/rl') return this.handleRl(body || {});
         if (p === '/admin/campaign') return this.handleAdminCampaign(body || {});
         if (p === '/admin/nominee-add') return this.handleAdminNomineeAdd(body || {});

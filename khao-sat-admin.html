@@ -7,7 +7,7 @@
 <title>Quản trị bình chọn · ssochuz library</title>
 <link rel="icon" href="/ssochuz.png">
 <link rel="stylesheet" href="/admin-fonts.css">
-<link rel="stylesheet" href="/cz-poll.css?v=20261231p9">
+<link rel="stylesheet" href="/cz-poll.css?v=20261231p27">
 </head>
 <body class="poll-page">
 
@@ -121,7 +121,7 @@
         <div class="pa-grid">
           <div class="pa-field"><label for="paWizLabel">Tên đợt</label><input id="paWizLabel" type="text" class="poll-input" maxlength="80" placeholder="Đợt 01/2027"></div>
           <div class="pa-field"><label for="paWizEndsAt">Kết thúc lúc (mặc định 2 tuần)</label><input id="paWizEndsAt" type="datetime-local" class="poll-input"></div>
-          <div class="pa-field"><label for="paWizMaxVotes">Số phiếu mỗi người</label><input id="paWizMaxVotes" type="number" class="poll-input" min="1" max="10"></div>
+          <div class="pa-field"><label for="paWizMaxVotes">Số phiếu mỗi người mỗi ngày</label><input id="paWizMaxVotes" type="number" class="poll-input" min="1" max="10"></div>
           <div class="pa-field"><label for="paWizShowMode">Hiện kết quả khi nào</label>
             <select id="paWizShowMode" class="poll-input">
               <option value="after_vote">Sau khi người đó gửi phiếu</option>
@@ -133,6 +133,7 @@
             <select id="paWizStatus" class="poll-input">
               <option value="active">Đang mở</option>
               <option value="closed">Đã đóng</option>
+              <option value="archived">Lưu trữ (trang chuyển sang chưa có đợt)</option>
             </select>
           </div>
           <label class="pa-check"><input id="paWizAutoPublish" type="checkbox" checked> Đề xuất của độc giả lên thẳng danh sách</label>
@@ -174,7 +175,7 @@
       <span class="ft-copy">© 2026 ssochuz library</span>
       <nav class="ft-links" aria-label="Kênh liên lạc">
         <a href="https://www.facebook.com/profile.php?id=61592803761987" target="_blank" rel="noopener">Facebook</a>
-        <a href="/khao-sat">Bình chọn lên kệ</a>
+        <a href="/khao-sat">Khảo sát truyện</a>
         <a href="https://me.momo.vn/WEI5TAs5fJUnfasNfEugF2" target="_blank" rel="noopener" title="Ủng hộ ssochuz library qua MoMo"><svg class="i i-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g stroke-width="1.601" transform="translate(-0.704 -1.764) scale(1.0592)"><path d="M13 19l-1 1l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 0 1 8.785 4.444" /> <path d="M21 15h-2.5a1.5 1.5 0 0 0 0 3h1a1.5 1.5 0 0 1 0 3h2.5" /> <path d="M19 21v1m0 -8v1" /></g></svg>Ủng hộ</a>
       </nav>
     </div>
@@ -182,6 +183,6 @@
 </footer>
 
 <script src="/cz-config.js?v=20261228self1"></script>
-<script src="/cz-poll-admin.js?v=20261231p8"></script>
+<script src="/cz-poll-admin.js?v=20261231p10"></script>
 </body>
 </html>

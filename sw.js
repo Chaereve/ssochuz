@@ -1,3 +1,24 @@
+/* 31/12/2026 (a157): khao sat — phieu chi cho tai khoan da dang nhap (Worker chan 401 login-required, dinh danh theo uid); topbar co nut Dang nhap, trang nap cz-auth. Tem poll js p22->p23. */
+/* 31/12/2026 (a156): khao sat — phieu daily theo gio VN: moi ngay gui 1 lan toi da so phieu/ngay (mac dinh 3), 0h VN co phieu moi; voterCount dem nguoi duy nhat. Tem poll js p21->p22, css p26->p27. */
+/* 31/12/2026 (a155): audit bao mat — SW khong luu cache phan hoi private/no-store o nhanh netFirst (registry), va request mang x-admin-key di thang mang nhu request co Authorization. */
+/* 31/12/2026 (a154): trang khao sat — neo dong ho dem nguoc trong o co dinh 148px (do theo Literata 13px, chuoi dai nhat ~140px), chu don ve dau phan cach: giay nhay, so ngay doi so chu so hay dinh dang <24h deu khong day duoc dau '/' va cum nguoi da chon; chu so giu Literata tabular (tnum) vi Be Vietnam Pro khong co tnum. Tem css p25->p26. */
+/* 31/12/2026 (a152): trang khao sat theo mau cai thien UI — topbar: nut tro giup vuong bo goc 8px chu ? tran, bo vong tron long; hero: ten dot thanh eyebrow rieng, dong trang thai gon 'Con ... / N nguoi da chon' (bo cham tron + icon dong ho, khong bao gio rot dau thua), sua cau phu bi thieu chu 'phieu', giam padding hero; toolbar 2 tang tren mobile (tab loc + nut De xuat tren duong ke day 1px, tim kiem + layout o duoi), 1 hang tren desktop; popup Cach binh chon theo Phuong an A: badge so phieu/doi, 3 buoc co chip stepper minh hoa, khoi De xuat tach rieng (bam mo thang hop de xuat), nut Da hieu rounded-lg full-width tren mobile. Tem css p23->p24, js p20->p21. */
+/* 31/12/2026 (a150): trang khao sat — dong ho dem nguoc thanh pill gon co icon, trang thai <24h doi mau do; nut ? tren topbar mo hop huong dan binh chon (7 buoc so danh sach); sua loi dong ho ve 0 dung yen o man hinh dang binh chon (tu tai lai /current de chuyen man ket qua), tab an tam dung ghi DOM moi giay (hien lai tu dong dong bo), token phieu co token du phong theo phien khi localStorage bi chan, bat Tab giu focus trong modal, man loi tai co nut Thu tai lai va giu nguyen man hinh dang co du lieu. Tem css p21->p22, js p19->p20. */
+/* 31/12/2026 (a149): go han tinh nang khoa truyen bang mat ma (A) tren toan he thong — Worker (/api/lock, /api/lock/set, /api/admin/lockfail, khoi PBKDF2/token, cac cong o book/toc/chapter/comment), frontend (cong nhap mat ma, token ssochuz-lock-*, huy hieu/nhan nut khoa), admin (panel dat mat ma, badge/bo loc da khoa). Sach cu tu doc mo thang; truong lock cu trong KV bi boc khoi moi dap ung public. Giu nguyen PrivateBooks (private-*) va khoa VIP tung chuong. Xoay tem: cz-app v2->v3, cz-home h1->h2, cz-hero tactile6->tactile7, cz-sched s1->s2, cz-story s2->s3, cz.css+cz-reader.css t7->t8. */
+/* 01/01/2027 (a148): chot banner MebMarket duoi luoi truyen trang khao sat; doi "Xem van an" thanh "Xem tom tat" dong bo (nhan bia, aria, modal). Tem js p18->p19. */
+/* 01/01/2027 (a147): thu nghiem 3 vi tri link MebMarket — banner .meb-banner duoi luoi truyen (thay dong rieng o a146); tem css p20->p21. Chua chot. */
+/* 01/01/2027 (a146): thu nghiem 2 vi tri link MebMarket — tach thanh dong rieng .meb-suggest-line duoi nom-prompt (dong tren nguyen ban); tem css p19->p20. Chua chot, cho duyet vi tri. */
+/* 01/01/2027 (a145): gan thu link "De xuat truyen tren MebMarket" trong khoi nom-prompt cua trang khao sat (thay cho footer da go o a144); tem css p18->p19. */
+/* 01/01/2027 (a144): dong bo cau chu trang khao sat theo ten "Khao sat truyen" (title/meta/footer ca cz-app lan trang tinh), bo MebMarket khoi footer khao sat (vi tri link moi cho y sau), placeholder tim kiem chuan site chinh, Gui han->Gui phieu, Admin->ssochuz trong mo ta de xuat. Tem js p17->p18, cz-app v1->v2. */
+/* 01/01/2027 (a143): idle co luu tru hien giong trang chot (hero ket qua + Top 5 tu dot gan nhat), bo ke luu tru; wishlist xuong duoi ket qua; chua co luu tru van dung san khau cho. Tem p17/p18. */
+/* 01/01/2027 (a142): idle tach khoi main thanh section hero-stage rieng (glow + vien duoi), luu tru o idle-archivewrap rieng, padding chuan mockup; tem p16/p17. */
+/* 01/01/2027 (a141): chot + idle theo mockup (2) — hero chot nut Copy, badge sc-badge/rank 28px, spotlight/2 the/Top 4-5 phang gon, idle ke 3 bia truc tiep; tem p15/p16. */
+/* 01/01/2027 (a140): trang chốt theo mockup — hero da chot, spotlight hang 1 + the 2-3 + hang 4-5, thanh phieu cua ban, copy ket qua; trang chua co dot: san khau idle + goi y wishlist + khung luu tru archived; tem p14/p15. */
+/* 01/01/2027 (a139): hết hạn làm lại Top 5 một danh sách duy nhất — bỏ huy chương trùng số 1, bỏ nút to trong thẻ quán quân, số hạng serif trần, hạng 1 nổi bật bằng bìa lớn + nền hồng rất nhạt; tem p13/p14. */
+/* 01/01/2027 (a138): hết hạn một mạch kết quả duy nhất — hero thống kê, nhãn công bố, thẻ quán quân Top 1 (huy chương + đọc ngay + copy công bố) rồi hạng 2-5; bỏ thẻ công bố trùng lặp; tem p12/p13. */
+/* 01/01/2027 (a137): hết hạn chỉ hiện Top 5 + công bố biên tập hai cột, ẩn danh sách bình chọn, hero đổi thành Kết quả đợt bình chọn, bỏ lưới Top3 cũ; tem p11/p12. */
+/* 01/01/2027 (a136): làm lại khối công bố theo dáng gala — khung viền đôi, ruy-băng Hạng 1 trên bìa, tên truyện serif lớn gradient, hàng thống kê, vệt sáng quét khung; tem p10/p11. */
+/* 01/01/2027 (a135): giao diện công bố kết quả khi đợt hết hạn — banner chúc mừng hạng 1 + đọc ngay + copy công bố, Top 3 ghi thứ tự lên kệ, ẩn nút đề xuất khi kết thúc; tem p9/p10. */
 /* 01/01/2027 (a134): rà soát toàn diện khảo sát — giữ sửa dở ứng viên khi tìm/lọc + cảnh báo mất sửa đổi, báo khôi phục nháp phiếu, Escape xoá tìm kiếm, đề xuất điền sẵn từ khoá, chuyển động mượt + skeleton nhẹ máy; tem p8/p9. */
 /* 01/01/2027 (a133): sửa chip đếm trống hiện ô rỗng ở tab admin; MebMarket (Girl Love/Yuri) chỉ còn ở trang bình chọn, bỏ khỏi footer toàn site + trang quản trị; cz-poll.css tem p8. */
 /* 01/01/2027 (a132): cải tiến khảo sát — hộp xác nhận gửi phiếu, lưu nháp + nhớ layout, khung xương tải, nút chia sẻ; footer toàn site trỏ /khao-sat + MebMarket; tem p7. */
@@ -278,7 +299,7 @@
    ngày); VAN-AN-22-BO.md bị chặn khỏi Pages; t_updated chốt regex mới.
    KHÔNG đổi tệp cz-*, không đổi ?v=, admin.html vẫn ngoài PRECACHE.
    a123→a124. */
-var CZ_SW_VER = '20261231a134';
+var CZ_SW_VER = '20261231a157';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -306,19 +327,19 @@ var PRECACHE = [
   '/profile',
   '/cz-space.js?v=20261229vip5',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261230t7',
+  '/cz.css?v=20261231t8',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261230t7',
-  '/cz-app.js?v=20261231v1',
-  '/cz-home.js?v=20261231h1',
-  '/cz-sched.js?v=20261206s1',
-  '/cz-story.js?v=20261230s2',
+  '/cz-reader.css?v=20261231t8',
+  '/cz-app.js?v=20261231v3',
+  '/cz-home.js?v=20261231h2',
+  '/cz-sched.js?v=20261206s2',
+  '/cz-story.js?v=20261230s3',
   '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
   /* 31/12/2026 (1.30.0): trang Bình chọn (/khao-sat) + CSS của nó. Script quản trị cố ý KHÔNG precache như admin.html. */
-  '/cz-poll.js?v=20261231p8',
-  '/cz-poll.css?v=20261231p9',
+  '/cz-poll.js?v=20261231p23',
+  '/cz-poll.css?v=20261231p27',
   '/cz-config.js?v=20261228self1',
   /* 03/12/2026: trang chủ rơi về bản TĨNH khi Worker lỗi (/api/registry hỏng,
      Worker chạm trần 100k request/ngày rồi trả 1027, hoặc Supabase trả 402 từ
@@ -333,7 +354,7 @@ var PRECACHE = [
      vòng bốc bài. (cz-react.js đã bỏ khỏi PRECACHE: khối cảm xúc gỡ từ r90,
      không trang nào nạp tệp đó nữa ⇒ precache chỉ tốn 17 kB mỗi lần cài) */
   /* 2026-10-29: hero banner dùng chung (component của khối “Nổi bật hôm nay”) */
-  '/cz-hero.js?v=20261215tactile6',
+  '/cz-hero.js?v=20261215tactile7',
   /* vòng 16: trang Chuyển thể Series (nút Xem thêm) + script dựng trang đó */
   '/chuyen-the',
   '/cz-series.js?v=20261121r131',
@@ -475,8 +496,13 @@ function netFirst(req, cacheName) {
   return caches.open(cacheName).then(function (cache) {
     return fetch(req).then(function (res) {
       if (res && res.ok) {
-        var copy = res.clone();
-        cache.put(req, copy).catch(function () {});
+        var cc = String(res.headers.get('cache-control') || '').toLowerCase();
+        if (cc.indexOf('no-store') >= 0 || cc.indexOf('private') >= 0) {
+          cache.delete(req).catch(function () {});
+        } else {
+          var copy = res.clone();
+          cache.put(req, copy).catch(function () {});
+        }
       }
       return res;
     }).catch(function () {
@@ -708,7 +734,7 @@ self.addEventListener('fetch', function (e) {
      vào header authorization: khi phiên hết hạn, request không có header, và
      nếu rơi vào nhánh cache thì người này có thể đọc được tủ của người trước
      trên cùng máy. */
-  if ((req.headers && req.headers.has('authorization')) ||
+  if ((req.headers && (req.headers.has('authorization') || req.headers.has('x-admin-key'))) ||
       /^\/api\/(me\/|profiles\/|rate\/me|personal($|\/))/.test(url.pathname)) {
     e.respondWith(fetch(req, { cache: 'no-store' })); return;
   }

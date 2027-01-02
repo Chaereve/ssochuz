@@ -79,7 +79,7 @@ const ok = (cond, msg, extra) => { if (!cond) bad.push(msg + (extra ? ' → ' + 
   /* ---------- 1b. “KỆ NHÃN”: badge trạng thái + lưới thông tin -------------
      C2 đã chốt: bỏ nhãn mục, trạng thái thành badge “con dấu” đứng một dòng,
      thông tin thành lưới dt/dd (CHƯƠNG · TÁC GIẢ · [COUPLE] · CẬP NHẬT), ô nào
-     không có dữ liệu thì không dựng, “Có mật mã” nằm trong nhãn nút. */
+     không có dữ liệu thì không dựng. Tính năng khoá bằng mật mã đã gỡ (VIP từng chương thay thế) nên hero không còn chữ nào về khoá. */
   const active = $('#stage .slide.on');
   const cells = $$('#stage .slide.on .spec .c');
   out.keNhan = {
@@ -92,8 +92,7 @@ const ok = (cond, msg, extra) => { if (!cond) bad.push(msg + (extra ? ' → ' + 
     chuongLapDonVi: $$('#hero .spec dd').some(d => /chương/i.test(d.textContent || '')),
     b18: $$('#hero .hb-b18').length,
     chipMatMa: /Có mật mã/.test(hero.innerHTML),
-    /* nhãn nút khoá phải NGẮN (đúng chữ "Mở khóa"); câu giải thích dài chỉ được
-       nằm ở title, không chiếm mặt nút */
+    /* khoá mật mã đã gỡ hẳn khỏi mặt trước: hero không được còn chữ nào về nó */
     ctaMatMa: /Mở khóa/.test(hero.innerHTML),
     ctaMatMaDai: /Nhập mật mã để đọc|Mở khóa để đọc/.test(hero.innerHTML),
     /* 06/12/2026 — phép kiểm "bộ KHÔNG có couple phải bỏ ô COUPLE" từng hard-code
@@ -126,9 +125,9 @@ const ok = (cond, msg, extra) => { if (!cond) bad.push(msg + (extra ? ' → ' + 
   const kc = out.keNhan.soOTreSlideKhongCouple;
   if (kc) ok(true, 'không có couple thì không chèn dữ liệu couple vào metadata');
   ok(out.keNhan.b18 >= 1, 'truyện 18+ phải có chip 18+ (.hb-b18)');
-  ok(!out.keNhan.chipMatMa && out.keNhan.ctaMatMa,
-    '“Có mật mã” phải nằm trong NHÃN NÚT, không phải chip riêng');
-  ok(!out.keNhan.ctaMatMaDai, 'nhãn nút khoá phải ngắn (“Mở khóa”), không phải một câu dài');
+  ok(!out.keNhan.chipMatMa && !out.keNhan.ctaMatMa,
+    'hero không còn chip/nhãn khoá mật mã (tính năng khoá bằng mật mã đã gỡ)');
+  ok(!out.keNhan.ctaMatMaDai, 'hero không còn câu dài khoá mật mã');
 
   /* bìa đang chọn ở tâm, 4 bìa còn lại xếp quanh theo khoảng cách 1..4 */
   const posOf = b => b.getAttribute('data-pos');

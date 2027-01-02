@@ -116,6 +116,19 @@ async function call(method, p, { body, headers = {}, token } = {}) {
   return { status: res.status, body: j };
 }
 const ADMH = { 'x-admin-key': ADMIN };
+/* Phiên đăng nhập giả đúng định dạng Worker (HS256 + SESSION_SECRET của env) —
+   bầu phiếu giờ chỉ dành cho tài khoản đã xác thực. */
+const _b64u = (buf) => Buffer.from(buf).toString('base64url');
+async function sessionToken(uid) {
+  const now = Math.floor(Date.now() / 1000);
+  const data = _b64u(Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))) + '.'
+    + _b64u(Buffer.from(JSON.stringify({ uid, email: '', name: '', picture: '', iat: now, exp: now + 3600 })));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.SESSION_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data));
+  return data + '.' + _b64u(new Uint8Array(sig));
+}
+const authH = async (uid) => ({ authorization: 'Bearer ' + (await sessionToken(uid)) });
+const AUTH1 = await authH('user-tok1');
 const fail = [];
 const ck = (name, ok, got) => { if (!ok) fail.push(name + ' got=' + JSON.stringify(got)?.slice(0, 300)); };
 const future = new Date(Date.now() + 11 * 86400000).toISOString();
@@ -165,24 +178,42 @@ const mer = r.body.nominees.find((n) => n.id === mermaidId);
 ck('join cờ 18+ từ is18', mer.isAdult === true, mer);
 ck('after_vote: votes bị gỡ trước khi bầu', r.body.showResults === false && r.body.nominees.every((n) => n.votes === null), r.body.nominees.map((n) => n.votes));
 
-/* ---- bầu 2 phiếu dồn một bộ ---- */
+/* ---- chưa đăng nhập ⇒ 401 login-required (vote chỉ cho tài khoản) ---- */
+{
+  const g = await call('POST', '/api/poll/vote', { body: { campaignId: 'c1', allocations: { [busabaId]: 1 }, voterToken: 'tok-guest' } });
+  ck('chưa đăng nhập ⇒ 401 login-required', g.status === 401 && g.body.code === 'login-required', g.body);
+  const bad = await call('POST', '/api/poll/vote', {
+    body: { campaignId: 'c1', allocations: { [busabaId]: 1 }, voterToken: 'tok-guest' },
+    headers: { authorization: 'Bearer token-rac' },
+  });
+  ck('token rác ⇒ 401 login-required', bad.status === 401 && bad.body.code === 'login-required', bad.body);
+}
+
+/* ---- bầu 2 phiếu dồn một bộ (đã đăng nhập) ---- */
 r = await call('POST', '/api/poll/vote', {
+  headers: AUTH1,
   body: { campaignId: 'c1', allocations: { [busabaId]: 2, [mermaidId]: 1 }, note: 'hai bộ đều thích', voterToken: 'tok1' },
 });
 ck('bầu ok + mở kết quả', r.status === 200 && r.body.ok && r.body.showResults === true, r.body);
 ck('số phiếu sau bầu đúng', r.body.nominees.find((n) => n.id === busabaId)?.votes === 2 && r.body.voterCount === 1, r.body.nominees);
 
-/* cùng token ⇒ GET current thấy myBallot (định danh ổn định) */
+/* cùng tài khoản ⇒ GET current thấy myBallot (định danh theo uid) */
+r = await call('GET', '/api/poll/current?token=tok1', { headers: AUTH1 });
+ck('myBallot theo tài khoản', r.body.myBallot?.allocations?.[busabaId] === 2 && r.body.myBallot?.note === 'hai bộ đều thích' && r.body.loggedIn === true, r.body.myBallot);
+/* khách chưa đăng nhập ⇒ không có myBallot dù mang cùng voterToken cũ */
 r = await call('GET', '/api/poll/current?token=tok1');
-ck('myBallot theo token', r.body.myBallot?.allocations?.[busabaId] === 2 && r.body.myBallot?.note === 'hai bộ đều thích', r.body.myBallot);
+ck('khách chưa đăng nhập: loggedIn false + myBallot null', r.body.loggedIn === false && r.body.myBallot === null, r.body);
+r = await call('GET', '/api/poll/current?token=tok1', { headers: AUTH1 });
 ck('thấy lại kết quả sau khi bầu', r.body.showResults === true && r.body.totalVotes === 3, r.body.totalVotes);
 
-/* bầu trùng cùng token ⇒ 409 */
-r = await call('POST', '/api/poll/vote', { body: { campaignId: 'c1', allocations: { [busabaId]: 1 }, voterToken: 'tok1' } });
+/* bầu trùng cùng tài khoản ⇒ 409 — kể cả khi đổi voterToken (định danh là uid) */
+r = await call('POST', '/api/poll/vote', { headers: AUTH1, body: { campaignId: 'c1', allocations: { [busabaId]: 1 }, voterToken: 'tok1' } });
 ck('bầu trùng 409 already-voted', r.status === 409 && r.body.code === 'already-voted', r.body);
+r = await call('POST', '/api/poll/vote', { headers: AUTH1, body: { campaignId: 'c1', allocations: { [busabaId]: 1 }, voterToken: 'tok-xoay-khac' } });
+ck('đổi voterToken cùng tài khoản vẫn 409', r.status === 409 && r.body.code === 'already-voted', r.body);
 
 /* đợt không tồn tại ⇒ 404 rõ ràng */
-r = await call('POST', '/api/poll/vote', { body: { campaignId: 'khong-co', allocations: { x: 1 }, voterToken: 'tok9' } });
+r = await call('POST', '/api/poll/vote', { headers: AUTH1, body: { campaignId: 'khong-co', allocations: { x: 1 }, voterToken: 'tok9' } });
 ck('đợt lạ 404 no-campaign', r.status === 404 && r.body.code === 'no-campaign', r.body);
 
 /* ---- đề xuất: trùng kho truyện (không dấu) ⇒ dup-library; mới ⇒ lên đầu ---- */
@@ -208,14 +239,61 @@ ck('results đủ ballots + lời nhắn',
 ck('results thấy votes kể cả khi công khai đang ẩn',
   r.body.nominees.find((n) => n.id === busabaId)?.votes === 2, r.body.nominees?.map((n) => n.votes));
 
+/* ---- daily: phiếu của hôm qua KHÔNG khoá hôm nay; reset 0h VN; voterCount = người duy nhất ---- */
+{
+  const vnDay = (t) => new Date(t + 7 * 3600000).toISOString().slice(0, 10);
+  const today = vnDay(Date.now());
+  const yesterday = vnDay(Date.now() - 86400000);
+  poll.sql.exec(`UPDATE ballot SET vote_day = ? WHERE campaign_id = ?`, yesterday, 'c1');
+  r = await call('GET', '/api/poll/current?token=tok1', { headers: AUTH1 });
+  ck('daily/hôm trước đã bầu: myBallot hôm nay trống nhưng vẫn thấy kết quả',
+    r.body.myBallot === null && r.body.hasVotedToday === false && r.body.hasVotedBefore === true
+    && r.body.voteDay === today && r.body.showResults === true, r.body);
+  const resetAt = Date.parse(r.body.nextVoteAt || '');
+  ck('daily/nextVoteAt là 0h VN kế tiếp (17h UTC)',
+    Number.isFinite(resetAt) && resetAt > Date.now() && resetAt <= Date.now() + 86400000
+    && new Date(resetAt).getUTCHours() === 17 && new Date(resetAt).getUTCMinutes() === 0, r.body.nextVoteAt);
+  r = await call('POST', '/api/poll/vote', { headers: AUTH1, body: { campaignId: 'c1', allocations: { [busabaId]: 1 }, voterToken: 'tok1' } });
+  ck('daily/sang ngày mới bầu lại được', r.status === 200 && r.body.ok === true, r.body);
+  ck('daily/voterCount vẫn 1 người duy nhất dù 2 phiếu theo ngày',
+    r.body.voterCount === 1 && r.body.myBallotToday?.voteDay === today && r.body.myBallotToday?.allocations?.[busabaId] === 1, r.body);
+  ck('daily/tổng phiếu cộng dồn đúng (2 cũ + 1 mới = 3 cho busaba)',
+    r.body.nominees.find((n) => n.id === busabaId)?.votes === 3, r.body.nominees);
+  r = await call('POST', '/api/poll/vote', { headers: AUTH1, body: { campaignId: 'c1', allocations: { [busabaId]: 1 }, voterToken: 'tok1' } });
+  ck('daily/bầu lần 2 trong cùng ngày ⇒ 409', r.status === 409 && r.body.code === 'already-voted' && /ngày mai/.test(r.body.error || ''), r.body);
+}
+
+/* ---- wishlist: gửi gợi ý khi chưa có đợt + admin xem hàng chờ ---- */
+r = await call('POST', '/api/poll/wishlist', { body: { title: 'Gợi Ý Qua API', authorOrLink: 'Tác Giả API', voterToken: 'tok-w1' } });
+ck('wishlist qua API 201 count=1', r.status === 201 && r.body.wishlist?.requestCount === 1 && r.body.wishlist?.author === 'Tác Giả API', r.body);
+r = await call('GET', '/api/poll/admin/wishlist');
+ck('admin wishlist không khoá ⇒ 401', r.status === 401, r.body);
+r = await call('GET', '/api/poll/admin/wishlist', { headers: ADMH });
+ck('admin wishlist thấy gợi ý đã gửi', r.body.wishlist?.some((w) => w.title === 'Gợi Ý Qua API' && w.requestCount === 1), r.body);
+
 /* ---- thiếu binding POLL_DO: 503 rõ ràng, không nuốt thành rỗng (riêng write) ---- */
 const saved = env.POLL_DO;
 env.POLL_DO = undefined;
 r = await call('POST', '/api/poll/vote', { body: { campaignId: 'c1', allocations: { [busabaId]: 1 }, voterToken: 'tok5' } });
 ck('thiếu binding ⇒ vote 503 poll-not-configured', r.status === 503 && r.body.code === 'poll-not-configured', r.body);
+r = await call('POST', '/api/poll/wishlist', { body: { title: 'Gợi Ý Không Kho', voterToken: 'tok-z9' } });
+ck('thiếu binding ⇒ wishlist 503 poll-not-configured', r.status === 503 && r.body.code === 'poll-not-configured', r.body);
 r = await call('GET', '/api/poll/current?token=tok5');
 ck('thiếu binding ⇒ current vẫn 200 trống (trang hiện chưa mở đợt)', r.status === 200 && r.body.campaign === null, r.body);
 env.POLL_DO = saved;
+
+/* ---- chống bơm phiếu: nhiều TÀI KHOẢN khác nhau từ cùng một IP vẫn bị trần theo IP ---- */
+{
+  const statuses = [];
+  for (let i = 0; i < 35; i++) {
+    const rr = await call('POST', '/api/poll/vote', {
+      headers: await authH('flood-' + i),
+      body: { campaignId: 'c1', allocations: { [busabaId]: 1 }, voterToken: 'flood-' + i },
+    });
+    statuses.push(rr.status);
+  }
+  ck('nhiều tài khoản từ cùng IP bị chặn 429 sau trần', statuses.includes(429) && statuses.filter((s) => s === 200).length <= 30, statuses);
+}
 
 console.log(JSON.stringify({
   errors: fail,
@@ -226,9 +304,13 @@ console.log(JSON.stringify({
     'join thumb/synFull/author/year/tags/is18/url từ registry',
     'after_vote ẩn votes → bầu 2+1 → myBallot + thấy kết quả',
     'bầu trùng 409 · đợt lạ 404',
+    'daily: phiếu hôm trước không khoá hôm nay · reset 0h VN (17h UTC) · voterCount distinct · bầu lần 2 cùng ngày 409',
     'dup-library theo tên không dấu · đề xuất mới lên đầu · dup-nominee ở DO',
     'admin/results đủ phiếu + lời nhắn',
+    'wishlist API 201 + admin list 401/200',
     'thiếu POLL_DO: vote 503 / current 200 trống',
+    'chỉ tài khoản đăng nhập mới bầu được (401 login-required) · định danh theo uid, đổi voterToken vẫn trùng',
+    'nhiều tài khoản cùng IP bị trần 30/giờ/đợt (429)',
   ],
 }));
 poll.sql.close();

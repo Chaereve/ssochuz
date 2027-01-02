@@ -1,6 +1,5 @@
 import { h } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
-import { LockedBadge } from './Badges.jsx';
 
 export function UsersPanel({ registry, onEdit, onFilterAuthor }) {
   const lib = (registry && registry.lib) || [];
@@ -8,13 +7,12 @@ export function UsersPanel({ registry, onEdit, onFilterAuthor }) {
     const map = {};
     lib.forEach((b) => {
       const name = String(b.author || '').trim() || 'Chưa rõ tác giả';
-      const row = map[name] || (map[name] = { name, books: [], chapters: 0, published: 0, draft: 0, locked: 0, updated: '' });
+      const row = map[name] || (map[name] = { name, books: [], chapters: 0, published: 0, draft: 0, updated: '' });
       row.books.push(b);
       row.chapters += Number(b.chapters) || 0;
       const pub = String(b.pubStatus || 'published');
       if (pub === 'published') row.published++;
       if (pub === 'draft') row.draft++;
-      if (b.lock) row.locked++;
       if (String(b.updated || '') > row.updated) row.updated = b.updated || '';
     });
     return Object.keys(map).map((k) => map[k]).sort((a, b) => b.books.length - a.books.length || a.name.localeCompare(b.name, 'vi'));
@@ -36,7 +34,7 @@ export function UsersPanel({ registry, onEdit, onFilterAuthor }) {
         {shown.length ? (
           <div class="v2tablewrap v2authors-wrap">
             <table class="v2authors">
-              <thead><tr><th>Tác giả</th><th>Số bộ</th><th>Xuất bản</th><th>Nháp</th><th>Khóa</th><th>Cập nhật</th><th aria-label="Thao tác">Thao tác</th></tr></thead>
+              <thead><tr><th>Tác giả</th><th>Số bộ</th><th>Xuất bản</th><th>Nháp</th><th>Cập nhật</th><th aria-label="Thao tác">Thao tác</th></tr></thead>
               <tbody>
                 {shown.map((a) => (
                   <tr key={a.name}>
@@ -44,7 +42,6 @@ export function UsersPanel({ registry, onEdit, onFilterAuthor }) {
                     <td data-lb="Số bộ">{a.books.length}</td>
                     <td data-lb="Xuất bản">{a.published}</td>
                     <td data-lb="Nháp">{a.draft}</td>
-                    <td data-lb="Khóa">{a.locked ? <LockedBadge isLocked /> : '0'}</td>
                     <td data-lb="Cập nhật">{a.updated || '—'}</td>
                     <td data-lb="Thao tác">
                       <button class="btn ghost sm" type="button" onClick={() => onFilterAuthor ? onFilterAuthor(a.name) : onEdit && onEdit(a.books[0].slug)}>Lọc thư viện</button>

@@ -175,12 +175,12 @@ section[id], [id^="pane-"] { scroll-margin-top: 16px; }
      (`var(--err, #c0392b)`, `var(--gold, #c9a227)`, `var(--mono, ui-monospace…)`)
      — nghĩa là token chưa bao giờ được khai báo và màu thật nằm NGOÀI bảng màu,
      đúng thứ mà quy ước “màu chỉ qua biến” ở đầu tệp này cấm. Hệ quả đo được:
-     .lockgate .lg-msg.err vẽ thông báo lỗi bằng #c0392b = 3,46:1 trên --bg ⇒
+     thông báo lỗi từng vẽ bằng #c0392b = 3,46:1 trên --bg ⇒
      thứ người dùng cần đọc nhất lại trượt AA (Nielsen #9: giúp người dùng nhận
      ra và sửa lỗi). Nay khai báo thật theo màu của bảng; --mono bỏ hẳn, mọi chỗ
      gọi nó chuyển sang --font-mono là token phông mono chính thức. */
   --err: #e58b8b;      /* = --bad: 7,52:1 trên --bg */
-  --gold: #c9a227;     /* chốt mật mã / bản khoá: 7,78:1 trên --bg */
+  --gold: #c9a227;     /* vàng thương hiệu: 7,78:1 trên --bg */
   /* sao ĐÃ chấm của widget đánh giá (.stars .st.on, hàng sao trang truyện). Trước
      đây nằm literal #f3b23d ở .stars .st.on::after; trang truyện lấy qua
      var(--rd-star) chỉ có trên body[data-rd] của TRANG ĐỌC nên sao đã chấm ở đó
@@ -1612,7 +1612,7 @@ textarea.inp { height: auto; min-height: 120px; padding: 10px 12px; resize: vert
 .card .th .spill.t-done { color: var(--st-done); }
 .card .th .spill.t-run { color: var(--st-run); }
 .card .th .spill.t-soon { color: var(--st-soon); }
-.card .th .spill, .card .th .foot, .card .th .nw-bookmark, .card .th .lock-bookmark, .card .th .badge-newchap { z-index: 3; }
+.card .th .spill, .card .th .foot, .card .th .nw-bookmark, .card .th .badge-newchap { z-index: 3; }
 /* Bookmark “MỚI” trên mọi bìa (lưới, hero, trang truyện): dải thả từ cạnh trên,
    đuôi cắt chữ V bằng clip-path, phông serif cùng họ với tiêu đề web cho sang.
    Tỉ lệ dải ≈ 1:2.6 (bookmark kinh điển). Đợt 1.31: chữ KHÔNG còn xếp đứng từng
@@ -3523,18 +3523,6 @@ tuyến với luật mà nó đè trước khi dọn, nên dòng phụ giữ 1.5
 .space-book-cell { animation-duration: 680ms; }
 .space-stat-grid > div { animation-duration: 620ms; }
 .space-week i { animation-duration: 760ms; }
-/* pill "Có mật mã" trong hàng meta (hero + trang truyện) */
-.pill.lock { background: color-mix(in srgb, var(--gold) 16%, var(--surf2));
-  color: color-mix(in srgb, var(--gold) 75%, var(--txt));
-  border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent); font-weight: 700; }
-.pill.lock .i { width: 11px; height: 11px; }
-/* huy hiệu trên bìa ở chế độ thẻ LƯỚI (góc phải-trên, cạnh NEW) */
-.lock-bookmark { position: absolute; top: 8px; right: 8px; z-index: 2;
-  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
-  background: color-mix(in srgb, #1c1917 80%, transparent); color: #f5e9d8;
-  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
-  backdrop-filter: blur(3px); pointer-events: none; }
-.lock-bookmark .i { width: 13px; height: 13px; }
 /* ============================================================================
    1.19.0 · TĂNG TƯƠNG TÁC & TRẢI NGHIỆM ĐỌC
    ----------------------------------------------------------------------------

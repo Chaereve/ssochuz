@@ -121,6 +121,17 @@ textarea.poll-input { height: auto; padding: 10px 12px; resize: vertical; line-h
   padding: 0 16px;
 }
 @media (min-width: 640px) { .poll-topbar-in { padding: 0 24px; } }
+.poll-topbar-actions { display: flex; align-items: center; gap: 8px; }
+.help-btn {
+  width: 32px; height: 32px; border-radius: 8px; padding: 0; flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.11); background: var(--poll-surface); color: var(--poll-ink-2);
+  font: 600 13px/1 'Be Vietnam Pro', system-ui, sans-serif; cursor: pointer;
+  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease, transform 120ms ease;
+}
+@media (hover: hover) { .help-btn:hover { color: var(--poll-blush); border-color: rgba(242, 168, 189, 0.55); background: rgba(242, 168, 189, 0.08); } }
+.help-btn:active { transform: scale(0.94); }
+.help-btn:focus-visible { outline: 2px solid var(--poll-blush); outline-offset: 2px; }
 /* Logo chuẩn site: ảnh khoá chữ 699×98, port .logo/.mark của cz.css. */
 .logo { display: inline-flex; align-items: center; font-size: 22px; line-height: 1;
   color: var(--poll-ink); text-decoration: none; }
@@ -143,31 +154,48 @@ textarea.poll-input { height: auto; padding: 10px 12px; resize: vertical; line-h
   position: absolute; left: 0; right: 0; bottom: 0; height: 72px;
   background: linear-gradient(to bottom, rgba(14, 13, 14, 0) 0%, #0E0D0E 100%);
 }
-.hero-stage.is-paused .hero-glow-main,
-.hero-stage.is-paused .live-dot { animation-play-state: paused !important; }
+.hero-stage.is-paused .hero-glow-main { animation-play-state: paused !important; }
 
 @keyframes glowDrift {
   0% { transform: translate3d(-18px, 0, 0) scale(2.55, 2.35); }
   100% { transform: translate3d(18px, 10px, 0) scale(2.7, 2.45); }
 }
-@keyframes liveDot { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
-.live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--poll-blush); animation: liveDot 2.8s ease-in-out infinite; }
 
 @media (max-width: 767px) {
   .hero-glow-main { transform: translate3d(0, 0, 0) scale(1.65, 1.8); animation: none; }
 }
 
-.poll-hero-in { margin: 0 auto; max-width: 700px; padding: 36px 16px 32px; text-align: center; }
-@media (min-width: 640px) { .poll-hero-in { padding: 48px 24px 40px; } }
+.poll-hero-in { margin: 0 auto; max-width: 700px; padding: 28px 16px 26px; text-align: center; }
+@media (min-width: 640px) { .poll-hero-in { padding: 40px 24px 36px; } }
 .hero-status {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
-  column-gap: 10px; row-gap: 4px; font-size: 12px; color: var(--poll-ink-2);
+  column-gap: 8px; row-gap: 2px; font-size: 12.5px; color: var(--poll-ink-2);
 }
 .hero-label { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--poll-blush); }
 .hero-sep { color: rgba(255, 255, 255, 0.2); }
-.hero-count { color: var(--poll-ink); }
-.hero-count strong { font-weight: 600; }
-.hero-count.soon { color: var(--poll-blush); font-weight: 700; }
+.hero-eyebrow {
+  margin: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--poll-blush);
+}
+.hero-eyebrow + .hero-status { margin-top: 5px; }
+/* Đồng hồ đếm ngược neo trong ô rộng cố định 148px (đã đo theo Literata 13px:
+   chuỗi dài nhất "Còn 138 ngày 23:59:59" ≈ 140px), chữ dồn về phía dấu "/" nên
+   cả dấu "/" lẫn cụm người đã chọn đứng yên tuyệt đối — giây nhảy, số ngày đổi
+   số chữ số, hay chuyển định dạng dưới 24h đều chỉ dịch trong ô. Chữ số dùng
+   Literata tabular (tnum) để bề rộng từng giây cũng không đổi. Dưới 1 ngày đỏ. */
+.cd-pill {
+  display: inline-flex; align-items: baseline; justify-content: flex-end; gap: 5px;
+  width: 148px; flex-shrink: 0;
+  font-family: 'Literata', 'Iowan Old Style', Palatino, Georgia, serif;
+  font-size: 13px; font-weight: 600; white-space: nowrap;
+  color: var(--poll-ink);
+  font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1;
+}
+.cd-pill.soon { color: var(--poll-blush-bright); }
+#voterCountText {
+  font-family: 'Literata', 'Iowan Old Style', Palatino, Georgia, serif;
+  font-weight: 600; font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1;
+}
 .poll-h1 {
   margin: 14px 0 0; font-size: 32px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em;
   color: var(--poll-ink);
@@ -194,15 +222,25 @@ textarea.poll-input { height: auto; padding: 10px 12px; resize: vertical; line-h
 
 /* ---------- thanh lọc: 2 tab gạch chân trượt + tìm kiếm + đổi layout + đề xuất ---------- */
 .poll-toolbar {
-  display: flex; flex-direction: column; gap: 12px;
-  border-bottom: 1px solid var(--poll-line); padding-bottom: 12px;
+  display: flex; flex-direction: column;
 }
 @media (min-width: 640px) {
-  .poll-toolbar { flex-direction: row; align-items: center; justify-content: space-between; }
+  .poll-toolbar { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; }
+}
+.poll-tier1 {
+  display: flex; align-items: center; gap: 12px;
+  border-bottom: 1px solid var(--poll-line);
 }
 .poll-filterbar {
   position: relative; display: flex; align-items: center; gap: 24px;
-  overflow-x: auto; margin-bottom: -12px;
+  flex: 1; min-width: 0; overflow-x: auto;
+}
+.poll-tier1 .btn-nominate {
+  height: 28px; padding: 0 10px; font-size: 11.5px; margin-bottom: 5px; flex-shrink: 0;
+}
+@media (min-width: 640px) {
+  .poll-tier1 { flex-shrink: 0; }
+  .poll-filterbar { flex: none; }
 }
 .tab-line {
   position: absolute; bottom: 0; left: 0; height: 2px; border-radius: 2px;
@@ -222,7 +260,7 @@ textarea.poll-input { height: auto; padding: 10px 12px; resize: vertical; line-h
 .filter-tab.is-on .filter-count { color: var(--poll-blush); }
 @media (min-width: 640px) { .filter-tab { font-size: 13px; } }
 
-.poll-tools { display: flex; align-items: center; gap: 8px; padding-top: 4px; }
+.poll-tools { display: flex; align-items: center; gap: 8px; padding-top: 10px; }
 @media (min-width: 640px) { .poll-tools { padding-top: 0; } }
 .search-wrap { position: relative; flex: 1; }
 @media (min-width: 640px) { .search-wrap { flex: none; width: 208px; } }
@@ -501,6 +539,15 @@ textarea.poll-input { height: auto; padding: 10px 12px; resize: vertical; line-h
   font: inherit; font-weight: 500; color: var(--poll-blush);
 }
 .link-blush:hover { text-decoration: underline; text-underline-offset: 4px; }
+.meb-banner {
+  margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 14px 20px; padding: 18px 20px; border: 1px solid var(--poll-line); border-radius: 12px;
+  background: var(--poll-surface);
+}
+.meb-banner-text { min-width: 220px; flex: 1 1 260px; }
+.meb-banner-title { margin: 0; font-size: 15px; font-weight: 600; color: var(--poll-ink); }
+.meb-banner-sub { margin: 4px 0 0; font-size: 12px; line-height: 1.6; color: var(--poll-ink-3); }
+.meb-banner-btn { flex: 0 0 auto; height: 36px; padding: 0 16px; white-space: nowrap; }
 a.link-blush { text-decoration: none; }
 
 /* ---------- kết quả bình chọn ---------- */
@@ -550,6 +597,7 @@ a.link-blush { text-decoration: none; }
 }
 .chip-n:empty { display: none; }
 .receipt-note { margin: 8px 0 0; font-size: 12px; font-style: italic; color: var(--poll-ink-2); }
+.receipt-next { margin-top: 3px; font-size: 12px; color: var(--poll-ink-2); }
 
 /* trạng thái niêm phong (chưa xem được kết quả) */
 .sealed-card {
@@ -589,22 +637,133 @@ a.link-blush { text-decoration: none; }
 .strip-bar i.f2 { width: 60%; background: rgba(255, 255, 255, 0.13); }
 .strip-bar i.f3 { width: 40%; background: rgba(255, 255, 255, 0.09); }
 
-/* Chốt top 3 khi đợt kết thúc. */
-.chot-block { margin-top: 18px; }
-.chot-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 12px; }
-.chot-title { margin: 0; font-size: 20px; font-weight: 700; color: var(--poll-ink); }
-.chot-desc { margin: 0; font-size: 13px; color: var(--poll-ink-3); }
-.chot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.chot-card { display: flex; gap: 12px; align-items: flex-start; padding: 14px; min-width: 0;
-  border: 1px solid rgba(242, 168, 189, 0.28); border-radius: 12px; background: #1B1518;
-  cursor: pointer; transition: border-color 180ms ease; }
-.chot-card:hover { border-color: rgba(242, 168, 189, 0.55); }
-.chot-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
-.chot-name { margin: 0; font-size: 14.5px; font-weight: 700; line-height: 1.35; color: var(--poll-ink); }
-.chot-votes { margin: 0; font-size: 12.5px; color: var(--poll-ink-2); font-variant-numeric: tabular-nums; }
-.chot-badge { font-size: 11px; font-weight: 700; letter-spacing: .04em; color: #141012;
-  background: linear-gradient(135deg, #F8C1D1 0%, #E48CA7 100%); border-radius: 999px; padding: 3px 9px; }
-@media (max-width: 900px) { .chot-grid { grid-template-columns: 1fr; } }
+/* đầu mục công bố */
+.results-eyebrow {
+  margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.22em;
+  text-transform: uppercase; color: var(--poll-blush);
+}
+
+/* ---------- hệ badge chuẩn hoá (màn chốt / chưa đợt / nhãn chỉ-đọc) ---------- */
+.sc-badge {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px;
+  border-radius: 6px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.015em;
+  line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.sc-badge-blush { background-color: rgba(242, 168, 189, 0.14); border: 1px solid rgba(242, 168, 189, 0.34); color: #F6BCCB; }
+.sc-badge-solid { background-color: #F2A8BD; border: 1px solid rgba(255, 255, 255, 0.2); color: #141112; }
+.sc-badge-outline { background-color: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.12); color: #D2CBC8; }
+.sc-badge-muted { background-color: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); color: #A8A09D; }
+.cover-badge-18 {
+  position: absolute; top: 6px; right: 6px; z-index: 10;
+  display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 5px;
+  background-color: rgba(198, 56, 86, 0.94); border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #FFFFFF; font-size: 9.5px; font-weight: 700; letter-spacing: 0.04em; line-height: 1;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- trạng thái đã chốt: chọn 3 — hiện Top 5 ---------- */
+.closed-wrap { margin: 0 auto; max-width: 1120px; }
+.closed-head { margin-bottom: 16px; }
+.closed-head h2 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.3; color: var(--poll-ink); }
+.win-spot {
+  position: relative; overflow: hidden; cursor: pointer; border-radius: 12px;
+  border: 1px solid rgba(242, 168, 189, 0.28); padding: 20px; contain: layout style;
+  background:
+    radial-gradient(58% 110% at 0% 0%, rgba(242, 168, 189, 0.1) 0%, rgba(20, 19, 20, 0) 64%),
+    #141314;
+  transition: border-color 180ms ease;
+}
+.win-spot:hover { border-color: rgba(242, 168, 189, 0.55); }
+@media (min-width: 640px) { .win-spot { padding: 24px; } }
+.win-spot-in { display: flex; flex-direction: column; gap: 20px; }
+@media (min-width: 640px) { .win-spot-in { flex-direction: row; align-items: center; gap: 28px; } }
+.win-spot-cover {
+  position: relative; margin: 0 auto; width: 144px; aspect-ratio: 2 / 3; flex-shrink: 0;
+  overflow: hidden; border-radius: 8px; background: var(--poll-bg);
+}
+@media (min-width: 640px) { .win-spot-cover { margin: 0; width: 160px; } }
+.win-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.win-top-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.win-title { margin: 12px 0 0; font-size: 22px; font-weight: 600; line-height: 1.28; color: var(--poll-ink); transition: color 160ms ease; }
+.win-spot:hover .win-title, .win-card:hover .win-title { color: var(--poll-blush); }
+@media (min-width: 640px) { .win-title { font-size: 27px; } }
+.win-byline { margin: 4px 0 0; font-size: 12px; color: var(--poll-ink-2); }
+.win-hook {
+  margin: 14px 0 0; max-width: 576px; font-size: 14px; font-style: italic; line-height: 1.65;
+  color: rgba(244, 240, 238, 0.85);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.win-stats { margin-top: 20px; max-width: 448px; }
+.win-stats-left { display: flex; align-items: baseline; gap: 10px; font-variant-numeric: tabular-nums; }
+.win-spot .rank-pct { margin: 0; font-size: 20px; font-weight: 700; line-height: 1; color: var(--poll-blush); }
+.win-spot .rank-cnt { margin: 0; font-size: 12px; font-weight: 500; color: var(--poll-ink-2); }
+.win-track { margin-top: 8px; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.win-grid { margin-top: 16px; display: grid; grid-template-columns: 1fr; gap: 16px; }
+@media (min-width: 768px) { .win-grid { grid-template-columns: 1fr 1fr; } }
+.win-card {
+  position: relative; display: flex; gap: 16px; cursor: pointer; overflow: hidden;
+  border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.09); padding: 16px; contain: layout style;
+  background: var(--poll-surface);
+  transition: border-color 180ms ease;
+}
+.win-card:hover { border-color: rgba(242, 168, 189, 0.4); }
+.win-card-cover {
+  position: relative; width: 86px; aspect-ratio: 2 / 3; flex-shrink: 0;
+  overflow: hidden; border-radius: 8px; background: var(--poll-bg);
+}
+@media (min-width: 640px) { .win-card-cover { width: 92px; } }
+.win-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+.win-card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.win-card .win-title { margin-top: 10px; font-size: 15px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (min-width: 640px) { .win-card .win-title { font-size: 15px; } }
+.win-card-byline { margin: 4px 0 0; font-size: 12px; color: var(--poll-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.win-card-stats { margin-top: 14px; }
+.win-card-stats .win-stats-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
+.win-card .rank-pct { margin: 0; font-size: 14px; font-weight: 600; line-height: 1; color: var(--poll-ink); }
+.win-card .rank-cnt { margin: 0; font-size: 11.5px; font-weight: 500; color: var(--poll-ink-3); }
+.win-card .win-track { height: 3px; background: rgba(255, 255, 255, 0.07); }
+.closed-runners { margin-top: 40px; }
+.closed-runners-head { margin-bottom: 12px; }
+.closed-runners-head h2 { margin: 0; font-size: 18px; font-weight: 600; color: var(--poll-ink); }
+.closed-runners .rank-track { height: 3px; max-width: 448px; }
+#closedSection .rank-badge { width: 28px; height: 28px; border-radius: 7px; font-size: 12px; }
+#closedSection .rank-1 {
+  background: linear-gradient(135deg, #F8C4D3 0%, #E78CA8 100%);
+  color: #151112;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 12px rgba(242, 168, 189, 0.22);
+}
+#closedSection .rank-2 {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.05) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.24); color: #F5F2F2;
+}
+#closedSection .rank-3 {
+  background: linear-gradient(135deg, rgba(226, 178, 148, 0.2) 0%, rgba(182, 126, 100, 0.06) 100%);
+  border: 1px solid rgba(226, 178, 148, 0.36); color: #ECC7B0;
+}
+#closedSection .rank-other {
+  background-color: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.075); color: #8E8784;
+}
+
+/* ---------- trạng thái chưa có đợt (idle) ---------- */
+.idle-hero { border-bottom: 1px solid var(--poll-line); }
+.idle-in { margin: 0 auto; max-width: 660px; padding: 56px 16px 48px; text-align: center; }
+@media (min-width: 640px) { .idle-in { padding: 80px 24px 64px; } }
+.idle-eyebrow { margin: 0; font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(242, 168, 189, 0.9); }
+.idle-desc { margin: 12px auto 0; max-width: 448px; font-size: 13.5px; line-height: 1.65; color: var(--poll-ink-2); }
+.idle-actions { margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+.idle-btn { height: 36px; padding: 0 16px; }
+.wish-strip {
+  margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 8px; font-size: 12px; color: var(--poll-ink-3);
+}
+.idle-wish-wrap { padding-top: 32px; border-top: 1px solid var(--poll-line); text-align: center; }
+.idle-wish-text { margin: 0 auto 14px; max-width: 448px; font-size: 13.5px; line-height: 1.65; color: var(--poll-ink-2); }
+.rank-empty {
+  margin-top: 16px; padding: 22px 18px; text-align: center;
+  font-size: 13px; color: var(--poll-ink-2);
+  border: 1px solid var(--poll-line); border-radius: 12px; background: var(--poll-surface);
+}
 
 /* bảng xếp hạng */
 .leader-card {
@@ -802,6 +961,59 @@ body.dock-open { padding-bottom: 132px; }
 }
 .modal-close:hover { background: rgba(255, 255, 255, 0.06); color: var(--poll-ink); }
 .modal-close svg { width: 18px; height: 18px; }
+
+/* ---------- hộp hướng dẫn bình chọn (Phương án A: 3 bước + khối Đề xuất riêng) ---------- */
+.gd-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gd-badge {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px;
+  background: rgba(242, 168, 189, 0.13); border: 1px solid rgba(242, 168, 189, 0.34);
+  color: #F6BCCB; font-size: 10.5px; font-weight: 600; white-space: nowrap;
+}
+.gd-sub { margin: 5px 0 0; font-size: 12px; line-height: 1.55; color: var(--poll-ink-2); }
+.gd-steps { margin: 18px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; }
+.gd-step { display: flex; align-items: flex-start; gap: 10px; }
+.gd-node {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 24px; height: 24px; margin-top: 1px; border-radius: 7px;
+  background: rgba(242, 168, 189, 0.13); border: 1px solid rgba(242, 168, 189, 0.32);
+  color: var(--poll-blush); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.gd-step-body { min-width: 0; flex: 1; }
+.gd-step-title { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--poll-ink); }
+.gd-step-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gd-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 6px; border-radius: 5px;
+  border: 1px solid rgba(242, 168, 189, 0.55); background: rgba(242, 168, 189, 0.12);
+  color: var(--poll-blush); font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.gd-chip-num { color: var(--poll-ink); }
+.gd-step-desc { margin: 3px 0 0; font-size: 12px; line-height: 1.6; color: var(--poll-ink-2); }
+.gd-step-desc strong { color: var(--poll-ink); font-weight: 600; }
+.gd-alt {
+  margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  border-radius: 12px; border: 1px solid var(--poll-line); background: #0F0E0F; padding: 10px 14px;
+}
+.gd-alt-text { min-width: 0; }
+.gd-alt-title { margin: 0; font-size: 12px; font-weight: 500; line-height: 1.5; color: var(--poll-ink); }
+.gd-alt-sub { margin: 2px 0 0; font-size: 11px; line-height: 1.5; color: var(--poll-ink-3); }
+.gd-alt-btn {
+  height: 28px; flex-shrink: 0; padding: 0 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid rgba(242, 168, 189, 0.4); background: rgba(242, 168, 189, 0.1);
+  color: var(--poll-blush); font: 600 11px/1 'Be Vietnam Pro', system-ui, sans-serif;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+@media (hover: hover) { .gd-alt-btn:hover { background: var(--poll-blush); color: #121011; border-color: transparent; } }
+.gd-foot-row {
+  margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex; flex-direction: column-reverse; gap: 10px;
+}
+.gd-foot-note { font-size: 11px; line-height: 1.55; color: var(--poll-ink-3); text-align: center; }
+.gd-ok { width: 100%; height: 36px; padding: 0 20px; }
+@media (min-width: 640px) {
+  .gd-foot-row { flex-direction: row; align-items: center; justify-content: space-between; }
+  .gd-foot-note { text-align: left; }
+  .gd-ok { width: auto; }
+}
 
 @keyframes modalSlideNext {
   from { opacity: 0; transform: translate3d(14px, 0, 0); }
@@ -1031,10 +1243,11 @@ body.dock-open { padding-bottom: 132px; }
 
 /* ---------- tôn trọng giảm chuyển động (khoá cứng của trang) ---------- */
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .hero-glow-main, .live-dot { animation: none !important; }
+  .hero-glow-main { animation: none !important; }
 }

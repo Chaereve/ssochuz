@@ -219,6 +219,18 @@ async function seedPollDemo() {
       await api('/api/poll/vote', { campaignId: cid, allocations: { [ids[0]]: 2, [ids[1]]: 1 }, voterToken: 'may-demo-1' }, false);
       await api('/api/poll/vote', { campaignId: cid, allocations: { [ids[1]]: 2 }, voterToken: 'may-demo-2' }, false);
     }
+    if (process.env.MOCK_POLL_ENDED === '1') {
+      /* xem thử giao diện công bố: chốt đợt ở quá khứ sau khi đã có phiếu mẫu */
+      if (ids[2]) await api('/api/poll/vote', { campaignId: cid, allocations: { [ids[2]]: 2 }, voterToken: 'may-demo-3' }, false);
+      if (ids[3] && ids[4]) await api('/api/poll/vote', { campaignId: cid, allocations: { [ids[3]]: 1, [ids[4]]: 1 }, voterToken: 'may-demo-4' }, false);
+      await api('/api/poll/admin/campaign', { campaign: { id: cid, label: 'Đợt 01/2027', endsAt: new Date(Date.now() - 86400000).toISOString() } }, true);
+    }
+    if (process.env.MOCK_POLL_IDLE === '1') {
+      /* xem thử trạng thái chưa có đợt: chốt rồi lưu trữ đợt mẫu (Top 5 có phiếu) */
+      if (ids[2]) await api('/api/poll/vote', { campaignId: cid, allocations: { [ids[2]]: 2 }, voterToken: 'may-demo-3' }, false);
+      if (ids[3] && ids[4]) await api('/api/poll/vote', { campaignId: cid, allocations: { [ids[3]]: 1, [ids[4]]: 1 }, voterToken: 'may-demo-4' }, false);
+      await api('/api/poll/admin/campaign', { campaign: { id: cid, label: 'Đợt 01/2027', endsAt: new Date(Date.now() - 86400000).toISOString(), status: 'archived' } }, true);
+    }
   } catch (e) { /* đợt xem thử là tuỳ chọn — hỏng cũng không chặn mock */ }
 }
 

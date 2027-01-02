@@ -93,7 +93,7 @@ const ck = (name, ok, got, want) => checks.push({ name, ok: !!ok, got, want });
 const eq = (name, got, want) => ck(name, JSON.stringify(got) === JSON.stringify(want), got, want);
 
 const H = (h) => new Date(Date.now() + h * 3600000).toISOString();
-const b64 = Buffer.from('524946462400000057454550565038201c000000080000003001000024000000ff00000000', 'hex').toString('base64');
+const b64 = Buffer.from('524946462400000057454250565038201c000000080000003001000024000000ff00000000', 'hex').toString('base64');
 
 (async () => {
   /* ---------- 0. dựng registry + 1 bộ 1 chương ---------- */

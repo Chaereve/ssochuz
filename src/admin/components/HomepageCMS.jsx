@@ -2,7 +2,6 @@ import { h } from 'preact';
 import { useState } from 'preact/hooks';
 import { BookCover } from './BookCover.jsx';
 import { slideSlug } from '../utils/books.js';
-import { LockedBadge } from './Badges.jsx';
 
 function bySlug(registry) {
   const map = {};
@@ -66,7 +65,7 @@ export function HomepageCMS({ registry, apiBase, onSave, writeBlocked = false, o
           <div class={'v2home-preview ' + preview}>
             {slides.map((s) => {
               const b = books[s.slug];
-              return <div class="v2hp-card" key={s.slug}><BookCover book={b} apiBase={apiBase} /><b>{b ? b.title : s.slug}</b><LockedBadge book={b} /></div>;
+              return <div class="v2hp-card" key={s.slug}><BookCover book={b} apiBase={apiBase} /><b>{b ? b.title : s.slug}</b></div>;
             })}
             {!slides.length ? <div class="empty sm">Chưa chọn slide — trang chủ sẽ lấy tối đa 8 bộ mới nhất.</div> : null}
           </div>
@@ -77,8 +76,6 @@ export function HomepageCMS({ registry, apiBase, onSave, writeBlocked = false, o
                 <li key={s.slug}>
                   <BookCover book={b} apiBase={apiBase} width={40} height={60} />
                   <span class="grow"><b title={b ? b.title : s.slug}>{b ? b.title : s.slug}</b>
-                    <LockedBadge book={b} />
-                    {b && b.lock ? <p class="v2lock-warn">Truyện này đang khóa. Người đọc có thể thấy thẻ truyện nhưng không thể đọc chương nếu không có token hợp lệ.</p> : null}
                     <input class="inp" aria-label={'Lý do đề xuất cho ' + (b ? b.title : s.slug)} value={s.reason} placeholder="Lý do đề xuất (tuỳ chọn)"
                       onInput={(e) => setSlides(slides.map((x, k) => k === i ? Object.assign({}, x, { reason: e.target.value }) : x))} />
                   </span>

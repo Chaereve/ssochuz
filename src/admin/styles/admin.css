@@ -627,11 +627,6 @@ body.admin .v2danger{margin:16px 0 0;padding:16px 18px;max-width:none;border:1px
   border-radius:var(--a-r-lg);background:color-mix(in srgb,var(--a-bad) 6%,var(--a-surf))}
 body.admin .v2danger h3{margin:0 0 6px;font-size:16px;color:var(--a-bad)}
 body.admin .v2danger .row{margin-top:10px}
-body.admin .v2lock-panel{margin:0}
-body.admin .v2form.v2lock-panel{display:block}
-body.admin .v2form.v2lock-panel>label.fl{display:block;margin-top:12px}
-body.admin .v2form.v2lock-panel>.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-body.admin .v2lock-warn{margin:6px 0 0;color:var(--a-warn)}
 body.admin .v2draft-status{margin-top:10px;font-size:12px;color:var(--a-mut)}
 body.admin .v2draft-status b{color:var(--a-warn)}
 
@@ -722,20 +717,7 @@ body.admin .v2reader-preview{margin-top:14px;padding:20px;max-height:520px;overf
 /* §1.41 — khung xem trước phải bám đúng cột của trang đọc (--rd-w 680px).
    Lệch nhau thì bản xem trước trong admin rộng hơn trang thật ~6%. */
 body.admin .v2reader-preview .reading{max-width:680px;margin:auto;font-family:var(--a-head);font-size:17px;line-height:1.9}
-body.admin .lockgate{max-width:520px;margin:8px auto 0;padding:26px;border:1px solid var(--a-bd);
-  border-radius:var(--a-r-lg);background:var(--a-surf);text-align:center}
-body.admin .lockgate .lg-ic{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 12px;border-radius:50%;
-  background:color-mix(in srgb,var(--a-warn) 14%,var(--a-surf2));color:var(--a-warn)}
-body.admin .lockgate .lg-ic .i{width:24px;height:24px}
-body.admin .lockgate h3{font-size:19px;margin:0 0 6px}
-body.admin .lockgate .lg-sub{margin:0 0 16px;color:var(--a-mut);font-size:13px}
-body.admin .lockgate .lg-row{display:flex;gap:8px}
-body.admin .lockgate .lg-row .inp{flex:1;min-width:0}
-body.admin .lockgate .lg-msg{min-height:1.2em;margin:10px 0 0;font-size:13px;color:var(--a-mut)}
-body.admin .lockgate .lg-msg.err{color:var(--a-bad);font-weight:600}
-body.admin .lock-cover,body.admin .lock-bookmark{display:none}
 body.admin .cl-top{display:flex;align-items:center;gap:6px;min-width:0}
-body.admin .cl-top .locktag{width:14px;height:14px;color:var(--a-warn)}
 
 /* Chọn bộ để quản lý chương */
 body.admin .v2picker-row{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap;min-width:0}
