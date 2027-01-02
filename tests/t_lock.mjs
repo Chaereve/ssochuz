@@ -102,6 +102,7 @@ await t('upload WebP (base64) → có URL; đọc lại đúng bytes + content-t
   const g = await call('GET', r.body.url);
   assert.equal(g.status, 200);
   assert.equal(g.headers.get('content-type'), 'image/webp');
+  assert.equal(g.headers.get('x-content-type-options'), 'nosniff');
   assert.match(g.headers.get('cache-control'), /immutable/);
   assert.equal(kv.m.get('img:' + r.body.id).value, b64);
   global.__imgUrl = r.body.url;
@@ -126,6 +127,19 @@ await t('kind=cover chưa gắn Storage → vẫn KV /api/img (không giả URL 
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.match(r.body.url, /^\/api\/img\/[A-Za-z0-9-]{12,64}$/);
   assert.equal(kv.m.get('img:' + r.body.id).value, bin.toString('base64'));
+});
+
+await t('ảnh báo lỗi: bytes phải khớp MIME khai báo (chặn đội lốt HTML + sai loại)', async () => {
+  const fake = Buffer.from('<html><script>alert(1)</'+'script></html>').toString('base64');
+  const r1 = await call('POST', '/api/report-image', { body: { data: fake, type: 'image/png' } });
+  assert.equal(r1.status, 400, JSON.stringify(r1.body));
+  const bin = Buffer.from('52 49 46 46 24 00 00 00 57 45 42 50 56 50 38 20 1c 00 00 00 08 00 00 00 30 01 00 00 24 00 00 00 ff 00 00 00 00'.replace(/ /g, ''), 'hex');
+  const mismatch = await call('POST', '/api/report-image', { body: { data: bin.toString('base64'), type: 'image/png' } });
+  assert.equal(mismatch.status, 400, JSON.stringify(mismatch.body));
+  const ok = await call('POST', '/api/report-image', { body: { data: bin.toString('base64'), type: 'image/webp' } });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  const g = await call('GET', ok.body.url);
+  assert.equal(g.headers.get('x-content-type-options'), 'nosniff');
 });
 
 /* ============================ 3. KIỂM KHO KV ================================ */

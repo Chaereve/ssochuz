@@ -337,5 +337,46 @@ function loadPage(withCampaign, ended, noArchive) {
   doc.defaultView.close();
 }
 
+/* ---------- ca 10: daily — đã bầu hôm trước thì hôm nay bầu lại được; đã bầu hôm nay thì khoá ---------- */
+{
+  const vnToday = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+  const votesNow = { n1: 5, n2: 3, n3: 1 };
+  const mkDailyFetch = (myBallot, hasToday) => (url) => {
+    const u = String(url);
+    if (u.includes('/api/poll/current')) {
+      return ret({
+        ok: true, campaign: CAMPAIGN,
+        nominees: NOMINEES.map((n) => ({ ...n, votes: votesNow[n.id] || 0 })),
+        voterCount: 13, totalVotes: 9, showResults: true,
+        myBallot, hasVotedToday: hasToday, hasVotedBefore: true,
+        voteDay: vnToday, votesUsedToday: hasToday ? 2 : 0, existingLibraryTitles: LIB,
+      });
+    }
+    return ret({ ok: false }, false, 404);
+  };
+  {
+    const { doc, errors } = page('khao-sat.html', {
+      url: 'https://ssochuz.pages.dev/khao-sat', fetch: mkDailyFetch(null, false),
+    });
+    const okCards = await until(() => doc.querySelectorAll('#bookGrid [data-card-id]').length === 3);
+    check('10. hôm trước đã bầu: hôm nay vẫn hiện nút Bình chọn (không bị khoá theo phiếu cũ)',
+      okCards && !!doc.querySelector('#card-n1 [data-vote-inc="n1"]') && !doc.querySelector('#rankingCard .sealed-card'));
+    check('10. không lỗi JS (ca hôm trước)', errors.length === 0);
+    doc.defaultView.close();
+  }
+  {
+    const { doc, errors } = page('khao-sat.html', {
+      url: 'https://ssochuz.pages.dev/khao-sat',
+      fetch: mkDailyFetch({ allocations: { n1: 2 }, total: 2, note: '', createdAt: new Date().toISOString(), voteDay: vnToday }, true),
+    });
+    const okChip = await until(() => /Đã gửi 2 phiếu hôm nay/.test(doc.querySelector('#card-n1')?.textContent || ''));
+    check('10. đã bầu hôm nay: thẻ hiện “Đã gửi 2 phiếu hôm nay”, không còn nút tăng phiếu',
+      okChip && !doc.querySelector('#card-n2 [data-vote-inc="n2"]'));
+    check('10. thẻ xác nhận nhắc phiếu mới ngày mai', /0h ngày mai/.test(doc.getElementById('voteReceipt')?.textContent || ''));
+    check('10. không lỗi JS (ca hôm nay)', errors.length === 0);
+    doc.defaultView.close();
+  }
+}
+
 console.log(JSON.stringify({ errors: fails }));
 process.exit(fails.length ? 1 : 0);

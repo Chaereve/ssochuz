@@ -13,7 +13,7 @@
   })();
   function apiUrl(p) { return API_BASE + p; }
 
-  var MAX_VOTES = 3; /* ghi đè bằng maxVotesPerUser của đợt khi nạp API */
+  var MAX_VOTES = 3; /* phiếu/ngày — ghi đè bằng votesPerDay/maxVotesPerUser của đợt khi nạp API */
 
   var state = {
     campaign: null,
@@ -23,7 +23,9 @@
     layout: 'grid',
     search: '',
     votesMap: {},
-    hasVoted: false,
+    hasVoted: false, /* đã gửi phiếu HÔM NAY (VN) — ngày mới sẽ mở lại */
+    hasVotedBefore: false, /* từng bầu trong đợt này (kể cả hôm trước) */
+    voteDay: '',
     votedMap: {},
     votedNote: '',
     showResults: false,
@@ -73,13 +75,14 @@
     try {
       if (!state.campaign || state.hasVoted || state.ended || getTotalPicked() === 0) { localStorage.removeItem(DRAFT_KEY); return; }
       var noteEl = $('trayNoteInput');
-      localStorage.setItem(DRAFT_KEY, JSON.stringify({ cid: state.campaign.id, votes: state.votesMap, note: noteEl ? noteEl.value : '' }));
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ cid: state.campaign.id, day: state.voteDay || '', votes: state.votesMap, note: noteEl ? noteEl.value : '' }));
     } catch (e) {}
   }
   function loadDraft() {
     try {
       var d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
       if (!d || !state.campaign || d.cid !== state.campaign.id || state.hasVoted || state.ended) return;
+      if (state.voteDay && d.day !== state.voteDay) return; /* nháp của ngày trước không khôi phục sang ngày mới */
       var valid = {}, total = 0;
       Object.keys(d.votes || {}).forEach(function (id) {
         var n = parseInt(d.votes[id], 10) || 0;
@@ -328,7 +331,7 @@
     if (state.hasVoted) {
       var sentCount = state.votedMap[item.id] || 0;
       return '<div class="sent-chip' + (sentCount > 0 ? ' mine' : '') + '">' +
-        (sentCount > 0 ? '✓ Đã gửi ' + sentCount + ' phiếu' : 'Đã chốt phiếu') + '</div>';
+        (sentCount > 0 ? '✓ Đã gửi ' + sentCount + ' phiếu hôm nay' : 'Hôm nay đã gửi phiếu') + '</div>';
     }
     var maxed = totalPicked >= MAX_VOTES;
     if (count > 0) {
@@ -640,7 +643,8 @@
         '</div>' +
         '<div style="min-width:0">' +
         '<span class="receipt-title"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" /></svg>' +
-        'Đã gửi ' + totalMyVotes + ' phiếu của bạn</span>' +
+        'Đã gửi ' + totalMyVotes + ' phiếu hôm nay</span>' +
+        '<div class="receipt-next">0h ngày mai bạn có ' + MAX_VOTES + ' phiếu mới nhé.</div>' +
         '<div class="receipt-chips">' +
         picks.map(function (p) {
           return '<button type="button" data-open-detail="' + esc(p.item.id) + '" class="receipt-chip">' +
@@ -1008,11 +1012,12 @@
         syncVoteUI(null, true, false);
         renderTray();
         renderResults();
-        showToast('Cảm ơn bạn đã bình chọn!', true);
+        state.hasVotedBefore = true;
+        showToast('Cảm ơn bạn đã bình chọn! Ngày mai quay lại có phiếu mới nhé.', true);
         var kr = $('ket-qua');
         if (kr && kr.scrollIntoView) kr.scrollIntoView({ behavior: smoothOrAuto(), block: 'start' });
       } else if (res.status === 409 && data && data.code === 'already-voted') {
-        showToast((data && data.error) || 'Bạn đã gửi phiếu cho đợt này rồi.');
+        showToast((data && data.error) || 'Bạn đã gửi phiếu hôm nay rồi — ngày mai quay lại nhé.');
         loadCurrent();
       } else {
         showToast((data && data.error) || 'Chưa gửi được phiếu — thử lại nhé.');
@@ -1249,12 +1254,19 @@
     state.showResults = !!data.showResults;
     state.ended = !!(state.campaign && state.campaign.ended);
     state.idleAsClosed = false;
-    MAX_VOTES = state.campaign ? (parseInt(state.campaign.maxVotesPerUser, 10) || 3) : 3;
+    MAX_VOTES = state.campaign ? (parseInt(state.campaign.votesPerDay || state.campaign.maxVotesPerUser, 10) || 3) : 3;
+    state.voteDay = data.voteDay || (state.campaign ? (state.campaign.voteDay || '') : '');
+    state.hasVotedBefore = !!data.hasVotedBefore || !!data.myBallot;
     if (data.myBallot) {
       state.hasVoted = true;
       state.votedMap = Object.assign({}, data.myBallot.allocations || {});
       state.votedNote = data.myBallot.note || '';
       state.votesMap = {};
+    } else {
+      /* Chưa bầu hôm nay ⇒ mở phiếu lại (kể cả ngày hôm trước đã bầu). */
+      state.hasVoted = false;
+      state.votedMap = {};
+      state.votedNote = '';
     }
     if (!state.hasVoted) loadDraft();
 

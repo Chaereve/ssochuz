@@ -597,6 +597,7 @@ a.link-blush { text-decoration: none; }
 }
 .chip-n:empty { display: none; }
 .receipt-note { margin: 8px 0 0; font-size: 12px; font-style: italic; color: var(--poll-ink-2); }
+.receipt-next { margin-top: 3px; font-size: 12px; color: var(--poll-ink-2); }
 
 /* trạng thái niêm phong (chưa xem được kết quả) */
 .sealed-card {

@@ -16,7 +16,7 @@ export { MembershipLedger } from './membership.js';
 /* Bình chọn truyện lên kệ — PollHub DO, xem worker/poll-hub.js + worker/POLL.md. */
 export { PollHub } from './poll-hub.js';
 import { pollNormTitle } from './poll-hub.js';
-import { dropOverflow, overflowStatusResolved, missingOverflowVars, persistBook, persistCover, persistChapterImage, persistImage, readBook, readBookChecked, readImage, materializeBookChecked, migrateOverflow, mirrorImages, sbPinUrl, sbPinReset as sbPinResetCache } from './overflow.js';
+import { dropOverflow, overflowStatusResolved, missingOverflowVars, persistBook, persistCover, persistChapterImage, persistImage, readBook, readBookChecked, readImage, materializeBookChecked, migrateOverflow, mirrorImages, sniffImageType, sbPinUrl, sbPinReset as sbPinResetCache } from './overflow.js';
 import { parseChapterTitle, nextMainChapterNo, chapterTextOf, chapterHasMedia } from '../src/shared/chapters.js';
 import { isChapterPending, countVisibleChapters, countPendingChapters, nextScheduleMs, atMs, chapterAtMs, scheduleLabelOf } from '../src/shared/schedule.js';
 import { KV_FLUSH, statsBudget, forcedFlushMs, budgetCredits, flushOnTimer, noteKvRead, noteKvKey, noteKvList, kvReadSnapshot } from '../src/shared/kv-budget.js';
@@ -2611,6 +2611,11 @@ function publicBookShape(book) {
    URL /api/img/<id> là "immutable" (id ngẫu nhiên) → cache 1 năm không lo ảnh
    cũ dính khi đổi ảnh (đổi ảnh = id mới = URL mới).
    ========================================================================== */
+/* MIME khai báo trong body không đủ: phải khớp magic bytes thật (JPEG/PNG/WebP).
+   Nhờ vậy ảnh báo lỗi công khai không thể đội lốt HTML/SVG qua content-type. */
+function imageBytesMatchType(data, type) {
+  try { return sniffImageType(bytesFromB64(data)) === type; } catch (e) { return false; }
+}
 async function postImage(req, env, cors) {
   if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
   if (!env.CZ_KV) return noKV(cors);
@@ -2628,6 +2633,9 @@ async function postImage(req, env, cors) {
   }
   if (data.length > 11 * 1024 * 1024) {
     return json({ ok: false, error: 'Ảnh quá lớn — giảm kích thước rồi thử lại (giới hạn ~8 MB).' }, { status: 413, cors });
+  }
+  if (!imageBytesMatchType(data, type)) {
+    return json({ ok: false, error: 'Dữ liệu không đúng định dạng ảnh đã khai báo.' }, { status: 400, cors });
   }
   const kind = String(body.kind || '').trim().toLowerCase();
   /* base64: 4 ký tự → 3 byte (bỏ ký tự đệm '=' — chính nó làm cách tính
@@ -2672,6 +2680,7 @@ async function getImage(req, env, cors, id) {
           ...cors,
           location: img.url,
           'cache-control': 'public, max-age=86400',
+          'x-content-type-options': 'nosniff',
           'x-kv-key': 'img:' + id,
         },
       });
@@ -2681,6 +2690,7 @@ async function getImage(req, env, cors, id) {
       ...cors,
       'content-type': img.type || 'image/webp',
       'cache-control': 'public, max-age=31536000, immutable',
+      'x-content-type-options': 'nosniff',
       'x-kv-key': 'img:' + id,
     };
     return new Response(bytesFromB64(img.data), { headers: h });
@@ -3614,6 +3624,9 @@ async function postReportImage(req, env, cors) {
   /* 4 MB sau khi nén, đủ cho ảnh chụp màn hình nhưng không cho phép lạm dụng KV. */
   if (data.length > 5.5 * 1024 * 1024) {
     return json({ ok: false, error: 'Ảnh quá lớn — ảnh chụp sẽ được nén tự động, giới hạn 4 MB.' }, { status: 413, cors });
+  }
+  if (!imageBytesMatchType(data, type)) {
+    return json({ ok: false, error: 'Dữ liệu ảnh không đúng định dạng đã khai báo.' }, { status: 400, cors });
   }
   const id = (typeof crypto.randomUUID === 'function') ? crypto.randomUUID()
     : 'ri' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
@@ -5061,7 +5074,7 @@ async function pollRoute(req, env, cors, p, url) {
     const voter = await pollVoterHash(req, b.voterToken || '');
     const out = await pollCall(stub, '/vote', {
       method: 'POST',
-      body: { campaignId: b.campaignId, voter, allocations: b.allocations, note: b.note },
+      body: { campaignId: b.campaignId, voter, ip: hash(clientIp(req) || 'x'), allocations: b.allocations, note: b.note },
     });
     if (!out) return badStub();
     if (Array.isArray(out.data.nominees)) {
@@ -6142,7 +6155,10 @@ async function verifySupabaseToken(tok, env) {
   } else throw new Error('thuật toán token không hỗ trợ: ' + alg);
   if (!ok) throw new Error('chữ ký token Supabase không hợp lệ');
   const now = Math.floor(Date.now() / 1000);
-  if (payload.exp && payload.exp < now) throw new Error('phiên đăng nhập đã hết hạn — đăng nhập lại');
+  /* Thiếu/không phải số ở `exp` cũng phải bị từ chối — bản cũ
+     `if (payload.exp && payload.exp < now)` cho token không có hạn dùng đi qua. */
+  const exp = Number(payload.exp);
+  if (!Number.isFinite(exp) || exp <= now) throw new Error('phiên đăng nhập đã hết hạn hoặc thiếu thời hạn (exp) — đăng nhập lại');
   /* CHỈ chấp nhận phiên người dùng thật: aud lẫn role đều phải là
      `authenticated` và token phải có `sub`. Bản cũ chấp nhận aud `anon` — đó là
      khoá API công khai của project, không phải người dùng đăng nhập: ai có mã

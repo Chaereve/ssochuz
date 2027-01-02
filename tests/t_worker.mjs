@@ -445,6 +445,12 @@ const POST_HTML = `<html><head><title>Chương 5: Gặp lại | chuseoz</title><
       eq('supabase/thiếu role → 401', noRole.status, 401);
       const noSub = await call('POST', '/api/auth/supabase', { e: envSB, body: { accessToken: sbTok({ sub: undefined }) } });
       eq('supabase/thiếu sub → 401', noSub.status, 401);
+      const noExp = await call('POST', '/api/auth/supabase', { e: envSB, body: { accessToken: sbTok({ exp: undefined }) } });
+      eq('supabase/thiếu exp → 401', noExp.status, 401);
+      const expired = await call('POST', '/api/auth/supabase', { e: envSB, body: { accessToken: sbTok({ exp: Math.floor(Date.now() / 1000) - 10 }) } });
+      eq('supabase/hết hạn → 401', expired.status, 401);
+      const badExp = await call('POST', '/api/auth/supabase', { e: envSB, body: { accessToken: sbTok({ exp: 'khong-phai-so' }) } });
+      eq('supabase/exp không phải số → 401', badExp.status, 401);
     }
     /* token rác → 401 kèm lý do (không được trả lỗi chung chung) */
     {

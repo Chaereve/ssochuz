@@ -1,3 +1,5 @@
+/* 31/12/2026 (a156): khao sat — phieu daily theo gio VN: moi ngay gui 1 lan toi da so phieu/ngay (mac dinh 3), 0h VN co phieu moi; voterCount dem nguoi duy nhat. Tem poll js p21->p22, css p26->p27. */
+/* 31/12/2026 (a155): audit bao mat — SW khong luu cache phan hoi private/no-store o nhanh netFirst (registry), va request mang x-admin-key di thang mang nhu request co Authorization. */
 /* 31/12/2026 (a154): trang khao sat — neo dong ho dem nguoc trong o co dinh 148px (do theo Literata 13px, chuoi dai nhat ~140px), chu don ve dau phan cach: giay nhay, so ngay doi so chu so hay dinh dang <24h deu khong day duoc dau '/' va cum nguoi da chon; chu so giu Literata tabular (tnum) vi Be Vietnam Pro khong co tnum. Tem css p25->p26. */
 /* 31/12/2026 (a152): trang khao sat theo mau cai thien UI — topbar: nut tro giup vuong bo goc 8px chu ? tran, bo vong tron long; hero: ten dot thanh eyebrow rieng, dong trang thai gon 'Con ... / N nguoi da chon' (bo cham tron + icon dong ho, khong bao gio rot dau thua), sua cau phu bi thieu chu 'phieu', giam padding hero; toolbar 2 tang tren mobile (tab loc + nut De xuat tren duong ke day 1px, tim kiem + layout o duoi), 1 hang tren desktop; popup Cach binh chon theo Phuong an A: badge so phieu/doi, 3 buoc co chip stepper minh hoa, khoi De xuat tach rieng (bam mo thang hop de xuat), nut Da hieu rounded-lg full-width tren mobile. Tem css p23->p24, js p20->p21. */
 /* 31/12/2026 (a150): trang khao sat — dong ho dem nguoc thanh pill gon co icon, trang thai <24h doi mau do; nut ? tren topbar mo hop huong dan binh chon (7 buoc so danh sach); sua loi dong ho ve 0 dung yen o man hinh dang binh chon (tu tai lai /current de chuyen man ket qua), tab an tam dung ghi DOM moi giay (hien lai tu dong dong bo), token phieu co token du phong theo phien khi localStorage bi chan, bat Tab giu focus trong modal, man loi tai co nut Thu tai lai va giu nguyen man hinh dang co du lieu. Tem css p21->p22, js p19->p20. */
@@ -296,7 +298,7 @@
    ngày); VAN-AN-22-BO.md bị chặn khỏi Pages; t_updated chốt regex mới.
    KHÔNG đổi tệp cz-*, không đổi ?v=, admin.html vẫn ngoài PRECACHE.
    a123→a124. */
-var CZ_SW_VER = '20261231a154';
+var CZ_SW_VER = '20261231a156';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -335,8 +337,8 @@ var PRECACHE = [
   '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
   /* 31/12/2026 (1.30.0): trang Bình chọn (/khao-sat) + CSS của nó. Script quản trị cố ý KHÔNG precache như admin.html. */
-  '/cz-poll.js?v=20261231p21',
-  '/cz-poll.css?v=20261231p26',
+  '/cz-poll.js?v=20261231p22',
+  '/cz-poll.css?v=20261231p27',
   '/cz-config.js?v=20261228self1',
   /* 03/12/2026: trang chủ rơi về bản TĨNH khi Worker lỗi (/api/registry hỏng,
      Worker chạm trần 100k request/ngày rồi trả 1027, hoặc Supabase trả 402 từ
@@ -493,8 +495,13 @@ function netFirst(req, cacheName) {
   return caches.open(cacheName).then(function (cache) {
     return fetch(req).then(function (res) {
       if (res && res.ok) {
-        var copy = res.clone();
-        cache.put(req, copy).catch(function () {});
+        var cc = String(res.headers.get('cache-control') || '').toLowerCase();
+        if (cc.indexOf('no-store') >= 0 || cc.indexOf('private') >= 0) {
+          cache.delete(req).catch(function () {});
+        } else {
+          var copy = res.clone();
+          cache.put(req, copy).catch(function () {});
+        }
       }
       return res;
     }).catch(function () {
@@ -726,7 +733,7 @@ self.addEventListener('fetch', function (e) {
      vào header authorization: khi phiên hết hạn, request không có header, và
      nếu rơi vào nhánh cache thì người này có thể đọc được tủ của người trước
      trên cùng máy. */
-  if ((req.headers && req.headers.has('authorization')) ||
+  if ((req.headers && (req.headers.has('authorization') || req.headers.has('x-admin-key'))) ||
       /^\/api\/(me\/|profiles\/|rate\/me|personal($|\/))/.test(url.pathname)) {
     e.respondWith(fetch(req, { cache: 'no-store' })); return;
   }

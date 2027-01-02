@@ -208,6 +208,30 @@ ck('results đủ ballots + lời nhắn',
 ck('results thấy votes kể cả khi công khai đang ẩn',
   r.body.nominees.find((n) => n.id === busabaId)?.votes === 2, r.body.nominees?.map((n) => n.votes));
 
+/* ---- daily: phiếu của hôm qua KHÔNG khoá hôm nay; reset 0h VN; voterCount = người duy nhất ---- */
+{
+  const vnDay = (t) => new Date(t + 7 * 3600000).toISOString().slice(0, 10);
+  const today = vnDay(Date.now());
+  const yesterday = vnDay(Date.now() - 86400000);
+  poll.sql.exec(`UPDATE ballot SET vote_day = ? WHERE campaign_id = ?`, yesterday, 'c1');
+  r = await call('GET', '/api/poll/current?token=tok1');
+  ck('daily/hôm trước đã bầu: myBallot hôm nay trống nhưng vẫn thấy kết quả',
+    r.body.myBallot === null && r.body.hasVotedToday === false && r.body.hasVotedBefore === true
+    && r.body.voteDay === today && r.body.showResults === true, r.body);
+  const resetAt = Date.parse(r.body.nextVoteAt || '');
+  ck('daily/nextVoteAt là 0h VN kế tiếp (17h UTC)',
+    Number.isFinite(resetAt) && resetAt > Date.now() && resetAt <= Date.now() + 86400000
+    && new Date(resetAt).getUTCHours() === 17 && new Date(resetAt).getUTCMinutes() === 0, r.body.nextVoteAt);
+  r = await call('POST', '/api/poll/vote', { body: { campaignId: 'c1', allocations: { [busabaId]: 1 }, voterToken: 'tok1' } });
+  ck('daily/sang ngày mới bầu lại được', r.status === 200 && r.body.ok === true, r.body);
+  ck('daily/voterCount vẫn 1 người duy nhất dù 2 phiếu theo ngày',
+    r.body.voterCount === 1 && r.body.myBallotToday?.voteDay === today && r.body.myBallotToday?.allocations?.[busabaId] === 1, r.body);
+  ck('daily/tổng phiếu cộng dồn đúng (2 cũ + 1 mới = 3 cho busaba)',
+    r.body.nominees.find((n) => n.id === busabaId)?.votes === 3, r.body.nominees);
+  r = await call('POST', '/api/poll/vote', { body: { campaignId: 'c1', allocations: { [busabaId]: 1 }, voterToken: 'tok1' } });
+  ck('daily/bầu lần 2 trong cùng ngày ⇒ 409', r.status === 409 && r.body.code === 'already-voted' && /ngày mai/.test(r.body.error || ''), r.body);
+}
+
 /* ---- wishlist: gửi gợi ý khi chưa có đợt + admin xem hàng chờ ---- */
 r = await call('POST', '/api/poll/wishlist', { body: { title: 'Gợi Ý Qua API', authorOrLink: 'Tác Giả API', voterToken: 'tok-w1' } });
 ck('wishlist qua API 201 count=1', r.status === 201 && r.body.wishlist?.requestCount === 1 && r.body.wishlist?.author === 'Tác Giả API', r.body);
@@ -227,6 +251,16 @@ r = await call('GET', '/api/poll/current?token=tok5');
 ck('thiếu binding ⇒ current vẫn 200 trống (trang hiện chưa mở đợt)', r.status === 200 && r.body.campaign === null, r.body);
 env.POLL_DO = saved;
 
+/* ---- chống xoay voterToken: nhiều token khác nhau từ cùng một IP vẫn bị trần theo IP ---- */
+{
+  const statuses = [];
+  for (let i = 0; i < 35; i++) {
+    const rr = await call('POST', '/api/poll/vote', { body: { campaignId: 'c1', allocations: { [busabaId]: 1 }, voterToken: 'flood-' + i } });
+    statuses.push(rr.status);
+  }
+  ck('xoay voterToken từ cùng IP bị chặn 429 sau trần', statuses.includes(429) && statuses.filter((s) => s === 200).length <= 30, statuses);
+}
+
 console.log(JSON.stringify({
   errors: fail,
   checks: [
@@ -236,10 +270,12 @@ console.log(JSON.stringify({
     'join thumb/synFull/author/year/tags/is18/url từ registry',
     'after_vote ẩn votes → bầu 2+1 → myBallot + thấy kết quả',
     'bầu trùng 409 · đợt lạ 404',
+    'daily: phiếu hôm trước không khoá hôm nay · reset 0h VN (17h UTC) · voterCount distinct · bầu lần 2 cùng ngày 409',
     'dup-library theo tên không dấu · đề xuất mới lên đầu · dup-nominee ở DO',
     'admin/results đủ phiếu + lời nhắn',
     'wishlist API 201 + admin list 401/200',
     'thiếu POLL_DO: vote 503 / current 200 trống',
+    'xoay voterToken cùng IP bị trần 30/giờ/đợt (429)',
   ],
 }));
 poll.sql.close();
