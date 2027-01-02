@@ -1856,6 +1856,9 @@ function publicRegistryJSON(reg) {
     delete copy.settings.roles;
   }
   if (Array.isArray(copy.lib)) copy.lib = copy.lib.filter(isPubliclyListed);
+  /* khóa mật mã đã gỡ: bóc cờ `lock` di sản khỏi mọi entry để registry công
+     khai không còn dấu vết tính năng cũ (frontend nay bỏ qua cờ này) */
+  if (Array.isArray(copy.lib)) copy.lib.forEach((n) => { if (n && typeof n === 'object') delete n.lock; });
   return JSON.stringify(stripPrivateRegistrySettings(copy));
 }
 function stripPrivateRegistrySettings(reg) {
@@ -2059,6 +2062,10 @@ function cleanRegistry(reg) {
     out.settings = Object.assign({}, out.settings, { editorChoice: out.settings.editorChoice.filter(registryRefOk) });
     dropped.settings = before - out.settings.editorChoice.length; dropped.total += dropped.settings;
   }
+  /* khóa mật mã đã gỡ (31/12/2026): mọi đường qua cleanRegistry — đọc
+     registry cho admin, PUT /api/registry, /api/seed — đều bóc cờ `lock`
+     di sản để KV tự lành, không còn đường nào giữ/gửi lại cờ cũ. */
+  if (Array.isArray(out.lib)) out.lib.forEach((n) => { if (n && typeof n === 'object') delete n.lock; });
   return { reg: out, dropped };
 }
 function registryJSON(reg) { return JSON.stringify(stripPrivateRegistrySettings(cleanRegistry(reg).reg)); }
@@ -2329,7 +2336,9 @@ async function getBookPublic(req, env, cors) {
     if (raw == null) return json({ ok: false, error: 'chưa có dữ liệu cho khoá book:' + slug }, { status: 404, cors });
     const got = await materializeBookChecked(env, raw, slug);
     if (!got.book) return overflowFailResponse(cors, slug, got);
-    const book = got.book;
+    /* khóa mật mã đã gỡ: kể cả quản trị cũng không còn thấy salt/hash cũ */
+    const book = Object.assign({}, got.book);
+    if (book && typeof book === 'object') delete book.lock;
     const ah = { ...JSONH, ...cors, 'cache-control': 'private, no-store', 'x-kv-key': 'book:' + slug };
     return new Response(JSON.stringify(book), { headers: ah });
   }
@@ -2758,7 +2767,7 @@ async function putKV(req, env, key, cors, label) {
      (mọi trang tự tính lại qua CZ.norm). */
   if (key === 'registry' && parsed && Array.isArray(parsed.lib)) {
     parsed.lib.forEach((n) => {
-      if (n && typeof n === 'object') { delete n.postId; delete n.count; delete n.canRead; }
+      if (n && typeof n === 'object') { delete n.postId; delete n.count; delete n.canRead; delete n.lock; }
     });
   }
   /* CHẶN GHI ĐÈ MẤT DỮ LIỆU (23/09): admin cũ đọc registry bản public đã lọc
