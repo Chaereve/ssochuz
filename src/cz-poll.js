@@ -1399,6 +1399,8 @@
     if (nomModal) nomModal.addEventListener('click', function (e) { if (e.target.id === 'nominateModal') closeModals(); });
     var helpBtn = $('helpBtn');
     if (helpBtn) helpBtn.addEventListener('click', openHelp);
+    var guideNomBtn = $('guideNominateBtn');
+    if (guideNomBtn) guideNomBtn.addEventListener('click', function () { closeModals(); openNominate(); });
     ['closeHelpBtn', 'gotItHelpBtn'].forEach(function (id) {
       var el = $(id);
       if (el) el.addEventListener('click', closeModals);

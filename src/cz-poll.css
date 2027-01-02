@@ -123,14 +123,15 @@ textarea.poll-input { height: auto; padding: 10px 12px; resize: vertical; line-h
 @media (min-width: 640px) { .poll-topbar-in { padding: 0 24px; } }
 .poll-topbar-actions { display: flex; align-items: center; gap: 8px; }
 .help-btn {
-  width: 32px; height: 32px; border-radius: 50%; padding: 0; flex: 0 0 auto;
-  display: flex; align-items: center; justify-content: center;
-  border: 1px solid var(--poll-line); background: transparent; color: var(--poll-ink-2);
-  font: 700 15px/1 'Be Vietnam Pro', system-ui, sans-serif; cursor: pointer;
+  width: 32px; height: 32px; border-radius: 8px; padding: 0; flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.11); background: var(--poll-surface); color: var(--poll-ink-2);
+  font: 600 13px/1 'Be Vietnam Pro', system-ui, sans-serif; cursor: pointer;
   transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease, transform 120ms ease;
 }
 @media (hover: hover) { .help-btn:hover { color: var(--poll-blush); border-color: rgba(242, 168, 189, 0.55); background: rgba(242, 168, 189, 0.08); } }
 .help-btn:active { transform: scale(0.94); }
+.help-btn:focus-visible { outline: 2px solid var(--poll-blush); outline-offset: 2px; }
 /* Logo chuẩn site: ảnh khoá chữ 699×98, port .logo/.mark của cz.css. */
 .logo { display: inline-flex; align-items: center; font-size: 22px; line-height: 1;
   color: var(--poll-ink); text-decoration: none; }
@@ -153,39 +154,38 @@ textarea.poll-input { height: auto; padding: 10px 12px; resize: vertical; line-h
   position: absolute; left: 0; right: 0; bottom: 0; height: 72px;
   background: linear-gradient(to bottom, rgba(14, 13, 14, 0) 0%, #0E0D0E 100%);
 }
-.hero-stage.is-paused .hero-glow-main,
-.hero-stage.is-paused .live-dot { animation-play-state: paused !important; }
+.hero-stage.is-paused .hero-glow-main { animation-play-state: paused !important; }
 
 @keyframes glowDrift {
   0% { transform: translate3d(-18px, 0, 0) scale(2.55, 2.35); }
   100% { transform: translate3d(18px, 10px, 0) scale(2.7, 2.45); }
 }
-@keyframes liveDot { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
-.live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--poll-blush); animation: liveDot 2.8s ease-in-out infinite; }
 
 @media (max-width: 767px) {
   .hero-glow-main { transform: translate3d(0, 0, 0) scale(1.65, 1.8); animation: none; }
 }
 
-.poll-hero-in { margin: 0 auto; max-width: 700px; padding: 36px 16px 32px; text-align: center; }
-@media (min-width: 640px) { .poll-hero-in { padding: 48px 24px 40px; } }
+.poll-hero-in { margin: 0 auto; max-width: 700px; padding: 28px 16px 26px; text-align: center; }
+@media (min-width: 640px) { .poll-hero-in { padding: 40px 24px 36px; } }
 .hero-status {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
-  column-gap: 10px; row-gap: 4px; font-size: 12px; color: var(--poll-ink-2);
+  column-gap: 8px; row-gap: 2px; font-size: 12.5px; color: var(--poll-ink-2);
 }
 .hero-label { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--poll-blush); }
 .hero-sep { color: rgba(255, 255, 255, 0.2); }
-/* Đồng hồ đếm ngược thành "pill" có viền + icon — nổi bật giữa hàng trạng thái
-   mà không cần hiệu ứng chuyển động (số tabular nên nhảy số không xô lệch). */
-.cd-pill {
-  display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px;
-  border-radius: 999px; border: 1px solid rgba(242, 168, 189, 0.38);
-  background: rgba(242, 168, 189, 0.08); color: var(--poll-ink);
-  font-size: 12.5px; font-weight: 600; line-height: 1.5; white-space: nowrap;
+.hero-eyebrow {
+  margin: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--poll-blush);
 }
-.cd-pill svg { width: 13px; height: 13px; flex: 0 0 auto; color: var(--poll-blush); }
-.cd-pill.soon { border-color: rgba(242, 168, 189, 0.7); background: rgba(217, 75, 104, 0.17); color: var(--poll-blush-bright); }
-.cd-pill.soon svg { color: var(--poll-blush-bright); }
+.hero-eyebrow + .hero-status { margin-top: 5px; }
+/* Đồng hồ đếm ngược là chữ đậm trong dòng trạng thái — cùng nhịp với số người
+   đã chọn, không khung không icon nên không bao giờ rớt dấu thừa; dưới 1 ngày
+   chuyển sang màu đỏ. Số tabular nên nhảy số không xô lệch hàng. */
+.cd-pill {
+  display: inline-flex; align-items: baseline; gap: 5px;
+  color: var(--poll-ink); font-weight: 600; white-space: nowrap;
+}
+.cd-pill.soon { color: var(--poll-blush-bright); }
 .poll-h1 {
   margin: 14px 0 0; font-size: 32px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em;
   color: var(--poll-ink);
@@ -212,15 +212,25 @@ textarea.poll-input { height: auto; padding: 10px 12px; resize: vertical; line-h
 
 /* ---------- thanh lọc: 2 tab gạch chân trượt + tìm kiếm + đổi layout + đề xuất ---------- */
 .poll-toolbar {
-  display: flex; flex-direction: column; gap: 12px;
-  border-bottom: 1px solid var(--poll-line); padding-bottom: 12px;
+  display: flex; flex-direction: column;
 }
 @media (min-width: 640px) {
-  .poll-toolbar { flex-direction: row; align-items: center; justify-content: space-between; }
+  .poll-toolbar { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; }
+}
+.poll-tier1 {
+  display: flex; align-items: center; gap: 12px;
+  border-bottom: 1px solid var(--poll-line);
 }
 .poll-filterbar {
   position: relative; display: flex; align-items: center; gap: 24px;
-  overflow-x: auto; margin-bottom: -12px;
+  flex: 1; min-width: 0; overflow-x: auto;
+}
+.poll-tier1 .btn-nominate {
+  height: 28px; padding: 0 10px; font-size: 11.5px; margin-bottom: 5px; flex-shrink: 0;
+}
+@media (min-width: 640px) {
+  .poll-tier1 { flex-shrink: 0; }
+  .poll-filterbar { flex: none; }
 }
 .tab-line {
   position: absolute; bottom: 0; left: 0; height: 2px; border-radius: 2px;
@@ -240,7 +250,7 @@ textarea.poll-input { height: auto; padding: 10px 12px; resize: vertical; line-h
 .filter-tab.is-on .filter-count { color: var(--poll-blush); }
 @media (min-width: 640px) { .filter-tab { font-size: 13px; } }
 
-.poll-tools { display: flex; align-items: center; gap: 8px; padding-top: 4px; }
+.poll-tools { display: flex; align-items: center; gap: 8px; padding-top: 10px; }
 @media (min-width: 640px) { .poll-tools { padding-top: 0; } }
 .search-wrap { position: relative; flex: 1; }
 @media (min-width: 640px) { .search-wrap { flex: none; width: 208px; } }
@@ -941,28 +951,58 @@ body.dock-open { padding-bottom: 132px; }
 .modal-close:hover { background: rgba(255, 255, 255, 0.06); color: var(--poll-ink); }
 .modal-close svg { width: 18px; height: 18px; }
 
-/* ---------- hộp hướng dẫn bình chọn ---------- */
-.guide-body { display: flex; flex-direction: column; gap: 14px; }
-.guide-intro { margin: 0; font-size: 13px; line-height: 1.65; color: var(--poll-ink-2); }
-.guide-intro strong { color: var(--poll-ink); font-weight: 600; }
-.guide-steps { margin: 0; padding: 0; list-style: none; counter-reset: guide; display: flex; flex-direction: column; gap: 11px; }
-.guide-steps li {
-  position: relative; padding-left: 30px; counter-increment: guide;
-  font-size: 13px; line-height: 1.6; color: var(--poll-ink-2);
+/* ---------- hộp hướng dẫn bình chọn (Phương án A: 3 bước + khối Đề xuất riêng) ---------- */
+.gd-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gd-badge {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px;
+  background: rgba(242, 168, 189, 0.13); border: 1px solid rgba(242, 168, 189, 0.34);
+  color: #F6BCCB; font-size: 10.5px; font-weight: 600; white-space: nowrap;
 }
-.guide-steps li::before {
-  content: counter(guide); position: absolute; left: 0; top: 1px;
-  width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  background: rgba(242, 168, 189, 0.14); color: var(--poll-blush);
-  font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+.gd-sub { margin: 5px 0 0; font-size: 12px; line-height: 1.55; color: var(--poll-ink-2); }
+.gd-steps { margin: 18px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; }
+.gd-step { display: flex; align-items: flex-start; gap: 10px; }
+.gd-node {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 24px; height: 24px; margin-top: 1px; border-radius: 7px;
+  background: rgba(242, 168, 189, 0.13); border: 1px solid rgba(242, 168, 189, 0.32);
+  color: var(--poll-blush); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
 }
-.guide-steps strong { color: var(--poll-ink); font-weight: 600; }
-.guide-note {
-  margin: 0; border-radius: 12px; border: 1px dashed rgba(242, 168, 189, 0.3);
-  background: rgba(242, 168, 189, 0.04); padding: 12px 14px;
-  font-size: 12.5px; line-height: 1.6; color: var(--poll-ink-2);
+.gd-step-body { min-width: 0; flex: 1; }
+.gd-step-title { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--poll-ink); }
+.gd-step-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gd-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 6px; border-radius: 5px;
+  border: 1px solid rgba(242, 168, 189, 0.55); background: rgba(242, 168, 189, 0.12);
+  color: var(--poll-blush); font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
-.guide-note strong { color: var(--poll-blush); font-weight: 600; }
+.gd-chip-num { color: var(--poll-ink); }
+.gd-step-desc { margin: 3px 0 0; font-size: 12px; line-height: 1.6; color: var(--poll-ink-2); }
+.gd-step-desc strong { color: var(--poll-ink); font-weight: 600; }
+.gd-alt {
+  margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  border-radius: 12px; border: 1px solid var(--poll-line); background: #0F0E0F; padding: 10px 14px;
+}
+.gd-alt-text { min-width: 0; }
+.gd-alt-title { margin: 0; font-size: 12px; font-weight: 500; line-height: 1.5; color: var(--poll-ink); }
+.gd-alt-sub { margin: 2px 0 0; font-size: 11px; line-height: 1.5; color: var(--poll-ink-3); }
+.gd-alt-btn {
+  height: 28px; flex-shrink: 0; padding: 0 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid rgba(242, 168, 189, 0.4); background: rgba(242, 168, 189, 0.1);
+  color: var(--poll-blush); font: 600 11px/1 'Be Vietnam Pro', system-ui, sans-serif;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+@media (hover: hover) { .gd-alt-btn:hover { background: var(--poll-blush); color: #121011; border-color: transparent; } }
+.gd-foot-row {
+  margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex; flex-direction: column-reverse; gap: 10px;
+}
+.gd-foot-note { font-size: 11px; line-height: 1.55; color: var(--poll-ink-3); text-align: center; }
+.gd-ok { width: 100%; height: 36px; padding: 0 20px; }
+@media (min-width: 640px) {
+  .gd-foot-row { flex-direction: row; align-items: center; justify-content: space-between; }
+  .gd-foot-note { text-align: left; }
+  .gd-ok { width: auto; }
+}
 
 @keyframes modalSlideNext {
   from { opacity: 0; transform: translate3d(14px, 0, 0); }
@@ -1198,5 +1238,5 @@ body.dock-open { padding-bottom: 132px; }
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .hero-glow-main, .live-dot { animation: none !important; }
+  .hero-glow-main { animation: none !important; }
 }

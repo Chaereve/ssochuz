@@ -10,7 +10,7 @@
 <title>Khảo sát truyện · ssochuz library</title>
 <link rel="icon" href="/ssochuz.png">
 <link rel="stylesheet" href="/admin-fonts.css">
-<link rel="stylesheet" href="/cz-poll.css?v=20261231p22">
+<link rel="stylesheet" href="/cz-poll.css?v=20261231p24">
 </head>
 <body class="poll-page">
 
@@ -18,7 +18,7 @@
   <div class="poll-topbar-in">
     <a class="logo" href="/" title="ssochuz library"><img class="mark" src="/assets/brand/ssochuz-logo.png" width="699" height="98" alt="ssochuz library" decoding="async"></a>
     <div class="poll-topbar-actions">
-      <button type="button" id="helpBtn" class="help-btn" aria-haspopup="dialog" aria-label="Hướng dẫn bình chọn" title="Hướng dẫn bình chọn"><span aria-hidden="true">?</span></button>
+      <button type="button" id="helpBtn" class="help-btn" aria-haspopup="dialog" aria-label="Hướng dẫn bình chọn" title="Cách bình chọn"><span aria-hidden="true">?</span></button>
       <a class="btn-p" href="/" style="height:32px">Về thư viện</a>
     </div>
   </div>
@@ -30,14 +30,13 @@
     <div class="hero-fade"></div>
   </div>
   <div class="poll-hero-in" id="heroActiveContent">
+    <p class="hero-eyebrow hero-anim"><span id="campaignLabelText">Đợt bình chọn</span></p>
     <p class="hero-status hero-anim">
-      <span class="hero-label"><span class="live-dot" aria-hidden="true"></span><span id="campaignLabelText">Đợt bình chọn</span></span>
-      <span id="countdownWrap" class="cd-pill" role="timer" aria-label="Thời gian còn lại của đợt khảo sát"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path stroke-linecap="round" d="M12 8v4.5l3 2" /></svg><span id="countdownText" class="tabular"></span></span>
-      <span class="hero-sep" aria-hidden="true">·</span>
+      <span id="countdownWrap" class="cd-pill" role="timer" aria-label="Thời gian còn lại của đợt khảo sát"><span id="countdownText" class="tabular"></span><span class="hero-sep" aria-hidden="true">/</span></span>
       <span><strong id="voterCountText" class="tabular">0</strong> người đã chọn</span>
     </p>
     <h1 id="heroTitleText" class="poll-h1 poll-serif hero-anim hero-delay-1">Truyện nào lên kệ <em>tiếp theo?</em></h1>
-    <p id="heroSubText" class="hero-sub hero-anim hero-delay-2">Bạn có <strong id="heroMaxVotes">3 phiếu</strong> — chia đều hoặc dồn nhiều phiếu cho bộ bạn mong chờ nhất.</p>
+    <p id="heroSubText" class="hero-sub hero-anim hero-delay-2">Mỗi người có <strong><span id="heroMaxVotes">3</span> phiếu</strong> — chia đều hoặc dồn hết cho bộ bạn mong chờ nhất.</p>
   </div>
   <div class="poll-hero-in" id="heroClosedContent" hidden>
     <p class="hero-status hero-anim">
@@ -89,7 +88,10 @@
 
   <section id="danh-sach" hidden>
     <div class="poll-toolbar">
-      <div id="filterBar" class="poll-filterbar no-scrollbar" role="tablist" aria-label="Lọc danh sách đề cử"></div>
+      <div class="poll-tier1">
+        <div id="filterBar" class="poll-filterbar no-scrollbar" role="tablist" aria-label="Lọc danh sách đề cử"></div>
+        <button id="openNominateBtn" type="button" class="btn-p btn-nominate"><span>+ Đề xuất</span></button>
+      </div>
       <div class="poll-tools">
         <div class="search-wrap">
           <svg class="search-ico" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path stroke-linecap="round" d="m20 20-3.5-3.5" /></svg>
@@ -106,7 +108,6 @@
             <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></svg>
           </button>
         </div>
-        <button id="openNominateBtn" type="button" class="btn-p btn-nominate"><span>+ Đề xuất</span></button>
       </div>
     </div>
 
@@ -257,22 +258,49 @@
     <button id="closeHelpBtn" type="button" aria-label="Đóng" class="modal-close">
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
     </button>
-    <h3 id="helpTitle" class="modal-title poll-serif">Cách bình chọn</h3>
-    <div class="guide-body">
-      <p class="guide-intro">Mỗi đợt khảo sát, bạn có <strong><span class="js-max-votes">3</span> phiếu</strong> — chia đều cho nhiều bộ, hoặc dồn hết cho bộ mong chờ nhất.</p>
-      <ol class="guide-steps">
-        <li><strong>Chọn truyện:</strong> lướt danh sách bên dưới, lọc theo “Tất cả / Độc giả đề cử” hoặc gõ tìm theo tên truyện, tác giả.</li>
-        <li><strong>Thêm phiếu:</strong> bấm <strong>Bình chọn</strong> rồi dùng <strong>+ / −</strong> để tăng giảm số phiếu cho từng bộ. Dồn cả <span class="js-max-votes">3</span> phiếu cho một bộ vẫn được.</li>
-        <li><strong>Xem tóm tắt:</strong> bấm vào ảnh bìa hoặc tên truyện để đọc giới thiệu trước khi chọn; trong hộp tóm tắt có thể dùng phím ← → để xem bộ tiếp theo.</li>
-        <li><strong>Gửi phiếu:</strong> bấm <strong>Gửi bình chọn</strong> ở thanh nổi dưới cùng, kiểm tra lại rồi xác nhận. Phiếu đã gửi không sửa được, mỗi đợt chỉ gửi một lần.</li>
-        <li><strong>Chọn dở vẫn còn:</strong> lỡ tắt trang giữa chừng, lựa chọn chưa gửi tự lưu lại trên máy này — mở lại là chọn tiếp được.</li>
-        <li><strong>Chưa thấy bộ muốn đọc?</strong> Bấm <strong>+ Đề xuất</strong> để đưa thẳng bộ đó vào danh sách (hoặc gửi gợi ý cho đợt tới khi chưa có đợt mới).</li>
-        <li><strong>Kết quả:</strong> bảng xếp hạng hiện ra sau khi bạn gửi phiếu; Top 3 được nhiều phiếu nhất sẽ lên kệ đợt tới.</li>
-      </ol>
-      <p class="guide-note">Nhanh tay nhé — <strong>đồng hồ đếm ngược</strong> ở đầu trang chính là hạn chót của đợt này!</p>
+    <div class="gd-head">
+      <div class="gd-title-row">
+        <h3 id="helpTitle" class="modal-title poll-serif">Cách bình chọn</h3>
+        <span class="gd-badge"><span class="js-max-votes">3</span> phiếu / đợt</span>
+      </div>
+      <p class="gd-sub">Chia đều hay dồn hết cho 1 bộ đều được.</p>
     </div>
-    <div class="form-actions">
-      <button type="button" id="gotItHelpBtn" class="btn-p btn-primary" style="padding:0 20px">Đã hiểu</button>
+    <ol class="gd-steps">
+      <li class="gd-step">
+        <span class="gd-node" aria-hidden="true">1</span>
+        <div class="gd-step-body">
+          <p class="gd-step-title">Chọn bộ muốn lên kệ</p>
+          <p class="gd-step-desc">Chạm bìa để đọc tóm tắt, hoặc gõ tên truyện/tác giả để lọc nhanh.</p>
+        </div>
+      </li>
+      <li class="gd-step">
+        <span class="gd-node" aria-hidden="true">2</span>
+        <div class="gd-step-body">
+          <div class="gd-step-title-row">
+            <p class="gd-step-title">Đặt số phiếu</p>
+            <span class="gd-chip" aria-hidden="true"><span>−</span><span class="gd-chip-num">2</span><span>+</span></span>
+          </div>
+          <p class="gd-step-desc">Bấm <strong>Bình chọn</strong> rồi dùng nút tăng giảm để phân bổ tối đa <span class="js-max-votes">3</span> phiếu.</p>
+        </div>
+      </li>
+      <li class="gd-step">
+        <span class="gd-node" aria-hidden="true">3</span>
+        <div class="gd-step-body">
+          <p class="gd-step-title">Gửi phiếu ở thanh đáy</p>
+          <p class="gd-step-desc">Sau khi xác nhận, phiếu sẽ bị khóa và không sửa lại được.</p>
+        </div>
+      </li>
+    </ol>
+    <div class="gd-alt">
+      <div class="gd-alt-text">
+        <p class="gd-alt-title">Không thấy bộ bạn muốn đọc?</p>
+        <p class="gd-alt-sub">Gửi tên truyện lên thẳng danh sách đề cử.</p>
+      </div>
+      <button type="button" id="guideNominateBtn" class="gd-alt-btn">+ Đề xuất</button>
+    </div>
+    <div class="gd-foot-row">
+      <span class="gd-foot-note">Lựa chọn dở tự lưu trên máy này.</span>
+      <button type="button" id="gotItHelpBtn" class="btn-p btn-primary gd-ok">Đã hiểu</button>
     </div>
   </div>
 </div>
@@ -280,6 +308,6 @@
 <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
 <script src="/cz-config.js?v=20261228self1"></script>
-<script src="/cz-poll.js?v=20261231p20"></script>
+<script src="/cz-poll.js?v=20261231p21"></script>
 </body>
 </html>

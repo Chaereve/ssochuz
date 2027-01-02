@@ -1,3 +1,4 @@
+/* 31/12/2026 (a152): trang khao sat theo mau cai thien UI — topbar: nut tro giup vuong bo goc 8px chu ? tran, bo vong tron long; hero: ten dot thanh eyebrow rieng, dong trang thai gon 'Con ... / N nguoi da chon' (bo cham tron + icon dong ho, khong bao gio rot dau thua), sua cau phu bi thieu chu 'phieu', giam padding hero; toolbar 2 tang tren mobile (tab loc + nut De xuat tren duong ke day 1px, tim kiem + layout o duoi), 1 hang tren desktop; popup Cach binh chon theo Phuong an A: badge so phieu/doi, 3 buoc co chip stepper minh hoa, khoi De xuat tach rieng (bam mo thang hop de xuat), nut Da hieu rounded-lg full-width tren mobile. Tem css p23->p24, js p20->p21. */
 /* 31/12/2026 (a150): trang khao sat — dong ho dem nguoc thanh pill gon co icon, trang thai <24h doi mau do; nut ? tren topbar mo hop huong dan binh chon (7 buoc so danh sach); sua loi dong ho ve 0 dung yen o man hinh dang binh chon (tu tai lai /current de chuyen man ket qua), tab an tam dung ghi DOM moi giay (hien lai tu dong dong bo), token phieu co token du phong theo phien khi localStorage bi chan, bat Tab giu focus trong modal, man loi tai co nut Thu tai lai va giu nguyen man hinh dang co du lieu. Tem css p21->p22, js p19->p20. */
 /* 31/12/2026 (a149): go han tinh nang khoa truyen bang mat ma (A) tren toan he thong — Worker (/api/lock, /api/lock/set, /api/admin/lockfail, khoi PBKDF2/token, cac cong o book/toc/chapter/comment), frontend (cong nhap mat ma, token ssochuz-lock-*, huy hieu/nhan nut khoa), admin (panel dat mat ma, badge/bo loc da khoa). Sach cu tu doc mo thang; truong lock cu trong KV bi boc khoi moi dap ung public. Giu nguyen PrivateBooks (private-*) va khoa VIP tung chuong. Xoay tem: cz-app v2->v3, cz-home h1->h2, cz-hero tactile6->tactile7, cz-sched s1->s2, cz-story s2->s3, cz.css+cz-reader.css t7->t8. */
 /* 01/01/2027 (a148): chot banner MebMarket duoi luoi truyen trang khao sat; doi "Xem van an" thanh "Xem tom tat" dong bo (nhan bia, aria, modal). Tem js p18->p19. */
@@ -294,7 +295,7 @@
    ngày); VAN-AN-22-BO.md bị chặn khỏi Pages; t_updated chốt regex mới.
    KHÔNG đổi tệp cz-*, không đổi ?v=, admin.html vẫn ngoài PRECACHE.
    a123→a124. */
-var CZ_SW_VER = '20261231a150';
+var CZ_SW_VER = '20261231a152';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -333,8 +334,8 @@ var PRECACHE = [
   '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
   /* 31/12/2026 (1.30.0): trang Bình chọn (/khao-sat) + CSS của nó. Script quản trị cố ý KHÔNG precache như admin.html. */
-  '/cz-poll.js?v=20261231p20',
-  '/cz-poll.css?v=20261231p22',
+  '/cz-poll.js?v=20261231p21',
+  '/cz-poll.css?v=20261231p24',
   '/cz-config.js?v=20261228self1',
   /* 03/12/2026: trang chủ rơi về bản TĨNH khi Worker lỗi (/api/registry hỏng,
      Worker chạm trần 100k request/ngày rồi trả 1027, hoặc Supabase trả 402 từ
