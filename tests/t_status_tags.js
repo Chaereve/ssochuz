@@ -11,8 +11,8 @@
    4. Từ vựng trạng thái mặt trước (STATUS_LABEL) phải khớp ĐÚNG bộ ba lựa chọn
       của bàn biên tập (stOpts trong admin.html) — lệch nhau là thẻ hiện một đằng,
       admin lọc một nẻo.
-   5. Mọi biến thể tag có chữ phải có luật màu: .pill.lock ("Có mật mã"),
-      .hb-st.done/.run/.soon (tag trên hero) — thiếu là chip hiện màu mặc định vô nghĩa.
+   5. Mọi biến thể tag có chữ phải có luật màu: .hb-st.done/.run/.soon
+      (tag trên hero) — thiếu là chip hiện màu mặc định vô nghĩa.
    Chạy: node tests/t_status_tags.js  (không cần jsdom) */
 'use strict';
 const fs = require('fs');
@@ -78,13 +78,12 @@ ok(/\.nw-bookmark > span \{ writing-mode: vertical-rl; text-orientation: mixed;/
 ok(!/text-orientation: upright/.test(CSS), 'không được còn text-orientation: upright cho băng tiếng Việt có dấu');
 
 /* ---------- 6. mọi biến thể tag có chữ phải có luật màu ---------- */
-ok(/\.pill\.lock \{ background:/.test(CSS), '.pill.lock ("Có mật mã") phải có luật màu riêng');
 ['done', 'run', 'soon'].forEach((t) =>
   ok(new RegExp('\\.hero \\.hb-st\\.' + t + ' \\{ color:').test(CSS),
     'tag hero .hb-st.' + t + ' phải có luật màu — thiếu là hiện màu mặc định vô nghĩa'));
 
 console.log(JSON.stringify({
   errors: loi,
-  checked: 'tag trạng thái dùng token --st-* (không literal rải rác, gộp sắc tím lệch); băng góc thẻ viết "MỚI" chứ không "NEW"; mực trắng --tx-inv; STATUS_LABEL khớp stOpts của admin; pill.lock + hb-st đủ luật màu; chữ băng MỚI xoay như gáy sách chứ không xếp đứng upright'
+  checked: 'tag trạng thái dùng token --st-* (không literal rải rác, gộp sắc tím lệch); băng góc thẻ viết "MỚI" chứ không "NEW"; mực trắng --tx-inv; STATUS_LABEL khớp stOpts của admin; hb-st đủ luật màu; chữ băng MỚI xoay như gáy sách chứ không xếp đứng upright'
 }, null, 1));
 process.exit(loi ? 1 : 0);

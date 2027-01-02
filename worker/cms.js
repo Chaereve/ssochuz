@@ -39,8 +39,6 @@ import { sanitizeChapterHtml } from '../src/shared/sanitize.js';
      GET    /api/whoami                 → kiểm tra ADMIN_KEY          (cần X-Admin-Key)
      GET    /api/registry               → toàn bộ dữ liệu thư viện  (mở)
      GET    /api/book/<slug>            → 1 bộ: tiêu đề + các chương (mở)
-                                           · bộ khóa mật mã: chỉ trả chương khi
-                                             ?token=… đúng (do POST /api/lock cấp)
      GET    /api/book/<slug>/toc        → MỤC LỤC NHẸ: đầu sách + tên các chương
                                              đang hiện, KHÔNG kèm nội dung (1.16.0)
      GET    /api/book/<slug>/chapter/<n>→ ĐÚNG 1 chương (n = vị trí trong danh
@@ -50,13 +48,7 @@ import { sanitizeChapterHtml } from '../src/shared/sanitize.js';
      Cả 3 đường đọc bộ (1.16.1): 404 = KV KHÔNG có bộ; 502 = CÓ bộ mà Worker
      không đọc được nội dung (thiếu biến overflow) — body nêu tên biến thiếu
      (`missing`) + cách chữa (`hint`), không còn "(overflow?)" mù mờ.
-     POST   /api/lock                   → nhập mật mã {slug, password, remember?} →
-                                           token 6h (hoặc 30 ngày khi remember) (mở);
-                                           403 kèm `hint` (gợi ý chủ web đặt, nếu có)
      GET    /api/img/<id>               → ảnh trong chương / ảnh bìa (mở, cache 1 năm)
-     POST   /api/lock/set               → khóa/bỏ khóa/đổi mật mã {slug, password, hint?};
-                                           không password + hint = chỉ sửa gợi ý (cần X-Admin-Key)
-     GET    /api/admin/lockfail         → bộ nào đang bị nhập sai nhiều (15 phút) (cần X-Admin-Key)
      POST   /api/img                    → upload ảnh {data, type, kind?} (cần X-Admin-Key)
                                            · kind=cover + SUPABASE_SERVICE_ROLE → Storage bucket `covers`
                                            · không kind / ảnh chương / báo lỗi → KV `img:<id>` như cũ
@@ -848,10 +840,6 @@ const handler = {
         return r;
       }
 
-      /* nhập mật mã truyện bị khóa → token 6 giờ (stateless, ký HMAC).
-         Rate limit theo IP+slug chống dò mật mã. */
-      if (p === '/api/lock' && req.method === 'POST') return await postLock(req, env, cors);
-
       /* ảnh trong chương / ảnh bìa: admin upload (base64 đã nén trong trình
          duyệt), người đọc đọc qua URL cố định — cache 1 năm (id ngẫu nhiên
          là khoá "immutable", không có chuyện trùng id). */
@@ -886,10 +874,6 @@ const handler = {
         await edgePurge(org + '/api/book/' + m[1], org + '/api/registry');
         await purgeChapterCache(org, m[1], 0, true);
         return json({ ok: true, deleted: slug }, { cors });
-      }
-      /* khóa / bỏ khóa / đổi mật mã truyện (card vẫn công khai, chương thì khóa) */
-      if (p === '/api/lock/set' && req.method === 'POST') {
-        return await setLock(req, env, cors, org);
       }
       if (p === '/api/admin/migrate-overflow' && req.method === 'POST') {
         /* từng GET book/img vẫn materialize đúng nên không cần purge cache biên */
@@ -1020,7 +1004,6 @@ const handler = {
       }
       if (p === '/api/admin/comments' && req.method === 'GET') return await adminComments(req, env, cors);
       if (p === '/api/admin/log' && req.method === 'GET') return await adminLog(req, env, cors);
-      if (p === '/api/admin/lockfail' && req.method === 'GET') return await adminLockFail(req, env, cors);
       if (p === '/api/admin/stats' && req.method === 'GET') return await adminStats(req, env, cors);
       if (p === '/api/admin/reports' && req.method === 'GET') return await adminReports(req, env, cors);
       if (p === '/api/admin/reports' && req.method === 'PATCH') return await patchReport(req, env, cors);
@@ -2256,43 +2239,6 @@ async function getKV(env, key, cors, cacheSec, mode) {
   return new Response(publicValue, { headers: h });
 }
 
-/* ============================================================================
-   KHÓA TRUYỆN BẰNG MẬT MÃ (bản 1.10.0)
-   ----------------------------------------------------------------------------
-   Yêu cầu: card truyện VẪN hiện ở trang chủ/thư viện (mang cờ `lock:1` trong
-   registry — chỉ là cờ, không chứa mật mã), nhưng danh sách chương + nội dung
-   chỉ trả khi trình giữ token đúng. Mật mã băm PBKDF2-SHA256 (100.000 vòng,
-   salt 128-bit) nằm trong bản ghi `book:<slug>` — KHÔNG nằm trong registry
-   công khai. Token là HMAC-SHA256(slug|exp) ký bằng SESSION_SECRET (dự phòng
-   ADMIN_KEY), có hạn 6 giờ, stateless nên không tốn khoá KV.
-   Chương bị khóa KHÔNG rớt về file tĩnh /data/book/*.json, KHÔNG vào RSS.
-   ========================================================================== */
-const LOCK_TTL = 6 * 3600;   /* giây — token mở truyện có hạn 6 giờ */
-/* 1.23.0 — độc giả TỰ tick "Ghi nhớ trên thiết bị này" thì token sống 30 ngày
-   (localStorage) thay vì 6 giờ (sessionStorage). Token mang exp là con số do
-   Worker ký, client không tự kéo dài được. Trần kiểm 31 ngày để chặn exp giả. */
-const LOCK_TTL_REMEMBER = 30 * 86400;
-const LOCK_MAX_SPAN = 31 * 86400;
-const PBKDF2_ITER = 100000;
-/* 1.23.0 — chặn dò PHÂN TÁN + cho quản trị thấy. `rateLimit` theo IP chỉ chặn
-   một máy: dàn 10 IP thì mỗi máy vẫn 20 lần/15 phút, mà mỗi lần thử là một lần
-   PBKDF2 100.000 vòng (tốn CPU Worker). Nay đếm thêm theo TỪNG BỘ, chỉ tính lần
-   SAI, mọi IP cộng dồn: đủ LOCK_FAIL_LIMIT lần sai trong LOCK_FAIL_TTL giây là
-   mọi yêu cầu vào bộ đó nhận 429 tới hết cửa sổ (không chạy PBKDF2 nữa).
-   Bộ đếm sống trong RAM của isolate; KV chỉ ghi ở lần sai thứ 2 và các mốc 10/20/…
-   — một lần gõ nhầm của độc giả bình thường KHÔNG tốn thêm lượt ghi KV nào
-   (ngân sách miễn phí 1.000 lượt ghi/ngày, xem src/shared/kv-budget.js). */
-const LOCK_FAIL_LIMIT = 40;
-const LOCK_FAIL_TTL = 900;
-const LOCK_HINT_MAX = 120;
-let _lockFail = new Map();        /* slug -> { n, exp, kv } — lần sai trong cửa sổ hiện tại */
-async function pbkdf2Bits(password, salt) {
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(password)), 'PBKDF2', false, ['deriveBits']);
-  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: salt, iterations: PBKDF2_ITER }, key, 256));
-}
-function lockSecret(env) {
-  return String((env && (env.SESSION_SECRET || env.ADMIN_KEY)) || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
-}
 function b64uFromBytes(b) {
   let s = '';
   for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
@@ -2304,104 +2250,6 @@ function bytesFromB64(s) {
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
-}
-/* `ver` = dấu vết THẾ HỆ mật mã (book.lock.set): đổi mật mã là đổi ver → mọi
-   token cấp trước đó tự mất hiệu lực (F-004: token cũ từng sống sót qua
-   rotation ≤6h vì chỉ ký slug|exp, không gắn thế hệ mật mã). */
-async function lockSig(env, slug, exp, ver) {
-  const secret = lockSecret(env);
-  if (!secret) return '';
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(slug + '|' + exp + '|' + String(ver || ''))));
-  return b64uFromBytes(sig);
-}
-async function makeLockToken(env, slug, ver, ttl) {
-  const exp = Math.floor(Date.now() / 1000) + (ttl > 0 ? ttl : LOCK_TTL);
-  const sig = await lockSig(env, slug, exp, ver);
-  return sig ? sig + '.' + exp : '';
-}
-async function verifyLockToken(env, slug, token, ver) {
-  token = String(token || '');
-  const i = token.lastIndexOf('.');
-  if (i < 8) return 0;
-  const exp = parseInt(token.slice(i + 1), 10) || 0;
-  const now = Math.floor(Date.now() / 1000);
-  if (exp <= now || exp - now > LOCK_MAX_SPAN) return 0;   /* hết hạn hoặc xa vô lý */
-  const cand = token.slice(0, i);
-  const want = await lockSig(env, slug, exp, ver);
-  if (!want || want.length !== cand.length) return 0;
-  let diff = 0;
-  for (let k = 0; k < want.length; k++) diff |= want.charCodeAt(k) ^ cand.charCodeAt(k);
-  return diff === 0 ? exp : 0;
-}
-/* Gợi ý mật mã do chủ web đặt (1.23.0): chữ CÔNG KHAI, chỉ để độc giả nhớ lại
-   (không bao giờ là mật mã) — hiện sau lần nhập sai đầu hoặc khi bấm "Quên mật
-   mã?". Cắt 120 ký tự, bỏ < > và ký tự điều khiển: client vẽ bằng textContent
-   nên không cần thoát HTML, nhưng JSON này còn đi vào chỗ khác nữa thì cũng sạch. */
-function lockHintOf(book) {
-  return String((book && book.lock && book.lock.hint) || '').replace(/[<>]/g, '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, LOCK_HINT_MAX);
-}
-/* Cửa sổ đếm lần sai theo bộ (RAM của isolate). Hết cửa sổ là đếm lại từ 0;
-   `kv < 0` = chưa đọc bản đếm KV của isolate khác trong cửa sổ này. */
-function lockFailWindow(slug) {
-  const now = Date.now();
-  let s = _lockFail.get(slug);
-  if (s && s.exp > now) return s;
-  if (_lockFail.size > 2000) _lockFail = new Map();
-  s = { n: 0, exp: now + LOCK_FAIL_TTL * 1000, kv: -1 };
-  _lockFail.set(slug, s);
-  return s;
-}
-/* Còn được thử nữa không? Đọc KV MỘT lần mỗi cửa sổ (isolate khác đã đếm thì
-   cộng vào). KV hỏng thì không chặn — throttling không được làm hỏng mở khóa. */
-async function lockFailAllow(env, slug) {
-  if (!env.CZ_KV) return true;
-  const s = lockFailWindow(slug);
-  if (s.kv < 0) {
-    s.kv = 1;
-    try {
-      const n = parseInt(await env.CZ_KV.get('rl:lockfail:' + slug) || '0', 10) || 0;
-      if (n > s.n) s.n = n;
-    } catch (e) { return true; }
-  }
-  return s.n < LOCK_FAIL_LIMIT;
-}
-/* Ghi nhận một lần SAI. Ghi KV ở lần thứ 2 và các mốc 10/20/… (hoặc khi chạm
-   trần) — để isolate khác và trang quản trị thấy, mà không đốt quota. Chạm trần
-   thì ghi một dòng nhật ký (một lần mỗi cửa sổ) cho chủ web biết bộ đang bị dò. */
-async function lockFailNote(env, slug, req) {
-  const s = lockFailWindow(slug);
-  s.n += 1;
-  if (env.CZ_KV && (s.n === 2 || s.n % 10 === 0 || s.n >= LOCK_FAIL_LIMIT)) {
-    await putRL(env, 'rl:lockfail:' + slug, s.n, LOCK_FAIL_TTL);
-  }
-  if (s.n === LOCK_FAIL_LIMIT) {
-    await logAct(env, 'nghi đang dò mật mã: ' + slug + ' — ' + s.n + ' lần nhập sai trong ' + Math.round(LOCK_FAIL_TTL / 60) + ' phút', req, { kind: 'bao-mat', target: slug });
-  }
-  return s.n;
-}
-function lockFailRetryAfter(slug) {
-  const s = _lockFail.get(slug);
-  return s ? Math.max(1, Math.ceil((s.exp - Date.now()) / 1000)) : LOCK_FAIL_TTL;
-}
-/* GET /api/admin/lockfail (quản trị) — bộ nào đang bị nhập sai nhiều: đọc các
-   khoá đếm `rl:lockfail:<slug>` còn sống (TTL 15 phút nên danh sách tự rỗng). */
-async function adminLockFail(req, env, cors) {
-  if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
-  if (!env.CZ_KV) return noKV(cors);
-  const items = [];
-  try {
-    const listed = await env.CZ_KV.list({ prefix: 'rl:lockfail:' });
-    for (const k of (listed && listed.keys) || []) {
-      const slug = String(k.name || '').slice('rl:lockfail:'.length);
-      if (!slug) continue;
-      const n = parseInt(await env.CZ_KV.get(k.name) || '0', 10) || 0;
-      if (n > 0) items.push({ slug: slug, n: n });
-    }
-  } catch (e) {}
-  items.sort((a, b) => b.n - a.n);
-  return json({ ok: true, items: items, limit: LOCK_FAIL_LIMIT, windowSec: LOCK_FAIL_TTL },
-    { cors, headers: { 'cache-control': 'no-store' } });
 }
 /* BẢNG TRA "mã bệnh → cách chữa". Mỗi mã là MỘT nguyên nhân Worker tự xác định
    được, nên 502 chỉ bảo đúng một việc cần làm. Sự cố 24/09: `missing:[]` (biến
@@ -2518,22 +2366,6 @@ async function getBookPublic(req, env, cors) {
        /api/book/<slug>/chapter/<n> (nhánh có kiểm tra membership). Mirror tĩnh
        data/book/*.json kéo từ endpoint này nên cũng tự sạch theo. */
     redactVipBook(book, pub);
-    if (book && book.lock) {
-      const exp = await verifyLockToken(env, slug, u.searchParams.get('token'), String((book.lock && book.lock.set) || ''));
-      if (!exp) {
-        /* chỉ trả vỏ: KHÔNG có chương, không synFull, không salt/hash — chỉ kèm
-           `hint` (gợi ý công khai chủ web đặt, 1.23.0) cho nút "Quên mật mã?" */
-        return new Response(JSON.stringify({ title: book.title || slug, slug: slug, locked: true, chapters: [], hint: lockHintOf(book) }), { headers: h });
-      }
-      /* đã mở bằng token: nội dung riêng của người đã biết mật mã — KHÔNG cho
-         trình duyệt/service worker lưu (cache-control private, no-store). Cache
-         biên vốn đã bỏ qua URL có token= (cacheKeyOf trả ''), nhưng header cũ
-         vẫn là `public, s-maxage=…` và sw.js thì chép theo ĐƯỜNG DẪN ⇒ bản đầy đủ
-         của bộ khóa nằm lại trong Cache Storage của máy sau khi đổi mật mã. */
-      const out = Object.assign({}, pub, { locked: true, lockUntil: exp });
-      delete out.lock;
-      return new Response(JSON.stringify(out), { headers: Object.assign({}, h, { 'cache-control': 'private, no-store' }) });
-    }
     return new Response(JSON.stringify(pub), { headers: h });
   });
 }
@@ -2555,9 +2387,6 @@ function bookPending(book) {
    đều purge đúng URL.
    · /api/book/<slug> GIỮ NGUYÊN — trang đọc vẫn có đường lùi khi Worker cũ chưa
      deploy, và RSS/admin vẫn dùng.
-   · Truyện khoá mật mã: chưa có token hợp lệ → chỉ trả vỏ {locked:true}; có
-     `?token=…` thì đi thẳng KV (BYPASS cache) — không để nội dung riêng của
-     người này lọt vào bản lưu chung.
    · Chương đang bị giữ (hẹn giờ chưa tới / ẩn) KHÔNG trả nội dung, trả 404
      kèm lý do; mục lục cũng không liệt kê chúng.
    ========================================================================== */
@@ -2617,14 +2446,6 @@ async function getBookChapterPublic(req, env, cors, slug, n, tocOnly) {
         return json({ ok: false, error: 'chưa có dữ liệu cho khoá book:' + slug }, { status: 404, cors });
       }
     }
-    /* bộ khoá mật mã: chỉ trả khi token hợp lệ, và KHÔNG qua cache chung */
-    if (book.lock) {
-      const exp = await verifyLockToken(env, slug, u.searchParams.get('token'), String((book.lock && book.lock.set) || ''));
-      if (!exp) {
-        return json({ ok: false, locked: true, error: 'Truyện đang khoá mật mã.', slug: slug, hint: lockHintOf(book) },
-          { status: 403, cors, headers: { 'cache-control': 'private, no-store' } });
-      }
-    }
     const pub = publicBookShape(book);
     const head = bookHead(book, pub, slug);
     const pending = bookPending(book);
@@ -2636,7 +2457,6 @@ async function getBookChapterPublic(req, env, cors, slug, n, tocOnly) {
     };
     /* mục lục/chương của bộ ĐÃ MỞ bằng token: private, no-store — trình duyệt và
        service worker không được giữ bản đã mở (đổi mật mã là phải hết hiệu lực) */
-    if (book.lock) h['cache-control'] = 'private, no-store';
     if (tocOnly) return new Response(JSON.stringify(head), { headers: h });
     const total = head.total;
     if (!(n >= 1) || n > total) {
@@ -2766,133 +2586,12 @@ function redactVipBook(book, pub) {
 function publicBookShape(book) {
   if (!book || typeof book !== 'object') return book;
   const out = Object.assign({}, book);
+  delete out.lock;   /* khóa mật mã đã gỡ: bản ghi cũ trong KV không bao giờ lộ ra ngoài */
   if (!Array.isArray(book.chapters)) return out;
   const pending = countPendingChapters(book.chapters);
   out.chapters = book.chapters.filter((c) => !isChapterPending(c));
   if (pending) out.pendingChapters = pending;   /* số chương đang chờ — web đọc bỏ qua */
   return out;
-}
-
-/* POST /api/lock { slug, password, remember? } — nhập mật mã → token
-   6 giờ (hoặc 30 ngày khi remember:true — "ghi nhớ trên thiết bị này").
-   Mật mã được TRIM hai đầu trước khi so (1.23.0): setLock vốn trim khi đặt,
-   nhưng postLock thì không — dán từ Zalo/Telegram hay kèm một xuống dòng là
-   gõ đúng vẫn báo "không đúng". Đáp ứng lỗi 403 kèm `hint` (gợi ý chủ web đặt,
-   nếu có) để cổng nhập hiện ngay sau lần sai đầu. */
-async function postLock(req, env, cors) {
-  if (!env.CZ_KV) return noKV(cors);
-  const body = await req.json().catch(() => ({}));
-  const slug = cleanSlug(body.slug);
-  const pw = String(body.password == null ? '' : body.password).trim();
-  const remember = body.remember === true || body.remember === 1;
-  const noStore = { cors, headers: { 'cache-control': 'private, no-store' } };
-  if (!slug) return json({ ok: false, error: 'thiếu slug hợp lệ' }, { status: 400, cors });
-  if (!pw) return json({ ok: false, error: 'Nhập mật mã để mở truyện.' }, Object.assign({ status: 400 }, noStore));
-  if (!await rateLimit(env, 'rl:lock:' + hash(clientIp(req) || 'x') + ':' + slug, 20, 900)) {
-    return json({ ok: false, error: 'Quá nhiều lần thử. Vui lòng quay lại sau 15 phút.' }, { status: 429, cors, headers: { 'cache-control': 'private, no-store' } });
-  }
-  const gotBook = await readBookChecked(env, slug);
-  if (!gotBook.book && gotBook.status === 'unreadable') return overflowFailResponse(cors, slug, gotBook);
-  const book = gotBook.book;
-  const rec = book && book.lock;
-  if (!rec || !Array.isArray(rec.salt) || !Array.isArray(rec.hash)) {
-    return json({ ok: false, error: 'Truyện này không yêu cầu mật mã.' }, { status: 400, cors, headers: { 'cache-control': 'private, no-store' } });
-  }
-  /* trần theo BỘ (mọi IP cộng dồn, chỉ tính lần sai) — xem LOCK_FAIL_LIMIT */
-  if (!await lockFailAllow(env, slug)) {
-    return json({ ok: false, error: 'Bộ này vừa có quá nhiều lần nhập sai. Vui lòng quay lại sau 15 phút.', retryAfter: lockFailRetryAfter(slug) },
-      Object.assign({ status: 429 }, noStore));
-  }
-  let diff = 0;
-  /* luôn chạy PBKDF2 đủ vòng dù mật khẩu quá dài — giữ thời gian phản hồi đều */
-  const got = await pbkdf2Bits(pw.slice(0, 256), new Uint8Array(rec.salt));
-  for (let i = 0; i < got.length; i++) diff |= got[i] ^ rec.hash[i];
-  if (diff) {
-    const n = await lockFailNote(env, slug, req);
-    return json({ ok: false, error: 'Mật mã không đúng.', hint: lockHintOf(book), triesLeft: Math.max(0, LOCK_FAIL_LIMIT - n) },
-      Object.assign({ status: 403 }, noStore));
-  }
-  const ttl = remember ? LOCK_TTL_REMEMBER : LOCK_TTL;
-  const token = await makeLockToken(env, slug, String(rec.set || ''), ttl);
-  return json({ ok: true, token: token, exp: Math.floor(Date.now() / 1000) + ttl, remember: remember, ttl: ttl }, noStore);
-}
-/* cờ `lock:1` trong registry — chỉ CỜ để thẻ truyện hiện huy hiệu + trang đọc
-   biết phải chặn; mật mã/băm KHÔNG bao giờ nằm trong registry công khai. */
-async function setLockFlag(env, slug, on) {
-  if (!env.CZ_KV || !slug) return;
-  const reg = (await env.CZ_KV.get('registry', { type: 'json' })) || { lib: [] };
-  if (!Array.isArray(reg.lib)) return;
-  const n = reg.lib.find((x) => x && x.slug === slug);
-  if (!n) return;
-  const was = n.lock ? 1 : 0, now = on ? 1 : 0;
-  if (was === now) return;
-  if (now) n.lock = 1; else delete n.lock;
-  reg.rev = new Date().toISOString().slice(0, 16).replace('T', ' ');
-  await env.CZ_KV.put('registry', registryJSON(reg), { metadata: { saved: new Date().toISOString(), rev: reg.rev } });
-  regEntryCacheDrop();
-}
-/* POST /api/lock/set { slug, password, hint? } (quản trị) — password rỗng = bỏ
-   khóa. `hint` (≤ 120 ký tự, tuỳ chọn) là gợi ý khi quên mật mã, lưu cùng lúc
-   với mật mã; giữ nguyên gợi ý cũ khi đổi mật mã mà không gửi hint.
-   1.23.0: KHÔNG gửi trường `password` (và bộ đang khóa) + có `hint` = chỉ sửa
-   gợi ý, mật mã giữ nguyên — "thiếu trường" khác "trường rỗng" (rỗng = bỏ khóa). */
-async function setLock(req, env, cors, org) {
-  if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
-  if (!env.CZ_KV) return noKV(cors);
-  const body = await req.json().catch(() => ({}));
-  const slug = cleanSlug(body.slug);
-  if (!slug) return json({ ok: false, error: 'thiếu slug hợp lệ' }, { status: 400, cors });
-  const gotLock = await readBookChecked(env, slug);
-  /* không đọc được bộ thì KHÔNG khoá: khoá là ghi lại book, ghi trên vỏ rỗng
-     là xoá sạch chương (1.16.1) */
-  if (!gotLock.book) {
-    if (gotLock.status === 'unreadable') return overflowFailResponse(cors, slug, gotLock);
-    return json({ ok: false, error: 'Bộ chưa có trên KV — nạp dữ liệu lên KV trước khi khóa.' }, { status: 404, cors });
-  }
-  const book = gotLock.book;
-  const hasPw = Object.prototype.hasOwnProperty.call(body, 'password') && body.password != null;
-  const pw = String(hasPw ? body.password : '').trim();
-  const hasHint = Object.prototype.hasOwnProperty.call(body, 'hint') && body.hint != null;
-  const hint = lockHintOf({ lock: { hint: hasHint ? String(body.hint) : '' } });
-  /* chỉ sửa gợi ý: bộ đang khóa, KHÔNG có trường mật mã nhưng có hint. (Gửi cả
-     password rỗng lẫn hint vẫn là BỎ KHÓA như trước — trường rỗng là bỏ khóa.) */
-  if (!hasPw && hasHint && book.lock) {
-    if (hint) book.lock.hint = hint; else delete book.lock.hint;
-    await persistBook(env, slug, book);
-    await logAct(env, (hint ? 'đặt gợi ý mật mã ' : 'xoá gợi ý mật mã ') + slug, req, { kind: 'bao-mat', target: slug });
-    await edgePurge(org + '/api/book/' + encodeURIComponent(slug));
-    await purgeChapterCache(org, encodeURIComponent(slug), 0, true);
-    return json({ ok: true, slug: slug, locked: true, hint: hint }, { cors });
-  }
-  if (!pw) {
-    if (book.lock) {
-      delete book.lock;
-      await persistBook(env, slug, book);
-    }
-    /* lỗi ghi cờ KHÔNG được chặn purge: nội dung đã đổi, cache biên phải xoá
-       (cờ hỏng chỉ mất huy hiệu trên thẻ — không làm lộ nội dung) */
-    try { await setLockFlag(env, slug, 0); } catch (e) {}
-    await logAct(env, 'bỏ khóa ' + slug, req, { kind: 'bao-mat', target: slug });
-    await edgePurge(org + '/api/book/' + encodeURIComponent(slug), org + '/api/registry');
-    await purgeChapterCache(org, encodeURIComponent(slug), 0, true);
-    return json({ ok: true, slug: slug, locked: false }, { cors });
-  }
-  if (pw.length < 8 || pw.length > 256) {
-    return json({ ok: false, error: 'Mật mã cần từ 8 đến 256 ký tự.' }, { status: 400, cors });
-  }
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  const hashb = await pbkdf2Bits(pw, salt);
-  const prevHint = hasHint ? hint : lockHintOf(book);
-  book.lock = { salt: Array.from(salt), hash: Array.from(hashb), set: new Date().toISOString() };
-  if (prevHint) book.lock.hint = prevHint;
-  await persistBook(env, slug, book);
-  /* như trên: book.lock đã ghi là nội dung ĐÃ khóa — dù ghi cờ registry lỗi
-     cũng vẫn purge cache biên ngay (lần lưu sau sẽ tự ghi lại cờ) */
-  try { await setLockFlag(env, slug, 1); } catch (e) {}
-  await logAct(env, 'khóa/đổi mật mã ' + slug, req, { kind: 'bao-mat', target: slug });
-  await edgePurge(org + '/api/book/' + encodeURIComponent(slug), org + '/api/registry');
-  await purgeChapterCache(org, encodeURIComponent(slug), 0, true);
-  return json({ ok: true, slug: slug, locked: true }, { cors });
 }
 
 /* ============================================================================
@@ -3409,9 +3108,9 @@ async function putBook(req, env, slug, cors) {
   parsed.chapters = parsed.chapters.filter(chapterHasContent);
   const dropped = before - parsed.chapters.length;
   parsed.slug = slug;
-  /* khóa mật mã do /api/lock/set quản lý — web KHÔNG gửi trường `lock` lên
-     (không thấy được nó), nên giữ nguyên bản cũ để tránh lưu chương là tự mở khóa */
-  if (oldBook && oldBook.lock && !parsed.lock) parsed.lock = oldBook.lock;
+  /* khóa mật mã đã gỡ khỏi hệ thống: bỏ trường `lock` còn sót trong bản ghi
+     cũ để không bao giờ lộ mật mã/băm ra ngoài (chương Hội viên vẫn khóa riêng) */
+  delete parsed.lock;
   /* X-Restore: kv (25/12/2026) — chế độ HỒI HƯƠNG dữ liệu về KV khi dọn nhà
      khỏi Supabase: ghi trọn bộ vào KV (bỏ qua overflow) và KHÔNG bắn thông báo
      "chương mới" — bản cũ có thể là stub không đọc được (oldLen=0) nên thiếu
@@ -4474,9 +4173,8 @@ async function seed(req, env, cors) {
   const books = d.books || {};
   for (const slug of Object.keys(books)) {
     try {
-      /* giữ khóa mật mã đang có — nạp lại dữ liệu KHÔNG được tự mở khóa */
-      const oldB = await env.CZ_KV.get('book:' + slug, { type: 'json' }).catch(() => null);
-      if (oldB && oldB.lock && !books[slug].lock) books[slug].lock = oldB.lock;
+      /* khóa mật mã đã gỡ: mọi bản nạp lại đều bỏ trường `lock` còn sót */
+      if (books[slug] && typeof books[slug] === 'object') delete books[slug].lock;
       const b = books[slug];
       if (b && typeof b === 'object' && Array.isArray(b.chapters)) {
         /* seed là đường KHÔI PHỤC từ bản sao lưu (tools/pull_from_kv.py →
@@ -6756,23 +6454,12 @@ async function tagVipComments(env, comments) {
 
 async function getComments(slug, req, env, cors) {
   if (!env.CZ_KV) return noKV(cors);
-  /* Bình luận đi theo chính sách của CHƯƠNG (F-003): riêng tư/bản nháp → 404;
-     truyện khóa mật mã → cần token hợp lệ (?token= — commentsKeyOf trả '' nên
-     bản có token không bao giờ bị lưu chung). Quản trị bỏ qua. */
+  /* Bình luận đi theo chính sách của CHƯƠNG (F-003): riêng tư/bản nháp → 404.
+     Quản trị bỏ qua. */
   if (!authed(req, env)) {
     const entryC = await readRegistryEntry(env, slug);
     if (entryC && !isPubliclyListed(entryC)) {
       return json({ ok: false, error: 'Không tìm thấy.' }, { status: 404, cors, headers: { 'cache-control': 'private, no-store' } });
-    }
-    if (entryC && entryC.lock) {
-      const gotC = await readBookChecked(env, slug).catch(() => ({ book: null }));
-      const recC = gotC.book && gotC.book.lock;
-      let tokC = null;
-      try { tokC = new URL(req.url).searchParams.get('token'); } catch (e) { tokC = null; }
-      const expC = await verifyLockToken(env, slug, tokC, String((recC && recC.set) || ''));
-      if (!expC) {
-        return json({ ok: false, locked: true, error: 'Truyện đang khóa mật mã.' }, { status: 403, cors, headers: { 'cache-control': 'private, no-store' } });
-      }
     }
   }
   let limit = 200, ch = null;

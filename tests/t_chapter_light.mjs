@@ -287,54 +287,6 @@ const clickSel = (p, sel) => { const e = p.doc.querySelector(sel); if (e) e.disp
   eq('bản lưu: không có lỗi JS', p.errors.length, 0);
 }
 
-/* ============ 7. TRUYỆN KHOÁ MẬT MÃ → KHÔNG BAO GIỜ DÙNG BẢN LƯU =========
-   Bản lưu tĩnh có ĐỦ chữ nên đọc từ đó là lộ nội dung của truyện có mật mã.
-   Dù máy chủ lỗi, trang đọc phải giữ chốt nhập mật mã và không được chạm
-   /data/book/*.json. */
-{
-  const log = [];
-  const reg = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/registry.json'), 'utf8'));
-  reg.lib = reg.lib.concat([{
-    slug: 'light-truyen', title: 'Light Truyện', chapters: CH.length,
-    countLabel: CH.length + '/' + CH.length, lock: true,   /* đúng tên trường trong registry thật */
-  }]);
-  const p = page('truyen.html', {
-    url: 'https://ssochuz.pages.dev/truyen/light-truyen/',
-    config: { CZ_API: BASE },
-    fetch: fetchWith(apiLight(log, { reg, locked: true, failAll: true }), log, { snapshot: { title: 'x', chapters: CH } }),
-  });
-  await wait(1400);
-  ck('khoá mật mã: hiện chốt nhập mật mã', !!p.doc.querySelector('#lockGate'), false, true);
-  eq('khoá mật mã: KHÔNG đọc bản lưu tĩnh', log.filter((l) => l.startsWith('GET /data/book/')).length, 0);
-  eq('khoá mật mã: không có lỗi JS', p.errors.length, 0);
-}
-
-/* ====== 7b. TRUYỆN KHOÁ MẬT MÃ ĐANG MỞ (có token) → VẪN KHÔNG DÙNG BẢN LƯU ==
-   Đã mở khoá thì chương tải bình thường, nhưng máy chủ lỗi giữa chừng vẫn KHÔNG
-   được lấy bản lưu: bản lưu là tệp công khai, ai cũng tải được, nên lấy nó là
-   biến truyện có mật mã thành truyện công khai. */
-{
-  const log = [];
-  const reg = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/registry.json'), 'utf8'));
-  reg.lib = reg.lib.concat([{
-    slug: 'light-truyen', title: 'Light Truyện', chapters: CH.length,
-    countLabel: CH.length + '/' + CH.length, lock: true,
-  }]);
-  const token = { token: 'token-thu', exp: Math.floor(Date.now() / 1000) + 3600 };
-  const p = page('truyen.html', {
-    url: 'https://ssochuz.pages.dev/truyen/light-truyen/chuong-1/',
-    config: { CZ_API: BASE },
-    setup: (w) => { w.sessionStorage.setItem('ssochuz-lock-light-truyen', JSON.stringify(token)); },
-    fetch: fetchWith(apiLight(log, { reg, failAll: true }), log, { snapshot: { title: 'x', chapters: CH } }),
-  });
-  await wait(1600);
-  ck('mở khoá + máy chủ lỗi: KHÔNG hiện chốt mật mã', !p.doc.querySelector('#lockGate'), false, true);
-  const body = p.doc.querySelector('#rdText') ? p.doc.querySelector('#rdText').textContent : '';
-  ck('mở khoá + máy chủ lỗi: báo lỗi bình thường', body.includes('Không tải được'), body.slice(0, 60), 'có lời báo lỗi');
-  eq('mở khoá + máy chủ lỗi: KHÔNG đọc bản lưu tĩnh', log.filter((l) => l.startsWith('GET /data/book/')).length, 0);
-  eq('mở khoá + máy chủ lỗi: không có lỗi JS', p.errors.length, 0);
-}
-
 /* ============ 8. BỘ ĐANG HẸN GIỜ → KHÔNG DÙNG BẢN LƯU =====================
    Bản lưu tĩnh không mang trường status/at nên không biết chương nào chưa tới
    mốc. Bộ đang có chương hẹn giờ phải báo lỗi bình thường (có nút thử lại)

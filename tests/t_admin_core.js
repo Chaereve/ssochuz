@@ -60,14 +60,12 @@ const chapCount = (reg.lib || []).reduce((sum, b) => sum + (Number(b.chapters) |
     toolbar: doc.querySelectorAll('.v2tipbar button').length,
     tiptap: !!doc.querySelector('.ProseMirror'),
     uploadButtons: [...doc.querySelectorAll('button')].filter((el) => /Upload (ảnh|bìa)/.test(el.textContent)).length,
-    lockPanel: !!doc.querySelector('.v2lock-panel'),
     duplicate: [...doc.querySelectorAll('button')].some((el) => /Nhân bản bộ/.test(el.textContent))
   };
   assert.ok(/Sửa metadata:/.test(out.edit));
   assert.ok(out.chapterEditor.chapters > 0, 'chưa render danh sách chương');
   assert.ok(out.chapterEditor.tiptap, 'TipTap chưa gắn ProseMirror');
   assert.ok(out.chapterEditor.uploadButtons >= 2, 'thiếu nút upload bìa/ảnh');
-  assert.ok(out.chapterEditor.lockPanel, 'thiếu panel khóa mật mã');
   assert.ok(out.chapterEditor.duplicate, 'thiếu nút nhân bản bộ');
 
   /* Phím tắt “thêm chương mới”: Ctrl+N VÀ bản chắc chắn Ctrl+Alt+N

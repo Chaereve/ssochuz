@@ -305,9 +305,6 @@ def public_snapshot(api, registry, books, only=None, dry=False):
     with tempfile.TemporaryDirectory(prefix='cz-public-mirror-') as tmp:
         staged = Path(tmp)
         for slug in sorted(selected):
-            if entries[slug].get('lock'):
-                stale.add(slug)
-                continue
             st, book = call(api, '/api/book/' + urllib.request.quote(slug, safe='') + query)
             # Worker có thể chưa xoá entry registry dù book đã bị xoá. Chỉ
             # coi 404 đúng dạng của Worker là xác nhận không còn bản công khai.
@@ -316,20 +313,15 @@ def public_snapshot(api, registry, books, only=None, dry=False):
                 continue
             if st != 200 or not isinstance(book, dict) or not isinstance(book.get('chapters'), list):
                 sys.exit('Không đọc được sách công khai %s (HTTP %s) — chưa ghi gì.' % (slug, st))
-            if book.get('locked') or book.get('lock'):
-                stale.add(slug)
-                continue
             if any(not isinstance(c, dict) or str(c.get('status', '')).strip().lower() in ('draft', 'hidden')
                    for c in book['chapters']):
                 sys.exit('Sách công khai %s chứa chương lỗi/không công khai — chưa ghi gì.' % slug)
-            for field in ('lock', 'lockUntil'):
-                book.pop(field, None)
             mirror_path(staged, slug + '.json').write_text(book_text(book), encoding='utf-8')
 
         if not dry:
             books.mkdir(parents=True, exist_ok=True)
         for slug in sorted(stale & existing.keys()):
-            n_remove += drop_stale_book(existing[slug], dry, 'không còn công khai hoặc đang khóa')
+            n_remove += drop_stale_book(existing[slug], dry, 'không còn công khai')
         for src in sorted(staged.iterdir()):
             if write_if_changed(mirror_path(books, src.name), src.read_text(encoding='utf-8'), dry):
                 n_write += 1
@@ -369,7 +361,7 @@ def main():
 
     if a.images or a.images_only:
         entries = [n for n in reg['lib'] if n and SLUG_RE.fullmatch(str(n.get('slug') or ''))
-                   and not n.get('lock') and (not a.only or n['slug'] == a.only)]
+                   and (not a.only or n['slug'] == a.only)]
         books_for_imgs = []
         for n in entries:
             path = mirror_path(a.books, n['slug'] + '.json')

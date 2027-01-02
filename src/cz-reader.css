@@ -16,9 +16,9 @@
        body.rd-*, body[data-rd-*], body:fullscreen;
      · hoặc dùng lớp do truyen.html/cz-story.js dựng riêng: .rdbar .rdhead
        .rdprog .rdveil .rtext .rnav .ract .racts-row .rend .cha .cvol .cgroup
-       .rdcmts .jumpin .lockgate .skhero .skchap .shelf-choice-* .storytabs
+       .rdcmts .jumpin .skhero .skchap .shelf-choice-* .storytabs
        .editable-rating .synwrap .synbtn .sortbtn .toastline .sgrp .srow2
-       .ibo .pin .rend .lg-* …
+       .ibo .pin …
      · lớp DÙNG CHUNG (.btn .card .pill .chip .modal .sheet .mnav .hero .hb-*
        .tile .rank .nchap .crumb .space-hero-* .tbl .fchip …) phải ở lại
        src/cz.css vì trang khác và admin đang dùng.
@@ -796,130 +796,6 @@ body:fullscreen .rdbar { background: var(--rd-bg); }
    với chính khung giới thiệu đang giãn — trước đây nó đứng im nên bấm xong không
    có phản hồi nào ngoài chữ đổi. */
 .synbtn[aria-expanded="true"] .i { transform: rotate(90deg); }
-/* ============================================================================
-   KHÓA TRUYỆN BẰNG MẬT MÃ (bản 1.10.0)
-   ----------------------------------------------------------------------------
-   Thẻ truyện VẪN hiện ở trang chủ/thư viện — chỉ thêm huy hiệu ổ khóa.
-   Trang truyện: hero + giới thiệu công khai, phần chương thay bằng hộp nhập
-   mật mã (.lockgate). Mốc thiết kế: cùng ngôn ngữ với chốt 18+ (pill, badge).
-   ========================================================================== */
-/* huy hiệu ổ khóa trên bìa (thẻ lưới, hero trang chủ, trang truyện) */
-.lock-cover { position: absolute; top: 8px; right: 8px; z-index: 2;
-  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
-  background: color-mix(in srgb, var(--rd-tip-bg) 78%, transparent); color: var(--rd-tip-tx);
-  border: 1px solid color-mix(in srgb, var(--gold) 55%, transparent);
-  backdrop-filter: blur(3px); pointer-events: none; }
-.lock-cover .i { width: 13px; height: 13px; }
-.card .th .lock-cover { top: 8px; right: 8px; }
-@media (max-width: 560px) {
-.lock-cover { width: 22px; height: 22px; }
-.lock-cover .i { width: 11px; height: 11px; }}
-#chapSec.lockon .chapbar, #chapSec.lockon #chapGrid { display: none; }
-/* CỔNG MẬT MÃ (làm lại đợt 1.24 theo yêu cầu người dùng: bản trước "quá xấu và
-   AI slop"). Bỏ huy hiệu tròn 58px, bỏ chữ căn giữa, bỏ quầng vàng + bóng đổ —
-   bộ ba ấy là thứ khiến cổng trông như khuôn mẫu dựng sẵn chứ không như một phần
-   của kho. Nay nói bằng đúng ngôn ngữ của kho: nhãn trên ô, ô nhập và nút Mở là
-   MỘT thanh (input-group kiểu Bootstrap / ô mật khẩu Notion), chữ lỗi nằm dưới
-   thanh, tất cả căn trái trên nền phẳng một màu. */
-.lockgate { max-width: 560px; margin: 8px auto 0; padding: 22px 22px 20px;
-  border: 1px solid var(--bd); border-radius: 12px; text-align: left;
-  background: var(--surf); }
-/* ổ khoá nhỏ nằm CỦNG dòng tiêu đề: vẫn nhận ra cổng khoá ngay, nhưng không
-   chiếm nguyên một hàng dọc như huy hiệu tròn. */
-.lockgate h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 18px; }
-.lockgate h3 .i { width: 16px; height: 16px; flex: none; color: var(--gold); }
-.lockgate .lg-sub { margin: 0 0 14px; max-width: 46ch; color: var(--mut); font-size: 13px; line-height: 1.6; }
-/* Mất mạng không phải lỗi của người đọc: không tô nền đỏ cả mảng như bản cũ,
-   chỉ một gạch trái màu cảnh báo đủ để mắt ghé qua rồi đi tiếp. */
-.lockgate .lg-warn { margin: 0 0 14px; padding: 1px 0 1px 10px; font-size: 12px;
-  border-left: 2px solid var(--warn); color: var(--warn); }
-.lockgate .fl { margin: 0 0 6px; }
-/* MỘT thanh duy nhất: ô nhập + nút hiện/ẩn + nút Mở chung một viền. Hai hộp rời
-   nhau ở bản cũ buộc mắt tự hiểu chúng thuộc cùng một hành động. */
-.lockgate .lg-bar { display: flex; align-items: stretch; border: 1px solid var(--bd-ui);
-  border-radius: var(--r); background: var(--surf2);
-  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
-.lockgate .lg-bar:hover { border-color: var(--bd-ui-hi); }
-/* vòng focus ôm CẢ thanh: ô bên trong đã bỏ viền riêng, nếu để .inp:focus tự vẽ
-   sẽ thành hai hình chữ nhật lồng nhau. */
-.lockgate .lg-bar:focus-within { border-color: var(--ring);
-  box-shadow: 0 0 0 1px var(--ring), 0 0 0 4px var(--ring-halo); }
-.lockgate .lg-bar .inp, .lockgate .lg-bar .inp:focus { border: 0; background: transparent; box-shadow: none; }
-/* TRÌNH DUYỆT CŨNG CÓ MẮT RIÊNG: Chromium/Edge trên Windows vẽ sẵn một nút hiện mật
-   mã ở cuối ô type=password, nên .lg-eye của ta thành CON MẮT THỨ HAI — hai con mắt
-   lệch cỡ đứng cạnh nhau, đúng cái người dùng nhìn vào ảnh và kêu "còn kì kì".
-   Ẩn nút bẩm sinh để một hành động chỉ còn một mặt. */
-.lockgate .lg-bar .inp::-ms-reveal, .lockgate .lg-bar .inp::-ms-clear { display: none; }
-/* Nút hiện/ẩn NẰM TRONG ô nhập. Ô phải chừa đệm phải đúng bằng chỗ nút chiếm,
-   không thì mật mã dài chui xuống dưới nút và người đọc vẫn không dò được. */
-.lockgate .lg-field { position: relative; display: flex; flex: 1; min-width: 0; }
-.lockgate .lg-field .inp { flex: 1; min-width: 0; height: 46px; padding-right: 78px; }
-.lockgate .lg-eye { position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
-  display: inline-flex; align-items: center; gap: 5px; height: 32px; min-width: 32px;
-  padding: 0 8px; border: 0; border-radius: 6px; background: transparent; cursor: pointer;
-  color: var(--mut); font-family: inherit; font-size: 12px; font-weight: 650; line-height: 1;
-  transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease); }
-.lockgate .lg-eye .i { width: 15px; height: 15px; flex: none; }
-.lockgate .lg-eye:hover { color: var(--txt); background: color-mix(in srgb, var(--surf2) 70%, transparent); }
-/* Đang hiện thì nút phải TRÔNG như đang bật: aria-pressed là cho đọc màn hình,
-   còn mắt thường cần dấu hiệu riêng — đổi sang vàng của chốt khoá. */
-.lockgate .lg-eye[aria-pressed="true"] { color: var(--gold);
-  background: color-mix(in srgb, var(--gold) 14%, transparent); }
-/* icon và nhãn của nút Mở truyện tách hai span để JS đổi chữ mà không nuốt svg */
-.lockgate .lg-ico { display: inline-flex; }
-/* nút Mở là khúc cuối của thanh: lùi vào 4px và bo ít hơn thanh một chút để nhìn
-   như một phím đặt trong ổ, không phải một hộp lạ dán bên cạnh ô nhập. */
-.lockgate .lg-go { display: inline-flex; align-items: center; gap: 7px; margin: 4px;
-  padding: 0 14px; border: 0; border-radius: calc(var(--r) - 2px); cursor: pointer;
-  background: var(--acc); color: var(--on-acc); font-family: inherit;
-  font-size: 13px; font-weight: 700; letter-spacing: .01em; white-space: nowrap;
-  transition: background var(--t-fast) var(--ease), opacity var(--t-fast) var(--ease); }
-.lockgate .lg-go:hover { background: color-mix(in srgb, var(--acc) 86%, var(--txt)); }
-.lockgate .lg-go:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-/* Nhãn nút hiện/ẩn: MỘT dòng và không co lại. Ô nhập chừa padding-right 78px
-   đúng bằng cỡ "icon + Hiện", nên nhãn mà xuống dòng là nút tràn lên phần chữ
-   người đọc vừa gõ. */
-.lockgate .lg-eye-t { flex: none; white-space: nowrap; }
-.lockgate .lg-lbl { white-space: nowrap; }
-/* Đang chờ thì mờ ít hơn nút chết và đổi con trỏ: "Đang mở…" là dòng chữ người
-   đọc ĐANG đọc để biết máy còn làm, làm mờ như .btn.off là bắt họ nheo mắt. */
-.lockgate #unlockGo[aria-disabled="true"] { opacity: .7; cursor: progress; }
-.lockgate .lg-ico .i { width: 15px; height: 15px; }
-.lockgate .lg-hint { margin: 8px 0 0; font-size: 12px; color: var(--warn); text-align: left; }
-.lockgate .lg-hint[hidden] { display: none; }
-/* 1.23.0 — hàng nhãn: "Mật mã" bên trái, "Quên mật mã?" bên phải; nút sau chỉ
-   hiện khi chủ web có đặt gợi ý. Nút chữ trần (không viền/nền) cho lệch với nút
-   Mở — đây là lối phụ, không phải hành động chính. */
-.lockgate .lg-lrow { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.lockgate .lg-lrow .fl { margin: 0 0 6px; }
-.lockgate .lg-forgot { border: 0; background: transparent; padding: 0 0 6px; cursor: pointer;
-  color: var(--acc); font-family: inherit; font-size: 12px; font-weight: 650; line-height: 1.2;
-  white-space: nowrap; }
-.lockgate .lg-forgot:hover { text-decoration: underline; }
-.lockgate .lg-forgot:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 4px; }
-/* ô "Ghi nhớ trên thiết bị này": một hàng, ô tick 16px (≥ 24px theo 2.5.8 tính
-   cả nhãn — cả label là vùng bấm), chữ phụ đổi màu muted. Mặc định KHÔNG tick. */
-.lockgate .lg-rem { display: flex; align-items: center; gap: 8px; min-height: 24px; margin: 10px 0 0;
-  font-size: 13px; color: var(--txt); cursor: pointer; user-select: none; }
-.lockgate .lg-rem input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--acc); cursor: pointer; }
-.lockgate .lg-rem-t { color: var(--mut); }
-/* gợi ý mật mã do chủ web đặt: hiện sau lần sai đầu hoặc khi bấm "Quên mật mã?".
-   Cùng ngôn ngữ với .lg-warn (gạch trái) nhưng màu vàng của ổ khoá để hiểu là
-   "trợ giúp", không phải cảnh báo. */
-.lockgate .lg-tip { margin: 12px 0 0; padding: 6px 10px; font-size: 13px; line-height: 1.5;
-  color: var(--txt); text-align: left; border-left: 2px solid var(--gold);
-  background: color-mix(in srgb, var(--gold) 9%, transparent); overflow-wrap: anywhere; }
-.lockgate .lg-tip[hidden] { display: none; }
-.lockgate .lg-msg { min-height: 1.2em; margin: 10px 0 0; font-size: 13px; color: var(--mut); }
-/* chưa có thông báo thì dòng thông báo chiếm 0 chiều cao: để min-height thường trực
-   là dưới thanh luôn hụt một khoảng trống vô chủ (cũng là một chỗ "kì" trong ảnh).
-   Không dùng display:none — đây là live region, ẩn đi thì trình đọc màn hình câm. */
-.lockgate .lg-msg:empty { min-height: 0; margin-top: 0; }
-.lockgate .lg-msg.err { color: var(--err); font-weight: 600; }
-@media (max-width: 560px) {
-.lockgate { margin: 4px 0 0; padding: 24px 16px 20px; }
-.lockgate .lg-go { padding: 0 10px; }
-.lockgate .lg-go .lg-ico { display: none; }}
 /* --- bình luận cuối chương đọc: chữ to hơn, ô nhập đúng nền đọc ------------- */
 .rdcmts .cmt-head2 .cmt-count { font-size: 12px; color: var(--rd-mut, var(--mut)); }
 .rdcmts .cmt-name { background: transparent; color: var(--rd-tx, var(--txt)); border: 0;

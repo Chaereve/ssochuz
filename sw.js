@@ -1,3 +1,4 @@
+/* 31/12/2026 (a149): go han tinh nang khoa truyen bang mat ma (A) tren toan he thong — Worker (/api/lock, /api/lock/set, /api/admin/lockfail, khoi PBKDF2/token, cac cong o book/toc/chapter/comment), frontend (cong nhap mat ma, token ssochuz-lock-*, huy hieu/nhan nut khoa), admin (panel dat mat ma, badge/bo loc da khoa). Sach cu tu doc mo thang; truong lock cu trong KV bi boc khoi moi dap ung public. Giu nguyen PrivateBooks (private-*) va khoa VIP tung chuong. Xoay tem: cz-app v2->v3, cz-home h1->h2, cz-hero tactile6->tactile7, cz-sched s1->s2, cz-story s2->s3, cz.css+cz-reader.css t7->t8. */
 /* 01/01/2027 (a148): chot banner MebMarket duoi luoi truyen trang khao sat; doi "Xem van an" thanh "Xem tom tat" dong bo (nhan bia, aria, modal). Tem js p18->p19. */
 /* 01/01/2027 (a147): thu nghiem 3 vi tri link MebMarket — banner .meb-banner duoi luoi truyen (thay dong rieng o a146); tem css p20->p21. Chua chot. */
 /* 01/01/2027 (a146): thu nghiem 2 vi tri link MebMarket — tach thanh dong rieng .meb-suggest-line duoi nom-prompt (dong tren nguyen ban); tem css p19->p20. Chua chot, cho duyet vi tri. */
@@ -292,7 +293,7 @@
    ngày); VAN-AN-22-BO.md bị chặn khỏi Pages; t_updated chốt regex mới.
    KHÔNG đổi tệp cz-*, không đổi ?v=, admin.html vẫn ngoài PRECACHE.
    a123→a124. */
-var CZ_SW_VER = '20261231a148';
+var CZ_SW_VER = '20261231a149';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -320,14 +321,14 @@ var PRECACHE = [
   '/profile',
   '/cz-space.js?v=20261229vip5',
   '/assets/brand/momo-logo.webp',
-  '/cz.css?v=20261230t7',
+  '/cz.css?v=20261231t8',
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
-  '/cz-reader.css?v=20261230t7',
-  '/cz-app.js?v=20261231v2',
-  '/cz-home.js?v=20261231h1',
-  '/cz-sched.js?v=20261206s1',
-  '/cz-story.js?v=20261230s2',
+  '/cz-reader.css?v=20261231t8',
+  '/cz-app.js?v=20261231v3',
+  '/cz-home.js?v=20261231h2',
+  '/cz-sched.js?v=20261206s2',
+  '/cz-story.js?v=20261230s3',
   '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
   /* 31/12/2026 (1.30.0): trang Bình chọn (/khao-sat) + CSS của nó. Script quản trị cố ý KHÔNG precache như admin.html. */
@@ -347,7 +348,7 @@ var PRECACHE = [
      vòng bốc bài. (cz-react.js đã bỏ khỏi PRECACHE: khối cảm xúc gỡ từ r90,
      không trang nào nạp tệp đó nữa ⇒ precache chỉ tốn 17 kB mỗi lần cài) */
   /* 2026-10-29: hero banner dùng chung (component của khối “Nổi bật hôm nay”) */
-  '/cz-hero.js?v=20261215tactile6',
+  '/cz-hero.js?v=20261215tactile7',
   /* vòng 16: trang Chuyển thể Series (nút Xem thêm) + script dựng trang đó */
   '/chuyen-the',
   '/cz-series.js?v=20261121r131',

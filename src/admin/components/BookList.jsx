@@ -2,7 +2,7 @@ import { h } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { countText } from '../utils/format.js';
 import { BookCover } from './BookCover.jsx';
-import { BookBadges, CompletionBadge, PublishStatusBadge, LockedBadge } from './Badges.jsx';
+import { BookBadges, CompletionBadge, PublishStatusBadge } from './Badges.jsx';
 import { COMPLETION_STATUSES, VISIBILITIES } from '../utils/books.js';
 
 const PAGE = 24;
@@ -19,7 +19,6 @@ export function BookList({ registry, selected, onSelected, onEdit, onNew, onBulk
   const [adult, setAdult] = useState('');
   const [pub, setPub] = useState('');
   const [vis, setVis] = useState('');
-  const [locked, setLocked] = useState('');
   const [page, setPage] = useState(1);
   const [view, setView] = useState('grid');
 
@@ -30,20 +29,18 @@ export function BookList({ registry, selected, onSelected, onEdit, onNew, onBulk
       if (adult === '0' && book.is18) return false;
       if (pub && String(book.pubStatus || 'published') !== pub) return false;
       if (vis && String(book.visibility || 'public') !== vis) return false;
-      if (locked === '1' && !book.lock) return false;
-      if (locked === '0' && book.lock) return false;
       if (!q) return true;
       const hay = [book.title, book.author, book.couple, book.slug].join(' ').toLowerCase();
       return hay.indexOf(q.toLowerCase()) >= 0;
     }).sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')));
-  }, [lib, q, status, adult, pub, vis, locked]);
+  }, [lib, q, status, adult, pub, vis]);
 
   const total = Math.max(1, Math.ceil(filtered.length / PAGE));
   const safePage = Math.min(page, total);
   const rows = filtered.slice((safePage - 1) * PAGE, safePage * PAGE);
   const selectedSlugs = Object.keys(selected || {}).filter((slug) => selected[slug]);
   const allOnPage = rows.length > 0 && rows.every((book) => selected[book.slug]);
-  const filtersOn = !!(q || status || adult || pub || vis || locked);
+  const filtersOn = !!(q || status || adult || pub || vis);
 
   function toggleAll(on) {
     const next = Object.assign({}, selected);
@@ -51,7 +48,7 @@ export function BookList({ registry, selected, onSelected, onEdit, onNew, onBulk
     onSelected(next);
   }
   function clearFilters() {
-    setQ(''); setStatus(''); setAdult(''); setPub(''); setVis(''); setLocked(''); setPage(1);
+    setQ(''); setStatus(''); setAdult(''); setPub(''); setVis('');  setPage(1);
   }
 
   return (
@@ -79,11 +76,6 @@ export function BookList({ registry, selected, onSelected, onEdit, onNew, onBulk
           <select class="inp" aria-label="Lọc chế độ hiển thị" value={vis} onChange={(e) => { setVis(e.target.value); setPage(1); }}>
             <option value="">Mọi hiển thị</option>
             {VISIBILITIES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-          </select>
-          <select class="inp" aria-label="Lọc truyện đang khóa" value={locked} onChange={(e) => { setLocked(e.target.value); setPage(1); }}>
-            <option value="">Khóa: tất cả</option>
-            <option value="1">Đã khóa</option>
-            <option value="0">Không khóa</option>
           </select>
           {filtersOn ? <button class="btn ghost sm" type="button" onClick={clearFilters}>Xoá lọc</button> : null}
         </span>
@@ -156,7 +148,6 @@ export function BookList({ registry, selected, onSelected, onEdit, onNew, onBulk
                   <td data-lb="Truyện">
                     <span class="v2rowtext">
                       <b title={book.title}>{book.title}</b>
-                      <LockedBadge book={book} />
                       <span class="sm muted">{book.slug}{book.updated ? ' · ' + book.updated : ''}</span>
                     </span>
                   </td>

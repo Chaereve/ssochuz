@@ -12,8 +12,8 @@
    Gỡ phân trang nghĩa là bộ vài trăm chương in ra HẾT một lần, nên bài này
    khoá cả hai vế:
      1. danh sách phải in ĐỦ (300 chương thì 300 dòng, không cắt), và không còn
-        dấu vết nào của cụm phân trang — kể cả trong CSS (`#chapSec.lockon`
-        từng liệt kê `#chapPager`, để lại là thành selector trỏ vào phần tử ma);
+        dấu vết nào của cụm phân trang — kể cả trong CSS (selector từng liệt kê
+        `#chapPager`, để lại là thành selector trỏ vào phần tử ma);
      2. chi phí của việc in hết phải được trả bằng `content-visibility: auto`
         trên từng dòng. Bất biến quan trọng nhất ở đây: **`contain-intrinsic-size`
         phải BẰNG đúng `height` đã khai của `.cha`**. `.cha` cao cố định 38px nên
@@ -51,8 +51,6 @@ ok(!/class="pager"/.test(HTML), 'truyen.html còn khối .pager của danh sách
 });
 ok(RCSS.indexOf('chapPager') < 0,
   'cz-reader.css còn nhắc #chapPager: phần tử không còn tồn tại, để lại là thành selector trỏ vào phần tử ma');
-ok(/#chapSec\.lockon[^{]*#chapGrid/.test(RCSS.replace(/\s+/g, ' ')),
-  'luật ẩn danh sách chương khi khoá phải còn #chapGrid');
 
 /* ô "Tới chương" là thứ thay thế cho việc bấm "Sau" nhiều lần */
 ok(HTML.indexOf('id="chapJump"') >= 0, 'mất ô "Tới chương" #chapJump — gỡ phân trang mà không còn lối nhảy thì thành thụt lùi');

@@ -114,7 +114,6 @@ html = html
   .replace("ph:'Tác giả mẫu A'", "ph:'Tác giả gốc'")
   .replace("ph:'Tác giả mẫu'", "ph:'Tác giả gốc'")
   .replace("ph:'Ví dụ mẫu: Truyện mẫu 19'", "ph:'Ví dụ: Tên bộ 19'")
-  .replace('Mật mã (tối thiểu 8 ký tự, mẫu)', 'Mật mã (tối thiểu 8 ký tự)')
   .replace("state.models['eb-sum']='Tóm tắt mẫu cho '", "state.models['eb-sum']='Mô tả cho '")
   .replace('aria-label="Bìa mẫu bị thiếu"', 'aria-label="Bìa bị thiếu"')
   .replace('aria-label="Ô màu bìa mẫu"', 'aria-label="Ô màu bìa"')

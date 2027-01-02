@@ -91,7 +91,7 @@ ok(read('tools/audit_a11y.mjs').includes("'cz-reader.css'"),
 
 /* ---------- 4. ranh giới luật: không ai quay về chỗ cũ ---------- */
 /* lớp do truyen.html/cz-story.js dựng riêng — cz.css không được chứa nữa */
-const READER_ONLY = ['.rdcmts', '.rdbar', '.jumpin', '.lockgate', '.shelf-choice-item', '.storytabs',
+const READER_ONLY = ['.rdcmts', '.rdbar', '.jumpin', '.shelf-choice-item', '.storytabs',
   '.skhero', '.chapgrid', '.cvol', '.cgroup', '.srow2', '.synwrap', '.toastline', '.lightbox',
   '.editable-rating'];
 for (const c of READER_ONLY) {

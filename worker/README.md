@@ -124,7 +124,7 @@ Schema, data flow, response/error codes và quy trình setup nằm tại [`docs/
 | **Chữa 2 — đường cứu hộ, không cần deploy** | Thiếu biến mà quản trị đã lưu **Project URL** ở `/admin` → Cài đặt & đồng bộ → Đăng nhập thì Worker tự dùng ghim đó (`registry.settings.auth.supabaseUrl`) cho **cả phần đọc/ghi overflow**, dùng chung một ghim với phần đăng nhập (`sbPinUrl` trong `worker/overflow.js`, cache 60 giây). Chỉ nhận đúng host `*.supabase.co|in|net` nên URL lạ trong registry không trở thành nơi gửi service-role key |
 | **Chữa 3 — lỗi nói rõ bệnh** | Lỗi đọc bộ hết cảnh `"không đọc được dữ liệu bộ (overflow?)"`. Nay 502 kèm `missing` (tên biến thiếu), `tried` (lý do từng đường: `supabase: HTTP 401 …`, `r2: không có khoá …`, `chưa cấu hình overflow nào — thiếu SUPABASE_URL + SUPABASE_SERVICE_ROLE`) và `hint` (2 cách chữa). `/api/health` có thêm `overflow.supabaseUrl`, `overflow.urlVia` (`env`/`kv`), `overflow.missing` |
 | **Chữa 4 — 404 ≠ 502** | `/toc` và `/chapter/<n>` phân biệt **“chưa có bộ” (404)** với **“có mà không đọc được” (502)**. Bản 1.16.0 trả 404 cho cả hai nên 63 bộ đang có trông như bị xoá |
-| **Chữa 5 — không cho ghi đè khi chưa đọc được** | `PUT /api/book/<slug>/chapter`, `POST /api/lock/set`, `POST /api/import` (import Blogger) **từ chối 502** khi bộ có trên KV mà Worker không đọc được. Trước đó chúng thấy `null` là coi như “bộ chưa có” rồi **ghi lại bộ rỗng/1 chương** — đúng cách mất trắng kho truyện khi đang mất biến |
+| **Chữa 5 — không cho ghi đè khi chưa đọc được** | `PUT /api/book/<slug>/chapter`, `POST /api/import` (import Blogger) **từ chối 502** khi bộ có trên KV mà Worker không đọc được. Trước đó chúng thấy `null` là coi như “bộ chưa có” rồi **ghi lại bộ rỗng/1 chương** — đúng cách mất trắng kho truyện khi đang mất biến |
 | **Vá phụ** | `npm run check:worker` hết đỏ khi `worker/cms.bundle.js` đang tồn tại (tệp gộp do `npm run build:worker` sinh ra, tsc soi nhầm): `worker/jsconfig.json` nay `exclude` nó |
 | **Test** | `tests/t_worker.mjs` thêm 21 kiểm tra mục **16. MẤT BIẾN SUPABASE_URL** (tổng 394). Chạy trên code CHƯA vá thì 16 kiểm tra đỏ đúng như sự cố thật (`/toc` → 404, `/api/book` → `"(overflow?)"`), vá xong thì xanh hết |
 | **Chi tiết** | `BAO-CAO-SU-CO-DEPLOY-MAT-BIEN-SUPABASE.md` |
@@ -330,12 +330,13 @@ không cần biến mới, không cần migration. Bốn chỗ đốt hạn mứ
 sau cùng một IP không còn tách được khoá đếm — bù lại hạn mức không còn bị đốt
 bởi mỗi lượt xem. Bài kiểm `tests/t_kv_writes.js` khoá lại đúng các con số trên.
 
-Bản 1.23.0 đổi Worker ở phần **khóa mật mã** (xem `docs/features/khoa-mat-ma-cai-thien-1.23.md`):
-`POST /api/lock` nhận thêm `remember` (token 30 ngày), trim mật mã, trả `hint` +
-`triesLeft` ở 403, chặn theo bộ (40 lần sai/15 phút, mọi IP) với `retryAfter`;
-`POST /api/lock/set` nhận `hint` (không `password` + `hint` = chỉ sửa gợi ý);
-`GET /api/admin/lockfail` (mới); phản hồi đã mở bằng `token` → `cache-control: private, no-store`.
-Không cần biến mới, không cần migration.
+Bản 31/12/2026 gỡ hẳn tính năng **khóa truyện bằng mật mã** (vốn thêm ở 1.23.0;
+xem `docs/features/khoa-mat-ma-cai-thien-1.23.md` cho lịch sử): đã xoá
+`/api/lock`, `/api/lock/set`, `/api/admin/lockfail`, khối PBKDF2/token và mọi
+cổng khoá ở book/toc/chapter/comment — VIP khoá từng chương thay thế chức
+năng này. Truyện từng khoá đọc mở thẳng; Worker tự bóc trường `lock` cũ khỏi
+mọi đáp ứng công khai/bản ghi nên không cần migration. PrivateBooks
+(`private-*`) và khoá VIP giữ nguyên.
 
 ### A. Cập nhật code CMS hiện có (giữ nguyên config)
 

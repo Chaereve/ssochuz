@@ -103,12 +103,18 @@ try {
   const saved = JSON.parse(await readFile(registry, 'utf8'));
   assert.deepEqual(saved.lib.map(b => b.slug), ['active', 'selected', 'unmirrored', 'locked', 'lock-shell', 'deleted-book']);
   assert.deepEqual(saved.settings, {}, 'admin-only registry settings must not be mirrored');
-  assert.deepEqual((await readdir(books)).sort(), ['active.json', 'selected.json']);
+  assert.deepEqual((await readdir(books)).sort(), ['active.json', 'lock-shell.json', 'selected.json']);
   assert.deepEqual(JSON.parse(await readFile(path.join(books, 'active.json'), 'utf8')).chapters, [live, released]);
+  /* bản ghi KV cũ còn trường lock (salt/hash): Worker bóc khỏi đáp ứng công khai
+     và bộ đọc mở thẳng nên mirror ghi thành tệp thường, không còn trường lock */
+  const shellNow = JSON.parse(await readFile(path.join(books, 'lock-shell.json'), 'utf8'));
+  assert.deepEqual(shellNow.chapters, [live]);
+  assert.ok(!('lock' in shellNow), 'mirror: lock-shell.json còn trường lock');
   assert.deepEqual(await readdir(removedOG), ['keep.txt']);
   assert.doesNotMatch(await readFile(path.join(tmp, 'sitemap.xml'), 'utf8'), /now-private|active\/chuong-3/);
   assert(requests.every(({ url, key }) => url.searchParams.has('mirror') && key === undefined));
-  assert(!requests.some(({ url }) => ['/api/book/locked', '/api/book/unmirrored', '/api/book/now-private'].includes(url.pathname)));
+  /* 'locked' (registry cũ lock:1, không có book trong KV) nay vẫn bị mirror hỏi như bộ thường → 404, không thành tệp; kỳ vọng cũ cấm hỏi nó vì bản cũ bỏ qua theo cờ lock */
+  assert(!requests.some(({ url }) => ['/api/book/unmirrored', '/api/book/now-private'].includes(url.pathname)));
 
   kv.set('registry', { lib: [] });
   await run('--derived');

@@ -6,7 +6,7 @@ import { ImageUploader } from './ImageUploader.jsx';
 import { persistableCover } from '../utils/cover.js';
 import { BookBadges } from './Badges.jsx';
 
-export function BookEditor({ registry, slug, bookData, bookLoading, bookError, apiBase, onLoadBook, onSave, onSaveBook, onSaveChapter, onDeleteChapter, onMoveChapter, onUploadImage, onLock, onLockHint, onLockFails, onUnlock, onDuplicate, onBack, onDelete, writeBlocked = false, online = false, shortcuts }) {
+export function BookEditor({ registry, slug, bookData, bookLoading, bookError, apiBase, onLoadBook, onSave, onSaveBook, onSaveChapter, onDeleteChapter, onMoveChapter, onUploadImage, onDuplicate, onBack, onDelete, writeBlocked = false, online = false, shortcuts }) {
   const book = ((registry && registry.lib) || []).find((item) => item.slug === slug);
   const knownCouples = allCouplesFromRegistry(registry);
   const metaFormRef = useRef(null);
@@ -15,14 +15,6 @@ export function BookEditor({ registry, slug, bookData, bookLoading, bookError, a
     is18: false, thumb: '', coverAlt: '', synopsis: '', genre: '',
     pubStatus: 'published', visibility: 'public', publishedAt: '',
   });
-  const [lockPw, setLockPw] = useState('');
-  const [lockPw2, setLockPw2] = useState('');
-  const [lockBusy, setLockBusy] = useState(false);
-  /* 1.23.0 — gợi ý khi quên mật mã (lưu trong book.lock.hint, công khai cho độc
-     giả) + số lần nhập sai trong 15 phút gần nhất của bộ (đếm trên Worker) */
-  const [lockHint, setLockHint] = useState('');
-  const [hintBusy, setHintBusy] = useState(false);
-  const [lockFail, setLockFail] = useState(null);
   const [tab, setTab] = useState('info');
   useEffect(() => {
     if (!book) return;
@@ -40,30 +32,8 @@ export function BookEditor({ registry, slug, bookData, bookLoading, bookError, a
       visibility: book.visibility || 'public',
       publishedAt: book.publishedAt || '',
     });
-    setLockPw('');
-    setLockPw2('');
-    setLockHint('');
-    setLockFail(null);
   }, [slug]);
   useEffect(() => { if (slug && onLoadBook) onLoadBook(slug, true); }, [slug]);
-  /* gợi ý đã lưu đi theo bản đầy đủ của bộ (bookData.lock.hint — chỉ quản trị đọc được);
-     đổi bộ thì bản đầy đủ thay và gợi ý thay theo. */
-  useEffect(() => {
-    setLockHint((bookData && bookData.lock && bookData.lock.hint) || '');
-  }, [bookData]);
-  /* số lần nhập sai gần nhất: chỉ hỏi khi bộ đang khóa và đang online; lỗi thì im
-     (không phải chuyện của người sửa metadata). */
-  useEffect(() => {
-    let alive = true;
-    setLockFail(null);
-    if (!(book && book.lock) || !online || !onLockFails) return () => { alive = false; };
-    Promise.resolve().then(() => onLockFails(book.slug)).then((res) => {
-      if (!alive || !res || !Array.isArray(res.items)) return;
-      const row = res.items.find((x) => x && x.slug === book.slug);
-      if (row) setLockFail({ n: row.n, limit: res.limit || 40 });
-    }).catch(() => {});
-    return () => { alive = false; };
-  }, [slug, online, !!(book && book.lock)]);
 
   /* Ctrl+S: lưu metadata khi focus nằm trong form metadata (không phải ở khóa
      mật mã / trình soạn chương / các nơi khác). ChapterEditor đăng ký sau
@@ -74,10 +44,8 @@ export function BookEditor({ registry, slug, bookData, bookLoading, bookError, a
       const formEl = metaFormRef.current;
       if (!formEl) return false;
       const ae = document.activeElement;
-      /* không ăn phím khi đang ở trong khóa mật mã hay chapter editor */
+      /* không ăn phím khi đang ở trong chapter editor */
       if (ae) {
-        const lock = formEl.parentElement && formEl.parentElement.querySelector('.v2lock-panel');
-        if (lock && lock.contains(ae)) return false;
         const chapter = formEl.parentElement && formEl.parentElement.querySelector('.v2chapter-editor');
         if (chapter && chapter.contains(ae)) return false;
         /* ngoài form metadata thì không tự submit (vd. focus trên sidebar/topbar) */
@@ -101,30 +69,6 @@ export function BookEditor({ registry, slug, bookData, bookLoading, bookError, a
     }));
   }
   const coupleRows = Array.isArray(form.couples) && form.couples.length ? form.couples : [''];
-  async function saveLock(e) {
-    e.preventDefault();
-    setLockBusy(true);
-    try {
-      if (lockPw !== lockPw2) throw new Error('Hai ô mật mã chưa khớp.');
-      await onLock(book.slug, lockPw, lockHint);
-      setLockPw(''); setLockPw2('');
-    }
-    catch (err) {
-      /* onLock (main) tự toast lỗi của nó; lỗi cục bộ (chưa khớp) phải tự báo —
-         không để rejection bỏ hoang làm crash trang (hồi quy bởi t_sweep). */
-      const m = (err && err.message) || String(err);
-      if (/chưa khớp/i.test(m)) (window.CZ && window.CZ.toast ? window.CZ.toast(m, 'err') : alert(m));
-    }
-    finally { setLockBusy(false); }
-  }
-  const blocked = writeBlocked || (!online);
-  async function saveHint() {
-    if (!onLockHint) return;
-    setHintBusy(true);
-    try { await onLockHint(book.slug, lockHint); }
-    catch (err) { /* onLockHint tự toast lỗi của nó */ }
-    finally { setHintBusy(false); }
-  }
 
   return (
     <div id="pane-edit" class="v2edit">
@@ -265,24 +209,9 @@ export function BookEditor({ registry, slug, bookData, bookLoading, bookError, a
           </div>
         </form>
         <div class="v2edit-foot">
-          <form class="v2form v2lock-panel" onSubmit={saveLock}>
-            <h3>Khóa mật mã</h3>
-            <p class="hint">{book.lock ? 'Bộ đang khóa. Nhập mật mã mới để đổi hoặc bỏ khóa.' : 'Thẻ vẫn công khai; chương chỉ mở khi đúng mật mã.'}</p>
-            {!online ? <p class="hint">Nối Worker bằng ADMIN_KEY để đặt mật mã.</p> : null}
-            <label class="fl">Mật mã (tối thiểu 8 ký tự)<input class="inp" type="password" value={lockPw} onInput={(e) => setLockPw(e.target.value)} autocomplete="new-password" /></label>
-            <label class="fl">Nhập lại mật mã<input class="inp" type="password" value={lockPw2} onInput={(e) => setLockPw2(e.target.value)} autocomplete="new-password" /></label>
-            <label class="fl">Gợi ý khi quên mật mã (tuỳ chọn)<input class="inp" type="text" value={lockHint} maxlength="120" placeholder="VD: tên nhân vật chính, viết thường" onInput={(e) => setLockHint(e.target.value)} /></label>
-            <p class="hint">Độc giả thấy gợi ý sau lần nhập sai đầu hoặc khi bấm “Quên mật mã?”. Đừng viết mật mã vào đây.</p>
-            {book.lock && lockFail ? <p class="hint" role="status">Lần nhập sai trong 15 phút gần nhất: <b>{lockFail.n}</b>/{lockFail.limit}{lockFail.n >= lockFail.limit ? ' · đang tạm chặn' : ''}</p> : null}
-            <div class="row">
-              <button class="btn" disabled={lockBusy || lockPw.length < 8 || blocked} type="button" onClick={saveLock}>Đặt / đổi mật mã</button>
-              {book.lock ? <button class="btn ghost" type="button" disabled={hintBusy || blocked} onClick={saveHint}>Lưu gợi ý</button> : null}
-              {book.lock ? <button class="btn ghost" type="button" disabled={lockBusy || blocked} onClick={() => onUnlock(book.slug)}>Bỏ khóa</button> : null}
-            </div>
-          </form>
           <section class="v2danger">
             <h3>Khu vực nguy hiểm</h3>
-            <p class="hint">Nhân bản tạo slug mới và tự bỏ khóa trên bản sao. Xoá bộ cần gõ đúng slug; book key và registry đều bị ảnh hưởng.</p>
+            <p class="hint">Nhân bản tạo slug mới. Xoá bộ cần gõ đúng slug; book key và registry đều bị ảnh hưởng.</p>
             <div class="row">
               <button class="btn ghost sm" type="button" disabled={writeBlocked} onClick={() => onDuplicate && onDuplicate(book.slug)}>Nhân bản bộ</button>
               <button class="btn ghost sm danger" type="button" disabled={writeBlocked} onClick={() => onDelete(book.slug)}>Xoá bộ</button>

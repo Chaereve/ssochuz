@@ -498,10 +498,6 @@ import { rewriteImageSrcs } from './shared/static-images.js';
     return Math.max(1, Math.min(100, Math.round(ch / tot * 100)));
   }
   function readBtn(n, ch) {
-    /* truyện khóa mật mã chưa mở: nút Đọc thành chốt dẫn tới hộp nhập mật mã */
-    if (n.locked && !CHS.length) {
-      return '<button class="btn pri lg" id="lockBtn" type="button" title="Cần mật mã để đọc truyện này">' + ic('lock', 'i-s') + 'Mở khóa</button>';
-    }
     if (!n.canRead) return '<button class="btn pri lg off" disabled>' + ic('clock', 'i-s') + 'Sắp ra mắt</button>';
     /* truyện 18+ chưa xác nhận: nút thành chốt chặn, không đi thẳng vào chương */
     if (isAdult() && !confirmed18()) {
@@ -636,7 +632,6 @@ import { rewriteImageSrcs } from './shared/static-images.js';
     });
     var whoRow = whoBits.length
       ? '<p class="who">' + whoBits.join('') +
-        (n.locked ? '<span class="pill lock" title="Truyện được bảo vệ bằng mật mã — thẻ và giới thiệu công khai, chương cần mật mã">' + ic('lock', 'i-s') + 'Có mật mã</span>' : '') +
         '</p>'
       : '';
     /* Số liệu = hai cụm NHÃN + GIÁ TRỊ. Năm đứng riêng thì vô nghĩa, nên nó nằm
@@ -654,7 +649,6 @@ import { rewriteImageSrcs } from './shared/static-images.js';
         '<div class="in">' +
           '<div class="cover" data-t="' + esc(n.title) + '">' + (im ? '<img src="' + esc(im) + '"' + CZ.coverFB(n, im) + ' alt="Bìa ' + esc(n.title) + '" width="300" height="450" fetchpriority="high" referrerpolicy="no-referrer">' : '') +
             (n.is18 ? '<span class="b18" title="Dành cho 18 tuổi trở lên">18+</span>' : '') +
-            (n.locked ? '<span class="lock-cover" title="Truyện có mật mã — cần mật mã để đọc" aria-label="Truyện có mật mã">' + ic('lock', 'i-s') + '</span>' : '') +
             (n.fresh ? '<span class="nw-bookmark"><span>MỚI</span></span>' : '') +
             '</div>' +
           '<div class="txtW">' +
@@ -728,14 +722,6 @@ import { rewriteImageSrcs } from './shared/static-images.js';
           CZ.toast(on ? 'Đã thích · ' + num(r.total != null ? r.total : r.votes) + ' phiếu' : 'Đã bỏ thích');
         } else CZ.toast(on ? 'Đã thích. Lưu trên máy này.' : 'Đã bỏ thích');
       });
-    });
-    /* khóa mật mã: nút Đọc dẫn xuống hộp nhập mật mã ở phần chương */
-    var lk = $('#lockBtn');
-    if (lk) lk.addEventListener('click', function () {
-      var g = $('#lockGate');
-      if (g) g.scrollIntoView({ behavior: CZ.reduce ? 'auto' : 'smooth', block: 'center' });
-      var inp = $('#unlockPw');
-      if (inp) setTimeout(function () { inp.focus({ preventScroll: true }); }, 250);
     });
     /* chốt 18+: nút Đọc thành modal xác nhận, xác nhận xong mở thẳng chương */
     var ag = $('#adultGate');
@@ -1543,7 +1529,7 @@ import { rewriteImageSrcs } from './shared/static-images.js';
     if (SNAP.slug === SLUG) return SNAP.p;
     SNAP = { slug: SLUG, p: null };
     var meta = CZ.findLib(SLUG) || {};
-    if (String(SLUG).indexOf('private-') === 0 || meta.locked) { SNAP.p = Promise.resolve(null); return SNAP.p; }
+    if (String(SLUG).indexOf('private-') === 0) { SNAP.p = Promise.resolve(null); return SNAP.p; }
     SNAP.p = fetch('/data/book/' + encodeURIComponent(SLUG) + '.json', { credentials: 'omit' })
       .then(function (r) { return (r && r.ok) ? r.json().catch(function () { return null; }) : null; })
       .catch(function () { return null; });
@@ -2351,232 +2337,21 @@ import { rewriteImageSrcs } from './shared/static-images.js';
   }
   CZ.mountShell({ active: 'library' });          /* đầu trang hiện ngay */
   skeletonStory();
-  /* ======================= 3b. CHỐT MẬT MÃ (bản 1.10.0) ===================
-     Truyện có `lock:1` trong registry: hero + giới thiệu VẪN công khai (thẻ ở
-     trang chủ cũng vậy), nhưng phần chương thay bằng hộp nhập mật mã. Nhập
-     đúng → Worker cấp token 6 giờ (sessionStorage, đóng tab là hết) — hoặc 30
-     ngày + localStorage khi độc giả tick "Ghi nhớ trên thiết bị này" (1.23.0)
-     → loadBook lại và trang tự biến về bản đọc bình thường, kể cả đang đứng ở
-     URL chương. `hint` = gợi ý chủ web đặt (công khai), chỉ để nhớ lại mật mã. */
-  function renderLockGate(meta, hint) {
-    hint = String(hint || '').trim();
-    /* vẽ cổng = KHÔNG có token hợp lệ: token hết hạn/bị đổi mật mã vô hiệu thì
-       xoá luôn (kể cả bản ghi nhớ 30 ngày trong localStorage) để lần sau không
-       gửi đi gửi lại một token chết. */
-    CZ.clearLockToken(SLUG);
-    N = CZ.norm(Object.assign({}, meta || {}, { title: (meta && meta.title) || SLUG, slug: SLUG }));
-    N.url = CZ.storyURL(SLUG);
-    N.canRead = false;
-    try { document.title = N.title + ' · ssochuz library'; } catch (e) {}
-    renderStory();
-    var sec = $('#chapSec');
-    if (sec) {
-      /* KHÔNG thay innerHTML của #chapSec — các nút tìm/sắp/xếp chương đã
-         BIND từ boot; phá DOM là lần render kế tiếp chết (lỗi chapCount null).
-         Chỉ thêm class .lockon (CSS ẩn các khối) + chèn hộp khóa vào đầu. */
-      sec.classList.add('lockon');
-      var oldGate = $('#lockGate');
-      if (oldGate) oldGate.remove();
-      sec.insertAdjacentHTML('afterbegin',
-        '<div class="lockgate" id="lockGate">' +
-          /* KHÔNG huy hiệu tròn, KHÔNG chữ căn giữa: bộ đôi ấy là thứ làm cổng trông
-             như khuôn mẫu dựng sẵn. Ổ khoá nhỏ nằm cùng dòng tiêu đề, mọi chữ căn
-             trái như phần còn lại của kho. */
-          '<h3>' + ic('lock', 'i-s') + 'Truyện này cần mật mã</h3>' +
-          '<p class="lg-sub">Mật mã do chủ web cấp. Giới thiệu vẫn mở công khai.</p>' +
-          (CZ.API ? '' : '<p class="lg-warn">Chưa có mạng nên chưa kiểm tra được mật mã.</p>') +
-          '<form id="unlockForm" novalidate>' +
-            /* hàng nhãn: "Mật mã" bên trái, "Quên mật mã?" bên phải — chỉ khi chủ
-               web có đặt gợi ý; bấm mới hiện gợi ý (#unlockTip), không hiện sẵn. */
-            '<div class="lg-lrow"><label class="fl" for="unlockPw">Mật mã</label>' +
-              (hint ? '<button class="lg-forgot" type="button" id="unlockForgot">Quên mật mã?</button>' : '') +
-            '</div>' +
-            /* ô nhập + nút hiện/ẩn + nút Mở là MỘT thanh (.lg-bar): mắt không phải
-               tự nối hai hộp rời nhau thành một hành động. */
-            '<div class="lg-bar">' +
-              '<span class="lg-field">' +
-                '<input class="inp" id="unlockPw" type="password" placeholder="Nhập mật mã" autocomplete="off" spellcheck="false" required maxlength="256" aria-describedby="unlockMsg unlockHint unlockTip">' +
-                '<button class="lg-eye" type="button" id="unlockReveal" aria-pressed="false" title="Hiện mật mã để dò lại trước khi bấm Mở">' + ic('eye', 'i-s') + '<span class="lg-eye-t">Hiện</span></button>' +
-              '</span>' +
-              /* icon và nhãn TÁCH HAI span: bản cũ gán btn.textContent = 'Đang mở…'
-                 nên nuốt mất svg ổ khoá, và khi báo lỗi thì gán lại 'Mở truyện' —
-                 nghĩa là sau lần bấm hụt ĐẦU TIÊN icon biến mất vĩnh viễn. */
-              '<button class="lg-go" type="submit" id="unlockGo"><span class="lg-ico">' + ic('lock_open', 'i-s') + '</span><span class="lg-lbl">Mở truyện</span></button>' +
-            '</div>' +
-            /* 1.23.0: tick thì token sống 30 ngày (localStorage), không tick thì 6 giờ
-               (đóng tab là mất). Mặc định KHÔNG tick — máy dùng chung đừng để lộ. */
-            '<label class="lg-rem"><input type="checkbox" id="unlockRem"><span>Ghi nhớ trên thiết bị này <span class="lg-rem-t">· 30 ngày</span></span></label>' +
-            '<p class="lg-hint" id="unlockHint" hidden></p>' +
-          '</form>' +
-          /* gợi ý mật mã (chủ web đặt): hiện sau lần sai đầu hoặc khi bấm "Quên mật mã?" */
-          '<p class="lg-tip" id="unlockTip" hidden></p>' +
-          '<p class="lg-msg" id="unlockMsg" role="status"></p>' +
-        '</div>');
-      bindGate(hint);
-    }
-    /* bình luận chưa được xem trước khi mở khóa — tránh lộ nội dung qua comment */
-    var cmtTab = $('#storyTabs [data-tab="cmt"]');
-    if (cmtTab) cmtTab.style.display = 'none';
-    showTab('chap');
-    var cmtPane = $('#pane-cmt');
-    if (cmtPane) cmtPane.hidden = true;
-    CZ.reveal();
-    try { document.querySelector('meta[name="description"]').setAttribute('content', (N.syn || N.title).slice(0, 180)); } catch (e) {}
-  }
-  function bindGate(hint) {
-    var form = $('#unlockForm');
-    if (!form) return;
-    var inp = $('#unlockPw'), msgEl = $('#unlockMsg'), hintEl = $('#unlockHint');
-    var go = $('#unlockGo'), goLbl = go && go.querySelector('.lg-lbl');
-    var rv = $('#unlockReveal'), rvLbl = rv && rv.querySelector('.lg-eye-t');
-    var rem = $('#unlockRem'), tip = $('#unlockTip'), forgot = $('#unlockForgot');
-    var busy = false;
-
-    /* gợi ý mật mã: chỉ là chữ CÔNG KHAI chủ web đặt (tên nhân vật, ngày ra mắt…),
-       không bao giờ là mật mã — vẽ bằng textContent nên không thể chèn HTML. */
-    function showTip(text) {
-      if (!tip || !text) return;
-      tip.textContent = 'Gợi ý từ chủ web: ' + text;
-      tip.removeAttribute('hidden');
-    }
-    if (forgot && hint) forgot.addEventListener('click', function () {
-      showTip(hint);
-      if (inp) inp.focus();
-    });
-
-    /* GẮN LỖI VÀO Ô (WCAG 3.3.1). Bản cũ chỉ ghi chữ vào #unlockMsg — đó là
-       live region, đọc một lần lúc lỗi xảy ra; người dùng Tab quay lại ô nhập
-       thì KHÔNG nghe thấy gì nữa, nên không biết ô nào sai. aria-describedby nối
-       sẵn từ đầu, còn aria-invalid chỉ bật khi thật sự có lỗi và gỡ ngay khi gõ.
-       Lỗi cổng mật mã này cùng lớp với lỗi ô tên ở My Space đã sửa ở mục 1.21,
-       chỉ khác là nó nằm trong mã sinh động nên rà bằng grep không ra. */
-    function fail(text, blameField) {
-      if (msgEl) { msgEl.textContent = text; msgEl.className = 'lg-msg err'; }
-      if (inp && blameField) inp.setAttribute('aria-invalid', 'true');
-      /* Chỉ rung khi lỗi THUỘC VỀ người nhập (sai mật mã / bỏ trống). Mất mạng
-         hay chưa kết nối máy chủ không phải lỗi của họ — rung lúc đó thành chế
-         giễu. Tắt hẳn khi người dùng bật giảm chuyển động. */
-      var gate = $('#lockGate');
-      if (gate && blameField && !CZ.reduce) {
-        gate.classList.remove('shake'); void gate.offsetWidth; gate.classList.add('shake');
-      }
-    }
-    function unfail() {
-      if (inp && inp.getAttribute('aria-invalid')) inp.removeAttribute('aria-invalid');
-      if (msgEl && msgEl.className !== 'lg-msg') { msgEl.textContent = ''; msgEl.className = 'lg-msg'; }
-    }
-    function setBusy(on) {
-      busy = on;
-      /* aria-disabled chứ KHÔNG disabled thật: disabled đẩy nút ra khỏi thứ tự
-         Tab, người dùng bàn phím mất luôn chỗ bấm và không biết chuyện gì vừa
-         xảy ra. Cờ `busy` mới là thứ chặn bấm đúp. */
-      if (go) { if (on) go.setAttribute('aria-disabled', 'true'); else go.removeAttribute('aria-disabled'); }
-      if (goLbl) goLbl.textContent = on ? 'Đang mở…' : 'Mở truyện';
-    }
-
-    /* 3.3.8 Accessible Authentication (WCAG 2.2): gõ lại đúng từng ký tự của một
-       mật mã là "bài kiểm tra nhận thức". Tiêu chí này cho phép khi có cơ chế hỗ
-       trợ — dán thì vốn không bị chặn, nhưng chữ đang gõ bị che kín nên sai một
-       ký tự cũng không biết sai ở đâu. Nút có aria-pressed (chứ không đổi nhãn để
-       đọc màn hình khỏi mất trạng thái) và trả focus về ô nhập để gõ tiếp. */
-    if (rv) rv.addEventListener('click', function () {
-      if (!inp) return;
-      var mo = inp.type === 'password';
-      inp.type = mo ? 'text' : 'password';
-      rv.setAttribute('aria-pressed', mo ? 'true' : 'false');
-      if (rvLbl) rvLbl.textContent = mo ? 'Ẩn' : 'Hiện';
-      inp.focus();
-    });
-    if (inp) inp.addEventListener('input', unfail);
-
-    /* Caps Lock: mật mã phân biệt hoa/thường mà chữ thì bị che kín — đây là lý do
-       gõ sai mật mã phổ biến nhất, và cũng là lý do người ta bấm đi bấm lại mãi.
-       Chỉ BÁO là Caps Lock đang bật, không tiết lộ ký tự nào nên không hại gì. */
-    if (inp && hintEl) ['keydown', 'keyup'].forEach(function (ev) {
-      inp.addEventListener(ev, function (e) {
-        var on = false;
-        try { on = !!(e.getModifierState && e.getModifierState('CapsLock')); } catch (err) { on = false; }
-        hintEl.textContent = on ? 'Caps Lock đang bật — mật mã phân biệt chữ hoa và chữ thường.' : '';
-        if (on) hintEl.removeAttribute('hidden'); else hintEl.setAttribute('hidden', '');
-      });
-    });
-
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      if (busy) return;
-      if (!CZ.API) { fail('Chưa kết nối máy chủ. Chưa mở khoá được.', false); return; }
-      /* 1.23.0: TRIM hai đầu — dán từ Zalo/Telegram hay kèm một xuống dòng mà
-         báo "không đúng" là lỗi người đọc không tài nào tự phát hiện. Worker
-         cũng trim, nhưng bỏ trống sau khi trim thì phải báo tại đây. */
-      var pw = inp ? String(inp.value || '').trim() : '';
-      /* bản cũ: mật mã trống thì chỉ inp.focus() rồi return — KHÔNG nói gì cả.
-         Với người nhìn thì còn đoán được, với người dùng đọc màn hình đó là một
-         cú bấm rơi vào im lặng tuyệt đối. */
-      if (!pw) { fail('Nhập mật mã để mở truyện.', true); if (inp) inp.focus(); return; }
-      var remember = !!(rem && rem.checked);
-      setBusy(true);
-      if (msgEl) { msgEl.textContent = ''; msgEl.className = 'lg-msg'; }
-      if (inp) inp.removeAttribute('aria-invalid');
-
-      /* Mốc 15 giây: bản cũ không có, nên một yêu cầu treo (mất mạng giữa chừng,
-         máy chủ không trả lời) để nút ở "Đang mở…" VÀ disabled thật mãi mãi —
-         người đọc chỉ còn cách tải lại trang. Đó là lỗi ổn định, không phải thẩm mỹ. */
-      var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-      var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (err) {} }, 15000) : null;
-      function stop() { if (timer) { clearTimeout(timer); timer = null; } }
-
-      fetch(CZ.API + '/api/lock', {
-        method: 'POST', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined,
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ slug: SLUG, password: pw, remember: remember })
-      }).then(function (r) {
-        return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, j: j }; });
-      }).then(function (o) {
-        if (!o.ok || !o.j || !o.j.ok || !o.j.token) {
-          var bad = new Error((o.j && o.j.error) || 'Không mở được — kiểm tra lại mật mã.');
-          bad.data = o.j || null;          /* để catch lấy hint / retryAfter */
-          throw bad;
-        }
-        CZ.setLockToken(SLUG, o.j.token, o.j.exp, remember);
-        CZ.forgetBook(SLUG);
-        CZ.toast(remember
-          ? 'Đã mở khoá · đã ghi nhớ trên thiết bị này trong 30 ngày.'
-          : 'Đã mở khoá · hết hạn sau 6 giờ hoặc khi đóng tab.', 'ok');
-        loadBook();
-      }).catch(function (err) {
-        stop(); setBusy(false);
-        var d = err && err.data;
-        var msg = (err && err.message) || 'Không mở được — kiểm tra lại mật mã.';
-        /* bị chặn tạm (429): nói rõ còn bao lâu, đừng để người đọc bấm mò */
-        if (d && Number(d.retryAfter) > 0) msg += ' (còn khoảng ' + Math.max(1, Math.round(Number(d.retryAfter) / 60)) + ' phút)';
-        fail(msg, true);
-        /* sai mật mã mà chủ web có đặt gợi ý → hiện ngay, khỏi phải bấm "Quên mật mã?" */
-        if (d && d.hint) showTip(d.hint);
-        if (inp) inp.focus();
-      });
-    });
-  }
-
   function boot(reg) {
     CZ.mountShell({ active: 'library' });
     if (!SLUG) { showError('Không rõ truyện nào', '<p class="muted">Đường dẫn thiếu tên truyện. Chọn một bộ trong thư viện để bắt đầu đọc.</p>'); return; }
     if (reg && (!CZ._memo.reg)) CZ._memo.reg = reg;
     loadBook();
   }
-  /* tải chương của bộ đang mở. Bộ khóa mật mã chưa mở → vẽ chốt nhập mật mã
-     (renderLockGate); mở thành công (token trong sessionStorage) → vẽ thường.
-     loadBook() gọi lại được nên sau khi mở khóa không cần tải lại trang. */
+  /* tải chương của bộ đang mở (đường nhẹ /toc + chương lẻ; đường cũ khi cần) */
   function loadBook() {
     var meta = CZ.findLib(SLUG);
-    var isLocked = !!(meta && meta.locked);
-    /* Kho truyện riêng tư đời cũ (Durable Object) — luồng riêng, giữ nguyên.
-       Bộ khoá mật mã chưa mở khoá: không gọi API, vẽ chốt nhập mật mã luôn. */
-    if (window.czPrivateBook || (isLocked && !CZ.lockToken(SLUG))) return loadFull(meta, isLocked, window.czPrivateBook || null);
+    /* Kho truyện riêng tư đời cũ (Durable Object) — luồng riêng, giữ nguyên. */
+    if (window.czPrivateBook) return loadFull(meta, window.czPrivateBook);
     /* ĐƯỜNG NHẸ (1.16.0): mục lục vài KB + đúng 1 chương cho mỗi lượt mở, thay
        vì tải cả bộ 334 KB. Worker cũ chưa có /toc → rớt về đường cũ y như trước. */
     CZ.toc(SLUG).then(function (head) {
-      if (head && head.locked) { renderLockGate(meta, head.hint); return; }
-      if (!head || !head.ok || !Array.isArray(head.chapters)) return loadFull(meta, isLocked, null);
+      if (!head || !head.ok || !Array.isArray(head.chapters)) return loadFull(meta, null);
       BOOK = null;
       srvLockKnown = typeof head.freeLimit === 'number';
       srvFreeLimit = Number(head.freeLimit) || 0;
@@ -2589,12 +2364,12 @@ import { rewriteImageSrcs } from './shared/static-images.js';
         };
       });
       mountStory(meta, head);
-    }).catch(function () { loadFull(meta, isLocked, null); });
+    }).catch(function () { loadFull(meta, null); });
   }
-  /* Đường cũ: tải CẢ bộ (vẫn dùng khi Worker cũ, mất mạng, hoặc khoá mật mã) */
-  function loadFull(meta, isLocked, privateBook) {
+  /* Đường cũ: tải CẢ bộ (vẫn dùng khi Worker cũ hoặc mất mạng) */
+  function loadFull(meta, privateBook) {
     (privateBook ? Promise.resolve(privateBook) : CZ.book(SLUG)).then(function (bk) {
-      if (bk && bk.locked && !bk.chapters && !isLocked && SLUG.indexOf('private-') === 0) {
+      if (bk && bk.locked && !bk.chapters && SLUG.indexOf('private-') === 0) {
         /* kho truyện riêng tư đời cũ (Durable Object) — luồng riêng, giữ nguyên */
         showError('Truyện riêng tư', '<p>Nội dung chỉ được tải sau khi xác minh mật khẩu. Không hỗ trợ đọc ngoại tuyến.</p><form id="unlockBook"><label for="bookPassword">Mật khẩu truyện</label><input class="inp" id="bookPassword" type="password" autocomplete="off" required maxlength="256"><button class="btn pri" type="submit">Mở truyện</button><p id="unlockMessage" role="status"></p></form>');
         $('#unlockBook').onsubmit = async function (event) {
@@ -2610,14 +2385,6 @@ import { rewriteImageSrcs } from './shared/static-images.js';
             window.czPrivateBook = data; loadBook(); window.czPrivateBook = null;
           } catch (error) { $('#unlockMessage').textContent = error.message; button.disabled = false; }
         };
-        return;
-      }
-      /* truyện khóa mật mã mà chưa có token hợp lệ: CZ.book trả về vỏ
-         {locked:true, chapters:[], hint} (không rớt về file tĩnh) → chốt nhập
-         mật mã. vỏ không có API (không token → không gọi) thì không có hint —
-         gợi ý chỉ hiện sau lần sai đầu (403 kèm hint). */
-      if (isLocked && !(bk && bk.chapters && bk.chapters.length)) {
-        renderLockGate(meta, bk && bk.hint);
         return;
       }
       if (!bk || !bk.chapters) {
@@ -2646,16 +2413,6 @@ import { rewriteImageSrcs } from './shared/static-images.js';
   function mountStory(meta, bk) {
     tocLoadedAt = Date.now();
     {
-      /* mở khóa xong (hoặc bộ thường): gỡ chốt mật mã khỏi phần chương */
-      var secUn = $('#chapSec');
-      if (secUn) secUn.classList.remove('lockon');
-      var gateOut = $('#lockGate');
-      if (gateOut) gateOut.remove();
-      /* trả lại phần bình luận bị ẩn lúc đang khóa */
-      var cmtBack = $('#storyTabs [data-tab="cmt"]');
-      if (cmtBack) cmtBack.style.display = '';
-      var cmtPane = $('#pane-cmt');
-      if (cmtPane) cmtPane.hidden = false;
       /* Nhãn "x/y" chỉ được tin khi registry KHỚP số chương thật của kho chương.
          Registry treo "30/30" trong khi bộ chỉ còn 29 chương thì bỏ nhãn cũ đi,
          không để con số 30 hiện ra ở trang chủ / trang truyện / mục lục nữa.
@@ -2751,7 +2508,6 @@ import { rewriteImageSrcs } from './shared/static-images.js';
   function refreshToc() {
     if (!SLUG || tocBusy || window.czPrivateBook) return Promise.resolve(false);
     var meta0 = CZ.findLib(SLUG);
-    if (meta0 && meta0.locked && !CZ.lockToken(SLUG)) return Promise.resolve(false);
     tocBusy = true;
     CZ.forgetToc(SLUG);
     return CZ.toc(SLUG).then(function (head) {

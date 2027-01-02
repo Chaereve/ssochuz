@@ -22,7 +22,7 @@
        thumbnail: { src, alt? },            // bìa dùng cho quạt
        backgroundImage: { src, alt? },      // dự phòng khi thiếu thumbnail
        facts:  [{ label, value, num?, soft?, hideSm? }],   // “kệ nhãn”: CHƯƠNG · TÁC GIẢ · …
-       badges: [{ label, tone?, dot?, icon? }],            // done/run/soon → con dấu; bad → 18+; lock → bỏ
+       badges: [{ label, tone?, dot?, icon? }],            // done/run/soon → con dấu; bad → 18+
        meta:   [{ icon?, label, strong?, title? }],         // dự phòng: tự đổi thành facts
        progress?: { current, total?, percent?, label? },
        primaryCta: { label, href?, icon?, title?, disabled? },
@@ -61,8 +61,7 @@
 
   /* ---------- “KỆ NHÃN”: dòng badge + lưới 4 ô thông tin -------------------
      Hai tầng: .head = badge trạng thái (kiểu con dấu) + 18+ + nhãn phụ hiếm;
-     .spec = lưới dt/dd: CHƯƠNG · TÁC GIẢ · [COUPLE] · CẬP NHẬT.
-     “Có mật mã” nằm trong nhãn nút (“Mở khoá”) chứ không phải chip. */
+     .spec = lưới dt/dd: CHƯƠNG · TÁC GIẢ · [COUPLE] · CẬP NHẬT. */
   var ST_TONES = { done: 1, run: 1, soon: 1 };
 
   function statusHTML(badges) {
@@ -79,7 +78,7 @@
     for (var i = 0; i < badges.length; i++) {
       var b = badges[i];
       if (!b || !b.label) continue;
-      if (ST_TONES[b.tone || 'run'] || b.tone === 'lock') continue;  /* lock → trong CTA */
+      if (ST_TONES[b.tone || 'run']) continue;
       if (b.tone === 'bad') out += '<span class="hb-b18">' + esc(b.label) + '</span>';
       else out += '<span class="hb-st acc">' + esc(b.label) + '</span>';
     }
