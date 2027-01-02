@@ -178,14 +178,24 @@ textarea.poll-input { height: auto; padding: 10px 12px; resize: vertical; line-h
   text-transform: uppercase; color: var(--poll-blush);
 }
 .hero-eyebrow + .hero-status { margin-top: 5px; }
-/* Đồng hồ đếm ngược là chữ đậm trong dòng trạng thái — cùng nhịp với số người
-   đã chọn, không khung không icon nên không bao giờ rớt dấu thừa; dưới 1 ngày
-   chuyển sang màu đỏ. Số tabular nên nhảy số không xô lệch hàng. */
+/* Đồng hồ đếm ngược neo trong ô rộng cố định 148px (đã đo theo Literata 13px:
+   chuỗi dài nhất "Còn 138 ngày 23:59:59" ≈ 140px), chữ dồn về phía dấu "/" nên
+   cả dấu "/" lẫn cụm người đã chọn đứng yên tuyệt đối — giây nhảy, số ngày đổi
+   số chữ số, hay chuyển định dạng dưới 24h đều chỉ dịch trong ô. Chữ số dùng
+   Literata tabular (tnum) để bề rộng từng giây cũng không đổi. Dưới 1 ngày đỏ. */
 .cd-pill {
-  display: inline-flex; align-items: baseline; gap: 5px;
-  color: var(--poll-ink); font-weight: 600; white-space: nowrap;
+  display: inline-flex; align-items: baseline; justify-content: flex-end; gap: 5px;
+  width: 148px; flex-shrink: 0;
+  font-family: 'Literata', 'Iowan Old Style', Palatino, Georgia, serif;
+  font-size: 13px; font-weight: 600; white-space: nowrap;
+  color: var(--poll-ink);
+  font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1;
 }
 .cd-pill.soon { color: var(--poll-blush-bright); }
+#voterCountText {
+  font-family: 'Literata', 'Iowan Old Style', Palatino, Georgia, serif;
+  font-weight: 600; font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1;
+}
 .poll-h1 {
   margin: 14px 0 0; font-size: 32px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em;
   color: var(--poll-ink);
