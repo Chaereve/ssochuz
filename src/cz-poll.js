@@ -25,6 +25,7 @@
     votesMap: {},
     hasVoted: false, /* đã gửi phiếu HÔM NAY (VN) — ngày mới sẽ mở lại */
     hasVotedBefore: false, /* từng bầu trong đợt này (kể cả hôm trước) */
+    loggedIn: false, /* Worker xác nhận phiên tài khoản (data.loggedIn) khi tải đợt */
     voteDay: '',
     votedMap: {},
     votedNote: '',
@@ -61,6 +62,45 @@
     } catch (e) {
       memVoterToken = 'tok' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
       return memVoterToken;
+    }
+  }
+
+  /* Bình chọn chỉ dành cho người đã đăng nhập: token phiên (CZ_AUTH.token()
+     — session Worker hoặc access_token Supabase) gửi kèm mọi lời gọi phiếu.
+     Worker tự xác thực và chặn 401 nếu thiếu/hết hạn, client chỉ tiện tay. */
+  function authToken() {
+    try {
+      if (window.CZ_AUTH && CZ_AUTH.token) { var t = CZ_AUTH.token(); if (t) return t; }
+    } catch (e) { /* rơi xuống localStorage */ }
+    try { return localStorage.getItem('ssochuz-auth-token') || ''; } catch (e) { return ''; }
+  }
+  function authHeaders(extra) {
+    var h = extra || {};
+    var t = authToken();
+    if (t) h.authorization = 'Bearer ' + t;
+    return h;
+  }
+  function promptLogin() {
+    if (window.CZ_AUTH && CZ_AUTH.login) { try { CZ_AUTH.login(); return; } catch (e) { /* thử lại bên dưới */ } }
+    showToast('Hãy đăng nhập ở trang chủ rồi quay lại bình chọn nhé.');
+  }
+  /* Nút đăng nhập ở topbar: khách bấm vào là mở luồng đăng nhập của site;
+     đã đăng nhập thì hiện tên và bấm để đăng xuất. */
+  function paintLoginBtn() {
+    var b = $('pollLoginBtn');
+    if (!b) return;
+    var u = null;
+    try { u = window.CZ_AUTH && CZ_AUTH.current ? CZ_AUTH.current() : null; } catch (e) { u = null; }
+    if (u) {
+      b.textContent = u.name || u.email || 'Đã đăng nhập';
+      b.title = 'Đăng xuất';
+      b.onclick = function () {
+        if (window.CZ_AUTH && CZ_AUTH.logout) CZ_AUTH.logout();
+      };
+    } else {
+      b.textContent = 'Đăng nhập';
+      b.title = '';
+      b.onclick = function () { promptLogin(); };
     }
   }
 
@@ -988,7 +1028,7 @@
     var note = noteEl ? noteEl.value.trim() : '';
     fetch(apiUrl('/api/poll/vote'), {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: authHeaders({ 'content-type': 'application/json' }),
       body: JSON.stringify({ campaignId: state.campaign.id, allocations: allocations, note: note, voterToken: voterToken() }),
     }).then(function (res) {
       return res.json().catch(function () { return null; }).then(function (data) {
@@ -1016,6 +1056,13 @@
         showToast('Cảm ơn bạn đã bình chọn! Ngày mai quay lại có phiếu mới nhé.', true);
         var kr = $('ket-qua');
         if (kr && kr.scrollIntoView) kr.scrollIntoView({ behavior: smoothOrAuto(), block: 'start' });
+      } else if (res.status === 401 && data && data.code === 'login-required') {
+        /* Chưa đăng nhập (hoặc phiên hết hạn): giữ nguyên lựa chọn đang chọn,
+           mở đăng nhập ngay — đăng nhập xong trang tự tải lại phiếu của tôi. */
+        state.loggedIn = false;
+        showToast((data && data.error) || 'Đăng nhập tài khoản để bình chọn nhé.');
+        promptLogin();
+        loadCurrent();
       } else if (res.status === 409 && data && data.code === 'already-voted') {
         showToast((data && data.error) || 'Bạn đã gửi phiếu hôm nay rồi — ngày mai quay lại nhé.');
         loadCurrent();
@@ -1257,6 +1304,7 @@
     MAX_VOTES = state.campaign ? (parseInt(state.campaign.votesPerDay || state.campaign.maxVotesPerUser, 10) || 3) : 3;
     state.voteDay = data.voteDay || (state.campaign ? (state.campaign.voteDay || '') : '');
     state.hasVotedBefore = !!data.hasVotedBefore || !!data.myBallot;
+    state.loggedIn = typeof data.loggedIn === 'boolean' ? data.loggedIn : !!authToken();
     if (data.myBallot) {
       state.hasVoted = true;
       state.votedMap = Object.assign({}, data.myBallot.allocations || {});
@@ -1362,7 +1410,7 @@
   }
   function loadCurrent() {
     return fetch(apiUrl('/api/poll/current?token=' + encodeURIComponent(voterToken())), {
-      headers: { accept: 'application/json' },
+      headers: authHeaders({ accept: 'application/json' }),
     }).then(function (res) {
       return res.json().catch(function () { return null; }).then(function (data) {
         if (!res.ok || !data || data.ok === false) throw new Error('poll-current-failed');
@@ -1639,6 +1687,15 @@
   }
 
   try { var savedLayout = localStorage.getItem('ssochuz-poll-layout'); if (savedLayout === 'list' || savedLayout === 'grid') state.layout = savedLayout; } catch (e) {}
+  paintLoginBtn();
+  if (window.CZ_AUTH && CZ_AUTH.onAuth) {
+    var authPrimed = false;
+    CZ_AUTH.onAuth(function () {
+      paintLoginBtn();
+      if (!authPrimed) { authPrimed = true; return; } /* lần gọi ngay lúc đăng ký — loadCurrent ở dưới lo */
+      loadCurrent(); /* đăng nhập/đăng xuất xong ⇒ tra lại phiếu của tài khoản này */
+    });
+  }
   bindEvents();
   syncLayoutButtons();
   initObservers();

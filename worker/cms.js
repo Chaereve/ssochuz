@@ -69,7 +69,7 @@ import { sanitizeChapterHtml } from '../src/shared/sanitize.js';
                                            trả về { votes, total, chapVotes, votesDay/Week/Month }
 
      GET    /api/poll/current          → đợt bình chọn hiện tại + ứng viên + phiếu của tôi (mở)
-     POST   /api/poll/vote             → gửi phiếu { campaignId, allocations, note?, voterToken } (mở)
+     POST   /api/poll/vote             → gửi phiếu { campaignId, allocations, note? } (cần đăng nhập — voter = tài khoản đã xác thực)
      POST   /api/poll/nominate         → đề xuất truyện mới lên thẳng danh sách
      POST   /api/poll/wishlist         → gợi ý truyện cho đợt tới (khi chưa có đợt)
                                          { campaignId, title, authorOrLink?, voterToken } (mở)
@@ -4994,6 +4994,22 @@ async function pollVoterHash(req, token) {
     return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
   } catch (e) { return 'h' + hash(raw); }
 }
+/* Người bầu hợp lệ = TÀI KHOẢN đã xác thực (userFromReq). Định danh chỉ theo
+   uid (không theo IP/UA/token máy): đổi thiết bị vẫn là một người, xoá token
+   máy không sinh thêm người. Băm SHA-256 để kho phiếu không chứa uid thô.
+   Chỉ uid — không kèm provider/source: cùng một người có thể gửi token dạng
+   session của Worker lẫn access_token Supabase thô, uid vẫn như nhau. */
+async function pollAccountVoter(user) {
+  const raw = 'acct|' + String((user && user.uid) || '');
+  try {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+    return 'a' + Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  } catch (e) { return 'a' + hash(raw); }
+}
+async function pollRequestUser(req, env) {
+  try { const r = await userFromReq(req, env); return (r && r.user) || null; }
+  catch (e) { return null; }
+}
 let _pollLib = { at: 0, lib: null };
 async function pollRegistryLib(env) {
   if (!env || !env.CZ_KV) return [];
@@ -5052,9 +5068,14 @@ async function pollRoute(req, env, cors, p, url) {
       return json({
         ok: true, mode: 'idle', campaign: null, nominees: [], voterCount: 0, totalVotes: 0,
         myBallot: null, showResults: false, lastClosedArchive: null, existingLibraryTitles: titles,
+        loggedIn: !!(await pollRequestUser(req, env)),
       }, { cors, headers: pub });
     }
-    const voter = await pollVoterHash(req, url.searchParams.get('token') || '');
+    /* Phiếu "của tôi" chỉ tra theo TÀI KHOẢN (khi đã đăng nhập). Khách vãng lai
+       không có định danh bầu — voter rỗng ⇒ myBallot null, kết quả theo chế độ
+       đợt (always/after_end) vẫn xem được bình thường. */
+    const acctUser = await pollRequestUser(req, env);
+    const voter = acctUser ? await pollAccountVoter(acctUser) : '';
     const out = await pollCall(stub, '/current?voter=' + encodeURIComponent(voter));
     if (!out) return badStub();
     out.data.nominees = (out.data.nominees || []).map((n) => pollJoinNominee(n, bySlug));
@@ -5062,6 +5083,7 @@ async function pollRoute(req, env, cors, p, url) {
       out.data.lastClosedArchive.nominees = (out.data.lastClosedArchive.nominees || []).map((n) => pollJoinNominee(n, bySlug));
     }
     out.data.existingLibraryTitles = titles;
+    out.data.loggedIn = !!acctUser;
     return json(out.data, { status: out.status, cors, headers: pub });
   }
 
@@ -5071,7 +5093,18 @@ async function pollRoute(req, env, cors, p, url) {
     if (!b || typeof b !== 'object') {
       return json({ ok: false, error: 'Dữ liệu phiếu gửi lên không hợp lệ.' }, { status: 400, cors });
     }
-    const voter = await pollVoterHash(req, b.voterToken || '');
+    /* CHỈ người đã đăng nhập mới gửi được phiếu — danh tính là tài khoản đã
+       xác thực, bỏ qua voterToken/IP/UA của máy (xoay token không sinh thêm
+       người bầu). Khách chưa đăng nhập (hoặc token hết hạn) ⇒ 401 rõ ràng để
+       web mở luồng đăng nhập, không nuốt thành phiếu ẩn danh. */
+    const acctUser = await pollRequestUser(req, env);
+    if (!acctUser) {
+      return json({
+        ok: false, code: 'login-required',
+        error: 'Đăng nhập tài khoản để bình chọn nhé.',
+      }, { status: 401, cors, headers: pub });
+    }
+    const voter = await pollAccountVoter(acctUser);
     const out = await pollCall(stub, '/vote', {
       method: 'POST',
       body: { campaignId: b.campaignId, voter, ip: hash(clientIp(req) || 'x'), allocations: b.allocations, note: b.note },

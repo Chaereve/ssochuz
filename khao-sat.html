@@ -18,6 +18,7 @@
   <div class="poll-topbar-in">
     <a class="logo" href="/" title="ssochuz library"><img class="mark" src="/assets/brand/ssochuz-logo.png" width="699" height="98" alt="ssochuz library" decoding="async"></a>
     <div class="poll-topbar-actions">
+      <button type="button" id="pollLoginBtn" class="btn-p" style="height:32px">Đăng nhập</button>
       <button type="button" id="helpBtn" class="help-btn" aria-haspopup="dialog" aria-label="Hướng dẫn bình chọn" title="Cách bình chọn"><span aria-hidden="true">?</span></button>
       <a class="btn-p" href="/" style="height:32px">Về thư viện</a>
     </div>
@@ -36,7 +37,7 @@
       <span><strong id="voterCountText" class="tabular">0</strong> người đã chọn</span>
     </p>
     <h1 id="heroTitleText" class="poll-h1 poll-serif hero-anim hero-delay-1">Truyện nào lên kệ <em>tiếp theo?</em></h1>
-    <p id="heroSubText" class="hero-sub hero-anim hero-delay-2">Mỗi ngày mỗi người có <strong><span id="heroMaxVotes">3</span> phiếu</strong> mới — chia đều hoặc dồn hết cho bộ bạn mong chờ nhất, bầu lại vào ngày mai.</p>
+    <p id="heroSubText" class="hero-sub hero-anim hero-delay-2">Mỗi ngày mỗi người có <strong><span id="heroMaxVotes">3</span> phiếu</strong> mới — chia đều hoặc dồn hết cho bộ bạn mong chờ nhất, bầu lại vào ngày mai. Đăng nhập để gửi phiếu nhé.</p>
   </div>
   <div class="poll-hero-in" id="heroClosedContent" hidden>
     <p class="hero-status hero-anim">
@@ -287,7 +288,7 @@
         <span class="gd-node" aria-hidden="true">3</span>
         <div class="gd-step-body">
           <p class="gd-step-title">Gửi phiếu ở thanh đáy</p>
-          <p class="gd-step-desc">Sau khi xác nhận, phiếu hôm nay sẽ bị khóa. Sang ngày mai (0h giờ VN) sẽ có phiếu mới để bầu tiếp.</p>
+          <p class="gd-step-desc">Sau khi xác nhận, phiếu hôm nay sẽ bị khóa. Sang ngày mai (0h giờ VN) sẽ có phiếu mới để bầu tiếp. Cần đăng nhập tài khoản để gửi phiếu.</p>
         </div>
       </li>
     </ol>
@@ -308,6 +309,7 @@
 <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
 <script src="/cz-config.js?v=20261228self1"></script>
-<script src="/cz-poll.js?v=20261231p22"></script>
+<script src="/cz-auth.js?v=20261229a1"></script>
+<script src="/cz-poll.js?v=20261231p23"></script>
 </body>
 </html>

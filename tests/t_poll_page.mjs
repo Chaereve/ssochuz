@@ -114,6 +114,8 @@ function loadPage(withCampaign, ended, noArchive) {
   const counts = [...doc.querySelectorAll('[data-filter-count]')].map((e) => e.textContent);
   check('1. đếm tab 3/1 (' + counts.join('/') + ')', counts[0] === '3' && counts[1] === '1');
   check('1. đồng hồ đếm ngược chạy', /Còn \d+ ngày/.test(doc.getElementById('countdownText').textContent));
+  check('1. nút Đăng nhập ở topbar (vote chỉ cho tài khoản)', !!doc.getElementById('pollLoginBtn')
+    && /Đăng nhập/.test(doc.getElementById('pollLoginBtn').textContent));
   check('1. nhãn công bố ẩn khi đợt chưa kết thúc', doc.getElementById('resultsEyebrow').hidden === true);
   /* 31/12/2026: logo + footer CHUẨN SITE (ảnh khoá chữ assets/brand + chân trang
      .ftr của mountFooter) — khoá lại để không trượt về wordmark chữ tự chế. */
@@ -376,6 +378,40 @@ function loadPage(withCampaign, ended, noArchive) {
     check('10. không lỗi JS (ca hôm nay)', errors.length === 0);
     doc.defaultView.close();
   }
+}
+
+/* ---------- ca 11: chưa đăng nhập gửi phiếu ⇒ 401 login-required ⇒ mở đăng nhập ---------- */
+{
+  let loginCalled = false;
+  const fetch401 = (url) => {
+    const u = String(url);
+    if (u.includes('/api/poll/current')) {
+      return ret({
+        ok: true, campaign: CAMPAIGN, nominees: NOMINEES, voterCount: 12, totalVotes: 0,
+        showResults: false, myBallot: null, loggedIn: false, existingLibraryTitles: LIB,
+      });
+    }
+    if (u.includes('/api/poll/vote')) {
+      return ret({ ok: false, code: 'login-required', error: 'Đăng nhập tài khoản để bình chọn nhé.' }, false, 401);
+    }
+    return ret({ ok: false }, false, 404);
+  };
+  const { doc, errors } = page('khao-sat.html', {
+    url: 'https://ssochuz.pages.dev/khao-sat', fetch: fetch401,
+  });
+  const w = doc.defaultView;
+  if (w.CZ_AUTH) w.CZ_AUTH.login = () => { loginCalled = true; };
+  const okCards = await until(() => doc.querySelectorAll('#bookGrid [data-card-id]').length === 3);
+  const click = (sel) => { const el = doc.querySelector(sel); if (el) el.click(); return !!el; };
+  click('#card-n1 [data-vote-inc="n1"]');
+  await tick(40);
+  click('#submitVoteBtn');
+  click('#doSubmitVoteBtn');
+  const okCall = await until(() => loginCalled, 40);
+  check('11. gửi phiếu khi chưa đăng nhập ⇒ mở luồng đăng nhập', okCards && okCall);
+  check('11. toast nhắc đăng nhập', /Đăng nhập/.test(doc.getElementById('toastStack')?.textContent || ''));
+  check('11. không lỗi JS (ca 401)', errors.length === 0);
+  doc.defaultView.close();
 }
 
 console.log(JSON.stringify({ errors: fails }));
