@@ -31,10 +31,13 @@ Thiếu binding `POLL_DO`: vote/nominate/wishlist/admin trả 503 `poll-not-conf
 `current` trả đợt trống (trang hiện trạng thái "chưa mở đợt") — trang không vỡ.
 
 Ba trạng thái trang (`mode` trong `current`): `active` (đang mở), `closed`
-(đợt đã chốt/hết hạn — màn công bố Chọn 3 + Top 5), `idle` (chưa có đợt —
-sân khấu chờ đợt mới). Đặt đợt đã chốt thành `archived` trong admin (trang
-quản trị bình chọn) để trang chuyển sang `idle` kèm khung lưu trữ đợt gần
-nhất (`lastClosedArchive` trong `current`, gồm Top 5 đã chốt).
+(đợt đã chốt/hết hạn — màn công bố Chọn 3 + Top 5), `idle` (chưa có đợt).
+Khi `idle` mà đã có đợt lưu trữ, trang hiện **giống hệt màn `closed`** với
+kết quả của đợt lưu trữ gần nhất (`lastClosedArchive` trong `current`, gồm
+Top 5 đã chốt) kèm khối gợi ý truyện đợt tới ở dưới kết quả; chỉ khi chưa
+từng có đợt nào được chốt mới hiện sân khấu chờ đợt mới. Đặt đợt đã chốt
+thành `archived` trong admin (trang quản trị bình chọn) để trang chuyển
+sang `idle` như trên.
 
 ## Triển khai
 

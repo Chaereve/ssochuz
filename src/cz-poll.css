@@ -615,7 +615,6 @@ a.link-blush { text-decoration: none; }
 
 /* ---------- trạng thái đã chốt: chọn 3 — hiện Top 5 ---------- */
 .closed-wrap { margin: 0 auto; max-width: 1120px; }
-.closed-back { margin: 0 0 14px; }
 .closed-head { margin-bottom: 16px; }
 .closed-head h2 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.3; color: var(--poll-ink); }
 .win-spot {
@@ -710,37 +709,8 @@ a.link-blush { text-decoration: none; }
   margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
   gap: 8px; font-size: 12px; color: var(--poll-ink-3);
 }
-.idle-archivewrap { margin: 0 auto; max-width: 1120px; padding: 40px 16px 96px; }
-@media (min-width: 640px) { .idle-archivewrap { padding-left: 24px; padding-right: 24px; } }
-.archive-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
-.archive-head-left { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.archive-title { margin: 0; font-size: 20px; font-weight: 600; color: var(--poll-ink); }
-.archive-view-btn {
-  background: none; border: 0; padding: 0; cursor: pointer; font: inherit;
-  font-size: 12px; font-weight: 500; color: var(--poll-ink-2); transition: color 160ms ease;
-}
-.archive-view-btn:hover { color: var(--poll-blush); }
-.archive-grid { margin-top: 20px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px 16px; }
-@media (min-width: 640px) { .archive-grid { grid-template-columns: repeat(3, 1fr); } }
-@media (min-width: 768px) { .archive-grid { grid-template-columns: repeat(5, 1fr); } }
-.archive-item { display: flex; flex-direction: column; cursor: pointer; min-width: 0; }
-.archive-cover {
-  position: relative; width: 100%; aspect-ratio: 2 / 3;
-  overflow: hidden; border-radius: 8px; background: var(--poll-surface);
-}
-.archive-cover .archive-rank {
-  position: absolute; left: 6px; top: 6px; z-index: 2;
-  width: 24px; height: 24px; border-radius: 6px; font-size: 11px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
-}
-.archive-name {
-  margin: 10px 0 0; font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--poll-ink);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  transition: color 160ms ease;
-}
-.archive-item:hover .archive-name { color: var(--poll-blush); }
-.archive-author { margin: 2px 0 0; font-size: 11.5px; color: var(--poll-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
+.idle-wish-wrap { padding-top: 32px; border-top: 1px solid var(--poll-line); text-align: center; }
+.idle-wish-text { margin: 0 auto 14px; max-width: 448px; font-size: 13.5px; line-height: 1.65; color: var(--poll-ink-2); }
 .rank-empty {
   margin-top: 16px; padding: 22px 18px; text-align: center;
   font-size: 13px; color: var(--poll-ink-2);

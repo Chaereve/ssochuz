@@ -42,7 +42,7 @@ const LIB = [{ title: 'Busaba Lạc Lối', status: 'Hoàn thành', url: '/truye
 
 let voteBody = null;
 let wishBody = null;
-function makeFetch(withCampaign, ended) {
+function makeFetch(withCampaign, ended, noArchive) {
   return (url, opt = {}) => {
     const u = String(url);
     if (u.includes('/api/poll/current')) {
@@ -50,7 +50,7 @@ function makeFetch(withCampaign, ended) {
         return ret({
           ok: true, mode: 'idle', campaign: null, nominees: [], voterCount: 0, totalVotes: 0,
           showResults: false, myBallot: null, existingLibraryTitles: LIB,
-          lastClosedArchive: {
+          lastClosedArchive: noArchive ? null : {
             campaign: { id: 'poll-2026-12', label: 'Đợt 12/2026', status: 'archived', ended: true, maxVotesPerUser: 3, endsAt: '2026-12-20T00:00:00.000Z' },
             nominees: NOMINEES.map((n) => ({ ...n, votes: { n1: 1, n2: 9, n3: 5 }[n.id] || 0 })),
             voterCount: 15, totalVotes: 15, totalCandidatesCount: 3,
@@ -96,10 +96,10 @@ function makeFetch(withCampaign, ended) {
   };
 }
 
-function loadPage(withCampaign, ended) {
+function loadPage(withCampaign, ended, noArchive) {
   return page('khao-sat.html', {
     url: 'https://ssochuz.pages.dev/khao-sat',
-    fetch: makeFetch(withCampaign, ended),
+    fetch: makeFetch(withCampaign, ended, noArchive),
   });
 }
 
@@ -196,30 +196,28 @@ function loadPage(withCampaign, ended) {
   doc.defaultView.close();
 }
 
-/* ---------- ca 2: chưa mở đợt (idle) + lưu trữ + gợi ý ---------- */
+/* ---------- ca 2: chưa có đợt nhưng đã có lưu trữ → hiện giống trang chốt ---------- */
 {
   const { doc, errors } = loadPage(false);
-  const okEmpty = await until(() => doc.getElementById('noCampaign').hidden === false);
-  check('7. đợt trống hiện sân khấu chưa-mở-đợt', okEmpty);
-  check('7. danh sách bị ẩn', doc.getElementById('danh-sach').hidden === true);
-  check('7. hero đợt bị ẩn ở idle', doc.getElementById('heroSection').hidden === true);
-  check('7. khung lưu trữ hiện 3 bìa đợt gần nhất', doc.querySelectorAll('#idleArchive .archive-item').length === 3
-    && /Đợt gần nhất/.test(doc.querySelector('#idleArchive .archive-title')?.textContent || ''));
-  /* mở lại màn chốt của đợt lưu trữ rồi quay về */
-  const viewBtn = doc.getElementById('viewLastClosedBtn');
-  if (viewBtn) viewBtn.click();
-  const okArchClosed = await until(() => doc.getElementById('closedSection').hidden === false
-    && !!doc.querySelector('#closedViewBody .win-spot'));
-  check('7. Xem kết quả Top 5 mở màn chốt đợt lưu trữ', okArchClosed
+  const okClosed = await until(() => !!doc.querySelector('#closedViewBody .win-spot'));
+  check('7. idle có lưu trữ hiện thẳng màn chốt (hero kết quả + Top 5)', okClosed
+    && doc.getElementById('closedSection').hidden === false
+    && doc.getElementById('heroClosedContent').hidden === false
+    && doc.getElementById('heroSection').hidden === false
+    && doc.getElementById('noCampaign').hidden === true
+    && doc.getElementById('danh-sach').hidden === true
+    && doc.getElementById('ket-qua').hidden === true
     && (doc.querySelector('#closedViewBody .win-spot .win-title')?.textContent || '').includes('Whale Store xoxo'));
-  const backBtn = doc.getElementById('backToIdleBtn');
-  if (backBtn) backBtn.click();
-  await tick(40);
-  check('7. quay lại sân khấu idle từ màn chốt lưu trữ', doc.getElementById('noCampaign').hidden === false
-    && doc.getElementById('closedSection').hidden === true);
-  /* gửi gợi ý truyện cho đợt tới */
-  const sugBtn = doc.getElementById('idleSuggestBtn');
-  if (sugBtn) sugBtn.click();
+  check('7. hero chốt từ lưu trữ: nhãn đợt + tổng phiếu/độc giả', /Đợt 12\/2026/.test(doc.getElementById('closedCampaignLabel')?.textContent || '')
+    && doc.getElementById('closedTotalVotesHero').textContent === '15'
+    && doc.getElementById('closedVotersHero').textContent === '15');
+  check('7. không còn nút quay về idle / kệ lưu trữ', !doc.getElementById('backToIdleBtn')
+    && !doc.getElementById('viewLastClosedBtn') && !doc.getElementById('idleArchive'));
+  check('7. khối gợi ý dưới kết quả hiện', doc.getElementById('idleWishWrap').hidden === false
+    && doc.getElementById('idleWishBtn').hidden === false);
+  /* gợi ý truyện đợt tới ngay dưới màn chốt */
+  const sugBtn2 = doc.getElementById('idleWishBtn');
+  if (sugBtn2) sugBtn2.click();
   await tick(30);
   check('7. modal gợi ý đổi tiêu đề + nút gửi',
     /Gợi ý truyện cho đợt tới/.test(doc.getElementById('nominateHeading')?.textContent || '')
@@ -231,7 +229,26 @@ function loadPage(withCampaign, ended) {
   doc.getElementById('nominateForm').dispatchEvent(new doc.defaultView.Event('submit', { bubbles: true, cancelable: true }));
   const okWish = await until(() => /Gợi Ý Mới Tinh/.test(doc.getElementById('wishlistStrip')?.textContent || ''));
   check('7. gửi gợi ý xong hiện dải xác nhận', okWish && !!wishBody && wishBody.title === 'Gợi Ý Mới Tinh');
-  check('7. không lỗi JS ở ca trống', errors.length === 0);
+  check('7. không lỗi JS ở ca idle-lưu-trữ', errors.length === 0);
+  if (errors.length) console.error(errors.join('\n'));
+  doc.defaultView.close();
+}
+
+/* ---------- ca 2b: chưa có đợt + chưa từng chốt đợt nào → sân khấu chờ ---------- */
+{
+  const { doc, errors } = loadPage(false, false, true);
+  const okEmpty = await until(() => doc.getElementById('noCampaign').hidden === false);
+  check('7b. idle chưa có lưu trữ hiện sân khấu chờ đợt mới', okEmpty
+    && doc.getElementById('heroSection').hidden === true
+    && doc.getElementById('closedSection').hidden === true
+    && doc.getElementById('idleWishBtn').hidden === true);
+  const sugBtn = doc.getElementById('idleSuggestBtn');
+  if (sugBtn) sugBtn.click();
+  await tick(30);
+  check('7b. nút gợi ý ở sân khấu mở modal wishlist',
+    /Gợi ý truyện cho đợt tới/.test(doc.getElementById('nominateHeading')?.textContent || ''));
+  check('7b. không lỗi JS ở ca trống', errors.length === 0);
+  if (errors.length) console.error(errors.join('\n'));
   doc.defaultView.close();
 }
 

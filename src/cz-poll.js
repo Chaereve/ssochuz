@@ -471,6 +471,8 @@
     var hc = $('heroClosedContent'); if (hc) hc.hidden = false;
     var nc = $('noCampaign'); if (nc) nc.hidden = true;
     var closed = $('closedSection'); if (closed) closed.hidden = false;
+    var lst = $('danh-sach'); if (lst) lst.hidden = true;
+    var res2 = $('ket-qua'); if (res2) res2.hidden = true;
     var arc = state.lastArchive;
     renderClosedView({
       nominees: state.archiveNominees,
@@ -478,7 +480,6 @@
       totalVotes: arc.totalVotes || 0,
       voterCount: arc.voterCount || 0,
       votedMap: {},
-      fromArchive: true,
     });
     try { window.scrollTo({ top: 0, behavior: smoothOrAuto() }); } catch (e) {}
   }
@@ -495,12 +496,9 @@
     var voterCount = opts.voterCount != null ? opts.voterCount : state.voterCount;
     fillClosedHero(label, totalVotes, voterCount);
     var top = sortedAll.filter(function (n) { return (n.votes || 0) > 0; }).slice(0, 5);
-    var backHtml = opts.fromArchive ? '<p class="closed-back"><button type="button" id="backToIdleBtn" class="link-blush" style="margin-left:0">← Quay lại trang chờ đợt mới</button></p>' : '';
     if (!top.length) {
-      container.innerHTML = '<div class="closed-wrap">' + backHtml +
+      container.innerHTML = '<div class="closed-wrap">' +
         '<div class="rank-empty">Đợt bình chọn đã kết thúc mà chưa ghi nhận phiếu hợp lệ nào — cảm ơn bạn đã ghé qua!</div></div>';
-      var bb0 = $('backToIdleBtn');
-      if (bb0) bb0.addEventListener('click', showIdleView);
       return;
     }
     var winners = top.slice(0, 3);
@@ -586,47 +584,17 @@
             '</div>';
         }).join('') + '</div></div>';
     }
-    container.innerHTML = '<div class="closed-wrap">' + backHtml +
+    container.innerHTML = '<div class="closed-wrap">' +
       '<div class="closed-head"><h2 class="poll-serif">' + winners.length + ' bộ lên kệ đợt tới</h2></div>' +
       championHtml + coHtml + runnersHtml +
       '</div>';
-    var backBtn = $('backToIdleBtn');
-    if (backBtn) backBtn.addEventListener('click', showIdleView);
     animateRankBars(container);
   }
-  function renderIdleArchive() {
-    var box = $('idleArchive');
-    if (!box) return;
-    var arc = state.lastArchive;
-    if (!arc || !state.archiveNominees.length) { box.innerHTML = ''; return; }
-    var sorted = state.archiveNominees.slice().sort(function (x, y) { return (y.votes || 0) - (x.votes || 0); });
-    var winners = sorted.filter(function (n) { return (n.votes || 0) > 0; }).slice(0, 3);
-    if (!winners.length) { box.innerHTML = ''; return; }
-    var lab = arc.campaign ? (arc.campaign.label || '') : '';
-    var labShort = lab.replace(/^Đợt\s+/i, '');
-    box.innerHTML = '<div class="idle-archive">' +
-      '<div class="archive-head">' +
-      '<div class="archive-head-left">' +
-      '<h2 class="archive-title poll-serif">Đợt gần nhất' + (labShort ? ' · ' + esc(labShort) : '') + '</h2>' +
-      '<span class="sc-badge sc-badge-muted">Top 3 lên kệ</span>' +
-      '</div>' +
-      '<button type="button" id="viewLastClosedBtn" class="archive-view-btn">Xem kết quả Top 5 ›</button>' +
-      '</div>' +
-      '<div class="archive-grid">' + winners.map(function (item, idx) {
-        var by = item.needsEnrich ? 'Độc giả đề cử' : (item.author || '');
-        return '<article data-open-detail="' + esc(item.id) + '" role="button" tabindex="0" class="archive-item" aria-label="Hạng ' + (idx + 1) + ': ' + esc(item.title) + '">' +
-          '<div class="archive-cover">' + renderCover(item, 'grid') +
-          '<span class="' + getRankClass(idx + 1) + ' archive-rank">' + (idx + 1) + '</span>' +
-          (item.isAdult ? '<span class="cover-badge-18">18+</span>' : '') +
-          '</div>' +
-          '<h3 class="archive-name" title="' + esc(item.title) + '">' + esc(item.title) + '</h3>' +
-          (by ? '<p class="archive-author">' + esc(by) + '</p>' : '') +
-          '</article>';
-      }).join('') + '</div></div>';
-    var vb = $('viewLastClosedBtn');
-    if (vb) vb.addEventListener('click', showArchiveClosedView);
-  }
   function renderWishlistStrip() {
+    var wrap = $('idleWishWrap');
+    if (wrap) wrap.hidden = !!state.campaign || (!state.idleAsClosed && !state.wishlistItems.length);
+    var wb = $('idleWishBtn');
+    if (wb) wb.hidden = !state.idleAsClosed;
     var strip = $('wishlistStrip');
     if (!strip) return;
     if (!state.wishlistItems.length) { strip.hidden = true; strip.innerHTML = ''; return; }
@@ -1251,6 +1219,7 @@
     state.totalVotes = data.totalVotes || 0;
     state.showResults = !!data.showResults;
     state.ended = !!(state.campaign && state.campaign.ended);
+    state.idleAsClosed = false;
     MAX_VOTES = state.campaign ? (parseInt(state.campaign.maxVotesPerUser, 10) || 3) : 3;
     if (data.myBallot) {
       state.hasVoted = true;
@@ -1280,12 +1249,9 @@
     var loadingEl = $('pollLoading');
     if (loadingEl) loadingEl.hidden = true;
     if (!state.campaign) {
-      if (heroSection) heroSection.hidden = true;
-      if (noCampaign) noCampaign.hidden = false;
-      if (listSection) listSection.hidden = true;
-      if (resultsSection) resultsSection.hidden = true;
-      if (closedSection) closedSection.hidden = true;
-      renderIdleArchive();
+      var hasArchVotes = state.archiveNominees.some(function (n) { return (n.votes || 0) > 0; });
+      state.idleAsClosed = hasArchVotes;
+      if (hasArchVotes) showArchiveClosedView(); else showIdleView();
       renderWishlistStrip();
       renderTray();
       startCountdown();
@@ -1301,6 +1267,7 @@
       if (closedSection) closedSection.hidden = false;
       startCountdown();
       renderClosedView();
+      renderWishlistStrip();
       renderTray();
       return;
     }
@@ -1313,6 +1280,7 @@
     renderFilters(false);
     renderGrid(false);
     renderResults();
+    renderWishlistStrip();
     renderTray();
   }
   function showLoadError() {
@@ -1332,6 +1300,8 @@
     if (hsErr) hsErr.hidden = true;
     var csErr = $('closedSection');
     if (csErr) csErr.hidden = true;
+    var iwErr = $('idleWishWrap');
+    if (iwErr) iwErr.hidden = true;
   }
   function loadCurrent() {
     return fetch(apiUrl('/api/poll/current?token=' + encodeURIComponent(voterToken())), {
@@ -1348,7 +1318,7 @@
 
   /* ---------- sự kiện ---------- */
   function bindEvents() {
-    ['openNominateBtn', 'bottomNominateLink', 'idleSuggestBtn'].forEach(function (id) {
+    ['openNominateBtn', 'bottomNominateLink', 'idleSuggestBtn', 'idleWishBtn'].forEach(function (id) {
       var el = $(id);
       if (el) el.addEventListener('click', openNominate);
     });
