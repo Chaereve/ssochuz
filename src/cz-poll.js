@@ -39,10 +39,12 @@
   };
 
   /* ---------- tiện ích ---------- */
+  var memVoterToken = ''; /* dự phòng cả phiên khi localStorage bị chặn (ẩn danh/site setting) */
   function voterToken() {
+    if (memVoterToken) return memVoterToken;
     try {
       var t = localStorage.getItem('ssochuz-poll-token');
-      if (t && t.length >= 12) return t;
+      if (t && t.length >= 12) { memVoterToken = t; return t; }
       t = '';
       if (window.crypto && crypto.getRandomValues) {
         var a = new Uint8Array(18);
@@ -51,10 +53,12 @@
       } else {
         t = 'tok' + Date.now().toString(36) + Math.random().toString(36).slice(2, 14);
       }
-      localStorage.setItem('ssochuz-poll-token', t);
+      try { localStorage.setItem('ssochuz-poll-token', t); } catch (e) { /* vẫn giữ trong RAM cho cả phiên */ }
+      memVoterToken = t;
       return t;
     } catch (e) {
-      return 'tok-anon';
+      memVoterToken = 'tok' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      return memVoterToken;
     }
   }
 
@@ -909,13 +913,23 @@
     var sb = $('submitVoteBtn');
     if (sb && m && m.contains(document.activeElement)) sb.focus();
   }
+  function openHelp() {
+    var m = $('helpModal');
+    if (!m || m.classList.contains('open')) return;
+    lastFocusEl = document.activeElement;
+    m.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    focusModalClose('helpModal');
+  }
   function closeModals() {
     var sm = $('synopsisModal');
     var nm = $('nominateModal');
     var cf = $('confirmModal');
+    var hm = $('helpModal');
     if (sm) sm.classList.remove('open');
     if (nm) nm.classList.remove('open');
     if (cf) cf.classList.remove('open');
+    if (hm) hm.classList.remove('open');
     state.activeModalId = null;
     document.body.style.overflow = '';
     if (lastFocusEl && lastFocusEl.focus && document.contains(lastFocusEl)) {
@@ -1165,6 +1179,8 @@
 
   /* ---------- đồng hồ đếm ngược ---------- */
   var cdTimer = null;
+  var cdReloadedFor = ''; /* endsAt đã thử tải lại một lần — chặn vòng lặp khi đồng hồ máy lệch giờ */
+  var cdLastLabel = '';
   function updateCountdown() {
     var el = $('countdownText');
     var wrap = $('countdownWrap');
@@ -1176,11 +1192,15 @@
       return;
     }
     if (wrap) wrap.hidden = false;
+    if (document.hidden) return; /* tab đang ẩn: khỏi ghi DOM mỗi giây — hiện lại sẽ đồng bộ ngay */
     var diff = end - Date.now();
     if (diff <= 0) {
       el.textContent = 'Đã kết thúc';
-      el.classList.remove('soon');
+      if (wrap) wrap.classList.remove('soon');
       if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
+      /* đợt vừa hết hạn ngay khi trang đang mở: tải lại để tự chuyển sang màn
+         kết quả thay vì đứng yên ở giao diện đang bình chọn */
+      if (!state.ended && cdReloadedFor !== endsAt) { cdReloadedFor = endsAt; loadCurrent(); }
       return;
     }
     var p2 = function (v) { return String(v).padStart(2, '0'); };
@@ -1188,8 +1208,17 @@
     var h = Math.floor(diff / 3600000) % 24;
     var m = Math.floor(diff / 60000) % 60;
     var s = Math.floor(diff / 1000) % 60;
-    el.textContent = 'Còn ' + d + ' ngày ' + p2(h) + ':' + p2(m) + ':' + p2(s);
-    el.classList.toggle('soon', diff < 86400000);
+    el.textContent = d > 0
+      ? 'Còn ' + d + ' ngày ' + p2(h) + ':' + p2(m) + ':' + p2(s)
+      : 'Còn ' + p2(h) + ':' + p2(m) + ':' + p2(s);
+    if (wrap) {
+      wrap.classList.toggle('soon', diff < 86400000);
+      /* nhãn cho trình đọc màn hình chỉ đổi theo phút — tránh đọc lại mỗi giây */
+      var label = d > 0
+        ? 'Thời gian còn lại: còn ' + d + ' ngày ' + h + ' giờ ' + m + ' phút'
+        : 'Thời gian còn lại: còn ' + h + ' giờ ' + m + ' phút';
+      if (label !== cdLastLabel) { cdLastLabel = label; wrap.setAttribute('aria-label', label); }
+    }
   }
   function startCountdown() {
     if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
@@ -1233,6 +1262,11 @@
     if (labelEl) labelEl.textContent = state.campaign ? (state.campaign.label || 'Đợt khảo sát') : 'Đợt khảo sát tiếp theo';
     var maxEl = $('heroMaxVotes');
     if (maxEl) maxEl.textContent = String(MAX_VOTES);
+    document.querySelectorAll('.js-max-votes').forEach(function (el) { el.textContent = String(MAX_VOTES); });
+    var retryBtnEl = $('retryLoadBtn');
+    if (retryBtnEl) retryBtnEl.hidden = true;
+    var idleSugEl = $('idleSuggestBtn');
+    if (idleSugEl) idleSugEl.hidden = false;
     if (state.ended) {
       try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
     }
@@ -1286,12 +1320,19 @@
   function showLoadError() {
     var loadingEl = $('pollLoading');
     if (loadingEl) loadingEl.hidden = true;
+    /* đã có sẵn dữ liệu trên màn hình (vd tải lại lúc đồng hồ về 0 bị lỗi mạng):
+       giữ nguyên những gì người dùng đang xem, chỉ báo một câu — không đá họ
+       về màn trống và không mất lựa chọn dở dang trong khay phiếu. */
+    if (state.campaign || state.lastArchive || state.nominees.length) {
+      showToast('Chưa tải lại được đợt khảo sát — kiểm tra mạng rồi thử lại nhé.');
+      return;
+    }
     var noCampaign = $('noCampaign');
     if (noCampaign) noCampaign.hidden = false;
     var t = $('noCampaignTitle');
     if (t) t.textContent = 'Chưa tải được đợt khảo sát';
     var d = $('noCampaignDesc');
-    if (d) d.textContent = 'Kết nối có thể đang chập chờn — bạn thử tải lại trang sau giây lát nhé.';
+    if (d) d.textContent = 'Kết nối có thể đang chập chờn — bấm “Thử tải lại” nhé, nguyên nhân thường chỉ là mạng một lúc.';
     var listSection = $('danh-sach');
     var resultsSection = $('ket-qua');
     if (listSection) listSection.hidden = true;
@@ -1302,6 +1343,10 @@
     if (csErr) csErr.hidden = true;
     var iwErr = $('idleWishWrap');
     if (iwErr) iwErr.hidden = true;
+    var rb = $('retryLoadBtn');
+    if (rb) rb.hidden = false;
+    var isb = $('idleSuggestBtn');
+    if (isb) isb.hidden = true;
   }
   function loadCurrent() {
     return fetch(apiUrl('/api/poll/current?token=' + encodeURIComponent(voterToken())), {
@@ -1317,6 +1362,19 @@
   }
 
   /* ---------- sự kiện ---------- */
+  function trapModalTab(e) {
+    var open = document.querySelector('.modal-backdrop.open');
+    if (!open) return false;
+    var f = Array.prototype.slice.call(open.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      .filter(function (el) { return !el.hidden && !el.closest('[hidden]'); });
+    if (!f.length) return false;
+    var first = f[0];
+    var last = f[f.length - 1];
+    if (!open.contains(document.activeElement)) { e.preventDefault(); first.focus(); return true; }
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); return true; }
+    if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); return true; }
+    return false;
+  }
   function bindEvents() {
     ['openNominateBtn', 'bottomNominateLink', 'idleSuggestBtn', 'idleWishBtn'].forEach(function (id) {
       var el = $(id);
@@ -1339,6 +1397,16 @@
     if (synModal) synModal.addEventListener('click', function (e) { if (e.target.id === 'synopsisModal') closeModals(); });
     var nomModal = $('nominateModal');
     if (nomModal) nomModal.addEventListener('click', function (e) { if (e.target.id === 'nominateModal') closeModals(); });
+    var helpBtn = $('helpBtn');
+    if (helpBtn) helpBtn.addEventListener('click', openHelp);
+    ['closeHelpBtn', 'gotItHelpBtn'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.addEventListener('click', closeModals);
+    });
+    var helpModal = $('helpModal');
+    if (helpModal) helpModal.addEventListener('click', function (e) { if (e.target.id === 'helpModal') closeModals(); });
+    var retryBtn = $('retryLoadBtn');
+    if (retryBtn) retryBtn.addEventListener('click', loadCurrent);
 
     var searchTimer = 0;
     var searchEl = $('searchInput');
@@ -1445,6 +1513,7 @@
     if (nomTitle) nomTitle.addEventListener('input', checkDuplicate);
     var nomForm = $('nominateForm');
     if (nomForm) nomForm.addEventListener('submit', submitNominate);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) updateCountdown(); });
 
     /* Ảnh bìa lỗi tải ⇒ ẩn <img> (nghe ở capture vì 'error' không nổi bọt), nền fallback hiện lên. */
     document.addEventListener('error', function (e) {
@@ -1509,6 +1578,7 @@
         if (si) si.focus();
         return;
       }
+      if (e.key === 'Tab' && trapModalTab(e)) return;
       if (e.key === 'Escape') { closeModals(); return; }
       if (state.activeModalId && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
         var pool = getFiltered();

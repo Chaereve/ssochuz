@@ -268,7 +268,8 @@
     var byId = {};
     ((state.results && state.results.nominees) || []).forEach(function (n) { byId[n.id] = n; });
     var dirty = false;
-    box.querySelectorAll('[data-nom-edit]:not([hidden]) [data-f]').forEach(function (el) {
+    /* soi cả hàng đã thu gọn: sửa xong thu gọn mà chưa lưu vẫn phải báo mất thay đổi */
+    box.querySelectorAll('[data-nom-edit] [data-f]').forEach(function (el) {
       var row = el.closest('[data-nom-row]');
       var n = row && byId[row.dataset.nomRow];
       if (!n) return;

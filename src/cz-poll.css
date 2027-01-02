@@ -121,6 +121,16 @@ textarea.poll-input { height: auto; padding: 10px 12px; resize: vertical; line-h
   padding: 0 16px;
 }
 @media (min-width: 640px) { .poll-topbar-in { padding: 0 24px; } }
+.poll-topbar-actions { display: flex; align-items: center; gap: 8px; }
+.help-btn {
+  width: 32px; height: 32px; border-radius: 50%; padding: 0; flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--poll-line); background: transparent; color: var(--poll-ink-2);
+  font: 700 15px/1 'Be Vietnam Pro', system-ui, sans-serif; cursor: pointer;
+  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease, transform 120ms ease;
+}
+@media (hover: hover) { .help-btn:hover { color: var(--poll-blush); border-color: rgba(242, 168, 189, 0.55); background: rgba(242, 168, 189, 0.08); } }
+.help-btn:active { transform: scale(0.94); }
 /* Logo chuẩn site: ảnh khoá chữ 699×98, port .logo/.mark của cz.css. */
 .logo { display: inline-flex; align-items: center; font-size: 22px; line-height: 1;
   color: var(--poll-ink); text-decoration: none; }
@@ -165,9 +175,17 @@ textarea.poll-input { height: auto; padding: 10px 12px; resize: vertical; line-h
 }
 .hero-label { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--poll-blush); }
 .hero-sep { color: rgba(255, 255, 255, 0.2); }
-.hero-count { color: var(--poll-ink); }
-.hero-count strong { font-weight: 600; }
-.hero-count.soon { color: var(--poll-blush); font-weight: 700; }
+/* Đồng hồ đếm ngược thành "pill" có viền + icon — nổi bật giữa hàng trạng thái
+   mà không cần hiệu ứng chuyển động (số tabular nên nhảy số không xô lệch). */
+.cd-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px;
+  border-radius: 999px; border: 1px solid rgba(242, 168, 189, 0.38);
+  background: rgba(242, 168, 189, 0.08); color: var(--poll-ink);
+  font-size: 12.5px; font-weight: 600; line-height: 1.5; white-space: nowrap;
+}
+.cd-pill svg { width: 13px; height: 13px; flex: 0 0 auto; color: var(--poll-blush); }
+.cd-pill.soon { border-color: rgba(242, 168, 189, 0.7); background: rgba(217, 75, 104, 0.17); color: var(--poll-blush-bright); }
+.cd-pill.soon svg { color: var(--poll-blush-bright); }
 .poll-h1 {
   margin: 14px 0 0; font-size: 32px; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em;
   color: var(--poll-ink);
@@ -923,6 +941,29 @@ body.dock-open { padding-bottom: 132px; }
 .modal-close:hover { background: rgba(255, 255, 255, 0.06); color: var(--poll-ink); }
 .modal-close svg { width: 18px; height: 18px; }
 
+/* ---------- hộp hướng dẫn bình chọn ---------- */
+.guide-body { display: flex; flex-direction: column; gap: 14px; }
+.guide-intro { margin: 0; font-size: 13px; line-height: 1.65; color: var(--poll-ink-2); }
+.guide-intro strong { color: var(--poll-ink); font-weight: 600; }
+.guide-steps { margin: 0; padding: 0; list-style: none; counter-reset: guide; display: flex; flex-direction: column; gap: 11px; }
+.guide-steps li {
+  position: relative; padding-left: 30px; counter-increment: guide;
+  font-size: 13px; line-height: 1.6; color: var(--poll-ink-2);
+}
+.guide-steps li::before {
+  content: counter(guide); position: absolute; left: 0; top: 1px;
+  width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: rgba(242, 168, 189, 0.14); color: var(--poll-blush);
+  font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.guide-steps strong { color: var(--poll-ink); font-weight: 600; }
+.guide-note {
+  margin: 0; border-radius: 12px; border: 1px dashed rgba(242, 168, 189, 0.3);
+  background: rgba(242, 168, 189, 0.04); padding: 12px 14px;
+  font-size: 12.5px; line-height: 1.6; color: var(--poll-ink-2);
+}
+.guide-note strong { color: var(--poll-blush); font-weight: 600; }
+
 @keyframes modalSlideNext {
   from { opacity: 0; transform: translate3d(14px, 0, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
@@ -1151,6 +1192,7 @@ body.dock-open { padding-bottom: 132px; }
 
 /* ---------- tôn trọng giảm chuyển động (khoá cứng của trang) ---------- */
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
