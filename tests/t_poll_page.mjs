@@ -125,11 +125,12 @@ function loadPage(withCampaign, ended, noArchive) {
     && /Cảm ơn bạn đã ủng hộ/.test(ftr.querySelector('.ft-note')?.textContent || '')
     && /© \d{4} ssochuz library/.test(ftr.querySelector('.ft-copy')?.textContent || ''));
   const ftrHrefs = [...ftr.querySelectorAll('.ft-links a')].map((a) => a.getAttribute('href') || '');
-  check('1. footer đủ 4 liên kết thật (FB/bình chọn/MebMarket/MoMo)', ftrHrefs.length === 4
+  check('1. footer đủ 3 liên kết thật (FB/khảo sát/MoMo), nhãn Khảo sát truyện, không còn MebMarket', ftrHrefs.length === 3
     && ftrHrefs[0].includes('facebook.com/profile.php?id=61592803761987')
     && ftrHrefs[1].includes('/khao-sat')
-    && ftrHrefs[2].includes('mebmarket.com')
-    && ftrHrefs[3].includes('me.momo.vn/'));
+    && ftrHrefs[2].includes('me.momo.vn/')
+    && !ftrHrefs.some((x) => x.includes('mebmarket.com'))
+    && /Khảo sát truyện/.test(ftr.querySelector('.ft-links')?.textContent || ''));
 
   const click = (sel) => { const el = doc.querySelector(sel); if (el) el.click(); return !!el; };
   /* dồn 2 phiếu cho n1 */

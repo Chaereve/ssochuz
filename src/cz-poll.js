@@ -382,7 +382,7 @@
           '<div class="book-meta"><div>' +
           '<h3 class="book-title line-clamp-1" data-open-detail="' + safeId + '" title="' + esc(item.title) + '">' + esc(item.title) + '</h3>' +
           '<p class="book-author">' + esc(authorLabel) + '</p>' +
-          '<p class="book-hook line-clamp-2">' + esc(item.hook || 'Truyện do độc giả đề cử — admin sẽ bổ sung ảnh bìa và văn án sau.') + '</p>' +
+          '<p class="book-hook line-clamp-2">' + esc(item.hook || 'Truyện do độc giả đề cử — ssochuz sẽ bổ sung ảnh bìa và văn án sau.') + '</p>' +
           '</div>' + control + '</div></article>';
       }
       return '<article id="card-' + safeId + '" data-card-id="' + safeId + '"' + styleI +
@@ -450,7 +450,7 @@
   }
   function fillClosedHero(label, totalVotes, voterCount) {
     var lab = $('closedCampaignLabel');
-    if (lab) lab.textContent = label || 'Đợt bình chọn';
+    if (lab) lab.textContent = label || 'Đợt khảo sát';
     var tv = $('closedTotalVotesHero');
     if (tv) tv.textContent = String(totalVotes || 0);
     var vc = $('closedVotersHero');
@@ -498,7 +498,7 @@
     var top = sortedAll.filter(function (n) { return (n.votes || 0) > 0; }).slice(0, 5);
     if (!top.length) {
       container.innerHTML = '<div class="closed-wrap">' +
-        '<div class="rank-empty">Đợt bình chọn đã kết thúc mà chưa ghi nhận phiếu hợp lệ nào — cảm ơn bạn đã ghé qua!</div></div>';
+        '<div class="rank-empty">Đợt khảo sát đã kết thúc mà chưa ghi nhận phiếu hợp lệ nào — cảm ơn bạn đã ghé qua!</div></div>';
       return;
     }
     var winners = top.slice(0, 3);
@@ -673,7 +673,7 @@
         '<div class="sealed-main">' +
         '<div class="sealed-icon"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 1 1 8 0v3" /></svg></div>' +
         '<div><p class="sealed-title">Kết quả đang tạm ẩn</p>' +
-        '<p class="sealed-desc">Bảng xếp hạng sẽ tự mở ngay sau khi bạn gửi phiếu hoặc khi kết thúc đợt bình chọn.</p></div>' +
+        '<p class="sealed-desc">Bảng xếp hạng sẽ tự mở ngay sau khi bạn gửi phiếu hoặc khi kết thúc đợt khảo sát.</p></div>' +
         '</div>' +
         '<div class="sealed-side">' +
         '<div><p class="sealed-num">' + voters + '</p><p class="sealed-num-label">người tham gia</p></div>' +
@@ -702,7 +702,7 @@
     if (!sorted.length) {
       card.innerHTML = '<div class="sealed-card"><div class="sealed-in"><div class="sealed-main">' +
         '<div><p class="sealed-title">Chưa có phiếu nào</p>' +
-        '<p class="sealed-desc">Bảng xếp hạng sẽ xuất hiện khi đợt này nhận được phiếu bầu đầu tiên.</p></div>' +
+        '<p class="sealed-desc">Bảng xếp hạng sẽ xuất hiện khi đợt này nhận được phiếu đầu tiên.</p></div>' +
         '</div></div></div>';
       return;
     }
@@ -834,9 +834,9 @@
       '</div>' +
       '<div class="syn-info">' +
       '<h3 id="synopsisTitle" class="syn-title poll-serif">' + esc(item.title) + '</h3>' +
-      '<p class="syn-byline">' + esc(item.needsEnrich ? 'Độc giả đề cử' : (item.author || 'Admin đang tra cứu')) + (item.year ? ' · ' + esc(item.year) : '') + '</p>' +
+      '<p class="syn-byline">' + esc(item.needsEnrich ? 'Độc giả đề cử' : (item.author || 'Đang cập nhật')) + (item.year ? ' · ' + esc(item.year) : '') + '</p>' +
       (item.needsEnrich
-        ? '<div class="syn-pending">Truyện do độc giả đề xuất, admin sẽ sớm bổ sung ảnh bìa và văn án. Bạn vẫn có thể bình chọn ngay!' + refLink + '</div>'
+        ? '<div class="syn-pending">Truyện do độc giả đề xuất, ssochuz sẽ sớm bổ sung ảnh bìa và văn án. Bạn vẫn có thể bình chọn ngay!' + refLink + '</div>'
         : (item.tags && item.tags.length
           ? '<div class="syn-tags">' + item.tags.map(function (t) { return '<span class="tag-chip">' + esc(t) + '</span>'; }).join('') + '</div>'
           : '') +
@@ -858,14 +858,14 @@
     }
   }
   function openNominate() {
-    if (state.ended) { showToast('Đợt bình chọn đã kết thúc — cảm ơn bạn đã quan tâm!'); return; }
+    if (state.ended) { showToast('Đợt khảo sát đã kết thúc — cảm ơn bạn đã quan tâm!'); return; }
     var isIdle = !state.campaign;
     var heading = $('nominateHeading');
     if (heading) heading.textContent = isIdle ? 'Gợi ý truyện cho đợt tới' : 'Đề xuất truyện lên kệ';
     var desc = $('nominateDesc');
     if (desc) desc.textContent = isIdle
-      ? 'Gửi tên bộ truyện bạn muốn thấy ở đợt bình chọn tiếp theo. Admin sẽ tổng hợp khi mở đợt mới.'
-      : 'Nhập tên truyện để đưa thẳng vào danh sách bình chọn. Admin sẽ tự bổ sung ảnh bìa và văn án sau.';
+      ? 'Gửi tên bộ truyện bạn muốn thấy ở đợt khảo sát tiếp theo. ssochuz sẽ tổng hợp khi mở đợt mới.'
+      : 'Nhập tên truyện để đưa thẳng vào danh sách khảo sát. ssochuz sẽ tự bổ sung ảnh bìa và văn án sau.';
     var sb0 = $('submitNominateBtn');
     if (sb0) sb0.textContent = isIdle ? 'Gửi gợi ý' : 'Thêm vào danh sách';
     var hint = $('duplicateHint');
@@ -1139,7 +1139,7 @@
         renderGrid(false);
         renderTray();
         renderResults();
-        showToast('Đã thêm “' + title + '” vào danh sách bình chọn!', true);
+        showToast('Đã thêm “' + title + '” vào danh sách khảo sát!', true);
         requestAnimationFrame(function () {
           var cardEl = document.getElementById('card-' + newItem.id);
           if (cardEl && cardEl.scrollIntoView) cardEl.scrollIntoView({ behavior: smoothOrAuto(), block: 'center' });
@@ -1230,7 +1230,7 @@
     if (!state.hasVoted) loadDraft();
 
     var labelEl = $('campaignLabelText');
-    if (labelEl) labelEl.textContent = state.campaign ? (state.campaign.label || 'Đợt bình chọn') : 'Đợt bình chọn tiếp theo';
+    if (labelEl) labelEl.textContent = state.campaign ? (state.campaign.label || 'Đợt khảo sát') : 'Đợt khảo sát tiếp theo';
     var maxEl = $('heroMaxVotes');
     if (maxEl) maxEl.textContent = String(MAX_VOTES);
     if (state.ended) {
@@ -1289,7 +1289,7 @@
     var noCampaign = $('noCampaign');
     if (noCampaign) noCampaign.hidden = false;
     var t = $('noCampaignTitle');
-    if (t) t.textContent = 'Chưa tải được đợt bình chọn';
+    if (t) t.textContent = 'Chưa tải được đợt khảo sát';
     var d = $('noCampaignDesc');
     if (d) d.textContent = 'Kết nối có thể đang chập chờn — bạn thử tải lại trang sau giây lát nhé.';
     var listSection = $('danh-sach');
@@ -1417,7 +1417,7 @@
       var wins = srcList.slice().sort(function (x, y) { return (y.votes || 0) - (x.votes || 0); })
         .filter(function (n) { return (n.votes || 0) > 0; }).slice(0, 3);
       if (!wins.length) return;
-      var txt = 'Kết quả ' + (lab2 || 'đợt bình chọn') + ' — ssochuz library ✦\n' +
+      var txt = 'Kết quả ' + (lab2 || 'đợt khảo sát') + ' — ssochuz library ✦\n' +
         wins.map(function (w, i) { return (i + 1) + '. ' + w.title + ' (' + (w.votes || 0) + ' phiếu)'; }).join('\n');
       copyText(txt, 'Đã copy kết quả Top 3!');
       var old = copyClosedBtn.textContent;
@@ -1426,18 +1426,18 @@
     });
     var shareBtn = $('sharePollBtn');
     if (shareBtn) shareBtn.addEventListener('click', function () {
-      var label = state.campaign ? (state.campaign.label || 'đợt bình chọn') : 'đợt bình chọn';
+      var label = state.campaign ? (state.campaign.label || 'đợt khảo sát') : 'đợt khảo sát';
       if (state.ended) {
         var tw2 = null;
         state.nominees.forEach(function (n) { if (!tw2 || (n.votes || 0) > (tw2.votes || 0)) tw2 = n; });
         if (tw2 && (tw2.votes || 0) > 0) {
           var trl2 = readLinkFor(tw2);
           var lk = trl2 ? (trl2.external ? trl2.href : location.origin + trl2.href) : location.href.split('#')[0];
-          copyText('🏆 Đợt bình chọn truyện lên kệ đã kết thúc! “' + tw2.title + '” chính thức lên kệ với ' + tw2.votes + ' phiếu trên ssochuz library: ' + lk, 'Đã copy lời công bố!');
+          copyText('🏆 Đợt khảo sát truyện lên kệ đã kết thúc! “' + tw2.title + '” chính thức lên kệ với ' + tw2.votes + ' phiếu trên ssochuz library: ' + lk, 'Đã copy lời công bố!');
           return;
         }
       }
-      copyText('Đợt bình chọn truyện lên kệ “' + label + '” đang mở trên ssochuz library — chọn ngay nhé: ' + location.href.split('#')[0], 'Đã copy link chia sẻ!');
+      copyText('Đợt khảo sát truyện lên kệ “' + label + '” đang mở trên ssochuz library — chọn ngay nhé: ' + location.href.split('#')[0], 'Đã copy link chia sẻ!');
     });
     var noteInput = $('trayNoteInput');
     if (noteInput) noteInput.addEventListener('input', saveDraft);

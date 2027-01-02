@@ -3199,7 +3199,7 @@ var COVER_KEYS = (COVER_MANIFEST && COVER_MANIFEST.keys) || [];
         '<span class="ft-copy">© ' + new Date().getFullYear() + ' ssochuz library</span>' +
         '<nav class="ft-links" aria-label="Kênh liên lạc">' +
           '<a href="' + esc(fb) + '" target="_blank" rel="noopener">Facebook</a>' +
-          '<a href="/khao-sat">Bình chọn lên kệ</a>' +
+          '<a href="/khao-sat">Khảo sát truyện</a>' +
           '<a href="#donate" id="czDonateBtn" title="Ủng hộ ssochuz library qua MoMo">' + icon('donate', 'i-s') + 'Ủng hộ</a>' +
         '</nav>' +
       '</div>' +

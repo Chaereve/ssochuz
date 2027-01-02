@@ -1,3 +1,4 @@
+/* 01/01/2027 (a144): dong bo cau chu trang khao sat theo ten "Khao sat truyen" (title/meta/footer ca cz-app lan trang tinh), bo MebMarket khoi footer khao sat (vi tri link moi cho y sau), placeholder tim kiem chuan site chinh, Gui han->Gui phieu, Admin->ssochuz trong mo ta de xuat. Tem js p17->p18, cz-app v1->v2. */
 /* 01/01/2027 (a143): idle co luu tru hien giong trang chot (hero ket qua + Top 5 tu dot gan nhat), bo ke luu tru; wishlist xuong duoi ket qua; chua co luu tru van dung san khau cho. Tem p17/p18. */
 /* 01/01/2027 (a142): idle tach khoi main thanh section hero-stage rieng (glow + vien duoi), luu tru o idle-archivewrap rieng, padding chuan mockup; tem p16/p17. */
 /* 01/01/2027 (a141): chot + idle theo mockup (2) — hero chot nut Copy, badge sc-badge/rank 28px, spotlight/2 the/Top 4-5 phang gon, idle ke 3 bia truc tiep; tem p15/p16. */
@@ -287,7 +288,7 @@
    ngày); VAN-AN-22-BO.md bị chặn khỏi Pages; t_updated chốt regex mới.
    KHÔNG đổi tệp cz-*, không đổi ?v=, admin.html vẫn ngoài PRECACHE.
    a123→a124. */
-var CZ_SW_VER = '20261231a143';
+var CZ_SW_VER = '20261231a144';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -319,14 +320,14 @@ var PRECACHE = [
   /* 2026-11-26: CSS riêng của trang truyện (tách khỏi cz.css). /truyen/ đã nằm
      trong shell nên giữ tệp này để đọc offline không mất kiểu. */
   '/cz-reader.css?v=20261230t7',
-  '/cz-app.js?v=20261231v1',
+  '/cz-app.js?v=20261231v2',
   '/cz-home.js?v=20261231h1',
   '/cz-sched.js?v=20261206s1',
   '/cz-story.js?v=20261230s2',
   '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
   /* 31/12/2026 (1.30.0): trang Bình chọn (/khao-sat) + CSS của nó. Script quản trị cố ý KHÔNG precache như admin.html. */
-  '/cz-poll.js?v=20261231p17',
+  '/cz-poll.js?v=20261231p18',
   '/cz-poll.css?v=20261231p18',
   '/cz-config.js?v=20261228self1',
   /* 03/12/2026: trang chủ rơi về bản TĨNH khi Worker lỗi (/api/registry hỏng,
