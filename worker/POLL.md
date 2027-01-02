@@ -18,15 +18,23 @@ từ registry KV theo `storyId`, và chặn trùng với thư viện ở cả ha
 | `GET /api/poll/current?token=…` | công khai | Đợt hiện tại + ứng viên (đã nối bìa thật), `voterCount`, `myBallot` của máy này, `existingLibraryTitles` để báo trùng tức thì. Phiếu bị ẩn (`votes: null`) đến khi kết quả được mở. |
 | `POST /api/poll/vote` | công khai | `{campaignId, allocations:{nomineeId:sốPhiếu}, note?, voterToken}` — tổng 1..3 phiếu (theo `maxVotesPerUser` của đợt), một máy một phiếu/đợt (409 `already-voted`). |
 | `POST /api/poll/nominate` | công khai | `{campaignId, title, authorOrLink?, voterToken}` — giới hạn 3 đề xuất/giờ (theo voter lẫn IP); trùng tên (không dấu) với ứng viên hoặc thư viện → 409 kèm bộ đã có; lên thẳng danh sách với `needsEnrich` nếu đợt bật `autoPublishNomination`. |
+| `POST /api/poll/wishlist` | công khai | Gợi ý truyện cho đợt tới khi trang chưa có đợt — `{title, authorOrLink?, voterToken}`; trùng tên (không dấu) ⇒ tăng `requestCount`, giới hạn 3/giờ. |
+| `GET /api/poll/admin/wishlist` | `X-Admin-Key` | Hàng chờ gợi ý đợt tới, xếp theo `requestCount` giảm dần. |
 | `GET /api/poll/admin/campaigns` | `X-Admin-Key` | Danh sách đợt. |
-| `POST /api/poll/admin/campaign` | `X-Admin-Key` | Tạo/sửa đợt (tên, hạn chót, số phiếu/người, chế độ hiện kết quả `always`/`after_vote`/`after_end`, tự đăng đề xuất, mở/đóng). Thiếu `id` → tự sinh `poll-YYYYMM-xxxx`. |
+| `POST /api/poll/admin/campaign` | `X-Admin-Key` | Tạo/sửa đợt (tên, hạn chót, số phiếu/người, chế độ hiện kết quả `always`/`after_vote`/`after_end`, tự đăng đề xuất, mở/đóng/lưu trữ `archived`). Thiếu `id` → tự sinh `poll-YYYYMM-xxxx`. |
 | `GET /api/poll/admin/results?campaignId=` | `X-Admin-Key` | Toàn bộ ứng viên (kể cả ẩn/đã gộp) + phiếu + lời nhắn. |
 | `POST /api/poll/admin/nominee-add` | `X-Admin-Key` | Thêm ứng viên (thường gắn `storyId` để tự khớp bìa/văn án). |
 | `POST /api/poll/admin/nominee-update` | `X-Admin-Key` | Sửa/tiện ứng viên; bổ sung `coverUrl` hoặc `synopsis` sẽ tự tắt cờ `needsEnrich`. |
 | `POST /api/poll/admin/merge` | `X-Admin-Key` | `{fromId, toId}` — dồn phiếu (kể cả trong phiếu đã gửi) sang bộ đích, bộ nguồn thành `merged`. |
 
-Thiếu binding `POLL_DO`: vote/nominate/admin trả 503 `poll-not-configured`,
+Thiếu binding `POLL_DO`: vote/nominate/wishlist/admin trả 503 `poll-not-configured`,
 `current` trả đợt trống (trang hiện trạng thái "chưa mở đợt") — trang không vỡ.
+
+Ba trạng thái trang (`mode` trong `current`): `active` (đang mở), `closed`
+(đợt đã chốt/hết hạn — màn công bố Chọn 3 + Top 5), `idle` (chưa có đợt —
+sân khấu chờ đợt mới). Đặt đợt đã chốt thành `archived` trong admin (trang
+quản trị bình chọn) để trang chuyển sang `idle` kèm khung lưu trữ đợt gần
+nhất (`lastClosedArchive` trong `current`, gồm Top 5 đã chốt).
 
 ## Triển khai
 

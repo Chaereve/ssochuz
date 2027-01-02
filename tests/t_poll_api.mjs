@@ -208,11 +208,21 @@ ck('results đủ ballots + lời nhắn',
 ck('results thấy votes kể cả khi công khai đang ẩn',
   r.body.nominees.find((n) => n.id === busabaId)?.votes === 2, r.body.nominees?.map((n) => n.votes));
 
+/* ---- wishlist: gửi gợi ý khi chưa có đợt + admin xem hàng chờ ---- */
+r = await call('POST', '/api/poll/wishlist', { body: { title: 'Gợi Ý Qua API', authorOrLink: 'Tác Giả API', voterToken: 'tok-w1' } });
+ck('wishlist qua API 201 count=1', r.status === 201 && r.body.wishlist?.requestCount === 1 && r.body.wishlist?.author === 'Tác Giả API', r.body);
+r = await call('GET', '/api/poll/admin/wishlist');
+ck('admin wishlist không khoá ⇒ 401', r.status === 401, r.body);
+r = await call('GET', '/api/poll/admin/wishlist', { headers: ADMH });
+ck('admin wishlist thấy gợi ý đã gửi', r.body.wishlist?.some((w) => w.title === 'Gợi Ý Qua API' && w.requestCount === 1), r.body);
+
 /* ---- thiếu binding POLL_DO: 503 rõ ràng, không nuốt thành rỗng (riêng write) ---- */
 const saved = env.POLL_DO;
 env.POLL_DO = undefined;
 r = await call('POST', '/api/poll/vote', { body: { campaignId: 'c1', allocations: { [busabaId]: 1 }, voterToken: 'tok5' } });
 ck('thiếu binding ⇒ vote 503 poll-not-configured', r.status === 503 && r.body.code === 'poll-not-configured', r.body);
+r = await call('POST', '/api/poll/wishlist', { body: { title: 'Gợi Ý Không Kho', voterToken: 'tok-z9' } });
+ck('thiếu binding ⇒ wishlist 503 poll-not-configured', r.status === 503 && r.body.code === 'poll-not-configured', r.body);
 r = await call('GET', '/api/poll/current?token=tok5');
 ck('thiếu binding ⇒ current vẫn 200 trống (trang hiện chưa mở đợt)', r.status === 200 && r.body.campaign === null, r.body);
 env.POLL_DO = saved;
@@ -228,6 +238,7 @@ console.log(JSON.stringify({
     'bầu trùng 409 · đợt lạ 404',
     'dup-library theo tên không dấu · đề xuất mới lên đầu · dup-nominee ở DO',
     'admin/results đủ phiếu + lời nhắn',
+    'wishlist API 201 + admin list 401/200',
     'thiếu POLL_DO: vote 503 / current 200 trống',
   ],
 }));

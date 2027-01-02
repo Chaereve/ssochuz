@@ -79,6 +79,7 @@ import { sanitizeChapterHtml } from '../src/shared/sanitize.js';
      GET    /api/poll/current          → đợt bình chọn hiện tại + ứng viên + phiếu của tôi (mở)
      POST   /api/poll/vote             → gửi phiếu { campaignId, allocations, note?, voterToken } (mở)
      POST   /api/poll/nominate         → đề xuất truyện mới lên thẳng danh sách
+     POST   /api/poll/wishlist         → gợi ý truyện cho đợt tới (khi chưa có đợt)
                                          { campaignId, title, authorOrLink?, voterToken } (mở)
      GET    /api/poll/admin/campaigns  → danh sách đợt bình chọn            (cần X-Admin-Key)
      POST   /api/poll/admin/campaign   → tạo/cập nhật đợt                  (cần X-Admin-Key)
@@ -435,7 +436,7 @@ const handler = {
         return rr;
       }
       /* ---------- bình chọn truyện lên kệ (PollHub DO SQLite) ---------- */
-      if (p === '/api/poll/current' || p === '/api/poll/vote' || p === '/api/poll/nominate' || p.startsWith('/api/poll/admin/')) {
+      if (p === '/api/poll/current' || p === '/api/poll/vote' || p === '/api/poll/nominate' || p === '/api/poll/wishlist' || p.startsWith('/api/poll/admin/')) {
         return await pollRoute(req, env, cors, p, url);
       }
       /* báo lỗi chữ trong chương: người đọc bấm 1 nút là nội dung đi thẳng tới
@@ -5330,13 +5331,16 @@ async function pollRoute(req, env, cors, p, url) {
     if (!stub) {
       return json({
         ok: true, campaign: null, nominees: [], voterCount: 0, totalVotes: 0,
-        myBallot: null, showResults: false, existingLibraryTitles: titles,
+        myBallot: null, showResults: false, lastClosedArchive: null, existingLibraryTitles: titles,
       }, { cors, headers: pub });
     }
     const voter = await pollVoterHash(req, url.searchParams.get('token') || '');
     const out = await pollCall(stub, '/current?voter=' + encodeURIComponent(voter));
     if (!out) return badStub();
     out.data.nominees = (out.data.nominees || []).map((n) => pollJoinNominee(n, bySlug));
+    if (out.data.lastClosedArchive) {
+      out.data.lastClosedArchive.nominees = (out.data.lastClosedArchive.nominees || []).map((n) => pollJoinNominee(n, bySlug));
+    }
     out.data.existingLibraryTitles = titles;
     return json(out.data, { status: out.status, cors, headers: pub });
   }
@@ -5392,12 +5396,49 @@ async function pollRoute(req, env, cors, p, url) {
     return json(out.data, { status: out.status, cors, headers: pub });
   }
 
+  if (p === '/api/poll/wishlist' && req.method === 'POST') {
+    if (!stub) return noStub();
+    const b = await req.json().catch(() => null);
+    if (!b || typeof b !== 'object') {
+      return json({ ok: false, error: 'Dữ liệu gửi lên không hợp lệ.' }, { status: 400, cors });
+    }
+    const title = String(b.title || '').trim();
+    const norm = pollNormTitle(title);
+    if (norm) {
+      const lib = await pollRegistryLib(env);
+      const hit = lib.find((r) => r && r.title && pollNormTitle(r.title) === norm);
+      if (hit) {
+        return json({
+          ok: false, code: 'dup-library',
+          error: 'Bộ truyện này đã có sẵn trên thư viện.',
+          existing: { title: hit.title, status: hit.status || '', url: '/truyen/' + hit.slug },
+        }, { status: 409, cors });
+      }
+    }
+    const voter = await pollVoterHash(req, b.voterToken || '');
+    const out = await pollCall(stub, '/wishlist', {
+      method: 'POST',
+      body: {
+        voter,
+        ip: hash(clientIp(req) || 'x'),
+        title, authorOrLink: b.authorOrLink,
+      },
+    });
+    if (!out) return badStub();
+    return json(out.data, { status: out.status, cors, headers: pub });
+  }
+
   /* quản trị: cùng một cửa X-Admin-Key như mọi đường /api/admin/* */
   if (p.startsWith('/api/poll/admin/')) {
     if (!authed(req, env)) return json({ ok: false, error: adminAuthError(env) }, { status: 401, cors });
     if (!stub) return noStub();
     if (p === '/api/poll/admin/campaigns' && req.method === 'GET') {
       const out = await pollCall(stub, '/admin/campaigns');
+      if (!out) return badStub();
+      return json(out.data, { status: out.status, cors, headers: pub });
+    }
+    if (p === '/api/poll/admin/wishlist' && req.method === 'GET') {
+      const out = await pollCall(stub, '/admin/wishlist');
       if (!out) return badStub();
       return json(out.data, { status: out.status, cors, headers: pub });
     }

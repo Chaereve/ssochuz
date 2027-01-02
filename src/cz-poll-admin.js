@@ -562,7 +562,7 @@
     $('paWizShowMode').value = isCreate ? 'after_vote' : (c.showResultsMode || 'after_vote');
     $('paWizAutoPublish').checked = isCreate ? true : !!c.autoPublishNomination;
     var statusSel = $('paWizStatus');
-    if (statusSel) statusSel.value = c.status === 'closed' ? 'closed' : 'active';
+    if (statusSel) statusSel.value = (c.status === 'closed' || c.status === 'archived') ? c.status : 'active';
     var manual = $('paWizManual'); if (manual) manual.value = '';
     var search = $('paWizSearch'); if (search) search.value = '';
     wizMsg('', false);

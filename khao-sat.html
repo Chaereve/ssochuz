@@ -10,7 +10,7 @@
 <title>Bình chọn truyện lên kệ · ssochuz library</title>
 <link rel="icon" href="/ssochuz.png">
 <link rel="stylesheet" href="/admin-fonts.css">
-<link rel="stylesheet" href="/cz-poll.css?v=20261231p14">
+<link rel="stylesheet" href="/cz-poll.css?v=20261231p15">
 </head>
 <body class="poll-page">
 
@@ -26,7 +26,7 @@
     <div class="hero-glow-main"></div>
     <div class="hero-fade"></div>
   </div>
-  <div class="poll-hero-in">
+  <div class="poll-hero-in" id="heroActiveContent">
     <p class="hero-status hero-anim">
       <span class="hero-label"><span class="live-dot" aria-hidden="true"></span><span id="campaignLabelText">Đợt bình chọn</span></span>
       <span id="countdownWrap"><span class="hero-sep" aria-hidden="true">·</span> <span id="countdownText" class="hero-count tabular"></span></span>
@@ -35,6 +35,18 @@
     </p>
     <h1 id="heroTitleText" class="poll-h1 poll-serif hero-anim hero-delay-1">Truyện nào lên kệ <em>tiếp theo?</em></h1>
     <p id="heroSubText" class="hero-sub hero-anim hero-delay-2">Bạn có <strong id="heroMaxVotes">3 phiếu</strong> — chia đều hoặc dồn nhiều phiếu cho bộ bạn mong chờ nhất.</p>
+  </div>
+  <div class="poll-hero-in" id="heroClosedContent" hidden>
+    <div class="ornament-rule hero-anim" aria-hidden="true">✦</div>
+    <p class="hero-status hero-anim">
+      <span id="closedCampaignLabel" class="hero-label">Đợt bình chọn · Đã chốt sổ</span>
+      <span class="hero-sep" aria-hidden="true">·</span>
+      <span><strong id="closedTotalVotesHero" class="tabular">0</strong> phiếu</span>
+      <span class="hero-sep" aria-hidden="true">·</span>
+      <span><strong id="closedVotersHero" class="tabular">0</strong> độc giả</span>
+    </p>
+    <h1 class="poll-h1 poll-serif hero-anim hero-delay-1">3 bộ truyện lên kệ <em>tiếp theo</em></h1>
+    <p class="hero-sub hero-anim hero-delay-2" style="max-width:490px;margin-left:auto;margin-right:auto">Cảm ơn bạn đã bình chọn cùng ssochuz library. Đây là <strong>3 bộ dẫn đầu</strong> cùng Top 5 đợt này.</p>
   </div>
 </section>
 
@@ -51,10 +63,19 @@
     <p>Đang tải đợt bình chọn…</p>
   </div>
 
-  <div id="noCampaign" class="poll-empty" hidden>
-    <h2 id="noCampaignTitle" class="poll-serif">Đợt bình chọn tiếp theo sắp mở</h2>
-    <p id="noCampaignDesc">Trang sẽ hiện danh sách truyện ứng viên ngay khi đợt bình chọn mới bắt đầu. Quay lại thư viện để đọc truyện trong lúc chờ nhé.</p>
-    <p style="margin-top:18px"><a class="btn-p btn-primary" href="/">Về thư viện</a></p>
+  <div id="noCampaign" class="idle-stage" hidden>
+    <div class="idle-in">
+      <div class="ornament-rule hero-anim" aria-hidden="true">✦</div>
+      <p class="idle-eyebrow hero-anim">Tạm nghỉ giữa hai đợt bình chọn</p>
+      <h1 id="noCampaignTitle" class="poll-h1 poll-serif hero-anim hero-delay-1">Hẹn bạn ở đợt bình chọn <em>tiếp theo</em></h1>
+      <p id="noCampaignDesc" class="idle-desc hero-anim hero-delay-2">ssochuz library đang hoàn thiện các bộ hiện tại và chọn lọc danh sách mới. Trong lúc chờ mở phiếu, bạn có thể ghé thư viện đọc truyện hoặc gửi trước tên bộ bạn mong chờ.</p>
+      <div class="idle-actions hero-anim hero-delay-2">
+        <a class="btn-p btn-primary idle-btn" href="/">Về thư viện đọc truyện</a>
+        <button type="button" id="idleSuggestBtn" class="btn-p idle-btn">Gợi ý truyện cho đợt tới</button>
+      </div>
+      <div id="wishlistStrip" hidden></div>
+    </div>
+    <div id="idleArchive"></div>
   </div>
 
   <section id="danh-sach" hidden>
@@ -107,6 +128,10 @@
     </div>
     <div id="voteReceipt" hidden></div>
     <div id="rankingCard"></div>
+  </section>
+
+  <section id="closedSection" hidden>
+    <div id="closedViewBody"></div>
   </section>
 </main>
 
@@ -168,7 +193,7 @@
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
     </button>
     <h3 id="nominateHeading" class="modal-title poll-serif">Đề xuất truyện lên kệ</h3>
-    <p class="modal-desc">Nhập tên truyện để đưa thẳng vào danh sách bình chọn. Admin sẽ tự bổ sung ảnh bìa và văn án sau.</p>
+    <p class="modal-desc" id="nominateDesc">Nhập tên truyện để đưa thẳng vào danh sách bình chọn. Admin sẽ tự bổ sung ảnh bìa và văn án sau.</p>
     <form id="nominateForm" class="form-stack" novalidate>
       <div>
         <label for="nomTitleInput" class="field-label">Tên truyện <span class="req-star">*</span></label>
@@ -209,6 +234,6 @@
 <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
 <script src="/cz-config.js?v=20261228self1"></script>
-<script src="/cz-poll.js?v=20261231p13"></script>
+<script src="/cz-poll.js?v=20261231p14"></script>
 </body>
 </html>

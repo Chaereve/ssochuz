@@ -69,6 +69,19 @@ const SCHEMA = [
      created_at TEXT NOT NULL DEFAULT '',
      UNIQUE (campaign_id, voter)
    )`,
+  /* Gợi ý truyện cho đợt tới khi trang ở trạng thái idle: trùng tên
+     (không dấu) thì tăng request_count thay vì tạo mới. */
+  `CREATE TABLE IF NOT EXISTS wishlist (
+     id TEXT PRIMARY KEY,
+     norm_title TEXT NOT NULL DEFAULT '',
+     title TEXT NOT NULL DEFAULT '',
+     author TEXT NOT NULL DEFAULT '',
+     ref_url TEXT NOT NULL DEFAULT '',
+     request_count INTEGER NOT NULL DEFAULT 1,
+     created_at TEXT NOT NULL DEFAULT '',
+     updated_at TEXT NOT NULL DEFAULT '',
+     UNIQUE (norm_title)
+   )`,
   `CREATE TABLE IF NOT EXISTS rl (
      key TEXT PRIMARY KEY,
      n INTEGER NOT NULL DEFAULT 0,
@@ -135,7 +148,7 @@ export class PollHub {
   }
   isEnded(c) {
     if (!c) return true;
-    if (c.status === 'closed') return true;
+    if (c.status === 'closed' || c.status === 'archived') return true;
     if (c.ends_at) {
       const t = Date.parse(c.ends_at);
       if (Number.isFinite(t) && Date.now() >= t) return true;
@@ -181,10 +194,11 @@ export class PollHub {
     };
   }
   currentCampaign() {
-    /* Ưu tiên đợt đang active mới nhất; không có thì đợt gần nhất (đã đóng
-       vẫn hiện kết quả cuối); chưa có đợt nào ⇒ trang hiện trạng thái trống. */
+    /* Ưu tiên đợt đang active mới nhất; không có thì đợt gần nhất chưa lưu
+       trữ (đã đóng vẫn hiện màn công bố); đợt archived nhường sân khấu cho
+       trạng thái chưa-mở-đợt kèm khung lưu trữ. */
     return this.one(`SELECT * FROM campaign WHERE status = 'active' ORDER BY created_at DESC LIMIT 1`)
-      || this.one(`SELECT * FROM campaign ORDER BY created_at DESC LIMIT 1`);
+      || this.one(`SELECT * FROM campaign WHERE status != 'archived' ORDER BY created_at DESC LIMIT 1`);
   }
   myBallotOf(campaignId, voter) {
     if (!campaignId || !voter) return null;
@@ -195,6 +209,21 @@ export class PollHub {
     return {
       allocations, total: Number(b.total) || 0,
       note: b.note || '', createdAt: b.created_at || '',
+    };
+  }
+  lastClosedArchive() {
+    const c = this.one(`SELECT * FROM campaign WHERE status = 'archived' ORDER BY created_at DESC LIMIT 1`);
+    if (!c) return null;
+    const rows = this.all(
+      `SELECT * FROM nominee WHERE campaign_id = ? AND status = 'published' AND votes > 0
+       ORDER BY votes DESC, sort_order ASC, created_at ASC LIMIT 5`, c.id);
+    const cnt = this.one(`SELECT COUNT(*) AS n FROM nominee WHERE campaign_id = ? AND status = 'published'`, c.id);
+    const tal = this.tallies(c.id);
+    return {
+      campaign: this.campaignJson(c),
+      nominees: rows.map((r) => this.nomineeJson(r, true)),
+      voterCount: tal.voterCount, totalVotes: tal.totalVotes,
+      totalCandidatesCount: cnt ? Number(cnt.n) || 0 : 0,
     };
   }
   tallies(campaignId) {
@@ -212,8 +241,9 @@ export class PollHub {
     const c = this.currentCampaign();
     if (!c) {
       return this.json({
-        ok: true, campaign: null, nominees: [],
+        ok: true, mode: 'idle', campaign: null, nominees: [],
         voterCount: 0, totalVotes: 0, myBallot: null, showResults: false,
+        lastClosedArchive: this.lastClosedArchive(),
       });
     }
     const mine = this.myBallotOf(c.id, voter);
@@ -222,7 +252,7 @@ export class PollHub {
       `SELECT * FROM nominee WHERE campaign_id = ? AND status = 'published' ORDER BY sort_order ASC, created_at ASC`, c.id);
     const tal = this.tallies(c.id);
     return this.json({
-      ok: true,
+      ok: true, mode: this.isEnded(c) ? 'closed' : 'active',
       campaign: this.campaignJson(c),
       nominees: rows.map((r) => this.nomineeJson(r, show)),
       voterCount: tal.voterCount,
@@ -381,6 +411,57 @@ export class PollHub {
     }, 201);
   }
 
+  /* ---------- POST /wishlist (gợi ý khi chưa có đợt) ---------- */
+  handleWishlist(body) {
+    const voter = str(body.voter, 200);
+    const ipKey = str(body.ip, 80) || 'x';
+    const title = str(body.title, 300).trim();
+    const meta = str(body.authorOrLink, 200).trim();
+    if (title.length < 2 || title.length > 120) {
+      return this.json({ ok: false, code: 'bad-title', error: 'Tên truyện cần từ 2 đến 120 ký tự.' }, 400);
+    }
+    const norm = pollNormTitle(title);
+    if (!norm) return this.json({ ok: false, code: 'bad-title', error: 'Tên truyện không hợp lệ.' }, 400);
+    if (voter && !this.rlHit('wish:voter:' + voter, 3, 3600)) {
+      return this.json({ ok: false, code: 'rate-limited', error: 'Bạn đã gửi khá nhiều gợi ý — thử lại sau ít phút nhé.' }, 429);
+    }
+    if (!this.rlHit('wish:ip:' + ipKey, 3, 3600)) {
+      return this.json({ ok: false, code: 'rate-limited', error: 'Gợi ý đang quá đông từ mạng này — thử lại sau ít phút nhé.' }, 429);
+    }
+    const isUrl = /^https?:\/\/\S+$/i.test(meta);
+    let refUrl = '';
+    let author = '';
+    if (isUrl) {
+      try {
+        const u = new URL(meta);
+        if (!u.username && !u.password) refUrl = u.href.slice(0, 500);
+      } catch (e) { /* giữ rỗng */ }
+      if (!refUrl) author = meta;
+    } else {
+      author = meta;
+    }
+    const now = this.nowIso();
+    const ex = this.one(`SELECT * FROM wishlist WHERE norm_title = ?`, norm);
+    if (ex) {
+      this.sql.exec(`UPDATE wishlist SET request_count = request_count + 1, updated_at = ? WHERE id = ?`, now, ex.id);
+      const row = this.one(`SELECT * FROM wishlist WHERE id = ?`, ex.id);
+      return this.json({ ok: true, merged: true, wishlist: {
+        id: row.id, title: row.title, author: row.author, referenceUrl: row.ref_url,
+        requestCount: Number(row.request_count) || 1,
+      } });
+    }
+    let id = 'wish-' + slugOf(norm);
+    let k = 2;
+    while (this.one(`SELECT id FROM wishlist WHERE id = ?`, id)) { id = 'wish-' + slugOf(norm) + '-' + k; k++; if (k > 99) break; }
+    this.sql.exec(
+      `INSERT INTO wishlist (id, norm_title, title, author, ref_url, request_count, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 1, ?, ?)`,
+      id, norm, title, author.slice(0, 200), refUrl, now, now);
+    return this.json({ ok: true, merged: false, wishlist: {
+      id, title, author: author.slice(0, 200), referenceUrl: refUrl, requestCount: 1,
+    } }, 201);
+  }
+
   /* ---------- quản trị ---------- */
   handleAdminCampaigns() {
     const rows = this.all(`SELECT * FROM campaign ORDER BY created_at DESC`);
@@ -394,6 +475,14 @@ export class PollHub {
       };
     });
     return this.json({ ok: true, campaigns: list });
+  }
+  handleAdminWishlist() {
+    const rows = this.all(`SELECT * FROM wishlist ORDER BY request_count DESC, updated_at DESC`);
+    return this.json({ ok: true, wishlist: rows.map((r) => ({
+      id: r.id, title: r.title, author: r.author, referenceUrl: r.ref_url,
+      requestCount: Number(r.request_count) || 0,
+      createdAt: r.created_at || '', updatedAt: r.updated_at || '',
+    })) });
   }
   handleAdminCampaign(body) {
     const src = (body.campaign && typeof body.campaign === 'object') ? body.campaign : body;
@@ -414,7 +503,7 @@ export class PollHub {
       fields.show_mode = SHOW_MODES.includes(m) ? m : 'after_vote';
     }
     if ('autoPublishNomination' in src) fields.auto_publish = src.autoPublishNomination ? 1 : 0;
-    if ('status' in src) fields.status = src.status === 'closed' ? 'closed' : 'active';
+    if ('status' in src) fields.status = (src.status === 'closed' || src.status === 'archived') ? src.status : 'active';
     if (fields.ends_at && !Number.isFinite(Date.parse(fields.ends_at))) {
       return this.json({ ok: false, code: 'bad-endsat', error: 'Mốc kết thúc (endsAt) không hợp lệ.' }, 400);
     }
@@ -620,11 +709,13 @@ export class PollHub {
       }
       if (p === '/current' && req.method === 'GET') return this.handleCurrent(url);
       if (p === '/admin/campaigns' && req.method === 'GET') return this.handleAdminCampaigns();
+      if (p === '/admin/wishlist' && req.method === 'GET') return this.handleAdminWishlist();
       if (p === '/admin/results' && req.method === 'GET') return this.handleAdminResults(url);
       if (req.method === 'POST') {
         const body = await req.json().catch(() => ({}));
         if (p === '/vote') return this.handleVote(body || {});
         if (p === '/nominate') return this.handleNominate(body || {});
+        if (p === '/wishlist') return this.handleWishlist(body || {});
         if (p === '/rl') return this.handleRl(body || {});
         if (p === '/admin/campaign') return this.handleAdminCampaign(body || {});
         if (p === '/admin/nominee-add') return this.handleAdminNomineeAdd(body || {});
