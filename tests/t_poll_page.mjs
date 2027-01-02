@@ -195,19 +195,20 @@ function loadPage(withCampaign, ended) {
 /* ---------- ca 3: đợt đã kết thúc → chốt Top 3 ---------- */
 {
   const { doc, errors } = loadPage(true, true);
-  const okTop = await until(() => !!doc.querySelector('#rankingCard .leader-card'));
-  check('8. đợt kết thúc chỉ hiện tối đa Top 5', okTop
-    && doc.querySelectorAll('#rankingCard .leader-card').length === 1
-    && doc.querySelectorAll('#rankingCard .rank-row').length <= 4);
+  const okTop = await until(() => !!doc.querySelector('#rankingCard .fin-row.is-first'));
+  check('8. đợt kết thúc chỉ hiện tối đa Top 5 trong một danh sách', okTop
+    && doc.querySelectorAll('#rankingCard .fin-row').length >= 1
+    && doc.querySelectorAll('#rankingCard .fin-row').length <= 5
+    && !doc.querySelector('#rankingCard .leader-card')
+    && !doc.querySelector('#rankingCard .top1-medal'));
   check('8. hạng 1 là bộ nhiều phiếu nhất (Whale 9 phiếu)',
-    (doc.querySelector('#rankingCard .leader-title')?.textContent || '').includes('Whale Store xoxo'));
+    (doc.querySelector('#rankingCard .fin-row.is-first .fin-title')?.textContent || '').includes('Whale Store xoxo'));
   check('8. danh sách bình chọn bị ẩn khi đợt kết thúc', doc.getElementById('danh-sach').hidden === true);
   check('8. đồng hồ báo đã kết thúc', doc.getElementById('countdownText').textContent === 'Đã kết thúc');
   check('8. hero đổi thành Kết quả đợt bình chọn', /Kết quả đợt bình chọn/.test(doc.getElementById('heroTitleText')?.textContent || ''));
-  check('8. nhãn công bố hiện + thẻ quán quân đúng truyện', doc.getElementById('resultsEyebrow').hidden === false
+  check('8. nhãn công bố hiện + hàng quán quân có nhãn lên kệ', doc.getElementById('resultsEyebrow').hidden === false
     && /Công bố kết quả/.test(doc.getElementById('resultsEyebrow').textContent)
-    && !!doc.querySelector('#rankingCard .top1-medal')
-    && !!doc.querySelector('#rankingCard #shareResultBtn'));
+    && /Lên kệ đầu tiên/.test(doc.querySelector('#rankingCard .fin-row.is-first .fin-label')?.textContent || ''));
   check('8. nút đề xuất bị ẩn khi đợt kết thúc', doc.getElementById('openNominateBtn').hidden === true);
   check('8. hero phụ hiện thống kê chốt đợt', /phiếu từ/.test(doc.getElementById('heroSubText')?.textContent || ''));
   check('8. không lỗi JS ở ca chốt', errors.length === 0);

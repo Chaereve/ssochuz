@@ -1,3 +1,4 @@
+/* 01/01/2027 (a139): hết hạn làm lại Top 5 một danh sách duy nhất — bỏ huy chương trùng số 1, bỏ nút to trong thẻ quán quân, số hạng serif trần, hạng 1 nổi bật bằng bìa lớn + nền hồng rất nhạt; tem p13/p14. */
 /* 01/01/2027 (a138): hết hạn một mạch kết quả duy nhất — hero thống kê, nhãn công bố, thẻ quán quân Top 1 (huy chương + đọc ngay + copy công bố) rồi hạng 2-5; bỏ thẻ công bố trùng lặp; tem p12/p13. */
 /* 01/01/2027 (a137): hết hạn chỉ hiện Top 5 + công bố biên tập hai cột, ẩn danh sách bình chọn, hero đổi thành Kết quả đợt bình chọn, bỏ lưới Top3 cũ; tem p11/p12. */
 /* 01/01/2027 (a136): làm lại khối công bố theo dáng gala — khung viền đôi, ruy-băng Hạng 1 trên bìa, tên truyện serif lớn gradient, hàng thống kê, vệt sáng quét khung; tem p10/p11. */
@@ -282,7 +283,7 @@
    ngày); VAN-AN-22-BO.md bị chặn khỏi Pages; t_updated chốt regex mới.
    KHÔNG đổi tệp cz-*, không đổi ?v=, admin.html vẫn ngoài PRECACHE.
    a123→a124. */
-var CZ_SW_VER = '20261231a138';
+var CZ_SW_VER = '20261231a139';
 
 /* kho shell theo version (update là thay kho mới, xoá kho cũ);
    kho trang/API/ảnh KHÔNG theo version để dữ liệu offline còn lại sau update */
@@ -321,8 +322,8 @@ var PRECACHE = [
   '/cz-people.js?v=20261219crumb',
   '/cz-genres.js?v=20261215g1',
   /* 31/12/2026 (1.30.0): trang Bình chọn (/khao-sat) + CSS của nó. Script quản trị cố ý KHÔNG precache như admin.html. */
-  '/cz-poll.js?v=20261231p12',
-  '/cz-poll.css?v=20261231p13',
+  '/cz-poll.js?v=20261231p13',
+  '/cz-poll.css?v=20261231p14',
   '/cz-config.js?v=20261228self1',
   /* 03/12/2026: trang chủ rơi về bản TĨNH khi Worker lỗi (/api/registry hỏng,
      Worker chạm trần 100k request/ngày rồi trả 1027, hoặc Supabase trả 402 từ

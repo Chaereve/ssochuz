@@ -446,56 +446,36 @@
     }
     var pctOf = function (n) { return Math.round(((n.votes || 0) / safeTotal) * 100); };
     var myOf = function (n) { return state.votedMap[n.id] || 0; };
-    var w = top[0];
-    var rl = readLinkFor(w);
-    var html = '<div data-open-detail="' + esc(w.id) + '" role="button" tabindex="0" style="--i:0" class="leader-card top1 rank-row-in" aria-label="Hạng 1: ' + esc(w.title) + '">' +
-      '<div class="leader-in">' +
-      '<span class="' + getRankClass(1) + '" aria-label="Hạng 1">1</span>' +
-      '<div class="leader-cover">' + renderCover(w, 'list') + '<span class="top1-medal" aria-hidden="true">1</span></div>' +
-      '<div class="leader-meta">' +
-      '<div class="leader-badges"><span class="chot-badge">Lên kệ đầu tiên</span>' +
-      (w.isAdult ? '<span class="mini-badge">18+</span>' : '') +
-      (myOf(w) > 0 ? '<span class="you-badge">Bạn chọn' + (myOf(w) > 1 ? ' · ' + myOf(w) + ' phiếu' : '') + '</span>' : '') +
-      '</div>' +
-      '<h3 class="leader-title top1-title poll-serif">' + esc(w.title) + '</h3>' +
-      '<p class="leader-author">' + esc(w.needsEnrich ? 'Độc giả đề cử' : (w.author || '')) + (w.year ? ' · ' + esc(w.year) : '') + '</p>' +
-      '<div class="top1-actions">' +
-      (rl ? '<a class="btn-p btn-primary" href="' + esc(rl.href) + '"' + (rl.external ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + (rl.external ? 'Xem trang truyện ›' : 'Đọc ngay trên thư viện ›') + '</a>' : '') +
-      '<button type="button" id="shareResultBtn" class="btn-sheen btn-p btn-ghost-blush">Copy công bố</button>' +
-      '</div>' +
-      '<div class="rank-track leader"><div data-scale="1" style="--i:0;transform:scaleX(0)" class="rank-bar hot"></div></div>' +
-      '</div>' +
-      '<div class="rank-side">' +
-      '<p class="rank-pct" data-target="' + pctOf(w) + '">0%</p>' +
-      '<p class="rank-cnt" data-target="' + (w.votes || 0) + '" data-suffix=" phiếu">0 phiếu</p>' +
-      '</div></div></div>';
-    if (top.length > 1) {
-      html += '<div class="rank-list">' + top.slice(1).map(function (item, idx) {
-        var rankNum = idx + 2;
-        var rel = Math.max(0.05, (item.votes || 0) / maxVotes);
-        var rl3 = readLinkFor(item);
-        return '<div data-open-detail="' + esc(item.id) + '" role="button" tabindex="0" style="--i:' + rankNum + '" class="rank-row rank-row-in">' +
-          '<span class="' + getRankClass(rankNum) + '" aria-label="Hạng ' + rankNum + '">' + rankNum + '</span>' +
-          '<div class="rank-thumb">' + renderCover(item, 'mini') + '</div>' +
-          '<div class="rank-meta">' +
-          '<div class="rank-name-line">' +
-          '<span class="rank-name">' + esc(item.title) + '</span>' +
-          (rankNum <= 3 ? '<span class="lead-badge">Lên kệ</span>' : '') +
-          (item.source === 'community' ? '<span class="mini-badge">Đề cử</span>' : '') +
-          (myOf(item) > 0 ? '<span class="you-badge">Bạn chọn' + (myOf(item) > 1 ? ' · ' + myOf(item) + ' phiếu' : '') + '</span>' : '') +
-          (rl3 ? '<a class="chot-read" href="' + esc(rl3.href) + '"' + (rl3.external ? ' target="_blank" rel="noopener noreferrer"' : '') + '>Đọc ›</a>' : '') +
-          '</div>' +
-          '<div class="rank-track"><div data-scale="' + rel.toFixed(3) + '" style="--i:' + rankNum + ';transform:scaleX(0)" class="rank-bar ' + (rankNum <= 3 ? 'mid' : 'dim') + '"></div></div>' +
-          '</div>' +
-          '<div class="rank-side">' +
-          '<p class="rank-pct' + (rankNum <= 3 ? '' : ' dim') + '" data-target="' + pctOf(item) + '">0%</p>' +
-          '<p class="rank-cnt" data-target="' + (item.votes || 0) + '" data-suffix=" phiếu">0 phiếu</p>' +
-          '</div>' +
-          '<span class="rank-chev" aria-hidden="true">›</span>' +
-          '</div>';
-      }).join('') + '</div>';
-    }
-    return html;
+    var rowHtml = function (item, rankNum) {
+      var rel = Math.max(0.05, (item.votes || 0) / maxVotes);
+      var rl = readLinkFor(item);
+      var parts = [];
+      var byline = item.needsEnrich ? 'Độc giả đề cử' : (item.author || '');
+      if (byline) parts.push(esc(byline));
+      if (item.year) parts.push(esc(String(item.year)));
+      if (item.isAdult) parts.push('18+');
+      if (item.source === 'community') parts.push('Đề cử');
+      if (myOf(item) > 0) parts.push('Bạn chọn' + (myOf(item) > 1 ? ' · ' + myOf(item) + ' phiếu' : ''));
+      var subHtml = parts.join(' · ');
+      if (rankNum <= 3) subHtml += (subHtml ? ' · ' : '') + '<span class="fin-lead">Lên kệ</span>';
+      var barCls = rankNum === 1 ? 'hot' : (rankNum <= 3 ? 'mid' : 'dim');
+      return '<div data-open-detail="' + esc(item.id) + '" role="button" tabindex="0" style="--i:' + (rankNum - 1) + '" class="fin-row' + (rankNum === 1 ? ' is-first' : '') + ' rank-row-in" aria-label="Hạng ' + rankNum + ': ' + esc(item.title) + '">' +
+        '<span class="fin-rank" aria-label="Hạng ' + rankNum + '">' + rankNum + '</span>' +
+        '<div class="fin-cover">' + renderCover(item, 'list') + '</div>' +
+        '<div class="fin-main">' +
+        (rankNum === 1 ? '<p class="fin-label">Lên kệ đầu tiên</p>' : '') +
+        '<h3 class="fin-title' + (rankNum === 1 ? ' poll-serif' : '') + '" title="' + esc(item.title) + '">' + esc(item.title) + '</h3>' +
+        (subHtml ? '<p class="fin-sub">' + subHtml + '</p>' : '') +
+        (rl ? '<a class="fin-read" href="' + esc(rl.href) + '"' + (rl.external ? ' target="_blank" rel="noopener noreferrer"' : '') + '>Đọc ngay →</a>' : '') +
+        '<div class="fin-track"><div data-scale="' + rel.toFixed(3) + '" style="--i:' + (rankNum - 1) + ';transform:scaleX(0)" class="rank-bar ' + barCls + '"></div></div>' +
+        '</div>' +
+        '<div class="fin-side">' +
+        '<p class="rank-pct fin-pct" data-target="' + pctOf(item) + '">0%</p>' +
+        '<p class="rank-cnt fin-cnt" data-target="' + (item.votes || 0) + '" data-suffix=" phiếu">0 phiếu</p>' +
+        '</div>' +
+        '</div>';
+    };
+    return '<div class="fin-list">' + top.map(function (item, idx) { return rowHtml(item, idx + 1); }).join('') + '</div>';
   }
   function renderResults() {
     var voters = state.voterCount;
@@ -604,14 +584,6 @@
     if (state.ended) {
       card.innerHTML = endedTop5Html(sorted, safeTotal, maxVotes);
       animateRankBars(card);
-      var srb = $('shareResultBtn');
-      if (srb) srb.addEventListener('click', function () {
-        var tw = sorted.filter(function (n) { return (n.votes || 0) > 0; })[0];
-        if (!tw) return;
-        var trl = readLinkFor(tw);
-        var link = trl ? (trl.external ? trl.href : location.origin + trl.href) : location.href.split('#')[0];
-        copyText('🏆 Đợt bình chọn truyện lên kệ đã kết thúc! “' + tw.title + '” chính thức lên kệ với ' + tw.votes + ' phiếu trên ssochuz library: ' + link, 'Đã copy lời công bố!');
-      });
       return;
     }
     var leaderHtml = leader ?
@@ -1325,6 +1297,7 @@
         openDetail(jump.dataset.jumpNom);
         return;
       }
+      if (e.target.closest && e.target.closest('a')) return;
       var det = e.target.closest('[data-open-detail]');
       if (det) {
         openDetail(det.dataset.openDetail, det.dataset.dir || null);
